@@ -1,18 +1,27 @@
-import { defineComponent } from 'vue';
-import { ElButton, ElAlert } from 'element-plus';
-import { useDark, useToggle } from '@vueuse/core';
+import { defineComponent, Transition, KeepAlive } from 'vue';
+import { RouterView } from 'vue-router';
+import { ElConfigProvider } from 'element-plus';
+import localeZH from 'element-plus/es/locale/lang/zh-cn';
 
 export default defineComponent({
   setup() {
-    const isDark = useDark();
-    const toggleDark = useToggle(isDark);
     return () => (
-      <>
-        <ElButton type="success" onClick={() => toggleDark()}>
-          123
-        </ElButton>
-        <ElAlert title="Success alert" type="success" />
-      </>
+      <ElConfigProvider locale={localeZH}>
+        <RouterView
+          v-slots={{
+            default: ({ Component }: { Component: any }) =>
+              Component ? (
+                <Transition mode="out-in">
+                  <div>
+                    <KeepAlive>
+                      <Component />
+                    </KeepAlive>
+                  </div>
+                </Transition>
+              ) : null,
+          }}
+        />
+      </ElConfigProvider>
     );
   },
 });

@@ -1,8 +1,8 @@
 // styles/element/index.scss
 @forward 'element-plus/theme-chalk/src/common/var.scss' with (
   $colors: (
-  'primary': (
-      'base': #409eff,
+    'primary': (
+      'base': #7d33ff,
     ),
     'success': (
       'base': #67c23a,
@@ -19,5 +19,5 @@
     'info': (
       'base': #909399,
     ),
-  ),
+  )
 );

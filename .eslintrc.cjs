@@ -41,5 +41,6 @@ module.exports = {
       },
     ],
     'no-debugger': 'warn', //提交时不允许有debugger
+    '@typescript-eslint/no-unused-vars': 'off',
   },
 };

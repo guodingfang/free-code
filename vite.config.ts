@@ -2,6 +2,8 @@ import { defineConfig, loadEnv } from 'vite';
 import vue from '@vitejs/plugin-vue';
 import ElementPlus from 'unplugin-element-plus/vite';
 import vueJsx from '@vitejs/plugin-vue-jsx';
+import monacoEditorPlugin from 'vite-plugin-monaco-editor';
+import { visualizer } from 'rollup-plugin-visualizer';
 import path from 'path';
 
 export default defineConfig(({ mode }) => {
@@ -29,7 +31,7 @@ export default defineConfig(({ mode }) => {
     css: {
       preprocessorOptions: {
         scss: {
-          additionalData: `@use "@/styles/element/index.scss" as *;`,
+          additionalData: `@use "@/assets/styles/element/index.scss" as *;`,
         },
       },
     },
@@ -39,13 +41,16 @@ export default defineConfig(({ mode }) => {
         useSource: true,
       }),
       vueJsx({}),
+      monacoEditorPlugin({}),
+      visualizer({ open: true }),
     ],
     build: {
       rollupOptions: {
         output: {
           manualChunks: {
             vue: ['vue', 'pinia', 'vue-router'],
-            elementIcons: ['@element-plus/icons-vue'],
+            element: ['element-plus', '@element-plus/icons-vue'],
+            utils: ['lodash'],
           },
           chunkFileNames: 'static/js/[name]-[hash].js',
           entryFileNames: 'static/js/[name]-[hash].js',

@@ -1,8 +1,13 @@
 const routes = [
   {
-    path: '/',
+    path: '/home',
     name: 'home',
-    component: () => import('@/views/home'), //路由懒加载
+    component: () => import('@/views/home'),
+  },
+  {
+    path: '/demo',
+    name: 'demo',
+    component: () => import('@/views/demo'),
   },
 ];
 
