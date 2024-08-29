@@ -1,13 +1,13 @@
 import { defineComponent, ref, toRaw } from 'vue';
 import { css } from '@emotion/css';
 import { cs } from '@/utils/style';
-import { useEditorStore } from '@/store/modules/editor';
+import { usePageStore } from '@/store';
 import { CodeEditor, PrimaryButton } from '@/components';
 
 export default defineComponent({
   setup() {
-    const editorStore = useEditorStore();
-    const codeValue = ref(JSON.stringify(toRaw(editorStore.$state), null, 2));
+    const pageStore = usePageStore();
+    const codeValue = ref(JSON.stringify(toRaw(pageStore.$state), null, 2));
 
     const handleSave = () => {};
 

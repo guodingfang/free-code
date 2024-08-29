@@ -5,14 +5,15 @@ import { map, omit } from 'lodash';
 import { css } from '@emotion/css';
 import { cs } from '@/utils/style';
 
-interface TabPane {
+export interface TabPaneProps {
   label: string;
   name: string;
+  lazy?: boolean;
   icon?: any;
   component: any;
 }
 interface Props extends Partial<TabsInstance['$props']> {
-  options: TabPane[];
+  options: TabPaneProps[];
 }
 
 export const TabCss = (tabPosition = 'top') => {
@@ -40,11 +41,11 @@ export const TabCss = (tabPosition = 'top') => {
   }
 };
 
-export default defineComponent<Props>({
+export const Tabs = defineComponent<Props>({
   props: {
     ...ElTabs.props,
     options: {
-      type: Array as PropType<TabPane[]>,
+      type: Array as PropType<TabPaneProps[]>,
       default: () => [],
     },
   },
@@ -59,7 +60,7 @@ export default defineComponent<Props>({
           emit('update:modelValue', val);
         }}
       >
-        {map(props.options, (item: TabPane) => (
+        {map(props.options, (item: TabPaneProps) => (
           <ElTabPane
             key={item.name}
             {...omit(item, ['icon', 'component'])}

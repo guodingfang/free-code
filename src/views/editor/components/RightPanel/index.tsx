@@ -1,16 +1,17 @@
 import { defineComponent, ref } from 'vue';
 import { css } from '@emotion/css';
-import Tabs from '@/components/Tabs';
+import { Tabs, TabPaneProps } from '@/components';
+import { PropsConfig, StyleConfig, EventConfig, ApiConfig } from './components';
 
 export default defineComponent({
   setup() {
-    const currentTabIndex = ref('1');
-    const tabList = [
-      { label: '属性', name: '1', component: '' },
-      { label: '样式', name: '2', component: '' },
-      { label: '事件', name: '3', component: '' },
-      { label: '数据', name: '4', component: '' },
+    const tabList: TabPaneProps[] = [
+      { label: '属性', name: 'props', component: PropsConfig },
+      { label: '样式', name: 'style', component: StyleConfig },
+      { label: '事件', name: 'event', component: EventConfig },
+      { label: '数据', name: 'api', component: ApiConfig },
     ];
+    const currentTabIndex = ref(tabList?.[0]?.name);
     return () => (
       <Tabs
         v-model={currentTabIndex.value}

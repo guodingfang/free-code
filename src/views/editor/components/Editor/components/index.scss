@@ -1,0 +1,36 @@
+$primary-color: var(--el-color-primary);
+$border-color: var(--el-border-color);
+
+.toolbar-box {
+  position: absolute;
+  z-index: 999; //Modal为1000，防止遮挡属性中的弹框
+  pointer-events: none;
+  box-sizing: border-box;
+  transition: all 0.2s;
+  font-size: 12px;
+  top: 0;
+  left: 0;
+  .tool-bar {
+    display: none;
+  }
+  &.hover {
+    border: 1px dashed $primary-color;
+  }
+  &.selected {
+    border: 1px solid $primary-color;
+    background-color: rgb(156 105 244 / 10%);
+    .tool-bar {
+      position: absolute;
+      right: -1px;
+      top: -25px;
+      display: inline-flex;
+      background-color: $primary-color;
+      color: #fff;
+      pointer-events: auto;
+      &.first {
+        top: auto;
+        bottom: -25px;
+      }
+    }
+  }
+}

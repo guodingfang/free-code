@@ -1,21 +1,33 @@
 import { computed, defineComponent } from 'vue';
 import { ElTree } from 'element-plus';
-import { useEditorStore } from '@/store/modules/editor';
+import { usePageStore, useEditorStore } from '@/store';
 import { ArrowRightBold } from '@element-plus/icons-vue';
 import { css } from '@emotion/css';
+import { ComItemType } from '@/packages/types';
 
 export default defineComponent({
   setup() {
+    const pageStore = usePageStore();
     const editorStore = useEditorStore();
     const treeData = computed(() => {
       return [
         {
-          id: editorStore.pageId,
-          name: `页面【${editorStore.pageName}】`,
-          elements: editorStore.elements,
+          id: pageStore.pageId,
+          name: `页面【${pageStore.pageName}】`,
+          elements: pageStore.elements,
         },
       ];
     });
+    const handleSelectNode = (selectNode: ComItemType) => {
+      if (selectNode.id !== pageStore.pageId) {
+        editorStore.setSelectedElement({
+          id: selectNode.id,
+          type: selectNode.type,
+        });
+      } else {
+        editorStore.setSelectedElement(null);
+      }
+    };
     return () => {
       return (
         <div>
@@ -29,7 +41,9 @@ export default defineComponent({
             data={treeData.value}
             default-expand-all={true}
             node-key="id"
+            expand-on-click-node={false}
             props={{ label: 'name', children: 'elements' }}
+            onNode-click={handleSelectNode}
           />
         </div>
       );

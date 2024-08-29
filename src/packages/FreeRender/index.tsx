@@ -1,6 +1,6 @@
 import { defineComponent, PropType } from 'vue';
-import * as Components from '@/packages';
-import { ComItemType } from '@/packages/types/index';
+import type { ComItemType } from '@/packages/types';
+import Render from './Render';
 
 export default defineComponent({
   props: {
@@ -10,13 +10,6 @@ export default defineComponent({
     },
   },
   setup(props) {
-    return () => (
-      <>
-        {props.elements.map((element) => {
-          const Component: any = Components[element.type as keyof typeof Components];
-          return <Component />;
-        })}
-      </>
-    );
+    return () => Render(props.elements);
   },
 });

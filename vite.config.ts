@@ -51,6 +51,7 @@ export default defineConfig(({ mode }) => {
             vue: ['vue', 'pinia', 'vue-router'],
             element: ['element-plus', '@element-plus/icons-vue'],
             utils: ['lodash'],
+            monaco_editor: ['monaco-editor'],
           },
           chunkFileNames: 'static/js/[name]-[hash].js',
           entryFileNames: 'static/js/[name]-[hash].js',

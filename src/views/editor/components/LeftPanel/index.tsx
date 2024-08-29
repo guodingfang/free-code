@@ -1,8 +1,8 @@
 import { computed, defineComponent, ref } from 'vue';
 import { ElIcon } from 'element-plus';
-import { Fold, SetUp, Memo, DataAnalysis, Setting, Link, Operation } from '@element-plus/icons-vue';
+import { Fold, SetUp, Memo, DataAnalysis, MessageBox, Link, Operation, Setting } from '@element-plus/icons-vue';
 import { css } from '@emotion/css';
-import Tabs from '@/components/Tabs';
+import { Tabs, TabPaneProps } from '@/components';
 import { ElementStore, PageList, PageTree, PageData, PageInterface, PageVar } from './components';
 import { cs } from '@/utils/style';
 
@@ -16,13 +16,14 @@ export default defineComponent({
     const currentTabLabel = computed(() => {
       return tabList.find((tab) => tab.name === currentTabIndex.value)?.label;
     });
-    const tabList = [
+    const tabList: TabPaneProps[] = [
       { label: '组件仓库', lazy: true, name: '1', icon: SetUp, component: ElementStore },
       { label: '页面列表', lazy: true, name: '20', icon: Memo, component: PageList },
       { label: '页面大纲', lazy: true, name: '2', icon: DataAnalysis, component: PageTree },
-      { label: '页面JSON', lazy: true, name: '3', icon: Setting, component: PageData },
+      { label: '页面JSON', lazy: true, name: '3', icon: MessageBox, component: PageData },
       { label: '页面接口', lazy: true, name: '4', icon: Link, component: PageInterface },
       { label: '页面变量', lazy: true, name: '15', icon: Operation, component: PageVar },
+      { label: '设置', lazy: true, name: '13', icon: Setting, component: <div>设置</div> },
     ];
     const handleShowOpen = () => {
       emit('toggleOpen', true);

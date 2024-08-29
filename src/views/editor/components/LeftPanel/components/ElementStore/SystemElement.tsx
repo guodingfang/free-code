@@ -1,8 +1,9 @@
 import { defineComponent, ref } from 'vue';
-import { ElScrollbar, ElCollapse, ElCollapseItem, ElRow, ElCol, ElButton } from 'element-plus';
+import { ElScrollbar, ElCollapse, ElCollapseItem, ElRow, ElCol } from 'element-plus';
 import components from '@/config/components';
 import { css } from '@emotion/css';
 import { cs } from '@/utils/style';
+import DragElementItem from './DragElementItem';
 
 export default defineComponent({
   setup() {
@@ -22,7 +23,7 @@ export default defineComponent({
                 <ElRow>
                   {component.data.map((item) => (
                     <ElCol class={css(cs.h_x12, cs.flex, cs.center)} span={12}>
-                      <ElButton class={css(cs.w_x24)}>{item.name}</ElButton>
+                      <DragElementItem {...item} />
                     </ElCol>
                   ))}
                 </ElRow>

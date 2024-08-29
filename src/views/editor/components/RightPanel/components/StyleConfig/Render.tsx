@@ -1,0 +1,25 @@
+import { cs } from '@/utils/style';
+import { css } from '@emotion/css';
+import { ElFormItem } from 'element-plus';
+import { Title } from '../common';
+import { CodeEditor } from '@/components';
+import { InputUnit } from '@/components/Form/InputUnit';
+import { CSSProperties } from 'vue';
+
+const FormItemStyle = css(cs.pl_x4, cs.pr_x4, cs.mb_x2);
+
+export default ({ scopeCss, formData }: { scopeCss: string; formData: CSSProperties }) => {
+  return (
+    <>
+      <Title label="自定义样式" />
+      <CodeEditor language="css" height="200px" value={scopeCss} />
+      <Title label="基础" />
+      <ElFormItem class={FormItemStyle} label={'宽度'}>
+        <InputUnit v-model={formData['width']} />
+      </ElFormItem>
+      <ElFormItem class={FormItemStyle} label={'高度'}>
+        <InputUnit v-model={formData['height']} />
+      </ElFormItem>
+    </>
+  );
+};

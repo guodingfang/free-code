@@ -35,7 +35,7 @@ export default defineComponent({
         value: props.value,
         language: props.language,
         minimap: {
-          enabled: true,
+          enabled: false,
         },
         formatOnType: true, // 开启类型时格式化
         formatOnPaste: true, // 开启粘贴时格式化

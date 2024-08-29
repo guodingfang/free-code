@@ -41,6 +41,7 @@ module.exports = {
       },
     ],
     'no-debugger': 'warn', //提交时不允许有debugger
-    '@typescript-eslint/no-unused-vars': 'off',
+    '@typescript-eslint/no-unused-vars': 'off', // 允许有未使用变量
+    'vue/require-default-prop': 'off', // 允许props没有默认值的
   },
 };

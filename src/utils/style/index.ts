@@ -41,6 +41,9 @@ _.forEach(height, (value: number, key: string) => {
   style[`h_${key}`] = {
     height: scale(value),
   };
+  style[`lh_${key}`] = {
+    lineHeight: scale(value),
+  };
 });
 
 const width = { ...Size } as const;
@@ -270,6 +273,14 @@ type WidthHeightProps = {
 };
 
 /**
+ * lineHeight
+ */
+type LineHeightEnum = keyof typeof Size;
+type LineHeightKeyType<T extends string> = `lh_${T}`;
+type LineHeightType = LineHeightKeyType<LineHeightEnum>;
+type LineHeightProps = { [key in LineHeightType]: { lineHeight: number } };
+
+/**
  * color
  */
 type ColorEnum = keyof typeof Color;
@@ -357,6 +368,10 @@ type UnionAbsolute<K extends keyof typeof absoluteFrom = keyof typeof absoluteFr
 type AbsoluteValues = Values<UnionAbsolute>;
 type AbsoluteProps = UnionToIntersection<AbsoluteValues>;
 
+/**
+ * fs10 = {fontSize:10}
+ * fontSize type
+ */
 type FontSizeEnum = (typeof fontSize)[number];
 type FontSizeKeyType<T extends number> = `fs_${T}`;
 type FontSizeType = FontSizeKeyType<FontSizeEnum>;
@@ -384,6 +399,7 @@ type CSType = FontSizeProps &
   UnionSpaceProps &
   ColorProps &
   BackgroundColorProps &
+  LineHeightProps &
   BorderRadiusProps &
   HeightProps &
   WidthProps &

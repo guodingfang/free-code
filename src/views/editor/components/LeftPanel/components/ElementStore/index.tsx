@@ -1,13 +1,13 @@
 import { defineComponent, ref } from 'vue';
 import { css } from '@emotion/css';
-import Tabs from '@/components/Tabs';
+import { Tabs, TabPaneProps } from '@/components';
 import SystemElement from './SystemElement';
 import CustomElement from './CustomElement';
 import { cs } from '@/utils/style';
 
 export default defineComponent({
   setup() {
-    const tabList = [
+    const tabList: TabPaneProps[] = [
       { label: '系统组件', name: 'system', component: SystemElement },
       { label: '自定义组件', name: 'custom', component: CustomElement },
     ];

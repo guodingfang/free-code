@@ -2,7 +2,7 @@ import { ElButton } from 'element-plus';
 import { defineComponent } from 'vue';
 import { useCounterStore } from '@/store/modules/counter';
 import { useRouter } from 'vue-router';
-import Empty from '@/components/Empty';
+import { Empty } from '@/components';
 import { storeToRefs } from 'pinia';
 
 export default defineComponent({

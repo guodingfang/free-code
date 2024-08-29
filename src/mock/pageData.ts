@@ -2,6 +2,29 @@ const pageData = {
   pageId: '123',
   pageName: '测试',
   preview_img: '',
+  config: {
+    props: {
+      theme: '#0051fc',
+    },
+    style: {
+      color: '#000',
+      backgroundColor: '#fff',
+      padding: '20px',
+    },
+    scopeCss: '',
+    scopeStyle: {
+      color: '#000',
+      backgroundColor: '#fff',
+      padding: '20px',
+    },
+    events: [],
+    api: {
+      sourceType: 'json',
+      id: '',
+      source: {},
+      sourceField: '',
+    },
+  },
   events: [],
   apis: {},
   elements: [
@@ -38,7 +61,16 @@ const pageData = {
           gap: 20,
         },
         style: {
-          padding: '20px',
+          width: '200px',
+          height: '150px',
+          backgroundColor: '#f00',
+          padding: '10px',
+        },
+        scopeCss: '/* 请在此处添加样式*/\n.marsview{\n    backgroundColor: #f00\n}',
+        scopeStyle: {
+          width: '200px',
+          height: '150px',
+          padding: '10px',
         },
         events: [],
         api: {},
