@@ -48,6 +48,11 @@ const components = [
       },
       {
         icon: '',
+        name: 'Grid容器',
+        type: 'Grid',
+      },
+      {
+        icon: '',
         name: 'Div容器',
         type: 'Div',
       },

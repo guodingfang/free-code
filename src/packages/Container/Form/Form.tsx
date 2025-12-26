@@ -1,15 +1,19 @@
 import { defineComponent } from 'vue';
 import type { ComponentType } from '@/packages/types';
 import { BaseComponent } from '@/packages/Abstract';
+import { ElForm } from 'element-plus';
 
 export default defineComponent<ComponentType & { componentRef: any }>({
   props: {
     ...BaseComponent.props,
   },
   setup(props, { slots }) {
+    const { id, type, componentRef, config } = props;
     return () => (
-      <div ref={props.componentRef} style={props?.config?.style} data-id={props.id} data-type={props.type}>
-        {slots?.default?.()}
+      <div ref={componentRef}>
+        <ElForm style={config?.style} data-id={id} data-type={type}>
+          {slots?.default?.()}
+        </ElForm>
       </div>
     );
   },

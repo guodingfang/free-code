@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia';
-import { ComponentType, ApiType, EventType } from '@/packages/types';
+import { ComponentType, ApiType, EventType, ComItemType } from '@/packages/types';
 import type { CSSProperties } from 'vue';
 
 export interface PageState {
@@ -23,7 +23,7 @@ export interface PageState {
   };
   events: Array<{ name: string; value: string }>;
   apis?: { [key: string]: ApiType };
-  elements: ComponentType[];
+  elements: ComItemType[];
   elementsMap: { [key: string]: ComponentType };
 }
 

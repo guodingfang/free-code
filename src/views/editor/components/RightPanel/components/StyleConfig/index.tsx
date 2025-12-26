@@ -35,7 +35,7 @@ export default defineComponent({
       () => {
         if (editorStore.selectedElement?.id) {
           const cssObject = parseStyle(componentStyle.scopeCss);
-          editorStore.editElement({
+          editorStore.editElementStyle({
             scopeCss: componentStyle.scopeCss,
             scopeStyle: componentStyle.formData,
             style: { ...componentStyle.formData, ...cssObject },
@@ -49,7 +49,7 @@ export default defineComponent({
 
     return () => (
       <div>
-        <ElForm model={componentStyle.formData}>
+        <ElForm model={componentStyle.formData} labelWidth={'auto'}>
           <StyleRender scopeCss={componentStyle.scopeCss} formData={componentStyle.formData} />
         </ElForm>
       </div>

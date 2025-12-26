@@ -1,3 +1,5 @@
+import { id } from 'element-plus/es/locales.mjs';
+
 const pageData = {
   pageId: '123',
   pageName: '测试',
@@ -45,6 +47,25 @@ const pageData = {
       type: 'Form',
       name: 'Form容器',
       elements: [],
+    },
+    {
+      id: 'Tabs_49lp968s21',
+      type: 'Tabs',
+      name: 'Tabs容器',
+      elements: [
+        {
+          id: 'Tab_er59ysmfj4',
+          parentId: 'Tabs_49lp968s21',
+          type: 'Tab',
+          name: '子标签',
+        },
+        {
+          id: 'Tab_dqg2ekku31',
+          parentId: 'Tabs_49lp968s21',
+          type: 'Tab',
+          name: '子标签',
+        },
+      ],
     },
   ],
   elementsMap: {
@@ -148,6 +169,91 @@ const pageData = {
           title: '获取表单数据',
         },
       ],
+    },
+    Tabs_49lp968s21: {
+      type: 'Tabs',
+      name: '标签页',
+      id: 'Tabs_49lp968s21',
+      config: {
+        props: {
+          type: '',
+          size: 'middle',
+          tabPosition: 'top',
+          defaultActiveKey: 'active1',
+          centered: false,
+          hideAdd: true,
+          destroyInactiveTabPane: false,
+          items: [
+            {
+              id: 'Tab_g2z2m0kmo3k',
+              name: 'active1',
+              label: 'Tab1',
+            },
+            {
+              id: 'Tab_dqg2ekku31',
+              name: 'active2',
+              label: 'Tab2',
+            },
+          ],
+        },
+        style: {},
+        events: [],
+      },
+      events: [
+        {
+          value: 'onTabClick',
+          name: '点击事件',
+        },
+        {
+          value: 'onChange',
+          name: '切换事件',
+        },
+      ],
+      methods: [],
+    },
+    Tab_er59ysmfj4: {
+      id: 'Tab_er59ysmfj4',
+      name: '子标签',
+      type: 'Tab',
+      parentId: 'Tabs_49lp968s21',
+      config: {
+        props: {
+          name: 'active1',
+          label: 'Tab1',
+          icon: '',
+          closable: false,
+          forceRender: false,
+          disabled: false,
+          destroyInactiveTabPane: false,
+        },
+        style: {},
+        events: [],
+      },
+      events: [],
+      methods: [],
+    },
+    Tab_dqg2ekku31: {
+      type: 'Tab',
+      name: '子页签',
+      parentId: 'Tabs_49lp968s21',
+      id: 'Tab_dqg2ekku31',
+      config: {
+        props: {
+          name: 'active2',
+          label: 'Tab2',
+          icon: '',
+          closable: false,
+          forceRender: false,
+          disabled: false,
+          destroyInactiveTabPane: false,
+          activeKey: 'Tab2',
+          id: 'Tab_dqg2ekku31',
+        },
+        style: {},
+        events: [],
+      },
+      events: [],
+      methods: [],
     },
   },
 };

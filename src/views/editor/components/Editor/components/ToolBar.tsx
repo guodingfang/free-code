@@ -1,5 +1,5 @@
 import { defineComponent, PropType, ref, Ref } from 'vue';
-import { ElIcon, ElInputNumber } from 'element-plus';
+import { ElIcon, ElInputNumber, ElOption, ElSelect } from 'element-plus';
 import { css } from '@emotion/css';
 import { cs } from '@/utils/style';
 import { Moon, Sunny } from '@element-plus/icons-vue';
@@ -23,12 +23,24 @@ export default defineComponent({
   setup(props) {
     const theme = ref('light');
 
+    const a = {
+      'v-slots': {
+        default: () => <div>123</div>,
+      },
+    };
+
     const handleChange = (value?: number) => {
       props.changePageWidth(value);
     };
 
     return () => (
       <div class={css(cs.flex, cs.ai_c, cs.jc_fe, cs.fs_14, cs.co_Grey2)}>
+        <div class={css(cs.flex, cs.ai_c)}>
+          <ElSelect>
+            <ElOption label="1" value="1" v-slots={a['v-slots']} />
+            <ElOption label="2" value="2" />
+          </ElSelect>
+        </div>
         <div class={css(cs.flex, cs.ai_c)}>
           <span class={css(cs.pr_x2)}>画布宽度</span>
           <ElInputNumber

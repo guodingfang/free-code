@@ -20,7 +20,7 @@ export default defineComponent({
     });
 
     watch(
-      () => editorStore.selectedElement,
+      () => [editorStore.selectedElement, editorStore.isUpdateToolbar],
       () => {
         if (editorStore.selectedElement?.id) {
           componentProps.componentConfig =
@@ -36,7 +36,7 @@ export default defineComponent({
     watch(
       () => componentProps.formData,
       () => {
-        console.log('改变组件属性的值');
+        console.log('改变组件属性的值', componentProps.formData);
       },
       {
         deep: true,

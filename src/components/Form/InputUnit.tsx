@@ -1,6 +1,8 @@
 import { defineComponent, ref, watch } from 'vue';
 import { css } from '@emotion/css';
 import { ElInput, ElSelect, ElOption } from 'element-plus';
+import type { InputInstance } from 'element-plus';
+import { omit } from 'lodash';
 
 const unitOptions = [
   {
@@ -41,7 +43,7 @@ function getValue<T>(value: T) {
   return inputValue;
 }
 
-export const InputUnit = defineComponent({
+export default defineComponent<InputInstance['$props']>({
   props: {
     modelValue: {
       type: [String, Number],
@@ -60,6 +62,9 @@ export const InputUnit = defineComponent({
         inputValue.value = value;
         inputUnit.value = unit;
       },
+      {
+        immediate: true,
+      },
     );
 
     const handleInputChange = () => {
@@ -68,6 +73,7 @@ export const InputUnit = defineComponent({
 
     return () => (
       <ElInput
+        {...omit(props, ['modelValue'])}
         modelValue={inputValue.value}
         onUpdate:modelValue={(value: any) => {
           inputValue.value = value;

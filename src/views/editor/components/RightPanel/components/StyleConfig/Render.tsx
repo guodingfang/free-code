@@ -3,8 +3,9 @@ import { css } from '@emotion/css';
 import { ElFormItem } from 'element-plus';
 import { Title } from '../common';
 import { CodeEditor } from '@/components';
-import { InputUnit } from '@/components/Form/InputUnit';
+import { InputUnit } from '@/components/Form';
 import { CSSProperties } from 'vue';
+import BoxContainerInput from './BoxContainerInput';
 
 const FormItemStyle = css(cs.pl_x4, cs.pr_x4, cs.mb_x2);
 
@@ -19,6 +20,12 @@ export default ({ scopeCss, formData }: { scopeCss: string; formData: CSSPropert
       </ElFormItem>
       <ElFormItem class={FormItemStyle} label={'高度'}>
         <InputUnit v-model={formData['height']} />
+      </ElFormItem>
+      <ElFormItem class={FormItemStyle} label={'外边距'}>
+        <BoxContainerInput v-model={formData['margin']} />
+      </ElFormItem>
+      <ElFormItem class={FormItemStyle} label={'内边距'}>
+        <BoxContainerInput v-model={formData['padding']} />
       </ElFormItem>
     </>
   );

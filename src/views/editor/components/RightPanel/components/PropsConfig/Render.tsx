@@ -35,6 +35,8 @@ export default ({ attrs, formData }: { attrs: SchemaType[]; formData: any }) => 
           FormControl = <ElInputNumber v-model={formData[item.name]} controls-position="right" {...item.props} />;
         } else if (item.type === 'ColorPicker') {
           FormControl = <ElColorPicker v-model={formData[item.name]} />;
+        } else if (item.type === 'function') {
+          return item.render?.(formData);
         }
         return (
           <ElFormItem class={FormItemStyle} prop={item.name} key={key} label={item.label}>

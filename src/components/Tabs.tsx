@@ -16,7 +16,7 @@ interface Props extends Partial<TabsInstance['$props']> {
   options: TabPaneProps[];
 }
 
-export const TabCss = (tabPosition = 'top') => {
+export const TabsCss = (tabPosition = 'top') => {
   if (tabPosition === 'top') {
     return css({
       '.el-tabs__header': {
@@ -55,7 +55,7 @@ export const Tabs = defineComponent<Props>({
       <ElTabs
         {...omit(props, ['options'])}
         {...attrs}
-        class={TabCss(props.tabPosition)}
+        class={TabsCss(props.tabPosition)}
         onUpdate:modelValue={(val) => {
           emit('update:modelValue', val);
         }}

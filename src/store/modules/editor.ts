@@ -1,13 +1,14 @@
 import { defineStore } from 'pinia';
-import { ComponentType } from '@/packages/types';
+import { ComItemType, ComponentType } from '@/packages/types';
 import { usePageStore } from './page';
-import { cloneDeep } from 'lodash';
+import { pick, cloneDeep } from 'lodash';
 import { createId } from '@/utils/util';
 import type { CSSProperties } from 'vue';
 
 export interface EditorState {
   selectedElement: { type: string; id: string } | null;
   isUpdateToolbar: boolean;
+  isUpdateProps: boolean;
 }
 
 export const useEditorStore = defineStore('editor', {
@@ -15,6 +16,7 @@ export const useEditorStore = defineStore('editor', {
     return {
       selectedElement: null,
       isUpdateToolbar: false,
+      isUpdateProps: false,
     };
   },
   getters: {
@@ -48,7 +50,7 @@ export const useEditorStore = defineStore('editor', {
     },
     addChildElements(element: ComponentType) {
       const pageStore = usePageStore();
-      const deepFind = (list: ComponentType[]) => {
+      const deepFind = (list: ComItemType[]) => {
         for (let i = 0; i < list.length; i++) {
           const item = list[i];
           // 根据parentId先找到当前组件的父组件
@@ -56,7 +58,7 @@ export const useEditorStore = defineStore('editor', {
             if (!item.elements) {
               item.elements = [];
             }
-            item.elements.push(element);
+            item.elements.push({ ...pick(element, ['id', 'parentId', 'type', 'name']), elements: [] });
             const childElement = cloneDeep({
               ...element,
               remoteUrl: element.remoteUrl,
@@ -82,7 +84,20 @@ export const useEditorStore = defineStore('editor', {
       pageStore.elements = deepFind(pageStore.elements);
       this.isUpdateToolbar = !this.isUpdateToolbar;
     },
-    editElement({
+    editElementInfo({ id, key, value }: { id: string; key: string; value: any }) {
+      const pageStore = usePageStore();
+      const item = pageStore.elementsMap?.[id];
+      item.config.props[`${key}`] = value;
+    },
+    editElementProps<T>(props: T) {
+      const pageStore = usePageStore();
+      if (this.selectedElement) {
+        const item = pageStore.elementsMap?.[this.selectedElement.id];
+        item.config.props = props;
+        this.isUpdateProps = !this.isUpdateProps;
+      }
+    },
+    editElementStyle({
       scopeCss,
       scopeStyle,
       style,

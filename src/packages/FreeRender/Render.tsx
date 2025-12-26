@@ -40,7 +40,6 @@ export default (elements: ComItemType[]) => {
           canDrop: monitor.canDrop(),
         }),
       }));
-
       return (
         <Component
           componentRef={drop}

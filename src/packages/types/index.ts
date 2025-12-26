@@ -251,36 +251,36 @@ export interface PageVariable {
 }
 
 // 面板配置表单类型
-// export enum FormType {
-//   Title = 'Title',
-//   ColorPicker = 'ColorPicker',
-//   Collapse = 'Collapse',
-//   Panel = 'Panel',
-//   Input = 'Input',
-//   TextArea = 'TextArea',
-//   InputSelect = 'InputSelect',
-//   Switch = 'Switch',
-//   InputNumber = 'InputNumber',
-//   Select = 'Select',
-//   FormList = 'FormList',
-//   Button = 'Button',
-//   Card = 'Card',
-//   Upload = 'Upload',
-//   Radio = 'Radio',
-//   RadioGroup = 'RadioGroup',
-//   MonacoEditor = 'MonacoEditor',
-//   DatePicker = 'DatePicker',
-//   function = 'function',
-//   Slider = 'Slider',
-//   Variable = 'Variable',
-// }
+export enum FormType {
+  Title = 'Title',
+  ColorPicker = 'ColorPicker',
+  Collapse = 'Collapse',
+  Panel = 'Panel',
+  Input = 'Input',
+  TextArea = 'TextArea',
+  InputSelect = 'InputSelect',
+  Switch = 'Switch',
+  InputNumber = 'InputNumber',
+  Select = 'Select',
+  FormList = 'FormList',
+  Button = 'Button',
+  Card = 'Card',
+  Upload = 'Upload',
+  Radio = 'Radio',
+  RadioGroup = 'RadioGroup',
+  MonacoEditor = 'MonacoEditor',
+  DatePicker = 'DatePicker',
+  function = 'function',
+  Slider = 'Slider',
+  Variable = 'Variable',
+}
 
 /**
  * 设置器中渲染的组件类型
  */
 export interface SchemaType {
   // 组件类型
-  type: any;
+  type: FormType;
   // 组件Key
   key: string;
   // 组件FormItem样式
