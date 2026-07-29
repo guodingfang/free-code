@@ -4,6 +4,23 @@ import { useEditorStore, usePageStore } from '@free-code/store';
 import { parseStyle } from '@free-code/utils';
 import StyleRender from './Render';
 
+const syncStyle = (
+  editorStore: ReturnType<typeof useEditorStore>,
+  pageStore: ReturnType<typeof usePageStore>,
+  scopeCss: string,
+  formData: CSSProperties,
+) => {
+  const targetId = editorStore.selectedElement?.id;
+  const cssObject = parseStyle(scopeCss);
+  if (targetId) {
+    editorStore.editElementStyle({
+      scopeCss,
+      scopeStyle: { ...formData },
+      style: { ...formData, ...cssObject },
+    });
+  }
+};
+
 export default defineComponent({
   setup() {
     const editorStore = useEditorStore();
@@ -31,20 +48,13 @@ export default defineComponent({
     );
 
     watch(
-      () => [componentStyle.formData],
-      () => {
-        if (editorStore.selectedElement?.id) {
-          const cssObject = parseStyle(componentStyle.scopeCss);
-          editorStore.editElementStyle({
-            scopeCss: componentStyle.scopeCss,
-            scopeStyle: componentStyle.formData,
-            style: { ...componentStyle.formData, ...cssObject },
-          });
-        }
-      },
-      {
-        deep: true,
-      },
+      () => componentStyle.scopeCss,
+      () => syncStyle(editorStore, pageStore, componentStyle.scopeCss, componentStyle.formData),
+    );
+
+    watch(
+      () => ({ ...componentStyle.formData }),
+      () => syncStyle(editorStore, pageStore, componentStyle.scopeCss, componentStyle.formData),
     );
 
     return () => (

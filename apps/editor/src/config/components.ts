@@ -23,12 +23,12 @@ const components = [
       {
         icon: '',
         name: '业务表格',
-        type: 'Table',
+        type: 'TablePro',
       },
       {
         icon: '',
         name: '业务图表',
-        type: 'Chart',
+        type: 'ChartPro',
       },
     ],
   },

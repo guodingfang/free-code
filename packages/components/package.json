@@ -24,7 +24,9 @@
     "@free-code/types": "workspace:*",
     "@free-code/utils": "workspace:*",
     "@free-code/store": "workspace:*",
-    "lodash": "catalog:"
+    "lodash": "catalog:",
+    "vxe-table": "catalog:",
+    "vxe-pc-ui": "catalog:"
   },
   "peerDependencies": {
     "@emotion/css": "catalog:",
@@ -34,6 +36,7 @@
   "devDependencies": {
     "@vitejs/plugin-vue": "catalog:",
     "@vitejs/plugin-vue-jsx": "catalog:",
+    "sass": "catalog:",
     "vite": "catalog:"
   }
 }

@@ -1,5 +1,6 @@
 import type { VNode } from 'vue';
 import TabSetting from './TabSetting';
+import TableColumns from './TableColumns';
 
 /**
  * Schema 自定义渲染器注册表
@@ -8,4 +9,5 @@ import TabSetting from './TabSetting';
  */
 export const customRenderers: Record<string, (formData: any) => VNode> = {
   TabSetting: (formData: any) => <TabSetting formData={formData} />,
+  TableColumns: (formData: any) => <TableColumns v-model={formData.columns} {...formData.props} />,
 };

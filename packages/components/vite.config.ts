@@ -26,6 +26,8 @@ export default defineConfig({
         '@free-code/types',
         '@free-code/utils',
         '@free-code/store',
+        'vxe-table',
+        'vxe-pc-ui',
       ],
       output: {
         globals: {

@@ -29,6 +29,7 @@ export default defineComponent({
   setup: (props) => {
     const editorContainer = ref();
     let editor: editor.IStandaloneCodeEditor | null = null;
+    let contentDisposable: monaco.IDisposable | null = null;
 
     const createEditor = () => {
       editor = monaco.editor.create(editorContainer.value, {
@@ -48,12 +49,12 @@ export default defineComponent({
     };
 
     const changeEditor = () => {
-      editor?.onDidChangeModelContent(() => {
+      contentDisposable = editor?.onDidChangeModelContent(() => {
         if (props?.onChange) {
           const updatedValue = editor?.getValue();
           props.onChange(updatedValue);
         }
-      });
+      }) ?? null;
     };
 
     onMounted(() => {
@@ -61,6 +62,8 @@ export default defineComponent({
       changeEditor();
     });
     onUnmounted(() => {
+      contentDisposable?.dispose();
+      contentDisposable = null;
       if (editor) {
         editor.dispose();
       }

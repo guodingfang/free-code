@@ -64,6 +64,7 @@ export default defineComponent({
                 icon={Top}
                 handleClick={(event: MouseEvent) => {
                   event.stopPropagation();
+                  editorStore.moveElement(-1);
                 }}
               />
               <Item
@@ -71,6 +72,7 @@ export default defineComponent({
                 icon={Bottom}
                 handleClick={(event: MouseEvent) => {
                   event.stopPropagation();
+                  editorStore.moveElement(1);
                 }}
               />
               <Item
@@ -78,6 +80,7 @@ export default defineComponent({
                 icon={DocumentCopy}
                 handleClick={(event: MouseEvent) => {
                   event.stopPropagation();
+                  editorStore.copyElement();
                 }}
               />
               <Item
@@ -85,6 +88,10 @@ export default defineComponent({
                 icon={Delete}
                 handleClick={(event: MouseEvent) => {
                   event.stopPropagation();
+                  if (editorStore.selectedElement?.id) {
+                    editorStore.removeElement(editorStore.selectedElement.id);
+                    editorStore.setSelectedElement(null);
+                  }
                 }}
               />
             </ElSpace>

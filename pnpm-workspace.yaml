@@ -42,3 +42,5 @@ catalog:
   vue-router: ^5.2.0
   vue-tsc: ^3.3.8
   vue3-dnd: ^2.1.0
+  vxe-table: ^4.10.0
+  vxe-pc-ui: ^4.3.0

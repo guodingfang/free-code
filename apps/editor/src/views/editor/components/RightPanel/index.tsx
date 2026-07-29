@@ -22,6 +22,9 @@ export default defineComponent({
           '.el-tabs__nav': {
             margin: 'auto',
           },
+          '.el-tab-pane': {
+            height: '100%',
+          },
         })}
         options={tabList}
       />

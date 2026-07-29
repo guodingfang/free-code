@@ -123,6 +123,12 @@ catalogs:
     vue3-dnd:
       specifier: ^2.1.0
       version: 2.1.0
+    vxe-pc-ui:
+      specifier: ^4.3.0
+      version: 4.16.23
+    vxe-table:
+      specifier: ^4.10.0
+      version: 4.20.9
 
 importers:
 
@@ -432,6 +438,12 @@ importers:
       vue:
         specifier: 'catalog:'
         version: 3.5.40(typescript@5.9.3)
+      vxe-pc-ui:
+        specifier: 'catalog:'
+        version: 4.16.23(vue@3.5.40(typescript@5.9.3))
+      vxe-table:
+        specifier: 'catalog:'
+        version: 4.20.9
     devDependencies:
       '@vitejs/plugin-vue':
         specifier: 'catalog:'
@@ -439,6 +451,9 @@ importers:
       '@vitejs/plugin-vue-jsx':
         specifier: 'catalog:'
         version: 5.1.6(vite@8.1.5(@types/node@26.1.2)(esbuild@0.28.1)(jiti@2.7.0)(sass@1.102.0)(yaml@2.9.0))(vue@3.5.40(typescript@5.9.3))
+      sass:
+        specifier: 'catalog:'
+        version: 1.102.0
       vite:
         specifier: 'catalog:'
         version: 8.1.5(@types/node@26.1.2)(esbuild@0.28.1)(jiti@2.7.0)(sass@1.102.0)(yaml@2.9.0)
@@ -1478,6 +1493,11 @@ packages:
     peerDependencies:
       vue: ^3.5.0
 
+  '@vxe-ui/core@4.4.18':
+    resolution: {integrity: sha512-1w9eSWxUe5gIgkZB9QTTWiAcYd9fnnhWeyZNILIp7SwYA8s8962S6bNi2xYv4FFj5ipXrZjfIXdOUJzb3d3aYw==}
+    peerDependencies:
+      vue: ^3.2.0
+
   acorn-jsx@5.3.2:
     resolution: {integrity: sha512-rq9s+JNhf0IChjtDXxllJ7g41oZk5SlXtp0LHwyA5cejwn7vKmKp4pPri6YEePv2PU65sAsegbXtIinmDFDXgQ==}
     peerDependencies:
@@ -1688,6 +1708,9 @@ packages:
 
   dnd-core@16.0.1:
     resolution: {integrity: sha512-HK294sl7tbw6F6IeuK16YSBUoorvHpY8RHO+9yFfaJyCDVb6n7PRcezrOEOa2SBCqiYpemh5Jx20ZcjKdFAVng==}
+
+  dom-zindex@1.0.7:
+    resolution: {integrity: sha512-cKU/h8v8IPBgdZOTPbPmq3Ib+Ac5C+kKoh9I4LbGR9BM3GwbmB16KYWKJcj5M2BavnA66EbgYzxYDLd1IytnlQ==}
 
   dompurify@3.4.8:
     resolution: {integrity: sha512-yb1cEmaOum7wFvOCSQxyfgVlv5D47Rc30iZWoMpbDIWTnJ6grDDQyu2KFJzB2k7u0pMuJcQ1zphH//fFnw2tjQ==}
@@ -2691,6 +2714,12 @@ packages:
       typescript:
         optional: true
 
+  vxe-pc-ui@4.16.23:
+    resolution: {integrity: sha512-/bqqyy1IvAo+Nic0QhqK5I/jRdDsbW59ptl2owQyfpbd0konwXL5IlSYMV1WeFj+aSbECm/IBIrMdb/GFv11Uw==}
+
+  vxe-table@4.20.9:
+    resolution: {integrity: sha512-FY/wb8yjYwtRYfN3E978QWMdJkE2fLWuqzuGOgQmgJCckGjPcURHs1Twn6WBwzalVLmz24cKUiK8u3VvXrJ2ag==}
+
   webpack-virtual-modules@0.6.2:
     resolution: {integrity: sha512-66/V2i5hQanC51vBQKPH4aI8NMAcBW59FVBs+rC7eGHupMyfn34q7rZIE+ETlJ+XTevqfUhVVBgSUNSW2flEUQ==}
 
@@ -2706,6 +2735,9 @@ packages:
   wrap-ansi@9.0.2:
     resolution: {integrity: sha512-42AtmgqjV+X1VpdOfyTGOYRi0/zsoLqtXQckTmqTeybT+BDIbM/Guxo7x3pE2vtpr1ok6xRqM9OpBe+Jyoqyww==}
     engines: {node: '>=18'}
+
+  xe-utils@4.0.11:
+    resolution: {integrity: sha512-r3v1o10AnHXKRZ5ikuAOQ+Mxw/hy1XWjFr2/Q9L+LEZYq/PRxmiZ6/J53DEH53XqklEXddsmx1vYjOaOACq8IQ==}
 
   xml-name-validator@5.0.0:
     resolution: {integrity: sha512-EvGK8EJ3DhaHfbRlETOWAS5pO9MZITeauHKJyb8wyajUfQUenkIg2MvLDTZ4T/TgIcm3HU0TFBgWWboAZ30UHg==}
@@ -3767,6 +3799,12 @@ snapshots:
     dependencies:
       vue: 3.5.40(typescript@5.9.3)
 
+  '@vxe-ui/core@4.4.18(vue@3.5.40(typescript@5.9.3))':
+    dependencies:
+      dom-zindex: 1.0.7
+      vue: 3.5.40(typescript@5.9.3)
+      xe-utils: 4.0.11
+
   acorn-jsx@5.3.2(acorn@8.18.0):
     dependencies:
       acorn: 8.18.0
@@ -3974,6 +4012,8 @@ snapshots:
       '@react-dnd/asap': 5.0.2
       '@react-dnd/invariant': 4.0.2
       redux: 4.2.1
+
+  dom-zindex@1.0.7: {}
 
   dompurify@3.4.8:
     optionalDependencies:
@@ -4896,6 +4936,14 @@ snapshots:
     optionalDependencies:
       typescript: 5.9.3
 
+  vxe-pc-ui@4.16.23(vue@3.5.40(typescript@5.9.3)):
+    dependencies:
+      '@vxe-ui/core': 4.4.18(vue@3.5.40(typescript@5.9.3))
+    transitivePeerDependencies:
+      - vue
+
+  vxe-table@4.20.9: {}
+
   webpack-virtual-modules@0.6.2: {}
 
   which@2.0.2:
@@ -4909,6 +4957,8 @@ snapshots:
       ansi-styles: 6.2.3
       string-width: 7.2.0
       strip-ansi: 7.2.0
+
+  xe-utils@4.0.11: {}
 
   xml-name-validator@5.0.0: {}
 
