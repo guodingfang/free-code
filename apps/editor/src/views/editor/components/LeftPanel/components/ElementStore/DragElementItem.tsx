@@ -1,0 +1,109 @@
+import { cs } from '@free-code/utils/style';
+import { createId } from '@free-code/utils';
+import { css } from '@emotion/css';
+import { ElButton } from 'element-plus';
+import { defineComponent, ref } from 'vue';
+import { useDrag, DragSourceMonitor } from 'vue3-dnd';
+import * as Components from '@free-code/components';
+import { MessageWarning } from '@free-code/ui';
+import { useEditorStore } from '@free-code/store';
+import { checkComponentType } from '@/utils/editor';
+
+export default defineComponent({
+  props: {
+    type: {
+      type: String,
+      default: '',
+    },
+    name: {
+      type: String,
+      default: '',
+    },
+  },
+  setup(props) {
+    const editorStore = useEditorStore();
+    const elId = ref(createId(props.type));
+    const [_collect, drag] = useDrag(() => ({
+      type: 'box',
+      item: () => ({
+        id: elId.value,
+        name: props.name,
+        type: props.type,
+      }),
+      end: () => {
+        elId.value = createId(props.type);
+      },
+      collect: (monitor: DragSourceMonitor) => {
+        return {
+          isDragging: monitor.isDragging(),
+        };
+      },
+    }));
+
+    const handleClick = () => {
+      const {
+        config,
+        events,
+        methods = [],
+        elements = [],
+        api,
+      }: any = Components[(props.type + 'Config') as keyof typeof Components] || {};
+      const newId = createId(props.type);
+      if (!checkComponentType(props.type, editorStore.selectedElement?.type)) {
+        MessageWarning(`${props.name}组件不支持添加到${editorStore.selectedElement?.type || '页面'}中`);
+        return;
+      }
+      const childElement =
+        elements.map((child: any) => {
+          const {
+            config,
+            events,
+            methods = [],
+            api,
+          }: any = Components[(child.type + 'Config') as keyof typeof Components] || {};
+          return {
+            id: child.id || createId(child.type),
+            name: child.name,
+            type: child.type,
+            parentId: newId,
+            config,
+            events,
+            methods,
+            api,
+          };
+        }) || [];
+      if (editorStore.selectedElement) {
+        editorStore.addChildElements({
+          type: props.type,
+          name: props.name,
+          elements: childElement,
+          parentId: editorStore.selectedElement.id,
+          id: newId,
+          config,
+          events,
+          methods,
+          api,
+        });
+      } else {
+        editorStore.addElement({
+          type: props.type,
+          name: props.name,
+          id: newId,
+          elements: childElement,
+          config,
+          events,
+          methods,
+          api,
+        });
+      }
+    };
+
+    return () => {
+      return (
+        <div ref={drag} role="Box" onClick={handleClick}>
+          <ElButton class={css(cs.w_x24)}>{props.name}</ElButton>
+        </div>
+      );
+    };
+  },
+});

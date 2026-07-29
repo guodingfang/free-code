@@ -1,0 +1,28 @@
+{
+  "name": "@free-code/utils",
+  "version": "0.0.1",
+  "private": false,
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./style": "./src/style/index.ts"
+  },
+  "scripts": {
+    "build": "tsc --declaration --emitDeclarationOnly",
+    "typecheck": "tsc --noEmit",
+    "clean": "rm -rf dist"
+  },
+  "dependencies": {
+    "@free-code/types": "workspace:*",
+    "axios": "^1.7.4",
+    "lodash": "^4.17.21",
+    "style-to-object": "^1.0.7"
+  },
+  "devDependencies": {
+    "@types/lodash": "^4.17.7"
+  },
+  "peerDependencies": {
+    "vue": "^3.4.0"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "name": "@free-code/store",
+  "version": "0.0.1",
+  "private": false,
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "scripts": {
+    "build": "tsc --declaration --emitDeclarationOnly",
+    "typecheck": "tsc --noEmit",
+    "clean": "rm -rf dist"
+  },
+  "dependencies": {
+    "@free-code/types": "workspace:*",
+    "@free-code/utils": "workspace:*",
+    "lodash": "^4.17.21"
+  },
+  "peerDependencies": {
+    "pinia": "^2.2.0",
+    "vue": "^3.4.0"
+  }
+}

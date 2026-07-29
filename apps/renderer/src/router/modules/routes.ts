@@ -1,0 +1,14 @@
+const routes = [
+  {
+    path: '/home',
+    name: 'home',
+    component: () => import('@/views/home/index'),
+  },
+  {
+    path: '/demo',
+    name: 'demo',
+    component: () => import('@/views/demo/index'),
+  },
+];
+
+export default routes;

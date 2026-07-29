@@ -1,0 +1,1 @@
+{"root":["./src/env.d.ts","./src/main.ts","./src/router/index.ts","./src/router/modules/admin.ts","./src/router/modules/index.ts","./src/app.tsx","./src/layout/index.tsx","./src/views/pages/index.tsx","./src/views/settings/index.tsx","./src/views/templates/index.tsx"],"version":"5.6.2"}
