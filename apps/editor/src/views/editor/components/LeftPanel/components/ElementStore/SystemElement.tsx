@@ -20,13 +20,13 @@ export default defineComponent({
                 title={component.title}
                 name={component.type}
               >
-                <ElRow>
+                <div class={css(cs.px_x2, cs.flex, cs.fw_w, cs.rg_x4, cs.cg_x6)}>
                   {component.data.map((item) => (
-                    <ElCol class={css(cs.h_x12, cs.flex, cs.center)} span={12}>
+                    <div class={css(cs.flex, cs.center)}>
                       <DragElementItem {...item} />
-                    </ElCol>
+                    </div>
                   ))}
-                </ElRow>
+                </div>
               </ElCollapseItem>
             ))}
           </ElCollapse>

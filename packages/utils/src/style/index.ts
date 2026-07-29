@@ -5,9 +5,7 @@ import { otherStyle } from './otherStyle';
 import { scale } from './scale';
 import { Color } from './colors';
 
-type position = 'static' | 'relative' | 'absolute' | 'sticky' | 'fixed';
-
-type boxSizing = 'border-box' | 'content-box';
+type Position = 'static' | 'relative' | 'absolute' | 'sticky' | 'fixed';
 
 export const Line = {
   pt0: 0,
@@ -18,385 +16,239 @@ export const Line = {
   pt5: 5,
 } as const;
 
-const style: any = {};
+// ====== 运行时样式对象 ======
 
+const style: Record<string, Record<string, any>> = {};
+
+/** 遍历 scale 对象，按 prefix + cssProp 生成原子样式 */
+function mapScale<V extends string | number>(
+  source: Record<string, V>,
+  prefix: string,
+  cssProps: string | string[],
+  transform?: (v: V) => string | number,
+  extra?: Record<string, any>,
+) {
+  const props = Array.isArray(cssProps) ? cssProps : [cssProps];
+  _.forEach(source, (value, key) => {
+    const val = transform ? transform(value) : value;
+    const rule: Record<string, any> = { ...extra };
+    props.forEach((p) => {
+      rule[p] = val;
+    });
+    style[`${prefix}_${key}`] = rule;
+  });
+}
+
+// ====== 配置常量 ======
+
+/** 间距方向 { whatShort: whatLong } */
+const WHAT = { m: 'margin', p: 'padding' } as const;
+
+/** 间距位置 { whereShort: whereLong } */
+const WHERE = { a: '', t: 'Top', r: 'Right', b: 'Bottom', l: 'Left' } as const;
+
+/** 圆角垂直方向 */
+const RADIUS_VER = { t: 'Top', b: 'Bottom' } as const;
+
+/** 圆角水平方向 */
+const RADIUS_HOR = { l: 'Left', r: 'Right', s: 'Start', e: 'End' } as const;
+
+/** 边框方向 (空串 = 四边) */
+const BORDER_DIRS = { '': '', l: 'Left', r: 'Right', t: 'Top', b: 'Bottom', s: 'Start', e: 'End' } as const;
+
+/** 绝对定位方向 */
+const ABS_DIRS = { t: 'top', b: 'bottom', l: 'left', r: 'right' } as const;
+
+/** 字号列表 */
 const fontSize = [8, 10, 11, 12, 14, 15, 16, 18, 20, 22, 24, 26, 28, 30] as const;
+
+// ====== 运行时样式生成 ======
+
+// 字号
 _.forEach(fontSize, (n: number) => {
-  style[`fs_${n}`] = {
-    fontSize: n,
-  };
+  style[`fs_${n}`] = { fontSize: n };
 });
 
-_.forEach(Color, (value: string, key: string) => {
-  style[`co_${key}`] = {
-    color: value,
-  };
-  style[`bgc_${key}`] = {
-    backgroundColor: value,
-  };
+// 颜色 & 背景色
+mapScale(Color, 'co', 'color');
+mapScale(Color, 'bgc', 'backgroundColor');
+
+// 尺寸属性（走 scale → px 字符串）
+mapScale(Size, 'h', 'height', scale);
+mapScale(Size, 'w', 'width', scale);
+mapScale(Size, 'wh', ['width', 'height'], scale);
+mapScale(Size, 'lh', 'lineHeight', scale);
+
+// gap 属性（统一 gap + 分别控制 row-gap / column-gap）
+mapScale(Size, 'gap', 'gap', scale);
+mapScale(Size, 'rg', 'rowGap', scale);
+mapScale(Size, 'cg', 'columnGap', scale);
+
+// 圆角（raw number，不经过 scale）
+mapScale(Size, 'br', 'borderRadius');
+
+// 间距 = WHAT × WHERE × Size
+_.forEach(WHAT, (whatLong, whatShort) => {
+  _.forEach(WHERE, (whereLong, whereShort) => {
+    mapScale(Size, `${whatShort}${whereShort}`, `${whatLong}${whereLong}`, scale);
+  });
 });
 
-const height = { ...Size } as const;
-_.forEach(height, (value: number, key: string) => {
-  style[`h_${key}`] = {
-    height: scale(value),
-  };
-  style[`lh_${key}`] = {
-    lineHeight: scale(value),
-  };
-});
+// 水平/垂直方向间距快捷方式
+mapScale(Size, 'px', ['paddingLeft', 'paddingRight'], scale);
+mapScale(Size, 'py', ['paddingTop', 'paddingBottom'], scale);
+mapScale(Size, 'mx', ['marginLeft', 'marginRight'], scale);
+mapScale(Size, 'my', ['marginTop', 'marginBottom'], scale);
 
-const width = { ...Size } as const;
-_.forEach(width, (value: number, key: string) => {
-  style[`w_${key}`] = {
-    width: scale(value),
-  };
-});
-
-_.forEach(width, (value: number, key: string) => {
-  style[`wh_${key}`] = {
-    width: scale(value),
-    height: scale(value),
-  };
-});
-
-const radius = { ...Size } as const;
-_.forEach(radius, (value: number, key: string) => {
-  style[`br_${key}`] = {
-    borderRadius: value,
-  };
-});
-
-const whatFrom = {
-  m: 'margin',
-  p: 'padding',
-} as const;
-
-const whereFrom = {
-  a: '',
-  t: 'Top',
-  r: 'Right',
-  b: 'Bottom',
-  l: 'Left',
-} as const;
-
-const WhatWhereKeyAndValues = {
-  ma: 'margin',
-  mt: 'marginTop',
-  mr: 'marginRight',
-  mb: 'marginBottom',
-  ml: 'marginLeft',
-  pa: 'padding',
-  pt: 'paddingTop',
-  pr: 'paddingRight',
-  pb: 'paddingBottom',
-  pl: 'paddingLeft',
-} as const;
-
-const what = _.toPairs(whatFrom);
-const where = _.toPairs(whereFrom);
-
-_.forEach(what, ([whatShort, whatLong]: [string, string]) => {
-  _.forEach(where, ([whereShort, whereLong]: [string, string]) => {
-    _.forEach(Size, (_scale: number, key: string) => {
-      style[`${whatShort}${whereShort}_${key}`] = {
-        [`${whatLong}${whereLong}`]: scale(_scale),
+// 圆角角 = RADIUS_VER × RADIUS_HOR × Size
+_.forEach(RADIUS_VER, (verLong, verShort) => {
+  _.forEach(RADIUS_HOR, (horLong, horShort) => {
+    _.forEach(Size, (value, key) => {
+      style[`b${verShort}${horShort}r_${key}`] = {
+        [`border${verLong}${horLong}Radius`]: value,
       };
     });
   });
 });
 
-const radiusVerFrom = {
-  t: 'Top',
-  b: 'Bottom',
-} as const;
-const ver = _.toPairs(radiusVerFrom);
-
-const radiusHorFrom = {
-  l: 'Left',
-  r: 'Right',
-  s: 'Start',
-  e: 'End',
-} as const;
-const radiusVerHorFrom = {
-  tl: 'TopLeft',
-  tr: 'TopRight',
-  ts: 'TopStart',
-  te: 'TopEnd',
-  bl: 'BottomLeft',
-  br: 'BottomRight',
-  bs: 'BottomStart',
-  be: 'BottomEnd',
-} as const;
-
-const hor = _.toPairs(radiusHorFrom);
-
-_.forEach(ver, ([whatShort, whatLong]: [string, string]) => {
-  _.forEach(hor, ([whereShort, whereLong]: [string, string]) => {
-    _.forEach(Size, (_scale: number, key: string) => {
-      style[`b${whatShort}${whereShort}r_${key}`] = {
-        [`border${whatLong}${whereLong}Radius`]: _scale,
-      };
-    });
+// 边框宽度 = BORDER_DIRS × Line (含 borderStyle: solid)
+_.forEach(BORDER_DIRS, (dirLong, dirShort) => {
+  mapScale(Line, `b${dirShort}w`, `border${dirLong}Width`, scale, {
+    [`border${dirLong}Style`]: 'solid',
   });
 });
 
-const borderWidthFrom = {
-  '': '',
-  l: 'Left',
-  r: 'Right',
-  s: 'Start',
-  e: 'End',
-  t: 'Top',
-  b: 'Bottom',
-} as const;
-const borderWidthArr = _.toPairs(borderWidthFrom);
-
-_.forEach(borderWidthArr, ([whereShort, whereLong]: [string, string]) => {
-  _.forEach(Line, (_scale: number, key: string) => {
-    style[`b${whereShort}w_${key}`] = {
-      [`border${whereLong}Width`]: scale(_scale),
-      [`border${whereLong}Style`]: 'solid',
-    };
-  });
+// 边框颜色 = BORDER_DIRS × Color
+_.forEach(BORDER_DIRS, (dirLong, dirShort) => {
+  mapScale(Color, `b${dirShort}c`, `border${dirLong}Color`);
 });
 
-_.forEach(borderWidthArr, ([whereShort, whereLong]: [string, string]) => {
-  _.forEach(Color, (color: string, key: string) => {
-    style[`b${whereShort}c_${key}`] = {
-      [`border${whereLong}Color`]: color,
-    };
-  });
+// 绝对定位 = ABS_DIRS × Size
+_.forEach(ABS_DIRS, (dirLong, dirShort) => {
+  mapScale(Size, dirShort, dirLong, scale);
 });
+
+// ====== 静态样式 ======
 
 const basicStyle = {
-  ta_c: {
-    textAlign: 'center',
-  },
-  ta_l: {
-    textAlign: 'left',
-  },
-  of_v: {
-    overflow: 'visible',
-  },
-  of_h: {
-    overflow: 'hidden',
-  },
-  wid_100: {
-    width: '100%',
-  },
-  wid_80: {
-    width: '80%',
-  },
-  wid_60: {
-    width: '60%',
-  },
-  hei_100: {
-    height: '100%',
-  },
-  hei_80: {
-    height: '80%',
-  },
-  po_a: {
-    position: 'absolute' as position,
-  },
-  po_r: {
-    position: 'relative' as position,
-  },
-  fw_w: {
-    flexWrap: 'wrap',
-  },
-  fw_wr: {
-    flexWrap: 'wrap-reverse',
-  },
-  b_sz: {
-    boxSizing: 'border-box' as boxSizing,
-  },
+  ta_c: { textAlign: 'center' as const },
+  ta_l: { textAlign: 'left' as const },
+  of_v: { overflow: 'visible' as const },
+  of_h: { overflow: 'hidden' as const },
+  wid_100: { width: '100%' as const },
+  wid_80: { width: '80%' as const },
+  wid_60: { width: '60%' as const },
+  hei_100: { height: '100%' as const },
+  hei_80: { height: '80%' as const },
+  po_a: { position: 'absolute' as Position },
+  po_r: { position: 'relative' as Position },
+  fw_wr: { flexWrap: 'wrap-reverse' as const },
 };
-
-const absoluteFrom = {
-  t: 'top',
-  b: 'bottom',
-  r: 'right',
-  l: 'left',
-} as const;
-
-const absoluteFromArr = _.toPairs(absoluteFrom);
-
-_.forEach(absoluteFromArr, ([whereShort, whereLong]: [string, string]) => {
-  _.forEach(Size, (_scale: number, key: string) => {
-    style[`${whereShort}_${key}`] = {
-      [`${whereLong}`]: scale(_scale),
-    };
-  });
-});
 
 const fontWeight = {
-  fw_n: {
-    fontWeight: 'normal',
-  },
-  fw_r: {
-    fontWeight: 'normal',
-  },
-  fw_m: {
-    fontWeight: '500',
-  },
-  fw_b: {
-    fontWeight: 'bold',
-  },
+  fw_n: { fontWeight: 'normal' as const },
+  fw_r: { fontWeight: 'normal' as const },
+  fw_m: { fontWeight: '500' as const },
+  fw_b: { fontWeight: 'bold' as const },
 };
 
-/**
- * height
- */
-type HeightEnum = keyof typeof Size;
-type HeightKeyType<T extends string> = `h_${T}`;
-type HeightType = HeightKeyType<HeightEnum>;
-type HeightProps = { [key in HeightType]: { height: number } };
-
-/**
- * width
- */
-type WidthEnum = keyof typeof Size;
-type WidthKeyType<T extends string> = `w_${T}`;
-type WidthType = WidthKeyType<WidthEnum>;
-type WidthProps = { [key in WidthType]: { width: number } };
-
-/**
- * width and height
- */
-type WidthHeightEnum = keyof typeof Size;
-type WidthHeightKeyType<T extends string> = `wh_${T}`;
-type WidthHeightType = WidthHeightKeyType<WidthHeightEnum>;
-type WidthHeightProps = {
-  [key in WidthHeightType]: { width: number; height: number };
-};
-
-/**
- * lineHeight
- */
-type LineHeightEnum = keyof typeof Size;
-type LineHeightKeyType<T extends string> = `lh_${T}`;
-type LineHeightType = LineHeightKeyType<LineHeightEnum>;
-type LineHeightProps = { [key in LineHeightType]: { lineHeight: number } };
-
-/**
- * color
- */
-type ColorEnum = keyof typeof Color;
-type ColorKeyType<T extends string> = `co_${T}`;
-type ColorType = ColorKeyType<ColorEnum>;
-type ColorProps = { [key in ColorType]: { color: string } };
-
-/**
- * backgroundColor
- */
-type BackgroundColorEnum = keyof typeof Color;
-type BackgroundColorKeyType<T extends string> = `bgc_${T}`;
-type BackgroundColorType = BackgroundColorKeyType<BackgroundColorEnum>;
-type BackgroundColorProps = {
-  [key in BackgroundColorType]: { backgroundColor: string };
-};
-
-/**
- * borderRadius
- */
-type BorderRadiusEnum = keyof typeof Size;
-type BorderRadiusKeyType<T extends string> = `br_${T}`;
-type BorderRadiusType = BorderRadiusKeyType<BorderRadiusEnum>;
-type BorderRadiusProps = {
-  [key in BorderRadiusType]: { borderRadius: number };
-};
-
-//borderRadius
-type UnionBorderRadiusToValues<
-  K extends keyof typeof radiusVerFrom = keyof typeof radiusVerFrom,
-  P extends keyof typeof radiusHorFrom = keyof typeof radiusHorFrom,
-  S extends SizeKey = SizeKey,
-> = {
-  [KEY in `${K}${P}`]: {
-    [K in `b${KEY}r_${S}`]: {
-      [A in `border${(typeof radiusVerHorFrom)[KEY]}Radius`]: number;
-    };
-  };
-};
-
-type BorderRadiusValues = Values<UnionBorderRadiusToValues>;
-type BorderCornerRadiusProps = UnionToIntersection<BorderRadiusValues>;
-
-//borderWidth
-
-type UnionBorderWidth<
-  K extends keyof typeof borderWidthFrom = keyof typeof borderWidthFrom,
-  S extends keyof typeof Line = keyof typeof Line,
-> = {
-  [KEY in K]: {
-    [key in `b${KEY}w_${S}`]: {
-      [A in `border${(typeof borderWidthFrom)[KEY]}Width`]: number;
-    };
-  };
-};
-type BorderWidthValues = Values<UnionBorderWidth>;
-type BorderWidthProps = UnionToIntersection<BorderWidthValues>;
-
-/**
- * borderColor
- */
-type UnionBorderColor<
-  K extends keyof typeof borderWidthFrom = keyof typeof borderWidthFrom,
-  S extends ColorEnum = ColorEnum,
-> = {
-  [KEY in K]: {
-    [key in `b${KEY}c_${S}`]: {
-      [A in `border${(typeof borderWidthFrom)[KEY]}Color`]: string;
-    };
-  };
-};
-type BorderColorValues = Values<UnionBorderColor>;
-type BorderColorProps = UnionToIntersection<BorderColorValues>;
-
-/**
- * absolute
- */
-type UnionAbsolute<K extends keyof typeof absoluteFrom = keyof typeof absoluteFrom, S extends SizeKey = SizeKey> = {
-  [KEY in K]: {
-    [key in `${KEY}_${S}`]: {
-      [A in (typeof absoluteFrom)[KEY]]: string;
-    };
-  };
-};
-type AbsoluteValues = Values<UnionAbsolute>;
-type AbsoluteProps = UnionToIntersection<AbsoluteValues>;
-
-/**
- * fs10 = {fontSize:10}
- * fontSize type
- */
-type FontSizeEnum = (typeof fontSize)[number];
-type FontSizeKeyType<T extends number> = `fs_${T}`;
-type FontSizeType = FontSizeKeyType<FontSizeEnum>;
-type FontSizeProps = { [key in FontSizeType]: { fontSize: number } };
-
-type SizeKey = keyof typeof Size;
-type WhatKey = keyof typeof whatFrom;
-type WhereKey = keyof typeof whereFrom;
-
-type WhatWhereKeyAndValuesType = typeof WhatWhereKeyAndValues;
-
-type UnionKeyToValues<K extends WhatKey = WhatKey, P extends WhereKey = WhereKey, S extends SizeKey = SizeKey> = {
-  [KEY in `${K}${P}`]: {
-    [K in `${KEY}_${S}`]: { [A in WhatWhereKeyAndValuesType[KEY]]: number };
-  };
-};
-
-type UnionToIntersection<U> = (U extends any ? (k: U) => void : never) extends (k: infer I) => void ? I : never;
+// ====== TypeScript 类型推导 ======
 
 type Values<T> = T[keyof T];
-type SpaceProps = Values<UnionKeyToValues>;
-type UnionSpaceProps = UnionToIntersection<SpaceProps>;
+type UnionToIntersection<U> = (U extends any ? (k: U) => void : never) extends (k: infer I) => void ? I : never;
+
+// 工具：从 { prefix, cssProp, source, hasTransform } 推导单属性样式类型
+type ScaleStyle<Prefix extends string, CssProps extends string, Source, IsString extends boolean> = {
+  [K in keyof Source & string as `${Prefix}_${K}`]: { [P in CssProps]: IsString extends true ? string : number };
+};
+
+// 字号
+type FontSizeProps = { [K in (typeof fontSize)[number] as `fs_${K}`]: { fontSize: number } };
+
+// 尺寸属性（走 scale → string）
+type HeightProps = ScaleStyle<'h', 'height', typeof Size, true>;
+type WidthProps = ScaleStyle<'w', 'width', typeof Size, true>;
+type WidthHeightProps = ScaleStyle<'wh', 'width' | 'height', typeof Size, true>;
+type LineHeightProps = ScaleStyle<'lh', 'lineHeight', typeof Size, true>;
+
+// gap 属性
+type GapProps = ScaleStyle<'gap', 'gap', typeof Size, true>;
+type RowGapProps = ScaleStyle<'rg', 'rowGap', typeof Size, true>;
+type ColumnGapProps = ScaleStyle<'cg', 'columnGap', typeof Size, true>;
+
+// 圆角（raw → number）
+type BorderRadiusProps = ScaleStyle<'br', 'borderRadius', typeof Size, false>;
+
+// 颜色
+type ColorProps = { [K in keyof typeof Color & string as `co_${K}`]: { color: string } };
+type BackgroundColorProps = { [K in keyof typeof Color & string as `bgc_${K}`]: { backgroundColor: string } };
+
+// 间距 = WHAT × WHERE × Size
+type SpacingMap = {
+  [W in keyof typeof WHAT & string]: {
+    [H in keyof typeof WHERE & string]: {
+      [S in keyof typeof Size & string as `${W}${H}_${S}`]: {
+        [_ in `${(typeof WHAT)[W]}${(typeof WHERE)[H]}`]: string;
+      };
+    };
+  };
+};
+type SpacingStyle = UnionToIntersection<Values<Values<SpacingMap>>>;
+
+// 水平/垂直方向间距快捷方式
+type PxProps = ScaleStyle<'px', 'paddingLeft' | 'paddingRight', typeof Size, true>;
+type PyProps = ScaleStyle<'py', 'paddingTop' | 'paddingBottom', typeof Size, true>;
+type MxProps = ScaleStyle<'mx', 'marginLeft' | 'marginRight', typeof Size, true>;
+type MyProps = ScaleStyle<'my', 'marginTop' | 'marginBottom', typeof Size, true>;
+
+// 圆角角 = RADIUS_VER × RADIUS_HOR × Size（raw number）
+type BorderRadiusCornerMap = {
+  [V in keyof typeof RADIUS_VER & string]: {
+    [H in keyof typeof RADIUS_HOR & string]: {
+      [S in keyof typeof Size & string as `b${V}${H}r_${S}`]: {
+        [_ in `border${(typeof RADIUS_VER)[V]}${(typeof RADIUS_HOR)[H]}Radius`]: number;
+      };
+    };
+  };
+};
+type BorderCornerRadiusStyle = UnionToIntersection<Values<Values<BorderRadiusCornerMap>>>;
+
+// 边框宽度 = BORDER_DIRS × Line（含 borderStyle）
+type BorderWidthMap = {
+  [D in keyof typeof BORDER_DIRS & string]: {
+    [L in keyof typeof Line & string as `b${D}w_${L}`]: {
+      [_ in `border${(typeof BORDER_DIRS)[D]}Width`]: string;
+    } & {
+      [_ in `border${(typeof BORDER_DIRS)[D]}Style`]: 'solid';
+    };
+  };
+};
+type BorderWidthStyle = UnionToIntersection<Values<BorderWidthMap>>;
+
+// 边框颜色 = BORDER_DIRS × Color
+type BorderColorMap = {
+  [D in keyof typeof BORDER_DIRS & string]: {
+    [C in keyof typeof Color & string as `b${D}c_${C}`]: {
+      [_ in `border${(typeof BORDER_DIRS)[D]}Color`]: string;
+    };
+  };
+};
+type BorderColorStyle = UnionToIntersection<Values<BorderColorMap>>;
+
+// 绝对定位 = ABS_DIRS × Size
+type AbsoluteMap = {
+  [D in keyof typeof ABS_DIRS & string]: {
+    [S in keyof typeof Size & string as `${D}_${S}`]: {
+      [_ in (typeof ABS_DIRS)[D]]: string;
+    };
+  };
+};
+type AbsoluteStyle = UnionToIntersection<Values<AbsoluteMap>>;
+
+// ====== 最终类型 & 导出 ======
 
 type CSType = FontSizeProps &
-  UnionSpaceProps &
+  SpacingStyle &
   ColorProps &
   BackgroundColorProps &
   LineHeightProps &
@@ -404,10 +256,17 @@ type CSType = FontSizeProps &
   HeightProps &
   WidthProps &
   WidthHeightProps &
-  BorderCornerRadiusProps &
-  BorderWidthProps &
-  BorderColorProps &
-  AbsoluteProps;
+  BorderCornerRadiusStyle &
+  BorderWidthStyle &
+  BorderColorStyle &
+  GapProps &
+  RowGapProps &
+  ColumnGapProps &
+  PxProps &
+  PyProps &
+  MxProps &
+  MyProps &
+  AbsoluteStyle;
 
 const csb = style as CSType;
 const cs = {

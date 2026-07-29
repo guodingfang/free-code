@@ -22,8 +22,13 @@ const components = [
       },
       {
         icon: '',
-        name: '普通表格',
-        type: 'MarsTable',
+        name: '业务表格',
+        type: 'Table',
+      },
+      {
+        icon: '',
+        name: '业务图表',
+        type: 'Chart',
       },
     ],
   },
