@@ -8,25 +8,25 @@
     "preview": "vite preview",
     "typecheck": "vue-tsc --noEmit",
     "lint": "eslint src --fix --ext .js,.ts,.vue,.tsx",
-    "clean": "rm -rf dist"
+    "clean": "node -e \"fs.rmSync(_.dist._,{recursive:true,force:true})\""
   },
   "dependencies": {
+    "@emotion/css": "catalog:",
     "@free-code/components": "workspace:*",
     "@free-code/store": "workspace:*",
     "@free-code/types": "workspace:*",
     "@free-code/ui": "workspace:*",
     "@free-code/utils": "workspace:*",
-    "@emotion/css": "^11.13.0",
-    "element-plus": "^2.8.0",
-    "normalize.css": "^8.0.1",
-    "pinia": "^2.2.1",
-    "vue": "^3.4.35",
-    "vue-router": "^4.4.3"
+    "element-plus": "catalog:",
+    "normalize.css": "catalog:",
+    "pinia": "catalog:",
+    "vue": "catalog:",
+    "vue-router": "catalog:"
   },
   "devDependencies": {
-    "@vitejs/plugin-vue": "^5.1.2",
-    "@vitejs/plugin-vue-jsx": "^4.0.0",
-    "sass": "^1.77.8",
-    "vite": "^5.4.0"
+    "@vitejs/plugin-vue": "catalog:",
+    "@vitejs/plugin-vue-jsx": "catalog:",
+    "sass": "catalog:",
+    "vite": "catalog:"
   }
 }

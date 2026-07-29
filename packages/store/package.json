@@ -12,10 +12,10 @@
   "dependencies": {
     "@free-code/types": "workspace:*",
     "@free-code/utils": "workspace:*",
-    "lodash": "^4.17.21"
+    "lodash": "catalog:"
   },
   "peerDependencies": {
-    "pinia": "^2.2.0",
-    "vue": "^3.4.0"
+    "pinia": "catalog:",
+    "vue": "catalog:"
   }
 }

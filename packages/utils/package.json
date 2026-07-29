@@ -15,14 +15,14 @@
   },
   "dependencies": {
     "@free-code/types": "workspace:*",
-    "axios": "^1.7.4",
-    "lodash": "^4.17.21",
-    "style-to-object": "^1.0.7"
+    "axios": "catalog:",
+    "lodash": "catalog:",
+    "style-to-object": "catalog:"
   },
   "devDependencies": {
-    "@types/lodash": "^4.17.7"
+    "@types/lodash": "catalog:"
   },
   "peerDependencies": {
-    "vue": "^3.4.0"
+    "vue": "catalog:"
   }
 }
