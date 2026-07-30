@@ -39,7 +39,7 @@ export default defineComponent({
             visible.value = false;
           }}
         >
-          <CodeEditor value={props.value} language={props.language} onChange={props.onEditorChange} />
+          <CodeEditor modelValue={props.value} language={props.language} onUpdate:modelValue={props.onEditorChange as any} />
         </ElDialog>
       );
     };

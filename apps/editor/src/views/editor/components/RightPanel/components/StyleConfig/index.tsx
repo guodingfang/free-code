@@ -38,7 +38,8 @@ export default defineComponent({
       () => {
         if (editorStore.selectedElement?.id) {
           componentStyle.scopeCss =
-            editorStore.selectElementMap?.config.scopeCss || '/* 请在此处添加样式*/\n.freeCode {\n\n}';
+            editorStore.selectElementMap?.config.scopeCss ||
+            `/* 请在此处添加样式*/\n.${editorStore.selectedElement?.id} {\n\n}`;
           componentStyle.formData = editorStore.selectElementMap?.config.scopeStyle || {};
         } else {
           componentStyle.scopeCss = pageStore.config.scopeCss || '/* 请在此处添加样式*/\n.freeCode {\n\n}';
@@ -60,7 +61,13 @@ export default defineComponent({
     return () => (
       <div>
         <ElForm model={componentStyle.formData} labelWidth={'auto'}>
-          <StyleRender scopeCss={componentStyle.scopeCss} formData={componentStyle.formData} />
+          <StyleRender
+            scopeCss={componentStyle.scopeCss}
+            onUpdateScopeCss={(val: string) => {
+              componentStyle.scopeCss = val;
+            }}
+            formData={componentStyle.formData}
+          />
         </ElForm>
       </div>
     );

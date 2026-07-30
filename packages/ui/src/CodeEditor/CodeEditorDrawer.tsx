@@ -49,9 +49,9 @@ export default defineComponent({
             {visible.value ? (
               <CodeEditor
                 height="100%"
-                value={codeValue.value}
+                modelValue={codeValue.value}
                 language={props.language}
-                onChange={props.onEditorChange}
+                onUpdate:modelValue={props.onEditorChange as any}
               />
             ) : null}
           </ElDrawer>

@@ -6,10 +6,6 @@ import { omit } from 'lodash';
 
 const unitOptions = [
   {
-    label: '数字',
-    value: 'number',
-  },
-  {
     label: 'px',
     value: 'px',
   },
@@ -17,6 +13,10 @@ const unitOptions = [
     label: '%',
     value: '%',
   },
+  // {
+  //   label: '数字',
+  //   value: 'number',
+  // },
 ];
 
 function getValue<T>(value: T) {
@@ -35,10 +35,14 @@ function getValue<T>(value: T) {
       inputValue.unit = '%';
       inputValue.value = value.split('%').join('');
     }
-  } else if (typeof value === 'number') {
-    inputValue.unit = 'number';
-    inputValue.value = value;
+  } else {
+    inputValue.unit = 'px';
+    inputValue.value = +value;
   }
+  // else if (typeof value === 'number') {
+  //   inputValue.unit = 'number';
+  //   inputValue.value = value;
+  // }
 
   return inputValue;
 }
@@ -60,7 +64,7 @@ export default defineComponent<InputInstance['$props']>({
       () => {
         const { value, unit } = getValue(props.modelValue);
         inputValue.value = value;
-        inputUnit.value = unit;
+        inputUnit.value = unit || 'px';
       },
       {
         immediate: true,
@@ -68,6 +72,7 @@ export default defineComponent<InputInstance['$props']>({
     );
 
     const handleInputChange = () => {
+      console.log('inputUnit.value=>', inputUnit.value);
       emit('update:modelValue', `${inputValue.value}${inputUnit.value}`);
     };
 
@@ -98,11 +103,8 @@ export default defineComponent<InputInstance['$props']>({
                 handleInputChange();
               }}
               placeholder={`选择`}
-            >
-              {unitOptions?.map((item) => {
-                return <ElOption label={item.label} value={item.value} />;
-              })}
-            </ElSelect>
+              options={unitOptions}
+            />
           ),
         }}
         placeholder={`请输入`}

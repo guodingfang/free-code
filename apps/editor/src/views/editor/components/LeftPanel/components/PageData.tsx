@@ -14,7 +14,7 @@ export default defineComponent({
     return () => {
       return (
         <div class={css(cs.hei_100, cs.flex, cs.fd_c)}>
-          <CodeEditor value={codeValue.value} />
+          <CodeEditor modelValue={codeValue.value} />
           <PrimaryButton class={css(cs.ma_x1)} onClick={handleSave}>
             保存
           </PrimaryButton>

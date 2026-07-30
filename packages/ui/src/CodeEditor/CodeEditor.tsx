@@ -1,11 +1,11 @@
-import { defineComponent, ref, onMounted, onUnmounted } from 'vue';
+import { defineComponent, ref, watch, onMounted, onUnmounted } from 'vue';
 import * as monaco from 'monaco-editor';
 import { editor } from 'monaco-editor';
 import { css } from '@emotion/css';
 
 export default defineComponent({
   props: {
-    value: {
+    modelValue: {
       type: String,
       default: '',
     },
@@ -21,19 +21,16 @@ export default defineComponent({
       type: String,
       default: '100%',
     },
-    onChange: {
-      type: Function,
-      default: null,
-    },
   },
-  setup: (props) => {
+  emits: ['update:modelValue'],
+  setup: (props, { emit }) => {
     const editorContainer = ref();
     let editor: editor.IStandaloneCodeEditor | null = null;
     let contentDisposable: monaco.IDisposable | null = null;
 
     const createEditor = () => {
       editor = monaco.editor.create(editorContainer.value, {
-        value: props.value,
+        value: props.modelValue,
         language: props.language,
         minimap: {
           enabled: false,
@@ -50,10 +47,9 @@ export default defineComponent({
 
     const changeEditor = () => {
       contentDisposable = editor?.onDidChangeModelContent(() => {
-        if (props?.onChange) {
-          const updatedValue = editor?.getValue();
-          props.onChange(updatedValue);
-        }
+        const updatedValue = editor?.getValue();
+        console.log('🔵 CodeEditor emit update:modelValue', updatedValue?.substring(0, 50));
+        emit('update:modelValue', updatedValue);
       }) ?? null;
     };
 
@@ -61,6 +57,14 @@ export default defineComponent({
       createEditor();
       changeEditor();
     });
+    watch(
+      () => props.modelValue,
+      (newVal) => {
+        if (editor && newVal !== editor.getValue()) {
+          editor.setValue(newVal);
+        }
+      },
+    );
     onUnmounted(() => {
       contentDisposable?.dispose();
       contentDisposable = null;

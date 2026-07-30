@@ -9,11 +9,19 @@ import BoxContainerInput from './BoxContainerInput';
 
 const FormItemStyle = css(cs.pl_x4, cs.pr_x4, cs.mb_x2);
 
-export default ({ scopeCss, formData }: { scopeCss: string; formData: CSSProperties }) => {
+export default ({
+  scopeCss,
+  onUpdateScopeCss,
+  formData,
+}: {
+  scopeCss: string;
+  onUpdateScopeCss: (val: string) => void;
+  formData: CSSProperties;
+}) => {
   return (
     <>
       <Title label="自定义样式" />
-      <CodeEditor language="css" height="200px" value={scopeCss} />
+      <CodeEditor language="css" height="200px" modelValue={scopeCss} onUpdate:modelValue={onUpdateScopeCss} />
       <Title label="基础" />
       <ElFormItem class={FormItemStyle} label={'宽度'}>
         <InputUnit v-model={formData['width']} />

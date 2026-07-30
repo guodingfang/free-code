@@ -129,8 +129,7 @@ export const useEditorStore = defineStore('editor', {
       const collectIds = (id: string): string[] => {
         const item = pageStore.elementsMap[id];
         if (!item) return [id];
-        const childIds =
-          item.elements?.flatMap((child: ComItemType) => collectIds(child.id)) ?? [];
+        const childIds = item.elements?.flatMap((child: ComItemType) => collectIds(child.id)) ?? [];
         return [id, ...childIds];
       };
       const idsToRemove = collectIds(elementId);
@@ -286,8 +285,7 @@ export const useEditorStore = defineStore('editor', {
         const newId = idMap.get(node.id) || createId(original.type || 'Copy');
 
         // 先递归克隆子节点
-        const clonedChildren =
-          node.elements?.map((child) => cloneNode(child, newId, false)) || [];
+        const clonedChildren = node.elements?.map((child) => cloneNode(child, newId, false)) || [];
 
         // 克隆并替换 id / parentId / name
         const component: ComponentType = cloneDeep({
@@ -321,11 +319,7 @@ export const useEditorStore = defineStore('editor', {
         return { tree, component };
       };
 
-      const { tree: newTreeNode, component: rootClone } = cloneNode(
-        sourceTreeNode,
-        sourceTreeNode.parentId,
-        true,
-      );
+      const { tree: newTreeNode, component: rootClone } = cloneNode(sourceTreeNode, sourceTreeNode.parentId, true);
 
       // 2. 在 elements 树中原元素之后插入
       const insertInTree = (list: ComItemType[]): boolean => {

@@ -19,6 +19,10 @@ export default defineComponent({
       type: String,
       default: '',
     },
+    disabled: {
+      type: Boolean,
+      default: false,
+    },
   },
   setup(props) {
     const editorStore = useEditorStore();
@@ -30,6 +34,7 @@ export default defineComponent({
         name: props.name,
         type: props.type,
       }),
+      canDrag: () => !props.disabled,
       end: () => {
         elId.value = createId(props.type);
       },
@@ -101,7 +106,9 @@ export default defineComponent({
     return () => {
       return (
         <div ref={drag} role="Box" onClick={handleClick}>
-          <ElButton class={css(cs.w_x24)}>{props.name}</ElButton>
+          <ElButton class={css(cs.w_x24)} disabled={props.disabled}>
+            {props.name}
+          </ElButton>
         </div>
       );
     };
