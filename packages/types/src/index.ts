@@ -290,8 +290,7 @@ export interface SchemaType {
   // 组件FormItem文本
   label: string;
   // 组件form对象
-  name: string;
-  // name?: (string | number)[];
+  name: string | (string | number)[];
   // tooltips
   tooltip?: string;
   // Switch节点值

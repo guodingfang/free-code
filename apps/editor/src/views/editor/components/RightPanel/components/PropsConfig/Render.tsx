@@ -4,6 +4,7 @@ import { css } from '@emotion/css';
 import { ElColorPicker, ElFormItem, ElInput, ElInputNumber, ElOption, ElSelect, ElSwitch } from 'element-plus';
 import { Title } from '../common';
 import { customRenderers } from '@/components/customRenderers';
+import { getValue, setValue, toPropName } from '@/utils/nestedModel';
 
 const FormItemStyle = css(cs.pl_x4, cs.pr_x4, cs.mb_x2);
 
@@ -14,28 +15,59 @@ export default ({ attrs, formData }: { attrs: SchemaType[]; formData: any }) => 
     <>
       {attrs.map((item: SchemaType, index) => {
         if (!item) return;
-        const key = item.key || item.name?.toString() || item.label?.toString() + index.toString();
+        const key = item.key || toPropName(item.name) || item.label?.toString() + index.toString();
         let FormControl = <div></div>;
         if (item.type === 'Title') {
           return <Title label={item.label} key={key} />;
         } else if (item.type === 'Input') {
-          FormControl = <ElInput v-model={formData[item.name]} {...item.props} />;
+          FormControl = (
+            <ElInput
+              modelValue={getValue(formData, item.name)}
+              onUpdate:modelValue={(val: any) => setValue(formData, item.name, val)}
+              {...item.props}
+            />
+          );
         } else if (item.type === 'TextArea') {
-          FormControl = <ElInput v-model={formData[item.name]} type="textarea" {...item.props} />;
+          FormControl = (
+            <ElInput
+              modelValue={getValue(formData, item.name)}
+              onUpdate:modelValue={(val: any) => setValue(formData, item.name, val)}
+              type="textarea"
+              {...item.props}
+            />
+          );
         } else if (item.type === 'Switch') {
-          FormControl = <ElSwitch v-model={formData[item.name]} {...item.props} />;
+          FormControl = (
+            <ElSwitch
+              modelValue={getValue(formData, item.name)}
+              onUpdate:modelValue={(val: any) => setValue(formData, item.name, val)}
+              {...item.props}
+            />
+          );
         } else if (item.type === 'Select') {
           FormControl = (
-            <ElSelect v-model={formData[item.name]}>
-              {item.props?.options?.map((op: { value: string; label: string; props: any }) => {
-                return <ElOption label={op.label} value={op.value} {...op.props} />;
-              })}
-            </ElSelect>
+            <ElSelect
+              modelValue={getValue(formData, item.name)}
+              onUpdate:modelValue={(val: any) => setValue(formData, item.name, val)}
+              options={item.props?.options || []}
+            />
           );
         } else if (item.type === 'InputNumber') {
-          FormControl = <ElInputNumber v-model={formData[item.name]} controls-position="right" {...item.props} />;
+          FormControl = (
+            <ElInputNumber
+              modelValue={getValue(formData, item.name)}
+              onUpdate:modelValue={(val: any) => setValue(formData, item.name, val)}
+              controls-position="right"
+              {...item.props}
+            />
+          );
         } else if (item.type === 'ColorPicker') {
-          FormControl = <ElColorPicker v-model={formData[item.name]} />;
+          FormControl = (
+            <ElColorPicker
+              modelValue={getValue(formData, item.name)}
+              onUpdate:modelValue={(val: any) => setValue(formData, item.name, val)}
+            />
+          );
         } else if (item.type === 'function') {
           if (item.render) return item.render(formData);
           if (item.rendererName && customRenderers[item.rendererName]) {
@@ -44,7 +76,7 @@ export default ({ attrs, formData }: { attrs: SchemaType[]; formData: any }) => 
           return null;
         }
         return (
-          <ElFormItem class={FormItemStyle} prop={item.name} key={key} label={item.label}>
+          <ElFormItem class={FormItemStyle} prop={toPropName(item.name)} key={key} label={item.label}>
             {FormControl}
           </ElFormItem>
         );
