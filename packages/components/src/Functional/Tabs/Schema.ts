@@ -61,11 +61,14 @@ export default {
     },
   ],
   config: {
-    type: '',
-    tabPosition: 'top',
-    defaultActiveKey: 'active1',
-    closable: false,
-    addable: false,
-    stretch: false,
+    props: {
+      type: '',
+      tabPosition: 'top',
+      defaultActiveKey: 'active1',
+      closable: false,
+      addable: false,
+      stretch: false,
+      items: [],
+    },
   },
 };

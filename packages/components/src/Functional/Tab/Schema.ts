@@ -28,10 +28,12 @@ export default {
     },
   ],
   config: {
-    label: '',
-    name: '',
-    disabled: false,
-    closable: false,
-    lazy: false,
+    props: {
+      label: '',
+      name: '',
+      disabled: false,
+      closable: false,
+      lazy: false,
+    },
   },
 };

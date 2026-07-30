@@ -71,6 +71,12 @@ export const useEditorStore = defineStore('editor', {
             }
             // 添加当前组件对象
             pageStore.elementsMap[element.id] = childElement;
+            // 同步父节点的 elements 引用（elementsMap 内部）
+            const parentMap = pageStore.elementsMap[element.parentId as string];
+            if (parentMap) {
+              if (!parentMap.elements) parentMap.elements = [];
+              parentMap.elements.push(childElement);
+            }
             // 添加子组件对象
             element.elements?.map((item) => {
               pageStore.elementsMap[item.id] = item;
@@ -232,39 +238,100 @@ export const useEditorStore = defineStore('editor', {
         this.isUpdateToolbar = !this.isUpdateToolbar;
       }
     },
-    /** 复制元素并插入到原元素之后 */
+    /** 复制元素（含所有子元素）并插入到原元素之后 */
     copyElement() {
       const pageStore = usePageStore();
       if (!this.selectedElement) return;
       const sourceId = this.selectedElement.id;
       const sourceMap = pageStore.elementsMap[sourceId];
       if (!sourceMap) return;
-      // toRaw 剥离 Vue reactive Proxy，避免 cloneDeep 克隆引用类型时共享引用
-      const rawSource = toRaw(sourceMap);
 
-      const newId = rawSource.type ? createId(rawSource.type) : createId('Copy');
-      const clone = cloneDeep({
-        ...rawSource,
-        id: newId,
-        name: `${rawSource.name}_copy`,
-      });
-      // 为表单组件生成新的 formItem name
-      if (clone.config?.props?.formItem) {
-        clone.config.props.formItem.name = createId(rawSource.type, 6);
-      }
+      // 0. 在 elements 树中定位源节点，获取完整的子树（含所有动态添加的子孙）
+      let sourceTreeNode: ComItemType | null = null;
+      const findNode = (list: ComItemType[]): ComItemType | null => {
+        for (const item of list) {
+          if (item.id === sourceId) return item;
+          if (item.elements?.length) {
+            const found = findNode(item.elements);
+            if (found) return found;
+          }
+        }
+        return null;
+      };
+      sourceTreeNode = findNode(pageStore.elements);
+      if (!sourceTreeNode) return;
 
-      // 在 elements 树中原元素之后插入
+      // 1. 第一次遍历：构建 oldId → newId 映射
+      const idMap = new Map<string, string>();
+      const buildIdMap = (node: ComItemType) => {
+        const newId = createId((pageStore.elementsMap[node.id]?.type as string) || node.type || 'Copy');
+        idMap.set(node.id, newId);
+        node.elements?.forEach((child) => buildIdMap(child));
+      };
+      buildIdMap(sourceTreeNode);
+
+      // 2. 第二次遍历：递归克隆，使用 idMap 替换所有 ID
+      const cloneNode = (
+        node: ComItemType,
+        newParentId: string | undefined,
+        isRoot: boolean,
+      ): { tree: ComItemType; component: ComponentType } => {
+        const original = toRaw(pageStore.elementsMap[node.id]) as ComponentType;
+        if (!original) {
+          return {
+            tree: { ...node, parentId: newParentId, elements: [] },
+            component: { ...node, parentId: newParentId, elements: [] } as unknown as ComponentType,
+          };
+        }
+        const newId = idMap.get(node.id) || createId(original.type || 'Copy');
+
+        // 先递归克隆子节点
+        const clonedChildren =
+          node.elements?.map((child) => cloneNode(child, newId, false)) || [];
+
+        // 克隆并替换 id / parentId / name
+        const component: ComponentType = cloneDeep({
+          ...original,
+          id: newId,
+          parentId: newParentId,
+          name: isRoot ? `${original.name}_copy` : original.name,
+          elements: clonedChildren.map((c) => c.component),
+        });
+
+        // 更新 config.props.items 中的子标签 id（Tabs 专用）
+        if (component.config?.props?.items) {
+          component.config.props.items = component.config.props.items.map((item: any) => ({
+            ...item,
+            id: idMap.get(item.id) || item.id,
+          }));
+        }
+
+        if (component.config?.props?.formItem) {
+          component.config.props.formItem.name = createId((original.type as string) || 'Copy', 6);
+        }
+
+        const tree: ComItemType = {
+          id: newId,
+          type: original.type as string,
+          name: component.name,
+          parentId: newParentId,
+          elements: clonedChildren.map((c) => c.tree),
+        };
+
+        return { tree, component };
+      };
+
+      const { tree: newTreeNode, component: rootClone } = cloneNode(
+        sourceTreeNode,
+        sourceTreeNode.parentId,
+        true,
+      );
+
+      // 2. 在 elements 树中原元素之后插入
       const insertInTree = (list: ComItemType[]): boolean => {
         for (let i = 0; i < list.length; i++) {
           if (list[i].id === sourceId) {
-            const newNode: ComItemType = {
-              id: newId,
-              type: clone.type,
-              name: clone.name,
-              parentId: list[i].parentId,
-              elements: [],
-            };
-            list.splice(i + 1, 0, newNode);
+            list.splice(i + 1, 0, newTreeNode);
             return true;
           }
           if (list[i].elements?.length && insertInTree(list[i].elements)) {
@@ -275,8 +342,12 @@ export const useEditorStore = defineStore('editor', {
       };
 
       if (insertInTree(pageStore.elements)) {
-        // 先写入 elementsMap（设置新 key 触发响应式）
-        pageStore.elementsMap[newId] = clone;
+        // 3. 递归写入所有克隆节点到 elementsMap
+        const writeAll = (item: ComponentType) => {
+          pageStore.elementsMap[item.id] = item;
+          item.elements?.forEach((child) => writeAll(child as ComponentType));
+        };
+        writeAll(rootClone);
         // 触发根数组响应式更新
         pageStore.elements = [...pageStore.elements];
         this.isUpdateToolbar = !this.isUpdateToolbar;
