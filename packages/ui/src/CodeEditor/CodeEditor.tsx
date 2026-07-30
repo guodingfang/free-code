@@ -2,6 +2,7 @@ import { defineComponent, ref, watch, onMounted, onUnmounted } from 'vue';
 import * as monaco from 'monaco-editor';
 import { editor } from 'monaco-editor';
 import { css } from '@emotion/css';
+import { useDark } from '@vueuse/core';
 
 export default defineComponent({
   props: {
@@ -25,8 +26,11 @@ export default defineComponent({
   emits: ['update:modelValue'],
   setup: (props, { emit }) => {
     const editorContainer = ref();
+    const isDark = useDark();
     let editor: editor.IStandaloneCodeEditor | null = null;
     let contentDisposable: monaco.IDisposable | null = null;
+
+    const getTheme = () => (isDark.value ? 'vs-dark' : 'vs-light');
 
     const createEditor = () => {
       editor = monaco.editor.create(editorContainer.value, {
@@ -35,13 +39,12 @@ export default defineComponent({
         minimap: {
           enabled: false,
         },
-        formatOnType: true, // 开启类型时格式化
-        formatOnPaste: true, // 开启粘贴时格式化
-        colorDecorators: true, //颜色装饰器
-        readOnly: false, //是否开启已读功能
-        theme: 'vs-light', //主题
-        // theme: 'vs-dark', //主题
-        automaticLayout: true, // 辑器大小自适应
+        formatOnType: true,
+        formatOnPaste: true,
+        colorDecorators: true,
+        readOnly: false,
+        theme: getTheme(),
+        automaticLayout: true,
       });
     };
 
@@ -65,6 +68,9 @@ export default defineComponent({
         }
       },
     );
+    watch(isDark, () => {
+      monaco.editor.setTheme(getTheme());
+    });
     onUnmounted(() => {
       contentDisposable?.dispose();
       contentDisposable = null;

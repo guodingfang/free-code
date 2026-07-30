@@ -17,6 +17,7 @@
   "dependencies": {
     "@free-code/types": "workspace:*",
     "@free-code/utils": "workspace:*",
+    "@vueuse/core": "catalog:",
     "lodash": "catalog:"
   },
   "peerDependencies": {
