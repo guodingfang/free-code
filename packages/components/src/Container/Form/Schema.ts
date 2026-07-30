@@ -12,10 +12,10 @@ export default {
     },
     {
       type: 'Input',
-      label: '字段',
+      label: '表单标识',
       name: 'name',
       props: {
-        placeholder: '表单字段（默认可空）',
+        placeholder: '表单字段名（可空）',
       },
     },
     {
@@ -24,20 +24,42 @@ export default {
       name: 'colon',
     },
     {
-      type: 'Select',
-      label: '标签对齐',
-      name: 'labelAlign',
-      props: {
-        options: [
-          { label: '左对齐', value: 'left' },
-          { label: '右对齐', value: 'right' },
-        ],
-      },
+      type: 'Switch',
+      label: '隐藏必填星号',
+      name: 'hideRequiredAsterisk',
     },
     {
       type: 'Switch',
       label: '禁用',
-      name: ['disabled'],
+      name: 'disabled',
+    },
+    {
+      type: 'Select',
+      label: '标签位置',
+      name: 'labelPosition',
+      props: {
+        options: [
+          { label: '右对齐', value: 'right' },
+          { label: '左对齐', value: 'left' },
+          { label: '顶部', value: 'top' },
+        ],
+      },
+    },
+    {
+      type: 'Input',
+      label: '标签宽度',
+      name: 'labelWidth',
+      props: {
+        placeholder: '如 120px / auto',
+      },
+    },
+    {
+      type: 'Input',
+      label: '标签后缀',
+      name: 'labelSuffix',
+      props: {
+        placeholder: '如 ：',
+      },
     },
     {
       type: 'Select',
@@ -45,8 +67,8 @@ export default {
       name: 'size',
       props: {
         options: [
+          { label: '默认', value: '' },
           { label: '小号', value: 'small' },
-          { label: '中号', value: 'middle' },
           { label: '大号', value: 'large' },
         ],
       },
@@ -57,23 +79,16 @@ export default {
       key: 'FormLayout',
     },
     {
-      type: 'Select',
-      label: '表单布局',
-      name: 'layout',
-      props: {
-        options: [
-          { label: '水平布局', value: 'horizontal' },
-          { label: '垂直布局', value: 'vertical' },
-          { label: '行内布局', value: 'inline' },
-        ],
-      },
+      type: 'Switch',
+      label: '行内布局',
+      name: 'inline',
     },
     {
       type: 'InputNumber',
-      label: '标签布局',
+      label: '标签占列',
       name: ['labelCol', 'span'],
       props: {
-        placeholder: '栅栏数',
+        placeholder: '栅栏数(0-24)',
       },
     },
     {
@@ -89,7 +104,7 @@ export default {
       label: '控件占列',
       name: ['wrapperCol', 'span'],
       props: {
-        placeholder: '栅栏数',
+        placeholder: '栅栏数(0-24)',
       },
     },
     {
@@ -102,8 +117,8 @@ export default {
     },
     {
       type: 'Title',
-      label: '其他配置',
-      key: 'OtherConfig',
+      label: '校验反馈',
+      key: 'validate',
     },
     {
       type: 'Switch',
@@ -111,23 +126,26 @@ export default {
       name: 'scrollToFirstError',
     },
     {
-      type: 'Select',
-      label: '表单形态',
-      name: 'variant',
-      props: {
-        options: [
-          { value: 'outlined', label: '外边框' },
-          { value: 'borderless', label: '无边框' },
-          { value: 'filled', label: '填充' },
-        ],
-      },
+      type: 'Switch',
+      label: '行内消息',
+      name: 'inlineMessage',
+    },
+    {
+      type: 'Switch',
+      label: '状态图标',
+      name: 'statusIcon',
+    },
+    {
+      type: 'Switch',
+      label: '规则变化校验',
+      name: 'validateOnRuleChange',
     },
   ],
   config: {
     props: {
       colon: true,
-      labelAlign: 'right',
-      layout: 'horizontal',
+      labelPosition: 'right',
+      validateOnRuleChange: true,
     },
     // 组件样式
     style: {

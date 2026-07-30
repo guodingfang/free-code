@@ -1,8 +1,9 @@
-import { ElForm } from 'element-plus';
+import { ElForm, ElScrollbar } from 'element-plus';
 import { CSSProperties, defineComponent, reactive, watch } from 'vue';
 import { useEditorStore, usePageStore } from '@free-code/store';
-import { parseStyle } from '@free-code/utils';
+import { cs, parseStyle } from '@free-code/utils';
 import StyleRender from './Render';
+import { css } from '@emotion/css';
 
 const syncStyle = (
   editorStore: ReturnType<typeof useEditorStore>,
@@ -59,7 +60,7 @@ export default defineComponent({
     );
 
     return () => (
-      <div>
+      <ElScrollbar class={css(cs.flex, cs.fd_c, cs.hei_100)}>
         <ElForm model={componentStyle.formData} labelWidth={'auto'}>
           <StyleRender
             scopeCss={componentStyle.scopeCss}
@@ -69,7 +70,7 @@ export default defineComponent({
             formData={componentStyle.formData}
           />
         </ElForm>
-      </div>
+      </ElScrollbar>
     );
   },
 });

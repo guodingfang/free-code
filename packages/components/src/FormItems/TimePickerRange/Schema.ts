@@ -1,0 +1,28 @@
+export default {
+  attrs: [
+    { type: 'Title', label: '标签配置', key: 'formItem' },
+    { type: 'Input', label: '标题', name: ['formItem', 'label'], props: { placeholder: '请输入文本标题' } },
+    { type: 'Input', label: '字段', name: ['formItem', 'name'], props: { placeholder: '请输入提交字段' } },
+    { type: 'Title', label: '基础配置', key: 'basic' },
+    { type: 'Input', label: '开始占位符', name: 'startPlaceholder', props: { placeholder: '开始时间' } },
+    { type: 'Input', label: '结束占位符', name: 'endPlaceholder', props: { placeholder: '结束时间' } },
+    { type: 'Input', label: '显示格式', name: 'format', props: { placeholder: 'HH:mm:ss' } },
+    { type: 'Input', label: '值格式', name: 'valueFormat', props: { placeholder: 'HH:mm:ss' } },
+    { type: 'Switch', label: '可编辑', name: 'editable' },
+    { type: 'Switch', label: '可清空', name: 'clearable' },
+    { type: 'Switch', label: '只读', name: 'readonly' },
+    { type: 'Switch', label: '禁用', name: 'disabled' },
+  ],
+  config: {
+    props: {
+      formItem: { label: '时间范围' },
+      startPlaceholder: '开始时间',
+      endPlaceholder: '结束时间',
+      format: 'HH:mm:ss',
+      editable: true,
+      clearable: true,
+      readonly: false,
+      disabled: false,
+    },
+  },
+};

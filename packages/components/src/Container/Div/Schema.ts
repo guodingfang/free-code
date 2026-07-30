@@ -8,9 +8,7 @@ export default {
   config: {
     // 组件默认属性值
     props: {},
-    style: {
-      padding: '20px',
-    },
+    style: {},
     events: [],
     api: {},
     source: '',

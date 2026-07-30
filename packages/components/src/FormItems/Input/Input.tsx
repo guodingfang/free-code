@@ -11,7 +11,7 @@ export default defineComponent<ComponentType & { componentRef: any }>({
     const { id, type, config } = props;
     return () => (
       <ElFormItem {...config.props.formItem} style={config?.style} data-id={id} data-type={type}>
-        <ElInput />
+        <ElInput {...config.props.formWrap} />
       </ElFormItem>
     );
   },

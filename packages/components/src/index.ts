@@ -3,3 +3,4 @@ export * from './Container';
 export * from './Scene';
 export * from './FormItems';
 export * from './Functional';
+export * from './LayoutComp';

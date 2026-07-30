@@ -9,9 +9,10 @@ export default defineComponent<ComponentType & { componentRef: any }>({
   },
   setup(props, { slots }) {
     const { id, type, componentRef, config } = props;
+
     return () => (
       <div ref={componentRef}>
-        <ElForm style={config?.style} data-id={id} data-type={type}>
+        <ElForm style={config?.style} {...config.props} data-id={id} data-type={type}>
           {slots?.default?.()}
         </ElForm>
       </div>
