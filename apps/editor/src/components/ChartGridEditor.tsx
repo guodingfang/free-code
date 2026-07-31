@@ -25,34 +25,48 @@ export default ({ formData }: { formData: any }) => {
   };
 
   return (
-    <div>
-      <ElCollapse>
+    <div class={css(cs.flex, cs.fd_c, cs.gap_x2, cs.ai_c, cs.mx_x2)}>
+      <ElCollapse class={css(cs.wid_100)}>
         {grids.map((grid: any, index: number) => (
           <ElCollapseItem key={index} title={grid.title || `图表 ${index + 1}`} name={String(index)}>
             {{
               title: () => (
                 <div class={css(cs.flex, cs.jc_sb, cs.ai_c, cs.wid_100)}>
                   <span>{grid.title || `图表 ${index + 1}`}</span>
-                  <ElButton size="small" type="danger" onClick={() => handleRemove(index)}>删除</ElButton>
+                  <ElButton size="small" type="danger" onClick={() => handleRemove(index)}>
+                    删除
+                  </ElButton>
                 </div>
               ),
               default: () => (
                 <div>
                   <ElFormItem class={FormItemStyle} label="图表标题">
-                    <ElInput modelValue={grid.title || ''} placeholder="图表标题" onUpdate:modelValue={(v: string) => handleChange(index, 'title', v)} />
+                    <ElInput
+                      modelValue={grid.title || ''}
+                      placeholder="图表标题"
+                      onUpdate:modelValue={(v: string) => handleChange(index, 'title', v)}
+                    />
                   </ElFormItem>
                   <div class={css(cs.flex, cs.rg_x2)}>
                     <ElFormItem class={FormItemStyle} label="左轴单位">
-                      <ElInput modelValue={grid.unit?.[0] || ''} placeholder="如: 万元" onUpdate:modelValue={(v: string) => {
-                        if (!grid.unit) grid.unit = ['', ''];
-                        grid.unit[0] = v;
-                      }} />
+                      <ElInput
+                        modelValue={grid.unit?.[0] || ''}
+                        placeholder="如: 万元"
+                        onUpdate:modelValue={(v: string) => {
+                          if (!grid.unit) grid.unit = ['', ''];
+                          grid.unit[0] = v;
+                        }}
+                      />
                     </ElFormItem>
                     <ElFormItem class={FormItemStyle} label="右轴单位">
-                      <ElInput modelValue={grid.unit?.[1] || ''} placeholder="如: %" onUpdate:modelValue={(v: string) => {
-                        if (!grid.unit) grid.unit = ['', ''];
-                        grid.unit[1] = v;
-                      }} />
+                      <ElInput
+                        modelValue={grid.unit?.[1] || ''}
+                        placeholder="如: %"
+                        onUpdate:modelValue={(v: string) => {
+                          if (!grid.unit) grid.unit = ['', ''];
+                          grid.unit[1] = v;
+                        }}
+                      />
                     </ElFormItem>
                   </div>
                   <SeriesEditor formData={grid} />
@@ -62,7 +76,9 @@ export default ({ formData }: { formData: any }) => {
           </ElCollapseItem>
         ))}
       </ElCollapse>
-      <ElButton class={css(cs.wid_100, cs.mt_x2)} type="primary" plain onClick={handleAdd}>+ 添加图表</ElButton>
+      <ElButton class={css(cs.wid_80)} type="primary" plain onClick={handleAdd}>
+        + 添加图表
+      </ElButton>
     </div>
   );
 };
