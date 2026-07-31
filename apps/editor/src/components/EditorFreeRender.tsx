@@ -23,8 +23,11 @@ const DropElement = defineComponent({
     const [_collect, drop] = useDrop(() => ({
       accept: 'box',
       drop: (item: IDragTargetItem, monitor) => {
-        const { config, events, methods = [] }: any =
-          Components[(item.type + 'Config') as keyof typeof Components] || {};
+        const {
+          config,
+          events,
+          methods = [],
+        }: any = Components[(item.type + 'Config') as keyof typeof Components] || {};
         if (monitor.didDrop()) return;
         editorStore.addChildElements({
           type: item.type,

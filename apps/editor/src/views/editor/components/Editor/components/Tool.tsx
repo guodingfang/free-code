@@ -56,7 +56,7 @@ export default defineComponent({
             class={`tool-bar ${(selectedStyle.value?.top as number) <= 30 ? 'first' : ''} ${css(cs.h_x6, cs.flex, cs.ai_c, cs.pl_x2, cs.pr_x2)}`}
           >
             {editorStore.selectElementMap ? (
-              <div class={css(cs.mr_x2)}>{editorStore.selectElementMap?.name}</div>
+              <div class={css(cs.mr_x2, cs.ws_nw)}>{editorStore.selectElementMap?.name}</div>
             ) : null}
             <ElSpace size={10}>
               <Item

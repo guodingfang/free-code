@@ -10,4 +10,7 @@ export const otherStyle = {
   bs_cb: {
     boxSizing: 'content-box' as boxSizing,
   },
+  ws_nw: {
+    whiteSpace: 'nowrap',
+  },
 };

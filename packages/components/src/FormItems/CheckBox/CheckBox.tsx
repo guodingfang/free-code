@@ -7,17 +7,19 @@ export default defineComponent<ComponentType & { componentRef: any }>({
   props: { ...BaseComponent.props },
   setup(props) {
     const { id, type, config } = props;
-    const { formItem, options = [], ...rest } = config.props || {};
-    return () => (
-      <ElFormItem {...formItem} style={config?.style} data-id={id} data-type={type}>
-        <ElCheckboxGroup {...rest}>
-          {options.map((op: any) => (
-            <ElCheckbox key={op.value} value={op.value} disabled={op.disabled}>
-              {op.label}
-            </ElCheckbox>
-          ))}
-        </ElCheckboxGroup>
-      </ElFormItem>
-    );
+    return () => {
+      const { formItem, options = [], ...rest } = config.props || {};
+      return (
+        <ElFormItem {...formItem} style={config?.style} data-id={id} data-type={type}>
+          <ElCheckboxGroup {...rest}>
+            {options.map((op: any) => (
+              <ElCheckbox key={op.value} value={op.value} disabled={op.disabled}>
+                {op.label}
+              </ElCheckbox>
+            ))}
+          </ElCheckboxGroup>
+        </ElFormItem>
+      );
+    };
   },
 });

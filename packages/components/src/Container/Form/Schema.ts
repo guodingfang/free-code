@@ -20,11 +20,6 @@ export default {
     },
     {
       type: 'Switch',
-      label: '显示冒号',
-      name: 'colon',
-    },
-    {
-      type: 'Switch',
       label: '隐藏必填星号',
       name: 'hideRequiredAsterisk',
     },

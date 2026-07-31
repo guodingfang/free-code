@@ -1,58 +1,49 @@
 export default {
-  // 组件属性配置JSON
   attrs: [
+    { type: 'Title', label: '基础配置', key: 'basic' },
+    { type: 'Input', label: '查询按钮文字', name: 'searchText', props: { placeholder: '查询' } },
+    { type: 'Input', label: '重置按钮文字', name: 'resetText', props: { placeholder: '重置（空为隐藏）' } },
     {
       type: 'Select',
-      label: '风格类型',
-      name: 'type',
+      label: '尺寸',
+      name: 'size',
       props: {
         options: [
-          { value: '', label: '常规' },
-          { value: 'card', label: '卡片' },
-          { value: 'border-card', label: '带边框卡片' },
+          { value: '', label: '默认' },
+          { value: 'small', label: '小' },
+          { value: 'large', label: '大' },
         ],
       },
     },
     {
       type: 'Select',
-      label: '风格类型',
-      name: 'tab-position',
+      label: '标签位置',
+      name: 'labelPosition',
       props: {
         options: [
-          { value: 'top', label: '上' },
-          { value: 'right', label: '右' },
-          { value: 'bottom', label: '下' },
-          { value: 'left', label: '左' },
+          { value: 'right', label: '右对齐' },
+          { value: 'left', label: '左对齐' },
+          { value: 'top', label: '顶部' },
         ],
       },
-    },
-    {
-      type: 'Input',
-      label: '初始值',
-      name: 'defaultActiveKey',
-    },
-    {
-      type: 'Switch',
-      label: '是否可关闭',
-      name: 'closable',
-    },
-    {
-      type: 'Switch',
-      label: '是否可增加',
-      name: 'addable',
-    },
-    {
-      type: 'Switch',
-      label: '是否自撑开',
-      name: 'stretch',
     },
   ],
   config: {
-    type: '',
-    tabPosition: 'top',
-    defaultActiveKey: 'active1',
-    closable: false,
-    addable: false,
-    stretch: false,
+    props: {
+      searchText: '查询',
+      resetText: '重置',
+      size: '',
+      labelPosition: 'right',
+      inline: true,
+    },
+    style: {
+      padding: '20px',
+      backgroundColor: '#fff',
+      borderRadius: '4px',
+    },
   },
+  events: [
+    { value: 'onSearch', name: '查询事件' },
+    { value: 'onReset', name: '重置事件' },
+  ],
 };

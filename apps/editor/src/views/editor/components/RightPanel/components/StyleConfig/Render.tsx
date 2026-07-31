@@ -1,35 +1,15 @@
 import { cs } from '@free-code/utils/style';
 import { css } from '@emotion/css';
-import { ElColorPicker, ElFormItem, ElOption, ElSelect } from 'element-plus';
+import { ElColorPicker, ElFormItem, ElInput, ElSelect } from 'element-plus';
 import { Title } from '../common';
 import { CodeEditor } from '@free-code/ui';
 import { InputUnit } from '@free-code/ui/Form';
 import { CSSProperties } from 'vue';
 import BoxContainerInput from './BoxContainerInput';
+import DisplayInput from './DisplayInput';
+import { POSITION_OPTIONS, OVERFLOW_OPTIONS, BORDER_STYLE_OPTIONS } from './constants';
 
 const FormItemStyle = css(cs.pl_x4, cs.pr_x4, cs.mb_x2);
-
-const POSITION_OPTIONS = [
-  { label: '默认', value: 'static' },
-  { label: '相对', value: 'relative' },
-  { label: '绝对', value: 'absolute' },
-  { label: '固定', value: 'fixed' },
-  { label: '粘性', value: 'sticky' },
-];
-
-const OVERFLOW_OPTIONS = [
-  { label: '可见', value: 'visible' },
-  { label: '隐藏', value: 'hidden' },
-  { label: '滚动', value: 'scroll' },
-  { label: '自动', value: 'auto' },
-];
-
-const BORDER_STYLE_OPTIONS = [
-  { label: '无', value: 'none' },
-  { label: '实线', value: 'solid' },
-  { label: '虚线', value: 'dashed' },
-  { label: '点线', value: 'dotted' },
-];
 
 export default ({
   scopeCss,
@@ -45,6 +25,7 @@ export default ({
       <Title label="自定义样式" />
       <CodeEditor language="css" height="200px" modelValue={scopeCss} onUpdate:modelValue={onUpdateScopeCss} />
       <Title label="布局" />
+      <DisplayInput formData={formData} />
       <ElFormItem class={FormItemStyle} label={'宽度'}>
         <InputUnit v-model={formData['width']} />
       </ElFormItem>
@@ -96,6 +77,13 @@ export default ({
         <ElColorPicker
           modelValue={(formData['borderColor'] as string) || ''}
           onUpdate:modelValue={(val: any) => (formData['borderColor'] = val)}
+        />
+      </ElFormItem>
+      <ElFormItem class={FormItemStyle} label={'阴影'}>
+        <ElInput
+          modelValue={(formData['boxShadow'] as string) || ''}
+          placeholder="2px 2px 4px rgba(0,0,0,.2)"
+          onUpdate:modelValue={(val: any) => (formData['boxShadow'] = val)}
         />
       </ElFormItem>
     </>

@@ -7,17 +7,19 @@ export default defineComponent<ComponentType & { componentRef: any }>({
   props: { ...BaseComponent.props },
   setup(props) {
     const { id, type, config } = props;
-    const { formItem, options = [], ...rest } = config.props || {};
-    return () => (
-      <ElFormItem {...formItem} style={config?.style} data-id={id} data-type={type}>
-        <ElRadioGroup {...rest}>
-          {options.map((op: any) => (
-            <ElRadio key={op.value} value={op.value} disabled={op.disabled}>
-              {op.label}
-            </ElRadio>
-          ))}
-        </ElRadioGroup>
-      </ElFormItem>
-    );
+    return () => {
+      const { formItem, options = [], ...rest } = config.props || {};
+      return (
+        <ElFormItem {...formItem} style={config?.style} data-id={id} data-type={type}>
+          <ElRadioGroup {...rest}>
+            {options.map((op: any) => (
+              <ElRadio key={op.value} value={op.value} disabled={op.disabled}>
+                {op.label}
+              </ElRadio>
+            ))}
+          </ElRadioGroup>
+        </ElFormItem>
+      );
+    };
   },
 });

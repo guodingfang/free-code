@@ -26,9 +26,7 @@ export default defineComponent<ComponentType & { componentRef: any }>({
   },
   setup(props, { slots }) {
     const { id, type, config } = props;
-    console.log('🚀 ~ setup ~ config:', config);
-    const { items = [], defaultActiveKey } = config.props;
-    const activeName = ref(defaultActiveKey || items?.[0]?.key || '');
+    const activeName = ref(config.props.defaultActiveKey || '');
     return () => (
       <ElTabs
         class={TabsCss()}

@@ -7,11 +7,13 @@ export default defineComponent<ComponentType & { componentRef: any }>({
   props: { ...BaseComponent.props },
   setup(props) {
     const { id, type, config } = props;
-    const { formItem, ...rest } = config.props || {};
-    return () => (
-      <ElFormItem {...formItem} style={config?.style} data-id={id} data-type={type}>
-        <ElTreeSelect {...rest} />
-      </ElFormItem>
-    );
+    return () => {
+      const { formItem, ...rest } = config.props || {};
+      return (
+        <ElFormItem {...formItem} style={config?.style} data-id={id} data-type={type}>
+          <ElTreeSelect {...rest} />
+        </ElFormItem>
+      );
+    };
   },
 });

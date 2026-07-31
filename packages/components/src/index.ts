@@ -4,3 +4,5 @@ export * from './Scene';
 export * from './FormItems';
 export * from './Functional';
 export * from './LayoutComp';
+export * from './BasicComp';
+export * from './Charts';
