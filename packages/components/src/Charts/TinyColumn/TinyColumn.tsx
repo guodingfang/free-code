@@ -8,7 +8,7 @@ export default defineComponent<ComponentType & { componentRef: any }>({
   props: { ...BaseComponent.props },
   setup(props) {
     const { id, type, componentRef, config } = props;
-    const chartRef = useECharts(() => ({
+    const { containerRef: chartRef } = useECharts(() => ({
       grid: { top: 0, right: 0, bottom: 0, left: 0 },
       xAxis: { show: false, type: 'category' },
       yAxis: { show: false, type: 'value' },

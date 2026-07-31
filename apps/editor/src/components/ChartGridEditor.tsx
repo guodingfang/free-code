@@ -1,0 +1,68 @@
+import { ElButton, ElCollapse, ElCollapseItem, ElFormItem, ElInput } from 'element-plus';
+import { cs } from '@free-code/utils/style';
+import { css } from '@emotion/css';
+import SeriesEditor from './SeriesEditor';
+
+const FormItemStyle = css(cs.pl_x4, cs.pr_x4, cs.mb_x2);
+
+export default ({ formData }: { formData: any }) => {
+  const grids = (formData.grids as any[]) || [];
+
+  const handleChange = (index: number, key: string, value: any) => {
+    grids[index][key] = value;
+  };
+
+  const handleAdd = () => {
+    grids.push({
+      title: '',
+      unit: ['', ''],
+      series: [{ name: '系列1', type: 'bar', data: [], yAxis: 'left', stack: '' }],
+    });
+  };
+
+  const handleRemove = (index: number) => {
+    grids.splice(index, 1);
+  };
+
+  return (
+    <div>
+      <ElCollapse>
+        {grids.map((grid: any, index: number) => (
+          <ElCollapseItem key={index} title={grid.title || `图表 ${index + 1}`} name={String(index)}>
+            {{
+              title: () => (
+                <div class={css(cs.flex, cs.jc_sb, cs.ai_c, cs.wid_100)}>
+                  <span>{grid.title || `图表 ${index + 1}`}</span>
+                  <ElButton size="small" type="danger" onClick={() => handleRemove(index)}>删除</ElButton>
+                </div>
+              ),
+              default: () => (
+                <div>
+                  <ElFormItem class={FormItemStyle} label="图表标题">
+                    <ElInput modelValue={grid.title || ''} placeholder="图表标题" onUpdate:modelValue={(v: string) => handleChange(index, 'title', v)} />
+                  </ElFormItem>
+                  <div class={css(cs.flex, cs.rg_x2)}>
+                    <ElFormItem class={FormItemStyle} label="左轴单位">
+                      <ElInput modelValue={grid.unit?.[0] || ''} placeholder="如: 万元" onUpdate:modelValue={(v: string) => {
+                        if (!grid.unit) grid.unit = ['', ''];
+                        grid.unit[0] = v;
+                      }} />
+                    </ElFormItem>
+                    <ElFormItem class={FormItemStyle} label="右轴单位">
+                      <ElInput modelValue={grid.unit?.[1] || ''} placeholder="如: %" onUpdate:modelValue={(v: string) => {
+                        if (!grid.unit) grid.unit = ['', ''];
+                        grid.unit[1] = v;
+                      }} />
+                    </ElFormItem>
+                  </div>
+                  <SeriesEditor formData={grid} />
+                </div>
+              ),
+            }}
+          </ElCollapseItem>
+        ))}
+      </ElCollapse>
+      <ElButton class={css(cs.wid_100, cs.mt_x2)} type="primary" plain onClick={handleAdd}>+ 添加图表</ElButton>
+    </div>
+  );
+};

@@ -76,7 +76,6 @@ export default defineComponent({
               left: marginList[1],
             });
           } else if (marginList.length === 4) {
-            radioType.value = 'single';
             setBoxContainer({
               all: props.modelValue,
               top: marginList[0],
@@ -84,6 +83,12 @@ export default defineComponent({
               bottom: marginList[2],
               left: marginList[3],
             });
+          }
+
+          if (marginList.length === 4) {
+            radioType.value = 'single';
+          } else {
+            radioType.value = 'all';
           }
         } else {
           setBoxContainer({});

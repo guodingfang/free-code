@@ -1,4 +1,4 @@
-import { ElButton, ElColorPicker, ElFormItem, ElInput } from 'element-plus';
+import { ElButton, ElColorPicker, ElFormItem, ElInput, ElSelect } from 'element-plus';
 import { cs } from '@free-code/utils/style';
 import { css } from '@emotion/css';
 
@@ -12,7 +12,7 @@ export default ({ formData }: { formData: any }) => {
   };
 
   const handleAdd = () => {
-    series.push({ name: '系列' + (series.length + 1), data: [] });
+    series.push({ name: '系列' + (series.length + 1), type: 'bar', data: [], yAxis: 'left', stack: '' });
   };
 
   const handleRemove = (index: number) => {
@@ -20,7 +20,7 @@ export default ({ formData }: { formData: any }) => {
   };
 
   return (
-    <div class={css(cs.flex, cs.fd_c, cs.ai_c, cs.gap_x2)}>
+    <div>
       {series.map((item: any, index: number) => (
         <div key={index} class={css(cs.mb_x2, { padding: '8px', border: '1px solid #ebeef5', borderRadius: '4px' })}>
           <div class={css(cs.flex, cs.jc_sb, cs.mb_x1)}>
@@ -36,6 +36,34 @@ export default ({ formData }: { formData: any }) => {
               onUpdate:modelValue={(v: string) => handleChange(index, 'name', v)}
             />
           </ElFormItem>
+          <ElFormItem class={FormItemStyle} label="类型">
+            <ElSelect
+              modelValue={item.type || 'bar'}
+              onUpdate:modelValue={(v: any) => handleChange(index, 'type', v)}
+              options={[
+                { label: '柱状', value: 'bar' },
+                { label: '折线', value: 'line' },
+              ]}
+            />
+          </ElFormItem>
+          <ElFormItem class={FormItemStyle} label="Y轴">
+            <ElSelect
+              modelValue={item.yAxis || 'left'}
+              onUpdate:modelValue={(v: any) => handleChange(index, 'yAxis', v)}
+              options={[
+                { label: '左轴', value: 'left' },
+                { label: '右轴', value: 'right' },
+              ]}
+            />
+          </ElFormItem>
+          <ElFormItem class={FormItemStyle} label="堆叠组">
+            <ElInput
+              modelValue={item.stack || ''}
+              placeholder="同组名堆叠"
+              onUpdate:modelValue={(v: string) => handleChange(index, 'stack', v)}
+            />
+          </ElFormItem>
+
           <ElFormItem class={FormItemStyle} label="数据">
             <ElInput
               modelValue={(item.data || []).join(', ')}
@@ -46,8 +74,8 @@ export default ({ formData }: { formData: any }) => {
                   'data',
                   v
                     .split(',')
-                    .map((n) => Number(n.trim()))
-                    .filter((n) => !isNaN(n)),
+                    .map((n: string) => Number(n.trim()))
+                    .filter((n: number) => !isNaN(n)),
                 )
               }
             />
@@ -60,7 +88,7 @@ export default ({ formData }: { formData: any }) => {
           </ElFormItem>
         </div>
       ))}
-      <ElButton class={css(cs.wid_80)} type="primary" plain onClick={handleAdd}>
+      <ElButton class={css(cs.wid_100)} type="primary" plain onClick={handleAdd}>
         + 添加系列
       </ElButton>
     </div>

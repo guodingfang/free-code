@@ -1,48 +1,52 @@
-import { ref, watch, onMounted, onUnmounted, type Ref } from 'vue';
+import { ref, watch, onMounted, onUnmounted, shallowRef, type Ref } from 'vue';
 import { useDark } from '@vueuse/core';
+import { useResizeObserver } from '@vueuse/core';
 import echarts from './setup';
+import type { EChartsOption } from 'echarts';
 
-export function useECharts(getOption: () => any) {
+export function useECharts(getOption: () => EChartsOption) {
   const containerRef: Ref<HTMLDivElement | null> = ref(null);
   const isDark = useDark();
-  let instance: ReturnType<typeof echarts.init> | null = null;
+  const chartRef = shallowRef<ReturnType<typeof echarts.init> | null>(null);
+  let options: EChartsOption = {};
 
-  const initChart = () => {
+  const renderChart = async (opt: EChartsOption) => {
     if (!containerRef.value) return;
-    instance?.dispose();
-    instance = echarts.init(containerRef.value, isDark.value ? 'dark' : undefined);
-    instance.setOption(getOption());
+    options = opt;
+    if (chartRef.value) {
+      chartRef.value.setOption(options, true);
+    } else {
+      chartRef.value = echarts.init(containerRef.value, isDark.value ? 'dark' : 'light');
+      chartRef.value.setOption(options, true);
+    }
   };
 
-  onMounted(() => {
-    initChart();
-  });
-
   // 主题切换
-  watch(isDark, () => {
-    initChart();
-    instance?.setOption(getOption());
+  watch(isDark, (dark) => {
+    if (chartRef.value && containerRef.value) {
+      chartRef.value.dispose();
+      chartRef.value = echarts.init(containerRef.value, dark ? 'dark' : 'light');
+      chartRef.value.setOption(options, true);
+    }
   });
 
   // option 变化
   watch(getOption, (opt) => {
-    instance?.setOption(opt, true);
+    renderChart(opt);
   }, { deep: true });
 
-  // 尺寸自适应
-  let resizeObserver: ResizeObserver | null = null;
-  watch(containerRef, (el) => {
-    resizeObserver?.disconnect();
-    if (el) {
-      resizeObserver = new ResizeObserver(() => instance?.resize());
-      resizeObserver.observe(el);
-    }
+  // 自适应尺寸
+  useResizeObserver(containerRef, () => {
+    chartRef.value?.resize?.();
+  });
+
+  onMounted(() => {
+    renderChart(getOption());
   });
 
   onUnmounted(() => {
-    resizeObserver?.disconnect();
-    instance?.dispose();
+    chartRef.value?.dispose();
   });
 
-  return containerRef;
+  return { containerRef, getChart: () => chartRef.value };
 }

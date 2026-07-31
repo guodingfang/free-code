@@ -9,7 +9,7 @@ export default defineComponent<ComponentType & { componentRef: any }>({
   setup(props) {
     const { id, type, componentRef, config } = props;
     const p = config.props || {};
-    const chartRef = useECharts(() => {
+    const { containerRef: chartRef } = useECharts(() => {
       const color = p.color || '#409eff';
       return {
         grid: { top: 0, right: 0, bottom: 0, left: 0 },

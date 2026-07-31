@@ -9,7 +9,7 @@ export default defineComponent<ComponentType & { componentRef: any }>({
   setup(props) {
     const { id, type, componentRef, config } = props;
     const p = config.props || {};
-    const chartRef = useECharts(() => {
+    const { containerRef: chartRef } = useECharts(() => {
       const legend: any = { show: true };
       if (p.legendPosition === 'none') legend.show = false;
       else legend[p.legendPosition || 'top'] = 0;
