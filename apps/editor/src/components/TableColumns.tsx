@@ -209,8 +209,8 @@ export default defineComponent({
     };
 
     return () => (
-      <div class={css(cs.px_x4)}>
-        <ElCollapse>
+      <div class={css(cs.px_x4, cs.pb_x2, cs.flex, cs.fd_c, cs.ai_c, cs.gap_x2)}>
+        <ElCollapse class={css(cs.wid_100)}>
           {(props.modelValue as any[]).map((col, index) => (
             <DraggableColumn
               key={index}
@@ -222,11 +222,9 @@ export default defineComponent({
             />
           ))}
         </ElCollapse>
-        <ElFormItem class={css(cs.pl_x4, cs.pr_x4)}>
-          <ElButton class={css(cs.wid_100)} type="primary" plain onClick={handleAdd}>
-            + 添加列
-          </ElButton>
-        </ElFormItem>
+        <ElButton class={css(cs.wid_80)} type="primary" plain onClick={handleAdd}>
+          + 添加列
+        </ElButton>
       </div>
     );
   },

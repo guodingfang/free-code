@@ -24,6 +24,7 @@
     "@free-code/types": "workspace:*",
     "@free-code/utils": "workspace:*",
     "@free-code/store": "workspace:*",
+    "@free-code/plugins": "workspace:*",
     "lodash": "catalog:",
     "vxe-table": "catalog:",
     "vxe-pc-ui": "catalog:"

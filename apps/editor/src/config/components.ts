@@ -29,7 +29,6 @@ const components = [
         icon: '',
         name: '业务图表',
         type: 'ChartPro',
-        disabled: true,
       },
     ],
   },

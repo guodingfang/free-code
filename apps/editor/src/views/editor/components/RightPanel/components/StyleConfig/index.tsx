@@ -55,8 +55,9 @@ export default defineComponent({
     );
 
     watch(
-      () => ({ ...componentStyle.formData }),
+      () => componentStyle.formData,
       () => syncStyle(editorStore, pageStore, componentStyle.scopeCss, componentStyle.formData),
+      { deep: true },
     );
 
     return () => (

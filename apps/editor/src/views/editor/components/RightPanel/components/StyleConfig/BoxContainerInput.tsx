@@ -57,11 +57,11 @@ export default defineComponent({
           const marginList = props.modelValue?.split(' ');
           if (marginList.length === 1) {
             setBoxContainer({
-              all: marginList[0],
+              all: props.modelValue,
             });
           } else if (marginList.length === 2) {
             setBoxContainer({
-              all: marginList[0],
+              all: props.modelValue,
               top: marginList[0],
               right: marginList[1],
               bottom: marginList[0],
@@ -69,15 +69,16 @@ export default defineComponent({
             });
           } else if (marginList.length === 3) {
             setBoxContainer({
-              all: marginList[0],
+              all: props.modelValue,
               top: marginList[0],
               right: marginList[1],
               bottom: marginList[2],
               left: marginList[1],
             });
           } else if (marginList.length === 4) {
+            radioType.value = 'single';
             setBoxContainer({
-              all: marginList[0],
+              all: props.modelValue,
               top: marginList[0],
               right: marginList[1],
               bottom: marginList[2],

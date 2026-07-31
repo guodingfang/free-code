@@ -1,18 +1,35 @@
 import { defineComponent } from 'vue';
 import type { ComponentType } from '@free-code/types';
 import { BaseComponent } from '../../Abstract';
+import { useECharts } from '@free-code/plugins';
+import { parseData } from '../utils';
 
 export default defineComponent<ComponentType & { componentRef: any }>({
   props: { ...BaseComponent.props },
   setup(props) {
     const { id, type, componentRef, config } = props;
+    const p = config.props || {};
+    const chartRef = useECharts(() => {
+      const legend: any = { show: true };
+      if (p.legendPosition === 'none') legend.show = false;
+      else legend[p.legendPosition || 'top'] = 0;
+
+      return {
+        title: { text: p.title, left: 'center' },
+        tooltip: { trigger: 'item' },
+        legend,
+        series: [{
+          type: 'pie',
+          radius: p.innerRadius ? [`${p.innerRadius}%`, '70%'] : '60%',
+          data: parseData(p.data),
+          label: { show: p.showLabel !== false },
+        }],
+      };
+    });
     return () => (
-      <div
-        ref={componentRef}
-        style={{ ...config?.style, minHeight: config.props?.height || '300px' }}
-        data-id={id}
-        data-type={type}
-      />
+      <div ref={componentRef} style={config?.style} data-id={id} data-type={type}>
+        <div ref={chartRef} style={{ height: p.height || '300px' }} />
+      </div>
     );
   },
 });
