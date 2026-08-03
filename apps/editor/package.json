@@ -12,6 +12,8 @@
   },
   "dependencies": {
     "@free-code/components": "workspace:*",
+    "@free-code/mock": "workspace:*",
+    "@free-code/renderer": "workspace:*",
     "@free-code/store": "workspace:*",
     "@free-code/types": "workspace:*",
     "@free-code/ui": "workspace:*",
@@ -33,11 +35,8 @@
   },
   "devDependencies": {
     "@types/lodash": "catalog:",
+    "@internal/vite-config": "workspace:*",
     "@types/splitpanes": "catalog:",
-    "@vitejs/plugin-vue": "catalog:",
-    "@vitejs/plugin-vue-jsx": "catalog:",
-    "sass": "catalog:",
-    "unplugin-element-plus": "catalog:",
     "esbuild": "catalog:",
     "vite": "catalog:",
     "vite-plugin-monaco-editor": "catalog:"

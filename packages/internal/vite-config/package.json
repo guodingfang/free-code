@@ -1,0 +1,13 @@
+{
+  "name": "@internal/vite-config",
+  "version": "0.0.1",
+  "private": true,
+  "main": "./index.ts",
+  "types": "./index.ts",
+  "dependencies": {
+    "@vitejs/plugin-vue": "catalog:",
+    "@vitejs/plugin-vue-jsx": "catalog:",
+    "unplugin-element-plus": "catalog:",
+    "vite": "catalog:"
+  }
+}

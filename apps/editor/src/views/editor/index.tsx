@@ -9,7 +9,7 @@ import LeftPanel from './components/LeftPanel';
 import RightPanel from './components/RightPanel';
 import Editor from './components/Editor';
 import { usePageStore } from '@free-code/store';
-import pageData from '@/mock/pageData';
+import { pageData } from '@free-code/mock';
 
 export default defineComponent({
   setup: () => {

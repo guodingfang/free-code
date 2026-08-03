@@ -1,27 +1,16 @@
-import { ElButton } from 'element-plus';
 import { defineComponent } from 'vue';
-import { useCounterStore } from '@free-code/store';
-import { useRouter } from 'vue-router';
-import { Empty } from '@free-code/ui';
-import { storeToRefs } from 'pinia';
+import { css } from '@emotion/css';
+import { RendererRoot } from '@free-code/renderer';
+import { pageData } from '@free-code/mock';
+import { cs } from '@free-code/utils/style';
 
 export default defineComponent({
   setup() {
-    const router = useRouter();
-    const counterStore = useCounterStore();
-    const { count, doubleCount } = storeToRefs(counterStore);
-    const { increment } = counterStore;
+    const { elements, elementsMap } = pageData as any;
+
     return () => (
-      <div>
-        <div>
-          <ElButton>count: {count.value}</ElButton>
-          <ElButton>doubleCount: {doubleCount.value}</ElButton>
-          <ElButton type="primary" onClick={() => increment()}>
-            点我
-          </ElButton>
-          <ElButton onClick={() => router.push('/home')}>去首页</ElButton>
-        </div>
-        <Empty />
+      <div class={css(cs.wid_100, cs.hei_100)}>
+        <RendererRoot elements={elements} elementsMap={elementsMap} />
       </div>
     );
   },

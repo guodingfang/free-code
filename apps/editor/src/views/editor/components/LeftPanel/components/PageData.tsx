@@ -3,21 +3,34 @@ import { css } from '@emotion/css';
 import { cs } from '@free-code/utils/style';
 import { usePageStore } from '@free-code/store';
 import { CodeEditor, PrimaryButton } from '@free-code/ui';
+import { pageData } from '@free-code/mock';
 
 export default defineComponent({
   setup() {
     const pageStore = usePageStore();
     const codeValue = ref(JSON.stringify(toRaw(pageStore.$state), null, 2));
 
-    const handleSave = () => {};
+    const handleSave = () => {
+      try {
+        const data = JSON.parse(codeValue.value);
+        Object.assign(pageData, data);
+      } catch {
+        // JSON parse error
+      }
+    };
+
+    const handleRefresh = () => {
+      codeValue.value = JSON.stringify(toRaw(pageStore.$state), null, 2);
+    };
 
     return () => {
       return (
         <div class={css(cs.hei_100, cs.flex, cs.fd_c)}>
+          <div class={css(cs.flex, cs.rg_x2, cs.pa_x2)}>
+            <PrimaryButton onClick={handleRefresh}>刷新</PrimaryButton>
+            <PrimaryButton onClick={handleSave}>保存</PrimaryButton>
+          </div>
           <CodeEditor modelValue={codeValue.value} />
-          <PrimaryButton class={css(cs.ma_x1)} onClick={handleSave}>
-            保存
-          </PrimaryButton>
         </div>
       );
     };

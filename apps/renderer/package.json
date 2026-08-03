@@ -13,6 +13,9 @@
   "dependencies": {
     "@emotion/css": "catalog:",
     "@free-code/components": "workspace:*",
+    "@free-code/mock": "workspace:*",
+    "@free-code/plugins": "workspace:*",
+    "@free-code/renderer": "workspace:*",
     "@free-code/store": "workspace:*",
     "@free-code/types": "workspace:*",
     "@free-code/ui": "workspace:*",
@@ -26,7 +29,9 @@
   "devDependencies": {
     "@vitejs/plugin-vue": "catalog:",
     "@vitejs/plugin-vue-jsx": "catalog:",
+    "@internal/vite-config": "workspace:*",
     "sass": "catalog:",
+    "unplugin-element-plus": "catalog:",
     "vite": "catalog:"
   }
 }
