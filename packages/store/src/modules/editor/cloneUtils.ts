@@ -1,6 +1,6 @@
 import type { ComItemType, ComponentType } from '@free-code/types';
 import { createId } from '@free-code/utils';
-import { cloneDeep } from 'lodash';
+import { cloneDeep } from 'lodash-es';
 import { toRaw } from 'vue';
 
 /**

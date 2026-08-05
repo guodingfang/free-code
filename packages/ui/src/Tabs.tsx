@@ -1,7 +1,7 @@
 import { defineComponent, h, PropType } from 'vue';
 import { ElIcon, ElTabPane, ElTabs } from 'element-plus';
 import type { TabsInstance } from 'element-plus';
-import { map, omit } from 'lodash';
+import { map, omit } from 'lodash-es';
 import { css } from '@emotion/css';
 import { cs } from '@free-code/utils/style';
 

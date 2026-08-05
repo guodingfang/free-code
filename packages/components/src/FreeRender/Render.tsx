@@ -1,6 +1,6 @@
 import type { ComItemType } from '@free-code/types';
 import * as Components from '../index';
-import { omit, pick } from 'lodash';
+import { omit, pick } from 'lodash-es';
 import { usePageStore } from '@free-code/store';
 
 export default (elements: ComItemType[]) => {
@@ -16,8 +16,7 @@ export default (elements: ComItemType[]) => {
           {...omit(element, ['elements'])}
           {...pick(elementMap, ['config'])}
           v-slots={{
-            default: () =>
-              element?.elements?.length ? RenderElement(element.elements || []) : null,
+            default: () => (element?.elements?.length ? RenderElement(element.elements || []) : null),
           }}
         />
       );

@@ -2,7 +2,7 @@ import { defineComponent, ref, watch } from 'vue';
 import { css } from '@emotion/css';
 import { ElInput, ElSelect, ElOption } from 'element-plus';
 import type { InputInstance } from 'element-plus';
-import { omit } from 'lodash';
+import { omit } from 'lodash-es';
 
 const unitOptions = [
   {

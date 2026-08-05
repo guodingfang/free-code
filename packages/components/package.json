@@ -13,7 +13,9 @@
       "types": "./src/index.ts"
     }
   },
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "vite build && vue-tsc -p tsconfig.build.json",
     "typecheck": "vue-tsc --noEmit",
@@ -25,7 +27,7 @@
     "@free-code/utils": "workspace:*",
     "@free-code/store": "workspace:*",
     "@free-code/plugins": "workspace:*",
-    "lodash": "catalog:",
+    "lodash-es": "catalog:",
     "vxe-table": "catalog:",
     "vxe-pc-ui": "catalog:"
   },

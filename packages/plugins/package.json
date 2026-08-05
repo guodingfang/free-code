@@ -13,9 +13,12 @@
   },
   "dependencies": {
     "@vueuse/core": "catalog:",
-    "echarts": "catalog:"
+    "echarts": "catalog:",
+    "vxe-table": "catalog:",
+    "vxe-pc-ui": "catalog:"
   },
   "peerDependencies": {
+    "@emotion/css": "catalog:",
     "vue": "catalog:"
   }
 }

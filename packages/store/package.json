@@ -12,7 +12,7 @@
   "dependencies": {
     "@free-code/types": "workspace:*",
     "@free-code/utils": "workspace:*",
-    "lodash": "catalog:"
+    "lodash-es": "catalog:"
   },
   "peerDependencies": {
     "pinia": "catalog:",

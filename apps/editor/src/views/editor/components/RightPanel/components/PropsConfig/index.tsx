@@ -5,7 +5,7 @@ import * as Components from '@free-code/components';
 import { css } from '@emotion/css';
 import { cs } from '@free-code/utils/style';
 import PropsRender from './Render';
-import { pick } from 'lodash';
+import { pick } from 'lodash-es';
 
 export default defineComponent({
   setup() {

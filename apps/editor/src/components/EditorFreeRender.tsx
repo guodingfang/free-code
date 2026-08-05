@@ -3,7 +3,7 @@ import type { ComItemType, IDragTargetItem } from '@free-code/types';
 import * as Components from '@free-code/components';
 import { usePageStore, useEditorStore } from '@free-code/store';
 import { useDrop } from 'vue3-dnd';
-import { omit, pick } from 'lodash';
+import { omit, pick } from 'lodash-es';
 import EmptySlots from './EmptySlots';
 
 /** 递归可拖放子元素 —— useDrop 在 setup 中掉用，避免每次渲染泄漏 DnD 监听器 */

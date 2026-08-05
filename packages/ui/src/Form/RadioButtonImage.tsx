@@ -1,7 +1,7 @@
 import { ElIcon, ElRadioButton, ElRadioGroup } from 'element-plus';
 import { defineComponent, PropType, h } from 'vue';
 import type { RadioGroupInstance } from 'element-plus';
-import { map, omit } from 'lodash';
+import { map, omit } from 'lodash-es';
 
 interface RadioItem {
   type: string | number;

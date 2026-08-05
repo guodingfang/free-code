@@ -1,7 +1,7 @@
 import { defineComponent, PropType } from 'vue';
 import type { ComItemType, ComponentType } from '@free-code/types';
 import * as Components from '../index';
-import { omit, pick } from 'lodash';
+import { omit, pick } from 'lodash-es';
 
 /**
  * 核心渲染引擎：递归渲染 elements 树

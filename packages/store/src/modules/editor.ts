@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia';
 import { ComItemType, ComponentType } from '@free-code/types';
 import { usePageStore } from './page';
-import { pick, cloneDeep } from 'lodash';
+import { pick, cloneDeep } from 'lodash-es';
 import { createId } from '@free-code/utils';
 import type { CSSProperties } from 'vue';
 import { findNodeById, removeNodeFromTree, insertAfter, swapSibling, collectDescendantIds } from './editor/treeUtils';
@@ -201,10 +201,7 @@ export const useEditorStore = defineStore('editor', {
       const sourceTreeNode = findNodeById(pageStore.elements, sourceId);
       if (!sourceTreeNode) return;
 
-      const { tree: newTreeNode, component: rootClone } = cloneElementTree(
-        sourceTreeNode,
-        pageStore.elementsMap,
-      );
+      const { tree: newTreeNode, component: rootClone } = cloneElementTree(sourceTreeNode, pageStore.elementsMap);
 
       if (insertAfter(pageStore.elements, sourceId, newTreeNode)) {
         writeAllToMap(rootClone, pageStore.elementsMap);

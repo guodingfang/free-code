@@ -1,9 +1,7 @@
 import { defineComponent, computed, ref } from 'vue';
 import type { ComponentType } from '@free-code/types';
 import { BaseComponent } from '../../Abstract';
-import { VxeGrid } from 'vxe-table';
-import 'vxe-table/lib/style.css';
-import 'vxe-pc-ui/lib/style.css';
+import { VxeGridWrap, TableGrid } from '@free-code/plugins';
 
 export default defineComponent<ComponentType & { componentRef: any }>({
   props: {
@@ -21,21 +19,20 @@ export default defineComponent<ComponentType & { componentRef: any }>({
       return tableProps.value.data ?? [];
     });
 
-    // 从配置构建 vxe-grid 列定义
-    const gridColumns = computed(() => {
+    // 原始列配置：visible: false 映射为 hidden: true（VxeGridWrap 按 hidden 过滤）
+    const rawColumns = computed(() => {
       const cols = tableProps.value.columns ?? [];
-      return cols
-        .filter((col: any) => col.visible !== false)
-        .map((col: any) => ({
-          field: col.field,
-          title: col.title,
-          width: col.width || undefined,
-          minWidth: col.minWidth || undefined,
-          align: col.align || 'left',
-          sortable: col.sortable || false,
-          fixed: col.fixed || undefined,
-          type: col.type || undefined,
-        }));
+      return cols.map((col: any) => ({
+        field: col.field,
+        title: col.title,
+        width: col.width || undefined,
+        minWidth: col.minWidth || undefined,
+        align: col.align || 'left',
+        sortable: col.sortable || false,
+        fixed: col.fixed || undefined,
+        type: col.type || undefined,
+        hidden: col.visible === false,
+      }));
     });
 
     // 分页配置
@@ -57,23 +54,45 @@ export default defineComponent<ComponentType & { componentRef: any }>({
       currentPageSize.value = size;
     };
 
+    // VxeGridWrap 的 options：基础表格属性（不含事件）
+    const gridOptions = computed(() => ({
+      border: tableProps.value.border !== false,
+      stripe: tableProps.value.stripe !== false,
+      showHeader: tableProps.value.showHeader !== false,
+      size: tableProps.value.size ?? 'medium',
+      height: tableProps.value.height || undefined,
+      maxHeight: tableProps.value.maxHeight || undefined,
+      emptyText: tableProps.value.emptyText ?? '暂无数据',
+      rowConfig: { keyField: tableProps.value.rowKey ?? 'id' },
+      pagerConfig: pagerConfig.value,
+    }));
+
+    // 表格事件
+    const gridEvents = computed(() => ({
+      onPageChange,
+    }));
+
+    const loading = computed(() => tableProps.value.loading || false);
+
     return () => (
       <div ref={componentRef} data-id={id} data-type={type} style={props.config?.style}>
-        <VxeGrid
-          border={tableProps.value.border !== false}
-          stripe={tableProps.value.stripe !== false}
-          showHeader={tableProps.value.showHeader !== false}
-          size={tableProps.value.size ?? 'medium'}
-          height={tableProps.value.height || undefined}
-          maxHeight={tableProps.value.maxHeight || undefined}
-          loading={tableProps.value.loading || false}
-          emptyText={tableProps.value.emptyText ?? '暂无数据'}
-          row-config={{ keyField: tableProps.value.rowKey ?? 'id' }}
-          columns={gridColumns.value}
+        <VxeGridWrap
+          columns={rawColumns.value}
           data={tableData.value}
-          pagerConfig={pagerConfig.value}
-          onPageChange={onPageChange}
-        />
+          options={gridOptions.value}
+          loading={loading.value}
+        >
+          {{
+            default: ({ dynamicColumns, dynamicData, dynamicOptions }: any) => (
+              <TableGrid
+                columns={dynamicColumns}
+                tableData={dynamicData}
+                gridOptions={dynamicOptions}
+                gridEvents={gridEvents.value}
+              />
+            ),
+          }}
+        </VxeGridWrap>
       </div>
     );
   },

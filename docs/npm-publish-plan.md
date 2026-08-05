@@ -8,13 +8,13 @@
 
 `@free-code/components` 依赖三个内部包，需要一起发布：
 
-| 包 | 说明 | 是否发布 |
-|---|---|---|
-| `@free-code/types` | 所有 TS 类型定义 | ✅ |
-| `@free-code/utils` | 工具函数 (createId, parseStyle, color, axios, cs 样式系统) | ✅ |
-| `@free-code/store` | Pinia store 定义 (pageStore, editorStore) | ✅ |
-| `@free-code/ui` | 内部共享 UI 组件 (Button/Tabs/CodeEditor/Themes) | ❌ 不发布 |
-| `@free-code/components` | 低代码组件库产品 | ✅ **目标包** |
+| 包                      | 说明                                                       | 是否发布      |
+| ----------------------- | ---------------------------------------------------------- | ------------- |
+| `@free-code/types`      | 所有 TS 类型定义                                           | ✅            |
+| `@free-code/utils`      | 工具函数 (createId, parseStyle, color, axios, cs 样式系统) | ✅            |
+| `@free-code/store`      | Pinia store 定义 (pageStore, editorStore)                  | ✅            |
+| `@free-code/ui`         | 内部共享 UI 组件 (Button/Tabs/CodeEditor/Themes)           | ❌ 不发布     |
+| `@free-code/components` | 低代码组件库产品                                           | ✅ **目标包** |
 
 发布顺序：`types` → `utils` → `store` → `components`
 
@@ -25,6 +25,7 @@
 **构建方式**: `tsc --declaration --emitDeclarationOnly`
 
 `packages/types/tsconfig.json`:
+
 ```json
 {
   "extends": "../../tsconfig.base.json",
@@ -46,6 +47,7 @@
 **构建方式**: `tsc --declaration --emitDeclarationOnly`
 
 `packages/utils/tsconfig.json`:
+
 ```json
 {
   "extends": "../../tsconfig.base.json",
@@ -87,12 +89,13 @@
 **构建方式**: 同 utils，纯 TS 无 Vue 组件，`tsc --declaration --emitDeclarationOnly`
 
 `packages/store/package.json`:
+
 ```json
 {
   "dependencies": {
     "@free-code/types": "workspace:*",
     "@free-code/utils": "workspace:*",
-    "lodash": "^4.17.21"
+    "lodash-es": "^4.17.21"
   },
   "peerDependencies": {
     "pinia": "^2.2.0",
@@ -135,7 +138,7 @@ export default defineConfig({
         'element-plus',
         '@element-plus/icons-vue',
         '@emotion/css',
-        'lodash',
+        'lodash-es',
         // 内部依赖也外部化（因为它们是独立的 npm 包）
         '@free-code/types',
         '@free-code/utils',
@@ -156,15 +159,16 @@ export default defineConfig({
 
 **为什么 externalize 这些依赖？**
 
-| 依赖 | 原因 |
-|------|------|
-| `vue` | 消费者的项目已有 |
-| `element-plus` | 消费者的项目已有 |
-| `@emotion/css` | peerDependency |
-| `lodash` | 共享依赖，避免重复打包 |
+| 依赖                           | 原因                    |
+| ------------------------------ | ----------------------- |
+| `vue`                          | 消费者的项目已有        |
+| `element-plus`                 | 消费者的项目已有        |
+| `@emotion/css`                 | peerDependency          |
+| `lodash`                       | 共享依赖，避免重复打包  |
 | `@free-code/types/utils/store` | 独立的 npm 包，按需安装 |
 
 **产物结构**：
+
 ```
 packages/components/dist/
 ├── index.mjs    # ESM 格式
@@ -204,7 +208,7 @@ packages/components/dist/
     "@free-code/types": "workspace:*",
     "@free-code/utils": "workspace:*",
     "@free-code/store": "workspace:*",
-    "lodash": "^4.17.21"
+    "lodash-es": "^4.17.21"
   },
   "peerDependencies": {
     "@emotion/css": "^11.0.0",
@@ -221,6 +225,7 @@ packages/components/dist/
 ```
 
 关键点：
+
 - `workspace:*` — pnpm 在发布时自动替换为当前包的实际版本号
 - `prepublishOnly` — 每次发布前自动构建，确保 `dist/` 是最新的
 - `peerDependencies` — 要求消费者的项目已安装 `vue`、`element-plus`、`@emotion/css`
@@ -316,6 +321,7 @@ npm install @free-code/components
 ```
 
 这条命令会自动安装 `@free-code/components` 及其依赖链：
+
 ```
 @free-code/components
 ├── @free-code/types

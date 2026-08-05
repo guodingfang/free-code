@@ -16,11 +16,11 @@
   "dependencies": {
     "@free-code/types": "workspace:*",
     "axios": "catalog:",
-    "lodash": "catalog:",
+    "lodash-es": "catalog:",
     "style-to-object": "catalog:"
   },
   "devDependencies": {
-    "@types/lodash": "catalog:"
+    "@types/lodash-es": "catalog:"
   },
   "peerDependencies": {
     "vue": "catalog:"

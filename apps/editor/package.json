@@ -22,7 +22,7 @@
     "@emotion/css": "catalog:",
     "@vueuse/core": "catalog:",
     "element-plus": "catalog:",
-    "lodash": "catalog:",
+    "lodash-es": "catalog:",
     "monaco-editor": "catalog:",
     "normalize.css": "catalog:",
     "pinia": "catalog:",
@@ -34,7 +34,7 @@
     "vue3-dnd": "catalog:"
   },
   "devDependencies": {
-    "@types/lodash": "catalog:",
+    "@types/lodash-es": "catalog:",
     "@internal/vite-config": "workspace:*",
     "@types/splitpanes": "catalog:",
     "esbuild": "catalog:",

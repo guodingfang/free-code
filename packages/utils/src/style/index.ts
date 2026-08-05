@@ -1,4 +1,4 @@
-import _ from 'lodash';
+import _ from 'lodash-es';
 import { Size } from './size';
 import { flexLayoutStyle } from './layoutStyle';
 import { otherStyle } from './otherStyle';

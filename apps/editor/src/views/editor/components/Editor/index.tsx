@@ -3,7 +3,7 @@ import EditorFreeRender from '@/components/EditorFreeRender';
 import { cs } from '@free-code/utils/style';
 import { css } from '@emotion/css';
 import { Tool, ToolBar } from './components';
-import { debounce } from 'lodash';
+import { debounce } from 'lodash-es';
 import { useEditorStore, usePageStore } from '@free-code/store';
 
 export default defineComponent({
