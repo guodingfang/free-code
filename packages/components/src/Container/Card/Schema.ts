@@ -1,13 +1,90 @@
 /**
  * 组件配置和属性值
  */
+import { FormType } from '@free-code/types';
 
 export default {
   // 组件属性配置JSON
-  attrs: [],
+  attrs: [
+    {
+      type: FormType.Title,
+      label: '基础配置',
+      key: 'basic',
+    },
+    {
+      type: FormType.Switch,
+      label: '显示头部',
+      name: 'showHeader',
+    },
+    {
+      type: FormType.Input,
+      label: '标题',
+      name: 'title',
+      props: {
+        placeholder: '请输入卡片标题',
+      },
+    },
+    {
+      type: FormType.Switch,
+      label: '毛玻璃效果',
+      name: 'glassCard',
+    },
+    {
+      type: FormType.Switch,
+      label: '显示分割线',
+      name: 'showHeaderSplitLine',
+    },
+    {
+      type: FormType.Switch,
+      label: '允许折叠',
+      name: 'allowCollapse',
+    },
+    {
+      type: FormType.Input,
+      label: '内边距',
+      name: 'padding',
+      props: {
+        placeholder: 'eg: 20px',
+      },
+    },
+    {
+      type: FormType.Input,
+      label: '圆角',
+      name: 'borderRadius',
+      props: {
+        placeholder: 'eg: 10px',
+      },
+    },
+    {
+      type: FormType.Input,
+      label: '边框宽度',
+      name: 'borderWidth',
+      props: {
+        placeholder: 'eg: 1px',
+      },
+    },
+    {
+      type: FormType.Input,
+      label: '内容最大高度',
+      name: 'maxContentHeight',
+      props: {
+        placeholder: 'eg: 1000px',
+      },
+    },
+  ],
   config: {
     // 组件默认属性值
-    props: {},
+    props: {
+      title: '卡片标题',
+      showHeader: true,
+      glassCard: false,
+      padding: '20px',
+      borderRadius: '10px',
+      borderWidth: '1px',
+      showHeaderSplitLine: false,
+      allowCollapse: false,
+      maxContentHeight: '1000px',
+    },
     style: {
       padding: '20px',
     },

@@ -38,8 +38,13 @@ const components = [
     data: [
       {
         icon: '',
-        name: 'Flex容器',
-        type: 'Flex',
+        name: 'Page容器',
+        type: 'PageContainer',
+      },
+      {
+        icon: '',
+        name: 'TabPanelPage容器',
+        type: 'TabPanelPage',
       },
       {
         icon: '',
@@ -50,6 +55,11 @@ const components = [
         icon: '',
         name: 'Form容器',
         type: 'Form',
+      },
+      {
+        icon: '',
+        name: 'Flex容器',
+        type: 'Flex',
       },
       {
         icon: '',
