@@ -48,14 +48,30 @@ export const useEditorStore = defineStore('editor', {
       this.isUpdateToolbar = !this.isUpdateToolbar;
     },
 
-    addChildElements(element: ComponentType) {
+    addChildElements(element: ComponentType & { targetSlot?: string }) {
       const pageStore = usePageStore();
+      const { targetSlot = 'default' } = element;
+
       const deepFind = (list: ComItemType[]) => {
         for (let i = 0; i < list.length; i++) {
           const item = list[i];
           if (item.id == element.parentId) {
-            if (!item.elements) item.elements = [];
-            item.elements.push({ ...pick(element, ['id', 'parentId', 'type', 'name']), elements: [] });
+            const newNode = { ...pick(element, ['id', 'parentId', 'type', 'name']), elements: [] };
+            // ========== default 插槽：直接用 elements ==========
+            if (targetSlot === 'default') {
+              if (!item.elements) item.elements = [];
+              item.elements.push(newNode);
+            }
+            // ========== 非 default 插槽：用 slots 字段 ==========
+            else {
+              if (!item.slots) item.slots = [];
+              let slotItems = item.slots.find((s) => s.name === targetSlot);
+              if (!slotItems) {
+                slotItems = { name: targetSlot, elements: [] };
+                item.slots.push(slotItems);
+              }
+              slotItems.elements.push(newNode);
+            }
             const childElement = cloneDeep({ ...element });
             if (element.config?.props?.formItem) {
               childElement.config.props.formItem.name = createId(element.type, 6);
@@ -63,8 +79,18 @@ export const useEditorStore = defineStore('editor', {
             pageStore.elementsMap[element.id] = childElement;
             const parentMap = pageStore.elementsMap[element.parentId as string];
             if (parentMap) {
-              if (!parentMap.elements) parentMap.elements = [];
-              parentMap.elements.push(childElement);
+              if (targetSlot === 'default') {
+                if (!parentMap.elements) parentMap.elements = [];
+                parentMap.elements.push(childElement);
+              } else {
+                if (!parentMap.slots) parentMap.slots = [];
+                let slotItems = parentMap.slots.find((s) => s.name === targetSlot);
+                if (!slotItems) {
+                  slotItems = { name: targetSlot, elements: [] };
+                  parentMap.slots.push(slotItems);
+                }
+                slotItems.elements.push(childElement);
+              }
             }
             element.elements?.forEach((item) => {
               pageStore.elementsMap[item.id] = item;
@@ -72,6 +98,10 @@ export const useEditorStore = defineStore('editor', {
             break;
           } else if (item.elements?.length) {
             deepFind(item.elements);
+          } else if (item.slots) {
+            item.slots.forEach((s) => {
+              if (s.elements?.length) deepFind(s.elements);
+            });
           }
         }
         return list;
@@ -130,20 +160,30 @@ export const useEditorStore = defineStore('editor', {
 
     // ========== 移动 ==========
 
-    moveNode(draggingId: string, targetId: string, dropType: 'before' | 'after' | 'inner') {
+    moveNode(draggingId: string, targetId: string, dropType: 'before' | 'after' | 'inner', targetSlot?: string) {
       const pageStore = usePageStore();
       if (draggingId === targetId) return;
 
-      // 从树中摘出拖拽节点
+      // 从树中摘出拖拽节点（同时搜索 elements 和 slots）
       let removedNode: ComItemType | null = null;
       const removeFromTree = (list: ComItemType[]): ComItemType[] => {
         return list.filter((item) => {
           if (item.id === draggingId) {
-            removedNode = { ...item, elements: [...(item.elements || [])] };
+            removedNode = { ...item, elements: [...(item.elements || [])], slots: item.slots ? [...item.slots] : undefined };
             return false;
           }
           if (item.elements?.length) {
             item.elements = removeFromTree(item.elements);
+          }
+          if (item.slots) {
+            item.slots.forEach((slot) => {
+              if (slot.elements?.length) {
+                slot.elements = removeFromTree(slot.elements);
+              }
+            });
+            // 清理空 entry
+            item.slots = item.slots.filter((s) => s.elements.length > 0);
+            if (item.slots.length === 0) delete item.slots;
           }
           return true;
         });
@@ -151,26 +191,43 @@ export const useEditorStore = defineStore('editor', {
       pageStore.elements = removeFromTree(pageStore.elements);
       if (!removedNode) return;
 
-      // 插入到目标位置
+      // 插入到目标位置（同时搜索 elements 和 slots）
       const insertAtPosition = (list: ComItemType[]): boolean => {
         for (let i = 0; i < list.length; i++) {
           if (list[i].id === targetId) {
-            const parentId = dropType === 'inner' ? targetId : list[i].parentId;
-            const newNode: ComItemType = { ...removedNode!, parentId };
-
-            if (dropType === 'before') list.splice(i, 0, newNode);
-            else if (dropType === 'after') list.splice(i + 1, 0, newNode);
-            else {
-              if (!list[i].elements) list[i].elements = [];
-              list[i].elements.push(newNode);
+            if (dropType === 'inner') {
+              const slotName = targetSlot || 'default';
+              if (slotName === 'default') {
+                if (!list[i].elements) list[i].elements = [];
+                list[i].elements.push({ ...removedNode!, parentId: targetId });
+              } else {
+                if (!list[i].slots) list[i].slots = [];
+                let slotItems = list[i].slots.find((s) => s.name === slotName);
+                if (!slotItems) {
+                  slotItems = { name: slotName, elements: [] };
+                  list[i].slots.push(slotItems);
+                }
+                slotItems.elements.push({ ...removedNode!, parentId: targetId });
+              }
+            } else {
+              const newNode: ComItemType = { ...removedNode!, parentId: list[i].parentId };
+              if (dropType === 'before') list.splice(i, 0, newNode);
+              else list.splice(i + 1, 0, newNode);
             }
 
             const mapItem = pageStore.elementsMap[draggingId];
-            if (mapItem) mapItem.parentId = parentId;
+            if (mapItem) mapItem.parentId = dropType === 'inner' ? targetId : list[i].parentId;
             return true;
           }
           if (list[i].elements?.length && insertAtPosition(list[i].elements)) {
             return true;
+          }
+          if (list[i].slots) {
+            for (const slot of list[i].slots) {
+              if (slot.elements?.length && insertAtPosition(slot.elements)) {
+                return true;
+              }
+            }
           }
         }
         return false;

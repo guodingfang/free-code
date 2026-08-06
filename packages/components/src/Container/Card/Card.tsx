@@ -75,11 +75,19 @@ const headerContentCss = css({
 });
 
 const headerCss = css({
-  height: '56px',
+  minHeight: '56px',
   padding: '0 20px',
   overflow: 'hidden',
   display: 'flex',
   flexDirection: 'column',
+});
+
+const footerCss = css({
+  minHeight: '56px',
+  padding: '0 20px',
+  display: 'flex',
+  alignItems: 'center',
+  borderTop: '1px solid var(--el-border-color-light)',
 });
 
 const contentCss = (collapsed: boolean, maxHeight: string) =>
@@ -101,7 +109,8 @@ export default defineComponent<ComponentType & { componentRef: any }>({
     const collapse = ref(false);
     const hideHr = ref(false);
 
-    const showHeader = computed(() => cardProps.showHeader !== false && !!cardProps.title);
+    // 头部显示条件：showHeader 开启，且有 title 或 header 插槽内容
+    const showHeader = computed(() => cardProps.showHeader !== false && (!!cardProps.title || !!slots.header));
     const showSplitLine = computed(() => cardProps.showHeaderSplitLine && !hideHr.value);
 
     const containerStyle = computed(() => ({
@@ -130,20 +139,16 @@ export default defineComponent<ComponentType & { componentRef: any }>({
         data-id={id}
         data-type={type}
       >
-        {showHeader.value && (
+        {/* header 插槽 */}
+        {cardProps.showSlotHeader && showHeader.value && (
           <div class={headerCss}>
             <div class={headerContentCss}>
-              <span class="header-title">{cardProps.title}</span>
+              {slots.header ? slots.header() : <span class="header-title">{cardProps.title}</span>}
               {cardProps.allowCollapse && (
                 <div class={collapseBtnCss} onClick={handleCollapse}>
                   <span>{collapse.value ? '展开' : '收起'}</span>
                   <span class={iconCollapseCss(collapse.value)}>
-                    <svg
-                      width="12"
-                      height="12"
-                      viewBox="0 0 1024 1024"
-                      fill="currentColor"
-                    >
+                    <svg width="12" height="12" viewBox="0 0 1024 1024" fill="currentColor">
                       <path d="M384 192c0-8.188 3.125-16.375 9.375-22.625 12.5-12.5 32.75-12.5 45.25 0l320 320c12.5 12.5 12.5 32.75 0 45.25l-320 320c-12.5 12.5-32.75 12.5-45.25 0-12.5-12.5-12.5-32.75 0-45.25L690.75 512 393.375 214.625C387.125 208.375 384 200.188 384 192z" />
                     </svg>
                   </span>
@@ -161,9 +166,9 @@ export default defineComponent<ComponentType & { componentRef: any }>({
             )}
           </div>
         )}
-        <div class={contentCss(collapse.value, cardProps.maxContentHeight ?? '1000px')}>
-          {slots?.default?.()}
-        </div>
+        <div class={contentCss(collapse.value, cardProps.maxContentHeight ?? '1000px')}>{slots?.default?.()}</div>
+        {/* footer 插槽 */}
+        {cardProps.showSlotFooter && slots.footer && <div class={footerCss}>{slots.footer()}</div>}
       </div>
     );
   },

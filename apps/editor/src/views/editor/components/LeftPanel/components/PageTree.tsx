@@ -1,31 +1,90 @@
 import { computed, defineComponent } from 'vue';
-import { ElTree } from 'element-plus';
+import { ElScrollbar, ElTree } from 'element-plus';
 import type Node from 'element-plus/es/components/tree/src/model/node';
 import { usePageStore, useEditorStore } from '@free-code/store';
 import { ArrowRightBold } from '@element-plus/icons-vue';
 import { css } from '@emotion/css';
 import { ComItemType } from '@free-code/types';
+import { cs } from '@free-code/utils';
 
 /** 可以接受子元素的容器组件类型 */
 const CONTAINER_TYPES = new Set([
-  'Flex', 'Card', 'Form', 'Grid', 'Div',
-  'Tabs', 'Tab',
+  'Flex',
+  'Card',
+  'Form',
+  'Grid',
+  'Div',
+  'Tabs',
+  'Tab',
   'SearchForm',
-  'Page', // 页面根节点也可以放子元素
+  'Page',
+  'PageContainer',
+  'TabPanelPage',
 ]);
 
-/** 检查 targetId 是否是 ancestorId 的后代（防止循环引用） */
+/** 插槽名中文映射 */
+function getSlotLabel(slotName: string): string {
+  const labelMap: Record<string, string> = {
+    header: 'slot头部',
+    footer: 'slot底部',
+  };
+  return labelMap[slotName] || slotName;
+}
+
+/** 递归转换单个树节点：将该节点的 elements + slots 子元素合并，slot 子组件 name 加前缀 */
+function transformTree(node: ComItemType): any {
+  const merged: any[] = [];
+
+  // default 插槽子组件
+  if (node.elements?.length) {
+    merged.push(...node.elements.map((child) => transformTree(child)));
+  }
+
+  // 非 default 插槽子组件 — name 加 [头部]/[底部] 前缀
+  if (node.slots?.length) {
+    node.slots.forEach((slot) => {
+      if (slot.elements?.length) {
+        merged.push(
+          ...slot.elements.map((child) => ({
+            ...transformTree(child),
+            name: `[${getSlotLabel(slot.name)}] ${child.name}`,
+            _slotName: slot.name,
+            _slotParentId: node.id,
+          })),
+        );
+      }
+    });
+  }
+
+  return {
+    ...node,
+    elements: merged,
+  };
+}
+
+/** 检查 targetId 是否是 ancestorId 的后代（防止循环引用，含 slots 搜索） */
 const isDescendant = (elements: ComItemType[], ancestorId: string, targetId: string): boolean => {
-  const find = (list: ComItemType[], target: string): boolean => {
+  const find = (list: ComItemType[] | undefined, target: string): boolean => {
+    if (!list) return false;
     for (const item of list) {
       if (item.id === target) return true;
-      if (item.elements?.length && find(item.elements, target)) return true;
+      if (find(item.elements, target)) return true;
+      if (item.slots) {
+        for (const slot of item.slots) {
+          if (find(slot.elements, target)) return true;
+        }
+      }
     }
     return false;
   };
   for (const item of elements) {
-    if (item.id === ancestorId) return find(item.elements || [], targetId);
+    if (item.id === ancestorId) return find(item.elements, targetId);
     if (item.elements?.length && isDescendant(item.elements, ancestorId, targetId)) return true;
+    if (item.slots) {
+      for (const slot of item.slots) {
+        if (slot.elements?.length && isDescendant(slot.elements, ancestorId, targetId)) return true;
+      }
+    }
   }
   return false;
 };
@@ -36,14 +95,13 @@ export default defineComponent({
     const editorStore = useEditorStore();
 
     const treeData = computed(() => {
-      return [
-        {
-          id: pageStore.pageId,
-          name: `页面【${pageStore.pageName}】`,
-          type: 'Page',
-          elements: pageStore.elements,
-        },
-      ];
+      const root = {
+        id: pageStore.pageId,
+        name: `页面【${pageStore.pageName}】`,
+        type: 'Page',
+        elements: pageStore.elements,
+      } as ComItemType;
+      return [transformTree(root)];
     });
 
     const handleSelectNode = (selectNode: ComItemType) => {
@@ -84,21 +142,35 @@ export default defineComponent({
     };
 
     /** 拖拽结束处理 */
-    const handleDragEnd = (
-      draggingNode: Node,
-      dropNode: Node | null,
-      dropType: string,
-      _evt: DragEvent,
-    ) => {
+    const handleDragEnd = (draggingNode: Node, dropNode: Node | null, dropType: string, _evt: DragEvent) => {
       if (!dropNode || dropType === 'none') return;
-      const type = dropType === 'inner' ? 'inner' as const : dropType === 'before' ? 'before' as const : 'after' as const;
+
+      const type =
+        dropType === 'inner' ? ('inner' as const) : dropType === 'before' ? ('before' as const) : ('after' as const);
+
       editorStore.moveNode(draggingNode.data.id, dropNode.data.id, type);
     };
 
+    // 计算树节点总数，作为 key 强制 ElTree 在结构变化时重渲染
+    const countNodes = (list: ComItemType[]): number => {
+      let count = list.length;
+      for (const item of list) {
+        if (item.elements?.length) count += countNodes(item.elements);
+        if (item.slots) {
+          for (const slot of item.slots) {
+            if (slot.elements?.length) count += countNodes(slot.elements);
+          }
+        }
+      }
+      return count;
+    };
+    const treeKey = computed(() => countNodes(pageStore.elements));
+
     return () => {
       return (
-        <div>
+        <ElScrollbar class={css(cs.flex, cs.fd_c, cs.hei_100)}>
           <ElTree
+            key={treeKey.value}
             class={css({
               '.el-tree-node__content': {
                 height: '32px',
@@ -116,7 +188,7 @@ export default defineComponent({
             onNode-click={handleSelectNode}
             onNode-drag-end={handleDragEnd}
           />
-        </div>
+        </ElScrollbar>
       );
     };
   },

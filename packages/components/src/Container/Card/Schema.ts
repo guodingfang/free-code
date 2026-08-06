@@ -71,6 +71,21 @@ export default {
         placeholder: 'eg: 1000px',
       },
     },
+    {
+      type: FormType.Title,
+      label: '插槽配置',
+      key: 'slotConfig',
+    },
+    {
+      type: FormType.Switch,
+      label: '显示头部插槽',
+      name: 'showSlotHeader',
+    },
+    {
+      type: FormType.Switch,
+      label: '显示底部插槽',
+      name: 'showSlotFooter',
+    },
   ],
   config: {
     // 组件默认属性值
@@ -84,6 +99,8 @@ export default {
       showHeaderSplitLine: false,
       allowCollapse: false,
       maxContentHeight: '1000px',
+      showSlotHeader: true,
+      showSlotFooter: false,
     },
     style: {
       padding: '20px',
@@ -94,4 +111,17 @@ export default {
   },
   // 组件事件
   events: [],
+  // ========== 非 default 插槽声明 ==========
+  slots: [
+    {
+      name: 'header',
+      label: '头部',
+      placeholder: '拖入组件到头部',
+    },
+    {
+      name: 'footer',
+      label: '底部',
+      placeholder: '拖入组件到底部',
+    },
+  ],
 };

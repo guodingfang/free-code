@@ -14,12 +14,16 @@ export function cloneElementTree(
   sourceTreeNode: ComItemType,
   elementsMap: Record<string, ComponentType>,
 ): { tree: ComItemType; component: ComponentType } {
-  // 第一次遍历：构建 oldId → newId 映射
+  // 第一次遍历：构建 oldId → newId 映射（含 slots）
   const idMap = new Map<string, string>();
   const buildIdMap = (node: ComItemType) => {
     const newId = createId((elementsMap[node.id]?.type as string) || node.type || 'Copy');
     idMap.set(node.id, newId);
     node.elements?.forEach((child) => buildIdMap(child));
+    // 遍历 slots
+    node.slots?.forEach((slot) => {
+      slot.elements?.forEach((child) => buildIdMap(child));
+    });
   };
   buildIdMap(sourceTreeNode);
 
@@ -32,13 +36,20 @@ export function cloneElementTree(
     const original = toRaw(elementsMap[node.id]) as ComponentType;
     if (!original) {
       return {
-        tree: { ...node, parentId: newParentId, elements: [] },
-        component: { ...node, parentId: newParentId, elements: [] } as unknown as ComponentType,
+        tree: { ...node, parentId: newParentId, elements: [], slots: undefined },
+        component: { ...node, parentId: newParentId, elements: [], slots: undefined } as unknown as ComponentType,
       };
     }
     const newId = idMap.get(node.id) || createId(original.type || 'Copy');
 
+    // 克隆 elements
     const clonedChildren = node.elements?.map((child) => cloneNode(child, newId, false)) || [];
+
+    // 克隆 slots
+    const clonedSlots = node.slots?.map((slot) => ({
+      name: slot.name,
+      elements: slot.elements?.map((child) => cloneNode(child, newId, false)) || [],
+    })) || [];
 
     const component: ComponentType = cloneDeep({
       ...original,
@@ -46,6 +57,9 @@ export function cloneElementTree(
       parentId: newParentId,
       name: isRoot ? `${original.name}_copy` : original.name,
       elements: clonedChildren.map((c) => c.component),
+      slots: clonedSlots.length > 0
+        ? clonedSlots.map((s) => ({ name: s.name, elements: s.elements.map((c: any) => c.component) }))
+        : undefined,
     });
 
     console.log('component=>', component);
@@ -82,6 +96,9 @@ export function cloneElementTree(
       name: component.name,
       parentId: newParentId,
       elements: clonedChildren.map((c) => c.tree),
+      slots: clonedSlots.length > 0
+        ? clonedSlots.map((s) => ({ name: s.name, elements: s.elements.map((c: any) => c.tree) }))
+        : undefined,
     };
 
     return { tree, component };
@@ -90,8 +107,11 @@ export function cloneElementTree(
   return cloneNode(sourceTreeNode, sourceTreeNode.parentId, true);
 }
 
-/** 递归将 ComponentType 及其所有子孙写入 elementsMap */
+/** 递归将 ComponentType 及其所有子孙写入 elementsMap（含 slots） */
 export function writeAllToMap(item: ComponentType, elementsMap: Record<string, ComponentType>) {
   elementsMap[item.id] = item;
   item.elements?.forEach((child) => writeAllToMap(child as ComponentType, elementsMap));
+  item.slots?.forEach((slot) => {
+    slot.elements?.forEach((child) => writeAllToMap(child as ComponentType, elementsMap));
+  });
 }

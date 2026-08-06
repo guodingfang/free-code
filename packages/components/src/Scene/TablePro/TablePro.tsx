@@ -7,7 +7,7 @@ export default defineComponent<ComponentType & { componentRef: any }>({
   props: {
     ...BaseComponent.props,
   },
-  setup(props) {
+  setup(props, { slots }) {
     const { id, type, componentRef } = props;
 
     // 表格配置
@@ -81,8 +81,9 @@ export default defineComponent<ComponentType & { componentRef: any }>({
           data={tableData.value}
           options={gridOptions.value}
           loading={loading.value}
-        >
-          {{
+          v-slots={{
+            'grid-header': tableProps.value.showSlotHeader ? slots.header : undefined,
+            'grid-footer': tableProps.value.showSlotFooter ? slots.footer : undefined,
             default: ({ dynamicColumns, dynamicData, dynamicOptions }: any) => (
               <TableGrid
                 columns={dynamicColumns}
@@ -92,7 +93,7 @@ export default defineComponent<ComponentType & { componentRef: any }>({
               />
             ),
           }}
-        </VxeGridWrap>
+        />
       </div>
     );
   },

@@ -30,10 +30,35 @@ export interface ComItemType {
   type: string;
   name: string | number;
   parentId?: string;
+  /** ========== default 插槽专用 ========== */
   elements: ComItemType[];
+  /** ========== 非 default 插槽（新增） ========== */
+  slots?: SlotElements[];
   remoteUrl?: string;
   remoteConfigUrl?: string;
   remoteCssUrl?: string;
+}
+
+/** 单一插槽内容项（仅用于非 default 插槽） */
+export interface SlotElements {
+  /** 插槽名，如 'header', 'footer'（不含 default） */
+  name: string;
+  /** 插槽中的子组件 */
+  elements: ComItemType[];
+}
+
+/** 组件插槽配置声明（Schema 中用） */
+export interface ComponentSlotDef {
+  /** 插槽名（对应 Vue 组件的 slot 名，不含 default） */
+  name: string;
+  /** 插槽中文显示名称（编辑器用） */
+  label: string;
+  /** 空状态提示文案 */
+  placeholder?: string;
+  /** 是否必填 */
+  required?: boolean;
+  /** 允许放入的组件类型列表（可选） */
+  allowedTypes?: string[];
 }
 /**
  * stor中状态对应的组件类型，这是原始的组件类型
@@ -58,7 +83,13 @@ export interface ComponentType<T = any> {
   // 属性中用于展示的方法，跟配置中的方法不同
   methods: ComponentMethodType[];
   api: { [key: string]: ApiType };
+  /** ========== default 插槽专用 ========== */
   elements: ComponentType<T>[];
+  /** ========== 非 default 插槽（新增） ========== */
+  slots?: Array<{
+    name: string;
+    elements: ComponentType<T>[];
+  }>;
   // [key: string]: any; // 自定义属性，比如事件函数挂载
 }
 

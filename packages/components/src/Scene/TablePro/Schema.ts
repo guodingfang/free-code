@@ -167,6 +167,21 @@ export default {
     },
     {
       type: 'Title',
+      label: '插槽配置',
+      key: 'slotConfig',
+    },
+    {
+      type: 'Switch',
+      label: '显示头部插槽',
+      name: 'showSlotHeader',
+    },
+    {
+      type: 'Switch',
+      label: '显示底部插槽',
+      name: 'showSlotFooter',
+    },
+    {
+      type: 'Title',
       label: '分页配置',
       key: 'pagerConfig',
     },
@@ -209,9 +224,23 @@ export default {
       emptyText: '暂无数据',
       rowKey: 'id',
       columns: [{ field: 'id', title: 'ID', width: 80, align: 'center', visible: true, sortable: false }],
-      showPagination: true,
+      showSlotHeader: false,
+      showSlotFooter: false,
+      showPagination: false,
       pageSize: 10,
       pagerAlign: 'right',
     },
   },
+  slots: [
+    {
+      name: 'header',
+      label: '头部',
+      placeholder: '拖入组件到头部',
+    },
+    {
+      name: 'footer',
+      label: '底部',
+      placeholder: '拖入组件到底部',
+    },
+  ],
 };
