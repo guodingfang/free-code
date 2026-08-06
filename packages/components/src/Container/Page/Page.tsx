@@ -39,7 +39,10 @@ export default defineComponent<ComponentType & { componentRef: any }>({
     const headerHeight = ref(0);
 
     const autoContentHeight = computed(() => pageProps.autoContentHeight !== false);
-    const showHeader = computed(() => pageProps.showHeader !== false && !!pageProps.title);
+    const showHeader = computed(
+      () => pageProps.showHeader !== false && (!!pageProps.title || !!slots.header),
+    );
+    const showSlotHeader = computed(() => pageProps.showSlotHeader !== false);
 
     const pageStyle = computed(() => {
       if (autoContentHeight.value) {
@@ -91,9 +94,9 @@ export default defineComponent<ComponentType & { componentRef: any }>({
 
     return () => (
       <div ref={componentRef} class={pageContainerCss} style={config?.style} data-id={id} data-type={type}>
-        {showHeader.value && (
+        {showSlotHeader.value && showHeader.value && (
           <div ref={headerRef} class={headerCss}>
-            <span>{pageProps.title}</span>
+            {slots.header ? slots.header() : <span>{pageProps.title}</span>}
           </div>
         )}
         <ElScrollbar style={pageStyle.value}>

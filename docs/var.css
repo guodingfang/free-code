@@ -1,0 +1,77 @@
+:root {
+  --foreground-color: #333333;
+  --foreground-color-normal: #666666;
+  --foreground-color-deep: #000000;
+  --foreground-color-white: #ffffff;
+  --foreground-color-contrast: #ffffff;
+  --background-color: #ffffff;
+  --background-color-deep: #f8f9fb;
+  --primary-color: #3185dc;
+  --border-color: #c1c1c1;
+  --background-color-glass: rgba(224, 236, 246, 0.5);
+
+  /* element-plus 主题色 */
+  --el-color-primary: var(--primary-color);
+  --el-text-color-regular: var(--foreground-color);
+  --el-border-radius: 5px;
+  --el-border-color: var(--border-color);
+  /* --el-text-color-placeholder: var(--foreground-color-normal); */
+  --el-bg-color: var(--background-color);
+  --el-bg-color-page: var(--background-color);
+  --el-bg-color-overlay: var(--background-color);
+
+  --app-container-padding: 0px;
+  --app-tabs-header: 56px;
+
+  /* 文本激活颜色 */
+  --foreground-color-active: var(--primary-color);
+  /* 文本深颜色 */
+  --foreground-color-deep: var(--foreground-color);
+  /* 文本黑色 */
+  --foreground-color-black: var(--foreground-color-deep);
+
+  /* 背景白色 */
+  --background-color-white: var(--background-color);
+
+  /* 按钮默认激活文字颜色 */
+  --button-default-active-color: var(--primary-color);
+
+  /* 标签默认颜色 */
+  --label-default-color: var(--primary-color);
+
+  --border-default-color: var(--primary-color);
+
+  --table-th-bg-color: #f8f9fb;
+
+  /* tabs高度 */
+  --tabs-header-height: 56px;
+}
+
+html.dark {
+  --foreground-color: #cccccc;
+  --foreground-color-normal: #999999;
+  --foreground-color-deep: #ffffff;
+  --foreground-color-contrast: #000000;
+  --background-color: #161e35;
+  --background-color-deep: #242b41;
+  --primary-color: #4a9eff;
+  --border-color: #444444;
+  --background-color-glass: rgba(22, 30, 53, 0.5);
+
+  --table-th-bg-color: #242b41;
+
+  /* 覆盖 dark.scss 中 EP 默认暗色背景，使用自定义背景 */
+  --el-bg-color: var(--background-color);
+  --el-bg-color-page: var(--background-color);
+  --el-bg-color-overlay: var(--background-color);
+  --el-border-color: var(--background-color);
+  --el-fill-color-blank: #12182a;
+}
+
+*,
+:after,
+:before {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}

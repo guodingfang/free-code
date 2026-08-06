@@ -31,12 +31,7 @@ export function createViteConfig({ dirname, port, server, plugins = [] }: Option
         },
       },
     },
-    plugins: [
-      vue(),
-      ElementPlus({ useSource: true }),
-      vueJsx({}),
-      ...plugins,
-    ],
+    plugins: [vue(), ElementPlus({ useSource: true }), vueJsx({}), ...plugins],
     build: {
       rollupOptions: {
         output: {

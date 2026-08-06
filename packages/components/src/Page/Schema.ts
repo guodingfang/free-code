@@ -47,4 +47,12 @@ export default {
       name: '初始化事件',
     },
   ],
+  // 插槽声明
+  slots: [
+    {
+      name: 'header',
+      label: '头部',
+      placeholder: '拖入组件到头部',
+    },
+  ],
 };

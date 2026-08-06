@@ -172,6 +172,7 @@ export default defineComponent({
           <ElTree
             key={treeKey.value}
             class={css({
+              background: 'var(--background-color)',
               '.el-tree-node__content': {
                 height: '32px',
               },

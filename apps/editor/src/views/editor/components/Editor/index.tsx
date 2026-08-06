@@ -54,18 +54,21 @@ export default defineComponent({
 
     return () => (
       <div
-        class={css(cs.wid_100, cs.hei_100, cs.bgc_Grey, cs.bs_bb, {
+        class={css({
+          width: '100%',
+          height: '100%',
+          background: 'var(--background-color)',
+          color: 'var(--foreground-color)',
           overflowY: 'auto',
         })}
       >
         <ToolBar
           class={css(cs.mr_x2)}
           pageWidth={pageWidth.value}
-          editorRef={editorRef}
           changePageWidth={handleChangePageWidth}
         />
         <div class={css({ height: 'calc(100% - 50px)' })}>
-          <div id="editor" class={css(cs.po_r, cs.hei_100)}>
+          <div id="editor" class={css({ position: 'relative', height: '100%', background: 'var(--background-color-emphasis)' })}>
             <Tool hoverTarget={hoverTarget.value} />
             <div class={css(cs.hei_100)} ref={editorRef} onMouseover={handleMouseover} onClick={handleClick}>
               <div

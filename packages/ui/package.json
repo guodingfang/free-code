@@ -25,6 +25,7 @@
   },
   "devDependencies": {
     "@emotion/css": "catalog:",
+    "@element-plus/icons-vue": "catalog:",
     "@vitejs/plugin-vue": "catalog:",
     "@vitejs/plugin-vue-jsx": "catalog:",
     "element-plus": "catalog:",

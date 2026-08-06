@@ -316,14 +316,12 @@ const pageData = {
         },
         style: {
           padding: '0px 20px 20px 20px',
-          backgroundColor: '#ffffff',
           margin: '0px',
         },
         events: [],
         scopeCss: '/* 请在此处添加样式*/\n.Tabs_49lp968s21 {\n\n}',
         scopeStyle: {
           padding: '0px 20px 20px 20px',
-          backgroundColor: '#ffffff',
           margin: '0px',
         },
       },

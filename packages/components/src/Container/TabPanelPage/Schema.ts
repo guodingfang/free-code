@@ -29,6 +29,11 @@ export default {
       label: '自动内容高度',
       name: 'autoContentHeight',
     },
+    {
+      type: FormType.Switch,
+      label: '显示头部插槽',
+      name: 'showSlotHeader',
+    },
   ],
   config: {
     // 组件默认属性值
@@ -36,6 +41,7 @@ export default {
       title: '标签页面板',
       showHeader: true,
       autoContentHeight: true,
+      showSlotHeader: true,
     },
     style: {},
     events: [],
@@ -44,4 +50,12 @@ export default {
   },
   // 组件事件
   events: [],
+  // 插槽声明
+  slots: [
+    {
+      name: 'header',
+      label: '头部',
+      placeholder: '拖入组件到头部',
+    },
+  ],
 };

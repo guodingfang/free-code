@@ -32,7 +32,7 @@ export function formatter(params: Record<string, any>[]) {
     </span>`;
 
   const renderValue = (value: number | string, unit?: string) =>
-    `<span style="display: inline-block; margin-left: 20px; color: var(--foreground-color-deep)">${value ?? '--'}${unit ?? ''}</span>`;
+    `<span style="display: inline-block; margin-left: 20px; color: var(--foreground-color-emphasis)">${value ?? '--'}${unit ?? ''}</span>`;
 
   params.forEach((item: any) => {
     if (item.axisIndex !== axisIndex) {
