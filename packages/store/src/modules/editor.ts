@@ -7,10 +7,19 @@ import type { CSSProperties } from 'vue';
 import { findNodeById, removeNodeFromTree, insertAfter, swapSibling, collectDescendantIds } from './editor/treeUtils';
 import { cloneElementTree, writeAllToMap } from './editor/cloneUtils';
 
+export interface HistorySnapshot {
+  label: string;
+  elements: ComItemType[];
+  elementsMap: Record<string, ComponentType>;
+}
+
 export interface EditorState {
   selectedElement: { type: string; id: string } | null;
   isUpdateToolbar: boolean;
   isUpdateProps: boolean;
+  _historyPast: HistorySnapshot[];
+  _historyFuture: HistorySnapshot[];
+  _undoing: boolean;
 }
 
 export const useEditorStore = defineStore('editor', {
@@ -19,6 +28,9 @@ export const useEditorStore = defineStore('editor', {
       selectedElement: null,
       isUpdateToolbar: false,
       isUpdateProps: false,
+      _historyPast: [],
+      _historyFuture: [],
+      _undoing: false,
     };
   },
   getters: {
@@ -35,9 +47,72 @@ export const useEditorStore = defineStore('editor', {
       this.selectedElement = element;
     },
 
+    // ========== History（撤销/重做） ==========
+
+    _captureHistory(label: string = '操作') {
+      if (this._undoing) return;
+      const pageStore = usePageStore();
+      this._historyPast.push({
+        label,
+        elements: cloneDeep(pageStore.elements),
+        elementsMap: cloneDeep(pageStore.elementsMap),
+      });
+      if (this._historyPast.length > 50) this._historyPast.shift();
+      this._historyFuture = [];
+    },
+
+    undo() {
+      const pageStore = usePageStore();
+      if (!this._historyPast.length) return;
+      this._undoing = true;
+      this._historyFuture.push({
+        label: this._historyPast[this._historyPast.length - 1].label,
+        elements: cloneDeep(pageStore.elements),
+        elementsMap: cloneDeep(pageStore.elementsMap),
+      });
+      const snapshot = this._historyPast.pop()!;
+      pageStore.elements = snapshot.elements;
+      pageStore.elementsMap = snapshot.elementsMap;
+      this._undoing = false;
+    },
+
+    redo() {
+      const pageStore = usePageStore();
+      if (!this._historyFuture.length) return;
+      this._undoing = true;
+      this._historyPast.push({
+        label: this._historyFuture[this._historyFuture.length - 1].label,
+        elements: cloneDeep(pageStore.elements),
+        elementsMap: cloneDeep(pageStore.elementsMap),
+      });
+      const snapshot = this._historyFuture.pop()!;
+      pageStore.elements = snapshot.elements;
+      pageStore.elementsMap = snapshot.elementsMap;
+      this._undoing = false;
+    },
+
+    jumpToHistory(index: number) {
+      // index 是 _historyPast 中的位置，跳到该状态后删除该位置之后的所有记录
+      const pageStore = usePageStore();
+      if (index < 0 || index >= this._historyPast.length) return;
+      this._undoing = true;
+      // 当前状态 + index 之后的记录移到 future
+      const removed = this._historyPast.splice(index + 1);
+      this._historyFuture = [
+        { label: '当前状态', elements: cloneDeep(pageStore.elements), elementsMap: cloneDeep(pageStore.elementsMap) },
+        ...removed,
+        ...this._historyFuture,
+      ];
+      const snapshot = this._historyPast[this._historyPast.length - 1];
+      pageStore.elements = snapshot.elements;
+      pageStore.elementsMap = snapshot.elementsMap;
+      this._undoing = false;
+    },
+
     // ========== 添加 ==========
 
     addElement(element: ComponentType) {
+      this._captureHistory(`添加 ${element.name || element.type}`);
       const pageStore = usePageStore();
       pageStore.elements.push(element);
       const childElement = cloneDeep({ ...element });
@@ -49,6 +124,7 @@ export const useEditorStore = defineStore('editor', {
     },
 
     addChildElements(element: ComponentType & { targetSlot?: string }) {
+      this._captureHistory(`添加 ${element.name || element.type}`);
       const pageStore = usePageStore();
       const { targetSlot = 'default' } = element;
 
@@ -113,12 +189,14 @@ export const useEditorStore = defineStore('editor', {
     // ========== 编辑 ==========
 
     editElementInfo({ id, key, value }: { id: string; key: string; value: any }) {
+      this._captureHistory('修改属性');
       const pageStore = usePageStore();
       const item = pageStore.elementsMap?.[id];
       if (item) item.config.props[`${key}`] = value;
     },
 
     editElementProps<T>(props: T) {
+      this._captureHistory('修改属性');
       const pageStore = usePageStore();
       if (this.selectedElement) {
         const item = pageStore.elementsMap?.[this.selectedElement.id];
@@ -151,6 +229,7 @@ export const useEditorStore = defineStore('editor', {
     // ========== 删除 ==========
 
     removeElement(elementId: string) {
+      this._captureHistory('删除组件');
       const pageStore = usePageStore();
       const idsToRemove = collectDescendantIds(pageStore.elementsMap, elementId);
       idsToRemove.forEach((id) => delete pageStore.elementsMap[id]);
@@ -161,6 +240,7 @@ export const useEditorStore = defineStore('editor', {
     // ========== 移动 ==========
 
     moveNode(draggingId: string, targetId: string, dropType: 'before' | 'after' | 'inner', targetSlot?: string) {
+      this._captureHistory('移动组件');
       const pageStore = usePageStore();
       if (draggingId === targetId) return;
 
@@ -240,6 +320,7 @@ export const useEditorStore = defineStore('editor', {
     },
 
     moveElement(direction: -1 | 1) {
+      this._captureHistory('移动组件');
       const pageStore = usePageStore();
       if (!this.selectedElement) return;
       if (swapSibling(pageStore.elements, this.selectedElement.id, direction)) {
@@ -251,6 +332,7 @@ export const useEditorStore = defineStore('editor', {
     // ========== 复制 ==========
 
     copyElement() {
+      this._captureHistory('复制组件');
       const pageStore = usePageStore();
       if (!this.selectedElement) return;
       const sourceId = this.selectedElement.id;

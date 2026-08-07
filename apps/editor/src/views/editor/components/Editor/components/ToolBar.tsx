@@ -1,7 +1,14 @@
-import { defineComponent } from 'vue';
-import { ElInputNumber } from 'element-plus';
+import { defineComponent, ref } from 'vue';
+import { ElInputNumber, ElButton, ElIcon, ElPopover } from 'element-plus';
 import { css } from '@emotion/css';
 import { cs } from '@free-code/utils/style';
+import { RefreshLeft, RefreshRight, Clock, FullScreen } from '@element-plus/icons-vue';
+
+export interface HistoryItem {
+  label: string;
+  active: boolean; // 当前所在位置
+  future: boolean; // 是否在 future（重做）栈中
+}
 
 export default defineComponent({
   props: {
@@ -13,36 +20,165 @@ export default defineComponent({
       type: Function,
       default: null,
     },
+    undo: {
+      type: Function,
+      default: null,
+    },
+    redo: {
+      type: Function,
+      default: null,
+    },
+    canUndo: {
+      type: Boolean,
+      default: false,
+    },
+    canRedo: {
+      type: Boolean,
+      default: false,
+    },
+    historyList: {
+      type: Array as () => HistoryItem[],
+      default: () => [],
+    },
+    jumpToHistory: {
+      type: Function,
+      default: null,
+    },
+    isFullscreen: {
+      type: Boolean,
+      default: false,
+    },
+    onToggleFullscreen: {
+      type: Function,
+      default: null,
+    },
   },
   setup(props) {
+    const historyVisible = ref(false);
+
     const handleChange = (value?: number) => {
       props.changePageWidth(value);
     };
 
-    return () => (
-      <div class={css(cs.flex, cs.ai_c, cs.jc_fe, cs.fs_14, cs.co_Grey2)}>
-        <div class={css(cs.flex, cs.ai_c)}>
-          <span class={css(cs.pr_x2)}>画布宽度</span>
-          <ElInputNumber
-            class={css(cs.w_x16, {
-              '.el-input-number__decrease, .el-input-number__increase': {
-                width: '20px',
-                borderLeft: 'none !important',
-              },
-              '.el-input__wrapper': {
-                paddingLeft: '0px !important',
-                paddingRight: '20px !important',
-                background: 'transparent',
-                border: 'none !important',
-                boxShadow: 'none !important',
-              },
-            })}
-            modelValue={props.pageWidth}
-            controls-position="right"
-            onChange={handleChange}
-          />
+    const handleJump = (index: number) => {
+      props.jumpToHistory?.(index);
+      historyVisible.value = false;
+    };
+
+    return () => {
+      const renderHistoryContent = () => (
+        <div class={css({ maxHeight: '300px', overflowY: 'auto', minWidth: '180px' })}>
+          {props.historyList!.length === 0 ? (
+            <div class={css(cs.fs_12, cs.co_Grey2, { padding: '8px 0' })}>暂无操作记录</div>
+          ) : (
+            props.historyList!.map((item, index) => (
+              <div
+                key={index}
+                class={css(cs.fs_12, cs.flex, cs.ai_c, {
+                  padding: '4px 8px',
+                  borderRadius: '4px',
+                  cursor: item.future ? 'default' : 'pointer',
+                  color: item.active ? 'var(--primary-color)' : item.future ? '#999' : 'var(--foreground-color)',
+                  fontWeight: item.active ? 'bold' : 'normal',
+                  background: item.active ? 'var(--background-color-emphasis)' : 'transparent',
+                  '&:hover': {
+                    background: item.future ? 'transparent' : 'var(--background-color-emphasis)',
+                  },
+                })}
+                onClick={() => !item.future && !item.active && handleJump(index)}
+              >
+                <span
+                  class={css({
+                    display: 'inline-block',
+                    width: '6px',
+                    height: '6px',
+                    borderRadius: '50%',
+                    marginRight: '8px',
+                    flexShrink: 0,
+                    background: item.active ? 'var(--primary-color)' : item.future ? '#ccc' : '#999',
+                  })}
+                />
+                <span>{item.label}</span>
+                {item.active && (
+                  <span class={css(cs.fs_10, cs.ml_x2)} style={{ color: 'var(--primary-color)' }}>
+                    (当前)
+                  </span>
+                )}
+              </div>
+            ))
+          )}
         </div>
-      </div>
-    );
+      );
+
+      return (
+        <div class={css(cs.h_x8, cs.flex, cs.ai_c, cs.jc_sb, cs.fs_14, cs.co_Grey2)}>
+          <div class={css(cs.flex, cs.ai_c)}>
+            <ElButton disabled={!props.canUndo} onClick={() => props.undo?.()} link size="small">
+              <ElIcon size="16">
+                <RefreshLeft />
+              </ElIcon>
+            </ElButton>
+            <ElButton disabled={!props.canRedo} onClick={() => props.redo?.()} link size="small">
+              <ElIcon size="16">
+                <RefreshRight />
+              </ElIcon>
+            </ElButton>
+            <ElPopover
+              width="auto"
+              visible={historyVisible.value}
+              trigger="click"
+              placement="bottom-start"
+              v-slots={{
+                default: renderHistoryContent,
+                reference: () => (
+                  <ElButton
+                    link
+                    size="small"
+                    onClick={() => {
+                      historyVisible.value = !historyVisible.value;
+                    }}
+                  >
+                    <ElIcon size="16">
+                      <Clock />
+                    </ElIcon>
+                  </ElButton>
+                ),
+              }}
+            />
+          </div>
+          <div class={css(cs.flex, cs.ai_c)}>
+            <span class={css(cs.pr_x2)}>画布宽度</span>
+            <ElInputNumber
+              class={css(cs.w_x16, {
+                '.el-input-number__decrease, .el-input-number__increase': {
+                  width: '20px',
+                  // borderLeft: 'none !important',
+                },
+                '.el-input__wrapper': {
+                  paddingLeft: '0px !important',
+                  paddingRight: '20px !important',
+                  // background: 'transparent',
+                  // boxShadow: 'none !important',
+                },
+              })}
+              size="small"
+              modelValue={props.pageWidth}
+              controls-position="right"
+              onChange={handleChange}
+            />
+            <ElButton
+              class={css(cs.ml_x2)}
+              link
+              size="small"
+              onClick={() => props.onToggleFullscreen?.()}
+            >
+              <ElIcon size="16">
+                <FullScreen />
+              </ElIcon>
+            </ElButton>
+          </div>
+        </div>
+      );
+    };
   },
 });

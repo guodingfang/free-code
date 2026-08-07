@@ -59,3 +59,18 @@ export const BORDER_STYLE_OPTIONS = [
   { label: '虚线', value: 'dashed' },
   { label: '点线', value: 'dotted' },
 ];
+
+// 主题 CSS 变量选项 — 来源于 packages/ui/src/Themes/varConfig.ts 中的 CoreTokens
+// 值使用 `var(...)` 引用，运行时由浏览器根据 :root 上注入的 CSS 变量自动解析
+export const BACKGROUND_COLOR_OPTIONS = [
+  { label: '主背景色', value: 'var(--background-color)' },
+  { label: '浅背景色', value: 'var(--background-color-subtle)' },
+  { label: '深背景色', value: 'var(--background-color-emphasis)' },
+  { label: '毛玻璃背景', value: 'var(--background-color-glass)' },
+  { label: '自定义颜色', value: '__custom__' },
+];
+
+export const BORDER_COLOR_OPTIONS = [
+  { label: '边框色', value: 'var(--border-color)' },
+  { label: '自定义颜色', value: '__custom__' },
+];

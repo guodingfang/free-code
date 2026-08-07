@@ -1,13 +1,14 @@
 import { cs } from '@free-code/utils/style';
 import { css } from '@emotion/css';
-import { ElColorPicker, ElFormItem, ElInput, ElSelect } from 'element-plus';
+import { ElFormItem, ElInput, ElSelect } from 'element-plus';
 import { Title } from '../common';
 import { CodeEditor } from '@free-code/ui';
 import { InputUnit } from '@free-code/ui/Form';
 import { CSSProperties } from 'vue';
 import BoxContainerInput from './BoxContainerInput';
 import DisplayInput from './DisplayInput';
-import { POSITION_OPTIONS, OVERFLOW_OPTIONS, BORDER_STYLE_OPTIONS } from './constants';
+import { POSITION_OPTIONS, OVERFLOW_OPTIONS, BORDER_STYLE_OPTIONS, BACKGROUND_COLOR_OPTIONS, BORDER_COLOR_OPTIONS } from './constants';
+import ThemeColorInput from './ThemeColorInput';
 
 const FormItemStyle = css(cs.pl_x4, cs.pr_x4, cs.mb_x2);
 
@@ -55,9 +56,10 @@ export default ({
 
       <Title label="外观" />
       <ElFormItem class={FormItemStyle} label={'背景色'}>
-        <ElColorPicker
+        <ThemeColorInput
           modelValue={(formData['backgroundColor'] as string) || ''}
-          onUpdate:modelValue={(val: any) => (formData['backgroundColor'] = val)}
+          onUpdateModelValue={(val: string) => (formData['backgroundColor'] = val)}
+          options={BACKGROUND_COLOR_OPTIONS}
         />
       </ElFormItem>
       <ElFormItem class={FormItemStyle} label={'圆角'}>
@@ -74,9 +76,10 @@ export default ({
         />
       </ElFormItem>
       <ElFormItem class={FormItemStyle} label={'边框颜色'}>
-        <ElColorPicker
+        <ThemeColorInput
           modelValue={(formData['borderColor'] as string) || ''}
-          onUpdate:modelValue={(val: any) => (formData['borderColor'] = val)}
+          onUpdateModelValue={(val: string) => (formData['borderColor'] = val)}
+          options={BORDER_COLOR_OPTIONS}
         />
       </ElFormItem>
       <ElFormItem class={FormItemStyle} label={'阴影'}>

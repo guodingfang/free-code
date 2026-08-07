@@ -1,4 +1,5 @@
-import { defineComponent, ref } from 'vue';
+import { defineComponent, ref, computed, onMounted, onBeforeUnmount } from 'vue';
+import { useFullscreen } from '@vueuse/core';
 import EditorFreeRender from '@/components/EditorFreeRender';
 import { cs } from '@free-code/utils/style';
 import { css } from '@emotion/css';
@@ -10,10 +11,57 @@ export default defineComponent({
   setup() {
     const editorRef = ref();
     const hoverTarget = ref<HTMLElement | null>(null);
-    const pageWidth = ref<number>(1268);
+    const fullscreenTarget = ref();
+    const { isFullscreen, toggle: toggleFullscreen } = useFullscreen(fullscreenTarget);
+    const pageWidth = ref<number>(1200);
 
     const editorStore = useEditorStore();
     const pageStore = usePageStore();
+
+    const canUndo = computed(() => editorStore._historyPast.length > 0);
+    const canRedo = computed(() => editorStore._historyFuture.length > 0);
+
+    // 历史操作列表：past(历史) + 当前位置 + future(重做)
+    const historyList = computed(() => {
+      const list: { label: string; active: boolean; future: boolean }[] = [];
+      editorStore._historyPast.forEach((item) => {
+        list.push({ label: item.label, active: false, future: false });
+      });
+      // 当前位置
+      if (list.length > 0) {
+        list[list.length - 1].active = true;
+      }
+      // future（重做栈）
+      editorStore._historyFuture.forEach((item) => {
+        list.push({ label: item.label, active: false, future: true });
+      });
+      return list;
+    });
+
+    const handleJumpToHistory = (index: number) => {
+      editorStore.jumpToHistory(index);
+    };
+
+    // 键盘快捷键
+    const handleKeydown = (e: KeyboardEvent) => {
+      if (!e.ctrlKey && !e.metaKey) return;
+      if (e.key === 'z' && !e.shiftKey) {
+        e.preventDefault();
+        editorStore.undo();
+      }
+      if (e.key === 'z' && e.shiftKey) {
+        e.preventDefault();
+        editorStore.redo();
+      }
+    };
+
+    onMounted(() => {
+      document.addEventListener('keydown', handleKeydown);
+    });
+
+    onBeforeUnmount(() => {
+      document.removeEventListener('keydown', handleKeydown);
+    });
 
     const handleMouseover = debounce((event: MouseEvent) => {
       event.stopPropagation();
@@ -52,23 +100,35 @@ export default defineComponent({
       pageWidth.value = width;
     };
 
+    const handleUndo = () => editorStore.undo();
+    const handleRedo = () => editorStore.redo();
+
     return () => (
       <div
-        class={css({
-          width: '100%',
-          height: '100%',
+        ref={fullscreenTarget}
+        class={css(cs.wid_100, cs.hei_100, cs.flex, cs.fd_c, {
           background: 'var(--background-color)',
           color: 'var(--foreground-color)',
-          overflowY: 'auto',
         })}
       >
         <ToolBar
           class={css(cs.mr_x2)}
           pageWidth={pageWidth.value}
           changePageWidth={handleChangePageWidth}
+          undo={handleUndo}
+          redo={handleRedo}
+          canUndo={canUndo.value}
+          canRedo={canRedo.value}
+          historyList={historyList.value}
+          jumpToHistory={handleJumpToHistory}
+          isFullscreen={isFullscreen.value}
+          onToggleFullscreen={toggleFullscreen}
         />
-        <div class={css({ height: 'calc(100% - 50px)' })}>
-          <div id="editor" class={css({ position: 'relative', height: '100%', background: 'var(--background-color-emphasis)' })}>
+        <div class={css({ height: 'calc(100% - 32px)', overflowY: 'auto' })}>
+          <div
+            id="editor"
+            class={css({ position: 'relative', minHeight: '100%', background: 'var(--background-color-emphasis)' })}
+          >
             <Tool hoverTarget={hoverTarget.value} />
             <div class={css(cs.hei_100)} ref={editorRef} onMouseover={handleMouseover} onClick={handleClick}>
               <div
@@ -76,7 +136,7 @@ export default defineComponent({
                   width: pageWidth.value,
                   minHeight: '100%',
                   margin: '0 auto',
-                  padding: '0 8px',
+                  padding: '8px 8px 0 8px',
                 })}
               >
                 <EditorFreeRender class={css(cs.flex_1)} elements={pageStore.elements || []} />

@@ -105,7 +105,9 @@ export default defineComponent({
             <div
               class={css(cs.flex, cs.ai_c)}
               style={{ cursor: 'pointer', marginRight: '16px' }}
-              onClick={() => { popoverVisible.value = true; }}
+              onClick={() => {
+                popoverVisible.value = !popoverVisible.value;
+              }}
             >
               {slots?.default?.() || (
                 <>
