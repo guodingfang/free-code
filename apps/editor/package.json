@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@free-code/components": "workspace:*",
+    "@free-code/icons": "workspace:*",
     "@free-code/mock": "workspace:*",
     "@free-code/renderer": "workspace:*",
     "@free-code/store": "workspace:*",

@@ -7,6 +7,7 @@ catalog:
   '@commitlint/cli': ^21.2.1
   '@commitlint/config-conventional': ^21.2.0
   '@element-plus/icons-vue': ^2.3.2
+  '@iconify/vue': ^4.2.0
   '@emotion/css': ^11.13.5
   '@types/lodash-es': ^4.17.12
   '@types/node': ^26.1.2
@@ -46,3 +47,4 @@ catalog:
   vxe-table: ^4.10.0
   vxe-pc-ui: ^4.3.0
   lodash-es: ^4.17.21
+  lucide-vue-next: ^0.460.0

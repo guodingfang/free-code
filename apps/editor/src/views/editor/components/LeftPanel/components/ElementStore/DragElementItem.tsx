@@ -6,6 +6,7 @@ import { defineComponent, ref } from 'vue';
 import { useDrag, DragSourceMonitor } from 'vue3-dnd';
 import * as Components from '@free-code/components';
 import { MessageWarning } from '@free-code/ui';
+import { RenderIcon } from '@free-code/icons';
 import { useEditorStore } from '@free-code/store';
 import { checkComponentType } from '@/utils/editor';
 
@@ -16,6 +17,10 @@ export default defineComponent({
       default: '',
     },
     name: {
+      type: String,
+      default: '',
+    },
+    icon: {
       type: String,
       default: '',
     },
@@ -106,8 +111,9 @@ export default defineComponent({
     return () => {
       return (
         <div ref={drag} role="Box" onClick={handleClick}>
-          <ElButton class={css(cs.w_x24)} disabled={props.disabled}>
-            {props.name}
+          <ElButton class={css(cs.w_x24, cs.flex, cs.gap_x1)} disabled={props.disabled}>
+            {props.icon ? <RenderIcon icon={props.icon} size={14} /> : null}
+            <span>{props.name}</span>
           </ElButton>
         </div>
       );

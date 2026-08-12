@@ -1,16 +1,16 @@
-import { defineComponent, h, PropType, ref, watch, nextTick, CSSProperties } from 'vue';
+import { defineComponent, PropType, ref, watch, nextTick, CSSProperties } from 'vue';
 import { css } from '@emotion/css';
-import { cs } from '@free-code/utils/style';
 import { getBoundingClientRect } from '@/utils/editor';
 import { useEditorStore } from '@free-code/store';
 import './index.scss';
-import { ElIcon, ElSpace, ElTooltip } from 'element-plus';
-import { Bottom, Delete, DocumentCopy, Top } from '@element-plus/icons-vue';
+import { ElSpace, ElTooltip } from 'element-plus';
+import { RenderIcon } from '@free-code/icons';
+import { ArrowUp, ArrowDown, Copy, Trash2 } from '@free-code/icons';
 
 const Item = ({ tips, icon, handleClick }: { tips: string; icon: any; handleClick: (e: MouseEvent) => void }) => (
   <ElTooltip content={tips}>
-    <div class={css(cs.cur_p)} onClick={handleClick}>
-      <ElIcon>{h(icon)}</ElIcon>
+    <div class="tool-icon" onClick={handleClick}>
+      <RenderIcon icon={icon} size={14} />
     </div>
   </ElTooltip>
 );
@@ -52,16 +52,12 @@ export default defineComponent({
     return () => (
       <>
         <div class={`toolbar-box ${editorStore.selectedElement ? ' selected' : ''} ${css(selectedStyle.value)}`}>
-          <div
-            class={`tool-bar ${(selectedStyle.value?.top as number) <= 30 ? 'first' : ''} ${css(cs.h_x6, cs.flex, cs.ai_c, cs.pl_x2, cs.pr_x2)}`}
-          >
-            {editorStore.selectElementMap ? (
-              <div class={css(cs.mr_x2, cs.ws_nw)}>{editorStore.selectElementMap?.name}</div>
-            ) : null}
-            <ElSpace size={10}>
+          <div class={`tool-bar ${(selectedStyle.value?.top as number) <= 30 ? 'first' : ''}`}>
+            {editorStore.selectElementMap ? <div class="tool-name">{editorStore.selectElementMap?.name}</div> : null}
+            <ElSpace size={6}>
               <Item
                 tips="上移动"
-                icon={Top}
+                icon={ArrowUp}
                 handleClick={(event: MouseEvent) => {
                   event.stopPropagation();
                   editorStore.moveElement(-1);
@@ -69,7 +65,7 @@ export default defineComponent({
               />
               <Item
                 tips="下移动"
-                icon={Bottom}
+                icon={ArrowDown}
                 handleClick={(event: MouseEvent) => {
                   event.stopPropagation();
                   editorStore.moveElement(1);
@@ -77,7 +73,7 @@ export default defineComponent({
               />
               <Item
                 tips="复制"
-                icon={DocumentCopy}
+                icon={Copy}
                 handleClick={(event: MouseEvent) => {
                   event.stopPropagation();
                   editorStore.copyElement();
@@ -85,7 +81,7 @@ export default defineComponent({
               />
               <Item
                 tips="删除"
-                icon={Delete}
+                icon={Trash2}
                 handleClick={(event: MouseEvent) => {
                   event.stopPropagation();
                   if (editorStore.selectedElement?.id) {

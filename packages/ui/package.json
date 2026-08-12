@@ -15,6 +15,7 @@
     "clean": "rm -rf dist"
   },
   "dependencies": {
+    "@free-code/icons": "workspace:*",
     "@free-code/types": "workspace:*",
     "@free-code/utils": "workspace:*",
     "@vueuse/core": "catalog:",

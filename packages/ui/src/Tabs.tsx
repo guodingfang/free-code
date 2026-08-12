@@ -1,15 +1,16 @@
-import { defineComponent, h, PropType } from 'vue';
-import { ElIcon, ElTabPane, ElTabs } from 'element-plus';
+import { defineComponent, h, PropType, Component } from 'vue';
+import { ElTabPane, ElTabs } from 'element-plus';
 import type { TabsInstance } from 'element-plus';
 import { map, omit } from 'lodash-es';
 import { css } from '@emotion/css';
 import { cs } from '@free-code/utils/style';
+import { RenderIcon } from '@free-code/icons';
 
 export interface TabPaneProps {
   label: string;
   name: string;
   lazy?: boolean;
-  icon?: any;
+  icon?: string | Component;
   component: any;
 }
 interface Props extends Partial<TabsInstance['$props']> {
@@ -65,7 +66,7 @@ export const Tabs = defineComponent<Props>({
             key={item.name}
             {...omit(item, ['icon', 'component'])}
             v-slots={{
-              label: () => (item.icon ? <ElIcon size="16">{h(item.icon)}</ElIcon> : item.label),
+              label: () => (item.icon ? <RenderIcon icon={item.icon} size={16} /> : item.label),
               default: () => (
                 <div class={css(cs.hei_100, cs.flex, cs.fd_c)}>
                   {slots?.paneHeader?.()}

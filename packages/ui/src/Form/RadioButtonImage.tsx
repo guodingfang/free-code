@@ -1,11 +1,12 @@
-import { ElIcon, ElRadioButton, ElRadioGroup } from 'element-plus';
-import { defineComponent, PropType, h } from 'vue';
+import { ElRadioButton, ElRadioGroup } from 'element-plus';
+import { defineComponent, PropType, Component } from 'vue';
 import type { RadioGroupInstance } from 'element-plus';
 import { map, omit } from 'lodash-es';
+import { RenderIcon } from '@free-code/icons';
 
 interface RadioItem {
   type: string | number;
-  icon: any;
+  icon: string | Component;
 }
 
 interface Props extends Partial<RadioGroupInstance['$props']> {
@@ -39,7 +40,7 @@ export default defineComponent<Props>({
             <ElRadioButton
               value={item.type}
               v-slots={{
-                default: () => <ElIcon size="14">{h(item.icon)}</ElIcon>,
+                default: () => <RenderIcon icon={item.icon} size={14} />,
               }}
             ></ElRadioButton>
           ))}

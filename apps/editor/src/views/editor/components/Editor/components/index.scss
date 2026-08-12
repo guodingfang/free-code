@@ -1,5 +1,4 @@
 $primary-color: var(--el-color-primary);
-$border-color: var(--el-border-color);
 
 .toolbar-box {
   position: absolute;
@@ -18,19 +17,51 @@ $border-color: var(--el-border-color);
   }
   &.selected {
     border: 1px solid $primary-color;
-    background-color: rgb(156 105 244 / 10%);
+    background-color: color-mix(in srgb, var(--primary-color) 10%, transparent);
     .tool-bar {
       position: absolute;
       right: -1px;
       top: -25px;
       display: inline-flex;
+      align-items: center;
+      height: 25px;
       background-color: $primary-color;
       color: #fff;
+      border-radius: 4px 4px 0 0;
       pointer-events: auto;
+      white-space: nowrap;
+      padding: 0 8px;
+      .tool-name {
+        max-width: 120px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        margin-right: 8px;
+      }
+      .tool-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 20px;
+        height: 20px;
+        border-radius: 4px;
+        cursor: pointer;
+        transition: background-color 0.15s;
+        &:hover {
+          background-color: rgba(255, 255, 255, 0.2);
+        }
+        &:active {
+          background-color: rgba(255, 255, 255, 0.3);
+        }
+      }
       &.first {
         top: auto;
         bottom: -25px;
+        border-radius: 0 0 4px 4px;
       }
     }
+  }
+  &.hidden {
+    display: none;
   }
 }
