@@ -8,7 +8,7 @@ export default {
   config: {
     // 组件默认属性值
     props: {},
-    style: {},
+    style: { backgroundColor: 'var(--background-color)' },
     events: [],
     api: {},
     source: '',

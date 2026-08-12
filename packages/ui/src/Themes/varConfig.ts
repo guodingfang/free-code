@@ -1,4 +1,4 @@
-import { getLightColor, getDarkColor } from '@free-code/utils';
+import { mixColor } from '@free-code/utils';
 
 // ============================================================
 // Layer 1: 核心语义 Token
@@ -77,12 +77,16 @@ export type ThemeVars = Record<string, string>;
 
 export function adaptElementPlus(t: CoreTokens): ThemeVars {
   const primary = t['--primary-color'];
-  const light3 = getLightColor(primary, 0.3);
-  const light5 = getLightColor(primary, 0.5);
-  const light7 = getLightColor(primary, 0.7);
-  const light8 = getLightColor(primary, 0.8);
-  const light9 = getLightColor(primary, 0.9);
-  const dark2 = getDarkColor(primary, 0.2);
+  // 使用背景色作为 mixer：浅色模式 bg=#fff（等价于 getLightColor），深色模式 bg=暗色则产生暗色调变体
+  // 与 Element Plus 暗色主题行为一致（dark/var.scss 行 70-74）
+  const bgColor = t['--background-color'];
+  const light3 = mixColor(primary, bgColor, 0.3);
+  const light5 = mixColor(primary, bgColor, 0.5);
+  const light7 = mixColor(primary, bgColor, 0.7);
+  const light8 = mixColor(primary, bgColor, 0.8);
+  const light9 = mixColor(primary, bgColor, 0.9);
+  // 暗色模式下 dark-2 混合前景色（亮色）以变亮，浅色模式下混合黑色以变暗
+  const dark2 = mixColor(primary, t['--foreground-color-emphasis'], 0.2);
 
   return {
     // 品牌色及其色阶（补全 light-3/5/7/8/9, dark-2，不再依赖 Themes.tsx 运行时注入）

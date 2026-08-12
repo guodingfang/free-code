@@ -43,7 +43,7 @@ export default {
       autoContentHeight: true,
       showSlotHeader: true,
     },
-    style: {},
+    style: { backgroundColor: 'var(--background-color)' },
     events: [],
     api: {},
     source: '',
@@ -52,6 +52,13 @@ export default {
   events: [],
   // 插槽声明
   slots: [
+    {
+      name: '__dropZone__',
+      virtual: true,
+      props: {
+        height: '56px',
+      },
+    },
     {
       name: 'header',
       label: '头部',

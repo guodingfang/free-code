@@ -59,6 +59,10 @@ export interface ComponentSlotDef {
   required?: boolean;
   /** 允许放入的组件类型列表（可选） */
   allowedTypes?: string[];
+  /** 是否为虚拟条目（非真实 Vue 插槽），仅用于配置 DropZoneSlot 展示。默认 false */
+  virtual?: boolean;
+  /** 插槽属性配置 */
+  props?: Record<string, any>;
 }
 /**
  * stor中状态对应的组件类型，这是原始的组件类型

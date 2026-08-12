@@ -22,7 +22,10 @@ export default ({ formData }: { formData: any }) => {
   return (
     <div>
       {series.map((item: any, index: number) => (
-        <div key={index} class={css(cs.mb_x2, { padding: '8px', border: '1px solid #ebeef5', borderRadius: '4px' })}>
+        <div
+          key={index}
+          class={css(cs.mb_x2, cs.bw_pt1, { padding: '8px', borderColor: 'var(--border-color)', borderRadius: '4px' })}
+        >
           <div class={css(cs.flex, cs.jc_sb, cs.mb_x1)}>
             <span>系列 {index + 1}</span>
             <ElButton size="small" type="danger" onClick={() => handleRemove(index)}>

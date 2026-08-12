@@ -21,6 +21,6 @@ export default {
       title: '饼图', innerRadius: 0, height: '300px', legendPosition: 'top', showLabel: true,
       data: [{ name: 'A', value: 40 }, { name: 'B', value: 35 }, { name: 'C', value: 25 }],
     },
-    style: {},
+    style: { backgroundColor: 'var(--background-color)' },
   },
 };

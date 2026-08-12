@@ -28,6 +28,6 @@ export default {
         { name: '利润', data: [30, 60, 20, 40, 25], color: '#67c23a' },
       ],
     },
-    style: {},
+    style: { backgroundColor: 'var(--background-color)' },
   },
 };

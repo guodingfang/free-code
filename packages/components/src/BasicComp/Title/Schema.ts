@@ -9,6 +9,6 @@ export default {
   ],
   config: {
     props: { text: '标题', level: 2 },
-    style: {},
+    style: { backgroundColor: 'var(--background-color)' },
   },
 };

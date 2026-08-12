@@ -24,6 +24,6 @@ export default {
       yAxis: 'Mon, Tue, Wed, Thu, Fri',
       series: [{ name: '销量', data: [120, 200, 150, 80, 70] }],
     },
-    style: {},
+    style: { backgroundColor: 'var(--background-color)' },
   },
 };

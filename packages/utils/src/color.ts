@@ -50,3 +50,22 @@ export const getLightColor = (color: string, level: number): string | null => {
 
   return rgbToHex(rgb[0], rgb[1], rgb[2]);
 };
+
+/**
+ * 将 base 颜色按 level 比例混入 mixer 颜色
+ * level=0.9 → 结果 = 90% mixer + 10% base
+ * 相比 getLightColor/getDarkColor 硬编码白/黑混合，此函数接受任意 mixer
+ */
+export const mixColor = (base: string, mixer: string, level: number): string | null => {
+  const reg = /^#?[0-9A-Fa-f]{6}$/;
+  if (!reg.test(base) || !reg.test(mixer)) {
+    console.warn(`Invalid hex color: base=${base}, mixer=${mixer}`);
+    return null;
+  }
+  const baseRgb = hexToRgb(base);
+  const mixerRgb = hexToRgb(mixer);
+  if (!baseRgb || !mixerRgb) return null;
+
+  const result = baseRgb.map((c, i) => Math.round(mixerRgb[i] * level + c * (1 - level)));
+  return rgbToHex(result[0], result[1], result[2]);
+};

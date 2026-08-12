@@ -12,6 +12,6 @@ export default {
   ],
   config: {
     props: { percentage: 60, color: '', strokeWidth: 6, showText: true, status: '' },
-    style: {},
+    style: { backgroundColor: 'var(--background-color)' },
   },
 };

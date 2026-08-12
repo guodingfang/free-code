@@ -48,6 +48,6 @@ export default {
   ],
   config: {
     props: { text: '文本内容', type: '', size: '', truncated: false, tag: 'span' },
-    style: {},
+    style: { backgroundColor: 'var(--background-color)' },
   },
 };

@@ -38,12 +38,23 @@ export default {
     },
     style: {
       padding: '20px',
-      backgroundColor: '#fff',
+      backgroundColor: 'var(--background-color)',
       borderRadius: '4px',
     },
   },
   events: [
     { value: 'onSearch', name: '查询事件' },
     { value: 'onReset', name: '重置事件' },
+  ],
+  slots: [
+    {
+      name: '__dropZone__',
+      virtual: true,
+      props: {
+        display: 'inline',
+        minHeight: '56px',
+        maxHeight: '200px',
+      },
+    },
   ],
 };

@@ -145,7 +145,7 @@ export default {
     // 组件样式
     style: {
       padding: '20px 10px',
-      backgroundColor: '#fff',
+      backgroundColor: 'var(--background-color)',
     },
     events: [],
     api: {},

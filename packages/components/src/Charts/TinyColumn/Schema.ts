@@ -8,6 +8,6 @@ export default {
   ],
   config: {
     props: { height: '100px', color: '#409eff', data: [10, 20, 30, 40, 50, 30, 70] },
-    style: {},
+    style: { backgroundColor: 'var(--background-color)' },
   },
 };

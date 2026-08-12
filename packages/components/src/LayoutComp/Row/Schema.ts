@@ -12,6 +12,6 @@ export default {
   ],
   config: {
     props: { gutter: 0, justify: 'start', align: 'top' },
-    style: {},
+    style: { backgroundColor: 'var(--background-color)' },
   },
 };

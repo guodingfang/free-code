@@ -139,10 +139,21 @@ export default {
     },
     style: {
       padding: '20px',
+      backgroundColor: 'var(--background-color)',
     },
     events: [],
     api: {},
     source: '',
   },
   events: [],
+  slots: [
+    {
+      name: '__dropZone__',
+      virtual: true,
+      props: {
+        display: 'inline',
+        height: '100%',
+      },
+    },
+  ],
 };

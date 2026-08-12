@@ -14,6 +14,6 @@ export default {
   ],
   config: {
     props: { direction: 'horizontal', borderStyle: 'solid', contentPosition: 'center' },
-    style: {},
+    style: { backgroundColor: 'var(--background-color)' },
   },
 };

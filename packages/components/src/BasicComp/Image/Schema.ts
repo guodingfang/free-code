@@ -14,6 +14,6 @@ export default {
   ],
   config: {
     props: { src: '', alt: '', fit: 'cover', lazy: false },
-    style: {},
+    style: { backgroundColor: 'var(--background-color)' },
   },
 };

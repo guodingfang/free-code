@@ -149,6 +149,10 @@ export const useEditorStore = defineStore('editor', {
               slotItems.elements.push(newNode);
             }
             const childElement = cloneDeep({ ...element });
+            // ========== 同步 config.style → config.scopeStyle ==========
+            if (childElement.config) {
+              childElement.config.scopeStyle = { ...childElement.config.scopeStyle, ...childElement.config.style };
+            }
             if (element.config?.props?.formItem) {
               childElement.config.props.formItem.name = createId(element.type, 6);
             }
@@ -249,7 +253,11 @@ export const useEditorStore = defineStore('editor', {
       const removeFromTree = (list: ComItemType[]): ComItemType[] => {
         return list.filter((item) => {
           if (item.id === draggingId) {
-            removedNode = { ...item, elements: [...(item.elements || [])], slots: item.slots ? [...item.slots] : undefined };
+            removedNode = {
+              ...item,
+              elements: [...(item.elements || [])],
+              slots: item.slots ? [...item.slots] : undefined,
+            };
             return false;
           }
           if (item.elements?.length) {

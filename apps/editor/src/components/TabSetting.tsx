@@ -63,7 +63,6 @@ export default defineComponent({
               <ElInput
                 v-model={item.label}
                 onInput={(val) => {
-                  console.log('🚀 ~ val:', val);
                   editorStore.editElementInfo({
                     id: item.id,
                     key: 'label',

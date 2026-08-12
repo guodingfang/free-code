@@ -45,6 +45,7 @@ export default {
     },
     style: {
       height: '100%',
+      backgroundColor: 'var(--background-color)',
     },
     events: [],
     api: {},

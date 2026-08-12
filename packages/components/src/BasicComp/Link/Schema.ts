@@ -16,6 +16,6 @@ export default {
   ],
   config: {
     props: { text: '超链接', href: '', target: '_self', type: '', underline: true, disabled: false },
-    style: {},
+    style: { backgroundColor: 'var(--background-color)' },
   },
 };

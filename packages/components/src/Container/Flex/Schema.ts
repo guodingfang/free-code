@@ -76,6 +76,7 @@ export default {
     },
     style: {
       padding: '20px',
+      backgroundColor: 'var(--background-color)',
     },
     events: [],
     api: {},

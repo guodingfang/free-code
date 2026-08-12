@@ -23,13 +23,13 @@ export default {
     },
     style: {
       color: '#000',
-      backgroundColor: '#fff',
+      backgroundColor: 'var(--background-color)',
       padding: '20px',
     },
     scopeCss: '',
     scopeStyle: {
       color: '#000',
-      backgroundColor: '#fff',
+      backgroundColor: 'var(--background-color)',
       padding: '20px',
     },
     events: [],

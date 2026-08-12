@@ -24,6 +24,6 @@ export default {
         ],
       }],
     },
-    style: { padding: '20px', backgroundColor: '#fff', borderRadius: '4px' },
+    style: { padding: '20px', backgroundColor: 'var(--background-color)', borderRadius: '4px' },
   },
 };

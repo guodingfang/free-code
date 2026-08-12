@@ -1,5 +1,5 @@
 import { defineComponent, PropType, Ref } from 'vue';
-import { getLightColor, getDarkColor } from '@free-code/utils';
+import { mixColor } from '@free-code/utils';
 
 export interface ThemesProps {
   elementRef?: Ref<HTMLElement>;
@@ -26,11 +26,25 @@ export default defineComponent({
     const updateTheme = () => {
       const el = props?.elementRef?.value || document.documentElement;
 
+      // 读取目标元素上的背景色 CSS 变量，作为 light-* 混合目标
+      // 浅色模式 ≈ #fff → 等价于 getLightColor；深色模式 ≈ 暗色 → 产生暗色调变体
+      const bgColor = getComputedStyle(el).getPropertyValue('--background-color').trim() || '#ffffff';
+      // 前景强调色：浅色=黑/深色=白，用于 dark-2 的混合目标
+      const fgColor = getComputedStyle(el).getPropertyValue('--foreground-color-emphasis').trim() || '#000000';
+
       el?.style.setProperty(`--el-color-${props.type}`, props?.color);
-      el?.style.setProperty(`--el-color-${props.type}-dark-2`, `${getDarkColor(props.color, 2 / 10)}`);
 
       for (let i = 1; i <= 9; i++) {
-        el?.style.setProperty(`--el-color-${props.type}-light-${i}`, `${getLightColor(props.color, i / 10)}`);
+        const level = i / 10;
+        const lightColor = mixColor(props.color, bgColor, level);
+        if (lightColor) {
+          el?.style.setProperty(`--el-color-${props.type}-light-${i}`, lightColor);
+        }
+      }
+
+      const dark2 = mixColor(props.color, fgColor, 0.2);
+      if (dark2) {
+        el?.style.setProperty(`--el-color-${props.type}-dark-2`, dark2);
       }
     };
 

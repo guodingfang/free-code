@@ -5,7 +5,7 @@ import * as Components from '@free-code/components';
 import { usePageStore, useEditorStore } from '@free-code/store';
 import { useDrop } from 'vue3-dnd';
 import { omit, pick } from 'lodash-es';
-import EmptySlots from './EmptySlots';
+import DropZoneSlot from './DropZoneSlot';
 import { css } from '@emotion/css';
 import { cs } from '@free-code/utils';
 
@@ -24,11 +24,25 @@ const DropElement = defineComponent({
     const Component: any = Components[props.element.type as keyof typeof Components];
     const ComponentConfig: any = Components[(props.element.type + 'Config') as keyof typeof Components];
 
-    /** 当前组件支持的插槽列表（包含 default） */
+    /** 当前组件支持的插槽列表（包含 default），过滤掉 virtual 条目 */
     const supportedSlots = computed((): ComponentSlotDef[] => {
-      const defaultSlot: ComponentSlotDef = { name: 'default', label: '内容', required: true };
-      return [defaultSlot, ...(ComponentConfig?.slots || [])];
+      const configSlots: ComponentSlotDef[] = ComponentConfig?.slots || [];
+      return [{ name: 'default', label: '内容', required: true }, ...configSlots.filter((s) => !s.virtual)];
     });
+
+    const getDropZoneStyle = (isCompact: boolean = false): Record<string, any> => {
+      const slots: ComponentSlotDef[] = ComponentConfig?.slots || [];
+      const dropZone = slots.find((s) => s.virtual && s.name === '__dropZone__');
+      const minHeight = dropZone?.props?.minHeight || '56px';
+      const maxHeight = dropZone?.props?.maxHeight || '200px';
+      const isInline = dropZone?.props?.display === 'inline';
+      return {
+        display: isInline ? 'inline-flex' : 'block',
+        flex: 1,
+        height: dropZone?.props?.height || (isCompact || isInline ? minHeight : maxHeight),
+        maxHeight: '100%',
+      };
+    };
 
     /** 获取某个插槽的子组件数组 */
     const getSlotElements = (slotName: string): ComItemType[] => {
@@ -40,8 +54,9 @@ const DropElement = defineComponent({
 
     // ========== 在 setup 中预创建所有 drop refs（稳定引用，避免重复创建） ==========
     const dropRefs: Record<string, any> = {};
+    const dropStates: Record<string, any> = {};
     supportedSlots.value.forEach((slotDef) => {
-      const [_collect, drop] = useDrop(() => ({
+      const [state, drop] = useDrop(() => ({
         accept: 'box',
         drop: (item: IDragTargetItem, monitor) => {
           if (monitor.didDrop()) return;
@@ -66,43 +81,89 @@ const DropElement = defineComponent({
         collect: (monitor) => ({
           isOver: monitor.isOver(),
           canDrop: monitor.canDrop(),
+          dragItem: monitor.getItem() as IDragTargetItem | null,
         }),
       }));
       dropRefs[slotDef.name] = drop;
+      dropStates[slotDef.name] = state;
     });
+
+    // ========== trailing drop ref：default 插槽末尾的拖入区域 ==========
+    const [trailingState, trailingDrop] = useDrop(() => ({
+      accept: 'box',
+      drop: (item: IDragTargetItem, monitor) => {
+        if (monitor.didDrop()) return;
+        const {
+          config,
+          events,
+          methods = [],
+        }: any = Components[(item.type + 'Config') as keyof typeof Components] || {};
+        editorStore.addChildElements({
+          type: item.type,
+          name: item.name,
+          parentId: props.element.id,
+          id: item.id,
+          config,
+          events,
+          methods,
+          api: {},
+          elements: [],
+          targetSlot: 'default',
+        });
+      },
+      collect: (monitor) => ({
+        isOver: monitor.isOver(),
+        dragItem: monitor.getItem() as IDragTargetItem | null,
+      }),
+    }));
 
     /** 构建 v-slots 对象 */
     const buildSlots = (): Record<string, () => VNode> => {
       const slotVNodes: Record<string, () => VNode> = {};
+      const parentLabel = String(props.element.name || props.element.type);
 
-      // default 插槽：不包裹额外 div，保持组件原有布局
+      // default 插槽：子组件 + 末尾拖入区域
       const defaultElements = getSlotElements('default');
+      const slotDropZoneStyle = getDropZoneStyle(defaultElements.length > 0);
       slotVNodes['default'] = () => (
         <>
-          {defaultElements.length ? (
-            defaultElements.map((child) => <DropElement key={child.id} element={child} />)
-          ) : (
-            <EmptySlots placeholder="拖入组件" />
-          )}
+          {defaultElements.map((child) => (
+            <DropElement key={child.id} element={child} />
+          ))}
+          <div ref={trailingDrop} style={slotDropZoneStyle}>
+            <DropZoneSlot
+              placeholder={`拖入到${parentLabel}`}
+              minHeight={slotDropZoneStyle.height}
+              dragName={trailingState.value?.dragItem?.name}
+              isOver={trailingState.value?.isOver}
+              parentLabel={parentLabel}
+            />
+          </div>
         </>
       );
 
-      // 非 default 插槽：有子组件时直接渲染，空时显示 EmptySlots 附带 drop ref
+      // 非 default 插槽：子组件 + 末尾拖入区域
       supportedSlots.value
         .filter((s) => s.name !== 'default')
         .forEach((slotDef) => {
           const slotName = slotDef.name;
           const slotElements = getSlotElements(slotName);
+          const slotDropZoneStyle = getDropZoneStyle(slotElements.length > 0);
 
           slotVNodes[slotName] = () => (
             <>
-              {slotElements.length ? (
-                slotElements.map((child) => <DropElement key={child.id} element={child} />)
-              ) : (
-                <div class={css(cs.wid_100)} ref={dropRefs[slotName]} data-slot={slotName}>
-                  <EmptySlots placeholder={slotDef.placeholder || '拖入组件'} />
-                </div>
-              )}
+              {slotElements.map((child) => (
+                <DropElement key={child.id} element={child} />
+              ))}
+              <div ref={dropRefs[slotName]} data-slot={slotName} style={slotDropZoneStyle}>
+                <DropZoneSlot
+                  placeholder={slotDef.placeholder || `拖入到${parentLabel}的${slotDef.label}`}
+                  minHeight={slotDropZoneStyle.height}
+                  dragName={dropStates[slotName]?.value?.dragItem?.name}
+                  isOver={dropStates[slotName]?.value?.isOver}
+                  parentLabel={parentLabel}
+                />
+              </div>
             </>
           );
         });
