@@ -17,6 +17,7 @@ export interface EditorState {
   selectedElement: { type: string; id: string } | null;
   isUpdateToolbar: boolean;
   isUpdateProps: boolean;
+  isPreview: boolean;
   _historyPast: HistorySnapshot[];
   _historyFuture: HistorySnapshot[];
   _undoing: boolean;
@@ -28,6 +29,7 @@ export const useEditorStore = defineStore('editor', {
       selectedElement: null,
       isUpdateToolbar: false,
       isUpdateProps: false,
+      isPreview: false,
       _historyPast: [],
       _historyFuture: [],
       _undoing: false,
@@ -45,6 +47,10 @@ export const useEditorStore = defineStore('editor', {
   actions: {
     setSelectedElement(element: any) {
       this.selectedElement = element;
+    },
+
+    togglePreview() {
+      this.isPreview = !this.isPreview;
     },
 
     // ========== History（撤销/重做） ==========

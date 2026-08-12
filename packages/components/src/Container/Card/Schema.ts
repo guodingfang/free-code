@@ -115,6 +115,13 @@ export default {
   // ========== 非 default 插槽声明 ==========
   slots: [
     {
+      name: '__dropZone__',
+      virtual: true,
+      props: {
+        height: '56px',
+      },
+    },
+    {
       name: 'header',
       label: '头部',
       placeholder: '拖入组件到头部',

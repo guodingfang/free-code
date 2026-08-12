@@ -58,6 +58,7 @@ const DropElement = defineComponent({
     supportedSlots.value.forEach((slotDef) => {
       const [state, drop] = useDrop(() => ({
         accept: 'box',
+        canDrop: () => !editorStore.isPreview,
         drop: (item: IDragTargetItem, monitor) => {
           if (monitor.didDrop()) return;
           const {
@@ -130,15 +131,17 @@ const DropElement = defineComponent({
           {defaultElements.map((child) => (
             <DropElement key={child.id} element={child} />
           ))}
-          <div ref={trailingDrop} style={slotDropZoneStyle}>
-            <DropZoneSlot
-              placeholder={`拖入到${parentLabel}`}
-              minHeight={slotDropZoneStyle.height}
-              dragName={trailingState.value?.dragItem?.name}
-              isOver={trailingState.value?.isOver}
-              parentLabel={parentLabel}
-            />
-          </div>
+          {!editorStore.isPreview && (
+            <div ref={trailingDrop} style={slotDropZoneStyle}>
+              <DropZoneSlot
+                placeholder={`拖入到${parentLabel}`}
+                minHeight={slotDropZoneStyle.height}
+                dragName={trailingState.value?.dragItem?.name}
+                isOver={trailingState.value?.isOver}
+                parentLabel={parentLabel}
+              />
+            </div>
+          )}
         </>
       );
 
@@ -155,15 +158,17 @@ const DropElement = defineComponent({
               {slotElements.map((child) => (
                 <DropElement key={child.id} element={child} />
               ))}
-              <div ref={dropRefs[slotName]} data-slot={slotName} style={slotDropZoneStyle}>
-                <DropZoneSlot
-                  placeholder={slotDef.placeholder || `拖入到${parentLabel}的${slotDef.label}`}
-                  minHeight={slotDropZoneStyle.height}
-                  dragName={dropStates[slotName]?.value?.dragItem?.name}
-                  isOver={dropStates[slotName]?.value?.isOver}
-                  parentLabel={parentLabel}
-                />
-              </div>
+              {!editorStore.isPreview && (
+                <div ref={dropRefs[slotName]} data-slot={slotName} style={slotDropZoneStyle}>
+                  <DropZoneSlot
+                    placeholder={slotDef.placeholder || `拖入到${parentLabel}的${slotDef.label}`}
+                    minHeight={slotDropZoneStyle.height}
+                    dragName={dropStates[slotName]?.value?.dragItem?.name}
+                    isOver={dropStates[slotName]?.value?.isOver}
+                    parentLabel={parentLabel}
+                  />
+                </div>
+              )}
             </>
           );
         });

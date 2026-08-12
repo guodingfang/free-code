@@ -49,6 +49,7 @@ const splitLineCss = css({
 });
 
 const collapseBtnCss = css({
+  marginLeft: 'auto',
   display: 'flex',
   alignItems: 'center',
   cursor: 'pointer',
@@ -76,7 +77,7 @@ const headerContentCss = css({
 
 const headerCss = css({
   minHeight: '56px',
-  padding: '0 20px',
+  padding: '0',
   overflow: 'hidden',
   display: 'flex',
   flexDirection: 'column',
@@ -84,7 +85,7 @@ const headerCss = css({
 
 const footerCss = css({
   minHeight: '56px',
-  padding: '0 20px',
+  padding: '0',
   display: 'flex',
   alignItems: 'center',
   borderTop: '1px solid var(--el-border-color-light)',

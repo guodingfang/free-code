@@ -2,7 +2,8 @@ import { defineComponent, ref } from 'vue';
 import { ElInputNumber, ElButton, ElIcon, ElPopover } from 'element-plus';
 import { css } from '@emotion/css';
 import { cs } from '@free-code/utils/style';
-import { RefreshLeft, RefreshRight, Clock, FullScreen } from '@element-plus/icons-vue';
+import { RefreshLeft, RefreshRight, Clock, FullScreen, View } from '@element-plus/icons-vue';
+import { useEditorStore } from '@free-code/store';
 
 export interface HistoryItem {
   label: string;
@@ -55,6 +56,7 @@ export default defineComponent({
   },
   setup(props) {
     const historyVisible = ref(false);
+    const editorStore = useEditorStore();
 
     const handleChange = (value?: number) => {
       props.changePageWidth(value);
@@ -166,6 +168,17 @@ export default defineComponent({
               controls-position="right"
               onChange={handleChange}
             />
+            <ElButton
+              class={css(cs.ml_x2)}
+              link
+              size="small"
+              type={editorStore.isPreview ? 'primary' : 'default'}
+              onClick={() => editorStore.togglePreview()}
+            >
+              <ElIcon size="16">
+                <View />
+              </ElIcon>
+            </ElButton>
             <ElButton
               class={css(cs.ml_x2)}
               link
