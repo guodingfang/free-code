@@ -6,8 +6,6 @@ import { usePageStore, useEditorStore } from '@free-code/store';
 import { useDrop } from 'vue3-dnd';
 import { omit, pick } from 'lodash-es';
 import DropZoneSlot from './DropZoneSlot';
-import { css } from '@emotion/css';
-import { cs } from '@free-code/utils';
 
 /** 递归可拖放子元素 —— useDrop 在 setup 中调用，避免每次渲染泄漏 DnD 监听器 */
 const DropElement = defineComponent({
@@ -187,6 +185,51 @@ const DropElement = defineComponent({
   },
 });
 
+/** 根级空状态拖放区 —— elements 为空时提供拖入新增区域 */
+const RootDropZone = defineComponent({
+  setup() {
+    const editorStore = useEditorStore();
+    const [state, drop] = useDrop(() => ({
+      accept: 'box',
+      canDrop: () => !editorStore.isPreview,
+      drop: (item: IDragTargetItem, monitor) => {
+        if (monitor.didDrop()) return;
+        const {
+          config,
+          events,
+          methods = [],
+        }: any = Components[(item.type + 'Config') as keyof typeof Components] || {};
+        editorStore.addElement({
+          type: item.type,
+          name: item.name,
+          id: item.id,
+          config,
+          events,
+          methods,
+          api: {},
+          elements: [],
+        });
+      },
+      collect: (monitor) => ({
+        isOver: monitor.isOver(),
+        dragItem: monitor.getItem() as IDragTargetItem | null,
+      }),
+    }));
+
+    return () => (
+      <div ref={drop} style={{ minHeight: '600px' }}>
+        <DropZoneSlot
+          placeholder="拖入组件到页面"
+          minHeight="600px"
+          dragName={state.value?.dragItem?.name}
+          isOver={state.value?.isOver}
+          parentLabel="页面"
+        />
+      </div>
+    );
+  },
+});
+
 export default defineComponent({
   props: {
     elements: {
@@ -195,6 +238,15 @@ export default defineComponent({
     },
   },
   setup(props) {
-    return () => props.elements.map((el) => <DropElement key={el.id} element={el} />);
+    const editorStore = useEditorStore();
+    return () => {
+      if (props.elements.length) {
+        return props.elements.map((el) => <DropElement key={el.id} element={el} />);
+      }
+      if (editorStore.isPreview) {
+        return null;
+      }
+      return <RootDropZone />;
+    };
   },
 });

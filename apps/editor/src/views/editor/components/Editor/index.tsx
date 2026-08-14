@@ -124,19 +124,29 @@ export default defineComponent({
           isFullscreen={isFullscreen.value}
           onToggleFullscreen={toggleFullscreen}
         />
-        <div class={css({ height: 'calc(100% - 32px)', overflowY: 'auto' })}>
+        <div class={css(cs.flex, cs.fd_c, cs.ai_c, { height: 'calc(100% - 32px)', overflowY: 'auto' })}>
           <div
             id="editor"
-            class={css({ position: 'relative', minHeight: '100%', background: 'var(--background-color-emphasis)' })}
+            class={css({
+              position: 'relative',
+              width: pageWidth.value,
+              background: 'var(--background-color-emphasis)',
+            })}
           >
             <Tool hoverTarget={hoverTarget.value} />
-            <div class={css(cs.hei_100)} ref={editorRef} onMouseover={handleMouseover} onClick={handleClick}>
+            <div
+              class={css(cs.hei_100, cs.wid_100, cs.bs_bb, {
+                padding: '8px 8px 0 8px',
+              })}
+              ref={editorRef}
+              onMouseover={handleMouseover}
+              onClick={handleClick}
+            >
               <div
                 class={css(cs.flex, cs.fd_c, {
-                  width: pageWidth.value,
+                  width: '100%',
                   minHeight: '100%',
                   margin: '0 auto',
-                  padding: '8px 8px 0 8px',
                 })}
               >
                 <EditorFreeRender class={css(cs.flex_1)} elements={pageStore.elements || []} />

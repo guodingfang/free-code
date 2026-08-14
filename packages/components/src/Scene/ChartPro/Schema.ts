@@ -13,16 +13,21 @@ export default {
   ],
   config: {
     props: {
-      height: '400px', showZoom: true, showTooltip: true, showMark: false,
+      height: '400px',
+      showZoom: true,
+      showTooltip: true,
+      showMark: false,
       xAxis: '1月, 2月, 3月, 4月, 5月',
-      grids: [{
-        title: '销售额与增长率',
-        unit: ['万元', '%'],
-        series: [
-          { name: '销售额', type: 'bar', data: [120, 200, 150, 80, 70], yAxis: 'left', stack: '' },
-          { name: '增长率', type: 'line', data: [12, 18, 15, 9, 7], yAxis: 'right', stack: '' },
-        ],
-      }],
+      grids: [
+        {
+          title: '销售额与增长率',
+          unit: ['万元', '%'],
+          series: [
+            { name: '销售额', type: 'bar', data: [120, 200, 150, 80, 70], yAxis: 'left', stack: '' },
+            { name: '增长率', type: 'line', data: [12, 18, 15, 9, 7], yAxis: 'right', stack: '' },
+          ],
+        },
+      ],
     },
     style: { padding: '20px', backgroundColor: 'var(--background-color)', borderRadius: '4px' },
   },

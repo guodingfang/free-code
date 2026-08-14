@@ -85,5 +85,8 @@ export default {
         size: '',
       },
     },
+    style: {
+      width: '220px',
+    },
   },
 };

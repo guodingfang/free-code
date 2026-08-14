@@ -114,7 +114,7 @@ export default defineComponent({
 
       return (
         <div class={css(cs.h_x8, cs.flex, cs.ai_c, cs.jc_sb, cs.fs_14, cs.co_Grey2)}>
-          <div class={css(cs.flex, cs.ai_c)}>
+          <div class={css(cs.flex, cs.ai_c, cs.px_x2)}>
             <ElButton disabled={!props.canUndo} onClick={() => props.undo?.()} link size="small">
               <ElIcon size="16">
                 <RefreshLeft />
@@ -179,12 +179,7 @@ export default defineComponent({
                 <View />
               </ElIcon>
             </ElButton>
-            <ElButton
-              class={css(cs.ml_x2)}
-              link
-              size="small"
-              onClick={() => props.onToggleFullscreen?.()}
-            >
+            <ElButton class={css(cs.ml_x2)} link size="small" onClick={() => props.onToggleFullscreen?.()}>
               <ElIcon size="16">
                 <FullScreen />
               </ElIcon>

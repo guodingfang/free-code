@@ -8,6 +8,11 @@ const TabsCss = () =>
   css({
     '.el-tabs__header': {
       marginBottom: '0',
+      background: 'var(--background-color)',
+    },
+    '.el-tabs__item': {
+      margin: '0 20px',
+      padding: '0',
     },
     '.el-tabs__header.is-left': {
       marginRight: 0,

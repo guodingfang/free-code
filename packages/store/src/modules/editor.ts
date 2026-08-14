@@ -118,6 +118,11 @@ export const useEditorStore = defineStore('editor', {
     // ========== 添加 ==========
 
     addElement(element: ComponentType) {
+      // ========== 同步 config.style → config.scopeStyle ==========
+      if (element.config) {
+        element.config.scopeStyle = { ...element.config.scopeStyle, ...element.config.style };
+      }
+
       this._captureHistory(`添加 ${element.name || element.type}`);
       const pageStore = usePageStore();
       pageStore.elements.push(element);
