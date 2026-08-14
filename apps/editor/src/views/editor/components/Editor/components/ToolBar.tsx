@@ -1,9 +1,10 @@
 import { defineComponent, ref } from 'vue';
-import { ElInputNumber, ElButton, ElIcon, ElPopover } from 'element-plus';
+import { ElInputNumber, ElButton, ElIcon, ElPopover, ElDialog } from 'element-plus';
 import { css } from '@emotion/css';
 import { cs } from '@free-code/utils/style';
-import { RefreshLeft, RefreshRight, Clock, FullScreen, View } from '@element-plus/icons-vue';
+import { RefreshLeft, RefreshRight, Clock, FullScreen, View, MagicStick } from '@element-plus/icons-vue';
 import { useEditorStore } from '@free-code/store';
+import { AiChat } from '@free-code/ai';
 
 export interface HistoryItem {
   label: string;
@@ -56,6 +57,7 @@ export default defineComponent({
   },
   setup(props) {
     const historyVisible = ref(false);
+    const aiVisible = ref(false);
     const editorStore = useEditorStore();
 
     const handleChange = (value?: number) => {
@@ -184,7 +186,17 @@ export default defineComponent({
                 <FullScreen />
               </ElIcon>
             </ElButton>
+            <ElButton class={css(cs.ml_x2)} link size="small" type={aiVisible.value ? 'primary' : 'default'} onClick={() => (aiVisible.value = true)}>
+              <ElIcon size="16">
+                <MagicStick />
+              </ElIcon>
+            </ElButton>
           </div>
+          <ElDialog v-model={aiVisible.value} title="AI 助手" width="520px" align-center>
+            <div class={css({ height: '560px' })}>
+              <AiChat />
+            </div>
+          </ElDialog>
         </div>
       );
     };

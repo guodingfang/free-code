@@ -11,6 +11,7 @@
     "clean": "rm -rf dist"
   },
   "dependencies": {
+    "@free-code/ai": "workspace:*",
     "@free-code/components": "workspace:*",
     "@free-code/icons": "workspace:*",
     "@free-code/mock": "workspace:*",
