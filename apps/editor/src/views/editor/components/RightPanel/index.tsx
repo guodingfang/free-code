@@ -1,6 +1,6 @@
 import { defineComponent, ref } from 'vue';
 import { css } from '@emotion/css';
-import { Tabs, TabPaneProps } from '@free-code/ui';
+import { Tabs, TabPaneProps } from '@free-code/ui/src/Tabs';
 import { PropsConfig, StyleConfig, EventConfig, ApiConfig } from './components';
 
 export default defineComponent({

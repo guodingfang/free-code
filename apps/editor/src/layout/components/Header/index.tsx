@@ -2,7 +2,7 @@ import { ElHeader } from 'element-plus';
 import { defineComponent, ref } from 'vue';
 import { css } from '@emotion/css';
 import { cs } from '@free-code/utils/style';
-import { ThemesPopover } from '@free-code/ui';
+import { ThemesPopover } from '@free-code/ui/src/Themes';
 import ModuleSelect from './ModuleSelect';
 
 export default defineComponent({

@@ -57,8 +57,9 @@ export function insertAfter(
     if (list[i].elements?.length && insertAfter(list[i].elements, sourceId, newNode)) {
       return true;
     }
-    if (list[i].slots) {
-      for (const slot of list[i].slots) {
+    const slots = list[i].slots;
+    if (slots) {
+      for (const slot of slots) {
         if (slot.elements?.length && insertAfter(slot.elements, sourceId, newNode)) {
           return true;
         }
@@ -81,8 +82,9 @@ export function swapSibling(list: ComItemType[], id: string, direction: -1 | 1):
     if (list[i].elements?.length && swapSibling(list[i].elements, id, direction)) {
       return true;
     }
-    if (list[i].slots) {
-      for (const slot of list[i].slots) {
+    const slots = list[i].slots;
+    if (slots) {
+      for (const slot of slots) {
         if (slot.elements?.length && swapSibling(slot.elements, id, direction)) {
           return true;
         }

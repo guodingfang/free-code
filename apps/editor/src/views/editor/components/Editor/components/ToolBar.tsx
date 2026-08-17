@@ -1,10 +1,11 @@
-import { defineComponent, ref } from 'vue';
+import { defineComponent, defineAsyncComponent, ref } from 'vue';
 import { ElInputNumber, ElButton, ElIcon, ElPopover, ElDialog } from 'element-plus';
 import { css } from '@emotion/css';
 import { cs } from '@free-code/utils/style';
 import { RefreshLeft, RefreshRight, Clock, FullScreen, View, MagicStick } from '@element-plus/icons-vue';
 import { useEditorStore } from '@free-code/store';
-import { AiChat } from '@free-code/ai';
+
+const AiChat = defineAsyncComponent(() => import('@free-code/ai').then((m) => m.AiChat));
 
 export interface HistoryItem {
   label: string;

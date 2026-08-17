@@ -18,9 +18,11 @@ export default defineConfig({
   build: {
     rollupOptions: {
       output: {
-        manualChunks: {
-          vue: ['vue', 'pinia', 'vue-router'],
-          element: ['element-plus', '@element-plus/icons-vue'],
+        manualChunks(id: string) {
+          if (id.includes('node_modules')) {
+            if (id.includes('vue') || id.includes('pinia') || id.includes('vue-router')) return 'vue';
+            if (id.includes('element-plus') || id.includes('@element-plus')) return 'element';
+          }
         },
       },
     },

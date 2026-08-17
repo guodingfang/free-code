@@ -1,9 +1,11 @@
-import { defineComponent, ref, toRaw } from 'vue';
+import { defineComponent, defineAsyncComponent, ref, toRaw } from 'vue';
 import { css } from '@emotion/css';
 import { cs } from '@free-code/utils/style';
 import { usePageStore } from '@free-code/store';
-import { CodeEditor, PrimaryButton } from '@free-code/ui';
+import { PrimaryButton } from '@free-code/ui/src/Button';
 import { pageData } from '@free-code/mock';
+
+const CodeEditor = defineAsyncComponent(() => import('@free-code/ui/src/CodeEditor').then((m) => m.CodeEditor));
 
 export default defineComponent({
   setup() {

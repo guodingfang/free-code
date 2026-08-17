@@ -75,8 +75,9 @@ export default defineComponent({
     const columnSlots = computed(() => {
       return flatColumns.value.reduce(
         (acc, col) => {
-          if (col.field && slots[col.field]) {
-            acc[col.field] = (slotProps: any) => slots[col.field]!(slotProps);
+          const field = col.field;
+          if (field && slots[field]) {
+            acc[field] = (slotProps: any) => slots[field]!(slotProps);
           }
           return acc;
         },
@@ -99,12 +100,12 @@ export default defineComponent({
       <div class={containerCss}>
         <VxeGrid
           ref={vxeTableRef}
-          class="table-grid"
           columns={props.columns}
           data={props.tableData}
           v-slots={columnSlots.value}
           {...props.gridOptions}
           {...props.gridEvents}
+          {...({ class: 'table-grid' } as any)}
         />
       </div>
     );

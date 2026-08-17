@@ -1,1 +1,1 @@
-{"root":["./src/env.d.ts","./src/main.ts","./src/mock/pagedata.ts","./src/router/index.ts","./src/router/modules/index.ts","./src/router/modules/routes.ts","./src/app.tsx","./src/views/demo/index.tsx","./src/views/home/index.tsx"],"version":"5.6.2"}
+{"root":["./src/env.d.ts","./src/main.ts","./src/router/index.ts","./src/router/modules/index.ts","./src/router/modules/routes.ts","./src/app.tsx","./src/views/demo/index.tsx","./src/views/home/index.tsx"],"version":"5.9.3"}

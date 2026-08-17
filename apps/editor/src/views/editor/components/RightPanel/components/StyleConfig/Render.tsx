@@ -2,13 +2,14 @@ import { cs } from '@free-code/utils/style';
 import { css } from '@emotion/css';
 import { ElFormItem, ElInput, ElSelect } from 'element-plus';
 import { Title } from '../common';
-import { CodeEditor } from '@free-code/ui';
 import { InputUnit } from '@free-code/ui/Form';
-import { CSSProperties } from 'vue';
+import { defineAsyncComponent, CSSProperties } from 'vue';
 import BoxContainerInput from './BoxContainerInput';
 import DisplayInput from './DisplayInput';
 import { POSITION_OPTIONS, OVERFLOW_OPTIONS, BORDER_STYLE_OPTIONS, BACKGROUND_COLOR_OPTIONS, BORDER_COLOR_OPTIONS } from './constants';
 import ThemeColorInput from './ThemeColorInput';
+
+const CodeEditor = defineAsyncComponent(() => import('@free-code/ui/src/CodeEditor').then((m) => m.CodeEditor));
 
 const FormItemStyle = css(cs.pl_x4, cs.pr_x4, cs.mb_x2);
 

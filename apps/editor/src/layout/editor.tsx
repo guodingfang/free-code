@@ -10,6 +10,7 @@ export default defineComponent({
       <div>
         <Header
           class={css(cs.bbw_pt1, {
+            height: '64px',
             borderColor: 'var(--el-border-color-light)',
           })}
         />

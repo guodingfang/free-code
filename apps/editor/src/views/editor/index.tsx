@@ -32,7 +32,7 @@ export default defineComponent({
               maxSize="40"
               class={css({
                 width: isOpen.value ? '20%' : '55px !important',
-                minWidth: isOpen.value ? '300px !important' : '55px !important',
+                minWidth: isOpen.value ? '310px !important' : '55px !important',
               })}
             >
               <LeftPanel class={css(cs.wid_100, cs.hei_100)} onToggleOpen={handleToggleOpen} isOpen={isOpen.value} />

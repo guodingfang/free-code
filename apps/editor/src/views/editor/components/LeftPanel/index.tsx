@@ -2,7 +2,7 @@ import { computed, defineComponent, ref } from 'vue';
 import { ElIcon } from 'element-plus';
 import { Fold, SetUp, Memo, DataAnalysis, MessageBox, Link, Operation, Setting } from '@element-plus/icons-vue';
 import { css } from '@emotion/css';
-import { Tabs, TabPaneProps } from '@free-code/ui';
+import { Tabs, TabPaneProps } from '@free-code/ui/src/Tabs';
 import { ElementStore, PageList, PageTree, PageData, PageInterface, PageVar } from './components';
 import { cs } from '@free-code/utils/style';
 

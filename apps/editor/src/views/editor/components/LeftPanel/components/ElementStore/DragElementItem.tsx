@@ -5,7 +5,7 @@ import { ElButton } from 'element-plus';
 import { defineComponent, ref } from 'vue';
 import { useDrag, DragSourceMonitor } from 'vue3-dnd';
 import * as Components from '@free-code/components';
-import { MessageWarning } from '@free-code/ui';
+import { MessageWarning } from '@free-code/ui/src/Message';
 import { RenderIcon } from '@free-code/icons';
 import { useEditorStore } from '@free-code/store';
 import { checkComponentType } from '@/utils/editor';

@@ -29,7 +29,7 @@ const components = [
     title: '容器组件',
     data: [
       { icon: getIcon('PageContainer'), name: 'Page容器', type: 'PageContainer' },
-      { icon: getIcon('TabPanelPage'), name: 'TabPanelPage容器', type: 'TabPanelPage' },
+      { icon: getIcon('TabPanelPage'), name: 'TabPanel容器', type: 'TabPanelPage' },
       { icon: getIcon('Card'), name: 'Card容器', type: 'Card' },
       { icon: getIcon('Form'), name: 'Form容器', type: 'Form' },
       { icon: getIcon('Flex'), name: 'Flex容器', type: 'Flex' },

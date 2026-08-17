@@ -300,11 +300,12 @@ export const useEditorStore = defineStore('editor', {
                 if (!list[i].elements) list[i].elements = [];
                 list[i].elements.push({ ...removedNode!, parentId: targetId });
               } else {
-                if (!list[i].slots) list[i].slots = [];
-                let slotItems = list[i].slots.find((s) => s.name === slotName);
+                const item = list[i];
+                if (!item.slots) item.slots = [];
+                let slotItems = item.slots.find((s) => s.name === slotName);
                 if (!slotItems) {
                   slotItems = { name: slotName, elements: [] };
-                  list[i].slots.push(slotItems);
+                  item.slots.push(slotItems);
                 }
                 slotItems.elements.push({ ...removedNode!, parentId: targetId });
               }
@@ -321,8 +322,9 @@ export const useEditorStore = defineStore('editor', {
           if (list[i].elements?.length && insertAtPosition(list[i].elements)) {
             return true;
           }
-          if (list[i].slots) {
-            for (const slot of list[i].slots) {
+          const slots = list[i].slots;
+          if (slots) {
+            for (const slot of slots) {
               if (slot.elements?.length && insertAtPosition(slot.elements)) {
                 return true;
               }

@@ -44,7 +44,7 @@ const wrapCss = css({
 const listCss = css({
   flex: 1,
   minHeight: 0,
-  padding: '20px 20px 0 20px',
+  // padding: '20px 20px 0 20px',
   boxSizing: 'border-box',
 });
 
