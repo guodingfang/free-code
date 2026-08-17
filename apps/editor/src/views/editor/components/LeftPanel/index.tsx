@@ -1,9 +1,9 @@
 import { computed, defineComponent, ref } from 'vue';
 import { ElIcon } from 'element-plus';
-import { Fold, SetUp, Memo, DataAnalysis, MessageBox, Link, Operation, Setting } from '@element-plus/icons-vue';
+import { Fold, SetUp, DataAnalysis, MessageBox, Link, Operation, Setting } from '@element-plus/icons-vue';
 import { css } from '@emotion/css';
 import { Tabs, TabPaneProps } from '@free-code/ui/src/Tabs';
-import { ElementStore, PageTree, PageData, PageInterface, PageVar } from './components';
+import { ElementStore, PageTree, PageData, PageInterface, PageVar, PageSetting } from './components';
 import { cs } from '@free-code/utils/style';
 
 export default defineComponent({
@@ -23,7 +23,7 @@ export default defineComponent({
       { label: '页面JSON', lazy: true, name: '3', icon: MessageBox, component: PageData },
       { label: '页面接口', lazy: true, name: '4', icon: Link, component: PageInterface },
       { label: '页面变量', lazy: true, name: '15', icon: Operation, component: PageVar },
-      { label: '设置', lazy: true, name: '13', icon: Setting, component: <div>设置</div> },
+      { label: '设置', lazy: true, name: '13', icon: Setting, component: PageSetting },
     ];
     const handleShowOpen = () => {
       emit('toggleOpen', true);

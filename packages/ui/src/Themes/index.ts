@@ -14,3 +14,5 @@ export {
 } from './varConfig';
 
 export type { CoreTokens, ThemeVars } from './varConfig';
+
+export { useTheme } from './themeState';

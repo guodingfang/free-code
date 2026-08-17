@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia';
-import { ComponentType, ApiDefinition, EventType, ComItemType, PageVariable } from '@free-code/types';
+import { ComponentType, ApiDefinition, EventType, ComItemType, PageVariable, PageConfigProps } from '@free-code/types';
 import type { CSSProperties } from 'vue';
 import { useDataStore } from './data';
 import { useVariableStore } from './variable';
@@ -10,7 +10,7 @@ export interface PageState {
   preview_img: string;
   // 页面配置数据
   config: {
-    props: any;
+    props: PageConfigProps;
     // 页面综合样式(scopeCss + scopeStyle)
     style: CSSProperties;
     scopeCss: string;
@@ -69,6 +69,7 @@ export const usePageStore = defineStore('page', {
       this.elementsMap = data.elementsMap;
       useDataStore().syncApis(this.apis);
       useVariableStore().syncVariables(this.variables);
+      useDataStore().setRequestConfig(this.config?.props || {});
     },
 
     setApis(apis: Record<string, ApiDefinition>) {
@@ -103,6 +104,15 @@ export const usePageStore = defineStore('page', {
     removeVariable(name: string) {
       if (this.variables) this.variables = this.variables.filter((v) => v.name !== name);
       useVariableStore().syncVariables(this.variables);
+    },
+
+    setPageName(name: string) {
+      this.pageName = name;
+    },
+
+    setConfigProps(partial: PageConfigProps) {
+      this.config.props = { ...this.config.props, ...partial };
+      useDataStore().setRequestConfig(this.config.props);
     },
   },
 });

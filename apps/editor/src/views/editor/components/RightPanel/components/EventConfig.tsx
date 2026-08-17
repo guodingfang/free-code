@@ -14,9 +14,23 @@ const MSG_TYPES = ['success', 'info', 'error', 'warning'];
 
 const box = css({ padding: '12px', display: 'flex', flexDirection: 'column', gap: '12px' });
 const label = css({ fontSize: '12px', color: '#909399' });
-const card = css({ border: '1px solid #e4e7ed', borderRadius: '4px', padding: '10px', display: 'flex', flexDirection: 'column', gap: '8px' });
-const cardTitle = css({ fontSize: '13px', fontWeight: 600, color: '#303133' });
-const actionRow = css({ display: 'flex', flexDirection: 'column', gap: '6px', padding: '6px', background: '#f5f7fa', borderRadius: '4px' });
+const card = css({
+  border: '1px solid var(--border-color)',
+  borderRadius: '4px',
+  padding: '10px',
+  display: 'flex',
+  flexDirection: 'column',
+  gap: '8px',
+});
+const cardTitle = css({ fontSize: '13px', fontWeight: 600 });
+const actionRow = css({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: '6px',
+  padding: '6px',
+  background: 'var(--background-color)',
+  borderRadius: '4px',
+});
 const row = css({ display: 'flex', alignItems: 'center', gap: '8px' });
 
 /** 绑定候选：变量/表单字段/数据源，插入生成 {{ ... }} 表达式 */
@@ -302,7 +316,7 @@ export default defineComponent({
                               modelValue={r.value}
                               onUpdate:modelValue={(v: string) => (r.value = v)}
                               onBlur={() => commitArgs(evt, i)}
-                              placeholder='值（可填 {{ vars.xxx }}）'
+                              placeholder="值（可填 {{ vars.xxx }}）"
                               size="small"
                               style={{ flex: '1' }}
                             />

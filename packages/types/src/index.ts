@@ -378,6 +378,18 @@ export interface PageVariable {
   remark: string;
 }
 
+/**
+ * 页面级配置 props（挂在 pageStore.config.props 下）
+ */
+export interface PageConfigProps {
+  theme?: string; // 页面画布主题主色
+  apiPrefix?: string; // API 公共前缀（相对路径，如 /gateway）
+  env?: '' | 'stg' | 'pre' | 'prd'; // API 环境
+  timeout?: number; // 请求超时 ms
+  /** 页面根组件等透传的任意 props（如 showSlotHeader），向后兼容 */
+  [key: string]: any;
+}
+
 // 面板配置表单类型
 export enum FormType {
   Title = 'Title',

@@ -5,6 +5,9 @@ const pageData = {
   config: {
     props: {
       theme: '#0051fc',
+      apiPrefix: '',
+      env: '',
+      timeout: undefined,
     },
     style: {
       color: '#1f2937',

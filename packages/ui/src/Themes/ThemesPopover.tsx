@@ -1,22 +1,9 @@
 import { ElPopover, ElColorPicker, ElSwitch, ElIcon } from 'element-plus';
-import { defineComponent, ref, watch } from 'vue';
-import { useDark, useToggle } from '@vueuse/core';
+import { defineComponent, computed, ref } from 'vue';
 import { css } from '@emotion/css';
 import { cs } from '@free-code/utils/style';
-import { lightTokens, darkTokens, resolveTheme, ThemeVars } from './varConfig';
+import { useTheme } from './themeState';
 import { Sunny, Moon } from '@element-plus/icons-vue';
-
-const applyVars = (vars: ThemeVars, el: HTMLElement) => {
-  Object.entries(vars).forEach(([key, value]) => {
-    el.style.setProperty(key, value);
-  });
-};
-
-const removeVars = (vars: ThemeVars, el: HTMLElement) => {
-  Object.keys(vars).forEach((key) => {
-    el.style.removeProperty(key);
-  });
-};
 
 const colorList = [
   '#409eff',
@@ -33,48 +20,18 @@ const colorList = [
 
 export default defineComponent({
   setup(_, { slots }) {
-    const isDark = useDark();
-    const toggleDark = useToggle(isDark);
+    const { isDark, light, dark, setToken } = useTheme();
 
-    // 缓存上一次应用的完整变量集，用于切换时清理
-    let previousVars: ThemeVars = {};
-
-    const updateModeVars = (dark: boolean) => {
-      const el = document.documentElement;
-      const baseTokens = dark ? darkTokens : lightTokens;
-      const resolved = resolveTheme(baseTokens);
-
-      // 先清再写
-      removeVars(previousVars, el);
-      applyVars(resolved, el);
-      previousVars = resolved;
-
-      el.setAttribute('data-vxe-ui-theme', dark ? 'dark' : 'light');
-    };
-
-    // 初始化 & 监听暗色模式切换
-    updateModeVars(isDark.value);
-    watch(isDark, (val) => updateModeVars(val));
-
-    // 主题色选择
     const popoverVisible = ref(false);
-    const selectColor = ref(isDark.value ? darkTokens['--primary-color'] : lightTokens['--primary-color']);
 
-    const handleColorChange = () => {
-      const el = document.documentElement;
-      const baseTokens = isDark.value ? { ...darkTokens } : { ...lightTokens };
-      baseTokens['--primary-color'] = selectColor.value;
-
-      const resolved = resolveTheme(baseTokens);
-      removeVars(previousVars, el);
-      applyVars(resolved, el);
-      previousVars = resolved;
-    };
-
-    // 暗色切换时同步 color picker 的默认值
-    watch(isDark, (val) => {
-      selectColor.value = val ? darkTokens['--primary-color'] : lightTokens['--primary-color'];
+    const selectColor = computed({
+      get: () => (isDark.value ? dark : light)['--primary-color'],
+      set: (v: string) => setToken('--primary-color', v),
     });
+
+    const toggleDark = () => {
+      isDark.value = !isDark.value;
+    };
 
     return () => (
       <ElPopover
@@ -91,13 +48,13 @@ export default defineComponent({
                   </ElIcon>
                   <span>暗色模式</span>
                 </div>
-                <ElSwitch model-value={isDark.value} onChange={() => toggleDark()} />
+                <ElSwitch model-value={isDark.value} onChange={toggleDark} />
               </div>
 
               {/* 主题色选择 */}
               <div class={css(cs.flex, cs.ai_c, cs.jc_sb)}>
                 <span>主题色</span>
-                <ElColorPicker v-model={selectColor.value} predefine={colorList} onChange={handleColorChange} />
+                <ElColorPicker v-model={selectColor.value} predefine={colorList} />
               </div>
             </div>
           ),

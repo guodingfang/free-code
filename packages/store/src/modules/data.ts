@@ -4,18 +4,26 @@ import { HttpClient, evaluateExpression } from '@free-code/utils';
 import { get } from 'lodash-es';
 import { useVariableStore } from './variable';
 
+interface RequestConfig {
+  apiPrefix?: string;
+  env?: string;
+  timeout?: number;
+}
+
 interface DataState {
   /** apiId → 运行时状态（响应式） */
   states: Record<string, ApiState>;
   /** apiId → 定义（由 pageStore 同步） */
   definitions: Record<string, ApiDefinition>;
+  /** 请求配置（由 pageStore.config.props 同步） */
+  requestConfig: RequestConfig;
 }
 
 /** 依据当前环境在多环境 url 中选取（stg/pre/prd），未匹配回退 url */
-function resolveEnvUrl(def: ApiDefinition): string {
-  const env = typeof import.meta !== 'undefined' ? (import.meta as any)?.env?.VITE_ENV : undefined;
+function resolveEnvUrl(def: ApiDefinition, env?: string): string {
+  const activeEnv = env || (typeof import.meta !== 'undefined' ? (import.meta as any)?.env?.VITE_ENV : undefined);
   const map: Record<string, string | undefined> = { stg: def.stgApi, pre: def.preApi, prd: def.prdApi };
-  if (env && map[env]) return map[env] as string;
+  if (activeEnv && map[activeEnv]) return map[activeEnv] as string;
   return def.url || '';
 }
 
@@ -44,6 +52,7 @@ export const useDataStore = defineStore('data', {
   state: (): DataState => ({
     states: {},
     definitions: {},
+    requestConfig: {},
   }),
   actions: {
     /**
@@ -55,6 +64,15 @@ export const useDataStore = defineStore('data', {
       Object.entries(this.definitions).forEach(([id, def]) => {
         if (def.autoLoad) this.ensureLoaded(id);
       });
+    },
+
+    /** 同步请求配置（apiPrefix/env/timeout），由 pageStore 调用 */
+    setRequestConfig(cfg?: RequestConfig) {
+      this.requestConfig = {
+        apiPrefix: cfg?.apiPrefix,
+        env: cfg?.env,
+        timeout: cfg?.timeout,
+      };
     },
 
     /** 幂等加载：已有状态则跳过（多组件引用同一 apiId 共享状态，不重复请求） */
@@ -121,8 +139,11 @@ export const useDataStore = defineStore('data', {
 
     /** api 类型：发起请求，返回原始响应（包络解析交给 dispatch） */
     async fetchApi(def: ApiDefinition, params?: Record<string, any>): Promise<any> {
+      const cfg = this.requestConfig;
       const response = await HttpClient.request({
-        url: resolveEnvUrl(def),
+        url: resolveEnvUrl(def, cfg.env),
+        baseURL: cfg.apiPrefix || undefined,
+        timeout: cfg.timeout || undefined,
         method: def.method || 'GET',
         headers: def.headers,
         params: { ...(def.params || {}), ...(params || {}) },

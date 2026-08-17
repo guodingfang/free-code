@@ -17,6 +17,9 @@ export interface CoreTokens {
   '--background-color-emphasis': string; // 深背景（表头/卡片头）
   '--background-color-glass': string; // 毛玻璃背景
 
+  // 遮罩
+  '--overlay-color': string; // 弹层遮罩色（Dialog/Drawer/MessageBox 背板）
+
   // 品牌色
   '--primary-color': string; // 主题色
   '--primary-color-foreground': string; // 主题色上的文字色
@@ -40,6 +43,8 @@ export const lightTokens: CoreTokens = {
   '--background-color-emphasis': '#f8f9fb',
   '--background-color-glass': 'rgba(224, 236, 246, 0.5)',
 
+  '--overlay-color': 'rgba(0, 0, 0, 0.5)',
+
   '--primary-color': '#3185dc',
   '--primary-color-foreground': '#ffffff',
 
@@ -60,6 +65,8 @@ export const darkTokens: CoreTokens = {
   '--background-color-subtle': '#1a2540',
   '--background-color-emphasis': '#242b41',
   '--background-color-glass': 'rgba(22, 30, 53, 0.5)',
+
+  '--overlay-color': 'rgba(0, 0, 0, 0.5)',
 
   '--primary-color': '#4a9eff',
   '--primary-color-foreground': '#ffffff',
@@ -123,8 +130,7 @@ export function adaptElementPlus(t: CoreTokens): ThemeVars {
     '--el-border-radius': t['--border-radius'],
 
     // 其他
-    '--el-overlay-color-lighter': t['--background-color-subtle'],
-    '--el-box-shadow-light': 'none',
+    '--el-overlay-color-lighter': t['--overlay-color'],
   };
 }
 
