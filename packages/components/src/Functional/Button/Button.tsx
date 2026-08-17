@@ -3,15 +3,17 @@ import type { ComponentType } from '@free-code/types';
 import { BaseComponent } from '../../Abstract';
 import { ElButton } from 'element-plus';
 
-export default defineComponent<ComponentType & { componentRef: any }>({
-  props: { ...BaseComponent.props },
+export default defineComponent<ComponentType & { componentRef: any; onClick?: Function }>({
+  props: { ...BaseComponent.props, onClick: Function },
   setup(props, { slots }) {
     const { id, type, componentRef, config } = props;
     return () => {
       const { label, ...buttonProps } = config.props || {};
       return (
         <div ref={componentRef} style={{ ...config?.style, display: 'inline-block' }} data-id={id} data-type={type}>
-          <ElButton {...buttonProps}>{label || slots?.default?.()}</ElButton>
+          <ElButton {...buttonProps} onClick={() => props.onClick?.()}>
+            {label || slots?.default?.()}
+          </ElButton>
         </div>
       );
     };

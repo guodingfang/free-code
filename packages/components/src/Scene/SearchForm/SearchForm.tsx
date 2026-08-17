@@ -4,8 +4,8 @@ import { BaseComponent } from '../../Abstract';
 import { ElButton, ElForm, ElFormItem } from 'element-plus';
 import { css } from '@emotion/css';
 
-export default defineComponent<ComponentType & { componentRef: any }>({
-  props: { ...BaseComponent.props },
+export default defineComponent<ComponentType & { componentRef: any; onSearch?: Function; onReset?: Function }>({
+  props: { ...BaseComponent.props, onSearch: Function, onReset: Function },
   setup(props, { slots }) {
     const { id, type, componentRef, config } = props;
 
@@ -30,8 +30,10 @@ export default defineComponent<ComponentType & { componentRef: any }>({
           >
             {slots?.default?.()}
             <ElFormItem>
-              <ElButton type="primary">{searchText}</ElButton>
-              {resetText ? <ElButton>{resetText}</ElButton> : null}
+              <ElButton type="primary" onClick={() => props.onSearch?.()}>
+                {searchText}
+              </ElButton>
+              {resetText ? <ElButton onClick={() => props.onReset?.()}>{resetText}</ElButton> : null}
             </ElFormItem>
           </ElForm>
         </div>

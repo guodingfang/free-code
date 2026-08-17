@@ -3,3 +3,4 @@ export { hexToRgb, rgbToHex, getDarkColor, getLightColor, mixColor } from './col
 export { createId } from './createId';
 export { parseStyle } from './parseStyle';
 export { cs } from './style';
+export { hasExpression, evaluateExpression, resolveExpressions } from './expression';

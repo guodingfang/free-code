@@ -7,3 +7,6 @@ export * from './LayoutComp';
 export * from './BasicComp';
 export * from './Charts';
 export { default as FreeRender } from './FreeRender/FreeRender';
+export { resolveConfig, collectApiIds } from './FreeRender/resolveConfig';
+export { buildEventHandlers, runActions } from './events/dispatcher';
+export type { EventContext } from './events/dispatcher';

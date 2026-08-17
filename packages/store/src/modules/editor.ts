@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia';
-import { ComItemType, ComponentType } from '@free-code/types';
+import { ComItemType, ComponentType, ApiDefinition } from '@free-code/types';
 import { usePageStore } from './page';
+import { useDataStore } from './data';
 import { pick, cloneDeep } from 'lodash-es';
 import { createId } from '@free-code/utils';
 import type { CSSProperties } from 'vue';
@@ -11,6 +12,7 @@ export interface HistorySnapshot {
   label: string;
   elements: ComItemType[];
   elementsMap: Record<string, ComponentType>;
+  apis: Record<string, ApiDefinition>;
 }
 
 export interface EditorState {
@@ -62,6 +64,7 @@ export const useEditorStore = defineStore('editor', {
         label,
         elements: cloneDeep(pageStore.elements),
         elementsMap: cloneDeep(pageStore.elementsMap),
+        apis: cloneDeep(pageStore.apis || {}),
       });
       if (this._historyPast.length > 50) this._historyPast.shift();
       this._historyFuture = [];
@@ -75,10 +78,13 @@ export const useEditorStore = defineStore('editor', {
         label: this._historyPast[this._historyPast.length - 1].label,
         elements: cloneDeep(pageStore.elements),
         elementsMap: cloneDeep(pageStore.elementsMap),
+        apis: cloneDeep(pageStore.apis || {}),
       });
       const snapshot = this._historyPast.pop()!;
       pageStore.elements = snapshot.elements;
       pageStore.elementsMap = snapshot.elementsMap;
+      pageStore.apis = snapshot.apis;
+      useDataStore().syncApis(pageStore.apis);
       this._undoing = false;
     },
 
@@ -90,10 +96,13 @@ export const useEditorStore = defineStore('editor', {
         label: this._historyFuture[this._historyFuture.length - 1].label,
         elements: cloneDeep(pageStore.elements),
         elementsMap: cloneDeep(pageStore.elementsMap),
+        apis: cloneDeep(pageStore.apis || {}),
       });
       const snapshot = this._historyFuture.pop()!;
       pageStore.elements = snapshot.elements;
       pageStore.elementsMap = snapshot.elementsMap;
+      pageStore.apis = snapshot.apis;
+      useDataStore().syncApis(pageStore.apis);
       this._undoing = false;
     },
 
@@ -105,13 +114,20 @@ export const useEditorStore = defineStore('editor', {
       // 当前状态 + index 之后的记录移到 future
       const removed = this._historyPast.splice(index + 1);
       this._historyFuture = [
-        { label: '当前状态', elements: cloneDeep(pageStore.elements), elementsMap: cloneDeep(pageStore.elementsMap) },
+        {
+          label: '当前状态',
+          elements: cloneDeep(pageStore.elements),
+          elementsMap: cloneDeep(pageStore.elementsMap),
+          apis: cloneDeep(pageStore.apis || {}),
+        },
         ...removed,
         ...this._historyFuture,
       ];
       const snapshot = this._historyPast[this._historyPast.length - 1];
       pageStore.elements = snapshot.elements;
       pageStore.elementsMap = snapshot.elementsMap;
+      pageStore.apis = snapshot.apis;
+      useDataStore().syncApis(pageStore.apis);
       this._undoing = false;
     },
 
@@ -217,6 +233,16 @@ export const useEditorStore = defineStore('editor', {
         const item = pageStore.elementsMap?.[this.selectedElement.id];
         if (item) item.config.props = props;
         this.isUpdateProps = !this.isUpdateProps;
+      }
+    },
+
+    editElementApi(apiRef: { apiId: string | null; sourceField: string }) {
+      this._captureHistory('配置数据源');
+      const pageStore = usePageStore();
+      if (this.selectedElement) {
+        const item = pageStore.elementsMap?.[this.selectedElement.id];
+        if (item) item.config.api = apiRef;
+        this.isUpdateToolbar = !this.isUpdateToolbar;
       }
     },
 

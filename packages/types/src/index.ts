@@ -86,7 +86,8 @@ export interface ComponentType<T = any> {
   events?: Array<{ name: string; value: string }>;
   // 属性中用于展示的方法，跟配置中的方法不同
   methods: ComponentMethodType[];
-  api: { [key: string]: ApiType };
+  /** @deprecated 组件私有数据源字典已废弃，改用页面级 apis + config.api 引用；保留仅兼容存量 mock */
+  api: { [key: string]: any };
   /** ========== default 插槽专用 ========== */
   elements: ComponentType<T>[];
   /** ========== 非 default 插槽（新增） ========== */
@@ -106,9 +107,9 @@ export interface ConfigType<T = any> {
   scopeStyle: CSSProperties; // 配置的style
   style: CSSProperties; // 合并后的样式
   events: EventType[]; //事件配置
-  // 接口配置
-  api: ApiConfig;
-  source: any; // 数据源
+  // 数据源绑定（引用页面级 apis）
+  api: ApiRef;
+  source: any; // 数据源（运行时由 DataEngine 注入解析结果）
 }
 
 /**
@@ -131,9 +132,29 @@ export interface ApiConfig {
 }
 
 /**
+ * 动作类型（action-based 事件系统的动作标识）
+ */
+export type ActionType = 'callApi' | 'refresh' | 'message';
+
+/**
+ * 事件动作（顺序执行，continueOnError 控制异常是否中断）
+ */
+export interface Action {
+  type: ActionType;
+  params: Record<string, any>;
+  continueOnError?: boolean; // 默认 false：异常中断后续动作
+}
+
+/** callApi 动作参数 */
+export interface CallApiParams {
+  apiId: string;
+  args?: Record<string, any>;
+}
+
+/**
  * 事件类型
  */
-export interface EventType<T = any> {
+export interface EventType<T = Action> {
   nickName: string; // 中文名称
   eventName: string; // 英文标识
   actions: T[]; // 事件行为
@@ -261,6 +282,78 @@ export interface ApiType {
     fail: string;
     isError: boolean; // 是否开启系统错误提示
   };
+}
+
+/**
+ * 数据源类型（归一化，对齐设计方案 v2）
+ */
+export type ApiSourceType = 'api' | 'database' | 'static' | 'expression';
+
+/**
+ * 页面级数据源定义
+ * 改造自 ApiType：sourceType 归一为四类型，保留全部丰富字段，新增 autoLoad / mockData 等
+ */
+export interface ApiDefinition {
+  id: string;
+  name: string;
+  sourceType: ApiSourceType;
+  /** 页面加载后是否自动请求 */
+  autoLoad: boolean;
+  /** 无后端时的本地 mock 数据（优先级最高） */
+  mockData?: any;
+
+  // ===== sourceType === 'api' 专属（保留原 ApiType 丰富字段）=====
+  url?: string;
+  method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
+  headers?: Record<string, string>;
+  contentType?: string;
+  baseApi?: string;
+  stgApi?: string; // 测试环境
+  preApi?: string; // 预发环境
+  prdApi?: string; // 生产环境
+  sendOn?: string; // 触发时机（预留）
+  replaceData?: 'merge' | 'cover' | 'reserve';
+  params?: Record<string, any>;
+  body?: any;
+  isCors?: boolean;
+  /** 响应包络映射 */
+  result?: { code: string; codeValue: number; data: string; msg: string };
+  /** 数据字段路径（组件级 ApiRef.sourceField 未设时的默认值） */
+  sourceField?: string;
+  tips?: { success: string; fail: string; isError: boolean };
+
+  // ===== sourceType === 'static' 专属（原 ApiType.source）=====
+  data?: any;
+
+  // ===== sourceType === 'expression' 专属 =====
+  expression?: string;
+
+  // ===== sourceType === 'database' 专属 =====
+  connection?: string; // 数据源连接名
+  sql?: string; // 查询语句 / 表名
+}
+
+/**
+ * 组件对页面级数据源的引用（存放在 ConfigType.api）
+ */
+export interface ApiRef {
+  /** 引用的页面级 apis 字典 key；null 表示未绑定 */
+  apiId: string | null;
+  /** 从 data 中提取的字段路径，如 'list'、'a.b'；空串取整个 data */
+  sourceField: string;
+}
+
+/**
+ * 数据源运行时状态（DataEngine 维护）
+ */
+export interface ApiState {
+  loading: boolean;
+  /** 已从响应包络提取出的数据体（result.data 之后） */
+  data: any;
+  /** 完整响应（未提取包络） */
+  rawData: any;
+  /** 失败原因 / 错误信息 */
+  error: any;
 }
 
 /**

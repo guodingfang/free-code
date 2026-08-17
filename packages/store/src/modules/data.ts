@@ -1,0 +1,140 @@
+import { defineStore } from 'pinia';
+import type { ApiDefinition, ApiState } from '@free-code/types';
+import { HttpClient, evaluateExpression } from '@free-code/utils';
+import { get } from 'lodash-es';
+import { useVariableStore } from './variable';
+
+interface DataState {
+  /** apiId → 运行时状态（响应式） */
+  states: Record<string, ApiState>;
+  /** apiId → 定义（由 pageStore 同步） */
+  definitions: Record<string, ApiDefinition>;
+}
+
+/** 依据当前环境在多环境 url 中选取（stg/pre/prd），未匹配回退 url */
+function resolveEnvUrl(def: ApiDefinition): string {
+  const env = typeof import.meta !== 'undefined' ? (import.meta as any)?.env?.VITE_ENV : undefined;
+  const map: Record<string, string | undefined> = { stg: def.stgApi, pre: def.preApi, prd: def.prdApi };
+  if (env && map[env]) return map[env] as string;
+  return def.url || '';
+}
+
+/** 解析响应包络：按 result 映射校验 code 并提取 data 字段 */
+function parseResult(def: ApiDefinition, raw: any): any {
+  const { result } = def;
+  if (!result || !result.data) return raw;
+  const code = get(raw, result.code);
+  if (code !== undefined && result.codeValue !== undefined && code !== result.codeValue) {
+    const msg = result.msg ? get(raw, result.msg) : '接口返回失败';
+    throw new Error(msg ?? '接口返回失败');
+  }
+  return get(raw, result.data);
+}
+
+/** 构建表达式上下文：{ apis: { id: { data, loading, error, rawData } }, vars } */
+export function buildExpressionContext(states: Record<string, ApiState>): Record<string, any> {
+  const apis: Record<string, any> = {};
+  Object.entries(states).forEach(([id, st]) => {
+    apis[id] = { data: st.data, loading: st.loading, error: st.error, rawData: st.rawData };
+  });
+  return { apis, vars: useVariableStore().values };
+}
+
+export const useDataStore = defineStore('data', {
+  state: (): DataState => ({
+    states: {},
+    definitions: {},
+  }),
+  actions: {
+    /**
+     * 页面数据加载后调用：同步定义 + 触发 autoLoad。
+     * 不重置 states，重复调用幂等。
+     */
+    syncApis(apis: Record<string, ApiDefinition> | undefined) {
+      this.definitions = apis || {};
+      Object.entries(this.definitions).forEach(([id, def]) => {
+        if (def.autoLoad) this.ensureLoaded(id);
+      });
+    },
+
+    /** 幂等加载：已有状态则跳过（多组件引用同一 apiId 共享状态，不重复请求） */
+    ensureLoaded(apiId: string, params?: Record<string, any>): Promise<void> {
+      if (this.states[apiId]) return Promise.resolve();
+      return this.load(apiId, params);
+    },
+
+    /** 强制重新加载（刷新/分页/搜索用） */
+    reload(apiId: string, params?: Record<string, any>): Promise<void> {
+      return this.load(apiId, params);
+    },
+
+    /** 核心加载：sourceType 分发，mock 优先，包络解析，错误记录 */
+    async load(apiId: string, params?: Record<string, any>): Promise<void> {
+      const def = this.definitions[apiId];
+      if (!def) {
+        this.states[apiId] = { loading: false, data: undefined, rawData: undefined, error: `未找到数据源: ${apiId}` };
+        return;
+      }
+
+      const st: ApiState = { loading: true, data: undefined, rawData: undefined, error: undefined };
+      this.states[apiId] = st;
+      try {
+        if (def.mockData !== undefined) {
+          // mock 优先：便于联调/演示
+          st.data = def.mockData;
+          st.rawData = def.mockData;
+        } else {
+          const result = await this.dispatch(def, params);
+          st.data = result.data;
+          st.rawData = result.raw;
+        }
+        // TODO: tips.success 系统提示（避免 store 依赖 UI，后续在面板/动作层接入 ElMessage）
+      } catch (e) {
+        st.error = e;
+        // TODO: tips.isError 时弹系统错误提示
+        console.error(`[DataEngine] 数据源 ${def.name || apiId} 加载失败:`, e);
+      } finally {
+        st.loading = false;
+      }
+    },
+
+    /** 按 sourceType 分发，返回 { data: 解析后的数据体, raw: 原始响应 } */
+    async dispatch(def: ApiDefinition, params?: Record<string, any>): Promise<{ data: any; raw: any }> {
+      switch (def.sourceType) {
+        case 'static':
+          return { data: def.data, raw: def.data };
+        case 'expression':
+          return {
+            data: evaluateExpression(def.expression || '', buildExpressionContext(this.states)),
+            raw: undefined,
+          };
+        case 'database':
+          throw new Error('database 数据源尚未实现');
+        case 'api': {
+          const raw = await this.fetchApi(def, params);
+          return { data: parseResult(def, raw), raw };
+        }
+        default:
+          throw new Error(`未知数据源类型: ${(def as any).sourceType}`);
+      }
+    },
+
+    /** api 类型：发起请求，返回原始响应（包络解析交给 dispatch） */
+    async fetchApi(def: ApiDefinition, params?: Record<string, any>): Promise<any> {
+      const response = await HttpClient.request({
+        url: resolveEnvUrl(def),
+        method: def.method || 'GET',
+        headers: def.headers,
+        params: { ...(def.params || {}), ...(params || {}) },
+        data: def.body,
+      });
+      return response?.data ?? response;
+    },
+
+    /** 清理（切页时重置） */
+    clear() {
+      this.states = {};
+      this.definitions = {};
+    },
+  },
+});

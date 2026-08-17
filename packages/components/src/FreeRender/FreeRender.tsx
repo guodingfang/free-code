@@ -1,8 +1,11 @@
-import { defineComponent, PropType } from 'vue';
+import { defineComponent, PropType, computed, watchEffect } from 'vue';
 import type { VNode } from 'vue';
 import type { ComItemType, ComponentType, ComponentSlotDef } from '@free-code/types';
 import * as Components from '../index';
-import { omit, pick } from 'lodash-es';
+import { omit } from 'lodash-es';
+import { useDataStore } from '@free-code/store';
+import { resolveConfig, collectApiIds } from './resolveConfig';
+import { buildEventHandlers } from '../events/dispatcher';
 
 /**
  * 核心渲染引擎：递归渲染 elements 树
@@ -17,11 +20,26 @@ export default defineComponent({
     elementsMap: { type: Object as PropType<Record<string, ComponentType>>, default: () => ({}) },
   },
   setup(props) {
+    const dataStore = useDataStore();
+
+    // 收集组件引用的 apiId 并触发幂等加载
+    watchEffect(() => {
+      collectApiIds(props.elements, props.elementsMap).forEach((id) => dataStore.ensureLoaded(id));
+    });
+
+    // id → 解析后的 config（声明式数据注入，响应式）
+    const resolvedConfigs = computed(() => {
+      const result: Record<string, any> = {};
+      Object.values(props.elementsMap).forEach((item) => {
+        if (item) result[item.id] = resolveConfig(item, dataStore);
+      });
+      return result;
+    });
+
     const renderElement = (el: ComItemType): VNode | null => {
       const Component: any = Components[el.type as keyof typeof Components];
       if (!Component) return null;
       const ComponentConfig: any = Components[(el.type + 'Config') as keyof typeof Components];
-      const map = props.elementsMap[el.id];
 
       // 组件声明的插槽列表（含 default），过滤掉 virtual 条目
       const supportedSlots: ComponentSlotDef[] = [
@@ -48,7 +66,8 @@ export default defineComponent({
         <Component
           key={el.id}
           {...omit(el, ['elements', 'slots'])}
-          {...pick(map || {}, ['config'])}
+          {...buildEventHandlers(resolvedConfigs.value[el.id]?.events, dataStore)}
+          config={resolvedConfigs.value[el.id]}
           v-slots={buildSlots()}
         />
       );

@@ -14,8 +14,10 @@ const HttpClient = axios.create({
  */
 HttpClient.interceptors.request.use(
   (config) => {
-    const token = '222';
-    config.headers.authorization = 'Bearer ' + token;
+    const token = typeof localStorage !== 'undefined' ? localStorage.getItem('token') : null;
+    if (token) {
+      config.headers.authorization = 'Bearer ' + token;
+    }
     return config;
   },
   (error) => {

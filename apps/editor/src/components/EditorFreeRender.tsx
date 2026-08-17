@@ -1,10 +1,10 @@
-import { defineComponent, PropType, computed } from 'vue';
+import { defineComponent, PropType, computed, watchEffect } from 'vue';
 import type { VNode } from 'vue';
 import type { ComItemType, ComponentSlotDef, IDragTargetItem } from '@free-code/types';
 import * as Components from '@free-code/components';
-import { usePageStore, useEditorStore } from '@free-code/store';
+import { usePageStore, useEditorStore, useDataStore } from '@free-code/store';
 import { useDrop } from 'vue3-dnd';
-import { omit, pick } from 'lodash-es';
+import { omit } from 'lodash-es';
 import DropZoneSlot from './DropZoneSlot';
 
 /** 递归可拖放子元素 —— useDrop 在 setup 中调用，避免每次渲染泄漏 DnD 监听器 */
@@ -18,9 +18,17 @@ const DropElement = defineComponent({
   setup(props) {
     const pageStore = usePageStore();
     const editorStore = useEditorStore();
+    const dataStore = useDataStore();
     const elementMap = computed(() => pageStore.elementsMap[props.element.id]);
     const Component: any = Components[props.element.type as keyof typeof Components];
     const ComponentConfig: any = Components[(props.element.type + 'Config') as keyof typeof Components];
+
+    // 声明式数据注入 + 幂等加载
+    const resolvedConfig = computed(() => Components.resolveConfig(elementMap.value, dataStore));
+    watchEffect(() => {
+      const apiId = elementMap.value?.config?.api?.apiId;
+      if (apiId) dataStore.ensureLoaded(apiId);
+    });
 
     /** 当前组件支持的插槽列表（包含 default），过滤掉 virtual 条目 */
     const supportedSlots = computed((): ComponentSlotDef[] => {
@@ -178,7 +186,8 @@ const DropElement = defineComponent({
       <Component
         componentRef={dropRefs['default']}
         {...omit(props.element, ['elements', 'slots'])}
-        {...pick(elementMap.value, ['config'])}
+        {...Components.buildEventHandlers(resolvedConfig.value?.events, dataStore)}
+        config={resolvedConfig.value}
         v-slots={buildSlots()}
       />
     );

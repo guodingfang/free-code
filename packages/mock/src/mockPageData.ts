@@ -26,7 +26,20 @@ const pageData = {
     },
   },
   events: [],
-  apis: {},
+  apis: {
+    userList: {
+      id: 'userList',
+      name: '用户列表',
+      sourceType: 'static',
+      autoLoad: true,
+      data: [
+        { id: 1, name: '张三', age: 28, city: '北京' },
+        { id: 2, name: '李四', age: 32, city: '上海' },
+        { id: 3, name: '王五', age: 25, city: '深圳' },
+      ],
+    },
+  },
+  variables: [{ name: 'keyword', defaultValue: '', type: 'string', remark: '查询关键字' }],
   elements: [
     {
       type: 'Tabs',
@@ -1710,6 +1723,22 @@ const pageData = {
           margin: '0px 0px 0px 0px',
         },
         scopeCss: '/* 请在此处添加样式*/\n.SearchForm_bn8hvmoook {\n\n}',
+        events: [
+          {
+            nickName: '查询事件',
+            eventName: 'onSearch',
+            actions: [
+              {
+                type: 'callApi',
+                params: { apiId: 'userList', args: { keyword: '{{ vars.keyword }}' } },
+              },
+              {
+                type: 'message',
+                params: { content: '你查的是: {{ vars.keyword }}', type: 'success' },
+              },
+            ],
+          },
+        ],
       },
       events: [
         {
@@ -1801,7 +1830,7 @@ const pageData = {
         props: {
           formItem: {
             label: '输入框',
-            name: 'Input_4evwie',
+            name: 'keyword',
           },
           formWrap: {
             placeholder: '请输入',
@@ -2348,6 +2377,22 @@ const pageData = {
               visible: true,
               sortable: false,
             },
+            {
+              field: 'name',
+              title: '姓名',
+              width: 120,
+              align: 'center',
+              visible: true,
+              sortable: false,
+            },
+            {
+              field: 'age',
+              title: '年龄',
+              width: 100,
+              align: 'center',
+              visible: true,
+              sortable: false,
+            },
           ],
           showSlotHeader: false,
           showSlotFooter: false,
@@ -2361,6 +2406,10 @@ const pageData = {
         scopeCss: '/* 请在此处添加样式*/\n.TablePro_5ajf6pw5th {\n\n}',
         style: {
           padding: '0px',
+        },
+        api: {
+          apiId: 'userList',
+          sourceField: '',
         },
       },
       methods: [],
