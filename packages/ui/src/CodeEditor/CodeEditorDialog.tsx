@@ -16,6 +16,14 @@ export default defineComponent({
       type: String,
       default: 'json',
     },
+    width: {
+      type: String,
+      default: '60%',
+    },
+    height: {
+      type: String,
+      default: '420px',
+    },
     onEditorChange: {
       type: Function,
       default: null,
@@ -34,12 +42,19 @@ export default defineComponent({
       return (
         <ElDialog
           title={props.title}
+          width={props.width}
           modelValue={visible.value}
           onClose={() => {
             visible.value = false;
           }}
         >
-          <CodeEditor modelValue={props.value} language={props.language} onUpdate:modelValue={props.onEditorChange as any} />
+          <CodeEditor
+            height={props.height}
+            modelValue={props.value}
+            language={props.language}
+            expandable={false}
+            onUpdate:modelValue={props.onEditorChange as any}
+          />
         </ElDialog>
       );
     };
