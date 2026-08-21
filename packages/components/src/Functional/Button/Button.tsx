@@ -6,8 +6,8 @@ import { ElButton } from 'element-plus';
 export default defineComponent<ComponentType & { componentRef: any; onClick?: Function }>({
   props: { ...BaseComponent.props, onClick: Function },
   setup(props, { slots }) {
-    const { id, type, componentRef, config } = props;
     return () => {
+      const { id, type, componentRef, config } = props;
       const { label, ...buttonProps } = config.props || {};
       return (
         <div ref={componentRef} style={{ ...config?.style, display: 'inline-block' }} data-id={id} data-type={type}>

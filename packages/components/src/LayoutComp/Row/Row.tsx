@@ -6,11 +6,13 @@ import { ElRow } from 'element-plus';
 export default defineComponent<ComponentType & { componentRef: any }>({
   props: { ...BaseComponent.props },
   setup(props, { slots }) {
-    const { id, type, componentRef, config } = props;
-    return () => (
-      <div ref={componentRef} style={config?.style} data-id={id} data-type={type}>
-        <ElRow {...config.props}>{slots?.default?.()}</ElRow>
-      </div>
-    );
+    return () => {
+      const { id, type, componentRef, config } = props;
+      return (
+        <div ref={componentRef} style={config?.style} data-id={id} data-type={type}>
+          <ElRow {...config.props}>{slots?.default?.()}</ElRow>
+        </div>
+      );
+    };
   },
 });

@@ -6,6 +6,7 @@ import { cs } from '@free-code/utils/style';
 import { usePageStore } from '@free-code/store';
 import { createId } from '@free-code/utils';
 import type { ApiDefinition, ApiSourceType } from '@free-code/types';
+import { CodeEditor } from '@free-code/ui/src/CodeEditor';
 
 const SOURCE_TYPES: { value: ApiSourceType; label: string }[] = [
   { value: 'api', label: '接口 (api)' },
@@ -176,12 +177,14 @@ export default defineComponent({
                 ))}
               </ElSelect>
               <ElInput v-model={form.sourceField} placeholder="数据字段路径 sourceField（如 list）" />
-              <ElInput
+              {/* <ElInput
                 v-model={form.params}
                 type="textarea"
                 rows={3}
                 placeholder='请求参数 params（JSON，如 {"page":1}）'
-              />
+              /> */}
+
+              <CodeEditor class={css(cs.wid_100, cs.h_x20)} modelValue={form.params} />
               <div class={css(cs.fs_12, cs.co_Grey2)}>响应包络映射 result</div>
               <ElInput v-model={form.resultCode} placeholder="状态码字段 code" />
               <ElInput v-model={form.resultCodeValue} placeholder="成功值 codeValue" />
@@ -191,25 +194,26 @@ export default defineComponent({
           )}
 
           {form.sourceType === 'static' && (
-            <ElInput v-model={form.data} type="textarea" rows={6} placeholder="静态数据 data（JSON）" />
+            // <ElInput v-model={form.data} type="textarea" rows={6} placeholder="静态数据 data（JSON）" />
+            <CodeEditor class={css(cs.wid_100, cs.h_x20)} modelValue={form.data} />
           )}
 
           {form.sourceType === 'expression' && (
-            <ElInput v-model={form.expression} placeholder="表达式，如 {{ apis.a.data }}" />
+            // <ElInput v-model={form.expression} placeholder="表达式，如 {{ apis.a.data }}" />
+            <CodeEditor class={css(cs.wid_100, cs.h_x20)} modelValue={form.expression} />
           )}
 
           {form.sourceType === 'database' && (
             <>
               <ElInput v-model={form.connection} placeholder="数据源连接名 connection" />
-              <ElInput v-model={form.sql} type="textarea" rows={3} placeholder="查询语句 sql" />
+              {/* <ElInput v-model={form.sql} type="textarea" rows={3} placeholder="查询语句 sql" /> */}
+              <CodeEditor class={css(cs.wid_100, cs.h_x20)} language="sql" modelValue={form.sql} />
             </>
           )}
 
           <div class={css(cs.flex, cs.jc_fe, cs.gap_x2, cs.mt_x1)}>
-            <ElButton size="small" onClick={close}>
-              取消
-            </ElButton>
-            <ElButton size="small" type="primary" onClick={save}>
+            <ElButton onClick={close}>取消</ElButton>
+            <ElButton type="primary" onClick={save}>
               保存
             </ElButton>
           </div>

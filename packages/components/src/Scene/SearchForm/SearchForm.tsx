@@ -7,9 +7,8 @@ import { css } from '@emotion/css';
 export default defineComponent<ComponentType & { componentRef: any; onSearch?: Function; onReset?: Function }>({
   props: { ...BaseComponent.props, onSearch: Function, onReset: Function },
   setup(props, { slots }) {
-    const { id, type, componentRef, config } = props;
-
     return () => {
+      const { id, type, componentRef, config } = props;
       const { searchText = '查询', resetText = '重置', ...formProps } = config.props || {};
 
       return (

@@ -6,11 +6,13 @@ import { ElCol } from 'element-plus';
 export default defineComponent<ComponentType & { componentRef: any }>({
   props: { ...BaseComponent.props },
   setup(props, { slots }) {
-    const { id, type, componentRef, config } = props;
-    return () => (
-      <ElCol style={config?.style} data-id={id} data-type={type} {...config.props}>
-        <div ref={componentRef}>{slots?.default?.()}</div>
-      </ElCol>
-    );
+    return () => {
+      const { id, type, componentRef, config } = props;
+      return (
+        <ElCol style={config?.style} data-id={id} data-type={type} {...config.props}>
+          <div ref={componentRef}>{slots?.default?.()}</div>
+        </ElCol>
+      );
+    };
   },
 });

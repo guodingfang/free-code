@@ -1,4 +1,4 @@
-import { defineComponent, ref, computed, onMounted, onUnmounted, nextTick } from 'vue';
+import { defineComponent, ref, onMounted, onUnmounted, nextTick } from 'vue';
 import type { ComponentType } from '@free-code/types';
 import { BaseComponent } from '../../Abstract';
 import { css } from '@emotion/css';
@@ -32,27 +32,8 @@ export default defineComponent<ComponentType & { componentRef: any }>({
     ...BaseComponent.props,
   },
   setup(props, { slots }) {
-    const { id, type, componentRef, config } = props;
-    const pageProps = (config?.props || {}) as Record<string, any>;
-
     const headerRef = ref<HTMLDivElement>();
     const headerHeight = ref(0);
-
-    const autoContentHeight = computed(() => pageProps.autoContentHeight !== false);
-    const showHeader = computed(
-      () => pageProps.showHeader !== false && (!!pageProps.title || !!slots.header),
-    );
-    const showSlotHeader = computed(() => pageProps.showSlotHeader !== false);
-
-    const pageStyle = computed(() => {
-      if (autoContentHeight.value) {
-        return { height: 'auto' };
-      }
-      const headerOffset = showHeader.value ? headerHeight.value + 10 : 0;
-      return {
-        height: `calc(100vh - 90px - 20px - ${headerOffset}px)`,
-      };
-    });
 
     let headerObserver: ResizeObserver | null = null;
 
@@ -92,17 +73,32 @@ export default defineComponent<ComponentType & { componentRef: any }>({
       cleanupHeaderObserver();
     });
 
-    return () => (
-      <div ref={componentRef} class={pageContainerCss} style={config?.style} data-id={id} data-type={type}>
-        {showSlotHeader.value && showHeader.value && (
-          <div ref={headerRef} class={headerCss}>
-            {slots.header ? slots.header() : <span>{pageProps.title}</span>}
-          </div>
-        )}
-        <ElScrollbar style={pageStyle.value}>
-          <div class="page-content">{slots?.default?.()}</div>
-        </ElScrollbar>
-      </div>
-    );
+    return () => {
+      const { id, type, componentRef, config } = props;
+      const pageProps = (config?.props || {}) as Record<string, any>;
+
+      const autoContentHeight = pageProps.autoContentHeight !== false;
+      const showHeader = pageProps.showHeader !== false && (!!pageProps.title || !!slots.header);
+      const showSlotHeader = pageProps.showSlotHeader !== false;
+
+      const pageStyle = autoContentHeight
+        ? { height: 'auto' }
+        : {
+            height: `calc(100vh - 90px - 20px - ${showHeader ? headerHeight.value + 10 : 0}px)`,
+          };
+
+      return (
+        <div ref={componentRef} class={pageContainerCss} style={config?.style} data-id={id} data-type={type}>
+          {showSlotHeader && showHeader && (
+            <div ref={headerRef} class={headerCss}>
+              {slots.header ? slots.header() : <span>{pageProps.title}</span>}
+            </div>
+          )}
+          <ElScrollbar style={pageStyle}>
+            <div class="page-content">{slots?.default?.()}</div>
+          </ElScrollbar>
+        </div>
+      );
+    };
   },
 });

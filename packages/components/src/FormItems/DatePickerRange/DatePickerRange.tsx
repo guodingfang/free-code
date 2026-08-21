@@ -8,11 +8,13 @@ export default defineComponent<ComponentType & { componentRef: any }>({
     ...BaseComponent.props,
   },
   setup(props) {
-    const { id, type, config } = props;
-    return () => (
-      <ElFormItem {...config.props.formItem} style={config?.style} data-id={id} data-type={type}>
-        <ElDatePicker type="daterange" {...config.props} />
-      </ElFormItem>
-    );
+    return () => {
+      const { id, type, config } = props;
+      return (
+        <ElFormItem {...config.props.formItem} style={config?.style} data-id={id} data-type={type}>
+          <ElDatePicker type="daterange" {...config.props} />
+        </ElFormItem>
+      );
+    };
   },
 });

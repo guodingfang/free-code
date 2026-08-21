@@ -1,4 +1,4 @@
-import { defineComponent, ref, computed } from 'vue';
+import { defineComponent, ref } from 'vue';
 import type { ComponentType } from '@free-code/types';
 import { BaseComponent } from '../../Abstract';
 import { css } from '@emotion/css';
@@ -104,22 +104,8 @@ export default defineComponent<ComponentType & { componentRef: any }>({
     ...BaseComponent.props,
   },
   setup(props, { slots }) {
-    const { id, type, componentRef, config } = props;
-    const cardProps = (config?.props || {}) as Record<string, any>;
-
     const collapse = ref(false);
     const hideHr = ref(false);
-
-    // 头部显示条件：showHeader 开启，且有 title 或 header 插槽内容
-    const showHeader = computed(() => cardProps.showHeader !== false && (!!cardProps.title || !!slots.header));
-    const showSplitLine = computed(() => cardProps.showHeaderSplitLine && !hideHr.value);
-
-    const containerStyle = computed(() => ({
-      padding: cardProps.padding ?? '0',
-      borderRadius: cardProps.borderRadius ?? '10px',
-      borderWidth: cardProps.borderWidth ?? '1px',
-      ...(config?.style || {}),
-    }));
 
     const handleCollapse = () => {
       collapse.value = !collapse.value;
@@ -132,45 +118,61 @@ export default defineComponent<ComponentType & { componentRef: any }>({
       }
     };
 
-    return () => (
-      <div
-        ref={componentRef}
-        class={cardContainerCss(cardProps)}
-        style={containerStyle.value}
-        data-id={id}
-        data-type={type}
-      >
-        {/* header 插槽 */}
-        {cardProps.showSlotHeader && showHeader.value && (
-          <div class={headerCss}>
-            <div class={headerContentCss}>
-              {slots.header ? slots.header() : <span class="header-title">{cardProps.title}</span>}
-              {cardProps.allowCollapse && (
-                <div class={collapseBtnCss} onClick={handleCollapse}>
-                  <span>{collapse.value ? '展开' : '收起'}</span>
-                  <span class={iconCollapseCss(collapse.value)}>
-                    <svg width="12" height="12" viewBox="0 0 1024 1024" fill="currentColor">
-                      <path d="M384 192c0-8.188 3.125-16.375 9.375-22.625 12.5-12.5 32.75-12.5 45.25 0l320 320c12.5 12.5 12.5 32.75 0 45.25l-320 320c-12.5 12.5-32.75 12.5-45.25 0-12.5-12.5-12.5-32.75 0-45.25L690.75 512 393.375 214.625C387.125 208.375 384 200.188 384 192z" />
-                    </svg>
-                  </span>
+    return () => {
+      const { id, type, componentRef, config } = props;
+      const cardProps = (config?.props || {}) as Record<string, any>;
+
+      // 头部显示条件：showHeader 开启，且有 title 或 header 插槽内容
+      const showHeader = cardProps.showHeader !== false && (!!cardProps.title || !!slots.header);
+      const showSplitLine = cardProps.showHeaderSplitLine && !hideHr.value;
+
+      const containerStyle = {
+        padding: cardProps.padding ?? '0',
+        borderRadius: cardProps.borderRadius ?? '10px',
+        borderWidth: cardProps.borderWidth ?? '1px',
+        ...(config?.style || {}),
+      };
+
+      return (
+        <div
+          ref={componentRef}
+          class={cardContainerCss(cardProps)}
+          style={containerStyle}
+          data-id={id}
+          data-type={type}
+        >
+          {/* header 插槽 */}
+          {cardProps.showSlotHeader && showHeader && (
+            <div class={headerCss}>
+              <div class={headerContentCss}>
+                {slots.header ? slots.header() : <span class="header-title">{cardProps.title}</span>}
+                {cardProps.allowCollapse && (
+                  <div class={collapseBtnCss} onClick={handleCollapse}>
+                    <span>{collapse.value ? '展开' : '收起'}</span>
+                    <span class={iconCollapseCss(collapse.value)}>
+                      <svg width="12" height="12" viewBox="0 0 1024 1024" fill="currentColor">
+                        <path d="M384 192c0-8.188 3.125-16.375 9.375-22.625 12.5-12.5 32.75-12.5 45.25 0l320 320c12.5 12.5 12.5 32.75 0 45.25l-320 320c-12.5 12.5-32.75 12.5-45.25 0-12.5-12.5-12.5-32.75 0-45.25L690.75 512 393.375 214.625C387.125 208.375 384 200.188 384 192z" />
+                      </svg>
+                    </span>
+                  </div>
+                )}
+              </div>
+              {showSplitLine && (
+                <div class={splitLineCss}>
+                  <div class="after"></div>
+                  <div class="content"></div>
+                  <div class="before before-1"></div>
+                  <div class="before before-2"></div>
+                  <div class="before before-3"></div>
                 </div>
               )}
             </div>
-            {showSplitLine.value && (
-              <div class={splitLineCss}>
-                <div class="after"></div>
-                <div class="content"></div>
-                <div class="before before-1"></div>
-                <div class="before before-2"></div>
-                <div class="before before-3"></div>
-              </div>
-            )}
-          </div>
-        )}
-        <div class={contentCss(collapse.value, cardProps.maxContentHeight ?? '1000px')}>{slots?.default?.()}</div>
-        {/* footer 插槽 */}
-        {cardProps.showSlotFooter && slots.footer && <div class={footerCss}>{slots.footer()}</div>}
-      </div>
-    );
+          )}
+          <div class={contentCss(collapse.value, cardProps.maxContentHeight ?? '1000px')}>{slots?.default?.()}</div>
+          {/* footer 插槽 */}
+          {cardProps.showSlotFooter && slots.footer && <div class={footerCss}>{slots.footer()}</div>}
+        </div>
+      );
+    };
   },
 });

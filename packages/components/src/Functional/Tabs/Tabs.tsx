@@ -30,19 +30,21 @@ export default defineComponent<ComponentType & { componentRef: any }>({
     ...BaseComponent.props,
   },
   setup(props, { slots }) {
-    const { id, type, config } = props;
-    const activeName = ref(config.props.defaultActiveKey || '');
-    return () => (
-      <ElTabs
-        class={TabsCss()}
-        v-model={activeName.value}
-        {...config.props}
-        style={config?.style}
-        data-id={id}
-        data-type={type}
-      >
-        {slots?.default?.()}
-      </ElTabs>
-    );
+    const activeName = ref(props.config?.props?.defaultActiveKey || '');
+    return () => {
+      const { id, type, config } = props;
+      return (
+        <ElTabs
+          class={TabsCss()}
+          v-model={activeName.value}
+          {...config.props}
+          style={config?.style}
+          data-id={id}
+          data-type={type}
+        >
+          {slots?.default?.()}
+        </ElTabs>
+      );
+    };
   },
 });

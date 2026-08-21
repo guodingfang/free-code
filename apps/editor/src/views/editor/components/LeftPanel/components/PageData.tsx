@@ -29,8 +29,12 @@ export default defineComponent({
       return (
         <div class={css(cs.hei_100, cs.flex, cs.fd_c)}>
           <div class={css(cs.flex, cs.rg_x2, cs.pa_x2)}>
-            <PrimaryButton onClick={handleRefresh}>刷新</PrimaryButton>
-            <PrimaryButton onClick={handleSave}>保存</PrimaryButton>
+            <PrimaryButton size="small" onClick={handleRefresh}>
+              刷新
+            </PrimaryButton>
+            <PrimaryButton size="small" onClick={handleSave}>
+              保存
+            </PrimaryButton>
           </div>
           <CodeEditor modelValue={codeValue.value} />
         </div>

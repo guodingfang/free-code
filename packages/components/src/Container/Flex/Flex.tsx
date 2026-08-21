@@ -19,11 +19,13 @@ export default defineComponent<ComponentType & { componentRef: any }>({
     ...BaseComponent.props,
   },
   setup(props, { slots }) {
-    const { id, type, componentRef, config } = props;
-    return () => (
-      <div ref={componentRef} class={FlexCss(config.props)} style={config?.style} data-id={id} data-type={type}>
-        {slots?.default?.()}
-      </div>
-    );
+    return () => {
+      const { id, type, componentRef, config } = props;
+      return (
+        <div ref={componentRef} class={FlexCss(config.props)} style={config?.style} data-id={id} data-type={type}>
+          {slots?.default?.()}
+        </div>
+      );
+    };
   },
 });

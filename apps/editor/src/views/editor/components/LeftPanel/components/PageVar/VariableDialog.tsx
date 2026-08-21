@@ -58,7 +58,9 @@ export default defineComponent({
         Object.assign(draft, {
           name: props.data.name,
           defaultValue:
-            typeof props.data.defaultValue === 'object' ? JSON.stringify(props.data.defaultValue) : String(props.data.defaultValue ?? ''),
+            typeof props.data.defaultValue === 'object'
+              ? JSON.stringify(props.data.defaultValue)
+              : String(props.data.defaultValue ?? ''),
           type: props.data.type || 'string',
           remark: props.data.remark || '',
         });
@@ -111,10 +113,8 @@ export default defineComponent({
           <ElInput v-model={draft.defaultValue} placeholder="默认值（number/boolean/object 会自动转换）" />
           <ElInput v-model={draft.remark} placeholder="备注（可选）" />
           <div class={css(cs.flex, cs.jc_fe, cs.gap_x2, cs.mt_x1)}>
-            <ElButton size="small" onClick={close}>
-              取消
-            </ElButton>
-            <ElButton size="small" type="primary" onClick={save}>
+            <ElButton onClick={close}>取消</ElButton>
+            <ElButton type="primary" onClick={save}>
               保存
             </ElButton>
           </div>

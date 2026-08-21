@@ -26,6 +26,7 @@ export default defineComponent({
           componentProps.componentConfig =
             Components[(editorStore.selectedElement.type + 'Config') as keyof typeof Components];
           componentProps.formData = editorStore.selectElementMap?.config.props || {};
+          console.log('🚀 ~ componentProps.formData:', componentProps.formData);
         } else {
           componentProps.componentConfig = Components['PageConfig' as keyof typeof Components];
           componentProps.formData = pageStore.config.props || {};

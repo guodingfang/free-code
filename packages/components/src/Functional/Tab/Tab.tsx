@@ -8,13 +8,15 @@ export default defineComponent<ComponentType & { componentRef: any }>({
     ...BaseComponent.props,
   },
   setup(props, { slots }) {
-    const { id, type, componentRef, config } = props;
-    return () => (
-      <div ref={componentRef}>
-        <ElTabPane {...config?.props} style={config?.style} data-id={id} data-type={type}>
-          {slots?.default?.()}
-        </ElTabPane>
-      </div>
-    );
+    return () => {
+      const { id, type, componentRef, config } = props;
+      return (
+        <div ref={componentRef}>
+          <ElTabPane {...config?.props} style={config?.style} data-id={id} data-type={type}>
+            {slots?.default?.()}
+          </ElTabPane>
+        </div>
+      );
+    };
   },
 });

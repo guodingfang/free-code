@@ -7,9 +7,8 @@ import { parseData } from '../utils';
 export default defineComponent<ComponentType & { componentRef: any }>({
   props: { ...BaseComponent.props },
   setup(props) {
-    const { id, type, componentRef, config } = props;
-    const p = config.props || {};
     const { containerRef: chartRef } = useECharts(() => {
+      const p = props.config?.props || {};
       const color = p.color || '#409eff';
       return {
         grid: { top: 0, right: 0, bottom: 0, left: 0 },
@@ -24,10 +23,13 @@ export default defineComponent<ComponentType & { componentRef: any }>({
         }],
       };
     });
-    return () => (
-      <div ref={componentRef} style={config?.style} data-id={id} data-type={type}>
-        <div ref={chartRef} style={{ height: p.height || '100px' }} />
-      </div>
-    );
+    return () => {
+      const { id, type, componentRef, config } = props;
+      return (
+        <div ref={componentRef} style={config?.style} data-id={id} data-type={type}>
+          <div ref={chartRef} style={{ height: config.props?.height || '100px' }} />
+        </div>
+      );
+    };
   },
 });

@@ -6,8 +6,8 @@ import { ElLink } from 'element-plus';
 export default defineComponent<ComponentType & { componentRef: any }>({
   props: { ...BaseComponent.props },
   setup(props, { slots }) {
-    const { id, type, componentRef, config } = props;
     return () => {
+      const { id, type, componentRef, config } = props;
       const { text, ...linkProps } = config.props || {};
       return (
         <div ref={componentRef} style={config?.style} data-id={id} data-type={type}>

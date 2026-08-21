@@ -7,11 +7,10 @@ import type { ChartOptions } from '@free-code/plugins';
 export default defineComponent<ComponentType & { componentRef: any }>({
   props: { ...BaseComponent.props },
   setup(props) {
-    const { id, type, componentRef, config } = props;
-    const p = config.props || {};
     const { renderOptions } = useOptions();
 
     const buildOptions = () => {
+      const p = props.config?.props || {};
       const grids = p.grids as any[] | undefined;
       const xAxis = typeof p.xAxis === 'string'
         ? p.xAxis.split(',').map((s: string) => s.trim())
@@ -44,10 +43,13 @@ export default defineComponent<ComponentType & { componentRef: any }>({
     };
 
     const { containerRef: chartRef } = useECharts(buildOptions);
-    return () => (
-      <div ref={componentRef} style={config?.style} data-id={id} data-type={type}>
-        <div ref={chartRef} style={{ height: p.height || '400px' }} />
-      </div>
-    );
+    return () => {
+      const { id, type, componentRef, config } = props;
+      return (
+        <div ref={componentRef} style={config?.style} data-id={id} data-type={type}>
+          <div ref={chartRef} style={{ height: config.props?.height || '400px' }} />
+        </div>
+      );
+    };
   },
 });

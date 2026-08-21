@@ -5,8 +5,8 @@ import { BaseComponent } from '../../Abstract';
 export default defineComponent<ComponentType & { componentRef: any }>({
   props: { ...BaseComponent.props },
   setup(props, { slots }) {
-    const { id, type, componentRef, config } = props;
     return () => {
+      const { id, type, componentRef, config } = props;
       const { level = 2, text, ...rest } = config.props || {};
       const Tag = `h${level}` as keyof HTMLElementTagNameMap;
       return (

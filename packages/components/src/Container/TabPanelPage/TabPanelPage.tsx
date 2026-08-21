@@ -27,18 +27,17 @@ export default defineComponent<ComponentType & { componentRef: any }>({
     ...BaseComponent.props,
   },
   setup(props, { slots, expose }) {
-    const { id, type, componentRef, config } = props;
-    const pageProps = (config?.props || {}) as Record<string, any>;
+    const pageProps = computed(() => (props.config?.props || {}) as Record<string, any>);
 
     const tabPanelPageRef = ref<HTMLDivElement>();
     const headerRef = ref<HTMLDivElement>();
     const headerHeight = ref(0);
 
-    const autoContentHeight = computed(() => pageProps.autoContentHeight !== false);
+    const autoContentHeight = computed(() => pageProps.value.autoContentHeight !== false);
     const showHeader = computed(
-      () => pageProps.showHeader !== false && (!!pageProps.title || !!slots.header),
+      () => pageProps.value.showHeader !== false && (!!pageProps.value.title || !!slots.header),
     );
-    const showSlotHeader = computed(() => pageProps.showSlotHeader !== false);
+    const showSlotHeader = computed(() => pageProps.value.showSlotHeader !== false);
 
     const contentHeight = computed(() => {
       if (autoContentHeight.value) {
@@ -111,17 +110,20 @@ export default defineComponent<ComponentType & { componentRef: any }>({
       getContentHeight: () => contentHeight.value,
     });
 
-    return () => (
-      <div ref={tabPanelPageRef} class={tabPanelPageCss} data-id={id} data-type={type}>
-        {showSlotHeader.value && showHeader.value && (
-          <div ref={headerRef} class={headerCss}>
-            {slots.header ? slots.header() : <span>{pageProps.title}</span>}
-          </div>
-        )}
-        <ElScrollbar style={contentStyle.value}>
-          <div style={{ height: contentHeight.value }}>{slots?.default?.()}</div>
-        </ElScrollbar>
-      </div>
-    );
+    return () => {
+      const { id, type } = props;
+      return (
+        <div ref={tabPanelPageRef} class={tabPanelPageCss} data-id={id} data-type={type}>
+          {showSlotHeader.value && showHeader.value && (
+            <div ref={headerRef} class={headerCss}>
+              {slots.header ? slots.header() : <span>{pageProps.value.title}</span>}
+            </div>
+          )}
+          <ElScrollbar style={contentStyle.value}>
+            <div style={{ height: contentHeight.value }}>{slots?.default?.()}</div>
+          </ElScrollbar>
+        </div>
+      );
+    };
   },
 });

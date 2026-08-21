@@ -7,11 +7,13 @@ export default defineComponent<ComponentType & { componentRef: any }>({
     ...BaseComponent.props,
   },
   setup(props, { slots }) {
-    const { id, type, componentRef, config } = props;
-    return () => (
-      <div ref={componentRef} style={config?.style} data-id={id} data-type={type}>
-        {slots?.default?.()}
-      </div>
-    );
+    return () => {
+      const { id, type, componentRef, config } = props;
+      return (
+        <div ref={componentRef} style={config?.style} data-id={id} data-type={type}>
+          {slots?.default?.()}
+        </div>
+      );
+    };
   },
 });

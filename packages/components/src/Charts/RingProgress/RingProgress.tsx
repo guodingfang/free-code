@@ -6,11 +6,13 @@ import { ElProgress } from 'element-plus';
 export default defineComponent<ComponentType & { componentRef: any }>({
   props: { ...BaseComponent.props },
   setup(props) {
-    const { id, type, componentRef, config } = props;
-    return () => (
-      <div ref={componentRef} style={config?.style} data-id={id} data-type={type}>
-        <ElProgress type="circle" {...config.props} />
-      </div>
-    );
+    return () => {
+      const { id, type, componentRef, config } = props;
+      return (
+        <div ref={componentRef} style={config?.style} data-id={id} data-type={type}>
+          <ElProgress type="circle" {...config.props} />
+        </div>
+      );
+    };
   },
 });

@@ -6,8 +6,8 @@ import { ElUpload, ElButton, ElFormItem } from 'element-plus';
 export default defineComponent<ComponentType & { componentRef: any }>({
   props: { ...BaseComponent.props },
   setup(props) {
-    const { id, type, config } = props;
     return () => {
+      const { id, type, config } = props;
       const { formItem, ...rest } = config.props || {};
       return (
         <ElFormItem {...formItem} style={config?.style} data-id={id} data-type={type}>

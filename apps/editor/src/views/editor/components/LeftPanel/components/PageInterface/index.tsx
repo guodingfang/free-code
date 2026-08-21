@@ -5,6 +5,7 @@ import { cs } from '@free-code/utils/style';
 import { usePageStore } from '@free-code/store';
 import type { ApiDefinition } from '@free-code/types';
 import ApiDialog from './ApiDialog';
+import { PrimaryButton } from '@free-code/ui/src/Button';
 
 export default defineComponent({
   setup() {
@@ -32,8 +33,14 @@ export default defineComponent({
       const list = Object.values(apis.value);
       return (
         <div class={css(cs.flex, cs.fd_c, cs.pa_x3, cs.gap_x3)}>
+          <div class={css(cs.flex, cs.wid_100)}>
+            <PrimaryButton class={css(cs.wid_100)} size="small" type="primary" onClick={startCreate}>
+              新增数据源
+            </PrimaryButton>
+          </div>
+
           {list.length === 0 ? (
-            <div class={css(cs.fs_12, cs.co_Grey2)}>暂无数据源，点击下方按钮新增</div>
+            <div class={css(cs.fs_12, cs.co_Grey2)}>暂无数据源，点击上方按钮新增</div>
           ) : (
             list.map((api) => (
               <div key={api.id} class={css(cs.flex, cs.ai_c, cs.jc_sb, cs.gap_x2)}>
@@ -54,10 +61,6 @@ export default defineComponent({
               </div>
             ))
           )}
-
-          <ElButton size="small" type="primary" onClick={startCreate}>
-            新增数据源
-          </ElButton>
 
           <ApiDialog v-model={dialogVisible.value} data={editingApi.value} />
         </div>

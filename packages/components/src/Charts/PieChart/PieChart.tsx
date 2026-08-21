@@ -7,9 +7,8 @@ import { parseData } from '../utils';
 export default defineComponent<ComponentType & { componentRef: any }>({
   props: { ...BaseComponent.props },
   setup(props) {
-    const { id, type, componentRef, config } = props;
-    const p = config.props || {};
     const { containerRef: chartRef } = useECharts(() => {
+      const p = props.config?.props || {};
       const legend: any = { show: true };
       if (p.legendPosition === 'none') legend.show = false;
       else legend[p.legendPosition || 'top'] = 0;
@@ -26,10 +25,13 @@ export default defineComponent<ComponentType & { componentRef: any }>({
         }],
       };
     });
-    return () => (
-      <div ref={componentRef} style={config?.style} data-id={id} data-type={type}>
-        <div ref={chartRef} style={{ height: p.height || '300px' }} />
-      </div>
-    );
+    return () => {
+      const { id, type, componentRef, config } = props;
+      return (
+        <div ref={componentRef} style={config?.style} data-id={id} data-type={type}>
+          <div ref={chartRef} style={{ height: config.props?.height || '300px' }} />
+        </div>
+      );
+    };
   },
 });
