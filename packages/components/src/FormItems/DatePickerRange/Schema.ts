@@ -1,3 +1,5 @@
+import { formItemNameAttr } from '../formItemName';
+
 /**
  * 组件配置和属性值
  */
@@ -17,14 +19,7 @@ export default {
         placeholder: '请输入文本标题',
       },
     },
-    {
-      type: 'Input',
-      label: '字段',
-      name: ['formItem', 'name'],
-      props: {
-        placeholder: '请输入提交字段',
-      },
-    },
+    formItemNameAttr(),
     {
       type: 'Title',
       label: '基础配置',

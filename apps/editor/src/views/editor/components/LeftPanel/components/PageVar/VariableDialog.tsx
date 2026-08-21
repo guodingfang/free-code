@@ -6,6 +6,7 @@ import { cs } from '@free-code/utils/style';
 import { Dialog } from '@free-code/ui';
 import { FormList } from '@free-code/ui/Form';
 import type { FormSchemaItem } from '@free-code/ui/Form';
+import { CodeEditor } from '@free-code/ui/src/CodeEditor';
 import { usePageStore } from '@free-code/store';
 import type { PageVariable } from '@free-code/types';
 
@@ -14,14 +15,6 @@ const VAR_TYPES = [
   { value: 'number', label: '数字 number' },
   { value: 'boolean', label: '布尔 boolean' },
   { value: 'object', label: '对象 object' },
-];
-
-/** 页面变量表单 Schema（name/type 必填，表单会显示 label 与必填星号） */
-const schema: FormSchemaItem[] = [
-  { value: 'name', label: '变量名', type: 'input', required: true, placeholder: '变量名（如 keyword）' },
-  { value: 'type', label: '类型', type: 'select', required: true, options: VAR_TYPES },
-  { value: 'defaultValue', label: '默认值', type: 'input', placeholder: '默认值（number/boolean/object 会自动转换）' },
-  { value: 'remark', label: '备注', type: 'textarea', placeholder: '备注（可选）' },
 ];
 
 const createEmpty = (): PageVariable => ({ name: '', defaultValue: '', type: 'string', remark: '' });
@@ -45,6 +38,14 @@ const coerceDefault = (raw: string, type: string): any => {
   }
 };
 
+/** 编辑时把已有 defaultValue 转为与类型匹配的文本形式（boolean → 'false'，object → 缩进 JSON 字符串） */
+const initDefault = (d: PageVariable): string => {
+  const raw = d.defaultValue;
+  if (raw == null || raw === '') return d.type === 'boolean' ? 'false' : d.type === 'object' ? '{}' : '';
+  if (typeof raw === 'object') return JSON.stringify(raw, null, 2);
+  return String(raw);
+};
+
 /**
  * 页面变量新增/编辑弹框。
  * - modelValue 控制显隐；data 为 null 时是「新增」，否则是「编辑」
@@ -64,16 +65,54 @@ export default defineComponent({
     const draft = reactive<PageVariable>(createEmpty());
     const editingName = ref<string | null>(null); // 正在编辑的原变量名（新建为 null）
 
+    // 切换变量类型时重置默认值，保证与控件类型匹配
+    const onTypeChange = (val: any) => {
+      draft.type = val;
+      draft.defaultValue = val === 'boolean' ? 'false' : val === 'object' ? '{}' : '';
+    };
+
+    /** 默认值控件随类型切换：string/number 用输入框，boolean 用下拉，object 用 CodeEditor 插槽渲染 */
+    const schema = computed<FormSchemaItem[]>(() => {
+      let defaultValueItem: FormSchemaItem;
+      switch (draft.type) {
+        case 'boolean':
+          defaultValueItem = {
+            value: 'defaultValue',
+            label: '默认值',
+            type: 'select',
+            options: [
+              { value: 'true', label: 'true' },
+              { value: 'false', label: 'false' },
+            ],
+          };
+          break;
+        case 'object':
+          // 无 type：FormItem 不渲染，由 defaultValue 具名插槽渲染 CodeEditor
+          defaultValueItem = { value: 'defaultValue', label: '默认值', placeholder: '默认值（JSON 对象）' };
+          break;
+        default:
+          defaultValueItem = {
+            value: 'defaultValue',
+            label: '默认值',
+            type: 'input',
+            placeholder: draft.type === 'number' ? '默认值（数字）' : '默认值（字符串）',
+          };
+      }
+      return [
+        { value: 'name', label: '变量名', type: 'input', required: true, placeholder: '变量名（如 keyword）' },
+        { value: 'type', label: '类型', type: 'select', required: true, options: VAR_TYPES, change: onTypeChange },
+        defaultValueItem,
+        { value: 'remark', label: '备注', type: 'textarea', placeholder: '备注（可选）' },
+      ];
+    });
+
     const title = computed(() => (editingName.value ? '编辑变量' : '新增变量'));
 
     const init = () => {
       if (props.data) {
         Object.assign(draft, {
           name: props.data.name,
-          defaultValue:
-            typeof props.data.defaultValue === 'object'
-              ? JSON.stringify(props.data.defaultValue)
-              : String(props.data.defaultValue ?? ''),
+          defaultValue: initDefault(props.data),
           type: props.data.type || 'string',
           remark: props.data.remark || '',
         });
@@ -131,7 +170,25 @@ export default defineComponent({
           ),
         }}
       >
-        <FormList ref={formRef} modelValue={draft} schema={schema} />
+        <FormList
+          ref={formRef}
+          modelValue={draft}
+          schema={schema.value}
+          v-slots={{
+            // object 类型时用 CodeEditor 渲染默认值（具名插槽会整体替换 FormItem）
+            ...(draft.type === 'object'
+              ? {
+                  defaultValue: () => (
+                    <CodeEditor
+                      class={css(cs.wid_100, { height: '120px' })}
+                      language="json"
+                      v-model={draft.defaultValue}
+                    />
+                  ),
+                }
+              : {}),
+          }}
+        />
       </Dialog>
     );
   },

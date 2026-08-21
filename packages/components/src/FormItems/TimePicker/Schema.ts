@@ -1,8 +1,10 @@
+import { formItemNameAttr } from '../formItemName';
+
 export default {
   attrs: [
     { type: 'Title', label: '标签配置', key: 'formItem' },
     { type: 'Input', label: '标题', name: ['formItem', 'label'], props: { placeholder: '请输入文本标题' } },
-    { type: 'Input', label: '字段', name: ['formItem', 'name'], props: { placeholder: '请输入提交字段' } },
+    formItemNameAttr(),
     { type: 'Title', label: '基础配置', key: 'basic' },
     { type: 'Input', label: '占位符', name: 'placeholder', props: { placeholder: '选择时间' } },
     { type: 'Input', label: '显示格式', name: 'format', props: { placeholder: 'HH:mm:ss' } },
