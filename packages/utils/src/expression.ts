@@ -47,13 +47,25 @@ function tokenize(src: string): Token[] {
       continue;
     }
 
-    // 数字
-    if (isDigit(c) || (c === '.' && isDigit(src[i + 1] || ''))) {
+    // 数字（含 0.5 / .5 形式的小数）
+    if (isDigit(c)) {
       let j = i;
       while (j < n && (isDigit(src[j]) || src[j] === '.')) j++;
       tokens.push({ type: 'num', value: parseFloat(src.slice(i, j)) });
       i = j;
       continue;
+    }
+
+    // 以小数点开头的小数（.5 → 0.5）；但紧跟标识符字符/右括号时视为属性访问（vars.2 → vars . 2，避免被吞成 0.2）
+    if (c === '.' && isDigit(src[i + 1] || '')) {
+      const prev = i > 0 ? src[i - 1] : '';
+      if (!/[A-Za-z0-9_$\])"']/.test(prev)) {
+        let j = i;
+        while (j < n && (isDigit(src[j]) || src[j] === '.')) j++;
+        tokens.push({ type: 'num', value: parseFloat(src.slice(i, j)) });
+        i = j;
+        continue;
+      }
     }
 
     // 标识符 / 关键字
@@ -79,14 +91,14 @@ function tokenize(src: string): Token[] {
     }
 
     // 单字符运算符
-    if ('+-*/%<>!?:'.includes(c)) {
+    if ('+-*/%<>!?'.includes(c)) {
       tokens.push({ type: 'op', value: c });
       i++;
       continue;
     }
 
     // 标点
-    if ('()[].,'.includes(c)) {
+    if ('()[].,:{}'.includes(c)) {
       tokens.push({ type: 'punct', value: c });
       i++;
       continue;
@@ -262,9 +274,9 @@ class Parser {
       if (!t) break;
       if (t.type === 'punct' && t.value === '.') {
         this.next();
-        const ident = this.next();
-        if (!ident || ident.type !== 'ident') throw new Error('期望属性名');
-        node = getMember(node, ident.value);
+        const keyTok = this.next();
+        if (!keyTok || (keyTok.type !== 'ident' && keyTok.type !== 'num')) throw new Error('期望属性名');
+        node = getMember(node, keyTok.value);
       } else if (t.type === 'punct' && t.value === '[') {
         this.next();
         const key = this.parseTernary();

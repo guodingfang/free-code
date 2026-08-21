@@ -27,7 +27,6 @@ export function setValue(formData: any, name: string | (string | number)[], val:
     }
     return obj[key];
   }, formData);
-  console.log('target', target, 'val', val);
   target[last] = val;
 }
 

@@ -72,7 +72,6 @@ export default defineComponent<InputInstance['$props']>({
     );
 
     const handleInputChange = () => {
-      console.log('inputUnit.value=>', inputUnit.value);
       emit('update:modelValue', `${inputValue.value}${inputUnit.value}`);
     };
 

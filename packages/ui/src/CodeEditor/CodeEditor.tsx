@@ -97,7 +97,6 @@ export default defineComponent({
       contentDisposable =
         editor?.onDidChangeModelContent(() => {
           const updatedValue = editor?.getValue();
-          console.log('🔵 CodeEditor emit update:modelValue', updatedValue?.substring(0, 50));
           emit('update:modelValue', updatedValue);
         }) ?? null;
     };

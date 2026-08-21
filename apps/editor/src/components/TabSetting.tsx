@@ -55,7 +55,6 @@ export default defineComponent({
       });
     };
     return () => {
-      console.log('props.formData=>', props.formData);
       return (
         <div class={css(cs.flex, cs.fd_c)}>
           {props.formData?.items?.map((item: any) => (

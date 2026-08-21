@@ -10,7 +10,6 @@ export default defineComponent<ComponentType & { componentRef: any }>({
   },
   setup(props) {
     const model = useFieldValue(() => props.config);
-    console.log('🚀 ~ model:', model);
     return () => {
       const { id, type, config } = props;
       return (

@@ -22,7 +22,6 @@ export const useVariableStore = defineStore('variable', {
   actions: {
     /** 页面数据加载/变量定义变更后调用：同步定义，并把缺失的变量值补为 defaultValue（幂等） */
     syncVariables(defs: PageVariable[] | undefined) {
-      console.log('🚀 ~ defs:', defs);
       this.definitions = defs || [];
       (this.definitions || []).forEach((d) => {
         if (this.values[d.name] === undefined) this.values[d.name] = d.defaultValue;

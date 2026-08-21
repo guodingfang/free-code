@@ -67,6 +67,25 @@ const stringifyArg = (v: any): string => {
   return String(v);
 };
 
+/** 取文本中最后一个出现的绑定表达式（用于「选择变量」下拉回显），无则返回空串 */
+const findPickedExpr = (text: string, candidates: BindingCandidate[]): string => {
+  const t = text || '';
+  let picked = '';
+  let bestIdx = -1;
+  candidates.forEach((c) => {
+    const idx = t.indexOf(c.expr);
+    if (idx >= 0 && idx > bestIdx) {
+      bestIdx = idx;
+      picked = c.expr;
+    }
+  });
+  return picked;
+};
+
+/** 变量引用表达式：纯字母数字下划线用点号，其余（中文/空格/特殊字符等）用括号下标，避免 vars.2 被解析成 0.2 */
+const varExpr = (name: string) =>
+  /^[A-Za-z0-9_$]+$/.test(name) ? `{{ vars.${name} }}` : `{{ vars[${JSON.stringify(name)}] }}`;
+
 /** 遍历元素树（含 slots），收集所有表单项的 formItem.name */
 const collectFormFields = (elements: any[], elementsMap: Record<string, any>): Set<string> => {
   const names = new Set<string>();
@@ -99,12 +118,12 @@ export default defineComponent({
       const varNames = new Set<string>();
       (pageStore.variables || []).forEach((v) => {
         varNames.add(v.name);
-        list.push({ label: v.name, expr: `{{ vars.${v.name} }}`, group: '全局变量' });
+        list.push({ label: v.name, expr: varExpr(v.name), group: '全局变量' });
       });
       collectFormFields(pageStore.elements, pageStore.elementsMap).forEach((name) => {
         if (varNames.has(name)) return;
         varNames.add(name);
-        list.push({ label: name, expr: `{{ vars.${name} }}`, group: '表单字段' });
+        list.push({ label: name, expr: varExpr(name), group: '表单字段' });
       });
       Object.keys(apis.value).forEach((id) => {
         list.push({ label: id, expr: `{{ apis.${id}.data }}`, group: '数据源' });
@@ -218,15 +237,17 @@ export default defineComponent({
       { immediate: true },
     );
 
-    // 「选择变量」下拉：选中即回调 expr，选择框自身保持空
-    const renderBindingSelect = (onPick: (expr: string) => void) => {
+    // 「选择变量」下拉：从绑定文本推导当前选中项做回显，选中即回调 expr
+    const renderBindingSelect = (text: string, onPick: (expr: string) => void) => {
+      const candidates = bindingCandidates.value;
+      const picked = findPickedExpr(text, candidates);
       const groups: Record<string, BindingCandidate[]> = {};
-      bindingCandidates.value.forEach((c) => {
+      candidates.forEach((c) => {
         (groups[c.group] = groups[c.group] || []).push(c);
       });
       return (
         <ElSelect
-          modelValue=""
+          modelValue={picked}
           onUpdate:modelValue={(v: string) => {
             if (v) onPick(v);
           }}
@@ -320,7 +341,7 @@ export default defineComponent({
                               size="small"
                               style={{ flex: '1' }}
                             />
-                            {renderBindingSelect((expr) => {
+                            {renderBindingSelect(r.value, (expr) => {
                               r.value = expr;
                               commitArgs(evt, i);
                             })}
@@ -347,7 +368,9 @@ export default defineComponent({
                             placeholder="提示内容"
                             style={{ flex: '1' }}
                           />
-                          {renderBindingSelect((expr) => setParams(evt, i, { content: `${p.content || ''}${expr}` }))}
+                          {renderBindingSelect(p.content || '', (expr) =>
+                            setParams(evt, i, { content: `${p.content || ''}${expr}` }),
+                          )}
                         </div>
                       )}
 

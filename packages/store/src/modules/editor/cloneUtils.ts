@@ -46,10 +46,11 @@ export function cloneElementTree(
     const clonedChildren = node.elements?.map((child) => cloneNode(child, newId, false)) || [];
 
     // 克隆 slots
-    const clonedSlots = node.slots?.map((slot) => ({
-      name: slot.name,
-      elements: slot.elements?.map((child) => cloneNode(child, newId, false)) || [],
-    })) || [];
+    const clonedSlots =
+      node.slots?.map((slot) => ({
+        name: slot.name,
+        elements: slot.elements?.map((child) => cloneNode(child, newId, false)) || [],
+      })) || [];
 
     const component: ComponentType = cloneDeep({
       ...original,
@@ -57,12 +58,11 @@ export function cloneElementTree(
       parentId: newParentId,
       name: isRoot ? `${original.name}_copy` : original.name,
       elements: clonedChildren.map((c) => c.component),
-      slots: clonedSlots.length > 0
-        ? clonedSlots.map((s) => ({ name: s.name, elements: s.elements.map((c: any) => c.component) }))
-        : undefined,
+      slots:
+        clonedSlots.length > 0
+          ? clonedSlots.map((s) => ({ name: s.name, elements: s.elements.map((c: any) => c.component) }))
+          : undefined,
     });
-
-    console.log('component=>', component);
 
     // 更新 config.props.items 中的子标签 id/label/name（Tabs 专用）
     if (component.type === 'Tabs') {
@@ -96,9 +96,10 @@ export function cloneElementTree(
       name: component.name,
       parentId: newParentId,
       elements: clonedChildren.map((c) => c.tree),
-      slots: clonedSlots.length > 0
-        ? clonedSlots.map((s) => ({ name: s.name, elements: s.elements.map((c: any) => c.tree) }))
-        : undefined,
+      slots:
+        clonedSlots.length > 0
+          ? clonedSlots.map((s) => ({ name: s.name, elements: s.elements.map((c: any) => c.tree) }))
+          : undefined,
     };
 
     return { tree, component };
