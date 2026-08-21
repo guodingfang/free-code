@@ -7,6 +7,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./Form": "./src/Form/index.ts",
+    "./Dialog": "./src/Dialog/index.ts",
+    "./JsonViewer": "./src/JsonViewer/index.ts",
     "./src/styles/*": "./src/styles/*"
   },
   "scripts": {
@@ -19,18 +21,21 @@
     "@free-code/types": "workspace:*",
     "@free-code/utils": "workspace:*",
     "@vueuse/core": "catalog:",
-    "lodash-es": "catalog:"
+    "element-plus": "catalog:",
+    "lodash-es": "catalog:",
+    "monaco-editor": "catalog:",
+    "vite": "catalog:",
+    "vue-json-pretty": "catalog:",
+    "json-bigint": "catalog:"
   },
   "peerDependencies": {
     "vue": "catalog:"
   },
   "devDependencies": {
+    "@types/json-bigint": "catalog:",
     "@emotion/css": "catalog:",
     "@element-plus/icons-vue": "catalog:",
     "@vitejs/plugin-vue": "catalog:",
-    "@vitejs/plugin-vue-jsx": "catalog:",
-    "element-plus": "catalog:",
-    "monaco-editor": "catalog:",
-    "vite": "catalog:"
+    "@vitejs/plugin-vue-jsx": "catalog:"
   }
 }

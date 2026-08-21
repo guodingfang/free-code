@@ -1,12 +1,15 @@
 import { computed, defineComponent, reactive, ref, watch } from 'vue';
 import type { PropType } from 'vue';
-import { ElButton, ElDialog, ElInput, ElOption, ElSelect, ElSwitch } from 'element-plus';
+import { ElButton } from 'element-plus';
 import { css } from '@emotion/css';
 import { cs } from '@free-code/utils/style';
+import { Dialog } from '@free-code/ui';
+import { FormList } from '@free-code/ui/Form';
+import type { FormSchemaItem } from '@free-code/ui/Form';
+import { CodeEditor } from '@free-code/ui/src/CodeEditor';
 import { usePageStore } from '@free-code/store';
 import { createId } from '@free-code/utils';
 import type { ApiDefinition, ApiSourceType } from '@free-code/types';
-import { CodeEditor } from '@free-code/ui/src/CodeEditor';
 
 const SOURCE_TYPES: { value: ApiSourceType; label: string }[] = [
   { value: 'api', label: '接口 (api)' },
@@ -14,6 +17,8 @@ const SOURCE_TYPES: { value: ApiSourceType; label: string }[] = [
   { value: 'expression', label: '表达式 (expression)' },
   { value: 'database', label: '数据库 (database)' },
 ];
+
+const METHODS = ['GET', 'POST', 'PUT', 'DELETE'];
 
 interface ApiForm {
   id: string;
@@ -56,7 +61,9 @@ const createEmptyForm = (): ApiForm => ({
 /**
  * 数据源新增/编辑弹框。
  * - modelValue 控制显隐；data 为 null 时是「新增」，否则是「编辑」
- * - 表单 + 按 sourceType 条件渲染 + 保存（upsertApi）逻辑内聚在组件内
+ * - 表单由 FormList（schema 驱动）+ Dialog 封装，name/url 必填校验
+ * - schema 随 sourceType 动态生成；params/data/expression/sql 用 CodeEditor 插槽渲染
+ * - 保存逻辑（类型转换 / upsertApi）内聚在组件内
  */
 export default defineComponent({
   name: 'ApiDialog',
@@ -67,10 +74,65 @@ export default defineComponent({
   emits: ['update:modelValue'],
   setup(props, { emit }) {
     const pageStore = usePageStore();
+    const formRef = ref<{ validate: () => Promise<any> }>();
     const isEdit = ref(false);
     const form = reactive<ApiForm>(createEmptyForm());
 
     const title = computed(() => (isEdit.value ? '编辑数据源' : '新增数据源'));
+
+    /** 按 sourceType 动态生成表单 Schema（CodeEditor 字段只声明 label，用具名插槽覆盖） */
+    const schema = computed<FormSchemaItem[]>(() => {
+      const common: FormSchemaItem[] = [
+        { value: 'name', label: '数据源名称', type: 'input', required: true, placeholder: '数据源名称' },
+        { value: 'sourceType', label: '类型', type: 'select', required: true, options: SOURCE_TYPES },
+        {
+          value: 'autoLoad',
+          label: '自动加载',
+          type: 'switch',
+          options: [
+            { value: true, label: '是' },
+            { value: false, label: '否' },
+          ],
+        },
+      ];
+
+      switch (form.sourceType) {
+        case 'api':
+          return [
+            ...common,
+            { value: 'url', label: '接口地址', type: 'input', required: true, placeholder: '接口地址 url' },
+            {
+              value: 'method',
+              label: '请求方式',
+              type: 'select',
+              options: METHODS.map((m) => ({ value: m, label: m })),
+            },
+            {
+              value: 'sourceField',
+              label: '数据字段路径',
+              type: 'input',
+              placeholder: '数据字段路径 sourceField（如 list）',
+            },
+            { value: 'params', label: '请求参数', placeholder: '请求参数（JSON）' },
+            { value: 'resultCode', label: '状态码字段 code', type: 'input' },
+            { value: 'resultCodeValue', label: '成功值 codeValue', type: 'input' },
+            { value: 'resultData', label: '数据字段 data', type: 'input' },
+            { value: 'resultMsg', label: '错误信息字段 msg', type: 'input' },
+          ];
+        case 'static':
+          return [...common, { value: 'data', label: '静态数据', placeholder: '静态数据（JSON）' }];
+        case 'expression':
+          return [...common, { value: 'expression', label: '表达式', placeholder: '表达式（如 {{ apis.a.data }}）' }];
+        case 'database':
+          return [
+            ...common,
+            { value: 'connection', label: '数据源连接', type: 'input', placeholder: '数据源连接名 connection' },
+            { value: 'sql', label: '查询语句', placeholder: '查询语句 sql' },
+          ];
+        default:
+          return common;
+      }
+    });
 
     const parseJson = (s: string): any => {
       if (!s.trim()) return undefined;
@@ -118,7 +180,13 @@ export default defineComponent({
 
     const close = () => emit('update:modelValue', false);
 
-    const save = () => {
+    const save = async () => {
+      // 校验不通过时展示错误并停留在弹框
+      try {
+        await formRef.value?.validate();
+      } catch {
+        return;
+      }
       const def: ApiDefinition = {
         id: form.id,
         name: form.name || form.id,
@@ -149,76 +217,35 @@ export default defineComponent({
     };
 
     return () => (
-      <ElDialog
+      <Dialog
         modelValue={props.modelValue}
         onUpdate:modelValue={(v: boolean) => emit('update:modelValue', v)}
         title={title.value}
         width="560px"
         align-center
+        v-slots={{
+          footer: () => (
+            <div class={css(cs.flex, cs.jc_fe, cs.gap_x2)}>
+              <ElButton onClick={close}>取消</ElButton>
+              <ElButton type="primary" onClick={save}>
+                保存
+              </ElButton>
+            </div>
+          ),
+        }}
       >
-        <div class={css(cs.flex, cs.fd_c, cs.gap_x3)}>
-          <ElInput v-model={form.name} placeholder="数据源名称" />
-          <ElSelect v-model={form.sourceType} style={{ width: '100%' }}>
-            {SOURCE_TYPES.map((t) => (
-              <ElOption key={t.value} label={t.label} value={t.value} />
-            ))}
-          </ElSelect>
-          <div class={css(cs.flex, cs.ai_c, cs.gap_x2)}>
-            <span>自动加载</span>
-            <ElSwitch v-model={form.autoLoad} />
-          </div>
-
-          {form.sourceType === 'api' && (
-            <>
-              <ElInput v-model={form.url} placeholder="接口地址 url" />
-              <ElSelect v-model={form.method} style={{ width: '100%' }}>
-                {['GET', 'POST', 'PUT', 'DELETE'].map((m) => (
-                  <ElOption key={m} label={m} value={m} />
-                ))}
-              </ElSelect>
-              <ElInput v-model={form.sourceField} placeholder="数据字段路径 sourceField（如 list）" />
-              {/* <ElInput
-                v-model={form.params}
-                type="textarea"
-                rows={3}
-                placeholder='请求参数 params（JSON，如 {"page":1}）'
-              /> */}
-
-              <CodeEditor class={css(cs.wid_100, cs.h_x20)} modelValue={form.params} />
-              <div class={css(cs.fs_12, cs.co_Grey2)}>响应包络映射 result</div>
-              <ElInput v-model={form.resultCode} placeholder="状态码字段 code" />
-              <ElInput v-model={form.resultCodeValue} placeholder="成功值 codeValue" />
-              <ElInput v-model={form.resultData} placeholder="数据字段 data" />
-              <ElInput v-model={form.resultMsg} placeholder="错误信息字段 msg" />
-            </>
-          )}
-
-          {form.sourceType === 'static' && (
-            // <ElInput v-model={form.data} type="textarea" rows={6} placeholder="静态数据 data（JSON）" />
-            <CodeEditor class={css(cs.wid_100, cs.h_x20)} modelValue={form.data} />
-          )}
-
-          {form.sourceType === 'expression' && (
-            // <ElInput v-model={form.expression} placeholder="表达式，如 {{ apis.a.data }}" />
-            <CodeEditor class={css(cs.wid_100, cs.h_x20)} modelValue={form.expression} />
-          )}
-
-          {form.sourceType === 'database' && (
-            <>
-              <ElInput v-model={form.connection} placeholder="数据源连接名 connection" />
-              {/* <ElInput v-model={form.sql} type="textarea" rows={3} placeholder="查询语句 sql" /> */}
-              <CodeEditor class={css(cs.wid_100, cs.h_x20)} language="sql" modelValue={form.sql} />
-            </>
-          )}
-
-          <div class={css(cs.flex, cs.jc_fe, cs.gap_x2, cs.mt_x1)}>
-            <ElButton onClick={close}>取消</ElButton>
-            <ElButton type="primary" onClick={save}>
-              保存
-            </ElButton>
-          </div>
-        </div>
-      </ElDialog>
+        <FormList
+          ref={formRef}
+          modelValue={form}
+          schema={schema.value}
+          v-slots={{
+            params: () => <CodeEditor class={css(cs.wid_100, { height: '120px' })} v-model={form.params} />,
+            data: () => <CodeEditor class={css(cs.wid_100, { height: '120px' })} v-model={form.data} />,
+            expression: () => <CodeEditor class={css(cs.wid_100, { height: '120px' })} v-model={form.expression} />,
+            sql: () => <CodeEditor class={css(cs.wid_100, { height: '120px' })} language="sql" v-model={form.sql} />,
+          }}
+        />
+      </Dialog>
     );
   },
 });

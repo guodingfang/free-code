@@ -30,7 +30,7 @@ export default defineComponent({
     };
 
     return () => (
-      <div class={css(cs.flex, cs.fd_c, cs.pa_x3, cs.gap_x3)}>
+      <div class={css(cs.flex, cs.fd_c, cs.pa_x3, cs.pt_x0, cs.gap_x3)}>
         <div class={css(cs.flex, cs.wid_100)}>
           <PrimaryButton class={css(cs.wid_100)} size="small" type="primary" onClick={startCreate}>
             新增变量
@@ -46,7 +46,7 @@ export default defineComponent({
             <div key={v.name} class={css(cs.flex, cs.fd_c, cs.gap_x2)}>
               <div class={css(cs.flex, cs.ai_c, cs.jc_sb, cs.gap_x2)}>
                 <div class={css(cs.flex, cs.ai_c, cs.gap_x2)}>
-                  <span>{v.name}</span>
+                  <span class={css(cs.fs_14)}>{v.name}</span>
                   <ElTag size="small" type="info">
                     {v.type}
                   </ElTag>

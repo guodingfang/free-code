@@ -1,20 +1,11 @@
 import { computed, defineComponent } from 'vue';
 import { ElInput, ElOption, ElSelect } from 'element-plus';
 import { css } from '@emotion/css';
+import { JsonViewer } from '@free-code/ui';
 import { useDataStore, useEditorStore, usePageStore } from '@free-code/store';
 
 const box = css({ padding: '12px', display: 'flex', flexDirection: 'column', gap: '12px' });
 const label = css({ fontSize: '12px', color: '#909399' });
-const preview = css({
-  maxHeight: '200px',
-  overflow: 'auto',
-  background: '#f5f7fa',
-  padding: '8px',
-  borderRadius: '4px',
-  fontSize: '12px',
-  whiteSpace: 'pre-wrap',
-  wordBreak: 'break-all',
-});
 
 export default defineComponent({
   setup() {
@@ -23,7 +14,9 @@ export default defineComponent({
     const dataStore = useDataStore();
 
     const selected = computed(() => editorStore.selectElementMap);
-    const apiRef = computed(() => (selected.value?.config?.api as { apiId?: string | null; sourceField?: string }) || {});
+    const apiRef = computed(
+      () => (selected.value?.config?.api as { apiId?: string | null; sourceField?: string }) || {},
+    );
     const apis = computed(() => pageStore.apis || {});
 
     const onSelectApi = (val: string) => {
@@ -47,9 +40,11 @@ export default defineComponent({
 
     return () => {
       if (!selected.value) {
-        return <div class={box}>
-          <div class={label}>请先选中一个组件</div>
-        </div>;
+        return (
+          <div class={box}>
+            <div class={label}>请先选中一个组件</div>
+          </div>
+        );
       }
       return (
         <div class={box}>
@@ -66,14 +61,22 @@ export default defineComponent({
           </ElSelect>
 
           <div class={label}>字段路径 sourceField（留空取整个数据）</div>
-          <ElInput modelValue={apiRef.value.sourceField || ''} onUpdate:modelValue={onSourceField} placeholder="如 list、a.b" />
+          <ElInput
+            modelValue={apiRef.value.sourceField || ''}
+            onUpdate:modelValue={onSourceField}
+            placeholder="如 list、a.b"
+          />
 
           {state.value ? (
             <div class={box}>
               <div class={label}>
-                {state.value.loading ? '加载中…' : state.value.error ? `加载失败：${String(state.value.error)}` : '数据预览'}
+                {state.value.loading
+                  ? '加载中…'
+                  : state.value.error
+                    ? `加载失败：${String(state.value.error)}`
+                    : '数据预览'}
               </div>
-              <pre class={preview}>{JSON.stringify(state.value.data, null, 2)}</pre>
+              <JsonViewer value={state.value.data} style={{ maxHeight: '400px' }} />
             </div>
           ) : null}
         </div>

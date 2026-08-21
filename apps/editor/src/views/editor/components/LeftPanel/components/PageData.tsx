@@ -28,7 +28,7 @@ export default defineComponent({
     return () => {
       return (
         <div class={css(cs.hei_100, cs.flex, cs.fd_c)}>
-          <div class={css(cs.flex, cs.rg_x2, cs.pa_x2)}>
+          <div class={css(cs.flex, cs.rg_x2, cs.pa_x2, cs.pt_x0)}>
             <PrimaryButton size="small" onClick={handleRefresh}>
               刷新
             </PrimaryButton>

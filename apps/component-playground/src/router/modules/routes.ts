@@ -23,6 +23,11 @@ const routes = [
     name: 'tabs',
     component: () => import('@/views/TabsDemo'),
   },
+  {
+    path: '/json-viewer',
+    name: 'json-viewer',
+    component: () => import('@/views/JsonViewerDemo'),
+  },
 ];
 
 export default routes;

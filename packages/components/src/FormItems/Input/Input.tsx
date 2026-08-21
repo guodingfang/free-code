@@ -10,11 +10,12 @@ export default defineComponent<ComponentType & { componentRef: any }>({
   },
   setup(props) {
     const model = useFieldValue(() => props.config);
+    console.log('🚀 ~ model:', model);
     return () => {
       const { id, type, config } = props;
       return (
         <ElFormItem {...config.props.formItem} style={config?.style} data-id={id} data-type={type}>
-          <ElInput {...config.props.formWrap} v-model={model} />
+          <ElInput {...config.props.formWrap} v-model={model.value} />
         </ElFormItem>
       );
     };

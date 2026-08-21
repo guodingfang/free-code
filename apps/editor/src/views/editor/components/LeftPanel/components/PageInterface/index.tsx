@@ -32,7 +32,7 @@ export default defineComponent({
     return () => {
       const list = Object.values(apis.value);
       return (
-        <div class={css(cs.flex, cs.fd_c, cs.pa_x3, cs.gap_x3)}>
+        <div class={css(cs.flex, cs.fd_c, cs.pa_x3, cs.pt_x0, cs.gap_x3)}>
           <div class={css(cs.flex, cs.wid_100)}>
             <PrimaryButton class={css(cs.wid_100)} size="small" type="primary" onClick={startCreate}>
               新增数据源
@@ -44,8 +44,8 @@ export default defineComponent({
           ) : (
             list.map((api) => (
               <div key={api.id} class={css(cs.flex, cs.ai_c, cs.jc_sb, cs.gap_x2)}>
-                <div class={css(cs.flex, cs.ai_c, cs.gap_x0)}>
-                  <span>{api.name}</span>
+                <div class={css(cs.flex, cs.ai_c, cs.gap_x2)}>
+                  <span class={css(cs.fs_14)}>{api.name}</span>
                   <ElTag size="small" type="info">
                     {api.sourceType}
                   </ElTag>

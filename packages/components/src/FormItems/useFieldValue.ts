@@ -12,7 +12,13 @@ export function useFieldValue(getConfig: () => any) {
   const varStore = useVariableStore();
   const fieldName = computed(() => getConfig()?.props?.formItem?.name as string | undefined);
   return computed({
-    get: () => (fieldName.value ? varStore.values[fieldName.value] : undefined),
+    get: () => {
+      const value = fieldName.value
+        ? varStore.values[fieldName.value] ||
+          varStore.definitions.find((item) => item.name === fieldName.value)?.defaultValue
+        : undefined;
+      return value;
+    },
     set: (v: any) => {
       if (fieldName.value) varStore.setValue(fieldName.value, v);
     },
