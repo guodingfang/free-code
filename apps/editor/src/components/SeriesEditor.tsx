@@ -12,7 +12,7 @@ export default ({ formData }: { formData: any }) => {
   };
 
   const handleAdd = () => {
-    series.push({ name: '系列' + (series.length + 1), type: 'bar', data: [], yAxis: 'left', stack: '' });
+    series.push({ name: '系列' + (series.length + 1), type: 'bar', data: [], yAxis: 'left', stack: '', field: '' });
   };
 
   const handleRemove = (index: number) => {
@@ -32,6 +32,13 @@ export default ({ formData }: { formData: any }) => {
               删除
             </ElButton>
           </div>
+          <ElFormItem class={FormItemStyle} label="数据字段">
+            <ElInput
+              modelValue={item.field || ''}
+              placeholder="API 记录字段，如 sales（空则用下方静态数据）"
+              onUpdate:modelValue={(v: string) => handleChange(index, 'field', v)}
+            />
+          </ElFormItem>
           <ElFormItem class={FormItemStyle} label="名称">
             <ElInput
               modelValue={item.name || ''}

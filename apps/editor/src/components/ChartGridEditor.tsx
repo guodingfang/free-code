@@ -16,7 +16,7 @@ export default ({ formData }: { formData: any }) => {
     grids.push({
       title: '',
       unit: ['', ''],
-      series: [{ name: '系列1', type: 'bar', data: [], yAxis: 'left', stack: '' }],
+      series: [{ name: '系列1', type: 'bar', data: [], yAxis: 'left', stack: '', field: '' }],
     });
   };
 

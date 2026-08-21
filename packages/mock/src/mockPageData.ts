@@ -41,6 +41,22 @@ const pageData = {
         { id: 3, name: '王五', age: 25, city: '深圳' },
       ],
     },
+    salesChart: {
+      id: 'salesChart',
+      name: '销售统计（静态演示）',
+      sourceType: 'static',
+      autoLoad: true,
+      data: [
+        { month: '1月', sales: 120, growth: 12, deviation: 3.2, accuracy: 92 },
+        { month: '2月', sales: 200, growth: 18, deviation: -2.1, accuracy: 88 },
+        { month: '3月', sales: 150, growth: 15, deviation: 4.5, accuracy: 85 },
+        { month: '4月', sales: 80, growth: 9, deviation: -1.8, accuracy: 90 },
+        { month: '5月', sales: 70, growth: 7, deviation: 2.7, accuracy: 93 },
+        { month: '6月', sales: 180, growth: 17, deviation: -3.4, accuracy: 86 },
+        { month: '7月', sales: 220, growth: 21, deviation: 1.9, accuracy: 91 },
+        { month: '8月', sales: 140, growth: 14, deviation: -2.6, accuracy: 89 },
+      ],
+    },
   },
   variables: [{ name: 'keyword', defaultValue: '', type: 'string', remark: '查询关键字' }],
   elements: [
@@ -2079,6 +2095,7 @@ const pageData = {
           showTooltip: true,
           showMark: false,
           xAxis: '1月, 2月, 3月, 4月, 5月',
+          xField: 'month',
           grids: [
             {
               title: '原始功率预测',
@@ -2090,6 +2107,7 @@ const pageData = {
                   data: [120, 200, 150, 80, 70],
                   yAxis: 'left',
                   stack: '',
+                  field: 'sales',
                 },
                 {
                   name: '增长率',
@@ -2097,6 +2115,7 @@ const pageData = {
                   data: [12, 18, 15, 9, 7],
                   yAxis: 'right',
                   stack: '',
+                  field: 'growth',
                 },
               ],
             },
@@ -2105,11 +2124,12 @@ const pageData = {
               unit: ['偏差（MW）', ''],
               series: [
                 {
-                  name: '系列1',
+                  name: '偏差',
                   type: 'bar',
                   data: [],
                   yAxis: 'left',
                   stack: '',
+                  field: 'deviation',
                 },
               ],
             },
@@ -2118,15 +2138,20 @@ const pageData = {
               unit: ['', ''],
               series: [
                 {
-                  name: '系列1',
+                  name: '准确率',
                   type: 'bar',
                   data: [],
                   yAxis: 'left',
                   stack: '',
+                  field: 'accuracy',
                 },
               ],
             },
           ],
+        },
+        api: {
+          apiId: 'salesChart',
+          sourceField: '',
         },
         style: {
           padding: '20px',

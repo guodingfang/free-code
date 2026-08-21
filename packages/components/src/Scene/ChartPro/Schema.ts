@@ -8,6 +8,7 @@ export default {
     { type: 'Switch', label: '标注线', name: 'showMark' },
     { type: 'Title', label: 'X轴(逗号分隔)', key: 'xAxis' },
     { type: 'TextArea', label: 'X轴', name: 'xAxis', props: { rows: 2, placeholder: '1月, 2月, 3月, 4月, 5月' } },
+    { type: 'Input', label: 'X轴字段', name: 'xField', props: { placeholder: '如 month，绑定数据源后作为 X 轴' } },
     { type: 'Title', label: '图表数据', key: 'grids' },
     { type: 'function', key: 'gridEditor', rendererName: 'ChartGridEditor' },
   ],
@@ -18,13 +19,14 @@ export default {
       showTooltip: true,
       showMark: false,
       xAxis: '1月, 2月, 3月, 4月, 5月',
+      xField: '',
       grids: [
         {
           title: '销售额与增长率',
           unit: ['万元', '%'],
           series: [
-            { name: '销售额', type: 'bar', data: [120, 200, 150, 80, 70], yAxis: 'left', stack: '' },
-            { name: '增长率', type: 'line', data: [12, 18, 15, 9, 7], yAxis: 'right', stack: '' },
+            { name: '销售额', type: 'bar', data: [120, 200, 150, 80, 70], yAxis: 'left', stack: '', field: '' },
+            { name: '增长率', type: 'line', data: [12, 18, 15, 9, 7], yAxis: 'right', stack: '', field: '' },
           ],
         },
       ],
