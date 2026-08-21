@@ -25,7 +25,6 @@ const DropElement = defineComponent({
 
     // 声明式数据注入 + 幂等加载
     const resolvedConfig = computed(() => Components.resolveConfig(elementMap.value, dataStore));
-    console.log('🚀 ~ resolvedConfig:', resolvedConfig);
     watchEffect(() => {
       const apiId = elementMap.value?.config?.api?.apiId;
       if (apiId) dataStore.ensureLoaded(apiId);

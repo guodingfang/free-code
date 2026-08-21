@@ -149,6 +149,8 @@ export interface Action {
 export interface CallApiParams {
   apiId: string;
   args?: Record<string, any>;
+  /** 逐参数归置（query/body）；缺省按请求方法默认（GET→query、POST/PUT/DELETE→body） */
+  argModes?: Record<string, 'query' | 'body'>;
 }
 
 /**

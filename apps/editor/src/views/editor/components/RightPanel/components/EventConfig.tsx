@@ -132,10 +132,20 @@ export default defineComponent({
     });
 
     // callApi args 的可编辑键值行，key = `${eventName}:${index}`
-    const argsRows = reactive<Record<string, Array<{ key: string; value: string }>>>({});
+    const argsRows = reactive<Record<string, Array<{ key: string; value: string; mode?: 'query' | 'body' }>>>({});
 
     const findBinding = (eventName: string): EventType | undefined =>
       (selected.value?.config?.events || []).find((e) => e.eventName === eventName);
+
+    /** 所绑接口是否为非 GET（POST/PUT/DELETE）—— 决定是否显示参数归置选择 */
+    const isNonGetApi = (apiId?: string | null): boolean => {
+      if (!apiId) return false;
+      const api = apis.value[apiId];
+      return !!api && !/^get$/i.test((api as any)?.method || 'GET');
+    };
+
+    /** 参数默认归置：非 GET 接口 → body，否则 query */
+    const defaultMode = (apiId?: string | null): 'query' | 'body' => (isNonGetApi(apiId) ? 'body' : 'query');
 
     const commit = () => {
       editorStore.isUpdateToolbar = !editorStore.isUpdateToolbar;
@@ -192,23 +202,27 @@ export default defineComponent({
 
     const keyOf = (eventName: string, index: number) => `${eventName}:${index}`;
 
-    // 由可编辑键值行写回 action.params.args
+    // 由可编辑键值行写回 action.params.args / argModes
     const commitArgs = (evt: { value: string }, index: number) => {
       const key = keyOf(evt.value, index);
-      const args: Record<string, any> = {};
-      (argsRows[key] || []).forEach((r) => {
-        if (r.key.trim()) args[r.key.trim()] = parseArgValue(r.value);
-      });
       const b = findBinding(evt.value);
       if (!b) return;
-      b.actions[index].params = { ...(b.actions[index].params || {}), args };
+      const args: Record<string, any> = {};
+      const argModes: Record<string, 'query' | 'body'> = {};
+      (argsRows[key] || []).forEach((r) => {
+        if (!r.key.trim()) return;
+        args[r.key.trim()] = parseArgValue(r.value);
+        argModes[r.key.trim()] = r.mode || defaultMode(b.actions[index]?.params?.apiId);
+      });
+      b.actions[index].params = { ...(b.actions[index].params || {}), args, argModes };
       commit();
     };
 
     const addArg = (evt: { value: string }, index: number) => {
       const key = keyOf(evt.value, index);
       if (!argsRows[key]) argsRows[key] = [];
-      argsRows[key].push({ key: '', value: '' });
+      const apiId = findBinding(evt.value)?.actions?.[index]?.params?.apiId;
+      argsRows[key].push({ key: '', value: '', mode: defaultMode(apiId) });
       commitArgs(evt, index);
     };
 
@@ -226,9 +240,11 @@ export default defineComponent({
         (selected.value?.config?.events || []).forEach((b) => {
           b.actions.forEach((a, i) => {
             if (a.type === 'callApi') {
+              const modes: Record<string, string> = a.params?.argModes || {};
               argsRows[keyOf(b.eventName, i)] = Object.entries(a.params?.args || {}).map(([k, v]) => ({
                 key: k,
                 value: stringifyArg(v),
+                mode: (modes[k] as 'query' | 'body') || defaultMode(a.params?.apiId),
               }));
             }
           });
@@ -341,6 +357,20 @@ export default defineComponent({
                               size="small"
                               style={{ flex: '1' }}
                             />
+                            {isNonGetApi(p.apiId) && (
+                              <ElSelect
+                                modelValue={r.mode || 'body'}
+                                onUpdate:modelValue={(v: string) => {
+                                  r.mode = v as 'query' | 'body';
+                                  commitArgs(evt, i);
+                                }}
+                                size="small"
+                                style={{ width: '72px' }}
+                              >
+                                <ElOption label="query" value="query" />
+                                <ElOption label="body" value="body" />
+                              </ElSelect>
+                            )}
                             {renderBindingSelect(r.value, (expr) => {
                               r.value = expr;
                               commitArgs(evt, i);

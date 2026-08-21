@@ -178,9 +178,9 @@ export default defineComponent({
       },
     );
 
-    const close = () => emit('update:modelValue', false);
+    const handleClose = () => emit('update:modelValue', false);
 
-    const save = async () => {
+    const handleSave = async () => {
       // 校验不通过时展示错误并停留在弹框
       try {
         await formRef.value?.validate();
@@ -213,7 +213,7 @@ export default defineComponent({
         def.sql = form.sql;
       }
       pageStore.upsertApi(def);
-      close();
+      handleClose();
     };
 
     return () => (
@@ -226,8 +226,8 @@ export default defineComponent({
         v-slots={{
           footer: () => (
             <div class={css(cs.flex, cs.jc_fe, cs.gap_x2)}>
-              <ElButton onClick={close}>取消</ElButton>
-              <ElButton type="primary" onClick={save}>
+              <ElButton onClick={handleClose}>取消</ElButton>
+              <ElButton type="primary" onClick={handleSave}>
                 保存
               </ElButton>
             </div>

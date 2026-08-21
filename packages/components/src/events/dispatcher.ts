@@ -14,7 +14,7 @@ export interface EventContext {
 const executors: Record<string, (p: any, ctx: EventContext) => void | Promise<void>> = {
   // 调用数据源（强制加载并传参），共享 states 更新会驱动绑定同一 apiId 的组件重渲染
   callApi: (p) => {
-    useDataStore().load(p.apiId, p.args);
+    useDataStore().load(p.apiId, p.args, p.argModes);
   },
   // callApi 简写（无参刷新）
   refresh: (p) => {

@@ -87,7 +87,11 @@ export const useDataStore = defineStore('data', {
     },
 
     /** 核心加载：sourceType 分发，mock 优先，包络解析，错误记录 */
-    async load(apiId: string, params?: Record<string, any>): Promise<void> {
+    async load(
+      apiId: string,
+      params?: Record<string, any>,
+      argModes?: Record<string, 'query' | 'body'>,
+    ): Promise<void> {
       const def = this.definitions[apiId];
       if (!def) {
         this.states[apiId] = { loading: false, data: undefined, rawData: undefined, error: `未找到数据源: ${apiId}` };
@@ -102,7 +106,7 @@ export const useDataStore = defineStore('data', {
           st.data = def.mockData;
           st.rawData = def.mockData;
         } else {
-          const result = await this.dispatch(def, params);
+          const result = await this.dispatch(def, params, argModes);
           st.data = result.data;
           st.rawData = result.raw;
         }
@@ -117,7 +121,11 @@ export const useDataStore = defineStore('data', {
     },
 
     /** 按 sourceType 分发，返回 { data: 解析后的数据体, raw: 原始响应 } */
-    async dispatch(def: ApiDefinition, params?: Record<string, any>): Promise<{ data: any; raw: any }> {
+    async dispatch(
+      def: ApiDefinition,
+      params?: Record<string, any>,
+      argModes?: Record<string, 'query' | 'body'>,
+    ): Promise<{ data: any; raw: any }> {
       switch (def.sourceType) {
         case 'static':
           return { data: def.data, raw: def.data };
@@ -129,7 +137,7 @@ export const useDataStore = defineStore('data', {
         case 'database':
           throw new Error('database 数据源尚未实现');
         case 'api': {
-          const raw = await this.fetchApi(def, params);
+          const raw = await this.fetchApi(def, params, argModes);
           return { data: parseResult(def, raw), raw };
         }
         default:
@@ -138,16 +146,40 @@ export const useDataStore = defineStore('data', {
     },
 
     /** api 类型：发起请求，返回原始响应（包络解析交给 dispatch） */
-    async fetchApi(def: ApiDefinition, params?: Record<string, any>): Promise<any> {
+    async fetchApi(
+      def: ApiDefinition,
+      params?: Record<string, any>,
+      argModes?: Record<string, 'query' | 'body'>,
+    ): Promise<any> {
       const cfg = this.requestConfig;
+      const method = (def.method || 'GET').toUpperCase();
+      const isBodyMethod = ['POST', 'PUT', 'DELETE'].includes(method);
+      // 接口固定参数始终作为 query；事件参数按 argModes 归置，未显式指定的按方法默认（GET→query、POST→body）
+      const query = { ...(def.params || {}) };
+      const modes = argModes || {};
+      const bodyArgs: Record<string, any> = {};
+      Object.entries(params || {}).forEach(([k, v]) => {
+        if ((modes[k] || (isBodyMethod ? 'body' : 'query')) === 'body') bodyArgs[k] = v;
+        else query[k] = v;
+      });
+
+      let body = def.body;
+      if (Object.keys(bodyArgs).length) {
+        if (body && typeof body === 'object' && !Array.isArray(body)) {
+          body = { ...body, ...bodyArgs }; // 对象 body 与 body 参数合并（参数优先）
+        } else {
+          body = bodyArgs; // 非对象 body（字符串/数组）→ body 参数整体作为请求体
+        }
+      }
+
       const response = await HttpClient.request({
         url: resolveEnvUrl(def, cfg.env),
         baseURL: cfg.apiPrefix || undefined,
         timeout: cfg.timeout || undefined,
-        method: def.method || 'GET',
+        method,
         headers: def.headers,
-        params: { ...(def.params || {}), ...(params || {}) },
-        data: def.body,
+        params: query,
+        data: isBodyMethod ? body : def.body,
       });
       return response?.data ?? response;
     },
