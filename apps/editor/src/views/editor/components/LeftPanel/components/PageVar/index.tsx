@@ -5,7 +5,7 @@ import { cs } from '@free-code/utils/style';
 import { usePageStore } from '@free-code/store';
 import type { PageVariable } from '@free-code/types';
 import VariableDialog from './VariableDialog';
-import { PrimaryButton } from '@free-code/ui/src/Button';
+import { PrimaryButton } from '@free-code/ui';
 
 export default defineComponent({
   setup() {

@@ -5,7 +5,7 @@ import { cs } from '@free-code/utils/style';
 import { usePageStore } from '@free-code/store';
 import type { ApiDefinition } from '@free-code/types';
 import ApiDialog from './ApiDialog';
-import { PrimaryButton } from '@free-code/ui/src/Button';
+import { PrimaryButton } from '@free-code/ui';
 
 export default defineComponent({
   setup() {

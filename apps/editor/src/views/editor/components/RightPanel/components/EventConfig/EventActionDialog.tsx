@@ -266,14 +266,20 @@ export default defineComponent({
     /** 动态 args 编辑器（FormList 具名插槽） */
     const renderArgs = () => (
       <div class={argsBox}>
+        <div class={row}>
+          <ElButton onClick={addArg}>添加参数</ElButton>
+        </div>
         {argsRows.map((r, ri) => (
           <div key={ri} class={row}>
             <ElInput
               modelValue={r.key}
               onUpdate:modelValue={(v: string) => (r.key = v)}
               placeholder="参数名"
-              style={{ width: '110px' }}
+              style={{ width: '100px' }}
             />
+            {renderBindingSelect(r.value, (expr) => {
+              r.value = expr;
+            })}
             <ElInput
               modelValue={r.value}
               onUpdate:modelValue={(v: string) => (r.value = v)}
@@ -284,23 +290,17 @@ export default defineComponent({
               <ElSelect
                 modelValue={r.mode || 'body'}
                 onUpdate:modelValue={(v: string) => setArgMode(ri, v)}
-                style={{ width: '76px' }}
+                style={{ width: '86px' }}
               >
                 <ElOption label="query" value="query" />
                 <ElOption label="body" value="body" />
               </ElSelect>
             )}
-            {renderBindingSelect(r.value, (expr) => {
-              r.value = expr;
-            })}
-            <ElButton type="danger" onClick={() => removeArg(ri)}>
+            <ElButton size="small" type="danger" onClick={() => removeArg(ri)}>
               删除
             </ElButton>
           </div>
         ))}
-        <div class={row}>
-          <ElButton onClick={addArg}>添加参数</ElButton>
-        </div>
       </div>
     );
 
@@ -309,7 +309,7 @@ export default defineComponent({
         modelValue={props.modelValue}
         onUpdate:modelValue={(v: boolean) => emit('update:modelValue', v)}
         title={props.eventName ? `编辑动作 · ${props.eventName}` : '编辑动作'}
-        width="600px"
+        width="640px"
         align-center
         v-slots={{
           default: () => <FormList modelValue={form} schema={schema.value} v-slots={{ args: () => renderArgs() }} />,

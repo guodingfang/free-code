@@ -20,7 +20,7 @@ const actionRow = css({
   display: 'flex',
   alignItems: 'center',
   gap: '8px',
-  padding: '6px',
+  // padding: '6px',
   background: 'var(--background-color)',
   borderRadius: '4px',
 });
@@ -136,12 +136,14 @@ export default defineComponent({
                     <div class={summary} title={JSON.stringify(a.params || {})}>
                       {actionSummary(a)}
                     </div>
-                    <ElButton size="small" onClick={() => openEdit(evt, i)}>
-                      编辑
-                    </ElButton>
-                    <ElButton size="small" type="danger" onClick={() => removeAction(evt, i)}>
-                      删除
-                    </ElButton>
+                    <div>
+                      <ElButton size="small" onClick={() => openEdit(evt, i)}>
+                        编辑
+                      </ElButton>
+                      <ElButton size="small" type="danger" onClick={() => removeAction(evt, i)}>
+                        删除
+                      </ElButton>
+                    </div>
                   </div>
                 ))}
                 <ElButton size="small" onClick={() => addAction(evt)}>
