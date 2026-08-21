@@ -42,7 +42,7 @@ export const TabsCss = (tabPosition = 'top') => {
   }
 };
 
-export const Tabs = defineComponent<Props>({
+export default defineComponent<Props>({
   props: {
     ...ElTabs.props,
     options: {

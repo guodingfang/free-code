@@ -4,7 +4,9 @@ import { css } from '@emotion/css';
 import { useDark } from '@vueuse/core';
 import JSONBig from 'json-bigint';
 import VueJsonPrettyRaw from 'vue-json-pretty';
+import { Maximize2 } from '@free-code/icons';
 import type { JsonViewerAction, JsonViewerToggle, JsonViewerValue } from './types';
+import JsonViewerDialog from './JsonViewerDialog';
 import 'vue-json-pretty/lib/styles.css';
 
 // vue-json-pretty 默认导出为 `DefineComponent & Plugin` 交叉类型，直接用于 JSX 会报错，降级为 any
@@ -68,17 +70,52 @@ const rootClass = css({
   position: 'relative',
   boxSizing: 'border-box',
   width: '100%',
-  height: '100%',
-  overflow: 'auto',
+  overflow: 'hidden',
   fontSize: '13px',
   lineHeight: 1.7,
   background: '#fff',
+  '&:hover .json-viewer-expand': {
+    opacity: 1,
+    pointerEvents: 'auto',
+  },
   '& .vjs-tree': {
     padding: '6px 10px',
     minWidth: 'max-content',
   },
   '& .vjs-tree-node': {
     whiteSpace: 'nowrap',
+  },
+});
+
+// 滚动容器与全屏按钮分离：按钮绝对定位于外层（overflow: hidden），不随内容滚动
+const scrollClass = css({
+  width: '100%',
+  height: '100%',
+  overflow: 'auto',
+});
+
+const expandBtnClass = css({
+  position: 'absolute',
+  right: '8px',
+  bottom: '8px',
+  zIndex: 10,
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  width: '26px',
+  height: '26px',
+  padding: '4px',
+  border: 'none',
+  borderRadius: '6px',
+  background: 'rgba(64, 158, 255, 0.9)',
+  color: '#fff',
+  cursor: 'pointer',
+  boxShadow: '0 2px 6px rgba(0, 0, 0, 0.2)',
+  opacity: 0,
+  pointerEvents: 'none',
+  transition: 'opacity 0.2s',
+  '&:hover': {
+    background: '#409eff',
   },
 });
 
@@ -161,10 +198,26 @@ const JsonViewer = defineComponent({
       type: Boolean,
       default: true,
     },
+    /** 是否显示右下角「全屏」悬浮按钮，false 时不渲染按钮与弹窗（用于弹窗内的查看器） */
+    expandable: {
+      type: Boolean,
+      default: true,
+    },
+    /** 全屏弹窗标题 */
+    title: {
+      type: String,
+      default: '查看数据',
+    },
+    /** 容器高度，默认 100%（跟随父容器） */
+    height: {
+      type: String,
+      default: '100%',
+    },
   },
   emits: ['click', 'toggle', 'action'],
   setup(props, { emit }) {
     const rootEl = ref<HTMLElement | null>(null);
+    const dialogRef = ref<{ openDialog: () => void }>();
     // 跟随应用 / 系统暗色主题；theme 为 light / dark 时显式覆盖
     const isSystemDark = useDark();
     const isDark = computed(() =>
@@ -230,35 +283,66 @@ const JsonViewer = defineComponent({
         : false,
     );
 
+    const openDialog = () => {
+      dialogRef.value?.openDialog();
+    };
+
     return () => (
       <div
         ref={rootEl}
         class={[rootClass, props.boxed ? boxedClass : null, isDark.value ? darkClass : null]}
+        style={{ height: props.height }}
       >
-        <VueJsonPretty
-          data={data.value}
-          deep={deep.value}
-          theme={isDark.value ? 'dark' : 'light'}
-          showDoubleQuotes={props.showDoubleQuotes}
-          showLength
-          showLineNumber={false}
-          showSelectController={false}
-          showIcon={false}
-          renderNodeValue={renderNodeValue.value}
-          renderNodeActions={renderNodeActions.value}
-          onNodeClick={(node: VjsNode) => {
-            if (node.type !== 'content') return;
-            emit('click', {
-              value: node.content,
-              path: node.path,
-              depth: node.level,
-              el: rootEl.value as HTMLElement,
-            } as JsonViewerValue);
-          }}
-          onBracketsClick={(collapsed: boolean) => {
-            emit('toggle', { event: undefined, open: !collapsed } as unknown as JsonViewerToggle);
-          }}
-        />
+        <div class={scrollClass}>
+          <VueJsonPretty
+            data={data.value}
+            deep={deep.value}
+            theme={isDark.value ? 'dark' : 'light'}
+            showDoubleQuotes={props.showDoubleQuotes}
+            showLength
+            showLineNumber={false}
+            showSelectController={false}
+            showIcon={false}
+            renderNodeValue={renderNodeValue.value}
+            renderNodeActions={renderNodeActions.value}
+            onNodeClick={(node: VjsNode) => {
+              if (node.type !== 'content') return;
+              emit('click', {
+                value: node.content,
+                path: node.path,
+                depth: node.level,
+                el: rootEl.value as HTMLElement,
+              } as JsonViewerValue);
+            }}
+            onBracketsClick={(collapsed: boolean) => {
+              emit('toggle', { event: undefined, open: !collapsed } as unknown as JsonViewerToggle);
+            }}
+          />
+        </div>
+        {props.expandable ? (
+          <>
+            <button
+              type="button"
+              class={[expandBtnClass, 'json-viewer-expand']}
+              title={props.title}
+              onClick={openDialog}
+            >
+              <Maximize2 size={14} />
+            </button>
+            <JsonViewerDialog
+              ref={dialogRef}
+              title={props.title}
+              value={props.value}
+              expandDepth={props.expandDepth}
+              boxed={props.boxed}
+              sort={props.sort}
+              showArrayIndex={props.showArrayIndex}
+              showDoubleQuotes={props.showDoubleQuotes}
+              timeformat={props.timeformat}
+              previewMode={props.previewMode}
+            />
+          </>
+        ) : null}
       </div>
     );
   },

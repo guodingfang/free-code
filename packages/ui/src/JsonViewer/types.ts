@@ -21,6 +21,12 @@ export interface JsonViewerProps {
   showArrayIndex?: boolean;
   /** 是否显示 key 的双引号，默认 true */
   showDoubleQuotes?: boolean;
+  /** 是否显示右下角「全屏」悬浮按钮，默认 true（false 时不渲染按钮与弹窗） */
+  expandable?: boolean;
+  /** 全屏弹窗标题，默认「查看数据」 */
+  title?: string;
+  /** 容器高度，默认 100%（跟随父容器） */
+  height?: string;
 }
 
 export interface JsonViewerAction {
