@@ -2,7 +2,7 @@ import { createApp } from 'vue';
 import { createPinia } from 'pinia';
 import App from './App';
 import router from './router';
-import { resolveTheme, darkTokens } from '@free-code/ui';
+import { resolveTheme, darkTokens } from '@free-code/ui/src/Themes/varConfig';
 import 'normalize.css';
 
 // 注入暗色主题 CSS 变量到 :root，供组件（如 Card）通过 var(--el-bg-color) 等引用

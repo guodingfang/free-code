@@ -9,6 +9,14 @@
     "./Form": "./src/Form/index.ts",
     "./Dialog": "./src/Dialog/index.ts",
     "./JsonViewer": "./src/JsonViewer/index.ts",
+    "./src/Themes": "./src/Themes/index.ts",
+    "./src/Themes/varConfig": "./src/Themes/varConfig.ts",
+    "./src/CodeEditor": "./src/CodeEditor/index.ts",
+    "./src/General": "./src/General/index.ts",
+    "./src/Dialog": "./src/Dialog/index.ts",
+    "./src/JsonViewer": "./src/JsonViewer/index.ts",
+    "./src/Tabs": "./src/Tabs/index.ts",
+    "./src/Empty": "./src/Empty/index.ts",
     "./src/styles/*": "./src/styles/*"
   },
   "scripts": {

@@ -170,7 +170,8 @@ export default defineComponent({
     watch(
       () => [props.modelValue, props.action],
       () => {
-        if (props.modelValue && props.action) initForm();
+        // 打开即初始化本地草稿；新增动作（action 为 null）得到空表单，取消不落库
+        if (props.modelValue) initForm();
       },
       { immediate: true },
     );

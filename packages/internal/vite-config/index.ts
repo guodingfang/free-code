@@ -37,7 +37,13 @@ export function createViteConfig({ dirname, port, server, plugins = [] }: Option
         output: {
           manualChunks(id: string) {
             if (id.includes('node_modules')) {
-              if (id.includes('vue') || id.includes('pinia') || id.includes('vue-router')) return 'vue';
+              // 精确匹配 pnpm 展开路径，杜绝 element-plus/@vueuse/vue3-dnd 因 peer 后缀 vue@x.x.x 被误并进 vue chunk
+              if (
+                id.includes('/node_modules/vue/') ||
+                id.includes('/node_modules/pinia/') ||
+                id.includes('/node_modules/vue-router/')
+              )
+                return 'vue';
               if (id.includes('element-plus') || id.includes('@element-plus')) return 'element';
               if (id.includes('monaco-editor')) return 'monaco_editor';
               if (id.includes('vue3-dnd')) return 'dnd';

@@ -26,7 +26,7 @@ export function formatter(params: Record<string, any>[]) {
   const renderTitle = (title: string) => `<p>${title}</p>`;
 
   const renderLabel = (label: string, color: string) =>
-    `<span style="display: inline-flex; align-items: center; line-height: 30px;">
+    `<span style="display: inline-flex; align-items: center; line-height: 14px;">
       <span style="display:inline-block;margin-right:6px;border-radius:6px;width:6px;height:6px;background-color:${color};"></span>
       ${label}：
     </span>`;

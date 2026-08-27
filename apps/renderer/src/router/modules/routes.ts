@@ -1,5 +1,9 @@
 const routes = [
   {
+    path: '/',
+    redirect: '/demo',
+  },
+  {
     path: '/home',
     name: 'home',
     component: () => import('@/views/home/index'),

@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia';
+import { reactive } from 'vue';
 import type { ApiDefinition, ApiState } from '@free-code/types';
 import { HttpClient, evaluateExpression } from '@free-code/utils';
 import { get } from 'lodash-es';
@@ -98,7 +99,9 @@ export const useDataStore = defineStore('data', {
         return;
       }
 
-      const st: ApiState = { loading: true, data: undefined, rawData: undefined, error: undefined };
+      // 必须是 reactive 代理：后续 st.data/error/loading 赋值走 set trap 触发响应式，
+      // 否则存进 states 的是原始对象，直接改 raw 不触发 → 数据就绪组件不自动渲染。
+      const st: ApiState = reactive({ loading: true, data: undefined, rawData: undefined, error: undefined });
       this.states[apiId] = st;
       try {
         if (def.mockData !== undefined) {
