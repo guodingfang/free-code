@@ -1,7 +1,7 @@
 import { defineComponent } from 'vue';
 import type { ComponentType } from '@free-code/types';
 import { BaseComponent } from '../../Abstract';
-import { useECharts } from '@free-code/plugins';
+import { useECharts } from '@free-code/plugins/echarts';
 import { parseData } from '../utils';
 
 export default defineComponent<ComponentType & { componentRef: any }>({

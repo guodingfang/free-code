@@ -1,11 +1,13 @@
 import { computed, defineComponent, reactive, ref } from 'vue';
-import { ElButton, ElCheckbox } from 'element-plus';
+import { ElButton, ElCheckbox, ElTooltip } from 'element-plus';
 import type { CheckboxValueType } from 'element-plus';
 import { css } from '@emotion/css';
 import { useEditorStore } from '@free-code/store';
 import type { Action } from '@free-code/types';
 import { JsonViewer } from '@free-code/ui';
 import EventActionDialog from './EventActionDialog';
+import { SortableRow, DragHandle } from '@/components/SortableRow';
+import { confirmDelete } from '@/utils/confirm';
 
 const box = css({ padding: '12px', display: 'flex', flexDirection: 'column', gap: '12px' });
 const label = css({ fontSize: '12px', color: '#909399' });
@@ -35,7 +37,14 @@ const checkRow = css({
   '&:hover': { background: 'rgba(0, 0, 0, 0.04)' },
 });
 const opRow = css({ display: 'flex', alignItems: 'center' });
-const summary = css({ flex: '1', fontSize: '12px', wordBreak: 'break-all' });
+/** 动作摘要：单行、超长省略号（flex 弹性收缩由 tooltip 外层承担），不自动换行 */
+const summary = css({
+  fontSize: '12px',
+  overflow: 'hidden',
+  textOverflow: 'ellipsis',
+  whiteSpace: 'nowrap',
+  width: '100%',
+});
 const emptyHint = css({ fontSize: '12px', color: '#c0c4cc', padding: '4px 0' });
 
 /**
@@ -46,7 +55,8 @@ const emptyHint = css({ fontSize: '12px', color: '#c0c4cc', padding: '4px 0' });
  * - 平时动作行只保留「编辑」，删除按钮不常驻；
  * - 每个事件卡片标题右侧提供「多选」入口，进入后该卡片动作行出现勾选框；
  * - 卡片内可 全选/勾选 动作 → 「删除选中」批量删除，或「取消」退出多选；
- * - 某事件动作删空后自动移除该事件绑定。
+ * - 某事件动作删空后自动移除该事件绑定；
+ * - 动作行可拖拽排序（决定事件触发时的调用顺序），多选模式下禁用拖拽。
  */
 export default defineComponent({
   setup() {
@@ -140,8 +150,12 @@ export default defineComponent({
       actions.forEach((_, i) => (checked[evtValue][i] = v));
     };
 
-    /** 批量删除勾选动作；某事件动作删空后移除该事件绑定 */
-    const removeSelected = (evt: { value: string }) => {
+    /** 批量删除勾选动作（带二次确认）；某事件动作删空后移除该事件绑定 */
+    const removeSelected = async (evt: { value: string }) => {
+      const count = selectedCount(evt.value);
+      if (!count) return;
+      const ok = await confirmDelete(`确定删除选中的 ${count} 个动作吗？删除后不可恢复。`);
+      if (!ok) return;
       const cfg = selected.value?.config;
       if (!cfg?.events) return;
       const b = cfg.events.find((e) => e.eventName === evt.value);
@@ -159,6 +173,15 @@ export default defineComponent({
       }
       delete multiMode[evt.value];
       delete checked[evt.value];
+      commit();
+    };
+
+    /** 动作拖拽排序：重排该事件绑定下的 actions 数组，决定事件触发时的调用顺序 */
+    const handleActionReorder = (evtValue: string, from: number, to: number) => {
+      const b = findBinding(evtValue);
+      if (!b || b.actions.length < 2) return;
+      const [moved] = b.actions.splice(from, 1);
+      b.actions.splice(to, 0, moved);
       commit();
     };
 
@@ -215,25 +238,43 @@ export default defineComponent({
                 </div>
 
                 {actions.length === 0 ? <div class={emptyHint}>暂无动作</div> : null}
-                {actions.map((a, i) => (
-                  <div
-                    key={i}
-                    class={inMulti ? `${actionRow} ${checkRow}` : actionRow}
-                    onClick={inMulti ? () => toggleCheck(evt.value, i) : undefined}
+                {actions.map((a, j) => (
+                  <SortableRow
+                    type="EVENT_ACTION"
+                    key={j}
+                    index={j}
+                    draggable={!inMulti}
+                    onReorder={(from: number, to: number) => handleActionReorder(evt.value, from, to)}
                   >
-                    {inMulti ? (
-                      // pointer-events:none 让点击穿透到行（行 onClick 负责勾选），避免 checkbox 自带事件与行事件双触发
-                      <ElCheckbox modelValue={isChecked(evt.value, i)} style={{ pointerEvents: 'none' }} />
-                    ) : null}
-                    <div class={summary} title={JSON.stringify(a.params || {})}>
-                      {actionSummary(a)}
-                    </div>
-                    {!inMulti ? (
-                      <ElButton size="small" onClick={() => openEdit(evt, i)}>
-                        编辑
-                      </ElButton>
-                    ) : null}
-                  </div>
+                    {({ drag }: { drag: (el: any) => void }) => (
+                      <div
+                        class={inMulti ? `${actionRow} ${checkRow}` : actionRow}
+                        onClick={inMulti ? () => toggleCheck(evt.value, j) : undefined}
+                      >
+                        {!inMulti ? <DragHandle drag={drag} /> : null}
+                        {inMulti ? (
+                          // pointer-events:none 让点击穿透到行（行 onClick 负责勾选），避免 checkbox 自带事件与行事件双触发
+                          <ElCheckbox modelValue={isChecked(evt.value, j)} style={{ pointerEvents: 'none' }} />
+                        ) : null}
+                        <ElTooltip
+                          content={actionSummary(a)}
+                          placement="top"
+                          show-after={300}
+                          // effect 固定 dark：popper 背景用 var(--el-popper-bg-color-dark)、文字用 var(--el-bg-color)，
+                          // 二者在 html.dark 下被 EP dark css-vars 翻转 → 深色模式自动变成浅底深字（勿改 light，浅底不变会不可读）
+                          effect="dark"
+                          style={{ flex: '1', minWidth: '0' }}
+                        >
+                          <div class={summary}>{actionSummary(a)}</div>
+                        </ElTooltip>
+                        {!inMulti ? (
+                          <ElButton size="small" onClick={() => openEdit(evt, j)}>
+                            编辑
+                          </ElButton>
+                        ) : null}
+                      </div>
+                    )}
+                  </SortableRow>
                 ))}
 
                 {inMulti ? (

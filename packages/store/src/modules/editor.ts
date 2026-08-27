@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia';
-import { ComItemType, ComponentType, ApiDefinition } from '@free-code/types';
+import { ComItemType, ComponentType, ApiDefinition, ApiTransform } from '@free-code/types';
 import { usePageStore } from './page';
 import { useDataStore } from './data';
 import { pick, cloneDeep } from 'lodash-es';
@@ -236,7 +236,7 @@ export const useEditorStore = defineStore('editor', {
       }
     },
 
-    editElementApi(apiRef: { apiId: string | null; sourceField: string }) {
+    editElementApi(apiRef: { apiId: string | null; sourceField: string; transforms?: ApiTransform[] }) {
       this._captureHistory('配置数据源');
       const pageStore = usePageStore();
       if (this.selectedElement) {

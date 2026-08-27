@@ -1,0 +1,228 @@
+import { defineAsyncComponent, defineComponent, h, type Component } from 'vue';
+
+/**
+ * 组件注册表 —— 把 FreeRender 从「静态 `import * as Components from '../index'`」改为
+ * 「type → 异步 loader」，让打包器把 demo 路由（1.1MB，含 echarts/vxe/全部组件）拆成
+ * 核心引擎 + element + charts(echarts) + table(vxe) + 各组件小块，按需加载。
+ *
+ * 所有 loader 用静态 `import()` 字面量，Rollup/Rolldown 可静态分析 → 天然 code-splitting。
+ * 每个组件目录 index.ts 统一命名导出 `{ default as X }` + `{ default as XConfig }`（已核对全量）。
+ */
+export type ComponentLoader = () => Promise<Record<string, any>>;
+// Schema 的 slots 数组内部为宽松联合（virtual 条目无 label），FreeRender 消费时会过滤 + cast，
+// 这里如实放宽为 Record<string, any>，避免注册表强约束与各 Schema 实际形状冲突。
+export type ComponentConfig = Record<string, any>;
+
+/** 1) 组件异步注册表：type → () => import(组件 index).then(m => m.X) */
+export const componentRegistry: Record<string, ComponentLoader> = {
+  // —— Container ——
+  Flex: () => import('../Container/Flex').then((m) => m.Flex),
+  Card: () => import('../Container/Card').then((m) => m.Card),
+  Form: () => import('../Container/Form').then((m) => m.Form),
+  Grid: () => import('../Container/Grid').then((m) => m.Grid),
+  Div: () => import('../Container/Div').then((m) => m.Div),
+  PageContainer: () => import('../Container/Page').then((m) => m.PageContainer),
+  TabPanelPage: () => import('../Container/TabPanelPage').then((m) => m.TabPanelPage),
+
+  // —— Scene（重：vxe / echarts）——
+  SearchForm: () => import('../Scene/SearchForm').then((m) => m.SearchForm),
+  TablePro: () => import('../Scene/TablePro').then((m) => m.TablePro),
+  ChartPro: () => import('../Scene/ChartPro').then((m) => m.ChartPro),
+
+  // —— FormItems（16 个）——
+  Input: () => import('../FormItems/Input').then((m) => m.Input),
+  InputNumber: () => import('../FormItems/InputNumber').then((m) => m.InputNumber),
+  Select: () => import('../FormItems/Select').then((m) => m.Select),
+  DatePicker: () => import('../FormItems/DatePicker').then((m) => m.DatePicker),
+  DatePickerRange: () => import('../FormItems/DatePickerRange').then((m) => m.DatePickerRange),
+  Radio: () => import('../FormItems/Radio').then((m) => m.Radio),
+  CheckBox: () => import('../FormItems/CheckBox').then((m) => m.CheckBox),
+  Switch: () => import('../FormItems/Switch').then((m) => m.Switch),
+  TextArea: () => import('../FormItems/TextArea').then((m) => m.TextArea),
+  TimePicker: () => import('../FormItems/TimePicker').then((m) => m.TimePicker),
+  TimePickerRange: () => import('../FormItems/TimePickerRange').then((m) => m.TimePickerRange),
+  Segmented: () => import('../FormItems/Segmented').then((m) => m.Segmented),
+  Cascader: () => import('../FormItems/Cascader').then((m) => m.Cascader),
+  Slider: () => import('../FormItems/Slider').then((m) => m.Slider),
+  TreeSelect: () => import('../FormItems/TreeSelect').then((m) => m.TreeSelect),
+  Upload: () => import('../FormItems/Upload').then((m) => m.Upload),
+
+  // —— Functional ——
+  Tabs: () => import('../Functional/Tabs').then((m) => m.Tabs),
+  Tab: () => import('../Functional/Tab').then((m) => m.Tab),
+  Button: () => import('../Functional/Button').then((m) => m.Button),
+
+  // —— LayoutComp ——
+  Row: () => import('../LayoutComp/Row').then((m) => m.Row),
+  Col: () => import('../LayoutComp/Col').then((m) => m.Col),
+  Space: () => import('../LayoutComp/Space').then((m) => m.Space),
+  Divider: () => import('../LayoutComp/Divider').then((m) => m.Divider),
+
+  // —— BasicComp ——
+  Image: () => import('../BasicComp/Image').then((m) => m.Image),
+  Title: () => import('../BasicComp/Title').then((m) => m.Title),
+  Text: () => import('../BasicComp/Text').then((m) => m.Text),
+  Link: () => import('../BasicComp/Link').then((m) => m.Link),
+
+  // —— Charts（8 个，均走 plugins/echarts）——
+  PieChart: () => import('../Charts/PieChart').then((m) => m.PieChart),
+  LineChart: () => import('../Charts/LineChart').then((m) => m.LineChart),
+  ColumnChart: () => import('../Charts/ColumnChart').then((m) => m.ColumnChart),
+  BarChart: () => import('../Charts/BarChart').then((m) => m.BarChart),
+  TinyLine: () => import('../Charts/TinyLine').then((m) => m.TinyLine),
+  TinyColumn: () => import('../Charts/TinyColumn').then((m) => m.TinyColumn),
+  Progress: () => import('../Charts/Progress').then((m) => m.Progress),
+  RingProgress: () => import('../Charts/RingProgress').then((m) => m.RingProgress),
+};
+
+/** 2) Config 注册表：同步引入各 Schema（纯数据，已验证不含 echarts/vxe，零成本进核心 chunk） */
+import FlexConfig from '../Container/Flex/Schema';
+import CardConfig from '../Container/Card/Schema';
+import FormConfig from '../Container/Form/Schema';
+import GridConfig from '../Container/Grid/Schema';
+import DivConfig from '../Container/Div/Schema';
+import PageContainerConfig from '../Container/Page/Schema';
+import TabPanelPageConfig from '../Container/TabPanelPage/Schema';
+
+import SearchFormConfig from '../Scene/SearchForm/Schema';
+import TableProConfig from '../Scene/TablePro/Schema';
+import ChartProConfig from '../Scene/ChartPro/Schema';
+
+import InputConfig from '../FormItems/Input/Schema';
+import InputNumberConfig from '../FormItems/InputNumber/Schema';
+import SelectConfig from '../FormItems/Select/Schema';
+import DatePickerConfig from '../FormItems/DatePicker/Schema';
+import DatePickerRangeConfig from '../FormItems/DatePickerRange/Schema';
+import RadioConfig from '../FormItems/Radio/Schema';
+import CheckBoxConfig from '../FormItems/CheckBox/Schema';
+import SwitchConfig from '../FormItems/Switch/Schema';
+import TextAreaConfig from '../FormItems/TextArea/Schema';
+import TimePickerConfig from '../FormItems/TimePicker/Schema';
+import TimePickerRangeConfig from '../FormItems/TimePickerRange/Schema';
+import SegmentedConfig from '../FormItems/Segmented/Schema';
+import CascaderConfig from '../FormItems/Cascader/Schema';
+import SliderConfig from '../FormItems/Slider/Schema';
+import TreeSelectConfig from '../FormItems/TreeSelect/Schema';
+import UploadConfig from '../FormItems/Upload/Schema';
+
+import TabsConfig from '../Functional/Tabs/Schema';
+import TabConfig from '../Functional/Tab/Schema';
+import ButtonConfig from '../Functional/Button/Schema';
+
+import RowConfig from '../LayoutComp/Row/Schema';
+import ColConfig from '../LayoutComp/Col/Schema';
+import SpaceConfig from '../LayoutComp/Space/Schema';
+import DividerConfig from '../LayoutComp/Divider/Schema';
+
+import ImageConfig from '../BasicComp/Image/Schema';
+import TitleConfig from '../BasicComp/Title/Schema';
+import TextConfig from '../BasicComp/Text/Schema';
+import LinkConfig from '../BasicComp/Link/Schema';
+
+import PieChartConfig from '../Charts/PieChart/Schema';
+import LineChartConfig from '../Charts/LineChart/Schema';
+import ColumnChartConfig from '../Charts/ColumnChart/Schema';
+import BarChartConfig from '../Charts/BarChart/Schema';
+import TinyLineConfig from '../Charts/TinyLine/Schema';
+import TinyColumnConfig from '../Charts/TinyColumn/Schema';
+import ProgressConfig from '../Charts/Progress/Schema';
+import RingProgressConfig from '../Charts/RingProgress/Schema';
+
+export const configRegistry: Record<string, ComponentConfig> = {
+  Flex: FlexConfig,
+  Card: CardConfig,
+  Form: FormConfig,
+  Grid: GridConfig,
+  Div: DivConfig,
+  PageContainer: PageContainerConfig,
+  TabPanelPage: TabPanelPageConfig,
+
+  SearchForm: SearchFormConfig,
+  TablePro: TableProConfig,
+  ChartPro: ChartProConfig,
+
+  Input: InputConfig,
+  InputNumber: InputNumberConfig,
+  Select: SelectConfig,
+  DatePicker: DatePickerConfig,
+  DatePickerRange: DatePickerRangeConfig,
+  Radio: RadioConfig,
+  CheckBox: CheckBoxConfig,
+  Switch: SwitchConfig,
+  TextArea: TextAreaConfig,
+  TimePicker: TimePickerConfig,
+  TimePickerRange: TimePickerRangeConfig,
+  Segmented: SegmentedConfig,
+  Cascader: CascaderConfig,
+  Slider: SliderConfig,
+  TreeSelect: TreeSelectConfig,
+  Upload: UploadConfig,
+
+  Tabs: TabsConfig,
+  Tab: TabConfig,
+  Button: ButtonConfig,
+
+  Row: RowConfig,
+  Col: ColConfig,
+  Space: SpaceConfig,
+  Divider: DividerConfig,
+
+  Image: ImageConfig,
+  Title: TitleConfig,
+  Text: TextConfig,
+  Link: LinkConfig,
+
+  PieChart: PieChartConfig,
+  LineChart: LineChartConfig,
+  ColumnChart: ColumnChartConfig,
+  BarChart: BarChartConfig,
+  TinyLine: TinyLineConfig,
+  TinyColumn: TinyColumnConfig,
+  Progress: ProgressConfig,
+  RingProgress: RingProgressConfig,
+};
+
+/** 3) defineAsyncComponent 包装缓存（模块级共享，避免每次渲染重建组件定义） */
+const LoadingFallback = defineComponent({
+  setup: () => () => h('div', { style: 'min-height: 40px' }),
+});
+
+export { LoadingFallback };
+
+/**
+ * 根据注册表 maps 构造解析器（支持注入覆盖：FreeRender 的 registry prop 会先合并再调用本工厂）。
+ * 每个解析器独立缓存 async 组件包装。
+ */
+export function createRegistryResolver(
+  components: Record<string, ComponentLoader>,
+  configs: Record<string, ComponentConfig>,
+) {
+  const cache = new Map<string, Component>();
+  return {
+    resolveComponent(type: string): Component | undefined {
+      const loader = components[type];
+      if (!loader) return undefined;
+      let comp = cache.get(type);
+      if (!comp) {
+        comp = defineAsyncComponent({
+          loader,
+          loadingComponent: LoadingFallback,
+          delay: 200,
+          suspensible: false,
+        });
+        cache.set(type, comp);
+      }
+      return comp;
+    },
+    resolveConfig(type: string): ComponentConfig | undefined {
+      return configs[type];
+    },
+  };
+}
+
+/** 默认解析器（内置全量注册表），供 FreeRender 无注入时使用。
+ * 注：组件 Schema 查找命名为 resolveComponentConfig，避免与 ./resolveConfig.ts 的数据解析器 resolveConfig 冲突。 */
+export const { resolveComponent, resolveConfig: resolveComponentConfig } = createRegistryResolver(
+  componentRegistry,
+  configRegistry,
+);

@@ -1,7 +1,7 @@
 import { defineComponent, computed, ref } from 'vue';
 import type { ComponentType } from '@free-code/types';
 import { BaseComponent } from '../../Abstract';
-import { VxeGridWrap, TableGrid } from '@free-code/plugins';
+import { VxeGridWrap, TableGrid } from '@free-code/plugins/vxe-grid';
 
 export default defineComponent<ComponentType & { componentRef: any }>({
   props: {

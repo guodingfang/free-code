@@ -219,6 +219,39 @@ export function resolveConfig(type: string): ComponentConfig | undefined {
 2. **类型检查**：renderer/ui/components/plugins 各自 `pnpm typecheck`。
 3. **运行验证**：`pnpm dev` 起 renderer（9540），`/demo` 导航后 Network 观察按需 chunk 并行加载、Tabs 内组件正常渲染；构造一个只含 Card/Title 的 pageData 验证 echarts/vxe **完全不请求**。
 
+### 六.X A/B 层验证结果（已实测）
+
+`pnpm --filter renderer build` 后 `apps/renderer/dist/index.html` 首屏 preload 列表：
+
+| 首屏资源 | A1+A2（manualChunks） | A1+A2+codeSplitting 修复后 |
+| --- | --- | --- |
+| `element-*.js` | 561KB ❌ 被 preload | **不出现** ✅ |
+| `element-*.css` | 211KB ❌ 被 preload | **不出现** ✅ |
+| `vue-*.js` | 28.6KB | 28.7KB |
+| `runtime-core-*.js`（共享 vue runtime） | — | 67.1KB（独立出来，entry 与 element 共用）|
+| `src-*.js` / `index-*.js` | ~70KB | ~74KB |
+| CSS | 213KB | **2.0KB** ✅ |
+
+首屏 JS 从 **~5.0MB → ~171KB**，CSS 从 **~810KB → ~2KB**。
+
+> 关键修复：Rolldown `manualChunks` 默认会递归把组内模块的依赖（element-plus 依赖的 vue reactivity、lodash）吞进同一 chunk，导致入口因需要 vue reactivity 而被迫静态加载 element chunk。改用 `codeSplitting: { includeDependenciesRecursively: false, groups: [...] }`（与 `apps/editor/vite.config.ts` 一致）后，共享依赖回落到独立 `runtime-core` chunk，element 只在 `/demo` 导航时按需加载。
+
+### 六.Y C 层验证结果（已实测）
+
+C 层（FreeRender 注册表 + plugins 子路径深导入）落地后，`pnpm --filter renderer build` 的 chunk 拆分：
+
+| chunk | A/B 层 | C 层后 | 说明 |
+| --- | --- | --- | --- |
+| `demo-*.js` | 1356KB | **76KB** ✅ | 原全量桶（echarts+vxe+45 组件）拆出 |
+| `echarts-*.js` | （含在 demo） | 599KB | 独立 chunk，仅渲染图表时加载 |
+| `TablePro-*.js` | （含在 demo） | 514KB | vxe-table 独立 chunk，仅 TablePro 渲染时加载 |
+| `element-*.js` | 379KB | 379KB | 仍在首屏之外，随 demo 导航按需加载 |
+| 各组件小块 | — | 1-20KB 各自 | Card/Tabs/Input/Title… 每 type 一个 async chunk |
+
+首屏 `index.html` preload 仍只含 entry + vue + runtime + src + 若干 <5KB 工具 chunk（~176KB JS + 2KB CSS），**无 element/echarts/vxe/monaco**。构造只含 Card/Title 的 pageData 时，echarts/vxe chunk 完全不请求（chunk 图已证明：它们仅被动态 import() 引用）。
+
+验证结论：mock pageData 全部 12 个元素 type（Tabs/Tab/TabPanelPage/Card/ChartPro/Title/TablePro/SearchForm/Input/Select/Div/Button）均已在注册表覆盖；components 包 `vue-tsc` 通过；renderer 构建 `vue-tsc -b && vite build` 通过。
+
 ---
 
 ## 七、执行顺序

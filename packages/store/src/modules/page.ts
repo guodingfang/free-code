@@ -88,6 +88,19 @@ export const usePageStore = defineStore('page', {
       useDataStore().syncApis(this.apis);
     },
 
+    /** 数据源拖拽排序（左栏 PageInterface）：重建对象保持插入顺序，同步 dataStore 定义 */
+    reorderApi(from: number, to: number) {
+      if (!this.apis) return;
+      const ids = Object.keys(this.apis);
+      if (ids.length < 2) return;
+      const [id] = ids.splice(from, 1);
+      ids.splice(to, 0, id);
+      const next: Record<string, ApiDefinition> = {};
+      ids.forEach((k) => (next[k] = this.apis![k]));
+      this.apis = next;
+      useDataStore().syncApis(this.apis);
+    },
+
     setVariables(variables: PageVariable[]) {
       this.variables = variables;
       useVariableStore().syncVariables(this.variables);
@@ -103,6 +116,14 @@ export const usePageStore = defineStore('page', {
 
     removeVariable(name: string) {
       if (this.variables) this.variables = this.variables.filter((v) => v.name !== name);
+      useVariableStore().syncVariables(this.variables);
+    },
+
+    /** 变量拖拽排序（左栏 PageVar）：直接 splice 数组，同步 variableStore */
+    reorderVariable(from: number, to: number) {
+      if (!this.variables || this.variables.length < 2) return;
+      const [moved] = this.variables.splice(from, 1);
+      this.variables.splice(to, 0, moved);
       useVariableStore().syncVariables(this.variables);
     },
 

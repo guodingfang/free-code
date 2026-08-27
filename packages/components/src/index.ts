@@ -8,5 +8,9 @@ export * from './BasicComp';
 export * from './Charts';
 export { default as FreeRender } from './FreeRender/FreeRender';
 export { resolveConfig, collectApiIds } from './FreeRender/resolveConfig';
+export { applyTransforms } from './FreeRender/transform';
 export { buildEventHandlers, runActions } from './events/dispatcher';
 export type { EventContext } from './events/dispatcher';
+// C 层：组件级懒加载注册表（供 RendererRoot 注入/覆盖，或按需引用内置全量注册表）
+export { componentRegistry, configRegistry, createRegistryResolver } from './FreeRender/registry';
+export type { ComponentLoader, ComponentConfig } from './FreeRender/registry';

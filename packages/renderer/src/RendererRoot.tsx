@@ -1,13 +1,43 @@
 import { defineComponent, PropType } from 'vue';
-import type { ComItemType, ComponentType } from '@free-code/types';
+import type { ComItemType, ComponentType, ApiDefinition, PageVariable, PageConfigProps } from '@free-code/types';
 import { FreeRender } from '@free-code/components';
+import type { ComponentLoader, ComponentConfig } from '@free-code/components';
+import { usePageStore } from '@free-code/store';
 
 export default defineComponent({
   props: {
     elements: { type: Array as PropType<ComItemType[]>, default: () => [] },
     elementsMap: { type: Object as PropType<Record<string, ComponentType>>, default: () => ({}) },
+    // C 层：可注入/覆盖 FreeRender 组件注册表（如只注册某几个组件的小型部署）。
+    // 不传时 FreeRender 使用内置全量注册表，行为与之前完全一致。
+    registry: {
+      type: Object as PropType<
+        Partial<{ components: Record<string, ComponentLoader>; configs: Record<string, ComponentConfig> }>
+      >,
+      default: () => ({}),
+    },
+    // —— 页面运行时数据（必须同步进 store，dataStore 才有数据源定义）——
+    // 页面级数据源（即「页面接口」配置）。不同步则 FreeRender 的 ensureLoaded 查不到定义，
+    // 静态数据/接口数据都无法注入组件。
+    apis: { type: Object as PropType<Record<string, ApiDefinition>>, default: () => ({}) },
+    // 页面变量（供 {{ vars.xxx }} 表达式）
+    variables: { type: Array as PropType<PageVariable[]>, default: () => [] },
+    // 页面配置（apiPrefix/env/timeout 等请求级配置）
+    config: {
+      type: Object as PropType<{ props?: PageConfigProps } & Record<string, any>>,
+      default: () => ({}),
+    },
   },
   setup(props) {
-    return () => <FreeRender elements={props.elements} elementsMap={props.elementsMap} />;
+    // 引导页面运行时：同步数据源/变量/请求配置到 store。
+    // syncApis 会对 autoLoad 的数据源立即触发加载；FreeRender 再对引用的 apiId 幂等 ensureLoaded。
+    const pageStore = usePageStore();
+    if (Object.keys(props.apis).length) pageStore.setApis(props.apis);
+    if (props.variables.length) pageStore.setVariables(props.variables);
+    pageStore.setConfigProps(props.config?.props || {});
+
+    return () => (
+      <FreeRender elements={props.elements} elementsMap={props.elementsMap} registry={props.registry} />
+    );
   },
 });

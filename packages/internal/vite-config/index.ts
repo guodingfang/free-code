@@ -35,19 +35,31 @@ export function createViteConfig({ dirname, port, server, plugins = [] }: Option
     build: {
       rollupOptions: {
         output: {
-          manualChunks(id: string) {
-            if (id.includes('node_modules')) {
-              // 精确匹配 pnpm 展开路径，杜绝 element-plus/@vueuse/vue3-dnd 因 peer 后缀 vue@x.x.x 被误并进 vue chunk
-              if (
-                id.includes('/node_modules/vue/') ||
-                id.includes('/node_modules/pinia/') ||
-                id.includes('/node_modules/vue-router/')
-              )
-                return 'vue';
-              if (id.includes('element-plus') || id.includes('@element-plus')) return 'element';
-              if (id.includes('monaco-editor')) return 'monaco_editor';
-              if (id.includes('vue3-dnd')) return 'dnd';
-            }
+          // 用 Rolldown 原生 codeSplitting 替代 manualChunks。
+          // 关键点：includeDependenciesRecursively 默认 true 会把组内模块的依赖（如 element-plus
+          // 依赖的 vue reactivity、lodash）递归吞进同一 chunk，导致入口因需要这些共享依赖而被迫
+          // 首屏加载 element 等大 chunk。设为 false 后共享依赖回到独立 chunk，大 chunk 只在真正
+          // 用到时按需加载（与 apps/editor 的配置保持一致）。
+          codeSplitting: {
+            includeDependenciesRecursively: false,
+            groups: [
+              {
+                name: (id: string) => {
+                  if (!id.includes('node_modules')) return null;
+                  // 精确匹配 pnpm 展开路径，杜绝 element-plus/@vueuse/vue3-dnd 因 peer 后缀 vue@x.x.x 被误并进 vue chunk
+                  if (
+                    id.includes('/node_modules/vue/') ||
+                    id.includes('/node_modules/pinia/') ||
+                    id.includes('/node_modules/vue-router/')
+                  )
+                    return 'vue';
+                  if (id.includes('element-plus') || id.includes('@element-plus')) return 'element';
+                  if (id.includes('monaco-editor')) return 'monaco_editor';
+                  if (id.includes('vue3-dnd')) return 'dnd';
+                  return null;
+                },
+              },
+            ],
           },
           chunkFileNames: 'static/js/[name]-[hash].js',
           entryFileNames: 'static/js/[name]-[hash].js',

@@ -336,6 +336,23 @@ export interface ApiDefinition {
 }
 
 /**
+ * 组件数据源转换规则（作用于 sourceField 提取后的数据，不改动 dataStore 原始数据）。
+ * 数组数据逐项应用；单对象直接应用。多条按声明顺序执行。
+ * value 统一用字符串承载「常量或 {{ }} 表达式」：
+ *   常量   —— 自动按 number / boolean / null / JSON 对象/数组 / 字符串 解析；
+ *   表达式 —— 含 {{ }} 即视为表达式，求值 context 注入 item（当前数据项）、vars、apis。
+ * - rename：字段重命名（点号深层路径）
+ * - setValue：字段值修改
+ * - mapTo：将数据项投影为新对象（目标字段 → 源字段路径），未列出的字段被丢弃
+ * - toDict：将数组折叠为键值字典 { [keyField 值]: valueField 值 }，valueField 留空取整行
+ */
+export type ApiTransform =
+  | { type: 'rename'; from: string; to: string }
+  | { type: 'setValue'; field: string; value: string }
+  | { type: 'mapTo'; mapping: Record<string, string> }
+  | { type: 'toDict'; keyField: string; valueField?: string };
+
+/**
  * 组件对页面级数据源的引用（存放在 ConfigType.api）
  */
 export interface ApiRef {
@@ -343,6 +360,8 @@ export interface ApiRef {
   apiId: string | null;
   /** 从 data 中提取的字段路径，如 'list'、'a.b'；空串取整个 data */
   sourceField: string;
+  /** 数据转换管道（按声明顺序执行；空数组/缺省不生效） */
+  transforms?: ApiTransform[];
 }
 
 /**

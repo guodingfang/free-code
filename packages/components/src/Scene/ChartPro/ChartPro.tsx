@@ -1,8 +1,8 @@
 import { computed, defineComponent } from 'vue';
 import type { ComponentType } from '@free-code/types';
 import { BaseComponent } from '../../Abstract';
-import { useECharts, useOptions } from '@free-code/plugins';
-import type { ChartOptions } from '@free-code/plugins';
+import { useECharts, useOptions } from '@free-code/plugins/echarts';
+import type { ChartOptions } from '@free-code/plugins/echarts';
 
 /** 解析 xAxis：兼容字符串（逗号分隔）与数组 */
 const parseXAxis = (xAxis: unknown): string[] => {
