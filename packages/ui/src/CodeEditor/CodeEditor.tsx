@@ -16,8 +16,8 @@ const wrapClass = css({
 
 const expandBtnClass = css({
   position: 'absolute',
-  right: '8px',
-  bottom: '8px',
+  right: '12px',
+  bottom: '12px',
   zIndex: 10,
   display: 'inline-flex',
   alignItems: 'center',
@@ -27,7 +27,7 @@ const expandBtnClass = css({
   padding: '4px',
   border: 'none',
   borderRadius: '6px',
-  background: 'rgba(64, 158, 255, 0.9)',
+  // background: 'rgba(64, 158, 255, 0.9)',
   color: '#fff',
   cursor: 'pointer',
   boxShadow: '0 2px 6px rgba(0, 0, 0, 0.2)',

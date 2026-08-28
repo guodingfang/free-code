@@ -1,6 +1,7 @@
-import { computed, defineComponent, reactive, watch } from 'vue';
+import { computed, defineComponent, reactive, ref, watch } from 'vue';
 import type { PropType } from 'vue';
-import { ElButton, ElInput, ElOption, ElOptionGroup, ElSelect } from 'element-plus';
+import { ElButton, ElCheckbox, ElInput, ElOption, ElOptionGroup, ElSelect } from 'element-plus';
+import type { CheckboxValueType } from 'element-plus';
 import { css } from '@emotion/css';
 import { cs } from '@free-code/utils/style';
 import { Dialog } from '@free-code/ui';
@@ -8,6 +9,7 @@ import { FormList } from '@free-code/ui/Form';
 import type { FormSchemaItem } from '@free-code/ui/Form';
 import { usePageStore } from '@free-code/store';
 import type { Action } from '@free-code/types';
+import { confirmDelete } from '@/utils/confirm';
 
 const ACTION_TYPES = [
   { value: 'callApi', label: '调用接口' },
@@ -21,11 +23,14 @@ const argsBox = css({
   display: 'flex',
   flexDirection: 'column',
   gap: '8px',
-  padding: '8px',
   background: 'var(--background-color)',
   borderRadius: '4px',
 });
 const row = css({ display: 'flex', alignItems: 'center', gap: '8px' });
+/** 多选态行：整行可点击勾选 */
+const checkRow = css({ cursor: 'pointer' });
+/** 多选工具栏（全选 / 已选 N / 多选入口） */
+const argsToolbar = css({ display: 'flex', alignItems: 'center', gap: '8px', height: '32px' });
 
 /** 绑定候选：变量/表单字段/数据源，插入生成 {{ ... }} 表达式 */
 interface BindingCandidate {
@@ -152,8 +157,43 @@ export default defineComponent({
     });
     const argsRows = reactive<Array<{ key: string; value: string; mode: 'query' | 'body' }>>([]);
 
+    // ===== 请求参数多选删除（与 TransformRuleDialog / PageVar 同模式：删除按钮不常驻，「多选」进入勾选态）=====
+    const multiMode = ref(false);
+    const checked = reactive<Record<number, boolean>>({});
+
+    const clearChecked = () => {
+      Object.keys(checked).forEach((k) => delete checked[Number(k)]);
+    };
+    const toggleMulti = () => {
+      multiMode.value = !multiMode.value;
+      if (!multiMode.value) clearChecked();
+    };
+    const cancelMulti = () => {
+      multiMode.value = false;
+      clearChecked();
+    };
+    const isChecked = (i: number) => !!checked[i];
+    const toggleCheck = (i: number) => (checked[i] = !checked[i]);
+    const selectedCount = () => Object.values(checked).filter(Boolean).length;
+    const isAllChecked = () => argsRows.length > 0 && argsRows.every((_, i) => !!checked[i]);
+    const toggleAll = (v: boolean) => {
+      argsRows.forEach((_, i) => (checked[i] = v));
+    };
+    /** 批量删除勾选参数（带二次确认），删除后退出多选 */
+    const removeSelectedArgs = async () => {
+      const count = selectedCount();
+      if (!count) return;
+      const ok = await confirmDelete(`确定删除选中的 ${count} 条请求参数吗？删除后不可恢复。`);
+      if (!ok) return;
+      for (let i = argsRows.length - 1; i >= 0; i--) {
+        if (checked[i]) argsRows.splice(i, 1);
+      }
+      cancelMulti();
+    };
+
     /** 打开/切换动作时，从 action.params 回填本地草稿 */
     const initForm = () => {
+      cancelMulti(); // 打开时重置多选态，避免上次残留的勾选错位
       const a = props.action;
       const p = a?.params || {};
       form.type = a?.type || 'callApi';
@@ -208,7 +248,6 @@ export default defineComponent({
     });
 
     const addArg = () => argsRows.push({ key: '', value: '', mode: defaultMode(form.apiId) });
-    const removeArg = (ri: number) => argsRows.splice(ri, 1);
     const setArgMode = (ri: number, mode: string) => {
       argsRows[ri].mode = mode as 'query' | 'body';
     };
@@ -236,7 +275,7 @@ export default defineComponent({
     };
 
     // 「选择变量」下拉：从绑定文本推导当前选中项做回显，选中即回调 expr
-    const renderBindingSelect = (text: string, onPick: (expr: string) => void) => {
+    const renderBindingSelect = (text: string, onPick: (expr: string) => void, disabled = false) => {
       const candidates = bindingCandidates.value;
       const picked = findPickedExpr(text, candidates);
       const groups: Record<string, BindingCandidate[]> = {};
@@ -251,7 +290,8 @@ export default defineComponent({
           }}
           placeholder="选择变量"
           clearable
-          style={{ width: '120px' }}
+          disabled={disabled}
+          style={{ flex: '1', minWidth: '110px', maxWidth: '180px' }}
         >
           {Object.entries(groups).map(([group, items]) => (
             <ElOptionGroup key={group} label={group}>
@@ -264,42 +304,78 @@ export default defineComponent({
       );
     };
 
-    /** 动态 args 编辑器（FormList 具名插槽） */
+    /** 动态 args 编辑器（FormList 具名插槽）：多选删除，与 TransformRuleDialog 同模式 */
     const renderArgs = () => (
       <div class={argsBox}>
-        <div class={row}>
-          <ElButton onClick={addArg}>添加参数</ElButton>
+        <div class={argsToolbar}>
+          <ElButton onClick={addArg}>+ 添加参数</ElButton>
+          {argsRows.length > 0 ? (
+            multiMode.value ? (
+              <>
+                <ElCheckbox
+                  modelValue={isAllChecked()}
+                  indeterminate={selectedCount() > 0 && !isAllChecked()}
+                  onUpdate:modelValue={(v: CheckboxValueType) => toggleAll(v === true)}
+                >
+                  全选
+                </ElCheckbox>
+                <span style={{ fontSize: '12px', color: '#909399' }}>已选 {selectedCount()}</span>
+                <div style={{ marginLeft: 'auto' }}>
+                  <ElButton type="danger" plain disabled={selectedCount() === 0} onClick={removeSelectedArgs}>
+                    删除选中
+                  </ElButton>
+                  <ElButton onClick={cancelMulti}>取消</ElButton>
+                </div>
+              </>
+            ) : (
+              <ElButton size="small" text type="primary" class={argsToolbar} onClick={toggleMulti}>
+                多选
+              </ElButton>
+            )
+          ) : null}
         </div>
         {argsRows.map((r, ri) => (
-          <div key={ri} class={row}>
+          <div
+            key={ri}
+            class={multiMode.value ? `${row} ${checkRow}` : row}
+            onClick={multiMode.value ? () => toggleCheck(ri) : undefined}
+          >
+            {multiMode.value ? (
+              // pointer-events:none 让点击穿透到行（行 onClick 负责勾选），避免 checkbox 自带事件与行事件双触发
+              <ElCheckbox modelValue={isChecked(ri)} style={{ pointerEvents: 'none' }} />
+            ) : null}
             <ElInput
               modelValue={r.key}
               onUpdate:modelValue={(v: string) => (r.key = v)}
               placeholder="参数名"
-              style={{ width: '100px' }}
+              disabled={multiMode.value}
+              style={{ flex: '1', minWidth: '80px' }}
             />
-            {renderBindingSelect(r.value, (expr) => {
-              r.value = expr;
-            })}
+            {renderBindingSelect(
+              r.value,
+              (expr) => {
+                r.value = expr;
+              },
+              multiMode.value,
+            )}
             <ElInput
               modelValue={r.value}
               onUpdate:modelValue={(v: string) => (r.value = v)}
               placeholder="值（可填 {{ vars.xxx }}）"
-              style={{ flex: '1' }}
+              disabled={multiMode.value}
+              style={{ flex: '2', minWidth: '120px' }}
             />
             {isNonGetApi(form.apiId) && (
               <ElSelect
                 modelValue={r.mode || 'body'}
                 onUpdate:modelValue={(v: string) => setArgMode(ri, v)}
-                style={{ width: '86px' }}
+                disabled={multiMode.value}
+                style={{ flexShrink: '0', width: '86px' }}
               >
                 <ElOption label="query" value="query" />
                 <ElOption label="body" value="body" />
               </ElSelect>
             )}
-            <ElButton size="small" type="danger" onClick={() => removeArg(ri)}>
-              删除
-            </ElButton>
           </div>
         ))}
       </div>

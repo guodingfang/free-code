@@ -4,7 +4,8 @@ import { css } from '@emotion/css';
 import { useDark } from '@vueuse/core';
 import JSONBig from 'json-bigint';
 import VueJsonPrettyRaw from 'vue-json-pretty';
-import { Maximize2 } from '@free-code/icons';
+import { ElMessage } from 'element-plus';
+import { ChevronsDown, ChevronsUp, Maximize2 } from '@free-code/icons';
 import type { JsonViewerAction, JsonViewerToggle, JsonViewerValue } from './types';
 import JsonViewerDialog from './JsonViewerDialog';
 import 'vue-json-pretty/lib/styles.css';
@@ -66,6 +67,35 @@ const resolveByPath = (root: any, path: string): any => {
   return cur;
 };
 
+// 复制到剪贴板：安全上下文优先用异步 Clipboard API，非安全上下文（如局域网 IP 访问编辑器）
+// 或 API 不可用时降级到隐藏 textarea + execCommand，避免 vue-json-pretty 默认复制的静默失败
+const copyText = async (text: string): Promise<boolean> => {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    // 权限被拒 / API 异常等，继续走降级路径
+  }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.left = '-9999px';
+    ta.style.top = '0';
+    ta.setAttribute('readonly', '');
+    document.body.appendChild(ta);
+    ta.select();
+    ta.setSelectionRange(0, text.length);
+    const ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    return ok;
+  } catch {
+    return false;
+  }
+};
+
 const rootClass = css({
   position: 'relative',
   boxSizing: 'border-box',
@@ -75,6 +105,10 @@ const rootClass = css({
   lineHeight: 1.7,
   background: '#fff',
   '&:hover .json-viewer-expand': {
+    opacity: 1,
+    pointerEvents: 'auto',
+  },
+  '&:hover .json-viewer-toolbar': {
     opacity: 1,
     pointerEvents: 'auto',
   },
@@ -96,8 +130,8 @@ const scrollClass = css({
 
 const expandBtnClass = css({
   position: 'absolute',
-  right: '8px',
-  bottom: '8px',
+  right: '12px',
+  bottom: '12px',
   zIndex: 10,
   display: 'inline-flex',
   alignItems: 'center',
@@ -107,13 +141,45 @@ const expandBtnClass = css({
   padding: '4px',
   border: 'none',
   borderRadius: '6px',
-  background: 'rgba(64, 158, 255, 0.9)',
+  // background: 'rgba(64, 158, 255, 0.9)',
   color: '#fff',
   cursor: 'pointer',
   boxShadow: '0 2px 6px rgba(0, 0, 0, 0.2)',
   opacity: 0,
   pointerEvents: 'none',
   transition: 'opacity 0.2s',
+  '&:hover': {
+    background: '#409eff',
+  },
+});
+
+// 右下角「展开 / 收起」工具栏：紧挨全屏按钮左侧，与它一样 hover 时才显示
+// right = 12（容器边距）+ 26（全屏按钮宽）+ 6（间距）
+const toolbarClass = css({
+  position: 'absolute',
+  right: '44px',
+  bottom: '12px',
+  zIndex: 10,
+  display: 'inline-flex',
+  gap: '4px',
+  opacity: 0,
+  pointerEvents: 'none',
+  transition: 'opacity 0.2s',
+});
+
+const toolBtnClass = css({
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  width: '26px',
+  height: '26px',
+  padding: '4px',
+  border: 'none',
+  borderRadius: '6px',
+  // background: 'rgba(64, 158, 255, 0.9)',
+  color: '#fff',
+  cursor: 'pointer',
+  boxShadow: '0 2px 6px rgba(0, 0, 0, 0.2)',
   '&:hover': {
     background: '#409eff',
   },
@@ -239,9 +305,24 @@ const JsonViewer = defineComponent({
     });
 
     // 展开深度：全部展开 > 预览模式（全部折叠） > 指定深度
-    const deep = computed(() =>
-      props.expanded ? Infinity : props.previewMode ? 0 : props.expandDepth,
-    );
+    const deep = computed(() => (props.expanded ? Infinity : props.previewMode ? 0 : props.expandDepth));
+
+    // ===== 工具栏「展开 / 收起」=====
+    // vue-json-pretty 内部用 hiddenPaths 响应式维护折叠态，deep 的 watch 只在新值为真值时重建
+    // （`if (t) d.hiddenPaths = ...`），所以 deep=0 的「收起」动态切换不生效，必须配合 key 强制重建，
+    // 让新实例在 setup 里按 props.deep 初始化 hiddenPaths。
+    type ToggleState = 'default' | 'expand' | 'collapse';
+    const toggleState = ref<ToggleState>('default');
+    const viewKey = ref(0);
+    const effectiveDeep = computed(() => {
+      if (toggleState.value === 'expand') return Infinity;
+      if (toggleState.value === 'collapse') return 0;
+      return deep.value;
+    });
+    const applyToggle = (s: ToggleState) => {
+      toggleState.value = s;
+      viewKey.value += 1;
+    };
 
     // 数组子项没有 key（renderNodeKey 不会触发），这里通过 renderNodeValue 前缀索引
     const renderNodeValue = computed(() =>
@@ -256,22 +337,25 @@ const JsonViewer = defineComponent({
         : undefined,
     );
 
-    // 复制操作，同时触发 action 事件
+    // 复制操作：自实现 copyText（带 execCommand 降级），同时触发 action 事件并给出可见反馈
     const renderNodeActions = computed(() =>
       props.copyable && !props.previewMode
-        ? (opt: { node: VjsNode; defaultActions: { copy: () => void } }) => {
-            const { node, defaultActions } = opt;
+        ? (opt: { node: VjsNode }) => {
+            const { node } = opt;
             return (
               <span
                 class={actionClass}
                 title="复制"
-                onClick={(e: MouseEvent) => {
+                onClick={async (e: MouseEvent) => {
                   // 阻止冒泡，避免同时触发节点的 click 事件
                   e.stopPropagation();
-                  defaultActions.copy();
+                  const text = JSON.stringify(resolveByPath(data.value, node.path), null, 2) ?? '';
+                  const ok = await copyText(text);
+                  if (ok) ElMessage.success('已复制');
+                  else ElMessage.warning('复制失败');
                   emit('action', {
                     action: 'copy',
-                    text: JSON.stringify(resolveByPath(data.value, node.path), null, 2) ?? '',
+                    text,
                     trigger: e.currentTarget as HTMLElement,
                   } as JsonViewerAction);
                 }}
@@ -295,8 +379,9 @@ const JsonViewer = defineComponent({
       >
         <div class={scrollClass}>
           <VueJsonPretty
+            key={viewKey.value}
             data={data.value}
-            deep={deep.value}
+            deep={effectiveDeep.value}
             theme={isDark.value ? 'dark' : 'light'}
             showDoubleQuotes={props.showDoubleQuotes}
             showLength
@@ -318,6 +403,14 @@ const JsonViewer = defineComponent({
               emit('toggle', { event: undefined, open: !collapsed } as unknown as JsonViewerToggle);
             }}
           />
+        </div>
+        <div class={[toolbarClass, 'json-viewer-toolbar']}>
+          <button type="button" class={toolBtnClass} title="展开全部节点" onClick={() => applyToggle('expand')}>
+            <ChevronsDown size={14} />
+          </button>
+          <button type="button" class={toolBtnClass} title="收起全部节点" onClick={() => applyToggle('collapse')}>
+            <ChevronsUp size={14} />
+          </button>
         </div>
         {props.expandable ? (
           <>
