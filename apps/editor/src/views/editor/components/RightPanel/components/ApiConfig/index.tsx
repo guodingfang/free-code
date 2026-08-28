@@ -223,9 +223,7 @@ export default defineComponent({
                   )}
                 </SortableRow>
               ))}
-              <ElButton size="small" onClick={openAddRule}>
-                添加转换规则
-              </ElButton>
+              <ElButton onClick={openAddRule}>添加转换规则</ElButton>
             </div>
           ) : null}
 

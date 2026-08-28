@@ -287,9 +287,7 @@ export default defineComponent({
                     </ElButton>
                   </div>
                 ) : (
-                  <ElButton size="small" onClick={() => addAction(evt)}>
-                    添加动作
-                  </ElButton>
+                  <ElButton onClick={() => addAction(evt)}>添加动作</ElButton>
                 )}
 
                 <div class={label}>结构</div>

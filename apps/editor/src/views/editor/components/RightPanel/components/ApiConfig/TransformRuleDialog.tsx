@@ -1,12 +1,14 @@
 import { computed, defineComponent, reactive, ref, watch } from 'vue';
 import type { PropType } from 'vue';
-import { ElButton, ElInput, ElMessage, ElOption, ElSelect } from 'element-plus';
+import { ElButton, ElCheckbox, ElInput, ElMessage, ElOption, ElSelect } from 'element-plus';
+import type { CheckboxValueType } from 'element-plus';
 import { css } from '@emotion/css';
 import { cs } from '@free-code/utils/style';
 import { Dialog } from '@free-code/ui';
 import { FormList } from '@free-code/ui/Form';
 import type { FormSchemaItem } from '@free-code/ui/Form';
 import type { ApiTransform } from '@free-code/types';
+import { confirmDelete } from '@/utils/confirm';
 
 const TYPES: { value: ApiTransform['type']; label: string }[] = [
   { value: 'rename', label: '重命名字段' },
@@ -15,12 +17,11 @@ const TYPES: { value: ApiTransform['type']; label: string }[] = [
   { value: 'toDict', label: '数组转键值字典' },
 ];
 
-/** 内置预设：点击后自动切换到对应规则类型并预填参数；「自定义」为默认值，回退到打开时的初始表单 */
+/** 内置预设：点击后自动切换到对应规则类型并预填参数；「不使用预设」为默认值，回退到打开时的初始表单 */
 const PRESETS: { value: string; label: string }[] = [
-  { value: 'custom', label: '自定义' },
+  { value: 'custom', label: '不使用预设' },
   { value: 'dropdown', label: '下拉选项 value/label' },
   { value: 'pickFields', label: '只保留指定字段' },
-  { value: 'toDict', label: '数组→键值字典' },
 ];
 
 /** 字段投影映射行（目标字段 ← 源字段） */
@@ -53,11 +54,17 @@ const arrow = css({ color: '#909399', fontSize: '12px', flexShrink: 0 });
 const addMappingBtn = css({
   marginTop: '2px',
 });
+/** 多选态行：整行可点击勾选 */
+const checkRow = css({ cursor: 'pointer' });
+/** 映射操作行（添加映射 / 删除选中 / 取消） */
+const opRow = css({ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '2px' });
+/** 多选工具栏（全选 / 已选 N / 多选入口） */
+const mappingToolbar = css({ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px', height: '32px' });
 
 /**
  * 转换规则新增/编辑弹框：单个规则的 type + 参数编辑。
  * - modelValue 控制显隐；rule 为 null 时是「新增」（默认 rename），否则「编辑」
- * - 顶部提供「从预设开始」快捷填充（下拉选项 value/label、只保留指定字段、数组→键值字典）
+ * - 顶部提供「从预设开始」快捷填充（下拉选项 value/label、只保留指定字段）
  * - 表单由 FormList（schema 随 type 动态变化）+ Dialog 封装；
  *   预设下拉与 mapTo 映射表通过具名插槽（__preset / mapping）覆盖默认控件渲染
  * - 保存通过 saved 事件回传父组件（由父组件写回 config.api.transforms）
@@ -82,7 +89,7 @@ export default defineComponent({
       valueField: '',
       mapping: [],
     });
-    /** 打开弹窗时的初始表单快照，「自定义」预设回退到该状态 */
+    /** 打开弹窗时的初始表单快照，「不使用预设」预设回退到该状态 */
     let initialForm: FormState | undefined;
 
     const title = computed(() => (props.rule ? '编辑转换规则' : '添加转换规则'));
@@ -118,7 +125,7 @@ export default defineComponent({
           form.valueField = '';
           form.mapping = [];
         }
-        // 快照打开时的初始状态，供「自定义」预设回退
+        // 快照打开时的初始状态，供「不使用预设」预设回退
         initialForm = {
           type: form.type,
           from: form.from,
@@ -133,7 +140,7 @@ export default defineComponent({
       },
     );
 
-    /** 将表单恢复到打开弹窗时的初始状态（「自定义」预设） */
+    /** 将表单恢复到打开弹窗时的初始状态（「不使用预设」预设） */
     const resetForm = () => {
       if (!initialForm) return;
       form.type = initialForm.type;
@@ -146,12 +153,45 @@ export default defineComponent({
       form.mapping = initialForm.mapping.map((m) => ({ ...m }));
     };
 
-    /** 选择预设后回显选中值；「自定义」恢复初始表单，其余预填对应参数 */
+    // ===== 字段映射多选删除（与 PageVar/EventConfig 同模式：删除按钮不常驻，「多选」进入勾选态）=====
+    const multiMode = ref(false);
+    const checked = reactive<Record<number, boolean>>({});
+
+    const clearChecked = () => {
+      Object.keys(checked).forEach((k) => delete checked[Number(k)]);
+    };
+    const toggleMulti = () => {
+      multiMode.value = !multiMode.value;
+      if (!multiMode.value) clearChecked();
+    };
+    const cancelMulti = () => {
+      multiMode.value = false;
+      clearChecked();
+    };
+    const isChecked = (i: number) => !!checked[i];
+    const toggleCheck = (i: number) => (checked[i] = !checked[i]);
+    const selectedCount = () => Object.values(checked).filter(Boolean).length;
+    const isAllChecked = () => form.mapping.length > 0 && form.mapping.every((_, i) => !!checked[i]);
+    const toggleAll = (v: boolean) => {
+      form.mapping.forEach((_, i) => (checked[i] = v));
+    };
+    /** 批量删除勾选映射（带二次确认），删除后退出多选 */
+    const removeSelectedMapping = async () => {
+      const count = selectedCount();
+      if (!count) return;
+      const ok = await confirmDelete(`确定删除选中的 ${count} 条字段映射吗？删除后不可恢复。`);
+      if (!ok) return;
+      form.mapping = form.mapping.filter((_, i) => !checked[i]);
+      cancelMulti();
+    };
+
+    /** 选择预设后回显选中值；「不使用预设」恢复初始表单，其余预填对应参数 */
     let applyingPreset = false;
     const applyPreset = (v: string) => {
       preset.value = v;
       if (!v) return;
       applyingPreset = true;
+      cancelMulti(); // 应用预设时退出字段映射多选态，避免勾选态错位
       if (v === 'custom') {
         resetForm();
       } else if (v === 'dropdown') {
@@ -163,15 +203,11 @@ export default defineComponent({
       } else if (v === 'pickFields') {
         form.type = 'mapTo';
         form.mapping = [{ target: '', source: '' }];
-      } else if (v === 'toDict') {
-        form.type = 'toDict';
-        form.keyField = '';
-        form.valueField = '';
       }
       applyingPreset = false;
     };
 
-    // 手动切换规则类型时回到「自定义」预设态，避免「预设下拉显示与表单实际类型不一致」
+    // 手动切换规则类型时回到「不使用预设」预设态，避免「预设下拉显示与表单实际类型不一致」
     watch(
       () => form.type,
       () => {
@@ -222,13 +258,46 @@ export default defineComponent({
 
     const renderMapping = () => (
       <div style={{ width: '100%' }}>
+        {form.mapping.length > 0 ? (
+          multiMode.value ? (
+            <div class={mappingToolbar}>
+              <ElCheckbox
+                modelValue={isAllChecked()}
+                indeterminate={selectedCount() > 0 && !isAllChecked()}
+                onUpdate:modelValue={(v: CheckboxValueType) => toggleAll(v === true)}
+              >
+                全选
+              </ElCheckbox>
+              <span style={{ fontSize: '12px', color: '#909399' }}>已选 {selectedCount()}</span>
+
+              <div class={css({ marginLeft: 'auto' })}>
+                <ElButton type="danger" plain disabled={selectedCount() === 0} onClick={removeSelectedMapping}>
+                  删除选中
+                </ElButton>
+                <ElButton onClick={cancelMulti}>取消</ElButton>
+              </div>
+            </div>
+          ) : (
+            <ElButton size="small" text type="primary" class={mappingToolbar} onClick={toggleMulti}>
+              多选
+            </ElButton>
+          )
+        ) : null}
         {form.mapping.map((row, idx) => (
-          <div key={idx} class={mappingRow}>
+          <div
+            key={idx}
+            class={multiMode.value ? `${mappingRow} ${checkRow}` : mappingRow}
+            onClick={multiMode.value ? () => toggleCheck(idx) : undefined}
+          >
+            {multiMode.value ? (
+              // pointer-events:none 让点击穿透到行（行 onClick 负责勾选），避免 checkbox 自带事件与行事件双触发
+              <ElCheckbox modelValue={isChecked(idx)} style={{ pointerEvents: 'none' }} />
+            ) : null}
             <ElInput
               modelValue={row.target}
               onUpdate:modelValue={(v: string) => (row.target = v)}
               placeholder="目标字段"
-              size="small"
+              disabled={multiMode.value}
               style={{ width: '110px', flexShrink: 0 }}
             />
             <span class={arrow}>←</span>
@@ -236,17 +305,16 @@ export default defineComponent({
               modelValue={row.source}
               onUpdate:modelValue={(v: string) => (row.source = v)}
               placeholder="源字段（如 id、item.name）"
-              size="small"
+              disabled={multiMode.value}
               style={{ flex: 1, minWidth: 0 }}
             />
-            <ElButton text size="small" disabled={form.mapping.length <= 1} onClick={() => form.mapping.splice(idx, 1)}>
-              删
-            </ElButton>
           </div>
         ))}
-        <ElButton size="small" class={addMappingBtn} onClick={() => form.mapping.push({ target: '', source: '' })}>
-          + 添加映射
-        </ElButton>
+        <div class={opRow}>
+          <ElButton class={addMappingBtn} onClick={() => form.mapping.push({ target: '', source: '' })}>
+            + 添加映射
+          </ElButton>
+        </div>
       </div>
     );
 
