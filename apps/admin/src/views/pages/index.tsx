@@ -1,59 +1,290 @@
-import { defineComponent } from 'vue';
-import { ElTable, ElTableColumn, ElButton, ElTag, ElSpace, ElInput, ElPagination } from 'element-plus';
-import { Plus, Search, Edit, Delete, View } from '@element-plus/icons-vue';
+import { defineComponent, reactive, ref, onMounted, onUnmounted } from 'vue';
+import { useRouter } from 'vue-router';
+import { ElButton, ElMessage, ElMessageBox, ElSpace, ElTag } from 'element-plus';
+import { Plus, Delete } from '@element-plus/icons-vue';
 import { css } from '@emotion/css';
+import type { PageMeta, PageStatus } from '@free-code/types';
+import { getPageList, copyPage, softDeletePage, publishPage, offlinePage, saveAsTemplate } from '@/api/page';
+import { VxeGridWrap, TableGrid, type ITableColumn } from '@free-code/plugins/vxe-grid';
+import { useUserStore } from '@free-code/store';
+import { openEditor, openPreview } from '@/utils/open';
+import NewPageDialog from './components/NewPageDialog';
+import VersionHistoryDialog from './components/VersionHistoryDialog';
+import PageDetailDialog from './components/PageDetailDialog';
+import { Page, Pagination, SearchForm, type FormSchemaItem } from '@free-code/ui';
+
+const STATUS_LABEL: Record<string, string> = { draft: '草稿', published: '已发布', offline: '已下线' };
+const STATUS_TAG: Record<string, string> = { draft: 'info', published: 'success', offline: 'warning' };
 
 export default defineComponent({
+  name: 'PageManage',
   setup() {
-    const tableData = [
-      { id: '1', name: '首页', status: 'published', updatedAt: '2026-07-28 10:00', author: 'admin' },
-      { id: '2', name: '关于我们', status: 'draft', updatedAt: '2026-07-27 15:30', author: 'admin' },
-      { id: '3', name: '产品中心', status: 'published', updatedAt: '2026-07-26 09:00', author: 'admin' },
+    const router = useRouter();
+    const userStore = useUserStore();
+
+    const loading = ref(false);
+    const list = ref<PageMeta[]>([]);
+
+    // 弹窗状态（内容封装在独立组件中）
+    const newDialogVisible = ref(false);
+    const versionDialogVisible = ref(false);
+    const versionDialogPageId = ref('');
+    const detailVisible = ref(false);
+    const detailPage = ref<PageMeta | null>(null);
+
+    // 分页数据（Pagination 组件模型，唯一数据源）
+    const pagination = reactive({ page: 1, total: 0, pageSize: 10 });
+
+    // 搜索表单（SearchForm 封装，schema 驱动，只存查询字段）
+    const searchForm = reactive({ keyword: '', status: '' as PageStatus | '' });
+
+    const load = async () => {
+      loading.value = true;
+      try {
+        const res = await getPageList({ ...searchForm, page: pagination.page, pageSize: pagination.pageSize });
+        if (res.code !== 0) {
+          ElMessage.error(res.message);
+          return;
+        }
+        list.value = res.data.list;
+        pagination.total = res.data.total;
+      } finally {
+        loading.value = false;
+      }
+    };
+
+    const onSearch = () => {
+      pagination.page = 1;
+      load();
+    };
+
+    const searchProps = reactive<FormSchemaItem[]>([
+      {
+        label: '页面名称',
+        value: 'keyword',
+        default: searchForm.keyword,
+        type: 'input',
+        width: '220px',
+        props: {
+          clearable: true,
+          placeholder: '搜索页面名称',
+          onKeydown: (e: KeyboardEvent) => {
+            if (e.key === 'Enter') onSearch();
+          },
+        },
+      },
+      {
+        label: '状态',
+        value: 'status',
+        default: searchForm.status,
+        type: 'select',
+        width: '130px',
+        options: [
+          { label: '草稿', value: 'draft' },
+          { label: '已发布', value: 'published' },
+          { label: '已下线', value: 'offline' },
+        ],
+        props: {
+          clearable: true,
+          placeholder: '全部状态',
+        },
+        change: onSearch,
+      },
+    ]);
+
+    const handleEdit = (row: PageMeta) => openEditor(row.id);
+    const handlePreview = (row: PageMeta) => openPreview(row.id);
+
+    const handleDetail = (row: PageMeta) => {
+      detailPage.value = row;
+      detailVisible.value = true;
+    };
+
+    const handleCopy = async (row: PageMeta) => {
+      const res = await copyPage(row.id, userStore.name);
+      if (res.code !== 0) {
+        ElMessage.error(res.message);
+        return;
+      }
+      ElMessage.success(`已复制为「${res.data.name}」`);
+      load();
+    };
+
+    const handlePublish = async (row: PageMeta) => {
+      const res = await publishPage(row.id, userStore.name);
+      if (res.code !== 0) {
+        ElMessage.error(res.message);
+        return;
+      }
+      ElMessage.success('发布成功，版本 v' + res.data.version);
+      load();
+    };
+
+    const handleOffline = async (row: PageMeta) => {
+      const res = await offlinePage(row.id, userStore.name);
+      if (res.code !== 0) {
+        ElMessage.error(res.message);
+        return;
+      }
+      ElMessage.success('已下线');
+      load();
+    };
+
+    const handleDelete = async (row: PageMeta) => {
+      try {
+        await ElMessageBox.confirm(`确定删除页面「${row.name}」吗？删除后可在回收站恢复。`, '删除确认', {
+          type: 'warning',
+        });
+      } catch {
+        return;
+      }
+      const res = await softDeletePage(row.id, userStore.name);
+      if (res.code !== 0) {
+        ElMessage.error(res.message);
+        return;
+      }
+      ElMessage.success('已移入回收站');
+      load();
+    };
+
+    const handleSaveAsTemplate = async (row: PageMeta) => {
+      const res = await saveAsTemplate(row.id, userStore.name);
+      if (res.code !== 0) {
+        ElMessage.error(res.message);
+        return;
+      }
+      ElMessage.success(`已另存为模板「${res.data.name}」`);
+    };
+
+    const openVersions = (row: PageMeta) => {
+      versionDialogPageId.value = row.id;
+      versionDialogVisible.value = true;
+    };
+
+    const columns: ITableColumn[] = [
+      { field: 'name', title: '页面名称', minWidth: 180, align: 'left' },
+      { field: 'status', title: '状态', width: 100, slots: { default: 'status' } },
+      { field: 'version', title: '版本', width: 80 },
+      { field: 'author', title: '作者', width: 110 },
+      { field: 'updatedAt', title: '更新时间', width: 175 },
+      { field: 'action', title: '操作', width: 400, fixed: 'right', slots: { default: 'action' } },
     ];
 
-    const statusMap: Record<string, string> = {
-      published: 'success',
-      draft: 'info',
-      archived: 'warning',
-    };
-    const statusLabel: Record<string, string> = {
-      published: '已发布',
-      draft: '草稿',
-      archived: '已下线',
-    };
+    onMounted(load);
+
+    // 从 editor 新标签页切回来时自动刷新列表（load 幂等，按当前 query 重拉，翻页/搜索态保留）
+    const onFocus = () => load();
+    window.addEventListener('focus', onFocus);
+    onUnmounted(() => window.removeEventListener('focus', onFocus));
 
     return () => (
-      <div class={css({ padding: '20px' })}>
-        <div class={css({ display: 'flex', justifyContent: 'space-between', marginBottom: '16px' })}>
-          <ElSpace>
-            <ElInput placeholder="搜索页面名称" v-slots={{ prefix: () => <Search /> }} style={{ width: '240px' }} />
-            <ElButton type="primary">
-              <Plus />
-              新建页面
-            </ElButton>
-          </ElSpace>
+      <Page
+        class={css({ height: '100%', padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px' })}
+        v-slots={{
+          header: () => <SearchForm modelValue={searchForm} schema={searchProps} onSearch={onSearch} />,
+        }}
+      >
+        <div class={css({ flex: 1, minHeight: 0 })}>
+          <VxeGridWrap
+            columns={columns}
+            data={list.value}
+            loading={loading.value}
+            autoHeight
+            v-slots={{
+              default: ({ dynamicColumns, dynamicData, dynamicOptions }) => (
+                <TableGrid columns={dynamicColumns} tableData={dynamicData} gridOptions={dynamicOptions}>
+                  {{
+                    status: ({ row }: any) => (
+                      <ElTag type={STATUS_TAG[row.status] as any} size="small">
+                        {STATUS_LABEL[row.status]}
+                      </ElTag>
+                    ),
+                    action: ({ row }: any) => (
+                      <ElSpace>
+                        <ElButton size="small" link onClick={() => handleDetail(row)}>
+                          查看
+                        </ElButton>
+                        <ElButton size="small" link type="primary" onClick={() => handleEdit(row)}>
+                          编辑
+                        </ElButton>
+                        <ElButton size="small" link onClick={() => handlePreview(row)}>
+                          预览
+                        </ElButton>
+                        <ElButton size="small" link onClick={() => handleCopy(row)}>
+                          复制
+                        </ElButton>
+                        {row.status === 'published' ? (
+                          <ElButton size="small" link type="warning" onClick={() => handleOffline(row)}>
+                            下线
+                          </ElButton>
+                        ) : (
+                          <ElButton size="small" link type="success" onClick={() => handlePublish(row)}>
+                            发布
+                          </ElButton>
+                        )}
+                        {row.status === 'published' && (
+                          <ElButton size="small" link onClick={() => handleSaveAsTemplate(row)}>
+                            存模板
+                          </ElButton>
+                        )}
+                        <ElButton size="small" link onClick={() => openVersions(row)}>
+                          版本
+                        </ElButton>
+                        <ElButton
+                          size="small"
+                          link
+                          type="danger"
+                          v-auth="'pages.delete'"
+                          onClick={() => handleDelete(row)}
+                        >
+                          删除
+                        </ElButton>
+                      </ElSpace>
+                    ),
+                  }}
+                </TableGrid>
+              ),
+              'grid-header': () => (
+                <>
+                  <ElButton type="primary" onClick={() => (newDialogVisible.value = true)}>
+                    <Plus />
+                    新建页面
+                  </ElButton>
+                  <ElButton link type="warning" onClick={() => router.push('/admin/pages/trash')}>
+                    <Delete />
+                    回收站
+                  </ElButton>
+                </>
+              ),
+              'grid-footer': () => (
+                <Pagination
+                  modelValue={pagination}
+                  onChange={(page: number, pageSize: number) => {
+                    pagination.page = page;
+                    pagination.pageSize = pageSize;
+                    load();
+                  }}
+                />
+              ),
+            }}
+          />
         </div>
-        <ElTable data={tableData} border>
-          <ElTableColumn prop="name" label="页面名称" />
-          <ElTableColumn prop="status" label="状态" v-slots={{
-            default: ({ row }: any) => <ElTag type={(statusMap[row.status] || 'info') as any}>{statusLabel[row.status]}</ElTag>,
-          }} />
-          <ElTableColumn prop="updatedAt" label="更新时间" />
-          <ElTableColumn prop="author" label="作者" />
-          <ElTableColumn label="操作" v-slots={{
-            default: () => (
-              <ElSpace>
-                <ElButton size="small" type="primary" link><Edit /> 编辑</ElButton>
-                <ElButton size="small" type="primary" link><View /> 预览</ElButton>
-                <ElButton size="small" type="danger" link><Delete /> 删除</ElButton>
-              </ElSpace>
-            ),
-          }} />
-        </ElTable>
-        <div class={css({ display: 'flex', justifyContent: 'flex-end', marginTop: '16px' })}>
-          <ElPagination layout="prev, pager, next" total={100} />
-        </div>
-      </div>
+
+        <NewPageDialog
+          v-model={newDialogVisible.value}
+          onCreated={(id: string) => {
+            openEditor(id);
+            load();
+          }}
+        />
+        <VersionHistoryDialog
+          v-model={versionDialogVisible.value}
+          pageId={versionDialogPageId.value}
+          onRolledBack={load}
+        />
+
+        <PageDetailDialog v-model={detailVisible.value} page={detailPage.value} />
+      </Page>
     );
   },
 });

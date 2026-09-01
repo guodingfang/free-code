@@ -1,0 +1,82 @@
+import { defineComponent, ref, watch } from 'vue';
+import { ElButton, ElForm, ElFormItem, ElInput, ElMessage } from 'element-plus';
+import { resetUserPassword } from '@/api/user';
+import { Dialog } from '@free-code/ui';
+
+/** 重置用户密码弹窗：确认后调用 resetUserPassword，成功后 emit saved */
+export default defineComponent({
+  name: 'ResetPasswordDialog',
+  props: {
+    modelValue: { type: Boolean, default: false },
+    user: { type: Object as () => { id: string; name: string } | null, default: null },
+  },
+  emits: ['update:modelValue', 'saved'],
+  setup(props, { emit }) {
+    const password = ref('');
+    const submitting = ref(false);
+
+    // 每次打开清空密码输入
+    watch(
+      () => props.modelValue,
+      (v) => {
+        if (v) password.value = '';
+      },
+    );
+
+    const handleClose = () => emit('update:modelValue', false);
+
+    const handleReset = async () => {
+      if (!props.user) return;
+      if (!password.value) {
+        ElMessage.warning('请输入新密码');
+        return;
+      }
+      submitting.value = true;
+      try {
+        const res = await resetUserPassword(props.user.id, password.value);
+        if (res.code !== 0) {
+          ElMessage.error(res.message);
+          return;
+        }
+        ElMessage.success('密码已重置');
+        emit('saved');
+        handleClose();
+      } finally {
+        submitting.value = false;
+      }
+    };
+
+    return () => (
+      <Dialog
+        modelValue={props.modelValue}
+        title={`重置密码 · ${props.user?.name || ''}`}
+        width="420px"
+        onUpdate:modelValue={(v: boolean) => emit('update:modelValue', v)}
+      >
+        {{
+          default: () => (
+            <ElForm labelWidth="90px">
+              <ElFormItem label="新密码" required>
+                <ElInput
+                  v-model={password.value}
+                  type="password"
+                  placeholder="请输入新密码"
+                  show-password
+                  onKeydown={(e: Event | KeyboardEvent) => (e as KeyboardEvent).key === 'Enter' && handleReset()}
+                />
+              </ElFormItem>
+            </ElForm>
+          ),
+          footer: () => (
+            <div>
+              <ElButton onClick={handleClose}>取消</ElButton>
+              <ElButton type="primary" loading={submitting.value} onClick={handleReset}>
+                确认重置
+              </ElButton>
+            </div>
+          ),
+        }}
+      </Dialog>
+    );
+  },
+});

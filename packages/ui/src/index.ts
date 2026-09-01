@@ -6,3 +6,6 @@ export * from './Themes';
 // 请深导入 @free-code/ui/src/CodeEditor（editor 已按此方式 + defineAsyncComponent 懒加载）。
 export * from './Dialog';
 export * from './JsonViewer';
+export * from './Form';
+export * from './Card';
+export * from './Page';

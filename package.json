@@ -4,6 +4,7 @@
   "packageManager": "pnpm@10.14.0",
   "scripts": {
     "dev": "turbo run dev",
+    "dev:mock": "turbo run dev --filter=mock-server",
     "dev:admin": "turbo run dev --filter=admin",
     "dev:editor": "turbo run dev --filter=editor",
     "dev:renderer": "turbo run dev --filter=renderer",

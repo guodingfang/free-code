@@ -1,30 +1,31 @@
-import { defineConfig } from 'vite';
-import vue from '@vitejs/plugin-vue';
-import vueJsx from '@vitejs/plugin-vue-jsx';
-import path from 'path';
+import { createViteConfig } from '@internal/vite-config';
+import tailwindcss from '@tailwindcss/vite';
+import svgLoader from 'vite-svg-loader';
+import Icons from 'unplugin-icons/vite';
 
-export default defineConfig({
-  resolve: {
-    alias: {
-      '@': path.resolve(__dirname, './src'),
-    },
-  },
+/**
+ * admin 管理端：统一走 createViteConfig（内置 unplugin-element-plus 按需注入样式 + 全局 SCSS 注入）。
+ * tailwindcss()：Tailwind v4（@tailwindcss/vite，版本对齐 pure-admin-thin v4 体系，latest 支持 Vite 8）。
+ *   - CSS-first 配置：apps/admin/src/style/tailwind.css 里 @import "tailwindcss"（main.ts 导入）。
+ *   - 只作用 admin，不影响 editor/renderer。
+ * svgLoader()：支持 `import XxxIcon from '@/assets/svg/xxx.svg?component'`（pure-admin 布局使用）。
+ * Icons()：unplugin-icons，支持 `~icons/ri/*`、`~icons/ep/*` 虚拟导入（pure-admin 布局使用）。
+ * /api → mock-server(4000)：数据接口。
+ * 编辑/预览跳转用跨源绝对地址（editor 9538 / renderer 9540，见 utils/open.ts），
+ * 数据已由 HTTP mock-server 共享，无需单源化代理。
+ */
+export default createViteConfig({
+  dirname: __dirname,
+  port: 9539,
+  // strictPort: 端口被占时直接报错，而不是静默顺延到 9540（避免误以为 9540 是 admin）
   server: {
-    host: '0.0.0.0',
-    cors: true,
-    port: 9539,
-  },
-  plugins: [vue(), vueJsx({})],
-  build: {
-    rollupOptions: {
-      output: {
-        manualChunks(id: string) {
-          if (id.includes('node_modules')) {
-            if (id.includes('vue') || id.includes('pinia') || id.includes('vue-router')) return 'vue';
-            if (id.includes('element-plus') || id.includes('@element-plus')) return 'element';
-          }
-        },
+    strictPort: true,
+    proxy: {
+      '/api': {
+        target: 'http://localhost:4000',
+        changeOrigin: true,
       },
     },
   },
+  plugins: [tailwindcss(), svgLoader(), Icons({ compiler: 'vue3', scale: 1 })],
 });

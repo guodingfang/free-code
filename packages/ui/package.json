@@ -17,6 +17,8 @@
     "./src/JsonViewer": "./src/JsonViewer/index.ts",
     "./src/Tabs": "./src/Tabs/index.ts",
     "./src/Empty": "./src/Empty/index.ts",
+    "./Card": "./src/Card/index.ts",
+    "./Page": "./src/Page/index.ts",
     "./src/styles/*": "./src/styles/*"
   },
   "scripts": {

@@ -1,24 +1,60 @@
-import { defineComponent } from 'vue';
-import { ElCard, ElForm, ElFormItem, ElButton, ElSwitch } from 'element-plus';
+import { defineComponent, reactive, ref, onMounted } from 'vue';
+import { ElCard, ElForm, ElFormItem, ElButton, ElSwitch, ElInput, ElMessage } from 'element-plus';
 import { css } from '@emotion/css';
+import type { SystemSettings } from '@free-code/types';
+import { getSettings, saveSettings, DEFAULT_SETTINGS } from '@/api/system';
 
 export default defineComponent({
+  name: 'SystemSettings',
   setup() {
+    const form = reactive<SystemSettings>({ ...DEFAULT_SETTINGS });
+    const loading = ref(false);
+    const saving = ref(false);
+
+    const load = async () => {
+      loading.value = true;
+      try {
+        const res = await getSettings();
+        if (res.code === 0) Object.assign(form, res.data);
+      } finally {
+        loading.value = false;
+      }
+    };
+
+    const handleSave = async () => {
+      saving.value = true;
+      try {
+        const res = await saveSettings({ ...form });
+        if (res.code !== 0) {
+          ElMessage.error(res.message);
+          return;
+        }
+        Object.assign(form, res.data);
+        ElMessage.success('设置已保存');
+      } finally {
+        saving.value = false;
+      }
+    };
+
+    onMounted(load);
+
     return () => (
-      <div class={css({ padding: '20px', maxWidth: '600px' })}>
+      <div class={css({ padding: '20px', maxWidth: '600px' })} v-loading={loading.value}>
         <ElCard header="系统设置">
           <ElForm labelWidth="100px">
-            <ElFormItem label="站点描述">
-              <div class={css({ color: '#999', lineHeight: '32px' })}>一个强大的低代码页面搭建平台</div>
+            <ElFormItem label="站点名称">
+              <ElInput v-model={form.siteName} placeholder="请输入站点名称" maxlength={50} />
             </ElFormItem>
-            <ElFormItem label="开启注册">
-              <ElSwitch modelValue={true} />
+            <ElFormItem label="开放注册">
+              <ElSwitch v-model={form.enableRegister} active-text="开启" inactive-text="关闭" />
             </ElFormItem>
             <ElFormItem label="页面审核">
-              <ElSwitch modelValue={false} />
+              <ElSwitch v-model={form.enableReview} active-text="开启" inactive-text="关闭" />
             </ElFormItem>
             <ElFormItem>
-              <ElButton type="primary">保存设置</ElButton>
+              <ElButton type="primary" loading={saving.value} onClick={handleSave}>
+                保存设置
+              </ElButton>
             </ElFormItem>
           </ElForm>
         </ElCard>

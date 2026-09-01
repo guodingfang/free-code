@@ -9,9 +9,8 @@ const baseConfig = createViteConfig({
   server: {
     proxy: {
       '/api': {
-        target: 'http://192.168.9.44:9538',
+        target: 'http://localhost:4000',
         changeOrigin: true,
-        rewrite: (p: string) => p.replace(/^\/api/, ''),
       },
     },
   },

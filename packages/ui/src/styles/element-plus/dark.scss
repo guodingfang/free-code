@@ -1,7 +1,7 @@
 @forward 'element-plus/theme-chalk/src/dark/var.scss' with (
   $colors: (
-    //这里定义在暗黑模式下 primary 的颜色，其他同理
-    'primary': ('base': #3388ff),
+    // 暗黑模式下 primary 的颜色（与 varConfig.ts darkTokens 的 #4a9eff 保持一致）
+    'primary': ('base': #4a9eff),
     'success': ('base': #67c23a),
     'warning': ('base': #e6a23c),
     'danger': ('base': #f56c6c),

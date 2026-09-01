@@ -1,0 +1,114 @@
+import { defineComponent, type PropType } from 'vue';
+import { ElPagination } from 'element-plus';
+import { css } from '@emotion/css';
+
+/** Pagination 数据模型：page / total / pageSize */
+export interface PaginationModel {
+  page: number;
+  total: number;
+  pageSize: number;
+}
+
+const paginationBlockClass = css({
+  '.el-pagination': {
+    '.el-pager li': {
+      height: '30px',
+      width: '30px',
+      minWidth: '30px',
+      borderRadius: '4px',
+      boxSizing: 'border-box',
+      '&.is-active': {
+        border: 'none',
+      },
+    },
+    '.el-pagination__sizes': {
+      '.el-select': {
+        width: '100px',
+        '.el-select__wrapper': {
+          backgroundColor: 'transparent !important',
+        },
+      },
+    },
+    '.btn-prev, .btn-next': {
+      height: '30px',
+      width: '30px',
+      minWidth: '30px',
+      backgroundColor: 'transparent',
+      borderRadius: '4px',
+      border: '1px solid var(--border-color)',
+      fontSize: '16px',
+      boxSizing: 'border-box',
+    },
+    '.el-pagination__jump': {
+      fontSize: '16px',
+      '.el-pagination__editor.el-input': {
+        width: '30px',
+        '.el-input__wrapper': {
+          width: '30px',
+          padding: '0',
+          backgroundColor: 'transparent',
+          '.el-input__inner': {
+            width: '30px',
+            borderRadius: '4px',
+          },
+        },
+      },
+    },
+  },
+});
+
+/**
+ * 分页组件：以 modelValue（{ page, total, pageSize }）为唯一数据源。
+ * - 翻页/改页大小都通过 emit('change', page, pageSize) 通知父组件
+ * - isChangeSizeResetPage 控制「改页大小时自动回到第 1 页」（默认开启）
+ */
+export const Pagination = defineComponent({
+  name: 'Pagination',
+  props: {
+    modelValue: {
+      type: Object as PropType<PaginationModel>,
+      default: () => ({ page: 1, total: 0, pageSize: 10 }),
+    },
+    layout: {
+      type: String,
+      default: 'prev, pager, next, jumper',
+    },
+    pageSizes: {
+      type: Array as PropType<number[]>,
+      default: () => [10, 20, 50],
+    },
+    isChangeSizeResetPage: {
+      type: Boolean,
+      default: true,
+    },
+  },
+  emits: ['change'],
+  setup(props, { emit }) {
+    const handleSizeChange = (val: number) => {
+      if (props.isChangeSizeResetPage) {
+        props.modelValue.page = 1;
+      }
+      emit('change', props.modelValue.page, val);
+    };
+
+    const handleCurrentChange = (val: number) => {
+      emit('change', val, props.modelValue.pageSize);
+    };
+
+    return () => (
+      <div class={paginationBlockClass}>
+        <ElPagination
+          v-model:currentPage={props.modelValue.page}
+          v-model:pageSize={props.modelValue.pageSize}
+          size="default"
+          background
+          layout={props.layout}
+          total={props.modelValue.total}
+          pageSizes={props.pageSizes}
+          onSize-change={handleSizeChange}
+          onCurrent-change={handleCurrentChange}
+        />
+      </div>
+    );
+  },
+});

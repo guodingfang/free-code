@@ -1,33 +1,150 @@
-import { defineComponent } from 'vue';
-import { ElCard, ElEmpty, ElRow, ElCol, ElButton } from 'element-plus';
-import { Plus } from '@element-plus/icons-vue';
+import { defineComponent, reactive, ref, onMounted } from 'vue';
+import { ElButton, ElMessage, ElMessageBox, ElSpace } from 'element-plus';
+import { Delete, Download } from '@element-plus/icons-vue';
 import { css } from '@emotion/css';
+import type { TemplateItem } from '@free-code/types';
+import { getTemplateList, deleteTemplate, createPageFromTemplate } from '@/api/template';
+import { VxeGridWrap, TableGrid, type ITableColumn } from '@free-code/plugins/vxe-grid';
+import { useUserStore } from '@free-code/store';
+import { openEditor } from '@/utils/open';
+import { Page, Pagination, SearchForm, type FormSchemaItem } from '@free-code/ui';
 
 export default defineComponent({
+  name: 'TemplateManage',
   setup() {
+    const userStore = useUserStore();
+    const loading = ref(false);
+    const list = ref<TemplateItem[]>([]);
+
+    // 分页数据（Pagination 组件模型，唯一数据源）
+    const pagination = reactive({ page: 1, total: 0, pageSize: 10 });
+
+    // 搜索表单（SearchForm 封装，schema 驱动，只存查询字段）
+    const searchForm = reactive({ keyword: '' });
+
+    const load = async () => {
+      loading.value = true;
+      try {
+        const res = await getTemplateList({ ...searchForm, page: pagination.page, pageSize: pagination.pageSize });
+        if (res.code !== 0) {
+          ElMessage.error(res.message);
+          return;
+        }
+        list.value = res.data.list;
+        pagination.total = res.data.total;
+      } finally {
+        loading.value = false;
+      }
+    };
+
+    const onSearch = () => {
+      pagination.page = 1;
+      load();
+    };
+
+    const searchProps = reactive<FormSchemaItem[]>([
+      {
+        label: '模板名称',
+        value: 'keyword',
+        default: searchForm.keyword,
+        type: 'input',
+        width: '220px',
+        props: {
+          clearable: true,
+          placeholder: '搜索模板名称',
+          onKeydown: (e: KeyboardEvent) => {
+            if (e.key === 'Enter') onSearch();
+          },
+        },
+      },
+    ]);
+
+    const handleCreatePage = async (row: TemplateItem) => {
+      const res = await createPageFromTemplate(row.id, userStore.name);
+      if (res.code !== 0) {
+        ElMessage.error(res.message);
+        return;
+      }
+      ElMessage.success(`已基于模板创建「${res.data.name}」`);
+      openEditor(res.data.id);
+    };
+
+    const handleDelete = async (row: TemplateItem) => {
+      try {
+        await ElMessageBox.confirm(`确定删除模板「${row.name}」吗？`, '删除确认', { type: 'warning' });
+      } catch {
+        return;
+      }
+      const res = await deleteTemplate(row.id, userStore.name);
+      if (res.code !== 0) {
+        ElMessage.error(res.message);
+        return;
+      }
+      ElMessage.success('已删除');
+      load();
+    };
+
+    const columns: ITableColumn[] = [
+      { field: 'name', title: '模板名称', minWidth: 180, align: 'left' },
+      { field: 'description', title: '描述', minWidth: 200, align: 'left' },
+      { field: 'author', title: '作者', width: 110 },
+      { field: 'createdAt', title: '创建时间', width: 175 },
+      { field: 'action', title: '操作', width: 220, fixed: 'right', slots: { default: 'action' } },
+    ];
+
+    onMounted(load);
+
     return () => (
-      <div class={css({ padding: '20px' })}>
-        <div class={css({ marginBottom: '16px' })}>
-          <ElButton type="primary">
-            <Plus />
-            新建模板
-          </ElButton>
+      <Page
+        class={css({ height: '100%', padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px' })}
+        v-slots={{
+          header: () => <SearchForm modelValue={searchForm} schema={searchProps} onSearch={onSearch} />,
+        }}
+      >
+        <div class={css({ flex: 1, minHeight: 0 })}>
+          <VxeGridWrap columns={columns} data={list.value} loading={loading.value} autoHeight>
+            {{
+              'grid-header': () => (
+                <div class={css({ display: 'flex', alignItems: 'center', width: '100%' })}>
+                  <div class={css({ color: 'var(--el-text-color-secondary)', fontSize: '12px' })}>
+                    提示：在页面管理中可对「已发布」页面执行「存模板」
+                  </div>
+                </div>
+              ),
+              'grid-footer': () => (
+                <Pagination
+                  modelValue={pagination}
+                  pageSizes={[10, 20, 50]}
+                  layout="total, sizes, prev, pager, next, jumper"
+                  onChange={(page: number, pageSize: number) => {
+                    pagination.page = page;
+                    pagination.pageSize = pageSize;
+                    load();
+                  }}
+                />
+              ),
+              default: ({ dynamicColumns, dynamicData, dynamicOptions }: any) => (
+                <TableGrid columns={dynamicColumns} tableData={dynamicData} gridOptions={dynamicOptions}>
+                  {{
+                    action: ({ row }: any) => (
+                      <ElSpace>
+                        <ElButton size="small" link type="primary" onClick={() => handleCreatePage(row)}>
+                          <Download />
+                          用模板建页面
+                        </ElButton>
+                        <ElButton size="small" link type="danger" onClick={() => handleDelete(row)}>
+                          <Delete />
+                          删除
+                        </ElButton>
+                      </ElSpace>
+                    ),
+                  }}
+                </TableGrid>
+              ),
+            }}
+          </VxeGridWrap>
         </div>
-        <ElRow gutter={16}>
-          {[
-            { name: '空白页面', desc: '从零开始搭建' },
-            { name: '搜索列表', desc: '带搜索功能的表格页面' },
-            { name: '表单页面', desc: '标准表单提交页面' },
-            { name: '仪表盘', desc: '数据可视化面板' },
-          ].map((item) => (
-            <ElCol span={6}>
-              <ElCard header={item.name} class={css({ marginBottom: '16px', cursor: 'pointer' })}>
-                <p class={css({ color: '#999' })}>{item.desc}</p>
-              </ElCard>
-            </ElCol>
-          ))}
-        </ElRow>
-      </div>
+      </Page>
     );
   },
 });

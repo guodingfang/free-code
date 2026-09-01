@@ -28,6 +28,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ```bash
 pnpm dev             # 启动所有应用 (turbo run dev)
+pnpm dev:mock        # 启动 nitro mock server (端口 4000)
 pnpm dev:editor      # 启动编辑器 (端口 9538)
 pnpm dev:renderer    # 启动渲染器 demo
 pnpm dev:admin       # 启动管理端
@@ -42,9 +43,10 @@ pnpm clean           # 清理 dist 产物
 
 ```text
 apps/
-├── admin                 # PC 管理端（框架 + 静态页面 demo，待完善）
+├── admin                 # PC 管理端（登录/页面管理/用户·角色 RBAC/模板/看板/日志/设置）
 ├── editor                # 编辑器（设计时，核心应用）
 ├── renderer              # 渲染器 demo（运行时）
+├── mock-server           # nitro mock server（端口 4000，提供全部 /api/* mock 接口）
 └── component-playground  # 组件演练场
 
 packages/
@@ -56,12 +58,13 @@ packages/
 ├── utils                 # createId / axios / parseStyle / style / color
 ├── plugins               # echarts / vxe-grid 封装
 ├── icons                 # iconify 图标封装
-├── mock                  # mock 页面数据（`pageData` 导出自 mockPageData.ts；demo.ts / demo copy.ts 为存量数据）
 └── ai                    # AiChat 聊天组件（UI + mock 流式回复）
 
 packages/internal/
 └── vite-config           # 共享 Vite 配置 (createViteConfig)
 ```
+
+> `packages/mock` 已于 2026-08 移除，演示数据与 mock 接口全部归整到 `apps/mock-server`。
 
 ## 应用入口与路由
 
@@ -163,7 +166,8 @@ export default {
 ## 目录缩写 / 别名约定
 
 - `@/` → 各 app 的 `src/`（由 `packages/internal/vite-config` 注入）
-- `@free-code/*` → workspace 包（如 `@free-code/store`、`@free-code/components`、`@free-code/types`、`@free-code/utils`、`@free-code/plugins`、`@free-code/ui`、`@free-code/mock`、`@free-code/ai`、`@free-code/icons`、`@free-code/renderer`）
+- `@free-code/*` → workspace 包（如 `@free-code/store`、`@free-code/components`、`@free-code/types`、`@free-code/utils`、`@free-code/plugins`、`@free-code/ui`、`@free-code/ai`、`@free-code/icons`、`@free-code/renderer`）
+- 各 app 的 API client 放各自 `src/api/*`（非共享包）：admin / editor / renderer 各一套 `request.ts` + 领域模块
 - 编辑器 vite.config 额外把 `@free-code/ui/src` 别名指向源码，实现 monaco 按需加载
 
 ## 关键工具模块
@@ -173,8 +177,29 @@ export default {
 - `packages/utils/src/parseStyle.ts` — CSS 字符串 → CSS 对象（基于 style-to-object）
 - `packages/utils/src/style/` — CSS-in-JS 工具函数（`cs` 对象：原子化 class 简写），颜色/尺寸/布局工具
 - `packages/utils/src/color.ts` — 颜色工具（hex/rgb 互转、明暗色）
-- `packages/mock/src/mockPageData.ts` — 编辑器默认 mock 页面数据（以 `pageData` 名义导出）
+- `apps/mock-server/utils/mockPageData.ts` — 编辑器默认 mock 页面数据（以 `pageData` 名义导出，供 `/api/demo` 与种子数据使用）
 - `packages/icons/src/index.ts` — `RenderIcon` + 重导出 `lucide-vue-next` 图标
+
+## Nitro mock server（apps/mock-server）
+
+独立 nitro 2.13（**非 Nuxt**）HTTP mock 服务，端口 4000，为 admin / editor / renderer 提供全部 `/api/*` 接口（auth / pages / users / roles / templates / dashboard / logs / system）。
+
+**目录约定**（独立 nitro：handler 在**顶层** `api/`，不是 Nuxt 的 `server/api/`；工具函数在 `utils/` 会被 nitro 自动导入，但 handler 仍显式 `import`）：
+
+```text
+apps/mock-server/
+├── api/                  # handler（文件路径 → 路由，`.get`/`.post` 后缀定方法，`[id]` 动态段）
+├── utils/                # db.ts(JSON 持久化+幂等播种) / seed-data.ts / response.ts(ok/fail) / auth.ts / log.ts / mockPageData.ts
+├── nitro.config.ts       # compatibilityDate + output.dir（端口走 CLI `--port 4000`）
+└── .data/                # 运行时 JSON 持久化（gitignore，可安全删除触发重新播种）
+```
+
+**关键行为**：
+- 响应统一 `ApiResponse<T> = { code, data, message }`（`utils/response.ts` 的 `ok/fail`）。
+- 持久化用 `node:fs` 写 `.data/*.json`；`seed()` 幂等且自愈——`.data` 被外部删除后下次读取自动重播种子。
+- 每个变更接口内部调用 `writeLog` 记审计日志。
+- 管理员 `admin/admin123`（全量权限 `*`）；普通 `user/user123`（dashboard/pages/templates/settings）。
+- 切换真实后端时只替换各 app `src/api/*` 的函数体（签名不变）。
 
 ## 代码风格
 

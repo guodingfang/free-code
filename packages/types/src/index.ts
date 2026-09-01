@@ -379,13 +379,13 @@ export interface ApiState {
 
 /**
  * 请求响应接口类型
- * @param {number} code 状态码
- * @param {any} data 响应数据
+ * @param {number} code 状态码（0 成功）
+ * @param {T} data 响应数据
  * @param {string} message 响应消息
  */
-export interface ApiResponse {
+export interface ApiResponse<T = any> {
   code: number;
-  data: any;
+  data: T;
   message: string;
 }
 
@@ -464,4 +464,177 @@ export interface SchemaType {
   children?: SchemaType[];
   // 渲染函数
   render?: (props?: any) => VNode;
+}
+
+// ==================== 管理端 / Mock 服务类型 ====================
+
+/** 页面状态 */
+export type PageStatus = 'draft' | 'published' | 'offline';
+
+/** 登录用户信息（不含敏感字段） */
+export interface UserInfo {
+  id: string;
+  username: string;
+  nickname: string;
+  avatar?: string;
+  roleIds: string[];
+}
+
+/** 用户记录（含 password，仅 mock 明文存储） */
+export interface UserItem extends UserInfo {
+  password?: string;
+  status: 1 | 0;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** 角色 */
+export interface RoleItem {
+  id: string;
+  code: string;
+  name: string;
+  description?: string;
+  /** 菜单权限编码数组，支持 '*' 全量 与点分前缀（如 pages 覆盖 pages.trash） */
+  menuCodes: string[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** 页面元数据（管理字段，与 PageSchema 分离） */
+export interface PageMeta {
+  id: string;
+  name: string;
+  description?: string;
+  status: PageStatus;
+  version: number;
+  author: string;
+  preview_img?: string;
+  createdAt: string;
+  updatedAt: string;
+  /** 软删除标记，null 表示未删除 */
+  deletedAt: string | null;
+}
+
+/** 页面配置（对应 pageStore.config） */
+export interface PageConfig {
+  props: PageConfigProps;
+  style: CSSProperties;
+  scopeCss: string;
+  scopeStyle: CSSProperties;
+  events: EventType[];
+  api: {
+    sourceType: 'json' | 'api';
+    id: string;
+    source: any;
+    sourceField: string;
+  };
+}
+
+/** 页面 Schema（editor 生成/消费的完整页面 JSON） */
+export interface PageSchema {
+  pageId: string;
+  pageName: string;
+  preview_img?: string;
+  config: PageConfig;
+  events: Array<{ name: string; value: string }>;
+  apis?: Record<string, ApiDefinition>;
+  variables?: PageVariable[];
+  elements: ComItemType[];
+  elementsMap: Record<string, ComponentType>;
+}
+
+/** 版本快照记录 */
+export interface PageVersionRecord {
+  id: string;
+  pageId: string;
+  version: number;
+  operator: string;
+  remark: string;
+  createdAt: string;
+  schema: PageSchema;
+}
+
+/** 模板 */
+export interface TemplateItem {
+  id: string;
+  name: string;
+  description?: string;
+  preview_img?: string;
+  author: string;
+  createdAt: string;
+  updatedAt: string;
+  schema: PageSchema;
+}
+
+/** 审计日志 */
+export interface LogItem {
+  id: string;
+  operator: string;
+  action: string;
+  actionLabel: string;
+  targetType: string;
+  targetId: string;
+  detail?: string;
+  createdAt: string;
+}
+
+/** 看板统计 */
+export interface DashboardStats {
+  totalPages: number;
+  publishedPages: number;
+  offlinePages: number;
+  draftPages: number;
+  totalUsers: number;
+  totalTemplates: number;
+  totalVisits: number;
+  todayVisits: number;
+}
+
+/** 访问趋势点 */
+export interface VisitTrendPoint {
+  date: string;
+  visits: number;
+}
+
+/** 页面列表查询 */
+export interface PageListQuery {
+  keyword?: string;
+  status?: PageStatus | '';
+  page: number;
+  pageSize: number;
+  /** true 查回收站 */
+  deleted?: boolean;
+}
+
+/** 通用分页查询 */
+export interface ListQuery {
+  keyword?: string;
+  page: number;
+  pageSize: number;
+}
+
+/** 通用分页结果 */
+export interface ListResult<T> {
+  list: T[];
+  total: number;
+}
+
+/** 页面列表结果 */
+export interface PageListResult {
+  list: PageMeta[];
+  total: number;
+}
+
+/** 登录结果 */
+export interface LoginResult {
+  token: string;
+  userInfo: UserInfo;
+  permissions: string[];
+}
+
+/** 系统设置 */
+export interface SystemSettings {
+  siteName: string;
+  enableRegister: boolean;
+  enableReview: boolean;
 }

@@ -4,23 +4,38 @@ import { cs } from '@free-code/utils/style';
 import { Splitpanes, Pane } from 'splitpanes';
 import { DndProvider } from 'vue3-dnd';
 import { HTML5Backend } from 'react-dnd-html5-backend';
+import { useRoute } from 'vue-router';
+import { ElMessage } from 'element-plus';
 import '@/assets/styles/splitpanes.scss';
 import LeftPanel from './components/LeftPanel';
 import RightPanel from './components/RightPanel';
 import Editor from './components/Editor';
 import { usePageStore } from '@free-code/store';
-import { pageData } from '@free-code/mock';
+import * as pageApi from '@/api/page';
 
 export default defineComponent({
   setup: () => {
     const pageStore = usePageStore();
+    const route = useRoute();
     const isOpen = ref(true);
     const handleToggleOpen = (status: boolean) => {
       if (status === isOpen.value) return;
       isOpen.value = status;
     };
-    onMounted(() => {
-      pageStore.setPageData(pageData);
+    onMounted(async () => {
+      const pageId = route.query.pageId as string | undefined;
+      if (pageId) {
+        // 管理端跳转编辑：加载该页面工作副本
+        const res = await pageApi.getPage(pageId);
+        if (res.code === 0 && res.data) {
+          pageStore.setPageData(res.data as any);
+          return;
+        }
+        ElMessage.warning('页面加载失败，使用演示数据');
+      }
+      // 无 pageId（演示模式）或加载失败：从 mock-server 拉演示页面
+      const demo = await pageApi.getDemoPage();
+      if (demo.code === 0 && demo.data) pageStore.setPageData(demo.data as any);
     });
     return () => (
       <div>

@@ -1,7 +1,9 @@
 @forward 'element-plus/theme-chalk/src/common/var.scss' with (
   $colors: (
     'primary': (
-      'base': #7d33ff,
+      // 与运行时 token 默认值一致（packages/ui/src/Themes/varConfig.ts lightTokens），
+      // 此文件仅在 JS 未加载时作为 element-plus 主题兜底，避免深浅两套色打架。
+      'base': #3185dc,
     ),
     'success': (
       'base': #67c23a,

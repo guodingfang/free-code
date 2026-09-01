@@ -1,18 +1,60 @@
-import { ElHeader } from 'element-plus';
-import { defineComponent, ref } from 'vue';
+import { ElHeader, ElButton, ElSpace, ElMessage } from 'element-plus';
+import { defineComponent, ref, toRaw } from 'vue';
+import { useRoute } from 'vue-router';
 import { css } from '@emotion/css';
 import { cs } from '@free-code/utils/style';
 import { ThemesPopover } from '@free-code/ui/src/Themes';
+import { usePageStore, useUserStore } from '@free-code/store';
+import * as pageApi from '@/api/page';
 import ModuleSelect from './ModuleSelect';
+
+/** 预览跳转 renderer（管理端同源路径经 vite proxy；独立启动走环境变量配置的绝对地址） */
+const rendererBase = (import.meta.env.VITE_RENDERER_URL as string) || 'http://localhost:9540';
 
 export default defineComponent({
   setup() {
     const currentModule = ref('dashboard');
+    const pageStore = usePageStore();
+    const userStore = useUserStore();
+    const route = useRoute();
+    const pageId = (route.query.pageId as string) || '';
+
+    /** 保存：序列化画布真值写回工作副本（mock server） */
+    const handleSave = async () => {
+      if (!pageId) return;
+      const schema = JSON.parse(JSON.stringify(toRaw(pageStore.$state)));
+      const res = await pageApi.savePageSchema({ pageId, schema, operator: userStore.name });
+      if (res.code === 0) ElMessage.success('已保存');
+      else ElMessage.error(res.message || '保存失败');
+    };
+
+    /** 发布：版本 +1 + 快照 */
+    const handlePublish = async () => {
+      if (!pageId) return;
+      const res = await pageApi.publishPage(pageId, userStore.name);
+      if (res.code === 0) ElMessage.success(`已发布 v${res.data.version}`);
+      else ElMessage.error(res.message || '发布失败');
+    };
 
     return () => (
       <ElHeader class={css(cs.flex, cs.ai_c, cs.jc_sb)}>
         <ModuleSelect v-model={currentModule.value} />
-        <ThemesPopover />
+        <div class={css(cs.flex, cs.ai_c, cs.rg_x2)}>
+          {pageId ? (
+            <ElSpace>
+              <ElButton size="small" onClick={() => window.open(`${rendererBase}/renderer?pageId=${pageId}`, '_blank')}>
+                预览
+              </ElButton>
+              <ElButton size="small" onClick={handleSave}>
+                保存
+              </ElButton>
+              <ElButton size="small" type="primary" onClick={handlePublish}>
+                发布
+              </ElButton>
+            </ElSpace>
+          ) : null}
+          <ThemesPopover />
+        </div>
       </ElHeader>
     );
   },

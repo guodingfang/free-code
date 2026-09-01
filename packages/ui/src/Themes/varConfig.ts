@@ -10,12 +10,14 @@ export interface CoreTokens {
   '--foreground-color': string; // 默认文本色
   '--foreground-color-secondary': string; // 次要文本色
   '--foreground-color-emphasis': string; // 强调/标题文本色
+  '--foreground-color-active': string; // 激活/高亮色（数值强调、标题、分割线）
 
   // 背景色
   '--background-color': string; // 主背景色
   '--background-color-subtle': string; // 浅背景（斑马纹/hover 态）
   '--background-color-emphasis': string; // 深背景（表头/卡片头）
   '--background-color-glass': string; // 毛玻璃背景
+  '--background-color-white': string; // 卡片白底（浅色=纯白，深色=略亮的卡片面）
 
   // 遮罩
   '--overlay-color': string; // 弹层遮罩色（Dialog/Drawer/MessageBox 背板）
@@ -37,11 +39,13 @@ export const lightTokens: CoreTokens = {
   '--foreground-color': '#333333',
   '--foreground-color-secondary': '#666666',
   '--foreground-color-emphasis': '#000000',
+  '--foreground-color-active': '#3185dc',
 
   '--background-color': '#ffffff',
   '--background-color-subtle': '#f8f9fb',
   '--background-color-emphasis': '#f8f9fb',
   '--background-color-glass': 'rgba(224, 236, 246, 0.5)',
+  '--background-color-white': '#ffffff',
 
   '--overlay-color': 'rgba(0, 0, 0, 0.5)',
 
@@ -60,11 +64,13 @@ export const darkTokens: CoreTokens = {
   '--foreground-color': '#cccccc',
   '--foreground-color-secondary': '#999999',
   '--foreground-color-emphasis': '#ffffff',
+  '--foreground-color-active': '#4a9eff',
 
   '--background-color': '#161e35',
   '--background-color-subtle': '#1a2540',
   '--background-color-emphasis': '#242b41',
   '--background-color-glass': 'rgba(22, 30, 53, 0.5)',
+  '--background-color-white': '#1a2540',
 
   '--overlay-color': 'rgba(0, 0, 0, 0.5)',
 
@@ -158,6 +164,8 @@ export function adaptVxe(t: CoreTokens): ThemeVars {
 export const layoutVars: ThemeVars = {
   '--app-container-padding': '0px',
   '--app-tabs-header-height': '56px',
+  '--app-aside-width': '220px',
+  '--app-aside-collapsed-width': '64px',
 };
 
 // ============================================================

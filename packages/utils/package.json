@@ -6,6 +6,7 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
+    "./axios": "./src/axios.ts",
     "./style": "./src/style/index.ts"
   },
   "scripts": {

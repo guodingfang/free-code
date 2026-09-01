@@ -1,0 +1,49 @@
+import { defineEventHandler, getQuery, readBody } from 'h3';
+import type { ApiResponse, ListResult, UserItem } from '@free-code/types';
+import { genId, now, readTable, writeTable } from '../../utils/db';
+import { ok, fail } from '../../utils/response';
+import { writeLog } from '../../utils/log';
+
+type UserCreateInput = {
+  username: string;
+  nickname: string;
+  password: string;
+  roleIds: string[];
+  status: 1 | 0;
+};
+
+export default defineEventHandler(async (event): Promise<ApiResponse<unknown>> => {
+  const method = event.method;
+
+  // GET /api/users 列表（关键字/分页，剔除 password）
+  if (method === 'GET') {
+    const query = getQuery(event) as { keyword?: string; page?: string; pageSize?: string };
+    const all = await readTable<UserItem>('users');
+    let list = all;
+    if (query.keyword) {
+      const kw = query.keyword.trim();
+      list = list.filter((u) => u.username.includes(kw) || u.nickname.includes(kw));
+    }
+    const total = list.length;
+    const page = Number(query.page || 1);
+    const pageSize = Number(query.pageSize || 10);
+    const start = (page - 1) * pageSize;
+    const pageRows = list.slice(start, start + pageSize).map(({ password: _pwd, ...rest }) => rest);
+    return ok<ListResult<UserItem>>({ list: pageRows, total });
+  }
+
+  // POST /api/users 创建
+  if (method === 'POST') {
+    const body = (await readBody(event)) as UserCreateInput;
+    const users = await readTable<UserItem>('users');
+    if (users.some((u) => u.username === body.username)) return fail('用户名已存在');
+    const t = now();
+    const user: UserItem = { id: genId('u'), ...body, createdAt: t, updatedAt: t };
+    users.push(user);
+    await writeTable('users', users);
+    await writeLog({ operator: body.username, action: 'CREATE_USER', actionLabel: '创建用户', targetType: 'user', targetId: user.id, detail: body.username });
+    return ok<UserItem>(user);
+  }
+
+  return fail('不支持的请求方法');
+});
