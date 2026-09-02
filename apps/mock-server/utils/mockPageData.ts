@@ -1,6 +1,7 @@
 const pageData = {
   pageId: 'mlt_stats_001',
   pageName: '现货交易',
+  moduleId: 'mod_shanxi',
   preview_img: '',
   config: {
     props: {

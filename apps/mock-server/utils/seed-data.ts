@@ -1,9 +1,12 @@
 import type {
+  DictItem,
   LogItem,
+  ModuleItem,
   PageSchema,
   PageStatus,
   PageVersionRecord,
   RoleItem,
+  StyleSet,
   SystemSettings,
   TemplateItem,
   UserItem,
@@ -73,6 +76,7 @@ export async function seedData(): Promise<void> {
   const draftSchema = clone<PageSchema>(pageData as unknown as PageSchema);
   draftSchema.pageId = 'pg_draft_001';
   draftSchema.pageName = '产品中心';
+  draftSchema.moduleId = 'mod_shaanxi';
 
   const pages: {
     id: string;
@@ -82,6 +86,7 @@ export async function seedData(): Promise<void> {
     version: number;
     author: string;
     preview_img: string;
+    moduleId: string | null;
     createdAt: string;
     updatedAt: string;
     deletedAt: string | null;
@@ -94,6 +99,7 @@ export async function seedData(): Promise<void> {
       version: 1,
       author: 'admin',
       preview_img: mainSchema.preview_img || '',
+      moduleId: mainSchema.moduleId || null,
       createdAt: t,
       updatedAt: t,
       deletedAt: null,
@@ -106,6 +112,7 @@ export async function seedData(): Promise<void> {
       version: 1,
       author: 'admin',
       preview_img: draftSchema.preview_img || '',
+      moduleId: draftSchema.moduleId || null,
       createdAt: t,
       updatedAt: t,
       deletedAt: null,
@@ -148,6 +155,113 @@ export async function seedData(): Promise<void> {
     },
   ];
   await writeTable('templates', templates);
+
+  // ===== 模块（业务域，示例两个新能源模块）=====
+  const modules: ModuleItem[] = [
+    {
+      id: 'mod_shanxi',
+      code: 'shanxi',
+      name: '山西新能源',
+      description: '山西新能源业务域',
+      status: 'enabled',
+      leader: 'admin',
+      icon: 'ep/box',
+      envs: {
+        dev: { apiPrefix: '/api', baseUrl: 'http://localhost:4000', timeout: 10000, headers: {} },
+        prd: { apiPrefix: '/api', baseUrl: 'https://api.shanxi.example.com', timeout: 15000, headers: {} },
+      },
+      styleSetIds: ['style_shanxi_green'],
+      defaultDictScopes: [],
+      createdAt: t,
+      updatedAt: t,
+    },
+    {
+      id: 'mod_shaanxi',
+      code: 'shaanxi',
+      name: '陕西新能源',
+      description: '陕西新能源业务域',
+      status: 'enabled',
+      leader: 'admin',
+      icon: 'ep/box',
+      envs: {
+        dev: { apiPrefix: '/api', baseUrl: 'http://localhost:4000', timeout: 10000, headers: {} },
+        prd: { apiPrefix: '/api', baseUrl: 'https://api.shaanxi.example.com', timeout: 15000, headers: {} },
+      },
+      styleSetIds: ['style_shaanxi_orange'],
+      defaultDictScopes: [],
+      createdAt: t,
+      updatedAt: t,
+    },
+  ];
+  await writeTable('modules', modules);
+
+  // ===== 样式集（主题 token 覆盖，模块 styleSetIds 勾选）=====
+  const styleSets: StyleSet[] = [
+    {
+      id: 'style_shanxi_green',
+      code: 'shanxi_green',
+      name: '山西绿主题',
+      description: '山西新能源模块主题（绿色品牌色）',
+      status: 'enabled',
+      tokens: {
+        '--primary-color': '#07c160',
+        '--primary-color-foreground': '#ffffff',
+        '--foreground-color-active': '#07c160',
+        '--border-radius': '6px',
+      },
+      createdAt: t,
+      updatedAt: t,
+    },
+    {
+      id: 'style_shaanxi_orange',
+      code: 'shaanxi_orange',
+      name: '陕西橙主题',
+      description: '陕西新能源模块主题（橙色品牌色）',
+      status: 'enabled',
+      tokens: {
+        '--primary-color': '#ff7d00',
+        '--primary-color-foreground': '#ffffff',
+        '--foreground-color-active': '#ff7d00',
+        '--border-radius': '8px',
+      },
+      createdAt: t,
+      updatedAt: t,
+    },
+  ];
+  await writeTable('styleSets', styleSets);
+
+  // ===== 字典（1 全局 + 1 模块级）=====
+  const dicts: DictItem[] = [
+    {
+      id: 'dict_device_status',
+      dictType: 'device_status',
+      dictTypeName: '设备状态',
+      moduleId: null,
+      items: [
+        { code: 'running', label: '运行中', sort: 1 },
+        { code: 'stopped', label: '已停机', sort: 2 },
+        { code: 'fault', label: '故障', sort: 3 },
+      ],
+      remark: '全局字典：设备运行状态',
+      createdAt: t,
+      updatedAt: t,
+    },
+    {
+      id: 'dict_energy_type',
+      dictType: 'energy_type',
+      dictTypeName: '能源类型',
+      moduleId: 'mod_shanxi',
+      items: [
+        { code: 'wind', label: '风电', sort: 1 },
+        { code: 'solar', label: '光伏', sort: 2 },
+        { code: 'storage', label: '储能', sort: 3 },
+      ],
+      remark: '山西新能源模块级字典',
+      createdAt: t,
+      updatedAt: t,
+    },
+  ];
+  await writeTable('dicts', dicts);
 
   // ===== 访问统计（近 30 天）=====
   const visits: { date: string; visits: number }[] = [];

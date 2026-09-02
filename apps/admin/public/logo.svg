@@ -1,1 +1,18 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" class="icon" viewBox="0 0 1024 1024"><path fill="#386BF3" d="M410.558.109c0 210.974-300.876 361.752-300.876 633.548 0 174.943 134.704 316.787 300.876 316.787s300.877-141.817 300.877-316.787C711.408 361.752 410.558 210.974 410.558.109"/><path fill="#C3D2FB" d="M613.469 73.665c0 211.055-300.877 361.914-300.877 633.547C312.592 882.156 447.296 1024 613.47 1024s300.876-141.817 300.876-316.788C914.29 435.58 613.469 284.72 613.469 73.665"/><path fill="#303F5B" d="M312.592 707.212c0-183.713 137.636-312.171 226.723-441.39 81.702 106.112 172.12 218.74 172.12 367.726A309.755 309.755 0 0 1 420.36 950.064a323.1 323.1 0 0 1-107.769-242.852z"/></svg>
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generator: Adobe Illustrator 24.0.1, SVG Export Plug-In . SVG Version: 6.00 Build 0)  -->
+<svg version="1.1" id="图层_1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px"
+	 viewBox="0 0 32 32" style="enable-background:new 0 0 32 32;" xml:space="preserve">
+<style type="text/css">
+	.st0{fill:#3C9244;}
+	.st1{fill:#0B2E4E;}
+</style>
+<polygon class="st0" points="18.7,8.4 0.3,8.4 0.3,3.7 23.2,3.7 "/>
+<polygon class="st0" points="13,14.5 0.3,14.5 0.3,9.9 17.5,9.9 "/>
+<polygon class="st0" points="0.3,29 0.3,11.2 4.9,11.2 4.9,23.9 "/>
+<polygon class="st1" points="10.9,24.4 5.3,24.4 18.7,9.9 24.6,9.9 "/>
+<polygon class="st1" points="19.1,19.8 18.4,19.8 27.6,9.9 28.4,9.9 "/>
+<polygon class="st1" points="26.9,29 27.7,29 19.1,19.8 18.4,19.8 "/>
+<polygon class="st1" points="22.6,19.8 21.9,19.8 31,9.9 31.8,9.9 "/>
+<polygon class="st1" points="30.3,29 31.1,29 22.6,19.8 21.9,19.8 "/>
+<polygon class="st1" points="18.1,29 23.6,29 11.3,15.4 5.3,15.4 "/>
+</svg>

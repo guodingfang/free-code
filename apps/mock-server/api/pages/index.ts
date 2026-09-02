@@ -9,6 +9,7 @@ function emptySchema(pageId: string, pageName: string): PageSchema {
   return {
     pageId,
     pageName,
+    moduleId: null,
     preview_img: '',
     config: {
       props: { theme: '#0051fc', apiPrefix: '', env: '', timeout: undefined },

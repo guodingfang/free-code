@@ -6,7 +6,7 @@ import type { UserItem, RoleItem } from '@free-code/types';
 import { getUserList, deleteUser } from '@/api/user';
 import { getRoleList } from '@/api/role';
 import { VxeGridWrap, TableGrid, type ITableColumn } from '@free-code/plugins/vxe-grid';
-import { Page, Pagination, SearchForm, type FormSchemaItem } from '@free-code/ui';
+import { Card, Page, Pagination, SearchForm, type FormSchemaItem } from '@free-code/ui';
 import UserFormDialog from './components/UserFormDialog';
 import ResetPasswordDialog from './components/ResetPasswordDialog';
 
@@ -121,12 +121,16 @@ export default defineComponent({
 
     return () => (
       <Page
-        class={css({ height: '100%', padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px' })}
+        class={css({ height: '100%', display: 'flex', flexDirection: 'column', gap: '12px' })}
         v-slots={{
-          header: () => <SearchForm modelValue={searchForm} schema={searchProps} onSearch={onSearch} />,
+          header: () => (
+            <Card padding="20px">
+              <SearchForm modelValue={searchForm} schema={searchProps} onSearch={onSearch} />
+            </Card>
+          ),
         }}
       >
-        <div class={css({ flex: 1, minHeight: 0 })}>
+        <Card class={css({ flex: 1, minHeight: 0 })} padding="20px">
           <VxeGridWrap columns={columns} data={list.value} loading={loading.value} autoHeight>
             {{
               'grid-header': () => (
@@ -181,7 +185,7 @@ export default defineComponent({
               ),
             }}
           </VxeGridWrap>
-        </div>
+        </Card>
 
         <UserFormDialog v-model={userFormVisible.value} user={userFormUser.value} roles={roles.value} onSaved={load} />
         <ResetPasswordDialog v-model={resetVisible.value} user={resetUser.value} onSaved={load} />

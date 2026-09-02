@@ -1,16 +1,70 @@
-import { reactive, watch } from 'vue';
-import { useDark } from '@vueuse/core';
+import { reactive, watch, ref, watchEffect } from 'vue';
 import { lightTokens, darkTokens, resolveTheme } from './varConfig';
 import type { CoreTokens } from './varConfig';
 
 const TOKENS_KEY = 'free-code:theme-tokens';
+const DARK_STORAGE_KEY = 'vueuse-color-scheme';
 
 /**
- * 主题状态单例：mode 复用 vueuse 的 useDark（class + vueuse-color-scheme 持久化，
- * 与 CodeEditor 的 useDark() 天然同步），token 覆盖走本地 reactive + localStorage。
+ * 主题状态单例。
+ *
+ * 暗色以 `html.dark` 类为唯一事实来源，而不是各自维护一套独立持久化：
+ * - admin 由 PureAdmin 的 `dataThemeChange` 直接增删 `html.dark` 类（持久化在它自己的 storage）
+ * - editor/renderer 由 ThemesPopover 切换 `isDark.value`
+ * 两者最终都落在同一个类上，因此：
+ * - 初始值优先读当前 DOM 类，避免模块加载时用过期持久化覆盖外部已设置的暗色
+ * - `isDark.value` 程序写入会同步改写 `html.dark` 类（供 ThemesPopover 切换）
+ * - 外部改写 `html.dark` 类（如 PureAdmin 设置抽屉）通过 MutationObserver 同步回 isDark
+ * - 仅在 isDark 变化时写回 `vueuse-color-scheme`（与 CodeEditor 的 useDark() 共享，保证 editor 恢复）
+ *
+ * token 覆盖仍走本地 reactive + localStorage。
  */
+const DARK_CLASS = 'dark';
 
-const isDark = useDark();
+function hasDarkClass(): boolean {
+  return typeof document !== 'undefined' && document.documentElement.classList.contains(DARK_CLASS);
+}
+
+/** 初始值：DOM 类优先；无类时回退到持久化的颜色方案（兼容 CodeEditor 写入的 vueuse-color-scheme） */
+function readInitialDark(): boolean {
+  if (hasDarkClass()) return true;
+  if (typeof window === 'undefined') return false;
+  try {
+    const v = window.localStorage.getItem(DARK_STORAGE_KEY);
+    if (v === 'dark') return true;
+    if (v === 'light') return false;
+  } catch {
+    /* ignore */
+  }
+  return false;
+}
+
+const isDark = ref<boolean>(readInitialDark());
+
+// 程序写入 isDark 时同步 html.dark 类（watchEffect 初始化时也会按初始值应用一次）
+watchEffect(() => {
+  if (typeof document === 'undefined') return;
+  document.documentElement.classList.toggle(DARK_CLASS, isDark.value);
+});
+
+// 外部（如 PureAdmin）改写 html.dark 类时同步回 isDark，进而触发 apply()
+if (typeof document !== 'undefined' && typeof MutationObserver !== 'undefined') {
+  const observer = new MutationObserver(() => {
+    const next = hasDarkClass();
+    if (next !== isDark.value) isDark.value = next;
+  });
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+}
+
+// 仅在实际切换时写回持久化（避免 admin 加载时误覆盖 editor 的偏好）
+watch(isDark, (v) => {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(DARK_STORAGE_KEY, v ? 'dark' : 'light');
+  } catch {
+    /* ignore */
+  }
+});
 
 function load(mode: 'light' | 'dark'): CoreTokens {
   const base = mode === 'light' ? lightTokens : darkTokens;
@@ -76,7 +130,7 @@ function reset() {
 // 切换暗色时重放主题
 watch(isDark, () => apply());
 
-// 模块加载时应用一次（初始化）
+// 模块加载时应用一次（isDark 已按当前 DOM 类初始化）
 apply();
 
 export function useTheme() {

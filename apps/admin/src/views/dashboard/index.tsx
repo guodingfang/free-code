@@ -88,7 +88,7 @@ export default defineComponent({
     onMounted(load);
 
     return () => (
-      <Page class={css({ height: '100%', padding: '16px' })} v-loading={loading.value}>
+      <Page class={css({ height: '100%' })} v-loading={loading.value}>
         {/* 统计卡片 */}
         <div class={css({ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px' })}>
           {CARD_DEFS.map((c) => (
@@ -113,7 +113,7 @@ export default defineComponent({
         <div class={css({ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '16px', marginTop: '16px' })}>
           <div
             class={css({
-              background: '#fff',
+              background: 'var(--el-bg-color)',
               borderRadius: '8px',
               padding: '16px',
               boxShadow: '0 2px 8px rgba(0,0,0,.06)',
@@ -124,7 +124,7 @@ export default defineComponent({
           </div>
           <div
             class={css({
-              background: '#fff',
+              background: 'var(--el-bg-color)',
               borderRadius: '8px',
               padding: '16px',
               boxShadow: '0 2px 8px rgba(0,0,0,.06)',

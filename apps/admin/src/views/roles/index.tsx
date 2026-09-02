@@ -5,7 +5,7 @@ import { css } from '@emotion/css';
 import type { RoleItem } from '@free-code/types';
 import { getRoleList, deleteRole } from '@/api/role';
 import { VxeGridWrap, TableGrid, type ITableColumn } from '@free-code/plugins/vxe-grid';
-import { Page } from '@free-code/ui';
+import { Card, Page } from '@free-code/ui';
 import RoleFormDialog from './components/RoleFormDialog';
 import MenuPermissionDialog from './components/MenuPermissionDialog';
 
@@ -79,8 +79,8 @@ export default defineComponent({
     onMounted(load);
 
     return () => (
-      <Page class={css({ height: '100%', padding: '16px' })}>
-        <div class={css({ flex: 1, minHeight: 0 })}>
+      <Page class={css({ height: '100%', display: 'flex', flexDirection: 'column', gap: '12px' })}>
+        <Card class={css({ flex: 1, minHeight: 0 })} padding="20px">
           <VxeGridWrap columns={columns} data={list.value} loading={loading.value} autoHeight>
             {{
               'grid-header': () => (
@@ -127,7 +127,7 @@ export default defineComponent({
               ),
             }}
           </VxeGridWrap>
-        </div>
+        </Card>
 
         <RoleFormDialog v-model={roleFormVisible.value} role={roleFormRole.value} onSaved={load} />
         <MenuPermissionDialog v-model={permVisible.value} role={permRole.value} onSaved={load} />

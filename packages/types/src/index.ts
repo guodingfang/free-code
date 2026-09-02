@@ -505,6 +505,8 @@ export interface PageMeta {
   id: string;
   name: string;
   description?: string;
+  /** 归属模块（必归属模块，历史数据可为空） */
+  moduleId?: string | null;
   status: PageStatus;
   version: number;
   author: string;
@@ -534,6 +536,8 @@ export interface PageConfig {
 export interface PageSchema {
   pageId: string;
   pageName: string;
+  /** 归属模块（关联后渲染时应用该模块勾选的样式集主题） */
+  moduleId?: string | null;
   preview_img?: string;
   config: PageConfig;
   events: Array<{ name: string; value: string }>;
@@ -559,6 +563,8 @@ export interface TemplateItem {
   id: string;
   name: string;
   description?: string;
+  /** 归属模块（必归属模块，历史数据可为空） */
+  moduleId?: string | null;
   preview_img?: string;
   author: string;
   createdAt: string;
@@ -637,4 +643,91 @@ export interface SystemSettings {
   siteName: string;
   enableRegister: boolean;
   enableReview: boolean;
+}
+
+// ============ 模块管理（一级业务域组织单元）============
+export type ModuleStatus = 'enabled' | 'disabled';
+
+/** 单个环境配置 */
+export interface ModuleEnvConfig {
+  apiPrefix: string;
+  baseUrl: string;
+  timeout?: number;
+  headers?: Record<string, string>;
+}
+
+/** 模块：业务域隔离，环境/样式/字典按模块生效 */
+export interface ModuleItem {
+  id: string;
+  code: string;
+  name: string;
+  description?: string;
+  status: ModuleStatus;
+  leader?: string;
+  icon?: string;
+  /** 多环境配置：dev/stg/pre/prd（页面级可继承+覆盖） */
+  envs: {
+    dev?: ModuleEnvConfig;
+    stg?: ModuleEnvConfig;
+    pre?: ModuleEnvConfig;
+    prd?: ModuleEnvConfig;
+  };
+  /** 关联样式集 id 列表（勾选生效） */
+  styleSetIds?: string[];
+  /** 默认字典范围：模块级字典 type 列表 */
+  defaultDictScopes?: string[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ModuleListResult {
+  list: ModuleItem[];
+  total: number;
+}
+
+// ============ 字典管理（全局/模块级）============
+/** 字典条目 */
+export interface DictEntry {
+  code: string;
+  label: string;
+  sort?: number;
+  ext?: Record<string, any>;
+}
+
+/** 字典类型（一个 dictType 含多条 item；可关联 moduleId 或空=全局） */
+export interface DictItem {
+  id: string;
+  dictType: string;
+  dictTypeName: string;
+  moduleId?: string | null;
+  items: DictEntry[];
+  remark?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DictListResult {
+  list: DictItem[];
+  total: number;
+}
+
+// ============ 样式集（主题 token 覆盖，模块勾选生效）============
+export type StyleSetStatus = 'enabled' | 'disabled';
+
+/** 样式集：一组 CoreTokens 语义 token 覆盖（CSS 变量名 → 值），独立实体、模块经 styleSetIds 引用 */
+export interface StyleSet {
+  id: string;
+  code: string;
+  name: string;
+  description?: string;
+  status: StyleSetStatus;
+  /** Partial<CoreTokens>，mode 无关（叠加在浅/暗色 base 之上均生效） */
+  tokens: Record<string, string>;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface StyleSetListResult {
+  list: StyleSet[];
+  total: number;
 }

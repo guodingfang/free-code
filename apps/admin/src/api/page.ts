@@ -29,6 +29,11 @@ export async function savePageSchema(params: { pageId: string; schema: PageSchem
   return put<PageMeta>(`/pages/${params.pageId}`, { schema: params.schema, operator: params.operator });
 }
 
+/** 设置页面归属模块（同步写 meta + schema） */
+export async function setPageModule(pageId: string, moduleId: string | null, operator?: string): Promise<ApiResponse<PageMeta>> {
+  return post<PageMeta>(`/pages/${pageId}/module`, { moduleId, operator });
+}
+
 /** 发布：状态 published、版本 +1、写版本快照 */
 export async function publishPage(pageId: string, operator?: string): Promise<ApiResponse<PageMeta>> {
   return post<PageMeta>(`/pages/${pageId}/publish`, { operator });

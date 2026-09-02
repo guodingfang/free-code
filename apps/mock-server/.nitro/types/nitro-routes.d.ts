@@ -24,14 +24,29 @@ declare module "nitropack/types" {
     '/api/demo': {
       'get': Simplify<Serialize<Awaited<ReturnType<typeof import('../../api/demo.get').default>>>>
     }
+    '/api/dicts/:id': {
+      'default': Simplify<Serialize<Awaited<ReturnType<typeof import('../../api/dicts/[id]').default>>>>
+    }
+    '/api/dicts': {
+      'default': Simplify<Serialize<Awaited<ReturnType<typeof import('../../api/dicts/index').default>>>>
+    }
     '/api/logs': {
       'default': Simplify<Serialize<Awaited<ReturnType<typeof import('../../api/logs/index').default>>>>
+    }
+    '/api/modules/:id': {
+      'default': Simplify<Serialize<Awaited<ReturnType<typeof import('../../api/modules/[id]').default>>>>
+    }
+    '/api/modules': {
+      'default': Simplify<Serialize<Awaited<ReturnType<typeof import('../../api/modules/index').default>>>>
     }
     '/api/pages/:id': {
       'default': Simplify<Serialize<Awaited<ReturnType<typeof import('../../api/pages/[id]').default>>>>
     }
     '/api/pages/:id/copy': {
       'post': Simplify<Serialize<Awaited<ReturnType<typeof import('../../api/pages/[id]/copy.post').default>>>>
+    }
+    '/api/pages/:id/module': {
+      'post': Simplify<Serialize<Awaited<ReturnType<typeof import('../../api/pages/[id]/module.post').default>>>>
     }
     '/api/pages/:id/offline': {
       'post': Simplify<Serialize<Awaited<ReturnType<typeof import('../../api/pages/[id]/offline.post').default>>>>
@@ -59,6 +74,12 @@ declare module "nitropack/types" {
     }
     '/api/roles': {
       'default': Simplify<Serialize<Awaited<ReturnType<typeof import('../../api/roles/index').default>>>>
+    }
+    '/api/styleSets/:id': {
+      'default': Simplify<Serialize<Awaited<ReturnType<typeof import('../../api/styleSets/[id]').default>>>>
+    }
+    '/api/styleSets': {
+      'default': Simplify<Serialize<Awaited<ReturnType<typeof import('../../api/styleSets/index').default>>>>
     }
     '/api/system': {
       'default': Simplify<Serialize<Awaited<ReturnType<typeof import('../../api/system/index').default>>>>

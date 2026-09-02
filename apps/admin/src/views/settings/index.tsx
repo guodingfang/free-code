@@ -1,8 +1,9 @@
 import { defineComponent, reactive, ref, onMounted } from 'vue';
-import { ElCard, ElForm, ElFormItem, ElButton, ElSwitch, ElInput, ElMessage } from 'element-plus';
+import { ElForm, ElFormItem, ElButton, ElSwitch, ElInput, ElMessage } from 'element-plus';
 import { css } from '@emotion/css';
 import type { SystemSettings } from '@free-code/types';
 import { getSettings, saveSettings, DEFAULT_SETTINGS } from '@/api/system';
+import { Card, Page } from '@free-code/ui';
 
 export default defineComponent({
   name: 'SystemSettings',
@@ -39,8 +40,12 @@ export default defineComponent({
     onMounted(load);
 
     return () => (
-      <div class={css({ padding: '20px', maxWidth: '600px' })} v-loading={loading.value}>
-        <ElCard header="系统设置">
+      <Page
+        class={css({ height: '100%', display: 'flex', flexDirection: 'column', gap: '12px' })}
+        v-loading={loading.value}
+      >
+        <Card class={css({ flex: 1, minHeight: 0, maxWidth: '600px' })} padding="20px">
+          <div class={css({ fontSize: '15px', fontWeight: 600, marginBottom: '16px' })}>系统设置</div>
           <ElForm labelWidth="100px">
             <ElFormItem label="站点名称">
               <ElInput v-model={form.siteName} placeholder="请输入站点名称" maxlength={50} />
@@ -57,8 +62,8 @@ export default defineComponent({
               </ElButton>
             </ElFormItem>
           </ElForm>
-        </ElCard>
-      </div>
+        </Card>
+      </Page>
     );
   },
 });

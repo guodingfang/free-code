@@ -3,7 +3,7 @@ import { Server } from 'node:http';
 import path, { resolve, dirname, join } from 'node:path';
 import nodeCrypto from 'node:crypto';
 import { parentPort, threadId } from 'node:worker_threads';
-import { defineEventHandler, handleCacheHeaders, splitCookiesString, createEvent, fetchWithEvent, isEvent, eventHandler, setHeaders, createError, sendRedirect, proxyRequest, getRequestURL, getRequestHeader, getResponseHeader, getRequestHeaders, setResponseHeaders, setResponseStatus, send, removeResponseHeader, appendResponseHeader, setResponseHeader, createApp, createRouter as createRouter$1, toNodeListener, lazyEventHandler, getRouterParam, readBody, getQuery as getQuery$1, getHeader } from 'file://D:/work/frame/free-code/node_modules/.pnpm/h3@1.15.11/node_modules/h3/dist/index.mjs';
+import { defineEventHandler, handleCacheHeaders, splitCookiesString, createEvent, fetchWithEvent, isEvent, eventHandler, setHeaders, createError, sendRedirect, proxyRequest, getRequestURL, getRequestHeader, getResponseHeader, getRequestHeaders, setResponseHeaders, setResponseStatus, send, removeResponseHeader, appendResponseHeader, setResponseHeader, createApp, createRouter as createRouter$1, toNodeListener, lazyEventHandler, getRouterParam, readBody, getQuery as getQuery$1, getHeader, getRouterParams } from 'file://D:/work/frame/free-code/node_modules/.pnpm/h3@1.15.11/node_modules/h3/dist/index.mjs';
 import destr from 'file://D:/work/frame/free-code/node_modules/.pnpm/destr@2.0.5/node_modules/destr/dist/index.mjs';
 import { createHooks } from 'file://D:/work/frame/free-code/node_modules/.pnpm/hookable@5.5.3/node_modules/hookable/dist/index.mjs';
 import { createFetch, Headers as Headers$1 } from 'file://D:/work/frame/free-code/node_modules/.pnpm/ofetch@1.5.1/node_modules/ofetch/dist/node.mjs';
@@ -921,7 +921,22 @@ const plugins = [
   
 ];
 
-const assets = {};
+const assets = {
+  "/index.mjs": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"2bfbd-RMvpYXGbkDn9EyDO5rfjWPQehzs\"",
+    "mtime": "2026-09-02T02:01:42.757Z",
+    "size": 180157,
+    "path": "index.mjs"
+  },
+  "/index.mjs.map": {
+    "type": "application/json",
+    "etag": "\"aef98-ZhCq/Fgss9AM2+XIII7S0/vPjwU\"",
+    "mtime": "2026-09-02T02:01:42.758Z",
+    "size": 716696,
+    "path": "index.mjs.map"
+  }
+};
 
 function readAsset (id) {
   const serverDir = dirname$1(fileURLToPath(globalThis._importMeta_.url));
@@ -1017,18 +1032,25 @@ const _lazy_Hrhcx6 = () => Promise.resolve().then(function () { return stats_get
 const _lazy_4HFV0R = () => Promise.resolve().then(function () { return trend_get$1; });
 const _lazy_roPvgE = () => Promise.resolve().then(function () { return visit_post$1; });
 const _lazy_RbKmUt = () => Promise.resolve().then(function () { return demo_get$1; });
-const _lazy_zn8E6s = () => Promise.resolve().then(function () { return index$b; });
-const _lazy_7OrHWC = () => Promise.resolve().then(function () { return _id_$7; });
+const _lazy_cPNCHi = () => Promise.resolve().then(function () { return _id_$d; });
+const _lazy_iVkOlQ = () => Promise.resolve().then(function () { return index$h; });
+const _lazy_zn8E6s = () => Promise.resolve().then(function () { return index$f; });
+const _lazy_X7mczP = () => Promise.resolve().then(function () { return _id_$b; });
+const _lazy_xkKZdV = () => Promise.resolve().then(function () { return index$d; });
+const _lazy_7OrHWC = () => Promise.resolve().then(function () { return _id_$9; });
 const _lazy_eA_sG2 = () => Promise.resolve().then(function () { return copy_post$1; });
+const _lazy_AEwGHu = () => Promise.resolve().then(function () { return module_post$1; });
 const _lazy_64Rbgo = () => Promise.resolve().then(function () { return offline_post$1; });
 const _lazy_dwMy0r = () => Promise.resolve().then(function () { return publish_post$1; });
 const _lazy_5P3T4_ = () => Promise.resolve().then(function () { return restore_post$1; });
 const _lazy_fIe7dK = () => Promise.resolve().then(function () { return rollback_post$1; });
 const _lazy_nDOOQR = () => Promise.resolve().then(function () { return template_post$1; });
 const _lazy___ip59 = () => Promise.resolve().then(function () { return versions_get$1; });
-const _lazy_xzt956 = () => Promise.resolve().then(function () { return index$9; });
-const _lazy_KuFSwf = () => Promise.resolve().then(function () { return _id_$5; });
-const _lazy_jquUW2 = () => Promise.resolve().then(function () { return index$7; });
+const _lazy_xzt956 = () => Promise.resolve().then(function () { return index$b; });
+const _lazy_KuFSwf = () => Promise.resolve().then(function () { return _id_$7; });
+const _lazy_jquUW2 = () => Promise.resolve().then(function () { return index$9; });
+const _lazy_riA1ox = () => Promise.resolve().then(function () { return _id_$5; });
+const _lazy_s7ibg0 = () => Promise.resolve().then(function () { return index$7; });
 const _lazy_KgW5_L = () => Promise.resolve().then(function () { return index$5; });
 const _lazy_c8f9Rn = () => Promise.resolve().then(function () { return _id_$3; });
 const _lazy_RVrQnN = () => Promise.resolve().then(function () { return createPage_post$1; });
@@ -1046,9 +1068,14 @@ const handlers = [
   { route: '/api/dashboard/trend', handler: _lazy_4HFV0R, lazy: true, middleware: false, method: "get" },
   { route: '/api/dashboard/visit', handler: _lazy_roPvgE, lazy: true, middleware: false, method: "post" },
   { route: '/api/demo', handler: _lazy_RbKmUt, lazy: true, middleware: false, method: "get" },
+  { route: '/api/dicts/:id', handler: _lazy_cPNCHi, lazy: true, middleware: false, method: undefined },
+  { route: '/api/dicts', handler: _lazy_iVkOlQ, lazy: true, middleware: false, method: undefined },
   { route: '/api/logs', handler: _lazy_zn8E6s, lazy: true, middleware: false, method: undefined },
+  { route: '/api/modules/:id', handler: _lazy_X7mczP, lazy: true, middleware: false, method: undefined },
+  { route: '/api/modules', handler: _lazy_xkKZdV, lazy: true, middleware: false, method: undefined },
   { route: '/api/pages/:id', handler: _lazy_7OrHWC, lazy: true, middleware: false, method: undefined },
   { route: '/api/pages/:id/copy', handler: _lazy_eA_sG2, lazy: true, middleware: false, method: "post" },
+  { route: '/api/pages/:id/module', handler: _lazy_AEwGHu, lazy: true, middleware: false, method: "post" },
   { route: '/api/pages/:id/offline', handler: _lazy_64Rbgo, lazy: true, middleware: false, method: "post" },
   { route: '/api/pages/:id/publish', handler: _lazy_dwMy0r, lazy: true, middleware: false, method: "post" },
   { route: '/api/pages/:id/restore', handler: _lazy_5P3T4_, lazy: true, middleware: false, method: "post" },
@@ -1058,6 +1085,8 @@ const handlers = [
   { route: '/api/pages', handler: _lazy_xzt956, lazy: true, middleware: false, method: undefined },
   { route: '/api/roles/:id', handler: _lazy_KuFSwf, lazy: true, middleware: false, method: undefined },
   { route: '/api/roles', handler: _lazy_jquUW2, lazy: true, middleware: false, method: undefined },
+  { route: '/api/styleSets/:id', handler: _lazy_riA1ox, lazy: true, middleware: false, method: undefined },
+  { route: '/api/styleSets', handler: _lazy_s7ibg0, lazy: true, middleware: false, method: undefined },
   { route: '/api/system', handler: _lazy_KgW5_L, lazy: true, middleware: false, method: undefined },
   { route: '/api/templates/:id', handler: _lazy_c8f9Rn, lazy: true, middleware: false, method: undefined },
   { route: '/api/templates/:id/create-page', handler: _lazy_RVrQnN, lazy: true, middleware: false, method: "post" },
@@ -1548,6 +1577,7 @@ const visit_post$1 = /*#__PURE__*/Object.freeze({
 const pageData = {
   pageId: "mlt_stats_001",
   pageName: "\u73B0\u8D27\u4EA4\u6613",
+  moduleId: "mod_shanxi",
   preview_img: "",
   config: {
     props: {
@@ -4004,7 +4034,95 @@ const demo_get$1 = /*#__PURE__*/Object.freeze({
   default: demo_get
 });
 
-const index$a = defineEventHandler(async (event) => {
+const _id_$c = defineEventHandler(async (event) => {
+  const { id } = getRouterParams(event);
+  const dicts = await readTable("dicts");
+  const idx = dicts.findIndex((d) => d.id === id);
+  if (idx === -1) return fail("\u5B57\u5178\u4E0D\u5B58\u5728", 404);
+  const method = event.method;
+  if (method === "GET") {
+    return ok(dicts[idx]);
+  }
+  if (method === "PUT") {
+    const body = await readBody(event);
+    const cur = dicts[idx];
+    if (body.dictType && body.dictType !== cur.dictType && dicts.some((d) => d.dictType === body.dictType)) return fail("\u5B57\u5178\u7C7B\u578B\u5DF2\u5B58\u5728");
+    const updated = {
+      ...cur,
+      ...body,
+      id: cur.id,
+      dictType: body.dictType || cur.dictType,
+      updatedAt: now()
+    };
+    dicts[idx] = updated;
+    await writeTable("dicts", dicts);
+    await writeLog({ operator: body.operator || "admin", action: "UPDATE_DICT", actionLabel: "\u66F4\u65B0\u5B57\u5178", targetType: "dict", targetId: id, detail: updated.dictTypeName });
+    return ok(updated);
+  }
+  if (method === "DELETE") {
+    const [removed] = dicts.splice(idx, 1);
+    await writeTable("dicts", dicts);
+    await writeLog({ operator: "admin", action: "DELETE_DICT", actionLabel: "\u5220\u9664\u5B57\u5178", targetType: "dict", targetId: id, detail: removed.dictTypeName });
+    return ok(null);
+  }
+  return ok(null);
+});
+
+const _id_$d = /*#__PURE__*/Object.freeze({
+  __proto__: null,
+  default: _id_$c
+});
+
+const index$g = defineEventHandler(async (event) => {
+  var _a;
+  const method = event.method;
+  if (method === "GET") {
+    const query = getQuery$1(event);
+    let list = await readTable("dicts");
+    if (query.keyword) {
+      const kw = query.keyword.trim();
+      list = list.filter((d) => d.dictType.includes(kw) || d.dictTypeName.includes(kw) || (d.remark || "").includes(kw));
+    }
+    if (query.moduleId && query.moduleId !== "all") {
+      list = list.filter((d) => !d.moduleId || d.moduleId === query.moduleId);
+    }
+    list = list.slice().sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    const total = list.length;
+    const page = Number(query.page || 1);
+    const pageSize = Number(query.pageSize || 10);
+    const start = (page - 1) * pageSize;
+    return ok({ list: list.slice(start, start + pageSize), total });
+  }
+  if (method === "POST") {
+    const body = await readBody(event);
+    if (!body.dictType || !body.dictTypeName) return fail("\u7F3A\u5C11 dictType \u6216 dictTypeName");
+    const dicts = await readTable("dicts");
+    if (dicts.some((d) => d.dictType === body.dictType)) return fail("\u5B57\u5178\u7C7B\u578B\u5DF2\u5B58\u5728");
+    const t = now();
+    const dict = {
+      id: genId("dict"),
+      dictType: body.dictType,
+      dictTypeName: body.dictTypeName,
+      moduleId: (_a = body.moduleId) != null ? _a : null,
+      items: body.items || [],
+      remark: body.remark || "",
+      createdAt: t,
+      updatedAt: t
+    };
+    dicts.push(dict);
+    await writeTable("dicts", dicts);
+    await writeLog({ operator: body.operator || "admin", action: "CREATE_DICT", actionLabel: "\u521B\u5EFA\u5B57\u5178", targetType: "dict", targetId: dict.id, detail: dict.dictTypeName });
+    return ok(dict);
+  }
+  return ok(null);
+});
+
+const index$h = /*#__PURE__*/Object.freeze({
+  __proto__: null,
+  default: index$g
+});
+
+const index$e = defineEventHandler(async (event) => {
   const query = getQuery$1(event);
   let list = await readTable("logs");
   if (query.keyword) {
@@ -4023,12 +4141,101 @@ const index$a = defineEventHandler(async (event) => {
   return ok({ list: list.slice(start, start + pageSize), total });
 });
 
-const index$b = /*#__PURE__*/Object.freeze({
+const index$f = /*#__PURE__*/Object.freeze({
   __proto__: null,
-  default: index$a
+  default: index$e
 });
 
-const _id_$6 = defineEventHandler(async (event) => {
+const _id_$a = defineEventHandler(async (event) => {
+  const { id } = getRouterParams(event);
+  const modules = await readTable("modules");
+  const idx = modules.findIndex((m) => m.id === id);
+  if (idx === -1) return fail("\u6A21\u5757\u4E0D\u5B58\u5728", 404);
+  const method = event.method;
+  if (method === "GET") {
+    return ok(modules[idx]);
+  }
+  if (method === "PUT") {
+    const body = await readBody(event);
+    const cur = modules[idx];
+    if (body.code && body.code !== cur.code && modules.some((m) => m.code === body.code)) return fail("\u6A21\u5757\u7F16\u7801\u5DF2\u5B58\u5728");
+    const updated = {
+      ...cur,
+      ...body,
+      id: cur.id,
+      code: body.code || cur.code,
+      updatedAt: now()
+    };
+    modules[idx] = updated;
+    await writeTable("modules", modules);
+    await writeLog({ operator: body.operator || "admin", action: "UPDATE_MODULE", actionLabel: "\u66F4\u65B0\u6A21\u5757", targetType: "module", targetId: id, detail: updated.name });
+    return ok(updated);
+  }
+  if (method === "DELETE") {
+    const [removed] = modules.splice(idx, 1);
+    await writeTable("modules", modules);
+    await writeLog({ operator: "admin", action: "DELETE_MODULE", actionLabel: "\u5220\u9664\u6A21\u5757", targetType: "module", targetId: id, detail: removed.name });
+    return ok(null);
+  }
+  return ok(null);
+});
+
+const _id_$b = /*#__PURE__*/Object.freeze({
+  __proto__: null,
+  default: _id_$a
+});
+
+const index$c = defineEventHandler(async (event) => {
+  const method = event.method;
+  if (method === "GET") {
+    const query = getQuery$1(event);
+    let list = await readTable("modules");
+    if (query.keyword) {
+      const kw = query.keyword.trim();
+      list = list.filter((m) => m.name.includes(kw) || m.code.includes(kw) || (m.description || "").includes(kw));
+    }
+    if (query.status) list = list.filter((m) => m.status === query.status);
+    list = list.slice().sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    const total = list.length;
+    const page = Number(query.page || 1);
+    const pageSize = Number(query.pageSize || 10);
+    const start = (page - 1) * pageSize;
+    return ok({ list: list.slice(start, start + pageSize), total });
+  }
+  if (method === "POST") {
+    const body = await readBody(event);
+    if (!body.code || !body.name) return fail("\u7F3A\u5C11 code \u6216 name");
+    const modules = await readTable("modules");
+    if (modules.some((m) => m.code === body.code)) return fail("\u6A21\u5757\u7F16\u7801\u5DF2\u5B58\u5728");
+    const t = now();
+    const module = {
+      id: genId("mod"),
+      code: body.code,
+      name: body.name,
+      description: body.description || "",
+      status: body.status || "enabled",
+      leader: body.leader,
+      icon: body.icon,
+      envs: body.envs || {},
+      styleSetIds: body.styleSetIds || [],
+      defaultDictScopes: body.defaultDictScopes || [],
+      createdAt: t,
+      updatedAt: t
+    };
+    modules.push(module);
+    await writeTable("modules", modules);
+    await writeLog({ operator: body.operator || "admin", action: "CREATE_MODULE", actionLabel: "\u521B\u5EFA\u6A21\u5757", targetType: "module", targetId: module.id, detail: module.name });
+    return ok(module);
+  }
+  return ok(null);
+});
+
+const index$d = /*#__PURE__*/Object.freeze({
+  __proto__: null,
+  default: index$c
+});
+
+const _id_$8 = defineEventHandler(async (event) => {
   const method = event.method;
   const id = getRouterParam(event, "id") || "";
   const pages = await readTable("pages");
@@ -4074,9 +4281,9 @@ const _id_$6 = defineEventHandler(async (event) => {
   return fail("\u4E0D\u652F\u6301\u7684\u8BF7\u6C42\u65B9\u6CD5");
 });
 
-const _id_$7 = /*#__PURE__*/Object.freeze({
+const _id_$9 = /*#__PURE__*/Object.freeze({
   __proto__: null,
-  default: _id_$6
+  default: _id_$8
 });
 
 const copy_post = defineEventHandler(async (event) => {
@@ -4117,6 +4324,39 @@ const copy_post = defineEventHandler(async (event) => {
 const copy_post$1 = /*#__PURE__*/Object.freeze({
   __proto__: null,
   default: copy_post
+});
+
+const module_post = defineEventHandler(async (event) => {
+  var _a;
+  const id = getRouterParam(event, "id") || "";
+  const body = await readBody(event);
+  const pages = await readTable("pages");
+  const page = pages.find((p) => p.id === id);
+  if (!page) return fail("\u9875\u9762\u4E0D\u5B58\u5728");
+  const moduleId = (_a = body.moduleId) != null ? _a : null;
+  page.moduleId = moduleId;
+  page.updatedAt = now();
+  await writeTable("pages", pages);
+  const schemas = await readTable("page_schemas");
+  const row = schemas.find((s) => s.pageId === id);
+  if (row) {
+    row.schema.moduleId = moduleId;
+    await writeTable("page_schemas", schemas);
+  }
+  await writeLog({
+    operator: body.operator || page.author,
+    action: "UPDATE_PAGE_MODULE",
+    actionLabel: "\u8BBE\u7F6E\u9875\u9762\u6A21\u5757",
+    targetType: "page",
+    targetId: id,
+    detail: moduleId || "\u672A\u5173\u8054"
+  });
+  return ok(page);
+});
+
+const module_post$1 = /*#__PURE__*/Object.freeze({
+  __proto__: null,
+  default: module_post
 });
 
 const offline_post = defineEventHandler(async (event) => {
@@ -4263,6 +4503,7 @@ function emptySchema(pageId, pageName) {
   return {
     pageId,
     pageName,
+    moduleId: null,
     preview_img: "",
     config: {
       props: { theme: "#0051fc", apiPrefix: "", env: "", timeout: void 0 },
@@ -4279,7 +4520,7 @@ function emptySchema(pageId, pageName) {
     elementsMap: {}
   };
 }
-const index$8 = defineEventHandler(async (event) => {
+const index$a = defineEventHandler(async (event) => {
   const method = event.method;
   if (method === "GET") {
     const query = getQuery$1(event);
@@ -4327,12 +4568,12 @@ const index$8 = defineEventHandler(async (event) => {
   return ok(null);
 });
 
-const index$9 = /*#__PURE__*/Object.freeze({
+const index$b = /*#__PURE__*/Object.freeze({
   __proto__: null,
-  default: index$8
+  default: index$a
 });
 
-const _id_$4 = defineEventHandler(async (event) => {
+const _id_$6 = defineEventHandler(async (event) => {
   const method = event.method;
   const id = getRouterParam(event, "id") || "";
   const roles = await readTable("roles");
@@ -4355,12 +4596,12 @@ const _id_$4 = defineEventHandler(async (event) => {
   return fail("\u4E0D\u652F\u6301\u7684\u8BF7\u6C42\u65B9\u6CD5");
 });
 
-const _id_$5 = /*#__PURE__*/Object.freeze({
+const _id_$7 = /*#__PURE__*/Object.freeze({
   __proto__: null,
-  default: _id_$4
+  default: _id_$6
 });
 
-const index$6 = defineEventHandler(async (event) => {
+const index$8 = defineEventHandler(async (event) => {
   const method = event.method;
   if (method === "GET") {
     return ok(await readTable("roles"));
@@ -4377,6 +4618,118 @@ const index$6 = defineEventHandler(async (event) => {
     return ok(role);
   }
   return fail("\u4E0D\u652F\u6301\u7684\u8BF7\u6C42\u65B9\u6CD5");
+});
+
+const index$9 = /*#__PURE__*/Object.freeze({
+  __proto__: null,
+  default: index$8
+});
+
+const _id_$4 = defineEventHandler(async (event) => {
+  const { id } = getRouterParams(event);
+  const styleSets = await readTable("styleSets");
+  const idx = styleSets.findIndex((s) => s.id === id);
+  if (idx === -1) return fail("\u6837\u5F0F\u96C6\u4E0D\u5B58\u5728", 404);
+  const method = event.method;
+  if (method === "GET") {
+    return ok(styleSets[idx]);
+  }
+  if (method === "PUT") {
+    const body = await readBody(event);
+    const cur = styleSets[idx];
+    if (body.code && body.code !== cur.code && styleSets.some((s) => s.code === body.code)) return fail("\u6837\u5F0F\u96C6\u7F16\u7801\u5DF2\u5B58\u5728");
+    const updated = {
+      ...cur,
+      ...body,
+      id: cur.id,
+      code: body.code || cur.code,
+      updatedAt: now()
+    };
+    styleSets[idx] = updated;
+    await writeTable("styleSets", styleSets);
+    await writeLog({
+      operator: body.operator || "admin",
+      action: "UPDATE_STYLESET",
+      actionLabel: "\u66F4\u65B0\u6837\u5F0F\u96C6",
+      targetType: "styleset",
+      targetId: id,
+      detail: updated.name
+    });
+    return ok(updated);
+  }
+  if (method === "DELETE") {
+    const [removed] = styleSets.splice(idx, 1);
+    await writeTable("styleSets", styleSets);
+    await writeLog({
+      operator: "admin",
+      action: "DELETE_STYLESET",
+      actionLabel: "\u5220\u9664\u6837\u5F0F\u96C6",
+      targetType: "styleset",
+      targetId: id,
+      detail: removed.name
+    });
+    return ok(null);
+  }
+  return ok(null);
+});
+
+const _id_$5 = /*#__PURE__*/Object.freeze({
+  __proto__: null,
+  default: _id_$4
+});
+
+const index$6 = defineEventHandler(async (event) => {
+  const method = event.method;
+  if (method === "GET") {
+    const query = getQuery$1(event);
+    let list = await readTable("styleSets");
+    if (query.ids) {
+      const ids = query.ids.split(",").map((s) => s.trim()).filter(Boolean);
+      const byId = new Map(list.map((s) => [s.id, s]));
+      const ordered = ids.map((id) => byId.get(id)).filter((s) => !!s);
+      return ok({ list: ordered, total: ordered.length });
+    }
+    if (query.keyword) {
+      const kw = query.keyword.trim();
+      list = list.filter((s) => s.name.includes(kw) || s.code.includes(kw) || (s.description || "").includes(kw));
+    }
+    if (query.status) list = list.filter((s) => s.status === query.status);
+    list = list.slice().sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    const total = list.length;
+    const page = Number(query.page || 1);
+    const pageSize = Number(query.pageSize || 10);
+    const start = (page - 1) * pageSize;
+    return ok({ list: list.slice(start, start + pageSize), total });
+  }
+  if (method === "POST") {
+    const body = await readBody(event);
+    if (!body.code || !body.name) return fail("\u7F3A\u5C11 code \u6216 name");
+    const styleSets = await readTable("styleSets");
+    if (styleSets.some((s) => s.code === body.code)) return fail("\u6837\u5F0F\u96C6\u7F16\u7801\u5DF2\u5B58\u5728");
+    const t = now();
+    const styleSet = {
+      id: genId("style"),
+      code: body.code,
+      name: body.name,
+      description: body.description || "",
+      status: body.status || "enabled",
+      tokens: body.tokens || {},
+      createdAt: t,
+      updatedAt: t
+    };
+    styleSets.push(styleSet);
+    await writeTable("styleSets", styleSets);
+    await writeLog({
+      operator: body.operator || "admin",
+      action: "CREATE_STYLESET",
+      actionLabel: "\u521B\u5EFA\u6837\u5F0F\u96C6",
+      targetType: "styleset",
+      targetId: styleSet.id,
+      detail: styleSet.name
+    });
+    return ok(styleSet);
+  }
+  return ok(null);
 });
 
 const index$7 = /*#__PURE__*/Object.freeze({
@@ -4644,6 +4997,7 @@ async function seedData() {
   const draftSchema = clone(pageData);
   draftSchema.pageId = "pg_draft_001";
   draftSchema.pageName = "\u4EA7\u54C1\u4E2D\u5FC3";
+  draftSchema.moduleId = "mod_shaanxi";
   const pages = [
     {
       id: mainSchema.pageId,
@@ -4653,6 +5007,7 @@ async function seedData() {
       version: 1,
       author: "admin",
       preview_img: mainSchema.preview_img || "",
+      moduleId: mainSchema.moduleId || null,
       createdAt: t,
       updatedAt: t,
       deletedAt: null
@@ -4665,6 +5020,7 @@ async function seedData() {
       version: 1,
       author: "admin",
       preview_img: draftSchema.preview_img || "",
+      moduleId: draftSchema.moduleId || null,
       createdAt: t,
       updatedAt: t,
       deletedAt: null
@@ -4703,6 +5059,107 @@ async function seedData() {
     }
   ];
   await writeTable("templates", templates);
+  const modules = [
+    {
+      id: "mod_shanxi",
+      code: "shanxi",
+      name: "\u5C71\u897F\u65B0\u80FD\u6E90",
+      description: "\u5C71\u897F\u65B0\u80FD\u6E90\u4E1A\u52A1\u57DF",
+      status: "enabled",
+      leader: "admin",
+      icon: "ep/box",
+      envs: {
+        dev: { apiPrefix: "/api", baseUrl: "http://localhost:4000", timeout: 1e4, headers: {} },
+        prd: { apiPrefix: "/api", baseUrl: "https://api.shanxi.example.com", timeout: 15e3, headers: {} }
+      },
+      styleSetIds: ["style_shanxi_green"],
+      defaultDictScopes: [],
+      createdAt: t,
+      updatedAt: t
+    },
+    {
+      id: "mod_shaanxi",
+      code: "shaanxi",
+      name: "\u9655\u897F\u65B0\u80FD\u6E90",
+      description: "\u9655\u897F\u65B0\u80FD\u6E90\u4E1A\u52A1\u57DF",
+      status: "enabled",
+      leader: "admin",
+      icon: "ep/box",
+      envs: {
+        dev: { apiPrefix: "/api", baseUrl: "http://localhost:4000", timeout: 1e4, headers: {} },
+        prd: { apiPrefix: "/api", baseUrl: "https://api.shaanxi.example.com", timeout: 15e3, headers: {} }
+      },
+      styleSetIds: ["style_shaanxi_orange"],
+      defaultDictScopes: [],
+      createdAt: t,
+      updatedAt: t
+    }
+  ];
+  await writeTable("modules", modules);
+  const styleSets = [
+    {
+      id: "style_shanxi_green",
+      code: "shanxi_green",
+      name: "\u5C71\u897F\u7EFF\u4E3B\u9898",
+      description: "\u5C71\u897F\u65B0\u80FD\u6E90\u6A21\u5757\u4E3B\u9898\uFF08\u7EFF\u8272\u54C1\u724C\u8272\uFF09",
+      status: "enabled",
+      tokens: {
+        "--primary-color": "#07c160",
+        "--primary-color-foreground": "#ffffff",
+        "--foreground-color-active": "#07c160",
+        "--border-radius": "6px"
+      },
+      createdAt: t,
+      updatedAt: t
+    },
+    {
+      id: "style_shaanxi_orange",
+      code: "shaanxi_orange",
+      name: "\u9655\u897F\u6A59\u4E3B\u9898",
+      description: "\u9655\u897F\u65B0\u80FD\u6E90\u6A21\u5757\u4E3B\u9898\uFF08\u6A59\u8272\u54C1\u724C\u8272\uFF09",
+      status: "enabled",
+      tokens: {
+        "--primary-color": "#ff7d00",
+        "--primary-color-foreground": "#ffffff",
+        "--foreground-color-active": "#ff7d00",
+        "--border-radius": "8px"
+      },
+      createdAt: t,
+      updatedAt: t
+    }
+  ];
+  await writeTable("styleSets", styleSets);
+  const dicts = [
+    {
+      id: "dict_device_status",
+      dictType: "device_status",
+      dictTypeName: "\u8BBE\u5907\u72B6\u6001",
+      moduleId: null,
+      items: [
+        { code: "running", label: "\u8FD0\u884C\u4E2D", sort: 1 },
+        { code: "stopped", label: "\u5DF2\u505C\u673A", sort: 2 },
+        { code: "fault", label: "\u6545\u969C", sort: 3 }
+      ],
+      remark: "\u5168\u5C40\u5B57\u5178\uFF1A\u8BBE\u5907\u8FD0\u884C\u72B6\u6001",
+      createdAt: t,
+      updatedAt: t
+    },
+    {
+      id: "dict_energy_type",
+      dictType: "energy_type",
+      dictTypeName: "\u80FD\u6E90\u7C7B\u578B",
+      moduleId: "mod_shanxi",
+      items: [
+        { code: "wind", label: "\u98CE\u7535", sort: 1 },
+        { code: "solar", label: "\u5149\u4F0F", sort: 2 },
+        { code: "storage", label: "\u50A8\u80FD", sort: 3 }
+      ],
+      remark: "\u5C71\u897F\u65B0\u80FD\u6E90\u6A21\u5757\u7EA7\u5B57\u5178",
+      createdAt: t,
+      updatedAt: t
+    }
+  ];
+  await writeTable("dicts", dicts);
   const visits = [];
   for (let i = 29; i >= 0; i--) {
     const d = new Date(Date.now() - i * 864e5);

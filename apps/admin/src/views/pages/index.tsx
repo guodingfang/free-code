@@ -3,15 +3,16 @@ import { useRouter } from 'vue-router';
 import { ElButton, ElMessage, ElMessageBox, ElSpace, ElTag } from 'element-plus';
 import { Plus, Delete } from '@element-plus/icons-vue';
 import { css } from '@emotion/css';
-import type { PageMeta, PageStatus } from '@free-code/types';
+import type { PageMeta, PageStatus, ModuleItem } from '@free-code/types';
 import { getPageList, copyPage, softDeletePage, publishPage, offlinePage, saveAsTemplate } from '@/api/page';
+import { getModuleList } from '@/api/module';
 import { VxeGridWrap, TableGrid, type ITableColumn } from '@free-code/plugins/vxe-grid';
 import { useUserStore } from '@free-code/store';
 import { openEditor, openPreview } from '@/utils/open';
 import NewPageDialog from './components/NewPageDialog';
 import VersionHistoryDialog from './components/VersionHistoryDialog';
 import PageDetailDialog from './components/PageDetailDialog';
-import { Page, Pagination, SearchForm, type FormSchemaItem } from '@free-code/ui';
+import { Card, Page, Pagination, SearchForm, type FormSchemaItem } from '@free-code/ui';
 
 const STATUS_LABEL: Record<string, string> = { draft: '草稿', published: '已发布', offline: '已下线' };
 const STATUS_TAG: Record<string, string> = { draft: 'info', published: 'success', offline: 'warning' };
@@ -24,6 +25,7 @@ export default defineComponent({
 
     const loading = ref(false);
     const list = ref<PageMeta[]>([]);
+    const modules = ref<ModuleItem[]>([]);
 
     // 弹窗状态（内容封装在独立组件中）
     const newDialogVisible = ref(false);
@@ -57,6 +59,12 @@ export default defineComponent({
       pagination.page = 1;
       load();
     };
+
+    const loadModules = async () => {
+      const res = await getModuleList({ page: 1, pageSize: 100 });
+      if (res.code === 0) modules.value = res.data.list;
+    };
+    const moduleName = (id?: string | null) => modules.value.find((m) => m.id === id)?.name || '—';
 
     const searchProps = reactive<FormSchemaItem[]>([
       {
@@ -163,6 +171,7 @@ export default defineComponent({
 
     const columns: ITableColumn[] = [
       { field: 'name', title: '页面名称', minWidth: 180, align: 'left' },
+      { field: 'moduleId', title: '归属模块', width: 130, slots: { default: 'module' } },
       { field: 'status', title: '状态', width: 100, slots: { default: 'status' } },
       { field: 'version', title: '版本', width: 80 },
       { field: 'author', title: '作者', width: 110 },
@@ -170,7 +179,10 @@ export default defineComponent({
       { field: 'action', title: '操作', width: 400, fixed: 'right', slots: { default: 'action' } },
     ];
 
-    onMounted(load);
+    onMounted(() => {
+      load();
+      loadModules();
+    });
 
     // 从 editor 新标签页切回来时自动刷新列表（load 幂等，按当前 query 重拉，翻页/搜索态保留）
     const onFocus = () => load();
@@ -179,12 +191,17 @@ export default defineComponent({
 
     return () => (
       <Page
-        class={css({ height: '100%', padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px' })}
+        class={css({ height: '100%', display: 'flex', flexDirection: 'column', gap: '12px' })}
+        autoContentHeight={true}
         v-slots={{
-          header: () => <SearchForm modelValue={searchForm} schema={searchProps} onSearch={onSearch} />,
+          header: () => (
+            <Card padding="20px">
+              <SearchForm modelValue={searchForm} schema={searchProps} onSearch={onSearch} />
+            </Card>
+          ),
         }}
       >
-        <div class={css({ flex: 1, minHeight: 0 })}>
+        <Card class={css({ flex: 1, minHeight: 0 })} padding="20px">
           <VxeGridWrap
             columns={columns}
             data={list.value}
@@ -199,6 +216,7 @@ export default defineComponent({
                         {STATUS_LABEL[row.status]}
                       </ElTag>
                     ),
+                    module: ({ row }: any) => moduleName(row.moduleId),
                     action: ({ row }: any) => (
                       <ElSpace>
                         <ElButton size="small" link onClick={() => handleDetail(row)}>
@@ -268,7 +286,7 @@ export default defineComponent({
               ),
             }}
           />
-        </div>
+        </Card>
 
         <NewPageDialog
           v-model={newDialogVisible.value}
@@ -283,7 +301,7 @@ export default defineComponent({
           onRolledBack={load}
         />
 
-        <PageDetailDialog v-model={detailVisible.value} page={detailPage.value} />
+        <PageDetailDialog v-model={detailVisible.value} page={detailPage.value} modules={modules.value} onSaved={load} />
       </Page>
     );
   },

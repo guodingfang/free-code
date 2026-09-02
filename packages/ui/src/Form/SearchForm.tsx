@@ -45,9 +45,7 @@ const itemClass = css({
   },
 });
 
-const itemContentClass = css({
-  'box-sizing': 'border-box !important',
-});
+const itemContentClass = css('box-sizing: border-box !important');
 
 /**
  * Schema 驱动的搜索表单（带「查询/重置」按钮组 + header 具名插槽）。

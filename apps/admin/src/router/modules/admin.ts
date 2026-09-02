@@ -58,6 +58,53 @@ export default [
     }
   },
   {
+    path: "/admin/modules",
+    name: "ModuleManage",
+    component: () => import("@/views/modules"),
+    meta: {
+      title: "模块管理",
+      menuCode: "modules",
+      icon: "ep/box",
+      rank: 2,
+      keepAlive: true
+    }
+  },
+  {
+    path: "/admin/modules/:id",
+    name: "ModuleDetail",
+    component: () => import("@/views/modules/detail"),
+    meta: {
+      title: "模块详情",
+      menuCode: "modules",
+      showLink: false,
+      keepAlive: true
+    }
+  },
+  {
+    path: "/admin/dicts",
+    name: "DictManage",
+    component: () => import("@/views/dicts"),
+    meta: {
+      title: "字典管理",
+      menuCode: "dicts",
+      icon: "ep/collection",
+      rank: 3,
+      keepAlive: true
+    }
+  },
+  {
+    path: "/admin/stylesets",
+    name: "StyleSetManage",
+    component: () => import("@/views/stylesets"),
+    meta: {
+      title: "样式集管理",
+      menuCode: "stylesets",
+      icon: "ep/brush",
+      rank: 4,
+      keepAlive: true
+    }
+  },
+  {
     path: "/admin/templates",
     name: "TemplateManage",
     component: () => import("@/views/templates"),
@@ -65,7 +112,7 @@ export default [
       title: "模板管理",
       menuCode: "templates",
       icon: "ep/files",
-      rank: 3,
+      rank: 5,
       keepAlive: true
     }
   },
@@ -76,7 +123,7 @@ export default [
     meta: {
       icon: "ep/tools",
       title: "系统管理",
-      rank: 4
+      rank: 6
     },
     children: [
       {
