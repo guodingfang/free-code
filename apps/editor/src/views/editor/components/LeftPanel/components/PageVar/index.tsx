@@ -1,53 +1,19 @@
 import { computed, defineComponent, reactive, ref } from 'vue';
-import { ElButton, ElCheckbox, ElTag, ElTooltip } from 'element-plus';
+import { ElButton, ElCheckbox } from 'element-plus';
 import type { CheckboxValueType } from 'element-plus';
 import { css } from '@emotion/css';
 import { cs } from '@free-code/utils/style';
 import { usePageStore } from '@free-code/store';
 import type { PageVariable } from '@free-code/types';
 import VariableDialog from './VariableDialog';
+import ImportVariablesDialog from './ImportVariablesDialog';
 import { PrimaryButton } from '@free-code/ui';
-import { SortableRow, DragHandle } from '@/components/SortableRow';
+import DataItemRender from '@/components/DataItemRender';
 import { confirmDelete } from '@/utils/confirm';
 
 const titleRow = css({ display: 'flex', alignItems: 'center', gap: '8px', height: '32px' });
 const grow = css({ flex: '1' });
 const label = css({ fontSize: '12px', color: '#909399' });
-const row = css({
-  display: 'flex',
-  alignItems: 'center',
-  gap: '8px',
-  padding: '8px',
-  border: '1px solid var(--border-color)',
-  borderRadius: '4px',
-});
-/** 多选模式下的行：整行可点，hover 反馈 */
-const checkRow = css({
-  cursor: 'pointer',
-  transition: 'background 0.15s',
-  '&:hover': { background: 'rgba(0, 0, 0, 0.04)' },
-});
-const content = css({ flex: '1', minWidth: '0', display: 'flex', flexDirection: 'column', gap: '4px' });
-const nameLine = css({ display: 'flex', alignItems: 'center', gap: '6px', minWidth: '0' });
-/** 名称单行省略，hover tooltip 显示全文 */
-const nameText = css({
-  display: 'inline-block',
-  width: '100%',
-  overflow: 'hidden',
-  textOverflow: 'ellipsis',
-  whiteSpace: 'nowrap',
-  fontSize: '14px',
-});
-/** 备注单行省略，hover tooltip 显示全文 */
-const remarkText = css({
-  display: 'inline-block',
-  width: '100%',
-  overflow: 'hidden',
-  textOverflow: 'ellipsis',
-  whiteSpace: 'nowrap',
-  fontSize: '12px',
-  color: '#909399',
-});
 const opRow = css({ display: 'flex', alignItems: 'center' });
 
 export default defineComponent({
@@ -55,16 +21,20 @@ export default defineComponent({
     const pageStore = usePageStore();
     const dialogVisible = ref(false);
     const editingVariable = ref<PageVariable | null>(null); // 正在编辑的变量，null 表示新增
+    const readonlyVar = ref(false);
+    const importVisible = ref(false);
 
     const variables = computed(() => pageStore.variables || []);
 
     const startCreate = () => {
       editingVariable.value = null;
+      readonlyVar.value = false;
       dialogVisible.value = true;
     };
 
     const startEdit = (v: PageVariable) => {
       editingVariable.value = v;
+      readonlyVar.value = v.source?.mode === 'reference';
       dialogVisible.value = true;
     };
 
@@ -108,9 +78,13 @@ export default defineComponent({
     return () => (
       <div class={css(cs.flex, cs.fd_c, cs.pa_x3, cs.pt_x0, cs.gap_x2)}>
         <div class={titleRow}>
-          <PrimaryButton class={grow} size="small" type="primary" onClick={startCreate}>
+          <PrimaryButton size="small" type="primary" onClick={startCreate}>
             新增变量
           </PrimaryButton>
+          <PrimaryButton size="small" onClick={() => (importVisible.value = true)}>
+            从模块导入
+          </PrimaryButton>
+          <div class={grow} />
           {variables.value.length ? (
             multiMode.value ? (
               <>
@@ -137,46 +111,21 @@ export default defineComponent({
           </div>
         ) : (
           variables.value.map((v, i) => (
-            <SortableRow key={v.name} type="PAGE_VAR" index={i} draggable={!multiMode.value} onReorder={handleReorder}>
-              {({ drag }: { drag: (el: any) => void }) => (
-                <div
-                  class={multiMode.value ? `${row} ${checkRow}` : row}
-                  onClick={multiMode.value ? () => toggleCheck(i) : undefined}
-                >
-                  {!multiMode.value ? <DragHandle drag={drag} /> : null}
-                  {multiMode.value ? (
-                    // pointer-events:none 让点击穿透到行（行 onClick 负责勾选），避免 checkbox 自带事件与行事件双触发
-                    <ElCheckbox modelValue={isChecked(i)} style={{ pointerEvents: 'none' }} />
-                  ) : null}
-                  <div class={content}>
-                    <div class={nameLine}>
-                      <ElTooltip
-                        content={v.name}
-                        effect="dark"
-                        placement="top"
-                        show-after={300}
-                        style={{ flex: '1', minWidth: '0' }}
-                      >
-                        <span class={nameText}>{v.name}</span>
-                      </ElTooltip>
-                      <ElTag size="small" type="info">
-                        {v.type}
-                      </ElTag>
-                    </div>
-                    {v.remark ? (
-                      <ElTooltip content={v.remark} effect="dark" placement="top" show-after={300}>
-                        <div class={remarkText}>{v.remark}</div>
-                      </ElTooltip>
-                    ) : null}
-                  </div>
-                  {!multiMode.value ? (
-                    <ElButton size="small" onClick={() => startEdit(v)}>
-                      编辑
-                    </ElButton>
-                  ) : null}
-                </div>
-              )}
-            </SortableRow>
+            <DataItemRender
+              key={v.name}
+              sortType="PAGE_VAR"
+              index={i}
+              draggable={!multiMode.value}
+              onReorder={handleReorder}
+              name={v.name}
+              tag={v.type}
+              description={v.description}
+              isReference={v.source?.mode === 'reference'}
+              multiMode={multiMode.value}
+              checked={isChecked(i)}
+              onToggleCheck={() => toggleCheck(i)}
+              onEdit={() => startEdit(v)}
+            />
           ))
         )}
 
@@ -191,7 +140,8 @@ export default defineComponent({
           </div>
         ) : null}
 
-        <VariableDialog v-model={dialogVisible.value} data={editingVariable.value} />
+        <VariableDialog v-model={dialogVisible.value} data={editingVariable.value} readonly={readonlyVar.value} />
+        <ImportVariablesDialog v-model={importVisible.value} />
       </div>
     );
   },

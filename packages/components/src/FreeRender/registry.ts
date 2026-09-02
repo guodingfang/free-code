@@ -52,6 +52,9 @@ export const componentRegistry: Record<string, ComponentLoader> = {
   Tab: () => import('../Functional/Tab').then((m) => m.Tab),
   Button: () => import('../Functional/Button').then((m) => m.Button),
 
+  // —— Composite（组合组件：editor 拖入时快照子树）——
+  Composite: () => import('../Composite').then((m) => m.Composite),
+
   // —— LayoutComp ——
   Row: () => import('../LayoutComp/Row').then((m) => m.Row),
   Col: () => import('../LayoutComp/Col').then((m) => m.Col),
@@ -109,6 +112,8 @@ import TabsConfig from '../Functional/Tabs/Schema';
 import TabConfig from '../Functional/Tab/Schema';
 import ButtonConfig from '../Functional/Button/Schema';
 
+import CompositeConfig from '../Composite/Schema';
+
 import RowConfig from '../LayoutComp/Row/Schema';
 import ColConfig from '../LayoutComp/Col/Schema';
 import SpaceConfig from '../LayoutComp/Space/Schema';
@@ -161,6 +166,8 @@ export const configRegistry: Record<string, ComponentConfig> = {
   Tabs: TabsConfig,
   Tab: TabConfig,
   Button: ButtonConfig,
+
+  Composite: CompositeConfig,
 
   Row: RowConfig,
   Col: ColConfig,

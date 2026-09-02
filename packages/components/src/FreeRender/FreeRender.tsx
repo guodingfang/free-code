@@ -2,8 +2,8 @@ import { defineComponent, PropType, computed, watchEffect } from 'vue';
 import type { VNode } from 'vue';
 import type { ComItemType, ComponentType, ComponentSlotDef } from '@free-code/types';
 import { omit } from 'lodash-es';
-import { useDataStore } from '@free-code/store';
-import { resolveConfig, collectApiIds } from './resolveConfig';
+import { useDataStore, useDictStore } from '@free-code/store';
+import { resolveConfig, collectApiIds, collectDictTypes } from './resolveConfig';
 import { buildEventHandlers } from '../events/dispatcher';
 import {
   componentRegistry,
@@ -38,6 +38,7 @@ export default defineComponent({
   },
   setup(props) {
     const dataStore = useDataStore();
+    const dictStore = useDictStore();
 
     // 合并注入注册表：不传时完全等价内置全量注册表（向后兼容）
     const { resolveComponent, resolveConfig: resolveComponentConfig } = createRegistryResolver(
@@ -45,9 +46,10 @@ export default defineComponent({
       { ...configRegistry, ...(props.registry?.configs || {}) },
     );
 
-    // 收集组件引用的 apiId 并触发幂等加载
+    // 收集组件引用的 apiId / dictType 并触发幂等加载
     watchEffect(() => {
       collectApiIds(props.elements, props.elementsMap).forEach((id) => dataStore.ensureLoaded(id));
+      collectDictTypes(props.elements, props.elementsMap).forEach((t) => dictStore.ensureLoaded(t));
     });
 
     // id → 解析后的 config（声明式数据注入，响应式）

@@ -1,9 +1,10 @@
-import { defineComponent, defineAsyncComponent, ref } from 'vue';
+import { computed, defineComponent, defineAsyncComponent, ref } from 'vue';
 import { ElInputNumber, ElButton, ElIcon, ElPopover, ElDialog } from 'element-plus';
 import { css } from '@emotion/css';
 import { cs } from '@free-code/utils/style';
-import { RefreshLeft, RefreshRight, Clock, FullScreen, View, MagicStick } from '@element-plus/icons-vue';
+import { RefreshLeft, RefreshRight, Clock, FullScreen, View, MagicStick, Box } from '@element-plus/icons-vue';
 import { useEditorStore } from '@free-code/store';
+import SaveCompositeDialog from './SaveCompositeDialog';
 
 const AiChat = defineAsyncComponent(() => import('@free-code/ai').then((m) => m.AiChat));
 
@@ -59,7 +60,14 @@ export default defineComponent({
   setup(props) {
     const historyVisible = ref(false);
     const aiVisible = ref(false);
+    const saveCompositeVisible = ref(false);
     const editorStore = useEditorStore();
+
+    // 「存为组合组件」：选中非 Page/根容器元素时可用（根级选中保存整页无意义）
+    const canSaveComposite = computed(() => {
+      const sel = editorStore.selectedElement;
+      return !!sel && sel.type !== 'Page' && sel.type !== 'PageContainer';
+    });
 
     const handleChange = (value?: number) => {
       props.changePageWidth(value);
@@ -187,6 +195,18 @@ export default defineComponent({
                 <FullScreen />
               </ElIcon>
             </ElButton>
+            <ElButton
+              class={css(cs.ml_x2)}
+              link
+              size="small"
+              disabled={!canSaveComposite.value}
+              onClick={() => (saveCompositeVisible.value = true)}
+            >
+              <ElIcon size="16">
+                <Box />
+              </ElIcon>
+              <span style={{ marginLeft: '4px' }}>存为组件</span>
+            </ElButton>
             <ElButton class={css(cs.ml_x2)} link size="small" type={aiVisible.value ? 'primary' : 'default'} onClick={() => (aiVisible.value = true)}>
               <ElIcon size="16">
                 <MagicStick />
@@ -198,6 +218,7 @@ export default defineComponent({
               <AiChat />
             </div>
           </ElDialog>
+          <SaveCompositeDialog v-model={saveCompositeVisible.value} selected={editorStore.selectedElement} />
         </div>
       );
     };

@@ -112,7 +112,7 @@ export default defineComponent({
       { field: 'dictTypeName', title: '字典名称', width: 160 },
       { field: 'moduleId', title: '所属模块', width: 160, slots: { default: 'moduleId' } },
       { field: 'items', title: '条目数', width: 90, slots: { default: 'items' } },
-      { field: 'remark', title: '备注', minWidth: 180, align: 'left', slots: { default: 'remark' } },
+      { field: 'remark', title: '描述', minWidth: 180, align: 'left', slots: { default: 'remark' } },
       { field: 'updatedAt', title: '更新时间', width: 175 },
       { field: 'action', title: '操作', width: 160, fixed: 'right', slots: { default: 'action' } },
     ];
@@ -168,10 +168,8 @@ export default defineComponent({
                           全局
                         </ElTag>
                       ),
-                    items: ({ row }: any) => (row.items?.length ?? 0),
-                    remark: ({ row }: any) => (
-                      <span class={css({ textAlign: 'left' })}>{row.remark || '—'}</span>
-                    ),
+                    items: ({ row }: any) => row.items?.length ?? 0,
+                    remark: ({ row }: any) => <span class={css({ textAlign: 'left' })}>{row.remark || '—'}</span>,
                     action: ({ row }: any) => (
                       <ElSpace>
                         <ElButton size="small" link type="primary" onClick={() => openEdit(row)}>

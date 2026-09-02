@@ -21,6 +21,8 @@ export interface IDragTargetItem {
   id: string;
   type: string;
   name: string;
+  /** 组合组件拖入时携带的定义快照（type === 'Composite'） */
+  definition?: ComponentAssetContent;
 }
 /**
  * 组件最小颗粒度类型定义
@@ -298,6 +300,7 @@ export type ApiSourceType = 'api' | 'database' | 'static' | 'expression';
 export interface ApiDefinition {
   id: string;
   name: string;
+  description?: string;
   sourceType: ApiSourceType;
   /** 页面加载后是否自动请求 */
   autoLoad: boolean;
@@ -309,6 +312,8 @@ export interface ApiDefinition {
   method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
   headers?: Record<string, string>;
   contentType?: string;
+  /** 请求超时（ms） */
+  timeout?: number;
   baseApi?: string;
   stgApi?: string; // 测试环境
   preApi?: string; // 预发环境
@@ -333,6 +338,9 @@ export interface ApiDefinition {
   // ===== sourceType === 'database' 专属 =====
   connection?: string; // 数据源连接名
   sql?: string; // 查询语句 / 表名
+
+  /** 导入来源（从模块导入时标记；缺省视为页面自建） */
+  source?: ImportSource;
 }
 
 /**
@@ -362,6 +370,8 @@ export interface ApiRef {
   sourceField: string;
   /** 数据转换管道（按声明顺序执行；空数组/缺省不生效） */
   transforms?: ApiTransform[];
+  /** 绑定页面字典（与 apiId 互斥，优先级：apiId > dictType） */
+  dictType?: string;
 }
 
 /**
@@ -390,13 +400,35 @@ export interface ApiResponse<T = any> {
 }
 
 /**
+ * 模块导入来源标记
+ * - snapshot：快照，导入后与模块断开，页面独立维护
+ * - reference：引用，运行时从模块实时读取，模块变更自动生效
+ */
+export interface ImportSource {
+  mode: 'snapshot' | 'reference';
+  moduleId: string;
+  moduleCode?: string;
+}
+
+/**
  * 页面变量类型
  */
 export interface PageVariable {
   name: string;
   defaultValue: any;
   type: any;
-  remark: string;
+  description: string;
+  /** 导入来源（从模块导入时标记；缺省视为页面自建） */
+  source?: ImportSource;
+}
+
+/** 页面引用的字典（存储在 pageStore.dicts） */
+export interface PageDictRef {
+  dictType: string;
+  dictTypeName: string;
+  description?: string;
+  /** 导入来源（从模块导入时标记；缺省视为页面自建） */
+  source?: ImportSource;
 }
 
 /**
@@ -464,6 +496,33 @@ export interface SchemaType {
   children?: SchemaType[];
   // 渲染函数
   render?: (props?: any) => VNode;
+}
+
+/**
+ * 属性绑定来源（P0 §2 资源绑定/引用统一机制）
+ * config.props 中某 prop 取值非静态时，用一个 PropBinding 描述符表示取值来源。
+ * 运行时在 resolveConfig 中把描述符解析为实际值；表达式来源不建描述符（沿用 {{ }} 字符串）。
+ */
+export type PropBindingKind = 'dict' | 'var' | 'api';
+
+export interface PropBinding {
+  __bind: PropBindingKind;
+  // dict：组件属性引用字典（dictType），运行时按 dictType 拉取字典项
+  dictType?: string;
+  // dict 解析形态：options→[{label,value}]；map→{[code]:label}
+  mode?: 'options' | 'map';
+  // var：引用页面变量（varKey 即页面变量 name，与 {{ vars.xxx }} 一致）
+  varKey?: string;
+  // api：引用数据源字段（apiId.path）
+  apiId?: string;
+  path?: string;
+  // 绑定前的静态值，编辑器解除绑定时回写
+  staticValue?: any;
+}
+
+/** 判断一个 prop 值是否为绑定描述符 */
+export function isPropBinding(v: any): v is PropBinding {
+  return !!v && typeof v === 'object' && '__bind' in v;
 }
 
 // ==================== 管理端 / Mock 服务类型 ====================
@@ -729,5 +788,88 @@ export interface StyleSet {
 
 export interface StyleSetListResult {
   list: StyleSet[];
+  total: number;
+}
+
+// ============ 数据源管理（模块级 API 注册中心）============
+export type DataSourceStatus = 'enabled' | 'disabled';
+
+/**
+ * 模块级数据源：ApiDefinition 超集 + 管理字段。
+ * 页面/组件以 DataSource.id（= apiId）引用；导入页面时零映射拷贝进 PageSchema.apis（key=id）。
+ */
+export interface DataSource extends Omit<ApiDefinition, 'id'> {
+  id: string; // 即 apiId（页面按此引用）
+  /** 唯一编码（如 user_list） */
+  code: string;
+  /** 归属模块（模块级注册） */
+  moduleId: string;
+  status: DataSourceStatus;
+  description?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DataSourceListResult {
+  list: DataSource[];
+  total: number;
+}
+
+// ============ 组件管理（组合组件，模块级资产）============
+export type ComponentStatus = 'draft' | 'published' | 'offline' | 'deprecated'; // deprecated 为终态
+/** 可见性：平台内置 / 团队共享 / 模块私有 */
+export type ComponentVisibility = 'platform' | 'shared' | 'module';
+
+/** 组合组件内容：一棵可自包含渲染的子树（拖入页面时整体快照，ID 重映射） */
+export interface ComponentAssetContent {
+  elements: ComItemType[];
+  elementsMap: Record<string, ComponentType>;
+}
+
+/** 组合组件（组件资产）：editor 选中子树→存为组合组件；admin 管理元数据/状态机 */
+export interface ComponentAsset {
+  id: string;
+  code: string;
+  name: string;
+  moduleId: string;
+  description?: string;
+  status: ComponentStatus;
+  visibility: ComponentVisibility;
+  /** 版本号，publish 时 +1 */
+  version: number;
+  /** 列表接口默认不含（includeContent=1 或详情返回） */
+  content?: ComponentAssetContent;
+  author: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ComponentListResult {
+  list: ComponentAsset[];
+  total: number;
+}
+
+/** 模块变量值类型（与页面变量 PageVariable.type 对齐，保证编辑器导入零映射） */
+export type ModuleVariableType = 'string' | 'number' | 'boolean' | 'object';
+
+/** 模块级变量（注册中心：跨页面复用，编辑器导入后快照为页面变量，code 即 varKey 供 {{ vars.code }} 引用） */
+export interface ModuleVariable {
+  id: string;
+  /** varKey：表达式/绑定引用 {{ vars.code }}，导入时映射为页面变量 name */
+  code: string;
+  name: string;
+  moduleId: string;
+  valueType: ModuleVariableType;
+  /** 默认值（静态值） */
+  value: any;
+  description?: string;
+  /** 编辑器仅导入 enabled */
+  status: 'enabled' | 'disabled';
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ModuleVariableListResult {
+  list: ModuleVariable[];
   total: number;
 }

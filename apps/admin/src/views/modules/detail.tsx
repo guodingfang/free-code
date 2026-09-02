@@ -17,10 +17,21 @@ import {
 } from 'element-plus';
 import { ArrowLeft, Delete } from '@element-plus/icons-vue';
 import { css } from '@emotion/css';
-import type { DictItem, ModuleItem, ModuleStatus, StyleSet } from '@free-code/types';
+import type {
+  ComponentAsset,
+  DataSource,
+  DictItem,
+  ModuleItem,
+  ModuleStatus,
+  ModuleVariable,
+  StyleSet,
+} from '@free-code/types';
 import { getModuleDetail, updateModule } from '@/api/module';
 import { getDictList } from '@/api/dict';
 import { getStyleSetList } from '@/api/styleSet';
+import { getDataSourceList } from '@/api/dataSource';
+import { getComponentList } from '@/api/component';
+import { getVariableList } from '@/api/variable';
 import { VxeGridWrap, TableGrid, type ITableColumn } from '@free-code/plugins/vxe-grid';
 import { Card, Page } from '@free-code/ui';
 
@@ -80,6 +91,15 @@ export default defineComponent({
     const checkedStyleSetIds = ref<string[]>([]);
     const styleSetSaving = ref(false);
 
+    const dataSources = ref<DataSource[]>([]);
+    const dataSourceLoading = ref(false);
+
+    const components = ref<ComponentAsset[]>([]);
+    const componentLoading = ref(false);
+
+    const variables = ref<ModuleVariable[]>([]);
+    const variableLoading = ref(false);
+
     const load = async () => {
       const res = await getModuleDetail(moduleId);
       if (res.code !== 0) {
@@ -120,6 +140,36 @@ export default defineComponent({
         if (res.code === 0) styleSets.value = res.data.list;
       } finally {
         styleSetLoading.value = false;
+      }
+    };
+
+    const loadDataSources = async () => {
+      dataSourceLoading.value = true;
+      try {
+        const res = await getDataSourceList({ moduleId, page: 1, pageSize: 100 });
+        if (res.code === 0) dataSources.value = res.data.list;
+      } finally {
+        dataSourceLoading.value = false;
+      }
+    };
+
+    const loadComponents = async () => {
+      componentLoading.value = true;
+      try {
+        const res = await getComponentList({ moduleId, page: 1, pageSize: 100 });
+        if (res.code === 0) components.value = res.data.list;
+      } finally {
+        componentLoading.value = false;
+      }
+    };
+
+    const loadVariables = async () => {
+      variableLoading.value = true;
+      try {
+        const res = await getVariableList({ moduleId, page: 1, pageSize: 100 });
+        if (res.code === 0) variables.value = res.data.list;
+      } finally {
+        variableLoading.value = false;
       }
     };
 
@@ -196,7 +246,62 @@ export default defineComponent({
       { field: 'dictType', title: '字典类型', width: 180 },
       { field: 'dictTypeName', title: '字典名称', width: 180 },
       { field: 'items', title: '条目数', width: 90, slots: { default: 'items' } },
-      { field: 'remark', title: '备注', minWidth: 160, align: 'left', slots: { default: 'remark' } },
+      { field: 'remark', title: '描述', minWidth: 160, align: 'left', slots: { default: 'remark' } },
+      { field: 'updatedAt', title: '更新时间', width: 175 },
+    ];
+
+    const sourceTypeLabel: Record<string, string> = {
+      api: 'HTTP 接口',
+      static: '静态数据',
+      expression: '自定义表达式',
+      database: 'SQL 数据库',
+    };
+
+    const dataSourceColumns: ITableColumn[] = [
+      { field: 'code', title: '编码', width: 150 },
+      { field: 'name', title: '名称', width: 160 },
+      { field: 'sourceType', title: '类型', width: 130, slots: { default: 'sourceType' } },
+      { field: 'status', title: '状态', width: 90, slots: { default: 'status' } },
+      { field: 'sourceField', title: '数据字段', width: 120 },
+      { field: 'description', title: '描述', minWidth: 180, align: 'left', slots: { default: 'description' } },
+      { field: 'updatedAt', title: '更新时间', width: 175 },
+    ];
+
+    const componentStatusLabel: Record<string, string> = {
+      draft: '草稿',
+      published: '已发布',
+      offline: '已下线',
+      deprecated: '已废弃',
+    };
+    const componentVisibilityLabel: Record<string, string> = {
+      platform: '平台内置',
+      shared: '团队共享',
+      module: '模块私有',
+    };
+
+    const componentColumns: ITableColumn[] = [
+      { field: 'code', title: '编码', width: 150 },
+      { field: 'name', title: '名称', width: 160 },
+      { field: 'visibility', title: '可见性', width: 100, slots: { default: 'visibility' } },
+      { field: 'status', title: '状态', width: 90, slots: { default: 'status' } },
+      { field: 'version', title: '版本', width: 70, align: 'center' },
+      { field: 'updatedAt', title: '更新时间', width: 175 },
+    ];
+
+    const variableValueTypeLabel: Record<string, string> = {
+      string: '字符串',
+      number: '数字',
+      boolean: '布尔',
+      object: '对象',
+    };
+    const variableStatusLabel: Record<string, string> = { enabled: '启用', disabled: '停用' };
+
+    const variableColumns: ITableColumn[] = [
+      { field: 'code', title: '编码', width: 150 },
+      { field: 'name', title: '名称', width: 160 },
+      { field: 'valueType', title: '值类型', width: 100, slots: { default: 'valueType' } },
+      { field: 'value', title: '默认值', minWidth: 160, align: 'left', slots: { default: 'value' } },
+      { field: 'status', title: '状态', width: 90, slots: { default: 'status' } },
       { field: 'updatedAt', title: '更新时间', width: 175 },
     ];
 
@@ -204,6 +309,9 @@ export default defineComponent({
       load();
       loadDicts();
       loadStyleSets();
+      loadDataSources();
+      loadComponents();
+      loadVariables();
     });
 
     return () => (
@@ -246,7 +354,13 @@ export default defineComponent({
                   <ElInput v-model={basicForm.icon} placeholder="图标名（可选，如 ep/box）" maxlength={50} />
                 </ElFormItem>
                 <ElFormItem label="描述">
-                  <ElInput v-model={basicForm.description} type="textarea" rows={3} placeholder="模块描述" maxlength={200} />
+                  <ElInput
+                    v-model={basicForm.description}
+                    type="textarea"
+                    rows={3}
+                    placeholder="模块描述"
+                    maxlength={200}
+                  />
                 </ElFormItem>
                 <ElFormItem>
                   <ElButton type="primary" loading={basicSaving.value} onClick={saveBasic}>
@@ -301,10 +415,8 @@ export default defineComponent({
                   default: ({ dynamicColumns, dynamicData, dynamicOptions }: any) => (
                     <TableGrid columns={dynamicColumns} tableData={dynamicData} gridOptions={dynamicOptions}>
                       {{
-                        items: ({ row }: any) => (row.items?.length ?? 0),
-                        remark: ({ row }: any) => (
-                          <span class={css({ textAlign: 'left' })}>{row.remark || '—'}</span>
-                        ),
+                        items: ({ row }: any) => row.items?.length ?? 0,
+                        remark: ({ row }: any) => <span class={css({ textAlign: 'left' })}>{row.remark || '—'}</span>,
                       }}
                     </TableGrid>
                   ),
@@ -330,7 +442,9 @@ export default defineComponent({
                     >
                       <ElCheckbox value={s.id}>
                         <span class={css({ fontWeight: 500 })}>{s.name}</span>
-                        <span class={css({ color: 'var(--el-text-color-secondary)', fontSize: '13px', marginLeft: '8px' })}>
+                        <span
+                          class={css({ color: 'var(--el-text-color-secondary)', fontSize: '13px', marginLeft: '8px' })}
+                        >
                           {s.code}
                         </span>
                       </ElCheckbox>
@@ -341,7 +455,9 @@ export default defineComponent({
                   ))}
                 </ElCheckboxGroup>
                 {styleSets.value.length === 0 && !styleSetLoading.value && (
-                  <div class={css({ color: 'var(--el-text-color-secondary)' })}>暂无样式集，请先在「样式集管理」中创建</div>
+                  <div class={css({ color: 'var(--el-text-color-secondary)' })}>
+                    暂无样式集，请先在「样式集管理」中创建
+                  </div>
                 )}
                 <div class={css({ marginTop: '16px' })}>
                   <ElButton type="primary" loading={styleSetSaving.value} onClick={saveStyleSets}>
@@ -349,6 +465,121 @@ export default defineComponent({
                   </ElButton>
                 </div>
               </div>
+            </ElTabPane>
+
+            <ElTabPane label={`数据源（${dataSources.value.length}）`} name="datasources">
+              <VxeGridWrap
+                columns={dataSourceColumns}
+                data={dataSources.value}
+                loading={dataSourceLoading.value}
+                autoHeight
+              >
+                {{
+                  default: ({ dynamicColumns, dynamicData, dynamicOptions }: any) => (
+                    <TableGrid columns={dynamicColumns} tableData={dynamicData} gridOptions={dynamicOptions}>
+                      {{
+                        sourceType: ({ row }: any) => (
+                          <ElTag size="small">{sourceTypeLabel[row.sourceType] || row.sourceType}</ElTag>
+                        ),
+                        status: ({ row }: any) => (
+                          <ElTag size="small" type={row.status === 'enabled' ? 'success' : 'info'}>
+                            {row.status === 'enabled' ? '启用' : '停用'}
+                          </ElTag>
+                        ),
+                        description: ({ row }: any) => (
+                          <span class={css({ textAlign: 'left' })}>{row.description || '—'}</span>
+                        ),
+                      }}
+                    </TableGrid>
+                  ),
+                }}
+              </VxeGridWrap>
+              {dataSources.value.length === 0 && !dataSourceLoading.value && (
+                <div class={css({ color: 'var(--el-text-color-secondary)', marginTop: '12px' })}>
+                  暂无数据源，请先在「数据源管理」中创建
+                </div>
+              )}
+            </ElTabPane>
+
+            <ElTabPane label={`变量（${variables.value.length}）`} name="variables">
+              <VxeGridWrap columns={variableColumns} data={variables.value} loading={variableLoading.value} autoHeight>
+                {{
+                  default: ({ dynamicColumns, dynamicData, dynamicOptions }: any) => (
+                    <TableGrid columns={dynamicColumns} tableData={dynamicData} gridOptions={dynamicOptions}>
+                      {{
+                        valueType: ({ row }: any) => (
+                          <ElTag size="small" type="info">
+                            {variableValueTypeLabel[row.valueType] || row.valueType}
+                          </ElTag>
+                        ),
+                        value: ({ row }: any) => (
+                          <span class={css({ fontFamily: 'monospace', fontSize: '12px' })}>
+                            {row.value == null || row.value === ''
+                              ? '—'
+                              : typeof row.value === 'object'
+                                ? JSON.stringify(row.value)
+                                : String(row.value)}
+                          </span>
+                        ),
+                        status: ({ row }: any) => (
+                          <ElTag size="small" type={row.status === 'enabled' ? 'success' : 'info'}>
+                            {variableStatusLabel[row.status] || row.status}
+                          </ElTag>
+                        ),
+                      }}
+                    </TableGrid>
+                  ),
+                }}
+              </VxeGridWrap>
+              {variables.value.length === 0 && !variableLoading.value && (
+                <div class={css({ color: 'var(--el-text-color-secondary)', marginTop: '12px' })}>
+                  暂无模块变量，请先在「变量管理」中创建
+                </div>
+              )}
+            </ElTabPane>
+
+            <ElTabPane label={`组件（${components.value.length}）`} name="components">
+              <VxeGridWrap
+                columns={componentColumns}
+                data={components.value}
+                loading={componentLoading.value}
+                autoHeight
+              >
+                {{
+                  default: ({ dynamicColumns, dynamicData, dynamicOptions }: any) => (
+                    <TableGrid columns={dynamicColumns} tableData={dynamicData} gridOptions={dynamicOptions}>
+                      {{
+                        visibility: ({ row }: any) => (
+                          <ElTag size="small" type="primary">
+                            {componentVisibilityLabel[row.visibility] || row.visibility}
+                          </ElTag>
+                        ),
+                        status: ({ row }: any) => (
+                          <ElTag
+                            size="small"
+                            type={
+                              row.status === 'published'
+                                ? 'success'
+                                : row.status === 'draft'
+                                  ? 'warning'
+                                  : row.status === 'offline'
+                                    ? 'info'
+                                    : 'danger'
+                            }
+                          >
+                            {componentStatusLabel[row.status] || row.status}
+                          </ElTag>
+                        ),
+                      }}
+                    </TableGrid>
+                  ),
+                }}
+              </VxeGridWrap>
+              {components.value.length === 0 && !componentLoading.value && (
+                <div class={css({ color: 'var(--el-text-color-secondary)', marginTop: '12px' })}>
+                  暂无组合组件，请在编辑器中选中元素后「存为组合组件」
+                </div>
+              )}
             </ElTabPane>
           </ElTabs>
         </Card>

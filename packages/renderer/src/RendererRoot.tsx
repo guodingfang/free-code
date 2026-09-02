@@ -1,8 +1,8 @@
 import { defineComponent, PropType } from 'vue';
-import type { ComItemType, ComponentType, ApiDefinition, PageVariable, PageConfigProps } from '@free-code/types';
+import type { ComItemType, ComponentType, ApiDefinition, PageVariable, PageDictRef, PageConfigProps } from '@free-code/types';
 import { FreeRender } from '@free-code/components';
 import type { ComponentLoader, ComponentConfig } from '@free-code/components';
-import { usePageStore } from '@free-code/store';
+import { usePageStore, useDictStore } from '@free-code/store';
 
 export default defineComponent({
   props: {
@@ -22,6 +22,8 @@ export default defineComponent({
     apis: { type: Object as PropType<Record<string, ApiDefinition>>, default: () => ({}) },
     // 页面变量（供 {{ vars.xxx }} 表达式）
     variables: { type: Array as PropType<PageVariable[]>, default: () => [] },
+    // 页面字典引用（供 resolveConfig 字典注入）
+    dicts: { type: Array as PropType<PageDictRef[]>, default: () => [] },
     // 页面配置（apiPrefix/env/timeout 等请求级配置）
     config: {
       type: Object as PropType<{ props?: PageConfigProps } & Record<string, any>>,
@@ -35,6 +37,11 @@ export default defineComponent({
     if (Object.keys(props.apis).length) pageStore.setApis(props.apis);
     if (props.variables.length) pageStore.setVariables(props.variables);
     pageStore.setConfigProps(props.config?.props || {});
+    // 预加载页面字典（引用模式：dictStore 按 dictType 从 API 拉取）
+    if (props.dicts.length) {
+      const dictStore = useDictStore();
+      props.dicts.forEach((d) => dictStore.ensureLoaded(d.dictType));
+    }
 
     return () => (
       <FreeRender elements={props.elements} elementsMap={props.elementsMap} registry={props.registry} />

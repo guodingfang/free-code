@@ -1,7 +1,10 @@
 import type {
+  ComponentAsset,
+  DataSource,
   DictItem,
   LogItem,
   ModuleItem,
+  ModuleVariable,
   PageSchema,
   PageStatus,
   PageVersionRecord,
@@ -229,6 +232,183 @@ export async function seedData(): Promise<void> {
     },
   ];
   await writeTable('styleSets', styleSets);
+
+  // ===== 数据源（模块级 API 注册中心，挂 mod_shanxi）=====
+  const dataSources: DataSource[] = [
+    {
+      id: 'ds_user_list',
+      code: 'user_list',
+      name: '用户列表',
+      moduleId: 'mod_shanxi',
+      status: 'enabled',
+      description: '山西新能源用户列表（HTTP GET）',
+      sourceType: 'api',
+      autoLoad: true,
+      url: '/api/shanxi/users',
+      method: 'GET',
+      baseApi: '/api/shanxi/users',
+      stgApi: 'https://stg.shanxi.example.com/api/users',
+      prdApi: 'https://api.shanxi.example.com/api/users',
+      timeout: 10000,
+      headers: {},
+      params: { page: 1, pageSize: 20 },
+      result: { code: 'code', codeValue: 0, data: 'data', msg: 'msg' },
+      sourceField: 'list',
+      mockData: {
+        code: 0,
+        msg: 'ok',
+        data: {
+          list: [
+            { id: 1, name: '张三', status: 'running' },
+            { id: 2, name: '李四', status: 'stopped' },
+          ],
+          total: 2,
+        },
+      },
+      createdAt: t,
+      updatedAt: t,
+    },
+    {
+      id: 'ds_sales_static',
+      code: 'sales_static',
+      name: '销售统计（静态）',
+      moduleId: 'mod_shanxi',
+      status: 'enabled',
+      description: '销售统计静态数据（无需请求）',
+      sourceType: 'static',
+      autoLoad: true,
+      data: [
+        { month: '1月', sales: 1200 },
+        { month: '2月', sales: 1500 },
+        { month: '3月', sales: 1300 },
+      ],
+      sourceField: 'data',
+      createdAt: t,
+      updatedAt: t,
+    },
+  ];
+  await writeTable('dataSources', dataSources);
+
+  // ===== 模块变量（注册中心，挂 mod_shanxi，code 即 varKey 供 {{ vars.code }} 引用）=====
+  const variables: ModuleVariable[] = [
+    {
+      id: 'var_site_name',
+      code: 'site_name',
+      name: '站点名称',
+      moduleId: 'mod_shanxi',
+      valueType: 'string',
+      value: '山西新能源',
+      description: '全站统一站点名称',
+      status: 'enabled',
+      createdAt: t,
+      updatedAt: t,
+    },
+    {
+      id: 'var_page_size',
+      code: 'page_size',
+      name: '列表分页大小',
+      moduleId: 'mod_shanxi',
+      valueType: 'number',
+      value: 20,
+      description: '列表默认每页条数',
+      status: 'enabled',
+      createdAt: t,
+      updatedAt: t,
+    },
+    {
+      id: 'var_show_online',
+      code: 'show_online',
+      name: '是否显示在线状态',
+      moduleId: 'mod_shanxi',
+      valueType: 'boolean',
+      value: true,
+      description: '控制设备列表是否展示在线列',
+      status: 'enabled',
+      createdAt: t,
+      updatedAt: t,
+    },
+  ];
+  await writeTable('variables', variables);
+
+  // ===== 组合组件（挂 mod_shanxi，published；content = Card → Title + Text）=====
+  const compCardId = 'Card_device_seed';
+  const compTitleId = 'Title_device_seed';
+  const compTextId = 'Text_device_seed';
+  const mkConfig = (props: Record<string, any>) => ({
+    props,
+    style: {},
+    scopeStyle: {},
+    scopeCss: '',
+    events: [],
+    api: { apiId: null, sourceField: '' },
+    source: '',
+  });
+  const compChildren = [
+    {
+      id: compTitleId,
+      type: 'Title',
+      name: '运行中',
+      parentId: compCardId,
+      config: mkConfig({ text: '2 台运行中', level: 4 }),
+      methods: [],
+      api: {},
+      elements: [],
+    },
+    {
+      id: compTextId,
+      type: 'Text',
+      name: '风机总数',
+      parentId: compCardId,
+      config: mkConfig({ text: '风机总数 12 台，在线率 96%' }),
+      methods: [],
+      api: {},
+      elements: [],
+    },
+  ];
+  const components: ComponentAsset[] = [
+    {
+      id: 'comp_device_status',
+      code: 'device_status_card',
+      name: '设备状态卡',
+      moduleId: 'mod_shanxi',
+      description: '设备状态概览卡片（Card → 标题 + 文本）',
+      status: 'published',
+      visibility: 'module',
+      version: 1,
+      author: 'admin',
+      createdAt: t,
+      updatedAt: t,
+      content: {
+        elements: [
+          {
+            id: compCardId,
+            type: 'Card',
+            name: '设备状态卡',
+            parentId: undefined,
+            elements: [
+              { id: compTitleId, type: 'Title', name: '运行中', parentId: compCardId, elements: [] },
+              { id: compTextId, type: 'Text', name: '风机总数', parentId: compCardId, elements: [] },
+            ],
+          },
+        ],
+        elementsMap: {
+          [compCardId]: {
+            id: compCardId,
+            type: 'Card',
+            name: '设备状态卡',
+            parentId: undefined,
+            config: mkConfig({ title: '设备状态卡', bordered: true }),
+            methods: [],
+            api: {},
+            elements: compChildren,
+          },
+          [compTitleId]: compChildren[0],
+          [compTextId]: compChildren[1],
+        },
+      },
+    },
+  ];
+  await writeTable('components', components);
 
   // ===== 字典（1 全局 + 1 模块级）=====
   const dicts: DictItem[] = [

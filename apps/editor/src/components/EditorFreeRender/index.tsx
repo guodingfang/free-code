@@ -2,9 +2,10 @@ import { defineComponent, PropType, computed, watchEffect } from 'vue';
 import type { VNode } from 'vue';
 import type { ComItemType, ComponentSlotDef, IDragTargetItem } from '@free-code/types';
 import * as Components from '@free-code/components';
-import { usePageStore, useEditorStore, useDataStore } from '@free-code/store';
+import { usePageStore, useEditorStore, useDataStore, useDictStore } from '@free-code/store';
 import { useDrop } from 'vue3-dnd';
 import { omit } from 'lodash-es';
+import { materializeComposite } from '@/utils/composite';
 import DropZoneSlot from './DropZoneSlot';
 
 /** 递归可拖放子元素 —— useDrop 在 setup 中调用，避免每次渲染泄漏 DnD 监听器 */
@@ -19,15 +20,17 @@ const DropElement = defineComponent({
     const pageStore = usePageStore();
     const editorStore = useEditorStore();
     const dataStore = useDataStore();
+    const dictStore = useDictStore();
     const elementMap = computed(() => pageStore.elementsMap[props.element.id]);
     const Component: any = Components[props.element.type as keyof typeof Components];
     const ComponentConfig: any = Components[(props.element.type + 'Config') as keyof typeof Components];
 
-    // 声明式数据注入 + 幂等加载
+    // 声明式数据注入 + 幂等加载（apiId 整组件数据源；dictType 属性绑定字典，深扫本元素 props）
     const resolvedConfig = computed(() => Components.resolveConfig(elementMap.value, dataStore));
     watchEffect(() => {
       const apiId = elementMap.value?.config?.api?.apiId;
       if (apiId) dataStore.ensureLoaded(apiId);
+      Components.collectDictTypesFromProps(elementMap.value?.config?.props).forEach((t) => dictStore.ensureLoaded(t));
     });
 
     /** 当前组件支持的插槽列表（包含 default），过滤掉 virtual 条目 */
@@ -67,6 +70,12 @@ const DropElement = defineComponent({
         canDrop: () => !editorStore.isPreview,
         drop: (item: IDragTargetItem, monitor) => {
           if (monitor.didDrop()) return;
+          // ===== 组合组件：快照子树 → 单个 Composite 元素（原子引用） =====
+          if (item.type === 'Composite' && item.definition) {
+            const { tree, component } = materializeComposite(item.definition, item.name);
+            editorStore.addSubTree({ parentId: props.element.id, targetSlot: slotDef.name, tree, component });
+            return;
+          }
           const {
             config,
             events,
@@ -100,6 +109,12 @@ const DropElement = defineComponent({
       accept: 'box',
       drop: (item: IDragTargetItem, monitor) => {
         if (monitor.didDrop()) return;
+        // ===== 组合组件：default 插槽末尾拖入 =====
+        if (item.type === 'Composite' && item.definition) {
+          const { tree, component } = materializeComposite(item.definition, item.name);
+          editorStore.addSubTree({ parentId: props.element.id, targetSlot: 'default', tree, component });
+          return;
+        }
         const {
           config,
           events,
@@ -203,6 +218,12 @@ const RootDropZone = defineComponent({
       canDrop: () => !editorStore.isPreview,
       drop: (item: IDragTargetItem, monitor) => {
         if (monitor.didDrop()) return;
+        // ===== 组合组件：根级拖入（无 parentId → addSubTree 推入根 elements） =====
+        if (item.type === 'Composite' && item.definition) {
+          const { tree, component } = materializeComposite(item.definition, item.name);
+          editorStore.addSubTree({ parentId: undefined, targetSlot: 'default', tree, component });
+          return;
+        }
         const {
           config,
           events,

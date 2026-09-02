@@ -65,6 +65,12 @@ export default {
       label: '禁用',
       name: 'disabled',
     },
+    {
+      type: 'function',
+      label: '选项数据',
+      rendererName: 'SelectOptionsEditor',
+      key: 'selectOptions',
+    },
   ],
   config: {
     props: {

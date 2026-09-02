@@ -17,7 +17,7 @@ const VAR_TYPES = [
   { value: 'object', label: '对象 object' },
 ];
 
-const createEmpty = (): PageVariable => ({ name: '', defaultValue: '', type: 'string', remark: '' });
+const createEmpty = (): PageVariable => ({ name: '', defaultValue: '', type: 'string', description: '' });
 
 /** 按类型把 defaultValue 文本转换为对应 JS 值 */
 const coerceDefault = (raw: string, type: string): any => {
@@ -57,6 +57,7 @@ export default defineComponent({
   props: {
     modelValue: { type: Boolean, default: false },
     data: { type: Object as PropType<PageVariable | null>, default: null },
+    readonly: { type: Boolean, default: false },
   },
   emits: ['update:modelValue'],
   setup(props, { emit }) {
@@ -99,14 +100,38 @@ export default defineComponent({
           };
       }
       return [
-        { value: 'name', label: '变量名', type: 'input', required: true, placeholder: '变量名（如 keyword）' },
-        { value: 'type', label: '类型', type: 'select', required: true, options: VAR_TYPES, change: onTypeChange },
-        defaultValueItem,
-        { value: 'remark', label: '备注', type: 'textarea', placeholder: '备注（可选）' },
+        {
+          value: 'name',
+          label: '变量名',
+          type: 'input',
+          required: true,
+          placeholder: '变量名（如 keyword）',
+          props: { disabled: props.readonly },
+        },
+        {
+          value: 'type',
+          label: '类型',
+          type: 'select',
+          required: true,
+          options: VAR_TYPES,
+          change: onTypeChange,
+          props: { disabled: props.readonly },
+        },
+        { ...defaultValueItem, props: { ...defaultValueItem.props, disabled: props.readonly } },
+        {
+          value: 'description',
+          label: '描述',
+          type: 'textarea',
+          placeholder: '描述（可选）',
+          props: { disabled: props.readonly },
+        },
       ];
     });
 
-    const title = computed(() => (editingName.value ? '编辑变量' : '新增变量'));
+    const title = computed(() => {
+      if (props.readonly) return '查看变量';
+      return editingName.value ? '编辑变量' : '新增变量';
+    });
 
     const init = () => {
       if (props.data) {
@@ -114,7 +139,7 @@ export default defineComponent({
           name: props.data.name,
           defaultValue: initDefault(props.data),
           type: props.data.type || 'string',
-          remark: props.data.remark || '',
+          description: props.data.description || '',
         });
         editingName.value = props.data.name;
       } else {
@@ -144,7 +169,7 @@ export default defineComponent({
         name: draft.name.trim(),
         defaultValue: coerceDefault(String(draft.defaultValue ?? ''), draft.type),
         type: draft.type,
-        remark: draft.remark || '',
+        description: draft.description || '',
       };
       // 重命名：先移除旧名，再写入新名
       if (editingName.value && editingName.value !== variable.name) pageStore.removeVariable(editingName.value);
@@ -160,14 +185,15 @@ export default defineComponent({
         width="460px"
         align-center
         v-slots={{
-          footer: () => (
-            <div class={css(cs.flex, cs.jc_fe, cs.gap_x2)}>
-              <ElButton onClick={close}>取消</ElButton>
-              <ElButton type="primary" onClick={save}>
-                保存
-              </ElButton>
-            </div>
-          ),
+          footer: () =>
+            props.readonly ? undefined : (
+              <div class={css(cs.flex, cs.jc_fe, cs.gap_x2)}>
+                <ElButton onClick={close}>取消</ElButton>
+                <ElButton type="primary" onClick={save}>
+                  保存
+                </ElButton>
+              </div>
+            ),
         }}
       >
         <FormList

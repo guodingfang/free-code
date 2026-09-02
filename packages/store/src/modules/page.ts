@@ -1,12 +1,17 @@
 import { defineStore } from 'pinia';
-import { ComponentType, ApiDefinition, EventType, ComItemType, PageVariable, PageConfigProps } from '@free-code/types';
+import { ComponentType, ApiDefinition, EventType, ComItemType, PageVariable, PageConfigProps, PageDictRef } from '@free-code/types';
+import type { ImportSource } from '@free-code/types';
+import { HttpClient } from '@free-code/utils';
 import type { CSSProperties } from 'vue';
 import { useDataStore } from './data';
 import { useVariableStore } from './variable';
+import { useDictStore } from './dict';
 
 export interface PageState {
   pageId: string;
   pageName: string;
+  /** 归属模块（页面加载时从 schema 带入，供「从模块数据源导入」默认筛选） */
+  moduleId?: string | null;
   preview_img: string;
   // 页面配置数据
   config: {
@@ -26,6 +31,8 @@ export interface PageState {
   events: Array<{ name: string; value: string }>;
   apis?: Record<string, ApiDefinition>;
   variables?: PageVariable[];
+  /** 页面引用的字典列表 */
+  dicts?: PageDictRef[];
   elements: ComItemType[];
   elementsMap: { [key: string]: ComponentType };
 }
@@ -52,6 +59,7 @@ export const usePageStore = defineStore('page', {
       events: [],
       apis: {},
       variables: [],
+      dicts: [],
       elements: [],
       elementsMap: {},
     };
@@ -60,16 +68,20 @@ export const usePageStore = defineStore('page', {
     setPageData(data: any) {
       this.pageId = data.pageId;
       this.pageName = data.pageName;
+      this.moduleId = data.moduleId;
       this.preview_img = data.preview_img;
       this.config = data.config;
       this.events = data.events;
       this.apis = data.apis;
       this.variables = data.variables || [];
+      this.dicts = data.dicts || [];
       this.elements = data.elements;
       this.elementsMap = data.elementsMap;
       useDataStore().syncApis(this.apis);
       useVariableStore().syncVariables(this.variables);
       useDataStore().setRequestConfig(this.config?.props || {});
+      // 引用模式：从模块 API 拉取最新数据覆盖
+      this._resolveReferences();
     },
 
     setApis(apis: Record<string, ApiDefinition>) {
@@ -125,6 +137,126 @@ export const usePageStore = defineStore('page', {
       const [moved] = this.variables.splice(from, 1);
       this.variables.splice(to, 0, moved);
       useVariableStore().syncVariables(this.variables);
+    },
+
+    upsertDict(dict: PageDictRef) {
+      if (!this.dicts) this.dicts = [];
+      const idx = this.dicts.findIndex((d) => d.dictType === dict.dictType);
+      if (idx >= 0) this.dicts[idx] = dict;
+      else this.dicts.push(dict);
+    },
+
+    removeDict(dictType: string) {
+      if (this.dicts) this.dicts = this.dicts.filter((d) => d.dictType !== dictType);
+    },
+
+    reorderDict(from: number, to: number) {
+      if (!this.dicts || this.dicts.length < 2) return;
+      const [moved] = this.dicts.splice(from, 1);
+      this.dicts.splice(to, 0, moved);
+    },
+
+    /**
+     * 引用模式解析：扫描 dicts/variables/apis 中 source.mode==='reference' 的项，
+     * 从模块 API 拉取最新数据覆盖页面快照。异步执行，不阻塞渲染。
+     */
+    async _resolveReferences() {
+      const isRef = (s?: ImportSource) => s?.mode === 'reference' && s?.moduleId;
+
+      // —— 字典引用：按 moduleId 分组拉取，写入 dictStore ——
+      const refDicts = (this.dicts || []).filter((d) => isRef(d.source));
+      if (refDicts.length) {
+        const dictStore = useDictStore();
+        const byModule = new Map<string, PageDictRef[]>();
+        refDicts.forEach((d) => {
+          const mid = d.source!.moduleId;
+          if (!byModule.has(mid)) byModule.set(mid, []);
+          byModule.get(mid)!.push(d);
+        });
+        for (const [moduleId, dicts] of byModule) {
+          try {
+            const res: any = await HttpClient.get('/dicts', { params: { moduleId, page: 1, pageSize: 200 } });
+            const body = res?.data ?? res;
+            const list: any[] = body?.data?.list || [];
+            dicts.forEach((d) => {
+              const remote = list.find((r: any) => r.dictType === d.dictType);
+              if (remote?.items) {
+                // 强制覆盖（引用模式以模块为准）
+                const st = dictStore.dicts[d.dictType];
+                if (st) {
+                  st.items = remote.items;
+                } else {
+                  dictStore.dicts[d.dictType] = { items: remote.items, loading: false, error: undefined } as any;
+                }
+              }
+            });
+          } catch (e) {
+            console.error(`[PageStore] 字典引用解析失败 (module=${moduleId}):`, e);
+          }
+        }
+      }
+
+      // —— 变量引用：按 moduleId 分组拉取，更新 defaultValue 并重同步 ——
+      const refVars = (this.variables || []).filter((v) => isRef(v.source));
+      if (refVars.length) {
+        const variableStore = useVariableStore();
+        const byModule = new Map<string, PageVariable[]>();
+        refVars.forEach((v) => {
+          const mid = v.source!.moduleId;
+          if (!byModule.has(mid)) byModule.set(mid, []);
+          byModule.get(mid)!.push(v);
+        });
+        for (const [moduleId, vars] of byModule) {
+          try {
+            const res: any = await HttpClient.get('/variables', { params: { moduleId, status: 'enabled', page: 1, pageSize: 100 } });
+            const body = res?.data ?? res;
+            const list: any[] = body?.data?.list || [];
+            vars.forEach((v) => {
+              const remote = list.find((r: any) => r.code === v.name);
+              if (remote) {
+                v.defaultValue = remote.value;
+                v.type = remote.valueType;
+                v.description = remote.description || '';
+              }
+            });
+          } catch (e) {
+            console.error(`[PageStore] 变量引用解析失败 (module=${moduleId}):`, e);
+          }
+        }
+        // 重同步变量 store（更新 defaultValue 后刷新运行时值）
+        variableStore.syncVariables(this.variables || []);
+      }
+
+      // —— 数据源引用：按 moduleId 分组拉取，更新 apis 定义并重同步 ——
+      const refApis = Object.values(this.apis || {}).filter((a) => isRef(a.source));
+      if (refApis.length) {
+        const dataStore = useDataStore();
+        const byModule = new Map<string, ApiDefinition[]>();
+        refApis.forEach((a) => {
+          const mid = a.source!.moduleId;
+          if (!byModule.has(mid)) byModule.set(mid, []);
+          byModule.get(mid)!.push(a);
+        });
+        for (const [moduleId, apis] of byModule) {
+          try {
+            const res: any = await HttpClient.get('/dataSources', { params: { moduleId, status: 'enabled', page: 1, pageSize: 100 } });
+            const body = res?.data ?? res;
+            const list: any[] = body?.data?.list || [];
+            apis.forEach((a) => {
+              const remote = list.find((r: any) => r.id === a.id);
+              if (remote) {
+                // 保留 source 字段，其余用模块最新覆盖
+                const savedSource = a.source;
+                Object.assign(a, remote, { source: savedSource });
+              }
+            });
+          } catch (e) {
+            console.error(`[PageStore] 数据源引用解析失败 (module=${moduleId}):`, e);
+          }
+        }
+        // 重同步 dataStore（定义更新后重新加载）
+        dataStore.syncApis(this.apis || {});
+      }
     },
 
     setPageName(name: string) {

@@ -23,6 +23,7 @@ const METHODS = ['GET', 'POST', 'PUT', 'DELETE'];
 interface ApiForm {
   id: string;
   name: string;
+  description: string;
   sourceType: ApiSourceType;
   autoLoad: boolean;
   url: string;
@@ -42,6 +43,7 @@ interface ApiForm {
 const createEmptyForm = (): ApiForm => ({
   id: '',
   name: '',
+  description: '',
   sourceType: 'api',
   autoLoad: false,
   url: '',
@@ -70,6 +72,7 @@ export default defineComponent({
   props: {
     modelValue: { type: Boolean, default: false },
     data: { type: Object as PropType<ApiDefinition | null>, default: null },
+    readonly: { type: Boolean, default: false },
   },
   emits: ['update:modelValue'],
   setup(props, { emit }) {
@@ -78,13 +81,37 @@ export default defineComponent({
     const isEdit = ref(false);
     const form = reactive<ApiForm>(createEmptyForm());
 
-    const title = computed(() => (isEdit.value ? '编辑数据源' : '新增数据源'));
+    const title = computed(() => {
+      if (props.readonly) return '查看数据源';
+      return isEdit.value ? '编辑数据源' : '新增数据源';
+    });
 
     /** 按 sourceType 动态生成表单 Schema（CodeEditor 字段只声明 label，用具名插槽覆盖） */
     const schema = computed<FormSchemaItem[]>(() => {
       const common: FormSchemaItem[] = [
-        { value: 'name', label: '数据源名称', type: 'input', required: true, placeholder: '数据源名称' },
-        { value: 'sourceType', label: '类型', type: 'select', required: true, options: SOURCE_TYPES },
+        {
+          value: 'name',
+          label: '数据源名称',
+          type: 'input',
+          required: true,
+          placeholder: '数据源名称',
+          props: { disabled: props.readonly },
+        },
+        {
+          value: 'description',
+          label: '描述',
+          type: 'input',
+          placeholder: '描述信息（可选）',
+          props: { disabled: props.readonly },
+        },
+        {
+          value: 'sourceType',
+          label: '类型',
+          type: 'select',
+          required: true,
+          options: SOURCE_TYPES,
+          props: { disabled: props.readonly },
+        },
         {
           value: 'autoLoad',
           label: '自动加载',
@@ -93,31 +120,42 @@ export default defineComponent({
             { value: true, label: '是' },
             { value: false, label: '否' },
           ],
+          props: { disabled: props.readonly },
         },
       ];
 
+      const ro = props.readonly;
       switch (form.sourceType) {
         case 'api':
           return [
             ...common,
-            { value: 'url', label: '接口地址', type: 'input', required: true, placeholder: '接口地址 url' },
+            {
+              value: 'url',
+              label: '接口地址',
+              type: 'input',
+              required: true,
+              placeholder: '接口地址 url',
+              props: { disabled: ro },
+            },
             {
               value: 'method',
               label: '请求方式',
               type: 'select',
               options: METHODS.map((m) => ({ value: m, label: m })),
+              props: { disabled: ro },
             },
             {
               value: 'sourceField',
               label: '数据字段路径',
               type: 'input',
               placeholder: '数据字段路径 sourceField（如 list）',
+              props: { disabled: ro },
             },
             { value: 'params', label: '请求参数', placeholder: '请求参数（JSON）' },
-            { value: 'resultCode', label: '状态码字段 code', type: 'input' },
-            { value: 'resultCodeValue', label: '成功值 codeValue', type: 'input' },
-            { value: 'resultData', label: '数据字段 data', type: 'input' },
-            { value: 'resultMsg', label: '错误信息字段 msg', type: 'input' },
+            { value: 'resultCode', label: '状态码字段 code', type: 'input', props: { disabled: ro } },
+            { value: 'resultCodeValue', label: '成功值 codeValue', type: 'input', props: { disabled: ro } },
+            { value: 'resultData', label: '数据字段 data', type: 'input', props: { disabled: ro } },
+            { value: 'resultMsg', label: '错误信息字段 msg', type: 'input', props: { disabled: ro } },
           ];
         case 'static':
           return [...common, { value: 'data', label: '静态数据', placeholder: '静态数据（JSON）' }];
@@ -126,7 +164,13 @@ export default defineComponent({
         case 'database':
           return [
             ...common,
-            { value: 'connection', label: '数据源连接', type: 'input', placeholder: '数据源连接名 connection' },
+            {
+              value: 'connection',
+              label: '数据源连接',
+              type: 'input',
+              placeholder: '数据源连接名 connection',
+              props: { disabled: ro },
+            },
             { value: 'sql', label: '查询语句', placeholder: '查询语句 sql' },
           ];
         default:
@@ -148,6 +192,7 @@ export default defineComponent({
         Object.assign(form, createEmptyForm(), {
           id: props.data.id,
           name: props.data.name,
+          description: props.data.description || '',
           sourceType: props.data.sourceType,
           autoLoad: props.data.autoLoad,
           url: props.data.url || '',
@@ -190,6 +235,7 @@ export default defineComponent({
       const def: ApiDefinition = {
         id: form.id,
         name: form.name || form.id,
+        description: form.description?.trim() || undefined,
         sourceType: form.sourceType,
         autoLoad: form.autoLoad,
       };
@@ -224,14 +270,15 @@ export default defineComponent({
         width="560px"
         align-center
         v-slots={{
-          footer: () => (
-            <div class={css(cs.flex, cs.jc_fe, cs.gap_x2)}>
-              <ElButton onClick={handleClose}>取消</ElButton>
-              <ElButton type="primary" onClick={handleSave}>
-                保存
-              </ElButton>
-            </div>
-          ),
+          footer: () =>
+            props.readonly ? undefined : (
+              <div class={css(cs.flex, cs.jc_fe, cs.gap_x2)}>
+                <ElButton onClick={handleClose}>取消</ElButton>
+                <ElButton type="primary" onClick={handleSave}>
+                  保存
+                </ElButton>
+              </div>
+            ),
         }}
       >
         <FormList

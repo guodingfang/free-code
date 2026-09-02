@@ -921,22 +921,7 @@ const plugins = [
   
 ];
 
-const assets = {
-  "/index.mjs": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"2bfbd-RMvpYXGbkDn9EyDO5rfjWPQehzs\"",
-    "mtime": "2026-09-02T02:01:42.757Z",
-    "size": 180157,
-    "path": "index.mjs"
-  },
-  "/index.mjs.map": {
-    "type": "application/json",
-    "etag": "\"aef98-ZhCq/Fgss9AM2+XIII7S0/vPjwU\"",
-    "mtime": "2026-09-02T02:01:42.758Z",
-    "size": 716696,
-    "path": "index.mjs.map"
-  }
-};
+const assets = {};
 
 function readAsset (id) {
   const serverDir = dirname$1(fileURLToPath(globalThis._importMeta_.url));
@@ -1028,16 +1013,20 @@ const _JMwvEV = eventHandler((event) => {
 const _lazy_TfXsLD = () => Promise.resolve().then(function () { return login_post$1; });
 const _lazy_ZWAkbk = () => Promise.resolve().then(function () { return logout_post$1; });
 const _lazy_j5MWrl = () => Promise.resolve().then(function () { return me_get$1; });
+const _lazy_6BAPbH = () => Promise.resolve().then(function () { return _id_$j; });
+const _lazy_ZxUW7m = () => Promise.resolve().then(function () { return index$n; });
 const _lazy_Hrhcx6 = () => Promise.resolve().then(function () { return stats_get$1; });
 const _lazy_4HFV0R = () => Promise.resolve().then(function () { return trend_get$1; });
 const _lazy_roPvgE = () => Promise.resolve().then(function () { return visit_post$1; });
+const _lazy_28fs7z = () => Promise.resolve().then(function () { return _id_$h; });
+const _lazy_8BYkFH = () => Promise.resolve().then(function () { return index$l; });
 const _lazy_RbKmUt = () => Promise.resolve().then(function () { return demo_get$1; });
-const _lazy_cPNCHi = () => Promise.resolve().then(function () { return _id_$d; });
-const _lazy_iVkOlQ = () => Promise.resolve().then(function () { return index$h; });
-const _lazy_zn8E6s = () => Promise.resolve().then(function () { return index$f; });
-const _lazy_X7mczP = () => Promise.resolve().then(function () { return _id_$b; });
-const _lazy_xkKZdV = () => Promise.resolve().then(function () { return index$d; });
-const _lazy_7OrHWC = () => Promise.resolve().then(function () { return _id_$9; });
+const _lazy_cPNCHi = () => Promise.resolve().then(function () { return _id_$f; });
+const _lazy_iVkOlQ = () => Promise.resolve().then(function () { return index$j; });
+const _lazy_zn8E6s = () => Promise.resolve().then(function () { return index$h; });
+const _lazy_X7mczP = () => Promise.resolve().then(function () { return _id_$d; });
+const _lazy_xkKZdV = () => Promise.resolve().then(function () { return index$f; });
+const _lazy_7OrHWC = () => Promise.resolve().then(function () { return _id_$b; });
 const _lazy_eA_sG2 = () => Promise.resolve().then(function () { return copy_post$1; });
 const _lazy_AEwGHu = () => Promise.resolve().then(function () { return module_post$1; });
 const _lazy_64Rbgo = () => Promise.resolve().then(function () { return offline_post$1; });
@@ -1046,27 +1035,33 @@ const _lazy_5P3T4_ = () => Promise.resolve().then(function () { return restore_p
 const _lazy_fIe7dK = () => Promise.resolve().then(function () { return rollback_post$1; });
 const _lazy_nDOOQR = () => Promise.resolve().then(function () { return template_post$1; });
 const _lazy___ip59 = () => Promise.resolve().then(function () { return versions_get$1; });
-const _lazy_xzt956 = () => Promise.resolve().then(function () { return index$b; });
-const _lazy_KuFSwf = () => Promise.resolve().then(function () { return _id_$7; });
-const _lazy_jquUW2 = () => Promise.resolve().then(function () { return index$9; });
-const _lazy_riA1ox = () => Promise.resolve().then(function () { return _id_$5; });
-const _lazy_s7ibg0 = () => Promise.resolve().then(function () { return index$7; });
-const _lazy_KgW5_L = () => Promise.resolve().then(function () { return index$5; });
-const _lazy_c8f9Rn = () => Promise.resolve().then(function () { return _id_$3; });
+const _lazy_xzt956 = () => Promise.resolve().then(function () { return index$d; });
+const _lazy_KuFSwf = () => Promise.resolve().then(function () { return _id_$9; });
+const _lazy_jquUW2 = () => Promise.resolve().then(function () { return index$b; });
+const _lazy_riA1ox = () => Promise.resolve().then(function () { return _id_$7; });
+const _lazy_s7ibg0 = () => Promise.resolve().then(function () { return index$9; });
+const _lazy_KgW5_L = () => Promise.resolve().then(function () { return index$7; });
+const _lazy_c8f9Rn = () => Promise.resolve().then(function () { return _id_$5; });
 const _lazy_RVrQnN = () => Promise.resolve().then(function () { return createPage_post$1; });
-const _lazy_6EMAlx = () => Promise.resolve().then(function () { return index$3; });
-const _lazy_kFWh12 = () => Promise.resolve().then(function () { return _id_$1; });
+const _lazy_6EMAlx = () => Promise.resolve().then(function () { return index$5; });
+const _lazy_kFWh12 = () => Promise.resolve().then(function () { return _id_$3; });
 const _lazy_SETuLo = () => Promise.resolve().then(function () { return resetPassword_post$1; });
-const _lazy_UNLKa0 = () => Promise.resolve().then(function () { return index$1; });
+const _lazy_UNLKa0 = () => Promise.resolve().then(function () { return index$3; });
+const _lazy_SMfK2q = () => Promise.resolve().then(function () { return _id_$1; });
+const _lazy_hc6uD4 = () => Promise.resolve().then(function () { return index$1; });
 
 const handlers = [
   { route: '', handler: _JMwvEV, lazy: false, middleware: true, method: undefined },
   { route: '/api/auth/login', handler: _lazy_TfXsLD, lazy: true, middleware: false, method: "post" },
   { route: '/api/auth/logout', handler: _lazy_ZWAkbk, lazy: true, middleware: false, method: "post" },
   { route: '/api/auth/me', handler: _lazy_j5MWrl, lazy: true, middleware: false, method: "get" },
+  { route: '/api/components/:id', handler: _lazy_6BAPbH, lazy: true, middleware: false, method: undefined },
+  { route: '/api/components', handler: _lazy_ZxUW7m, lazy: true, middleware: false, method: undefined },
   { route: '/api/dashboard/stats', handler: _lazy_Hrhcx6, lazy: true, middleware: false, method: "get" },
   { route: '/api/dashboard/trend', handler: _lazy_4HFV0R, lazy: true, middleware: false, method: "get" },
   { route: '/api/dashboard/visit', handler: _lazy_roPvgE, lazy: true, middleware: false, method: "post" },
+  { route: '/api/dataSources/:id', handler: _lazy_28fs7z, lazy: true, middleware: false, method: undefined },
+  { route: '/api/dataSources', handler: _lazy_8BYkFH, lazy: true, middleware: false, method: undefined },
   { route: '/api/demo', handler: _lazy_RbKmUt, lazy: true, middleware: false, method: "get" },
   { route: '/api/dicts/:id', handler: _lazy_cPNCHi, lazy: true, middleware: false, method: undefined },
   { route: '/api/dicts', handler: _lazy_iVkOlQ, lazy: true, middleware: false, method: undefined },
@@ -1093,7 +1088,9 @@ const handlers = [
   { route: '/api/templates', handler: _lazy_6EMAlx, lazy: true, middleware: false, method: undefined },
   { route: '/api/users/:id', handler: _lazy_kFWh12, lazy: true, middleware: false, method: undefined },
   { route: '/api/users/:id/reset-password', handler: _lazy_SETuLo, lazy: true, middleware: false, method: "post" },
-  { route: '/api/users', handler: _lazy_UNLKa0, lazy: true, middleware: false, method: undefined }
+  { route: '/api/users', handler: _lazy_UNLKa0, lazy: true, middleware: false, method: undefined },
+  { route: '/api/variables/:id', handler: _lazy_SMfK2q, lazy: true, middleware: false, method: undefined },
+  { route: '/api/variables', handler: _lazy_hc6uD4, lazy: true, middleware: false, method: undefined }
 ];
 
 function createNitroApp() {
@@ -1515,6 +1512,150 @@ const me_get$1 = /*#__PURE__*/Object.freeze({
   default: me_get
 });
 
+const TRANSITIONS = {
+  draft: ["published", "deprecated"],
+  published: ["offline", "deprecated"],
+  offline: ["published", "deprecated"],
+  deprecated: []
+};
+const TRANSITION_LOG = {
+  "draft\u2192published": ["PUBLISH_COMPONENT", "\u53D1\u5E03\u7EC4\u5408\u7EC4\u4EF6"],
+  "offline\u2192published": ["PUBLISH_COMPONENT", "\u53D1\u5E03\u7EC4\u5408\u7EC4\u4EF6"],
+  "published\u2192offline": ["OFFLINE_COMPONENT", "\u4E0B\u7EBF\u7EC4\u5408\u7EC4\u4EF6"],
+  "published\u2192deprecated": ["DEPRECATE_COMPONENT", "\u5E9F\u5F03\u7EC4\u5408\u7EC4\u4EF6"],
+  "offline\u2192deprecated": ["DEPRECATE_COMPONENT", "\u5E9F\u5F03\u7EC4\u5408\u7EC4\u4EF6"]
+};
+const _id_$i = defineEventHandler(async (event) => {
+  const { id } = getRouterParams(event);
+  const components = await readTable("components");
+  const idx = components.findIndex((c) => c.id === id);
+  if (idx === -1) return fail("\u7EC4\u5408\u7EC4\u4EF6\u4E0D\u5B58\u5728", 404);
+  const cur = components[idx];
+  const method = event.method;
+  if (method === "GET") {
+    return ok(cur);
+  }
+  if (method === "PUT") {
+    const body = await readBody(event);
+    const operator = body.operator || "admin";
+    if (body.code && body.code !== cur.code && components.some((c) => c.code === body.code)) return fail("\u7EC4\u4EF6\u7F16\u7801\u5DF2\u5B58\u5728");
+    const updated = { ...cur };
+    if (body.code) updated.code = body.code;
+    if (body.name) updated.name = body.name;
+    if (body.description !== void 0) updated.description = body.description;
+    if (body.visibility) updated.visibility = body.visibility;
+    if (body.content) updated.content = body.content;
+    let statusChanged = false;
+    if (body.status && body.status !== cur.status) {
+      if (!TRANSITIONS[cur.status].includes(body.status)) {
+        return fail(`\u4E0D\u5141\u8BB8\u4ECE ${cur.status} \u8FC1\u79FB\u5230 ${body.status}`);
+      }
+      updated.status = body.status;
+      statusChanged = true;
+      if (body.status === "published") updated.version = (cur.version || 1) + 1;
+    }
+    updated.updatedAt = now();
+    components[idx] = updated;
+    await writeTable("components", components);
+    let action = "UPDATE_COMPONENT";
+    let actionLabel = "\u66F4\u65B0\u7EC4\u5408\u7EC4\u4EF6";
+    if (statusChanged) {
+      const pair = TRANSITION_LOG[`${cur.status}\u2192${updated.status}`];
+      if (pair) {
+        [action, actionLabel] = pair;
+      }
+    }
+    await writeLog({ operator, action, actionLabel, targetType: "component", targetId: id, detail: updated.name });
+    return ok(updated);
+  }
+  if (method === "DELETE") {
+    if (cur.status === "published") return fail("\u5DF2\u53D1\u5E03\u7EC4\u4EF6\u4E0D\u53EF\u5220\u9664\uFF0C\u8BF7\u5148\u4E0B\u7EBF");
+    const body = await readBody(event).catch(() => ({}));
+    const [removed] = components.splice(idx, 1);
+    await writeTable("components", components);
+    await writeLog({
+      operator: body.operator || "admin",
+      action: "DELETE_COMPONENT",
+      actionLabel: "\u5220\u9664\u7EC4\u5408\u7EC4\u4EF6",
+      targetType: "component",
+      targetId: id,
+      detail: removed.name
+    });
+    return ok(null);
+  }
+  return ok(null);
+});
+
+const _id_$j = /*#__PURE__*/Object.freeze({
+  __proto__: null,
+  default: _id_$i
+});
+
+const index$m = defineEventHandler(async (event) => {
+  const method = event.method;
+  if (method === "GET") {
+    const query = getQuery$1(event);
+    let list = await readTable("components");
+    if (query.keyword) {
+      const kw = query.keyword.trim();
+      list = list.filter(
+        (c) => c.name.includes(kw) || c.code.includes(kw) || (c.description || "").includes(kw)
+      );
+    }
+    if (query.moduleId) list = list.filter((c) => c.moduleId === query.moduleId);
+    if (query.status) list = list.filter((c) => c.status === query.status);
+    if (query.visibility) list = list.filter((c) => c.visibility === query.visibility);
+    list = list.slice().sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    const total = list.length;
+    const page = Number(query.page || 1);
+    const pageSize = Number(query.pageSize || 10);
+    const start = (page - 1) * pageSize;
+    const rows = list.slice(start, start + pageSize);
+    if (query.includeContent !== "1") rows.forEach((c) => delete c.content);
+    return ok({ list: rows, total });
+  }
+  if (method === "POST") {
+    const body = await readBody(event);
+    if (!body.code || !body.name || !body.moduleId) return fail("\u7F3A\u5C11 code\u3001name \u6216 moduleId");
+    if (!body.content) return fail("\u7F3A\u5C11 content\uFF08\u7EC4\u5408\u7EC4\u4EF6\u5185\u5BB9\uFF09");
+    const components = await readTable("components");
+    if (components.some((c) => c.code === body.code)) return fail("\u7EC4\u4EF6\u7F16\u7801\u5DF2\u5B58\u5728");
+    const { operator, ...rest } = body;
+    const t = now();
+    const component = {
+      id: genId("comp"),
+      ...rest,
+      code: rest.code,
+      name: rest.name,
+      moduleId: rest.moduleId,
+      status: "draft",
+      visibility: rest.visibility || "module",
+      version: 1,
+      author: operator || "admin",
+      description: rest.description || "",
+      createdAt: t,
+      updatedAt: t
+    };
+    components.push(component);
+    await writeTable("components", components);
+    await writeLog({
+      operator: operator || "admin",
+      action: "CREATE_COMPONENT",
+      actionLabel: "\u521B\u5EFA\u7EC4\u5408\u7EC4\u4EF6",
+      targetType: "component",
+      targetId: component.id,
+      detail: component.name
+    });
+    return ok(component);
+  }
+  return ok(null);
+});
+
+const index$n = /*#__PURE__*/Object.freeze({
+  __proto__: null,
+  default: index$m
+});
+
 const stats_get = defineEventHandler(async (event) => {
   var _a;
   const query = getQuery$1(event);
@@ -1572,6 +1713,119 @@ const visit_post = defineEventHandler(async (event) => {
 const visit_post$1 = /*#__PURE__*/Object.freeze({
   __proto__: null,
   default: visit_post
+});
+
+const _id_$g = defineEventHandler(async (event) => {
+  const { id } = getRouterParams(event);
+  const dataSources = await readTable("dataSources");
+  const idx = dataSources.findIndex((d) => d.id === id);
+  if (idx === -1) return fail("\u6570\u636E\u6E90\u4E0D\u5B58\u5728", 404);
+  const method = event.method;
+  if (method === "GET") {
+    return ok(dataSources[idx]);
+  }
+  if (method === "PUT") {
+    const body = await readBody(event);
+    const cur = dataSources[idx];
+    if (body.code && body.code !== cur.code && dataSources.some((d) => d.code === body.code)) return fail("\u6570\u636E\u6E90\u7F16\u7801\u5DF2\u5B58\u5728");
+    const updated = {
+      ...cur,
+      ...body,
+      id: cur.id,
+      code: body.code || cur.code,
+      moduleId: body.moduleId || cur.moduleId,
+      updatedAt: now()
+    };
+    dataSources[idx] = updated;
+    await writeTable("dataSources", dataSources);
+    await writeLog({
+      operator: body.operator || "admin",
+      action: "UPDATE_DATASOURCE",
+      actionLabel: "\u66F4\u65B0\u6570\u636E\u6E90",
+      targetType: "datasource",
+      targetId: id,
+      detail: updated.name
+    });
+    return ok(updated);
+  }
+  if (method === "DELETE") {
+    const [removed] = dataSources.splice(idx, 1);
+    await writeTable("dataSources", dataSources);
+    await writeLog({
+      operator: "admin",
+      action: "DELETE_DATASOURCE",
+      actionLabel: "\u5220\u9664\u6570\u636E\u6E90",
+      targetType: "datasource",
+      targetId: id,
+      detail: removed.name
+    });
+    return ok(null);
+  }
+  return ok(null);
+});
+
+const _id_$h = /*#__PURE__*/Object.freeze({
+  __proto__: null,
+  default: _id_$g
+});
+
+const index$k = defineEventHandler(async (event) => {
+  var _a;
+  const method = event.method;
+  if (method === "GET") {
+    const query = getQuery$1(event);
+    let list = await readTable("dataSources");
+    if (query.keyword) {
+      const kw = query.keyword.trim();
+      list = list.filter((d) => d.name.includes(kw) || d.code.includes(kw) || (d.description || "").includes(kw));
+    }
+    if (query.moduleId) list = list.filter((d) => d.moduleId === query.moduleId);
+    if (query.status) list = list.filter((d) => d.status === query.status);
+    list = list.slice().sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    const total = list.length;
+    const page = Number(query.page || 1);
+    const pageSize = Number(query.pageSize || 10);
+    const start = (page - 1) * pageSize;
+    return ok({ list: list.slice(start, start + pageSize), total });
+  }
+  if (method === "POST") {
+    const body = await readBody(event);
+    if (!body.code || !body.name || !body.moduleId) return fail("\u7F3A\u5C11 code\u3001name \u6216 moduleId");
+    const dataSources = await readTable("dataSources");
+    if (dataSources.some((d) => d.code === body.code)) return fail("\u6570\u636E\u6E90\u7F16\u7801\u5DF2\u5B58\u5728");
+    const { operator, ...rest } = body;
+    const t = now();
+    const dataSource = {
+      id: genId("ds"),
+      ...rest,
+      code: rest.code,
+      name: rest.name,
+      moduleId: rest.moduleId,
+      sourceType: rest.sourceType || "api",
+      autoLoad: (_a = rest.autoLoad) != null ? _a : false,
+      status: rest.status || "enabled",
+      description: rest.description || "",
+      createdAt: t,
+      updatedAt: t
+    };
+    dataSources.push(dataSource);
+    await writeTable("dataSources", dataSources);
+    await writeLog({
+      operator: body.operator || "admin",
+      action: "CREATE_DATASOURCE",
+      actionLabel: "\u521B\u5EFA\u6570\u636E\u6E90",
+      targetType: "datasource",
+      targetId: dataSource.id,
+      detail: dataSource.name
+    });
+    return ok(dataSource);
+  }
+  return ok(null);
+});
+
+const index$l = /*#__PURE__*/Object.freeze({
+  __proto__: null,
+  default: index$k
 });
 
 const pageData = {
@@ -4034,7 +4288,7 @@ const demo_get$1 = /*#__PURE__*/Object.freeze({
   default: demo_get
 });
 
-const _id_$c = defineEventHandler(async (event) => {
+const _id_$e = defineEventHandler(async (event) => {
   const { id } = getRouterParams(event);
   const dicts = await readTable("dicts");
   const idx = dicts.findIndex((d) => d.id === id);
@@ -4068,17 +4322,21 @@ const _id_$c = defineEventHandler(async (event) => {
   return ok(null);
 });
 
-const _id_$d = /*#__PURE__*/Object.freeze({
+const _id_$f = /*#__PURE__*/Object.freeze({
   __proto__: null,
-  default: _id_$c
+  default: _id_$e
 });
 
-const index$g = defineEventHandler(async (event) => {
+const index$i = defineEventHandler(async (event) => {
   var _a;
   const method = event.method;
   if (method === "GET") {
     const query = getQuery$1(event);
     let list = await readTable("dicts");
+    if (query.dictType) {
+      const dict = list.find((d) => d.dictType === query.dictType);
+      return ok({ list: dict ? [dict] : [], total: dict ? 1 : 0 });
+    }
     if (query.keyword) {
       const kw = query.keyword.trim();
       list = list.filter((d) => d.dictType.includes(kw) || d.dictTypeName.includes(kw) || (d.remark || "").includes(kw));
@@ -4117,12 +4375,12 @@ const index$g = defineEventHandler(async (event) => {
   return ok(null);
 });
 
-const index$h = /*#__PURE__*/Object.freeze({
+const index$j = /*#__PURE__*/Object.freeze({
   __proto__: null,
-  default: index$g
+  default: index$i
 });
 
-const index$e = defineEventHandler(async (event) => {
+const index$g = defineEventHandler(async (event) => {
   const query = getQuery$1(event);
   let list = await readTable("logs");
   if (query.keyword) {
@@ -4141,12 +4399,12 @@ const index$e = defineEventHandler(async (event) => {
   return ok({ list: list.slice(start, start + pageSize), total });
 });
 
-const index$f = /*#__PURE__*/Object.freeze({
+const index$h = /*#__PURE__*/Object.freeze({
   __proto__: null,
-  default: index$e
+  default: index$g
 });
 
-const _id_$a = defineEventHandler(async (event) => {
+const _id_$c = defineEventHandler(async (event) => {
   const { id } = getRouterParams(event);
   const modules = await readTable("modules");
   const idx = modules.findIndex((m) => m.id === id);
@@ -4180,12 +4438,12 @@ const _id_$a = defineEventHandler(async (event) => {
   return ok(null);
 });
 
-const _id_$b = /*#__PURE__*/Object.freeze({
+const _id_$d = /*#__PURE__*/Object.freeze({
   __proto__: null,
-  default: _id_$a
+  default: _id_$c
 });
 
-const index$c = defineEventHandler(async (event) => {
+const index$e = defineEventHandler(async (event) => {
   const method = event.method;
   if (method === "GET") {
     const query = getQuery$1(event);
@@ -4230,12 +4488,12 @@ const index$c = defineEventHandler(async (event) => {
   return ok(null);
 });
 
-const index$d = /*#__PURE__*/Object.freeze({
+const index$f = /*#__PURE__*/Object.freeze({
   __proto__: null,
-  default: index$c
+  default: index$e
 });
 
-const _id_$8 = defineEventHandler(async (event) => {
+const _id_$a = defineEventHandler(async (event) => {
   const method = event.method;
   const id = getRouterParam(event, "id") || "";
   const pages = await readTable("pages");
@@ -4281,9 +4539,9 @@ const _id_$8 = defineEventHandler(async (event) => {
   return fail("\u4E0D\u652F\u6301\u7684\u8BF7\u6C42\u65B9\u6CD5");
 });
 
-const _id_$9 = /*#__PURE__*/Object.freeze({
+const _id_$b = /*#__PURE__*/Object.freeze({
   __proto__: null,
-  default: _id_$8
+  default: _id_$a
 });
 
 const copy_post = defineEventHandler(async (event) => {
@@ -4520,7 +4778,7 @@ function emptySchema(pageId, pageName) {
     elementsMap: {}
   };
 }
-const index$a = defineEventHandler(async (event) => {
+const index$c = defineEventHandler(async (event) => {
   const method = event.method;
   if (method === "GET") {
     const query = getQuery$1(event);
@@ -4568,12 +4826,12 @@ const index$a = defineEventHandler(async (event) => {
   return ok(null);
 });
 
-const index$b = /*#__PURE__*/Object.freeze({
+const index$d = /*#__PURE__*/Object.freeze({
   __proto__: null,
-  default: index$a
+  default: index$c
 });
 
-const _id_$6 = defineEventHandler(async (event) => {
+const _id_$8 = defineEventHandler(async (event) => {
   const method = event.method;
   const id = getRouterParam(event, "id") || "";
   const roles = await readTable("roles");
@@ -4596,12 +4854,12 @@ const _id_$6 = defineEventHandler(async (event) => {
   return fail("\u4E0D\u652F\u6301\u7684\u8BF7\u6C42\u65B9\u6CD5");
 });
 
-const _id_$7 = /*#__PURE__*/Object.freeze({
+const _id_$9 = /*#__PURE__*/Object.freeze({
   __proto__: null,
-  default: _id_$6
+  default: _id_$8
 });
 
-const index$8 = defineEventHandler(async (event) => {
+const index$a = defineEventHandler(async (event) => {
   const method = event.method;
   if (method === "GET") {
     return ok(await readTable("roles"));
@@ -4620,12 +4878,12 @@ const index$8 = defineEventHandler(async (event) => {
   return fail("\u4E0D\u652F\u6301\u7684\u8BF7\u6C42\u65B9\u6CD5");
 });
 
-const index$9 = /*#__PURE__*/Object.freeze({
+const index$b = /*#__PURE__*/Object.freeze({
   __proto__: null,
-  default: index$8
+  default: index$a
 });
 
-const _id_$4 = defineEventHandler(async (event) => {
+const _id_$6 = defineEventHandler(async (event) => {
   const { id } = getRouterParams(event);
   const styleSets = await readTable("styleSets");
   const idx = styleSets.findIndex((s) => s.id === id);
@@ -4673,12 +4931,12 @@ const _id_$4 = defineEventHandler(async (event) => {
   return ok(null);
 });
 
-const _id_$5 = /*#__PURE__*/Object.freeze({
+const _id_$7 = /*#__PURE__*/Object.freeze({
   __proto__: null,
-  default: _id_$4
+  default: _id_$6
 });
 
-const index$6 = defineEventHandler(async (event) => {
+const index$8 = defineEventHandler(async (event) => {
   const method = event.method;
   if (method === "GET") {
     const query = getQuery$1(event);
@@ -4732,12 +4990,12 @@ const index$6 = defineEventHandler(async (event) => {
   return ok(null);
 });
 
-const index$7 = /*#__PURE__*/Object.freeze({
+const index$9 = /*#__PURE__*/Object.freeze({
   __proto__: null,
-  default: index$6
+  default: index$8
 });
 
-const index$4 = defineEventHandler(async (event) => {
+const index$6 = defineEventHandler(async (event) => {
   const method = event.method;
   if (method === "GET") {
     return ok(await readObject("settings", { siteName: "", enableRegister: false, enableReview: false }));
@@ -4752,12 +5010,12 @@ const index$4 = defineEventHandler(async (event) => {
   return { code: 1, data: null, message: "\u4E0D\u652F\u6301\u7684\u8BF7\u6C42\u65B9\u6CD5" };
 });
 
-const index$5 = /*#__PURE__*/Object.freeze({
+const index$7 = /*#__PURE__*/Object.freeze({
   __proto__: null,
-  default: index$4
+  default: index$6
 });
 
-const _id_$2 = defineEventHandler(async (event) => {
+const _id_$4 = defineEventHandler(async (event) => {
   const method = event.method;
   const id = getRouterParam(event, "id") || "";
   const templates = await readTable("templates");
@@ -4778,9 +5036,9 @@ const _id_$2 = defineEventHandler(async (event) => {
   return fail("\u4E0D\u652F\u6301\u7684\u8BF7\u6C42\u65B9\u6CD5");
 });
 
-const _id_$3 = /*#__PURE__*/Object.freeze({
+const _id_$5 = /*#__PURE__*/Object.freeze({
   __proto__: null,
-  default: _id_$2
+  default: _id_$4
 });
 
 const createPage_post = defineEventHandler(async (event) => {
@@ -4822,7 +5080,7 @@ const createPage_post$1 = /*#__PURE__*/Object.freeze({
   default: createPage_post
 });
 
-const index$2 = defineEventHandler(async (event) => {
+const index$4 = defineEventHandler(async (event) => {
   const method = event.method;
   if (method === "GET") {
     const query = getQuery$1(event);
@@ -4860,12 +5118,12 @@ const index$2 = defineEventHandler(async (event) => {
   return { code: 1, data: null, message: "\u4E0D\u652F\u6301\u7684\u8BF7\u6C42\u65B9\u6CD5" };
 });
 
-const index$3 = /*#__PURE__*/Object.freeze({
+const index$5 = /*#__PURE__*/Object.freeze({
   __proto__: null,
-  default: index$2
+  default: index$4
 });
 
-const _id_ = defineEventHandler(async (event) => {
+const _id_$2 = defineEventHandler(async (event) => {
   const method = event.method;
   const id = getRouterParam(event, "id") || "";
   const users = await readTable("users");
@@ -4886,9 +5144,9 @@ const _id_ = defineEventHandler(async (event) => {
   return fail("\u4E0D\u652F\u6301\u7684\u8BF7\u6C42\u65B9\u6CD5");
 });
 
-const _id_$1 = /*#__PURE__*/Object.freeze({
+const _id_$3 = /*#__PURE__*/Object.freeze({
   __proto__: null,
-  default: _id_
+  default: _id_$2
 });
 
 const resetPassword_post = defineEventHandler(async (event) => {
@@ -4910,7 +5168,7 @@ const resetPassword_post$1 = /*#__PURE__*/Object.freeze({
   default: resetPassword_post
 });
 
-const index = defineEventHandler(async (event) => {
+const index$2 = defineEventHandler(async (event) => {
   const method = event.method;
   if (method === "GET") {
     const query = getQuery$1(event);
@@ -4939,6 +5197,122 @@ const index = defineEventHandler(async (event) => {
     return ok(user);
   }
   return fail("\u4E0D\u652F\u6301\u7684\u8BF7\u6C42\u65B9\u6CD5");
+});
+
+const index$3 = /*#__PURE__*/Object.freeze({
+  __proto__: null,
+  default: index$2
+});
+
+const VALUE_TYPES$1 = ["string", "number", "boolean", "object"];
+const _id_ = defineEventHandler(async (event) => {
+  const { id } = getRouterParams(event);
+  const variables = await readTable("variables");
+  const idx = variables.findIndex((v) => v.id === id);
+  if (idx === -1) return fail("\u53D8\u91CF\u4E0D\u5B58\u5728", 404);
+  const method = event.method;
+  if (method === "GET") {
+    return ok(variables[idx]);
+  }
+  if (method === "PUT") {
+    const body = await readBody(event);
+    const cur = variables[idx];
+    if (body.code && body.code !== cur.code && variables.some((v) => v.code === body.code)) return fail("\u53D8\u91CF\u7F16\u7801\u5DF2\u5B58\u5728");
+    const updated = {
+      ...cur,
+      ...body,
+      id: cur.id,
+      code: body.code || cur.code,
+      moduleId: body.moduleId || cur.moduleId,
+      valueType: body.valueType && VALUE_TYPES$1.includes(body.valueType) ? body.valueType : cur.valueType,
+      updatedAt: now()
+    };
+    variables[idx] = updated;
+    await writeTable("variables", variables);
+    await writeLog({
+      operator: body.operator || "admin",
+      action: "UPDATE_VARIABLE",
+      actionLabel: "\u66F4\u65B0\u6A21\u5757\u53D8\u91CF",
+      targetType: "variable",
+      targetId: id,
+      detail: updated.name
+    });
+    return ok(updated);
+  }
+  if (method === "DELETE") {
+    const [removed] = variables.splice(idx, 1);
+    await writeTable("variables", variables);
+    await writeLog({
+      operator: "admin",
+      action: "DELETE_VARIABLE",
+      actionLabel: "\u5220\u9664\u6A21\u5757\u53D8\u91CF",
+      targetType: "variable",
+      targetId: id,
+      detail: removed.name
+    });
+    return ok(null);
+  }
+  return ok(null);
+});
+
+const _id_$1 = /*#__PURE__*/Object.freeze({
+  __proto__: null,
+  default: _id_
+});
+
+const VALUE_TYPES = ["string", "number", "boolean", "object"];
+const index = defineEventHandler(async (event) => {
+  const method = event.method;
+  if (method === "GET") {
+    const query = getQuery$1(event);
+    let list = await readTable("variables");
+    if (query.keyword) {
+      const kw = query.keyword.trim();
+      list = list.filter((v) => v.name.includes(kw) || v.code.includes(kw) || (v.description || "").includes(kw));
+    }
+    if (query.moduleId) list = list.filter((v) => v.moduleId === query.moduleId);
+    if (query.valueType) list = list.filter((v) => v.valueType === query.valueType);
+    if (query.status) list = list.filter((v) => v.status === query.status);
+    list = list.slice().sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    const total = list.length;
+    const page = Number(query.page || 1);
+    const pageSize = Number(query.pageSize || 10);
+    const start = (page - 1) * pageSize;
+    return ok({ list: list.slice(start, start + pageSize), total });
+  }
+  if (method === "POST") {
+    const body = await readBody(event);
+    if (!body.code || !body.name || !body.moduleId) return fail("\u7F3A\u5C11 code\u3001name \u6216 moduleId");
+    const variables = await readTable("variables");
+    if (variables.some((v) => v.code === body.code)) return fail("\u53D8\u91CF\u7F16\u7801\u5DF2\u5B58\u5728");
+    const { operator, ...rest } = body;
+    const t = now();
+    const variable = {
+      id: genId("var"),
+      ...rest,
+      code: rest.code,
+      name: rest.name,
+      moduleId: rest.moduleId,
+      valueType: VALUE_TYPES.includes(rest.valueType) ? rest.valueType : "string",
+      value: rest.value,
+      status: rest.status || "enabled",
+      description: rest.description || "",
+      createdAt: t,
+      updatedAt: t
+    };
+    variables.push(variable);
+    await writeTable("variables", variables);
+    await writeLog({
+      operator: operator || "admin",
+      action: "CREATE_VARIABLE",
+      actionLabel: "\u521B\u5EFA\u6A21\u5757\u53D8\u91CF",
+      targetType: "variable",
+      targetId: variable.id,
+      detail: variable.name
+    });
+    return ok(variable);
+  }
+  return ok(null);
 });
 
 const index$1 = /*#__PURE__*/Object.freeze({
@@ -5129,6 +5503,177 @@ async function seedData() {
     }
   ];
   await writeTable("styleSets", styleSets);
+  const dataSources = [
+    {
+      id: "ds_user_list",
+      code: "user_list",
+      name: "\u7528\u6237\u5217\u8868",
+      moduleId: "mod_shanxi",
+      status: "enabled",
+      description: "\u5C71\u897F\u65B0\u80FD\u6E90\u7528\u6237\u5217\u8868\uFF08HTTP GET\uFF09",
+      sourceType: "api",
+      autoLoad: true,
+      url: "/api/shanxi/users",
+      method: "GET",
+      baseApi: "/api/shanxi/users",
+      stgApi: "https://stg.shanxi.example.com/api/users",
+      prdApi: "https://api.shanxi.example.com/api/users",
+      timeout: 1e4,
+      headers: {},
+      params: { page: 1, pageSize: 20 },
+      result: { code: "code", codeValue: 0, data: "data", msg: "msg" },
+      sourceField: "list",
+      mockData: {
+        code: 0,
+        msg: "ok",
+        data: {
+          list: [
+            { id: 1, name: "\u5F20\u4E09", status: "running" },
+            { id: 2, name: "\u674E\u56DB", status: "stopped" }
+          ],
+          total: 2
+        }
+      },
+      createdAt: t,
+      updatedAt: t
+    },
+    {
+      id: "ds_sales_static",
+      code: "sales_static",
+      name: "\u9500\u552E\u7EDF\u8BA1\uFF08\u9759\u6001\uFF09",
+      moduleId: "mod_shanxi",
+      status: "enabled",
+      description: "\u9500\u552E\u7EDF\u8BA1\u9759\u6001\u6570\u636E\uFF08\u65E0\u9700\u8BF7\u6C42\uFF09",
+      sourceType: "static",
+      autoLoad: true,
+      data: [
+        { month: "1\u6708", sales: 1200 },
+        { month: "2\u6708", sales: 1500 },
+        { month: "3\u6708", sales: 1300 }
+      ],
+      sourceField: "data",
+      createdAt: t,
+      updatedAt: t
+    }
+  ];
+  await writeTable("dataSources", dataSources);
+  const variables = [
+    {
+      id: "var_site_name",
+      code: "site_name",
+      name: "\u7AD9\u70B9\u540D\u79F0",
+      moduleId: "mod_shanxi",
+      valueType: "string",
+      value: "\u5C71\u897F\u65B0\u80FD\u6E90",
+      description: "\u5168\u7AD9\u7EDF\u4E00\u7AD9\u70B9\u540D\u79F0",
+      status: "enabled",
+      createdAt: t,
+      updatedAt: t
+    },
+    {
+      id: "var_page_size",
+      code: "page_size",
+      name: "\u5217\u8868\u5206\u9875\u5927\u5C0F",
+      moduleId: "mod_shanxi",
+      valueType: "number",
+      value: 20,
+      description: "\u5217\u8868\u9ED8\u8BA4\u6BCF\u9875\u6761\u6570",
+      status: "enabled",
+      createdAt: t,
+      updatedAt: t
+    },
+    {
+      id: "var_show_online",
+      code: "show_online",
+      name: "\u662F\u5426\u663E\u793A\u5728\u7EBF\u72B6\u6001",
+      moduleId: "mod_shanxi",
+      valueType: "boolean",
+      value: true,
+      description: "\u63A7\u5236\u8BBE\u5907\u5217\u8868\u662F\u5426\u5C55\u793A\u5728\u7EBF\u5217",
+      status: "enabled",
+      createdAt: t,
+      updatedAt: t
+    }
+  ];
+  await writeTable("variables", variables);
+  const compCardId = "Card_device_seed";
+  const compTitleId = "Title_device_seed";
+  const compTextId = "Text_device_seed";
+  const mkConfig = (props) => ({
+    props,
+    style: {},
+    scopeStyle: {},
+    scopeCss: "",
+    events: [],
+    api: { apiId: null, sourceField: "" },
+    source: ""
+  });
+  const compChildren = [
+    {
+      id: compTitleId,
+      type: "Title",
+      name: "\u8FD0\u884C\u4E2D",
+      parentId: compCardId,
+      config: mkConfig({ text: "2 \u53F0\u8FD0\u884C\u4E2D", level: 4 }),
+      methods: [],
+      api: {},
+      elements: []
+    },
+    {
+      id: compTextId,
+      type: "Text",
+      name: "\u98CE\u673A\u603B\u6570",
+      parentId: compCardId,
+      config: mkConfig({ text: "\u98CE\u673A\u603B\u6570 12 \u53F0\uFF0C\u5728\u7EBF\u7387 96%" }),
+      methods: [],
+      api: {},
+      elements: []
+    }
+  ];
+  const components = [
+    {
+      id: "comp_device_status",
+      code: "device_status_card",
+      name: "\u8BBE\u5907\u72B6\u6001\u5361",
+      moduleId: "mod_shanxi",
+      description: "\u8BBE\u5907\u72B6\u6001\u6982\u89C8\u5361\u7247\uFF08Card \u2192 \u6807\u9898 + \u6587\u672C\uFF09",
+      status: "published",
+      visibility: "module",
+      version: 1,
+      author: "admin",
+      createdAt: t,
+      updatedAt: t,
+      content: {
+        elements: [
+          {
+            id: compCardId,
+            type: "Card",
+            name: "\u8BBE\u5907\u72B6\u6001\u5361",
+            parentId: void 0,
+            elements: [
+              { id: compTitleId, type: "Title", name: "\u8FD0\u884C\u4E2D", parentId: compCardId, elements: [] },
+              { id: compTextId, type: "Text", name: "\u98CE\u673A\u603B\u6570", parentId: compCardId, elements: [] }
+            ]
+          }
+        ],
+        elementsMap: {
+          [compCardId]: {
+            id: compCardId,
+            type: "Card",
+            name: "\u8BBE\u5907\u72B6\u6001\u5361",
+            parentId: void 0,
+            config: mkConfig({ title: "\u8BBE\u5907\u72B6\u6001\u5361", bordered: true }),
+            methods: [],
+            api: {},
+            elements: compChildren
+          },
+          [compTitleId]: compChildren[0],
+          [compTextId]: compChildren[1]
+        }
+      }
+    }
+  ];
+  await writeTable("components", components);
   const dicts = [
     {
       id: "dict_device_status",

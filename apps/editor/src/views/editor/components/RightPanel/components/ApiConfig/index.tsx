@@ -1,12 +1,23 @@
-import { computed, defineComponent, ref } from 'vue';
-import { ElButton, ElCollapse, ElCollapseItem, ElInput, ElOption, ElSelect, ElTooltip } from 'element-plus';
+import { computed, defineComponent, onMounted, ref } from 'vue';
+import {
+  ElButton,
+  ElCollapse,
+  ElCollapseItem,
+  ElInput,
+  ElOption,
+  ElOptionGroup,
+  ElSelect,
+  ElTag,
+  ElTooltip,
+} from 'element-plus';
 import { css } from '@emotion/css';
 import { JsonViewer } from '@free-code/ui';
 import { get } from 'lodash-es';
 import { resolveExpressions } from '@free-code/utils';
 import { applyTransforms } from '@free-code/components';
-import { buildExpressionContext, useDataStore, useEditorStore, usePageStore } from '@free-code/store';
+import { buildExpressionContext, useDataStore, useDictStore, useEditorStore, usePageStore } from '@free-code/store';
 import type { ApiRef, ApiTransform } from '@free-code/types';
+import { getDictList } from '@/api/dict';
 import { SortableRow, DragHandle } from '@/components/SortableRow';
 import { confirmDelete } from '@/utils/confirm';
 import TransformRuleDialog from './TransformRuleDialog';
@@ -14,7 +25,6 @@ import TransformRuleDialog from './TransformRuleDialog';
 const box = css({ padding: '12px', display: 'flex', flexDirection: 'column', gap: '12px' });
 const label = css({ fontSize: '12px', color: '#909399' });
 const emptyHint = css({ fontSize: '12px', color: '#c0c4cc', padding: '4px 0' });
-/** 转换规则行：紧凑单行摘要 + 编辑/删除，可拖拽排序 */
 const ruleRow = css({
   height: '32px',
   display: 'flex',
@@ -23,7 +33,6 @@ const ruleRow = css({
   background: 'var(--background-color)',
   borderRadius: '4px',
 });
-/** 规则摘要：单行、超长省略号（flex 弹性收缩由 tooltip 外层承担） */
 const ruleSummary = css({
   flex: '1',
   minWidth: '0',
@@ -34,23 +43,63 @@ const ruleSummary = css({
   width: '100%',
 });
 
+/** 选中的数据源类型 */
+type SourceKind = 'none' | 'api' | 'dict';
+
 export default defineComponent({
   setup() {
     const pageStore = usePageStore();
     const editorStore = useEditorStore();
     const dataStore = useDataStore();
+    const dictStore = useDictStore();
 
     const selected = computed(() => editorStore.selectElementMap);
     const apiRef = computed<Partial<ApiRef>>(() => (selected.value?.config?.api as Partial<ApiRef>) || {});
     const apis = computed(() => pageStore.apis || {});
+    const pageDicts = computed(() => pageStore.dicts || []);
 
-    const onSelectApi = (val: string) => {
-      // 显式保留 sourceField / transforms，避免整体替换 config.api 时把转换规则冲掉
-      editorStore.editElementApi({
-        apiId: val || null,
-        sourceField: apiRef.value.sourceField || '',
-        transforms: apiRef.value.transforms,
-      });
+    // 预加载页面字典到 dictStore
+    onMounted(() => {
+      pageDicts.value.forEach((d) => dictStore.ensureLoaded(d.dictType));
+    });
+
+    // 当前选中类型
+    const sourceKind = computed<SourceKind>(() => {
+      if (apiRef.value.apiId) return 'api';
+      if (apiRef.value.dictType) return 'dict';
+      return 'none';
+    });
+
+    // 统一选择器的值：API 用 `api:${id}`，字典用 `dict:${dictType}`
+    const selectValue = computed(() => {
+      if (apiRef.value.apiId) return `api:${apiRef.value.apiId}`;
+      if (apiRef.value.dictType) return `dict:${apiRef.value.dictType}`;
+      return '';
+    });
+
+    const onSelectSource = (val: string) => {
+      if (!val) {
+        // 清除
+        editorStore.editElementApi({ apiId: null, sourceField: '', transforms: undefined, dictType: undefined });
+        return;
+      }
+      if (val.startsWith('api:')) {
+        const id = val.slice(4);
+        editorStore.editElementApi({
+          apiId: id,
+          sourceField: apiRef.value.sourceField || '',
+          transforms: apiRef.value.transforms,
+          dictType: undefined,
+        });
+      } else if (val.startsWith('dict:')) {
+        const dictType = val.slice(5);
+        editorStore.editElementApi({
+          apiId: null,
+          sourceField: '',
+          transforms: undefined,
+          dictType,
+        });
+      }
     };
 
     const onSourceField = (val: string) => {
@@ -63,27 +112,53 @@ export default defineComponent({
       editorStore.isUpdateToolbar = !editorStore.isUpdateToolbar;
     };
 
-    const state = computed(() => {
+    // API 运行时状态
+    const apiState = computed(() => {
       const id = apiRef.value.apiId;
       return id ? dataStore.states[id] : null;
     });
 
-    const transforms = computed<ApiTransform[]>(() => apiRef.value.transforms || []);
-
-    /** 与 resolveConfig 完全一致的「渲染数据」：sourceField 提取 → 转换管道 → 表达式求值 */
-    const renderedData = computed(() => {
-      const st = state.value;
-      if (!st) return null;
-      const resolved = apiRef.value.sourceField ? get(st.data, apiRef.value.sourceField) : st.data;
-      const ctx = buildExpressionContext(dataStore.states);
-      const transformed =
-        Array.isArray(apiRef.value.transforms) && apiRef.value.transforms.length
-          ? applyTransforms(resolved, apiRef.value.transforms, ctx)
-          : resolved;
-      return resolveExpressions(transformed, ctx);
+    // 字典运行时状态
+    const dictState = computed(() => {
+      const dt = apiRef.value.dictType;
+      return dt ? dictStore.dicts?.[dt] : null;
     });
 
-    // ===== 转换规则写回（直接 mutation + isUpdateToolbar 切换，与 onSourceField 一致）=====
+    const transforms = computed<ApiTransform[]>(() => apiRef.value.transforms || []);
+
+    /** 渲染数据预览 */
+    const renderedData = computed(() => {
+      if (sourceKind.value === 'api' && apiState.value) {
+        const resolved = apiRef.value.sourceField
+          ? get(apiState.value.data, apiRef.value.sourceField)
+          : apiState.value.data;
+        const ctx = buildExpressionContext(dataStore.states);
+        const transformed =
+          Array.isArray(apiRef.value.transforms) && apiRef.value.transforms.length
+            ? applyTransforms(resolved, apiRef.value.transforms, ctx)
+            : resolved;
+        return resolveExpressions(transformed, ctx);
+      }
+      if (sourceKind.value === 'dict' && dictState.value) {
+        const items = dictState.value.items || [];
+        return items.map((it: any) => ({ label: it.label, value: it.code }));
+      }
+      return null;
+    });
+
+    const isLoading = computed(() => {
+      if (sourceKind.value === 'api') return apiState.value?.loading;
+      if (sourceKind.value === 'dict') return dictState.value?.loading;
+      return false;
+    });
+
+    const hasError = computed(() => {
+      if (sourceKind.value === 'api') return apiState.value?.error;
+      if (sourceKind.value === 'dict') return dictState.value?.error;
+      return false;
+    });
+
+    // —— 转换规则（仅 API 模式）——
     const commit = () => {
       editorStore.isUpdateToolbar = !editorStore.isUpdateToolbar;
     };
@@ -97,15 +172,12 @@ export default defineComponent({
       return item.config.api;
     };
 
-    // —— 规则弹窗（新增/编辑同一 Dialog，rule 为 null 表示新增）——
     const ruleDialog = ref(false);
     const editingRule = ref<ApiTransform | null>(null);
-
     const openAddRule = () => {
       editingRule.value = null;
       ruleDialog.value = true;
     };
-
     const openEditRule = (t: ApiTransform) => {
       editingRule.value = t;
       ruleDialog.value = true;
@@ -153,7 +225,6 @@ export default defineComponent({
       return t.valueField ? `键值字典 ${t.keyField} → ${t.valueField}` : `键值字典 ${t.keyField} → 整行`;
     };
 
-    // —— 预览折叠面板：渲染数据默认展开，原始数据默认收起 ——
     const activePreview = ref<string[]>(['rendered']);
 
     return () => {
@@ -164,30 +235,49 @@ export default defineComponent({
           </div>
         );
       }
+
       return (
         <div>
           <div class={box}>
             <div class={label}>数据源</div>
             <ElSelect
-              modelValue={apiRef.value.apiId ?? ''}
-              onUpdate:modelValue={onSelectApi}
+              modelValue={selectValue.value}
+              onUpdate:modelValue={onSelectSource}
               placeholder="选择数据源"
               clearable
+              style={{ width: '100%' }}
             >
-              {Object.entries(apis.value).map(([id, api]) => (
-                <ElOption key={id} label={api.name || id} value={id} />
-              ))}
+              {Object.keys(apis.value).length > 0 ? (
+                <ElOptionGroup label="数据接口">
+                  {Object.entries(apis.value).map(([id, api]) => (
+                    <ElOption key={`api:${id}`} label={api.name || id} value={`api:${id}`} />
+                  ))}
+                </ElOptionGroup>
+              ) : null}
+              {pageDicts.value.length > 0 ? (
+                <ElOptionGroup label="字典">
+                  {pageDicts.value.map((d) => (
+                    <ElOption key={`dict:${d.dictType}`} value={`dict:${d.dictType}`} label={d.dictTypeName} />
+                  ))}
+                </ElOptionGroup>
+              ) : null}
             </ElSelect>
 
-            <div class={label}>字段路径 sourceField（留空取整个数据）</div>
-            <ElInput
-              modelValue={apiRef.value.sourceField || ''}
-              onUpdate:modelValue={onSourceField}
-              placeholder="如 list、a.b"
-            />
+            {/* API 模式：显示 sourceField */}
+            {sourceKind.value === 'api' ? (
+              <>
+                <div class={label}>字段路径 sourceField（留空取整个数据）</div>
+                <ElInput
+                  modelValue={apiRef.value.sourceField || ''}
+                  onUpdate:modelValue={onSourceField}
+                  placeholder="如 list、a.b"
+                />
+              </>
+            ) : null}
           </div>
 
-          {apiRef.value.apiId ? (
+          {/* 转换规则（仅 API 模式） */}
+          {sourceKind.value === 'api' ? (
             <div class={box}>
               <div class={label}>数据处理（按顺序执行，不改动原始数据源）</div>
               {transforms.value.length === 0 ? <div class={emptyHint}>暂无转换规则</div> : null}
@@ -227,32 +317,36 @@ export default defineComponent({
             </div>
           ) : null}
 
-          {state.value ? (
+          {/* 数据预览 */}
+          {renderedData.value !== null ? (
             <div class={box}>
               <ElCollapse
                 modelValue={activePreview.value}
                 onUpdate:modelValue={(v) => {
-                  // CollapseModelValue 可能是 string | number | string[] | null，归一化为 string[]
                   activePreview.value = Array.isArray(v) ? (v as string[]) : v != null ? [String(v)] : [];
                 }}
               >
                 <ElCollapseItem
                   name="rendered"
-                  title={`渲染数据${
-                    Array.isArray(apiRef.value.transforms) && apiRef.value.transforms.length
-                      ? `（已应用 ${apiRef.value.transforms.length} 条转换）`
-                      : '（sourceField 提取结果）'
-                  }${state.value.loading ? ' · 加载中…' : state.value.error ? ' · 加载失败' : ''}`}
+                  title={`预览数据${
+                    sourceKind.value === 'api' && transforms.value.length
+                      ? `（已应用 ${transforms.value.length} 条转换）`
+                      : sourceKind.value === 'dict'
+                        ? '（字典项 → label/value）'
+                        : '（sourceField 提取结果）'
+                  }${isLoading.value ? ' · 加载中…' : hasError.value ? ' · 加载失败' : ''}`}
                 >
                   <div style={{ height: '200px' }}>
                     <JsonViewer value={renderedData.value} boxed />
                   </div>
                 </ElCollapseItem>
-                <ElCollapseItem name="raw" title="原始数据（dataStore 原始值，不经转换）">
-                  <div style={{ height: '200px' }}>
-                    <JsonViewer value={state.value.data} boxed />
-                  </div>
-                </ElCollapseItem>
+                {sourceKind.value === 'api' && apiState.value ? (
+                  <ElCollapseItem name="raw" title="原始数据（dataStore 原始值，不经转换）">
+                    <div style={{ height: '200px' }}>
+                      <JsonViewer value={apiState.value.data} boxed />
+                    </div>
+                  </ElCollapseItem>
+                ) : null}
               </ElCollapse>
             </div>
           ) : null}

@@ -29,7 +29,7 @@ export default defineComponent({
     const onUpdate = (val: any) => {
       // 手动新建的字段名 → 自动写入页面变量（type 默认 string，可在变量面板调整）
       if (val && !(pageStore.variables || []).some((v) => v.name === val)) {
-        pageStore.upsertVariable({ name: val, type: 'string', defaultValue: '', remark: '' });
+        pageStore.upsertVariable({ name: val, type: 'string', defaultValue: '', description: '' });
       }
       // 就地写入 config.props.formItem.name，走响应式（与 PropsConfig 内置控件一致），保证下拉值即时更新
       setValue(props.formData, ['formItem', 'name'], val ?? '');

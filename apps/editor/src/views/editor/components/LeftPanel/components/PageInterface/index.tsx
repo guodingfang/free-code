@@ -1,60 +1,41 @@
 import { computed, defineComponent, reactive, ref } from 'vue';
-import { ElButton, ElCheckbox, ElTag, ElTooltip } from 'element-plus';
+import { ElButton, ElCheckbox } from 'element-plus';
 import type { CheckboxValueType } from 'element-plus';
 import { css } from '@emotion/css';
 import { cs } from '@free-code/utils/style';
 import { usePageStore } from '@free-code/store';
 import type { ApiDefinition } from '@free-code/types';
 import ApiDialog from './ApiDialog';
+import ImportDataSourceDialog from './ImportDataSourceDialog';
 import { PrimaryButton } from '@free-code/ui';
-import { SortableRow, DragHandle } from '@/components/SortableRow';
+import DataItemRender from '@/components/DataItemRender';
 import { confirmDelete } from '@/utils/confirm';
 
 const titleRow = css({ display: 'flex', alignItems: 'center', gap: '8px', height: '32px' });
 const grow = css({ flex: '1' });
 const label = css({ fontSize: '12px', color: '#909399' });
-const row = css({
-  display: 'flex',
-  alignItems: 'center',
-  gap: '8px',
-  padding: '8px',
-  border: '1px solid var(--border-color)',
-  borderRadius: '4px',
-});
-/** 多选模式下的行：整行可点，hover 反馈 */
-const checkRow = css({
-  cursor: 'pointer',
-  transition: 'background 0.15s',
-  '&:hover': { background: 'rgba(0, 0, 0, 0.04)' },
-});
-const content = css({ flex: '1', minWidth: '0', display: 'flex', alignItems: 'center', gap: '6px' });
-/** 名称单行省略，hover tooltip 显示全文 */
-const nameText = css({
-  display: 'inline-block',
-  width: '100%',
-  overflow: 'hidden',
-  textOverflow: 'ellipsis',
-  whiteSpace: 'nowrap',
-  fontSize: '14px',
-});
 const opRow = css({ display: 'flex', alignItems: 'center' });
 
 export default defineComponent({
   setup() {
     const pageStore = usePageStore();
     const dialogVisible = ref(false);
+    const importVisible = ref(false);
     const editingApi = ref<ApiDefinition | null>(null); // 正在编辑的数据源，null 表示新增
+    const readonlyApi = ref(false);
 
     const apis = computed(() => pageStore.apis || {});
     const list = computed(() => Object.values(apis.value));
 
     const startCreate = () => {
       editingApi.value = null;
+      readonlyApi.value = false;
       dialogVisible.value = true;
     };
 
     const startEdit = (api: ApiDefinition) => {
       editingApi.value = api;
+      readonlyApi.value = api.source?.mode === 'reference';
       dialogVisible.value = true;
     };
 
@@ -98,9 +79,14 @@ export default defineComponent({
     return () => (
       <div class={css(cs.flex, cs.fd_c, cs.pa_x3, cs.pt_x0, cs.gap_x2)}>
         <div class={titleRow}>
-          <PrimaryButton class={grow} size="small" type="primary" onClick={startCreate}>
+          <PrimaryButton size="small" type="primary" onClick={startCreate}>
             新增数据源
           </PrimaryButton>
+          <PrimaryButton size="small" onClick={() => (importVisible.value = true)}>
+            从模块导入
+          </PrimaryButton>
+
+          <div class={grow} />
           {list.value.length ? (
             multiMode.value ? (
               <>
@@ -125,39 +111,21 @@ export default defineComponent({
           <div class={css(cs.fs_12, cs.co_Grey2)}>暂无数据源，点击上方按钮新增</div>
         ) : (
           list.value.map((api, i) => (
-            <SortableRow key={api.id} type="PAGE_API" index={i} draggable={!multiMode.value} onReorder={handleReorder}>
-              {({ drag }: { drag: (el: any) => void }) => (
-                <div
-                  class={multiMode.value ? `${row} ${checkRow}` : row}
-                  onClick={multiMode.value ? () => toggleCheck(i) : undefined}
-                >
-                  {!multiMode.value ? <DragHandle drag={drag} /> : null}
-                  {multiMode.value ? (
-                    // pointer-events:none 让点击穿透到行（行 onClick 负责勾选），避免 checkbox 自带事件与行事件双触发
-                    <ElCheckbox modelValue={isChecked(i)} style={{ pointerEvents: 'none' }} />
-                  ) : null}
-                  <div class={content}>
-                    <ElTooltip
-                      content={api.name}
-                      effect="dark"
-                      placement="top"
-                      show-after={300}
-                      style={{ flex: '1', minWidth: '0' }}
-                    >
-                      <span class={nameText}>{api.name}</span>
-                    </ElTooltip>
-                    <ElTag size="small" type="info">
-                      {api.sourceType}
-                    </ElTag>
-                  </div>
-                  {!multiMode.value ? (
-                    <ElButton size="small" onClick={() => startEdit(api)}>
-                      编辑
-                    </ElButton>
-                  ) : null}
-                </div>
-              )}
-            </SortableRow>
+            <DataItemRender
+              key={api.id}
+              sortType="PAGE_API"
+              index={i}
+              draggable={!multiMode.value}
+              onReorder={handleReorder}
+              name={api.name}
+              tag={api.sourceType}
+              description={api.description}
+              isReference={api.source?.mode === 'reference'}
+              multiMode={multiMode.value}
+              checked={isChecked(i)}
+              onToggleCheck={() => toggleCheck(i)}
+              onEdit={() => startEdit(api)}
+            />
           ))
         )}
 
@@ -172,7 +140,8 @@ export default defineComponent({
           </div>
         ) : null}
 
-        <ApiDialog v-model={dialogVisible.value} data={editingApi.value} />
+        <ApiDialog v-model={dialogVisible.value} data={editingApi.value} readonly={readonlyApi.value} />
+        <ImportDataSourceDialog v-model={importVisible.value} />
       </div>
     );
   },

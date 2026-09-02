@@ -9,8 +9,19 @@ export default defineEventHandler(async (event): Promise<ApiResponse<unknown>> =
 
   // GET /api/dicts 列表（关键字/模块 + 分页）
   if (method === 'GET') {
-    const query = getQuery(event) as { page?: string; pageSize?: string; keyword?: string; moduleId?: string };
+    const query = getQuery(event) as {
+      page?: string;
+      pageSize?: string;
+      keyword?: string;
+      moduleId?: string;
+      dictType?: string;
+    };
     let list = await readTable<DictItem>('dicts');
+    // dictType 精确拉取（运行时字典引用：返回该字典单条，含 items）
+    if (query.dictType) {
+      const dict = list.find((d) => d.dictType === query.dictType);
+      return ok<DictListResult>({ list: dict ? [dict] : [], total: dict ? 1 : 0 });
+    }
     if (query.keyword) {
       const kw = query.keyword.trim();
       list = list.filter((d) => d.dictType.includes(kw) || d.dictTypeName.includes(kw) || (d.remark || '').includes(kw));

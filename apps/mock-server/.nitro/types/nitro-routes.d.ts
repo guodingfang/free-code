@@ -12,6 +12,12 @@ declare module "nitropack/types" {
     '/api/auth/me': {
       'get': Simplify<Serialize<Awaited<ReturnType<typeof import('../../api/auth/me.get').default>>>>
     }
+    '/api/components/:id': {
+      'default': Simplify<Serialize<Awaited<ReturnType<typeof import('../../api/components/[id]').default>>>>
+    }
+    '/api/components': {
+      'default': Simplify<Serialize<Awaited<ReturnType<typeof import('../../api/components/index').default>>>>
+    }
     '/api/dashboard/stats': {
       'get': Simplify<Serialize<Awaited<ReturnType<typeof import('../../api/dashboard/stats.get').default>>>>
     }
@@ -20,6 +26,12 @@ declare module "nitropack/types" {
     }
     '/api/dashboard/visit': {
       'post': Simplify<Serialize<Awaited<ReturnType<typeof import('../../api/dashboard/visit.post').default>>>>
+    }
+    '/api/dataSources/:id': {
+      'default': Simplify<Serialize<Awaited<ReturnType<typeof import('../../api/dataSources/[id]').default>>>>
+    }
+    '/api/dataSources': {
+      'default': Simplify<Serialize<Awaited<ReturnType<typeof import('../../api/dataSources/index').default>>>>
     }
     '/api/demo': {
       'get': Simplify<Serialize<Awaited<ReturnType<typeof import('../../api/demo.get').default>>>>
@@ -101,6 +113,12 @@ declare module "nitropack/types" {
     }
     '/api/users': {
       'default': Simplify<Serialize<Awaited<ReturnType<typeof import('../../api/users/index').default>>>>
+    }
+    '/api/variables/:id': {
+      'default': Simplify<Serialize<Awaited<ReturnType<typeof import('../../api/variables/[id]').default>>>>
+    }
+    '/api/variables': {
+      'default': Simplify<Serialize<Awaited<ReturnType<typeof import('../../api/variables/index').default>>>>
     }
   }
 }

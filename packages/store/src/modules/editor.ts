@@ -217,6 +217,69 @@ export const useEditorStore = defineStore('editor', {
       this.isUpdateToolbar = !this.isUpdateToolbar;
     },
 
+    /**
+     * 通用子树插入（组合组件拖入用）：tree 为待插入的轻量树数组（通常只含 1 个 Composite wrapper），
+     * component 为其完整结构（含子树，writeAllToMap 递归写 elementsMap）。无 parentId → 根级。
+     * 与 addChildElements 同构：deepFind 定位 + 历史快照 + isUpdateToolbar。
+     */
+    addSubTree({
+      parentId,
+      targetSlot,
+      tree,
+      component,
+    }: {
+      parentId?: string;
+      targetSlot?: string;
+      tree: ComItemType[];
+      component: ComponentType;
+    }) {
+      this._captureHistory(`添加 ${component.name || component.type}`);
+      const pageStore = usePageStore();
+      const slot = targetSlot || 'default';
+
+      // ===== 根级插入（无 parentId，如 RootDropZone 拖入）=====
+      if (!parentId) {
+        pageStore.elements.push(...tree);
+        writeAllToMap(component, pageStore.elementsMap);
+        this.isUpdateToolbar = !this.isUpdateToolbar;
+        return;
+      }
+
+      const deepFind = (list: ComItemType[]) => {
+        for (let i = 0; i < list.length; i++) {
+          const item = list[i];
+          if (item.id == parentId) {
+            // ========== default 插槽：直接用 elements ==========
+            if (slot === 'default') {
+              if (!item.elements) item.elements = [];
+              item.elements.push(...tree);
+            }
+            // ========== 非 default 插槽：用 slots 字段 ==========
+            else {
+              if (!item.slots) item.slots = [];
+              let slotItems = item.slots.find((s) => s.name === slot);
+              if (!slotItems) {
+                slotItems = { name: slot, elements: [] };
+                item.slots.push(slotItems);
+              }
+              slotItems.elements.push(...tree);
+            }
+            writeAllToMap(component, pageStore.elementsMap);
+            break;
+          } else if (item.elements?.length) {
+            deepFind(item.elements);
+          } else if (item.slots) {
+            item.slots.forEach((s) => {
+              if (s.elements?.length) deepFind(s.elements);
+            });
+          }
+        }
+        return list;
+      };
+      pageStore.elements = deepFind(pageStore.elements);
+      this.isUpdateToolbar = !this.isUpdateToolbar;
+    },
+
     // ========== 编辑 ==========
 
     editElementInfo({ id, key, value }: { id: string; key: string; value: any }) {
@@ -236,7 +299,7 @@ export const useEditorStore = defineStore('editor', {
       }
     },
 
-    editElementApi(apiRef: { apiId: string | null; sourceField: string; transforms?: ApiTransform[] }) {
+    editElementApi(apiRef: { apiId: string | null; sourceField: string; transforms?: ApiTransform[]; dictType?: string }) {
       this._captureHistory('配置数据源');
       const pageStore = usePageStore();
       if (this.selectedElement) {

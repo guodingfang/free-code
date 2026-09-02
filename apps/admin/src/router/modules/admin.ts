@@ -105,6 +105,42 @@ export default [
     }
   },
   {
+    path: "/admin/datasources",
+    name: "DataSourceManage",
+    component: () => import("@/views/datasources"),
+    meta: {
+      title: "数据源管理",
+      menuCode: "datasources",
+      icon: "ep/connection",
+      rank: 5,
+      keepAlive: true
+    }
+  },
+  {
+    path: "/admin/variables",
+    name: "VariableManage",
+    component: () => import("@/views/variables"),
+    meta: {
+      title: "变量管理",
+      menuCode: "variables",
+      icon: "ep/operation",
+      rank: 6,
+      keepAlive: true
+    }
+  },
+  {
+    path: "/admin/components",
+    name: "ComponentManage",
+    component: () => import("@/views/components"),
+    meta: {
+      title: "组件管理",
+      menuCode: "components",
+      icon: "ep/cpu",
+      rank: 7,
+      keepAlive: true
+    }
+  },
+  {
     path: "/admin/templates",
     name: "TemplateManage",
     component: () => import("@/views/templates"),
@@ -112,7 +148,7 @@ export default [
       title: "模板管理",
       menuCode: "templates",
       icon: "ep/files",
-      rank: 5,
+      rank: 8,
       keepAlive: true
     }
   },
@@ -123,7 +159,7 @@ export default [
     meta: {
       icon: "ep/tools",
       title: "系统管理",
-      rank: 6
+      rank: 9
     },
     children: [
       {
