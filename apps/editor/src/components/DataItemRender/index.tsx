@@ -1,78 +1,30 @@
 import { defineComponent } from 'vue';
 import type { PropType } from 'vue';
 import { ElButton, ElCheckbox, ElTag, ElTooltip } from 'element-plus';
-import { css, cx } from '@emotion/css';
-import { SortableRow } from '@/components/SortableRow';
+import { css } from '@emotion/css';
+import { SortableRow, DragHandle } from '@/components/SortableRow';
 
-/* ── 行容器 ── */
-const rowCls = css({
+/** hover 时浮出的操作按钮区域 */
+const hoverZoneClass = 'data-item-hover-zone';
+
+const row = css({
   position: 'relative',
   display: 'flex',
   alignItems: 'center',
-  gap: '4px',
-  padding: '8px 12px',
+  gap: '8px',
+  padding: '8px',
   border: '1px solid var(--border-color)',
   borderRadius: '4px',
-  cursor: 'default',
-  transition: 'background 0.2s, box-shadow 0.2s',
-  '&:hover': {
-    background: 'rgba(0, 0, 0, 0.02)',
-    boxShadow: '0 0 0 1px var(--el-color-primary-light-7)',
-  },
+  [`&:hover .${hoverZoneClass}`]: { opacity: 1 },
 });
-const checkRowCls = css({
+const checkRow = css({
   cursor: 'pointer',
+  transition: 'background 0.15s',
   '&:hover': { background: 'rgba(0, 0, 0, 0.04)' },
 });
-
-/* ── 左右悬浮遮罩 ── */
-const overlayBase = css({
-  position: 'absolute',
-  top: 0,
-  bottom: 0,
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  opacity: 0,
-  pointerEvents: 'none',
-  transition: 'opacity 0.2s',
-  zIndex: 2,
-});
-const leftOverlay = css({
-  left: 0,
-  width: '36px',
-  background: 'linear-gradient(to right, var(--el-bg-color, #fff) 50%, transparent)',
-  borderRadius: '4px 0 0 4px',
-});
-const rightOverlay = css({
-  right: 0,
-  paddingRight: '8px',
-  paddingLeft: '24px',
-  background: 'linear-gradient(to left, var(--el-bg-color, #fff) 50%, transparent)',
-  borderRadius: '0 4px 4px 0',
-});
-
-/* ── hover 行时显示两侧 ── */
-const rowHoverCls = css({
-  '&:hover .dio-left': { opacity: 1, pointerEvents: 'auto' },
-  '&:hover .dio-right': { opacity: 1, pointerEvents: 'auto' },
-});
-
-/* ── 内容区 ── */
-const contentCls = css({
-  flex: 1,
-  minWidth: 0,
-  display: 'flex',
-  flexDirection: 'column',
-  gap: '2px',
-});
-const nameLineCls = css({
-  display: 'flex',
-  alignItems: 'center',
-  gap: '4px',
-  minWidth: 0,
-});
-const nameTextCls = css({
+const content = css({ flex: '1', minWidth: '0', display: 'flex', flexDirection: 'column', gap: '2px' });
+const nameLine = css({ display: 'flex', alignItems: 'center', gap: '4px', minWidth: '0' });
+const nameText = css({
   fontSize: '13px',
   overflow: 'hidden',
   textOverflow: 'ellipsis',
@@ -80,7 +32,7 @@ const nameTextCls = css({
   cursor: 'pointer',
   '&:hover': { color: 'var(--el-color-primary)' },
 });
-const descTextCls = css({
+const descText = css({
   fontSize: '12px',
   color: 'var(--el-text-color-secondary)',
   lineHeight: 1.2,
@@ -88,21 +40,26 @@ const descTextCls = css({
   textOverflow: 'ellipsis',
   whiteSpace: 'nowrap',
 });
-
-/* ── 拖拽把手图标 ── */
-const dragIconCls = css({
-  cursor: 'grab',
-  color: 'var(--el-text-color-placeholder)',
-  fontSize: '16px',
-  lineHeight: 1,
-  userSelect: 'none',
-  '&:active': { cursor: 'grabbing' },
+const hoverZone = css({
+  position: 'absolute',
+  top: 0,
+  right: 0,
+  bottom: 0,
+  display: 'flex',
+  alignItems: 'center',
+  paddingRight: '8px',
+  paddingLeft: '56px',
+  borderRadius: '0 3px 3px 0',
+  opacity: 0,
+  transition: 'opacity 0.2s ease',
+  pointerEvents: 'none',
+  background: 'linear-gradient(to left, var(--el-fill-color-blank, #fff) 50%, transparent)',
+  '& > *': { pointerEvents: 'auto' },
 });
 
 /**
  * 通用配置项行渲染器。
- * hover 时左侧显示拖拽把手、右侧显示操作按钮，均以 absolute 悬浮，
- * 背景用渐变遮罩过渡，视觉上不挤压内容区。
+ * 封装左侧三个面板（字典/变量/数据源）的列表行 UI：拖拽把手 + 多选勾选 + 名称标签 + 备注 + hover 浮出编辑/查看按钮。
  */
 export default defineComponent({
   name: 'DataItemRender',
@@ -134,27 +91,13 @@ export default defineComponent({
       >
         {({ drag }: { drag: (el: any) => void }) => (
           <div
-            class={cx(rowCls, rowHoverCls, props.multiMode && checkRowCls)}
+            class={`${row}${props.multiMode ? ` ${checkRow}` : ''}`}
             onClick={props.multiMode ? props.onToggleCheck : undefined}
           >
-            {/* 左侧悬浮：拖拽把手 */}
-            <div class={cx(overlayBase, leftOverlay, 'dio-left')}>
-              <span ref={(el) => el && drag(el)} class={dragIconCls}>
-                ⠿
-              </span>
-            </div>
-
-            {/* 多选勾选 */}
-            {props.multiMode ? (
-              <ElCheckbox
-                modelValue={props.checked}
-                style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', zIndex: 3 }}
-              />
-            ) : null}
-
-            {/* 内容 */}
-            <div class={contentCls}>
-              <div class={nameLineCls}>
+            {!props.multiMode ? <DragHandle drag={drag} /> : null}
+            {props.multiMode ? <ElCheckbox modelValue={props.checked} style={{ pointerEvents: 'none' }} /> : null}
+            <div class={content}>
+              <div class={nameLine}>
                 <ElTooltip
                   content={props.name}
                   effect="dark"
@@ -163,7 +106,7 @@ export default defineComponent({
                   style={{ flex: '1', minWidth: '0' }}
                 >
                   <span
-                    class={nameTextCls}
+                    class={nameText}
                     onClick={
                       props.onNameClick
                         ? (e: MouseEvent) => {
@@ -189,14 +132,12 @@ export default defineComponent({
               </div>
               {props.description ? (
                 <ElTooltip content={props.description} effect="dark" placement="top" show-after={300}>
-                  <div class={descTextCls}>{props.description}</div>
+                  <div class={descText}>{props.description}</div>
                 </ElTooltip>
               ) : null}
             </div>
-
-            {/* 右侧悬浮：操作按钮 */}
             {!props.multiMode ? (
-              <div class={cx(overlayBase, rightOverlay, 'dio-right')}>
+              <div class={`${hoverZone} ${hoverZoneClass}`}>
                 {props.isReference ? (
                   <ElButton size="small" plain onClick={() => props.onEdit()}>
                     查看

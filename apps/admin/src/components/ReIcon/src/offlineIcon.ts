@@ -13,6 +13,21 @@ import EpUserFilled from "~icons/ep/user-filled?raw";
 import EpSetting from "~icons/ep/setting?raw";
 import EpTools from "~icons/ep/tools?raw";
 import EpDelete from "~icons/ep/delete?raw";
+import EpMonitor from "~icons/ep/monitor?raw";
+import EpBriefcase from "~icons/ep/briefcase?raw";
+import EpDocumentCopy from "~icons/ep/document-copy?raw";
+import EpNotebook from "~icons/ep/notebook?raw";
+import EpPicture from "~icons/ep/picture?raw";
+import EpBrush from "~icons/ep/brush?raw";
+import EpConnection from "~icons/ep/connection?raw";
+import EpCoin from "~icons/ep/coin?raw";
+import EpKey from "~icons/ep/key?raw";
+import EpMenu from "~icons/ep/menu?raw";
+import EpCalendar from "~icons/ep/calendar?raw";
+import EpBox from "~icons/ep/box?raw";
+import EpCollection from "~icons/ep/collection?raw";
+import EpOperation from "~icons/ep/operation?raw";
+import EpCpu from "~icons/ep/cpu?raw";
 
 // https://icon-sets.iconify.design/ri/?keyword=ri
 import RiSearchLine from "~icons/ri/search-line?raw";
@@ -30,6 +45,21 @@ const icons = [
   ["ep/setting", EpSetting],
   ["ep/tools", EpTools],
   ["ep/delete", EpDelete],
+  ["ep/monitor", EpMonitor],
+  ["ep/briefcase", EpBriefcase],
+  ["ep/document-copy", EpDocumentCopy],
+  ["ep/notebook", EpNotebook],
+  ["ep/picture", EpPicture],
+  ["ep/brush", EpBrush],
+  ["ep/connection", EpConnection],
+  ["ep/coin", EpCoin],
+  ["ep/key", EpKey],
+  ["ep/menu", EpMenu],
+  ["ep/calendar", EpCalendar],
+  ["ep/box", EpBox],
+  ["ep/collection", EpCollection],
+  ["ep/operation", EpOperation],
+  ["ep/cpu", EpCpu],
   // Remix Icon: https://github.com/Remix-Design/RemixIcon
   ["ri/search-line", RiSearchLine],
   ["ri/information-line", RiInformationLine]

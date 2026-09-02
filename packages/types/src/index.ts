@@ -559,6 +559,27 @@ export interface RoleItem {
   updatedAt: string;
 }
 
+/** 菜单项（RBAC 菜单权限树节点） */
+export interface MenuItem {
+  id: string;
+  /** 父级 ID，null 为顶级 */
+  parentId: string | null;
+  /** 权限编码（如 'pages'、'pages.trash'） */
+  code: string;
+  /** 显示名称 */
+  label: string;
+  /** 图标（ep/xxx 格式） */
+  icon?: string;
+  /** 路由路径 */
+  path?: string;
+  /** 排序 */
+  sort: number;
+  /** 是否在菜单中可见 */
+  visible: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
 /** 页面元数据（管理字段，与 PageSchema 分离） */
 export interface PageMeta {
   id: string;

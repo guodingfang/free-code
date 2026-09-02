@@ -3,6 +3,7 @@ import type {
   DataSource,
   DictItem,
   LogItem,
+  MenuItem,
   ModuleItem,
   ModuleVariable,
   PageSchema,
@@ -72,6 +73,28 @@ export async function seedData(): Promise<void> {
 
   await writeTable('roles', roles);
   await writeTable('users', users);
+
+  // ===== 菜单（RBAC 权限树）=====
+  const menus: MenuItem[] = [
+    { id: 'm_dashboard', parentId: null, code: 'dashboard', label: '数据看板', icon: 'ep/monitor', path: '/admin/dashboard', sort: 0, visible: true, createdAt: t, updatedAt: t },
+    { id: 'm_pages', parentId: null, code: 'pages', label: '页面管理', icon: 'ep/document', path: '/admin/pages', sort: 1, visible: true, createdAt: t, updatedAt: t },
+    { id: 'm_pages_trash', parentId: 'm_pages', code: 'pages.trash', label: '回收站', icon: 'ep/delete', path: '/admin/pages/trash', sort: 0, visible: false, createdAt: t, updatedAt: t },
+    { id: 'm_modules', parentId: null, code: 'modules', label: '模块管理', icon: 'ep/box', path: '/admin/modules', sort: 2, visible: true, createdAt: t, updatedAt: t },
+    { id: 'm_templates', parentId: null, code: 'templates', label: '模板管理', icon: 'ep/files', path: '/admin/templates', sort: 3, visible: true, createdAt: t, updatedAt: t },
+    { id: 'm_assets', parentId: null, code: 'assets', label: '资产管理', icon: 'ep/briefcase', sort: 4, visible: true, createdAt: t, updatedAt: t },
+    { id: 'm_dicts', parentId: 'm_assets', code: 'dicts', label: '字典管理', icon: 'ep/collection', path: '/admin/assets/dicts', sort: 0, visible: true, createdAt: t, updatedAt: t },
+    { id: 'm_stylesets', parentId: 'm_assets', code: 'stylesets', label: '样式集管理', icon: 'ep/brush', path: '/admin/assets/stylesets', sort: 1, visible: true, createdAt: t, updatedAt: t },
+    { id: 'm_datasources', parentId: 'm_assets', code: 'datasources', label: '数据源管理', icon: 'ep/connection', path: '/admin/assets/datasources', sort: 2, visible: true, createdAt: t, updatedAt: t },
+    { id: 'm_variables', parentId: 'm_assets', code: 'variables', label: '变量管理', icon: 'ep/operation', path: '/admin/assets/variables', sort: 3, visible: true, createdAt: t, updatedAt: t },
+    { id: 'm_components', parentId: 'm_assets', code: 'components', label: '组件管理', icon: 'ep/cpu', path: '/admin/assets/components', sort: 4, visible: true, createdAt: t, updatedAt: t },
+    { id: 'm_system', parentId: null, code: 'system', label: '系统管理', icon: 'ep/setting', sort: 5, visible: true, createdAt: t, updatedAt: t },
+    { id: 'm_users', parentId: 'm_system', code: 'users', label: '用户管理', icon: 'ep/user', path: '/admin/system/users', sort: 0, visible: true, createdAt: t, updatedAt: t },
+    { id: 'm_roles', parentId: 'm_system', code: 'roles', label: '角色管理', icon: 'ep/user-filled', path: '/admin/system/roles', sort: 1, visible: true, createdAt: t, updatedAt: t },
+    { id: 'm_menus', parentId: 'm_system', code: 'menus', label: '菜单管理', icon: 'ep/menu', path: '/admin/system/menus', sort: 2, visible: true, createdAt: t, updatedAt: t },
+    { id: 'm_logs', parentId: 'm_system', code: 'logs', label: '操作日志', icon: 'ep/document', path: '/admin/system/logs', sort: 3, visible: true, createdAt: t, updatedAt: t },
+    { id: 'm_settings', parentId: 'm_system', code: 'settings', label: '系统设置', icon: 'ep/tools', path: '/admin/system/settings', sort: 4, visible: true, createdAt: t, updatedAt: t },
+  ];
+  await writeTable('menus', menus);
 
   // ===== 页面（从 mockPageData 派生：1 已发布 + 1 草稿）=====
   const clone = <T>(src: T): T => JSON.parse(JSON.stringify(src)) as T;

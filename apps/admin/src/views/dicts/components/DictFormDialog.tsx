@@ -125,15 +125,13 @@ export default defineComponent({
                   ))}
                 </ElSelect>
               </ElFormItem>
-              <ElFormItem label="描述">
+              <ElFormItem label="备注">
                 <ElInput v-model={form.remark} placeholder="字典说明" maxlength={200} />
               </ElFormItem>
               <ElFormItem label="字典条目">
                 <div style={{ width: '100%' }}>
                   {itemRows.value.length === 0 && (
-                    <div
-                      class={css({ color: 'var(--el-text-color-secondary)', marginBottom: '8px', fontSize: '13px' })}
-                    >
+                    <div class={css({ color: 'var(--el-text-color-secondary)', marginBottom: '8px', fontSize: '13px' })}>
                       暂无条目，点击下方「添加条目」
                     </div>
                   )}
@@ -142,11 +140,7 @@ export default defineComponent({
                       <ElInput v-model={r.code} placeholder="值(code)" style={{ width: '35%' }} />
                       <ElInput v-model={r.label} placeholder="标签(label)" style={{ flex: 1 }} />
                       <ElButton icon={ArrowUp} disabled={i === 0} onClick={() => moveUp(i)} />
-                      <ElButton
-                        icon={ArrowDown}
-                        disabled={i === itemRows.value.length - 1}
-                        onClick={() => moveDown(i)}
-                      />
+                      <ElButton icon={ArrowDown} disabled={i === itemRows.value.length - 1} onClick={() => moveDown(i)} />
                       <ElButton icon={Delete} onClick={() => removeRow(i)} />
                     </div>
                   ))}

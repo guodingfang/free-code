@@ -921,7 +921,22 @@ const plugins = [
   
 ];
 
-const assets = {};
+const assets = {
+  "/index.mjs": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"32534-82gW5UoQKNnrxZNn4uSU4AUeNpw\"",
+    "mtime": "2026-09-02T08:03:56.882Z",
+    "size": 206132,
+    "path": "index.mjs"
+  },
+  "/index.mjs.map": {
+    "type": "application/json",
+    "etag": "\"c6497-uBijNHn3TIipzdt8Xh7OR+5rt0A\"",
+    "mtime": "2026-09-02T08:03:56.883Z",
+    "size": 812183,
+    "path": "index.mjs.map"
+  }
+};
 
 function readAsset (id) {
   const serverDir = dirname$1(fileURLToPath(globalThis._importMeta_.url));
@@ -1013,17 +1028,19 @@ const _JMwvEV = eventHandler((event) => {
 const _lazy_TfXsLD = () => Promise.resolve().then(function () { return login_post$1; });
 const _lazy_ZWAkbk = () => Promise.resolve().then(function () { return logout_post$1; });
 const _lazy_j5MWrl = () => Promise.resolve().then(function () { return me_get$1; });
-const _lazy_6BAPbH = () => Promise.resolve().then(function () { return _id_$j; });
-const _lazy_ZxUW7m = () => Promise.resolve().then(function () { return index$n; });
+const _lazy_6BAPbH = () => Promise.resolve().then(function () { return _id_$l; });
+const _lazy_ZxUW7m = () => Promise.resolve().then(function () { return index$p; });
 const _lazy_Hrhcx6 = () => Promise.resolve().then(function () { return stats_get$1; });
 const _lazy_4HFV0R = () => Promise.resolve().then(function () { return trend_get$1; });
 const _lazy_roPvgE = () => Promise.resolve().then(function () { return visit_post$1; });
-const _lazy_28fs7z = () => Promise.resolve().then(function () { return _id_$h; });
-const _lazy_8BYkFH = () => Promise.resolve().then(function () { return index$l; });
+const _lazy_28fs7z = () => Promise.resolve().then(function () { return _id_$j; });
+const _lazy_8BYkFH = () => Promise.resolve().then(function () { return index$n; });
 const _lazy_RbKmUt = () => Promise.resolve().then(function () { return demo_get$1; });
-const _lazy_cPNCHi = () => Promise.resolve().then(function () { return _id_$f; });
-const _lazy_iVkOlQ = () => Promise.resolve().then(function () { return index$j; });
-const _lazy_zn8E6s = () => Promise.resolve().then(function () { return index$h; });
+const _lazy_cPNCHi = () => Promise.resolve().then(function () { return _id_$h; });
+const _lazy_iVkOlQ = () => Promise.resolve().then(function () { return index$l; });
+const _lazy_zn8E6s = () => Promise.resolve().then(function () { return index$j; });
+const _lazy_aPKeIO = () => Promise.resolve().then(function () { return _id_$f; });
+const _lazy_ZOW7wt = () => Promise.resolve().then(function () { return index$h; });
 const _lazy_X7mczP = () => Promise.resolve().then(function () { return _id_$d; });
 const _lazy_xkKZdV = () => Promise.resolve().then(function () { return index$f; });
 const _lazy_7OrHWC = () => Promise.resolve().then(function () { return _id_$b; });
@@ -1066,6 +1083,8 @@ const handlers = [
   { route: '/api/dicts/:id', handler: _lazy_cPNCHi, lazy: true, middleware: false, method: undefined },
   { route: '/api/dicts', handler: _lazy_iVkOlQ, lazy: true, middleware: false, method: undefined },
   { route: '/api/logs', handler: _lazy_zn8E6s, lazy: true, middleware: false, method: undefined },
+  { route: '/api/menus/:id', handler: _lazy_aPKeIO, lazy: true, middleware: false, method: undefined },
+  { route: '/api/menus', handler: _lazy_ZOW7wt, lazy: true, middleware: false, method: undefined },
   { route: '/api/modules/:id', handler: _lazy_X7mczP, lazy: true, middleware: false, method: undefined },
   { route: '/api/modules', handler: _lazy_xkKZdV, lazy: true, middleware: false, method: undefined },
   { route: '/api/pages/:id', handler: _lazy_7OrHWC, lazy: true, middleware: false, method: undefined },
@@ -1525,7 +1544,7 @@ const TRANSITION_LOG = {
   "published\u2192deprecated": ["DEPRECATE_COMPONENT", "\u5E9F\u5F03\u7EC4\u5408\u7EC4\u4EF6"],
   "offline\u2192deprecated": ["DEPRECATE_COMPONENT", "\u5E9F\u5F03\u7EC4\u5408\u7EC4\u4EF6"]
 };
-const _id_$i = defineEventHandler(async (event) => {
+const _id_$k = defineEventHandler(async (event) => {
   const { id } = getRouterParams(event);
   const components = await readTable("components");
   const idx = components.findIndex((c) => c.id === id);
@@ -1586,12 +1605,12 @@ const _id_$i = defineEventHandler(async (event) => {
   return ok(null);
 });
 
-const _id_$j = /*#__PURE__*/Object.freeze({
+const _id_$l = /*#__PURE__*/Object.freeze({
   __proto__: null,
-  default: _id_$i
+  default: _id_$k
 });
 
-const index$m = defineEventHandler(async (event) => {
+const index$o = defineEventHandler(async (event) => {
   const method = event.method;
   if (method === "GET") {
     const query = getQuery$1(event);
@@ -1651,9 +1670,9 @@ const index$m = defineEventHandler(async (event) => {
   return ok(null);
 });
 
-const index$n = /*#__PURE__*/Object.freeze({
+const index$p = /*#__PURE__*/Object.freeze({
   __proto__: null,
-  default: index$m
+  default: index$o
 });
 
 const stats_get = defineEventHandler(async (event) => {
@@ -1715,7 +1734,7 @@ const visit_post$1 = /*#__PURE__*/Object.freeze({
   default: visit_post
 });
 
-const _id_$g = defineEventHandler(async (event) => {
+const _id_$i = defineEventHandler(async (event) => {
   const { id } = getRouterParams(event);
   const dataSources = await readTable("dataSources");
   const idx = dataSources.findIndex((d) => d.id === id);
@@ -1764,12 +1783,12 @@ const _id_$g = defineEventHandler(async (event) => {
   return ok(null);
 });
 
-const _id_$h = /*#__PURE__*/Object.freeze({
+const _id_$j = /*#__PURE__*/Object.freeze({
   __proto__: null,
-  default: _id_$g
+  default: _id_$i
 });
 
-const index$k = defineEventHandler(async (event) => {
+const index$m = defineEventHandler(async (event) => {
   var _a;
   const method = event.method;
   if (method === "GET") {
@@ -1823,9 +1842,9 @@ const index$k = defineEventHandler(async (event) => {
   return ok(null);
 });
 
-const index$l = /*#__PURE__*/Object.freeze({
+const index$n = /*#__PURE__*/Object.freeze({
   __proto__: null,
-  default: index$k
+  default: index$m
 });
 
 const pageData = {
@@ -4288,7 +4307,7 @@ const demo_get$1 = /*#__PURE__*/Object.freeze({
   default: demo_get
 });
 
-const _id_$e = defineEventHandler(async (event) => {
+const _id_$g = defineEventHandler(async (event) => {
   const { id } = getRouterParams(event);
   const dicts = await readTable("dicts");
   const idx = dicts.findIndex((d) => d.id === id);
@@ -4322,12 +4341,12 @@ const _id_$e = defineEventHandler(async (event) => {
   return ok(null);
 });
 
-const _id_$f = /*#__PURE__*/Object.freeze({
+const _id_$h = /*#__PURE__*/Object.freeze({
   __proto__: null,
-  default: _id_$e
+  default: _id_$g
 });
 
-const index$i = defineEventHandler(async (event) => {
+const index$k = defineEventHandler(async (event) => {
   var _a;
   const method = event.method;
   if (method === "GET") {
@@ -4375,12 +4394,12 @@ const index$i = defineEventHandler(async (event) => {
   return ok(null);
 });
 
-const index$j = /*#__PURE__*/Object.freeze({
+const index$l = /*#__PURE__*/Object.freeze({
   __proto__: null,
-  default: index$i
+  default: index$k
 });
 
-const index$g = defineEventHandler(async (event) => {
+const index$i = defineEventHandler(async (event) => {
   const query = getQuery$1(event);
   let list = await readTable("logs");
   if (query.keyword) {
@@ -4397,6 +4416,86 @@ const index$g = defineEventHandler(async (event) => {
   const pageSize = Number(query.pageSize || 10);
   const start = (page - 1) * pageSize;
   return ok({ list: list.slice(start, start + pageSize), total });
+});
+
+const index$j = /*#__PURE__*/Object.freeze({
+  __proto__: null,
+  default: index$i
+});
+
+const _id_$e = defineEventHandler(async (event) => {
+  const { id } = getRouterParams(event);
+  const menus = await readTable("menus");
+  const idx = menus.findIndex((m) => m.id === id);
+  if (idx === -1) return fail("\u83DC\u5355\u4E0D\u5B58\u5728", 404);
+  const method = event.method;
+  if (method === "GET") {
+    return ok(menus[idx]);
+  }
+  if (method === "PUT") {
+    const body = await readBody(event);
+    const cur = menus[idx];
+    if (body.code && body.code !== cur.code && menus.some((m) => m.code === body.code)) return fail("\u83DC\u5355\u7F16\u7801\u5DF2\u5B58\u5728");
+    if (body.parentId === id) return fail("\u4E0D\u80FD\u5C06\u83DC\u5355\u8BBE\u4E3A\u81EA\u5DF1\u7684\u5B50\u7EA7");
+    const updated = {
+      ...cur,
+      ...body,
+      id: cur.id,
+      createdAt: cur.createdAt,
+      updatedAt: now()
+    };
+    menus[idx] = updated;
+    await writeTable("menus", menus);
+    await writeLog({ operator: "admin", action: "UPDATE_MENU", actionLabel: "\u66F4\u65B0\u83DC\u5355", targetType: "menu", targetId: id, detail: updated.label });
+    return ok(updated);
+  }
+  if (method === "DELETE") {
+    const children = menus.filter((m) => m.parentId === id);
+    if (children.length > 0) return fail("\u8BF7\u5148\u5220\u9664\u5B50\u83DC\u5355");
+    const [removed] = menus.splice(idx, 1);
+    await writeTable("menus", menus);
+    await writeLog({ operator: "admin", action: "DELETE_MENU", actionLabel: "\u5220\u9664\u83DC\u5355", targetType: "menu", targetId: id, detail: removed.label });
+    return ok(null);
+  }
+  return ok(null);
+});
+
+const _id_$f = /*#__PURE__*/Object.freeze({
+  __proto__: null,
+  default: _id_$e
+});
+
+const index$g = defineEventHandler(async (event) => {
+  var _a, _b;
+  const method = event.method;
+  if (method === "GET") {
+    const menus = await readTable("menus");
+    menus.sort((a, b) => a.sort - b.sort);
+    return ok(menus);
+  }
+  if (method === "POST") {
+    const body = await readBody(event);
+    const menus = await readTable("menus");
+    if (menus.some((m) => m.code === body.code)) return fail("\u83DC\u5355\u7F16\u7801\u5DF2\u5B58\u5728");
+    const t = now();
+    const menu = {
+      id: genId("m"),
+      parentId: body.parentId || null,
+      code: body.code,
+      label: body.label,
+      icon: body.icon,
+      path: body.path,
+      sort: (_a = body.sort) != null ? _a : 0,
+      visible: (_b = body.visible) != null ? _b : true,
+      createdAt: t,
+      updatedAt: t
+    };
+    menus.push(menu);
+    await writeTable("menus", menus);
+    await writeLog({ operator: "admin", action: "CREATE_MENU", actionLabel: "\u521B\u5EFA\u83DC\u5355", targetType: "menu", targetId: menu.id, detail: body.label });
+    return ok(menu);
+  }
+  return fail("\u4E0D\u652F\u6301\u7684\u8BF7\u6C42\u65B9\u6CD5");
 });
 
 const index$h = /*#__PURE__*/Object.freeze({
@@ -5366,6 +5465,26 @@ async function seedData() {
   ];
   await writeTable("roles", roles);
   await writeTable("users", users);
+  const menus = [
+    { id: "m_dashboard", parentId: null, code: "dashboard", label: "\u6570\u636E\u770B\u677F", icon: "ep/monitor", path: "/admin/dashboard", sort: 0, visible: true, createdAt: t, updatedAt: t },
+    { id: "m_pages", parentId: null, code: "pages", label: "\u9875\u9762\u7BA1\u7406", icon: "ep/document", path: "/admin/pages", sort: 1, visible: true, createdAt: t, updatedAt: t },
+    { id: "m_pages_trash", parentId: "m_pages", code: "pages.trash", label: "\u56DE\u6536\u7AD9", icon: "ep/delete", path: "/admin/pages/trash", sort: 0, visible: false, createdAt: t, updatedAt: t },
+    { id: "m_modules", parentId: null, code: "modules", label: "\u6A21\u5757\u7BA1\u7406", icon: "ep/box", path: "/admin/modules", sort: 2, visible: true, createdAt: t, updatedAt: t },
+    { id: "m_templates", parentId: null, code: "templates", label: "\u6A21\u677F\u7BA1\u7406", icon: "ep/files", path: "/admin/templates", sort: 3, visible: true, createdAt: t, updatedAt: t },
+    { id: "m_assets", parentId: null, code: "assets", label: "\u8D44\u4EA7\u7BA1\u7406", icon: "ep/briefcase", sort: 4, visible: true, createdAt: t, updatedAt: t },
+    { id: "m_dicts", parentId: "m_assets", code: "dicts", label: "\u5B57\u5178\u7BA1\u7406", icon: "ep/collection", path: "/admin/assets/dicts", sort: 0, visible: true, createdAt: t, updatedAt: t },
+    { id: "m_stylesets", parentId: "m_assets", code: "stylesets", label: "\u6837\u5F0F\u96C6\u7BA1\u7406", icon: "ep/brush", path: "/admin/assets/stylesets", sort: 1, visible: true, createdAt: t, updatedAt: t },
+    { id: "m_datasources", parentId: "m_assets", code: "datasources", label: "\u6570\u636E\u6E90\u7BA1\u7406", icon: "ep/connection", path: "/admin/assets/datasources", sort: 2, visible: true, createdAt: t, updatedAt: t },
+    { id: "m_variables", parentId: "m_assets", code: "variables", label: "\u53D8\u91CF\u7BA1\u7406", icon: "ep/operation", path: "/admin/assets/variables", sort: 3, visible: true, createdAt: t, updatedAt: t },
+    { id: "m_components", parentId: "m_assets", code: "components", label: "\u7EC4\u4EF6\u7BA1\u7406", icon: "ep/cpu", path: "/admin/assets/components", sort: 4, visible: true, createdAt: t, updatedAt: t },
+    { id: "m_system", parentId: null, code: "system", label: "\u7CFB\u7EDF\u7BA1\u7406", icon: "ep/setting", sort: 5, visible: true, createdAt: t, updatedAt: t },
+    { id: "m_users", parentId: "m_system", code: "users", label: "\u7528\u6237\u7BA1\u7406", icon: "ep/user", path: "/admin/system/users", sort: 0, visible: true, createdAt: t, updatedAt: t },
+    { id: "m_roles", parentId: "m_system", code: "roles", label: "\u89D2\u8272\u7BA1\u7406", icon: "ep/user-filled", path: "/admin/system/roles", sort: 1, visible: true, createdAt: t, updatedAt: t },
+    { id: "m_menus", parentId: "m_system", code: "menus", label: "\u83DC\u5355\u7BA1\u7406", icon: "ep/menu", path: "/admin/system/menus", sort: 2, visible: true, createdAt: t, updatedAt: t },
+    { id: "m_logs", parentId: "m_system", code: "logs", label: "\u64CD\u4F5C\u65E5\u5FD7", icon: "ep/document", path: "/admin/system/logs", sort: 3, visible: true, createdAt: t, updatedAt: t },
+    { id: "m_settings", parentId: "m_system", code: "settings", label: "\u7CFB\u7EDF\u8BBE\u7F6E", icon: "ep/tools", path: "/admin/system/settings", sort: 4, visible: true, createdAt: t, updatedAt: t }
+  ];
+  await writeTable("menus", menus);
   const clone = (src) => JSON.parse(JSON.stringify(src));
   const mainSchema = clone(pageData);
   const draftSchema = clone(pageData);

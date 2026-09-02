@@ -45,6 +45,12 @@ declare module "nitropack/types" {
     '/api/logs': {
       'default': Simplify<Serialize<Awaited<ReturnType<typeof import('../../api/logs/index').default>>>>
     }
+    '/api/menus/:id': {
+      'default': Simplify<Serialize<Awaited<ReturnType<typeof import('../../api/menus/[id]').default>>>>
+    }
+    '/api/menus': {
+      'default': Simplify<Serialize<Awaited<ReturnType<typeof import('../../api/menus/index').default>>>>
+    }
     '/api/modules/:id': {
       'default': Simplify<Serialize<Awaited<ReturnType<typeof import('../../api/modules/[id]').default>>>>
     }

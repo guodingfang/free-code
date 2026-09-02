@@ -100,31 +100,10 @@ export default defineComponent({
           };
       }
       return [
-        {
-          value: 'name',
-          label: '变量名',
-          type: 'input',
-          required: true,
-          placeholder: '变量名（如 keyword）',
-          props: { disabled: props.readonly },
-        },
-        {
-          value: 'type',
-          label: '类型',
-          type: 'select',
-          required: true,
-          options: VAR_TYPES,
-          change: onTypeChange,
-          props: { disabled: props.readonly },
-        },
+        { value: 'name', label: '变量名', type: 'input', required: true, placeholder: '变量名（如 keyword）', props: { disabled: props.readonly } },
+        { value: 'type', label: '类型', type: 'select', required: true, options: VAR_TYPES, change: onTypeChange, props: { disabled: props.readonly } },
         { ...defaultValueItem, props: { ...defaultValueItem.props, disabled: props.readonly } },
-        {
-          value: 'description',
-          label: '描述',
-          type: 'textarea',
-          placeholder: '描述（可选）',
-          props: { disabled: props.readonly },
-        },
+        { value: 'description', label: '备注', type: 'textarea', placeholder: '备注（可选）', props: { disabled: props.readonly } },
       ];
     });
 
@@ -185,15 +164,14 @@ export default defineComponent({
         width="460px"
         align-center
         v-slots={{
-          footer: () =>
-            props.readonly ? undefined : (
-              <div class={css(cs.flex, cs.jc_fe, cs.gap_x2)}>
-                <ElButton onClick={close}>取消</ElButton>
-                <ElButton type="primary" onClick={save}>
-                  保存
-                </ElButton>
-              </div>
-            ),
+          footer: () => props.readonly ? undefined : (
+            <div class={css(cs.flex, cs.jc_fe, cs.gap_x2)}>
+              <ElButton onClick={close}>取消</ElButton>
+              <ElButton type="primary" onClick={save}>
+                保存
+              </ElButton>
+            </div>
+          ),
         }}
       >
         <FormList

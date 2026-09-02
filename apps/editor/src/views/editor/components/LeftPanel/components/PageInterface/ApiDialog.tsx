@@ -89,29 +89,9 @@ export default defineComponent({
     /** 按 sourceType 动态生成表单 Schema（CodeEditor 字段只声明 label，用具名插槽覆盖） */
     const schema = computed<FormSchemaItem[]>(() => {
       const common: FormSchemaItem[] = [
-        {
-          value: 'name',
-          label: '数据源名称',
-          type: 'input',
-          required: true,
-          placeholder: '数据源名称',
-          props: { disabled: props.readonly },
-        },
-        {
-          value: 'description',
-          label: '描述',
-          type: 'input',
-          placeholder: '描述信息（可选）',
-          props: { disabled: props.readonly },
-        },
-        {
-          value: 'sourceType',
-          label: '类型',
-          type: 'select',
-          required: true,
-          options: SOURCE_TYPES,
-          props: { disabled: props.readonly },
-        },
+        { value: 'name', label: '数据源名称', type: 'input', required: true, placeholder: '数据源名称', props: { disabled: props.readonly } },
+        { value: 'description', label: '备注', type: 'input', placeholder: '备注信息（可选）', props: { disabled: props.readonly } },
+        { value: 'sourceType', label: '类型', type: 'select', required: true, options: SOURCE_TYPES, props: { disabled: props.readonly } },
         {
           value: 'autoLoad',
           label: '自动加载',
@@ -129,28 +109,9 @@ export default defineComponent({
         case 'api':
           return [
             ...common,
-            {
-              value: 'url',
-              label: '接口地址',
-              type: 'input',
-              required: true,
-              placeholder: '接口地址 url',
-              props: { disabled: ro },
-            },
-            {
-              value: 'method',
-              label: '请求方式',
-              type: 'select',
-              options: METHODS.map((m) => ({ value: m, label: m })),
-              props: { disabled: ro },
-            },
-            {
-              value: 'sourceField',
-              label: '数据字段路径',
-              type: 'input',
-              placeholder: '数据字段路径 sourceField（如 list）',
-              props: { disabled: ro },
-            },
+            { value: 'url', label: '接口地址', type: 'input', required: true, placeholder: '接口地址 url', props: { disabled: ro } },
+            { value: 'method', label: '请求方式', type: 'select', options: METHODS.map((m) => ({ value: m, label: m })), props: { disabled: ro } },
+            { value: 'sourceField', label: '数据字段路径', type: 'input', placeholder: '数据字段路径 sourceField（如 list）', props: { disabled: ro } },
             { value: 'params', label: '请求参数', placeholder: '请求参数（JSON）' },
             { value: 'resultCode', label: '状态码字段 code', type: 'input', props: { disabled: ro } },
             { value: 'resultCodeValue', label: '成功值 codeValue', type: 'input', props: { disabled: ro } },
@@ -164,13 +125,7 @@ export default defineComponent({
         case 'database':
           return [
             ...common,
-            {
-              value: 'connection',
-              label: '数据源连接',
-              type: 'input',
-              placeholder: '数据源连接名 connection',
-              props: { disabled: ro },
-            },
+            { value: 'connection', label: '数据源连接', type: 'input', placeholder: '数据源连接名 connection', props: { disabled: ro } },
             { value: 'sql', label: '查询语句', placeholder: '查询语句 sql' },
           ];
         default:
@@ -270,15 +225,14 @@ export default defineComponent({
         width="560px"
         align-center
         v-slots={{
-          footer: () =>
-            props.readonly ? undefined : (
-              <div class={css(cs.flex, cs.jc_fe, cs.gap_x2)}>
-                <ElButton onClick={handleClose}>取消</ElButton>
-                <ElButton type="primary" onClick={handleSave}>
-                  保存
-                </ElButton>
-              </div>
-            ),
+          footer: () => props.readonly ? undefined : (
+            <div class={css(cs.flex, cs.jc_fe, cs.gap_x2)}>
+              <ElButton onClick={handleClose}>取消</ElButton>
+              <ElButton type="primary" onClick={handleSave}>
+                保存
+              </ElButton>
+            </div>
+          ),
         }}
       >
         <FormList
