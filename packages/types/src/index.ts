@@ -910,3 +910,45 @@ export interface ModuleVariableListResult {
   list: ModuleVariable[];
   total: number;
 }
+
+// ============ 组件配置管理（运行时规则，DB 管理）============
+/** 组件来源：系统组件（代码定义）/ 自定义组件（DB 或远程） */
+export type ComponentConfigSource = 'system' | 'custom';
+
+/**
+ * 组件运行时配置（入库管理）。
+ * 代码 Schema 定义组件能力，此配置定义组件使用规则。
+ */
+export interface ComponentConfigItem {
+  id: string;
+  /** 组件类型标识，如 SearchForm、Card */
+  type: string;
+  /** 来源：system=代码中已有的系统组件；custom=自定义组件 */
+  source: ComponentConfigSource;
+  /** 显示名称（覆盖 Schema 中的 name） */
+  name?: string;
+  /** 所属分组（Scene / Form / Charts ...） */
+  groupName?: string;
+  /** 分组内排序 */
+  sort: number;
+  /** 是否禁用（不出现在组件仓库） */
+  disabled: boolean;
+  /**
+   * 允许的子组件类型（插槽级）。
+   * null=不限制；{ "default": ["Input","Select"], "header": ["Title"] }=按插槽限制。
+   */
+  childTypes: Record<string, string[]> | null;
+  /** 自定义组件远程 Schema URL */
+  remoteUrl?: string;
+  /** 自定义组件远程 CSS URL */
+  remoteCssUrl?: string;
+  /** 系统组件的局部覆盖（config.props 级别） */
+  override?: Record<string, any>;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ComponentConfigListResult {
+  list: ComponentConfigItem[];
+  total: number;
+}

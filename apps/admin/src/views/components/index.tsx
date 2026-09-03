@@ -1,12 +1,16 @@
-import { defineComponent, reactive, ref, onMounted } from 'vue';
-import { ElButton, ElMessage, ElMessageBox, ElSpace, ElTag } from 'element-plus';
+import { defineComponent, reactive, ref, onMounted, computed } from 'vue';
+import { ElButton, ElMessage, ElMessageBox, ElSpace, ElTag, ElSwitch, ElTabs, ElTabPane, ElPopconfirm } from 'element-plus';
 import { css } from '@emotion/css';
-import type { ComponentAsset, ComponentStatus, ComponentVisibility, ModuleItem } from '@free-code/types';
+import type { ComponentAsset, ComponentConfigItem, ComponentConfigSource, ComponentStatus, ComponentVisibility, ModuleItem } from '@free-code/types';
 import { deleteComponent, getComponentList, updateComponentStatus } from '@/api/component';
+import { getComponentConfigList, updateComponentConfig, deleteComponentConfig } from '@/api/componentConfig';
 import { getModuleList } from '@/api/module';
 import { VxeGridWrap, TableGrid, type ITableColumn } from '@free-code/plugins/vxe-grid';
 import { Card, Page, Pagination, SearchForm, type FormSchemaItem } from '@free-code/ui';
 import ComponentFormDialog from './components/ComponentFormDialog';
+import ChildTypesDialog from './components/ChildTypesDialog';
+
+/* ======================== 常量映射 ======================== */
 
 const STATUS_LABEL: Record<string, string> = {
   draft: '草稿',
@@ -20,7 +24,6 @@ const STATUS_TAG: Record<ComponentStatus, 'warning' | 'success' | 'info' | 'dang
   offline: 'info',
   deprecated: 'danger',
 };
-
 const VISIBILITY_LABEL: Record<ComponentVisibility, string> = {
   platform: '平台内置',
   shared: '团队共享',
@@ -31,15 +34,145 @@ const VISIBILITY_TAG: Record<ComponentVisibility, 'danger' | 'warning' | 'primar
   shared: 'warning',
   module: 'primary',
 };
+const SOURCE_LABEL: Record<ComponentConfigSource, string> = { system: '系统组件', custom: '自定义' };
+const SOURCE_TAG: Record<ComponentConfigSource, 'success' | 'warning'> = { system: 'success', custom: 'warning' };
+const GROUP_OPTIONS = [
+  { label: '场景组件', value: 'Scene' },
+  { label: '布局容器', value: 'Layouts' },
+  { label: '表单组件', value: 'Form' },
+  { label: '布局组件', value: 'LayoutComp' },
+  { label: '图表组件', value: 'Charts' },
+  { label: '功能组件', value: 'Functional' },
+  { label: '基础组件', value: 'BasicComp' },
+];
 
-/** 组合组件管理页（组件仅由编辑器「存为组合组件」创建，管理端只做元数据 + 状态机动作 + 删除） */
-export default defineComponent({
-  name: 'ComponentManage',
+/* ======================== 系统组件 Tab ======================== */
+
+const SystemTab = defineComponent({
+  name: 'SystemTab',
+  setup() {
+    const loading = ref(false);
+    const allList = ref<ComponentConfigItem[]>([]);
+    const searchForm = reactive({ groupName: '', keyword: '' });
+    const childTypesVisible = ref(false);
+    const editingItem = ref<ComponentConfigItem | null>(null);
+
+    const filteredList = computed(() => {
+      let list = allList.value;
+      if (searchForm.groupName) list = list.filter((c) => c.groupName === searchForm.groupName);
+      if (searchForm.keyword) {
+        const kw = searchForm.keyword.trim().toLowerCase();
+        list = list.filter((c) => c.type.toLowerCase().includes(kw) || (c.name || '').toLowerCase().includes(kw));
+      }
+      return list;
+    });
+
+    const load = async () => {
+      loading.value = true;
+      try {
+        const res = await getComponentConfigList({ source: 'system' });
+        if (res.code !== 0) { ElMessage.error(res.message); return; }
+        allList.value = res.data || [];
+      } finally { loading.value = false; }
+    };
+
+    const onSearch = () => {};
+
+    const handleToggleDisabled = async (row: ComponentConfigItem) => {
+      const res = await updateComponentConfig(row.id, { disabled: !row.disabled });
+      if (res.code !== 0) { ElMessage.error(res.message); return; }
+      row.disabled = !row.disabled;
+      ElMessage.success(row.disabled ? '已禁用' : '已启用');
+    };
+
+    const openChildTypes = (row: ComponentConfigItem) => {
+      editingItem.value = row;
+      childTypesVisible.value = true;
+    };
+
+    const childTypesSummary = (ct: Record<string, string[]> | null): string => {
+      if (!ct) return '不限制';
+      const entries = Object.entries(ct);
+      if (entries.length === 0) return '不限制';
+      return entries.map(([slot, types]) => `${slot}: ${types.length}个`).join('；');
+    };
+
+    const searchProps: FormSchemaItem[] = [
+      {
+        label: '分组', value: 'groupName', default: searchForm.groupName, type: 'select', width: '150px',
+        options: [{ label: '全部', value: '' }, ...GROUP_OPTIONS],
+        props: { clearable: true, placeholder: '全部' }, change: onSearch,
+      },
+      {
+        label: '编码/名称', value: 'keyword', default: searchForm.keyword, type: 'input', width: '200px',
+        props: { clearable: true, placeholder: '搜索 type 或名称', onKeydown: (e: KeyboardEvent) => { if (e.key === 'Enter') onSearch(); } },
+      },
+    ];
+
+    const columns: ITableColumn[] = [
+      { field: 'type', title: '组件编码', width: 150 },
+      { field: 'name', title: '显示名称', width: 130 },
+      { field: 'groupName', title: '分组', width: 110 },
+      { field: 'sort', title: '排序', width: 70, align: 'center' },
+      { field: 'childTypes', title: '子组件限制', width: 200, slots: { default: 'childTypes' } },
+      { field: 'disabled', title: '启用', width: 80, align: 'center', slots: { default: 'disabled' } },
+      { field: 'updatedAt', title: '更新时间', width: 175 },
+    ];
+
+    onMounted(() => load());
+
+    return () => (
+      <div class={css({ display: 'flex', flexDirection: 'column', gap: '12px', height: '100%' })}>
+        <Card padding="16px">
+          <SearchForm modelValue={searchForm} schema={searchProps} onSearch={onSearch} />
+        </Card>
+        <Card class={css({ flex: 1, minHeight: 0 })} padding="16px">
+          <VxeGridWrap columns={columns} data={filteredList.value} loading={loading.value} autoHeight>
+            {{
+              default: ({ dynamicColumns, dynamicData, dynamicOptions }: any) => (
+                <TableGrid columns={dynamicColumns} tableData={dynamicData} gridOptions={dynamicOptions}>
+                  {{
+                    childTypes: ({ row }: any) => (
+                      <ElSpace>
+                        <ElTag size="small" type={row.childTypes ? 'warning' : 'info'}>
+                          {childTypesSummary(row.childTypes)}
+                        </ElTag>
+                        <ElButton size="small" link type="primary" onClick={() => openChildTypes(row)}>
+                          编辑
+                        </ElButton>
+                      </ElSpace>
+                    ),
+                    disabled: ({ row }: any) => (
+                      <ElSwitch
+                        modelValue={!row.disabled}
+                        onUpdate:modelValue={() => handleToggleDisabled(row)}
+                        size="small"
+                      />
+                    ),
+                  }}
+                </TableGrid>
+              ),
+            }}
+          </VxeGridWrap>
+        </Card>
+        <ChildTypesDialog
+          v-model={childTypesVisible.value}
+          item={editingItem.value}
+          onSaved={() => { childTypesVisible.value = false; load(); }}
+        />
+      </div>
+    );
+  },
+});
+
+/* ======================== 自定义组件 Tab ======================== */
+
+const CustomTab = defineComponent({
+  name: 'CustomTab',
   setup() {
     const loading = ref(false);
     const list = ref<ComponentAsset[]>([]);
     const modules = ref<ModuleItem[]>([]);
-
     const pagination = reactive({ page: 1, total: 0, pageSize: 10 });
     const searchForm = reactive({ keyword: '', moduleId: '', status: '' as ComponentStatus | '' });
 
@@ -55,132 +188,68 @@ export default defineComponent({
       loading.value = true;
       try {
         const res = await getComponentList({ ...searchForm, page: pagination.page, pageSize: pagination.pageSize });
-        if (res.code !== 0) {
-          ElMessage.error(res.message);
-          return;
-        }
+        if (res.code !== 0) { ElMessage.error(res.message); return; }
         list.value = res.data.list;
         pagination.total = res.data.total;
-      } finally {
-        loading.value = false;
-      }
+      } finally { loading.value = false; }
     };
 
-    const onSearch = () => {
-      pagination.page = 1;
-      load();
-    };
+    const onSearch = () => { pagination.page = 1; load(); };
 
     const openEdit = (row: ComponentAsset) => {
       editing.value = row;
       dialogVisible.value = true;
     };
 
-    /** 按状态机显示动作按钮：draft→发布；published→下线/废弃；offline→发布/废弃；deprecated 无动作 */
     const statusActions = (row: ComponentAsset) => {
       const items: { label: string; type: 'primary' | 'warning' | 'danger'; action: () => void }[] = [];
       if (row.status === 'draft' || row.status === 'offline') {
-        items.push({
-          label: '发布',
-          type: 'primary',
-          action: () => onStatus(row, 'published', `发布「${row.name}」？发布后版本 +1，编辑器可拖入使用。`),
-        });
+        items.push({ label: '发布', type: 'primary', action: () => onStatus(row, 'published', `发布「${row.name}」？发布后版本 +1，编辑器可拖入使用。`) });
       }
       if (row.status === 'published') {
-        items.push({
-          label: '下线',
-          type: 'warning',
-          action: () => onStatus(row, 'offline', `下线「${row.name}」？下线后编辑器不再可拖入。`),
-        });
+        items.push({ label: '下线', type: 'warning', action: () => onStatus(row, 'offline', `下线「${row.name}」？下线后编辑器不再可拖入。`) });
       }
       if (row.status === 'published' || row.status === 'offline') {
-        items.push({
-          label: '废弃',
-          type: 'danger',
-          action: () => onStatus(row, 'deprecated', `废弃「${row.name}」？废弃为终态，不可恢复。`),
-        });
+        items.push({ label: '废弃', type: 'danger', action: () => onStatus(row, 'deprecated', `废弃「${row.name}」？废弃为终态，不可恢复。`) });
       }
       return items;
     };
 
     const onStatus = async (row: ComponentAsset, status: ComponentStatus, confirmText: string) => {
-      try {
-        await ElMessageBox.confirm(confirmText, '状态变更确认', { type: 'warning' });
-      } catch {
-        return;
-      }
+      try { await ElMessageBox.confirm(confirmText, '状态变更确认', { type: 'warning' }); } catch { return; }
       const res = await updateComponentStatus(row.id, status);
-      if (res.code !== 0) {
-        ElMessage.error(res.message);
-        return;
-      }
+      if (res.code !== 0) { ElMessage.error(res.message); return; }
       ElMessage.success('操作成功');
       load();
     };
 
     const handleDelete = async (row: ComponentAsset) => {
-      try {
-        await ElMessageBox.confirm(`确定删除组合组件「${row.name}」吗？`, '删除确认', { type: 'warning' });
-      } catch {
-        return;
-      }
+      try { await ElMessageBox.confirm(`确定删除组合组件「${row.name}」吗？`, '删除确认', { type: 'warning' }); } catch { return; }
       const res = await deleteComponent(row.id);
-      if (res.code !== 0) {
-        ElMessage.error(res.message);
-        return;
-      }
+      if (res.code !== 0) { ElMessage.error(res.message); return; }
       ElMessage.success('已删除');
       load();
     };
 
-    const searchProps = reactive<FormSchemaItem[]>([
+    const searchProps: FormSchemaItem[] = [
       {
-        label: '编码/名称',
-        value: 'keyword',
-        default: searchForm.keyword,
-        type: 'input',
-        width: '220px',
-        props: {
-          clearable: true,
-          placeholder: '搜索组件编码/名称',
-          onKeydown: (e: KeyboardEvent) => {
-            if (e.key === 'Enter') onSearch();
-          },
-        },
+        label: '编码/名称', value: 'keyword', default: searchForm.keyword, type: 'input', width: '220px',
+        props: { clearable: true, placeholder: '搜索组件编码/名称', onKeydown: (e: KeyboardEvent) => { if (e.key === 'Enter') onSearch(); } },
       },
       {
-        label: '所属模块',
-        value: 'moduleId',
-        default: searchForm.moduleId,
-        type: 'select',
-        width: '180px',
+        label: '所属模块', value: 'moduleId', default: searchForm.moduleId, type: 'select', width: '180px',
         options: [{ label: '全部', value: 'all' }, ...modules.value.map((m) => ({ label: m.name, value: m.id }))],
-        props: {
-          clearable: true,
-          filterable: true,
-          placeholder: '全部',
-        },
-        change: onSearch,
+        props: { clearable: true, filterable: true, placeholder: '全部' }, change: onSearch,
       },
       {
-        label: '状态',
-        value: 'status',
-        default: searchForm.status,
-        type: 'select',
-        width: '130px',
+        label: '状态', value: 'status', default: searchForm.status, type: 'select', width: '130px',
         options: [
-          { label: '草稿', value: 'draft' },
-          { label: '已发布', value: 'published' },
-          { label: '已下线', value: 'offline' },
-          { label: '已废弃', value: 'deprecated' },
+          { label: '草稿', value: 'draft' }, { label: '已发布', value: 'published' },
+          { label: '已下线', value: 'offline' }, { label: '已废弃', value: 'deprecated' },
         ],
-        props: {
-          clearable: true,
-          placeholder: '全部状态',
-        },
-        change: onSearch,
+        props: { clearable: true, placeholder: '全部状态' }, change: onSearch,
       },
-    ]);
+    ];
 
     const columns: ITableColumn[] = [
       { field: 'code', title: '组件编码', width: 150 },
@@ -200,17 +269,11 @@ export default defineComponent({
     });
 
     return () => (
-      <Page
-        class={css({ height: '100%', display: 'flex', flexDirection: 'column', gap: '12px' })}
-        v-slots={{
-          header: () => (
-            <Card padding="20px">
-              <SearchForm modelValue={searchForm} schema={searchProps} onSearch={onSearch} />
-            </Card>
-          ),
-        }}
-      >
-        <Card class={css({ flex: 1, minHeight: 0 })} padding="20px">
+      <div class={css({ display: 'flex', flexDirection: 'column', gap: '12px', height: '100%' })}>
+        <Card padding="16px">
+          <SearchForm modelValue={searchForm} schema={searchProps} onSearch={onSearch} />
+        </Card>
+        <Card class={css({ flex: 1, minHeight: 0 })} padding="16px">
           <VxeGridWrap columns={columns} data={list.value} loading={loading.value} autoHeight>
             {{
               'grid-footer': () => (
@@ -218,20 +281,14 @@ export default defineComponent({
                   modelValue={pagination}
                   pageSizes={[10, 20, 50]}
                   layout="total, sizes, prev, pager, next, jumper"
-                  onChange={(page: number, pageSize: number) => {
-                    pagination.page = page;
-                    pagination.pageSize = pageSize;
-                    load();
-                  }}
+                  onChange={(page: number, pageSize: number) => { pagination.page = page; pagination.pageSize = pageSize; load(); }}
                 />
               ),
               default: ({ dynamicColumns, dynamicData, dynamicOptions }: any) => (
                 <TableGrid columns={dynamicColumns} tableData={dynamicData} gridOptions={dynamicOptions}>
                   {{
                     moduleId: ({ row }: any) => (
-                      <ElTag size="small" type="primary">
-                        {moduleName(row.moduleId)}
-                      </ElTag>
+                      <ElTag size="small" type="primary">{moduleName(row.moduleId)}</ElTag>
                     ),
                     visibility: ({ row }: any) => (
                       <ElTag size="small" type={VISIBILITY_TAG[row.visibility] || 'info'}>
@@ -245,18 +302,12 @@ export default defineComponent({
                     ),
                     action: ({ row }: any) => (
                       <ElSpace>
-                        <ElButton size="small" link type="primary" onClick={() => openEdit(row)}>
-                          编辑
-                        </ElButton>
+                        <ElButton size="small" link type="primary" onClick={() => openEdit(row)}>编辑</ElButton>
                         {statusActions(row).map((item) => (
-                          <ElButton size="small" link type={item.type} onClick={item.action}>
-                            {item.label}
-                          </ElButton>
+                          <ElButton size="small" link type={item.type} onClick={item.action}>{item.label}</ElButton>
                         ))}
                         {row.status !== 'published' && (
-                          <ElButton size="small" link type="danger" onClick={() => handleDelete(row)}>
-                            删除
-                          </ElButton>
+                          <ElButton size="small" link type="danger" onClick={() => handleDelete(row)}>删除</ElButton>
                         )}
                       </ElSpace>
                     ),
@@ -266,8 +317,29 @@ export default defineComponent({
             }}
           </VxeGridWrap>
         </Card>
-
         <ComponentFormDialog v-model={dialogVisible.value} component={editing.value} modules={modules.value} onSaved={load} />
+      </div>
+    );
+  },
+});
+
+/* ======================== 主页面：双 Tab ======================== */
+
+export default defineComponent({
+  name: 'ComponentManage',
+  setup() {
+    const activeTab = ref('system');
+
+    return () => (
+      <Page class={css({ height: '100%', display: 'flex', flexDirection: 'column' })}>
+        <ElTabs v-model={activeTab.value} class={css({ flex: 1, display: 'flex', flexDirection: 'column', '& .el-tabs__content': { flex: 1, minHeight: 0 }, '& .el-tab-pane': { height: '100%' } })}>
+          <ElTabPane label="系统组件" name="system">
+            <SystemTab />
+          </ElTabPane>
+          <ElTabPane label="自定义组件" name="custom">
+            <CustomTab />
+          </ElTabPane>
+        </ElTabs>
       </Page>
     );
   },

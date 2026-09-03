@@ -1013,6 +1013,8 @@ const _JMwvEV = eventHandler((event) => {
 const _lazy_TfXsLD = () => Promise.resolve().then(function () { return login_post$1; });
 const _lazy_ZWAkbk = () => Promise.resolve().then(function () { return logout_post$1; });
 const _lazy_j5MWrl = () => Promise.resolve().then(function () { return me_get$1; });
+const _lazy_CTz9Ha = () => Promise.resolve().then(function () { return _id_$n; });
+const _lazy_l7B0o4 = () => Promise.resolve().then(function () { return index$r; });
 const _lazy_6BAPbH = () => Promise.resolve().then(function () { return _id_$l; });
 const _lazy_ZxUW7m = () => Promise.resolve().then(function () { return index$p; });
 const _lazy_Hrhcx6 = () => Promise.resolve().then(function () { return stats_get$1; });
@@ -1057,6 +1059,8 @@ const handlers = [
   { route: '/api/auth/login', handler: _lazy_TfXsLD, lazy: true, middleware: false, method: "post" },
   { route: '/api/auth/logout', handler: _lazy_ZWAkbk, lazy: true, middleware: false, method: "post" },
   { route: '/api/auth/me', handler: _lazy_j5MWrl, lazy: true, middleware: false, method: "get" },
+  { route: '/api/component-configs/:id', handler: _lazy_CTz9Ha, lazy: true, middleware: false, method: undefined },
+  { route: '/api/component-configs', handler: _lazy_l7B0o4, lazy: true, middleware: false, method: undefined },
   { route: '/api/components/:id', handler: _lazy_6BAPbH, lazy: true, middleware: false, method: undefined },
   { route: '/api/components', handler: _lazy_ZxUW7m, lazy: true, middleware: false, method: undefined },
   { route: '/api/dashboard/stats', handler: _lazy_Hrhcx6, lazy: true, middleware: false, method: "get" },
@@ -1514,6 +1518,113 @@ const me_get = defineEventHandler(async (event) => {
 const me_get$1 = /*#__PURE__*/Object.freeze({
   __proto__: null,
   default: me_get
+});
+
+const _id_$m = defineEventHandler(async (event) => {
+  const id = getRouterParam(event, "id");
+  const list = await readTable("componentConfigs");
+  const index = list.findIndex((c) => c.id === id);
+  if (index === -1) return fail("\u7EC4\u4EF6\u914D\u7F6E\u4E0D\u5B58\u5728");
+  const oldItem = { ...list[index] };
+  if (event.method === "GET") {
+    return ok(oldItem);
+  }
+  if (event.method === "PUT") {
+    const body = await readBody(event);
+    list[index] = {
+      ...list[index],
+      ...body,
+      id: oldItem.id,
+      type: oldItem.type,
+      updatedAt: now()
+    };
+    await writeTable("componentConfigs", list);
+    await writeLog({
+      operator: "admin",
+      action: "UPDATE_CC",
+      actionLabel: "\u66F4\u65B0\u7EC4\u4EF6\u914D\u7F6E",
+      targetType: "componentConfigs",
+      targetId: id,
+      detail: list[index].type
+    });
+    return ok(list[index]);
+  }
+  if (event.method === "DELETE") {
+    list.splice(index, 1);
+    await writeTable("componentConfigs", list);
+    await writeLog({
+      operator: "admin",
+      action: "DELETE_CC",
+      actionLabel: "\u5220\u9664\u7EC4\u4EF6\u914D\u7F6E",
+      targetType: "componentConfigs",
+      targetId: id,
+      detail: oldItem.type
+    });
+    return ok({ deleted: true });
+  }
+});
+
+const _id_$n = /*#__PURE__*/Object.freeze({
+  __proto__: null,
+  default: _id_$m
+});
+
+const index$q = defineEventHandler(async (event) => {
+  var _a, _b, _c;
+  if (event.method === "GET") {
+    const query = getQuery$1(event);
+    const list = await readTable("componentConfigs");
+    const source = query.source;
+    const groupName = query.groupName;
+    const disabled = query.disabled;
+    let filtered = list;
+    if (source) filtered = filtered.filter((c) => c.source === source);
+    if (groupName) filtered = filtered.filter((c) => c.groupName === groupName);
+    if (disabled === "true") filtered = filtered.filter((c) => c.disabled);
+    else if (disabled === "false") filtered = filtered.filter((c) => !c.disabled);
+    filtered.sort((a, b) => {
+      if (a.groupName !== b.groupName) return (a.groupName || "").localeCompare(b.groupName || "");
+      return a.sort - b.sort;
+    });
+    return ok(filtered);
+  }
+  if (event.method === "POST") {
+    const body = await readBody(event);
+    if (!body.type) return fail("type \u4E0D\u80FD\u4E3A\u7A7A");
+    const list = await readTable("componentConfigs");
+    if (list.some((c) => c.type === body.type)) return fail("\u8BE5 type \u5DF2\u5B58\u5728");
+    const item = {
+      id: genId("cc"),
+      type: body.type,
+      source: body.source || "custom",
+      name: body.name || body.type,
+      groupName: body.groupName || "",
+      sort: (_a = body.sort) != null ? _a : list.length,
+      disabled: (_b = body.disabled) != null ? _b : false,
+      childTypes: (_c = body.childTypes) != null ? _c : null,
+      remoteUrl: body.remoteUrl,
+      remoteCssUrl: body.remoteCssUrl,
+      override: body.override,
+      createdAt: now(),
+      updatedAt: now()
+    };
+    list.push(item);
+    await writeTable("componentConfigs", list);
+    await writeLog({
+      operator: "admin",
+      action: "CREATE",
+      actionLabel: "\u65B0\u589E\u7EC4\u4EF6\u914D\u7F6E",
+      targetType: "componentConfigs",
+      targetId: item.id,
+      detail: `\u65B0\u589E ${item.source} \u7EC4\u4EF6\u914D\u7F6E\uFF1A${item.type}`
+    });
+    return ok(item);
+  }
+});
+
+const index$r = /*#__PURE__*/Object.freeze({
+  __proto__: null,
+  default: index$q
 });
 
 const TRANSITIONS = {
@@ -5908,6 +6019,54 @@ async function seedData() {
     icp: ""
   };
   await writeObject("settings", settings);
+  const t5 = now();
+  const componentConfigs = [
+    // 场景组件
+    { id: genId("cc"), type: "SearchForm", source: "system", name: "\u641C\u7D22\u8868\u5355", groupName: "Scene", sort: 0, disabled: false, childTypes: { default: ["Input", "Select", "InputNumber", "DatePicker", "DatePickerRange", "Checkbox", "Switch"] }, createdAt: t5, updatedAt: t5 },
+    { id: genId("cc"), type: "TablePro", source: "system", name: "\u4E1A\u52A1\u8868\u683C", groupName: "Scene", sort: 1, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
+    { id: genId("cc"), type: "ChartPro", source: "system", name: "\u4E1A\u52A1\u56FE\u8868", groupName: "Scene", sort: 2, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
+    // 容器组件
+    { id: genId("cc"), type: "PageContainer", source: "system", name: "Page\u5BB9\u5668", groupName: "Layouts", sort: 0, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
+    { id: genId("cc"), type: "TabPanelPage", source: "system", name: "TabPanel\u5BB9\u5668", groupName: "Layouts", sort: 1, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
+    { id: genId("cc"), type: "Card", source: "system", name: "Card\u5BB9\u5668", groupName: "Layouts", sort: 2, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
+    { id: genId("cc"), type: "Form", source: "system", name: "Form\u5BB9\u5668", groupName: "Layouts", sort: 3, disabled: false, childTypes: { default: ["Input", "Select", "InputNumber", "DatePicker", "DatePickerRange", "Checkbox", "Switch", "Radio", "TextArea", "TimePicker", "TimePickerRange", "Segmented", "Cascader", "Slider", "TreeSelect", "Upload"] }, createdAt: t5, updatedAt: t5 },
+    { id: genId("cc"), type: "Flex", source: "system", name: "Flex\u5BB9\u5668", groupName: "Layouts", sort: 4, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
+    { id: genId("cc"), type: "Grid", source: "system", name: "Grid\u5BB9\u5668", groupName: "Layouts", sort: 5, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
+    { id: genId("cc"), type: "Div", source: "system", name: "Div\u5BB9\u5668", groupName: "Layouts", sort: 6, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
+    // 表单组件
+    { id: genId("cc"), type: "Input", source: "system", name: "\u6587\u672C\u6846", groupName: "Form", sort: 0, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
+    { id: genId("cc"), type: "InputNumber", source: "system", name: "\u6570\u5B57\u6846", groupName: "Form", sort: 1, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
+    { id: genId("cc"), type: "Select", source: "system", name: "\u4E0B\u62C9\u6846", groupName: "Form", sort: 2, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
+    { id: genId("cc"), type: "DatePicker", source: "system", name: "\u65E5\u671F", groupName: "Form", sort: 3, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
+    { id: genId("cc"), type: "DatePickerRange", source: "system", name: "\u65E5\u671F\u8303\u56F4", groupName: "Form", sort: 4, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
+    { id: genId("cc"), type: "Radio", source: "system", name: "\u5355\u9009\u6846", groupName: "Form", sort: 5, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
+    { id: genId("cc"), type: "CheckBox", source: "system", name: "\u591A\u9009\u6846", groupName: "Form", sort: 6, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
+    { id: genId("cc"), type: "Switch", source: "system", name: "\u5F00\u5173", groupName: "Form", sort: 7, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
+    { id: genId("cc"), type: "TextArea", source: "system", name: "\u591A\u884C\u6587\u672C\u6846", groupName: "Form", sort: 8, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
+    // 布局组件
+    { id: genId("cc"), type: "Space", source: "system", name: "\u95F4\u8DDD", groupName: "LayoutComp", sort: 0, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
+    { id: genId("cc"), type: "Divider", source: "system", name: "\u5206\u5272\u7EBF", groupName: "LayoutComp", sort: 1, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
+    { id: genId("cc"), type: "Row", source: "system", name: "\u884C\u7EC4\u4EF6", groupName: "LayoutComp", sort: 2, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
+    { id: genId("cc"), type: "Col", source: "system", name: "\u5217\u7EC4\u4EF6", groupName: "LayoutComp", sort: 3, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
+    // 图表组件
+    { id: genId("cc"), type: "PieChart", source: "system", name: "\u997C\u56FE", groupName: "Charts", sort: 0, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
+    { id: genId("cc"), type: "LineChart", source: "system", name: "\u6298\u7EBF\u56FE", groupName: "Charts", sort: 1, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
+    { id: genId("cc"), type: "ColumnChart", source: "system", name: "\u67F1\u72B6\u56FE", groupName: "Charts", sort: 2, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
+    { id: genId("cc"), type: "BarChart", source: "system", name: "\u6761\u5F62\u56FE", groupName: "Charts", sort: 3, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
+    { id: genId("cc"), type: "TinyLine", source: "system", name: "\u8FF7\u4F60\u6298\u7EBF\u56FE", groupName: "Charts", sort: 4, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
+    { id: genId("cc"), type: "TinyColumn", source: "system", name: "\u8FF7\u4F60\u67F1\u5F62\u56FE", groupName: "Charts", sort: 5, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
+    { id: genId("cc"), type: "Progress", source: "system", name: "\u8FDB\u5EA6\u6761", groupName: "Charts", sort: 6, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
+    { id: genId("cc"), type: "RingProgress", source: "system", name: "\u8FDB\u5EA6\u73AF\u56FE", groupName: "Charts", sort: 7, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
+    // 功能组件
+    { id: genId("cc"), type: "Tabs", source: "system", name: "\u6807\u7B7E\u9875", groupName: "Functional", sort: 0, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
+    { id: genId("cc"), type: "Button", source: "system", name: "\u6309\u94AE", groupName: "Functional", sort: 1, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
+    // 基础组件
+    { id: genId("cc"), type: "Image", source: "system", name: "\u56FE\u7247", groupName: "BasicComp", sort: 0, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
+    { id: genId("cc"), type: "Title", source: "system", name: "\u6807\u9898", groupName: "BasicComp", sort: 1, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
+    { id: genId("cc"), type: "Text", source: "system", name: "\u6587\u672C", groupName: "BasicComp", sort: 2, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
+    { id: genId("cc"), type: "Link", source: "system", name: "\u8D85\u94FE\u63A5", groupName: "BasicComp", sort: 3, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 }
+  ];
+  await writeTable("componentConfigs", componentConfigs);
   const logs = [];
   await writeTable("logs", logs);
 }

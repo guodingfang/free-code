@@ -10,12 +10,13 @@ import '@/assets/styles/splitpanes.scss';
 import LeftPanel from './components/LeftPanel';
 import RightPanel from './components/RightPanel';
 import Editor from './components/Editor';
-import { usePageStore } from '@free-code/store';
+import { usePageStore, useComponentStore } from '@free-code/store';
 import * as pageApi from '@/api/page';
 
 export default defineComponent({
   setup: () => {
     const pageStore = usePageStore();
+    const componentStore = useComponentStore();
     const route = useRoute();
     const isOpen = ref(true);
     const handleToggleOpen = (status: boolean) => {
@@ -23,6 +24,8 @@ export default defineComponent({
       isOpen.value = status;
     };
     onMounted(async () => {
+      // 并行拉取组件配置（不阻塞页面加载）
+      componentStore.fetchConfigs();
       const pageId = route.query.pageId as string | undefined;
       if (pageId) {
         // 管理端跳转编辑：加载该页面工作副本

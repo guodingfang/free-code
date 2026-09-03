@@ -1,5 +1,6 @@
 import type {
   ComponentAsset,
+  ComponentConfigItem,
   DataSource,
   DictItem,
   LogItem,
@@ -576,6 +577,56 @@ export async function seedData(): Promise<void> {
     icp: '',
   };
   await writeObject('settings', settings);
+
+  // ===== 组件配置（运行时规则）=====
+  const t5 = now();
+  const componentConfigs: ComponentConfigItem[] = [
+    // 场景组件
+    { id: genId('cc'), type: 'SearchForm', source: 'system', name: '搜索表单', groupName: 'Scene', sort: 0, disabled: false, childTypes: { default: ['Input', 'Select', 'InputNumber', 'DatePicker', 'DatePickerRange', 'Checkbox', 'Switch'] }, createdAt: t5, updatedAt: t5 },
+    { id: genId('cc'), type: 'TablePro', source: 'system', name: '业务表格', groupName: 'Scene', sort: 1, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
+    { id: genId('cc'), type: 'ChartPro', source: 'system', name: '业务图表', groupName: 'Scene', sort: 2, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
+    // 容器组件
+    { id: genId('cc'), type: 'PageContainer', source: 'system', name: 'Page容器', groupName: 'Layouts', sort: 0, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
+    { id: genId('cc'), type: 'TabPanelPage', source: 'system', name: 'TabPanel容器', groupName: 'Layouts', sort: 1, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
+    { id: genId('cc'), type: 'Card', source: 'system', name: 'Card容器', groupName: 'Layouts', sort: 2, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
+    { id: genId('cc'), type: 'Form', source: 'system', name: 'Form容器', groupName: 'Layouts', sort: 3, disabled: false, childTypes: { default: ['Input', 'Select', 'InputNumber', 'DatePicker', 'DatePickerRange', 'Checkbox', 'Switch', 'Radio', 'TextArea', 'TimePicker', 'TimePickerRange', 'Segmented', 'Cascader', 'Slider', 'TreeSelect', 'Upload'] }, createdAt: t5, updatedAt: t5 },
+    { id: genId('cc'), type: 'Flex', source: 'system', name: 'Flex容器', groupName: 'Layouts', sort: 4, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
+    { id: genId('cc'), type: 'Grid', source: 'system', name: 'Grid容器', groupName: 'Layouts', sort: 5, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
+    { id: genId('cc'), type: 'Div', source: 'system', name: 'Div容器', groupName: 'Layouts', sort: 6, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
+    // 表单组件
+    { id: genId('cc'), type: 'Input', source: 'system', name: '文本框', groupName: 'Form', sort: 0, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
+    { id: genId('cc'), type: 'InputNumber', source: 'system', name: '数字框', groupName: 'Form', sort: 1, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
+    { id: genId('cc'), type: 'Select', source: 'system', name: '下拉框', groupName: 'Form', sort: 2, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
+    { id: genId('cc'), type: 'DatePicker', source: 'system', name: '日期', groupName: 'Form', sort: 3, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
+    { id: genId('cc'), type: 'DatePickerRange', source: 'system', name: '日期范围', groupName: 'Form', sort: 4, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
+    { id: genId('cc'), type: 'Radio', source: 'system', name: '单选框', groupName: 'Form', sort: 5, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
+    { id: genId('cc'), type: 'CheckBox', source: 'system', name: '多选框', groupName: 'Form', sort: 6, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
+    { id: genId('cc'), type: 'Switch', source: 'system', name: '开关', groupName: 'Form', sort: 7, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
+    { id: genId('cc'), type: 'TextArea', source: 'system', name: '多行文本框', groupName: 'Form', sort: 8, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
+    // 布局组件
+    { id: genId('cc'), type: 'Space', source: 'system', name: '间距', groupName: 'LayoutComp', sort: 0, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
+    { id: genId('cc'), type: 'Divider', source: 'system', name: '分割线', groupName: 'LayoutComp', sort: 1, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
+    { id: genId('cc'), type: 'Row', source: 'system', name: '行组件', groupName: 'LayoutComp', sort: 2, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
+    { id: genId('cc'), type: 'Col', source: 'system', name: '列组件', groupName: 'LayoutComp', sort: 3, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
+    // 图表组件
+    { id: genId('cc'), type: 'PieChart', source: 'system', name: '饼图', groupName: 'Charts', sort: 0, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
+    { id: genId('cc'), type: 'LineChart', source: 'system', name: '折线图', groupName: 'Charts', sort: 1, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
+    { id: genId('cc'), type: 'ColumnChart', source: 'system', name: '柱状图', groupName: 'Charts', sort: 2, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
+    { id: genId('cc'), type: 'BarChart', source: 'system', name: '条形图', groupName: 'Charts', sort: 3, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
+    { id: genId('cc'), type: 'TinyLine', source: 'system', name: '迷你折线图', groupName: 'Charts', sort: 4, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
+    { id: genId('cc'), type: 'TinyColumn', source: 'system', name: '迷你柱形图', groupName: 'Charts', sort: 5, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
+    { id: genId('cc'), type: 'Progress', source: 'system', name: '进度条', groupName: 'Charts', sort: 6, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
+    { id: genId('cc'), type: 'RingProgress', source: 'system', name: '进度环图', groupName: 'Charts', sort: 7, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
+    // 功能组件
+    { id: genId('cc'), type: 'Tabs', source: 'system', name: '标签页', groupName: 'Functional', sort: 0, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
+    { id: genId('cc'), type: 'Button', source: 'system', name: '按钮', groupName: 'Functional', sort: 1, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
+    // 基础组件
+    { id: genId('cc'), type: 'Image', source: 'system', name: '图片', groupName: 'BasicComp', sort: 0, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
+    { id: genId('cc'), type: 'Title', source: 'system', name: '标题', groupName: 'BasicComp', sort: 1, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
+    { id: genId('cc'), type: 'Text', source: 'system', name: '文本', groupName: 'BasicComp', sort: 2, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
+    { id: genId('cc'), type: 'Link', source: 'system', name: '超链接', groupName: 'BasicComp', sort: 3, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
+  ];
+  await writeTable('componentConfigs', componentConfigs);
 
   // ===== 审计日志（留空）=====
   const logs: LogItem[] = [];

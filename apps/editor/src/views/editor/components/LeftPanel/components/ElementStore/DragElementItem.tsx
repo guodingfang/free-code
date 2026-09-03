@@ -2,12 +2,12 @@ import { cs } from '@free-code/utils/style';
 import { createId } from '@free-code/utils';
 import { css } from '@emotion/css';
 import { ElButton } from 'element-plus';
-import { defineComponent, ref } from 'vue';
+import { defineComponent, ref, computed } from 'vue';
 import { useDrag, DragSourceMonitor } from 'vue3-dnd';
 import * as Components from '@free-code/components';
 import { MessageWarning } from '@free-code/ui';
 import { RenderIcon } from '@free-code/icons';
-import { useEditorStore } from '@free-code/store';
+import { useEditorStore, useComponentStore } from '@free-code/store';
 import { checkComponentType } from '@/utils/editor';
 
 export default defineComponent({
@@ -31,7 +31,17 @@ export default defineComponent({
   },
   setup(props) {
     const editorStore = useEditorStore();
+    const componentStore = useComponentStore();
     const elId = ref(createId(props.type));
+
+    /** 综合 disabled：外部 prop 或数据库 childTypes 不允许拖入选中组件 */
+    const isDisabled = computed(() => {
+      if (props.disabled) return true;
+      const selected = editorStore.selectedElement;
+      if (!selected) return false; // 未选中任何组件 → 根级，不限制
+      if (!selected.type || !props.type) return false;
+      return !componentStore.isChildAllowed(selected.type, 'default', props.type);
+    });
     const [_collect, drag] = useDrag(() => ({
       type: 'box',
       item: () => ({
@@ -39,7 +49,7 @@ export default defineComponent({
         name: props.name,
         type: props.type,
       }),
-      canDrag: () => !props.disabled,
+      canDrag: () => !isDisabled.value,
       end: () => {
         elId.value = createId(props.type);
       },
@@ -111,7 +121,7 @@ export default defineComponent({
     return () => {
       return (
         <div ref={drag} role="Box" onClick={handleClick}>
-          <ElButton class={css(cs.w_x24, cs.flex, cs.gap_x1)} disabled={props.disabled}>
+          <ElButton class={css(cs.w_x24, cs.flex, cs.gap_x1)} disabled={isDisabled.value}>
             {props.icon ? <RenderIcon icon={props.icon} size={14} /> : null}
             <span>{props.name}</span>
           </ElButton>

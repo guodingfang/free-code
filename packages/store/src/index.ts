@@ -5,3 +5,4 @@ export { useVariableStore } from './modules/variable';
 export { useDictStore } from './modules/dict';
 export { useUserStore } from './modules/user';
 export { useCounterStore } from './modules/counter';
+export { useComponentStore } from './modules/component';

@@ -88,7 +88,13 @@ const DraggableColumn = defineComponent({
                 <span class={DragHandleStyle}>⠿</span>
                 <span>{headerLabel(props.column, props.index)}</span>
               </div>
-              <ElButton type="danger" size="small" onClick={() => props.onRemove(props.index)}>
+              <ElButton
+                class={css(cs.mr_x2)}
+                type="danger"
+                plain
+                size="small"
+                onClick={() => props.onRemove(props.index)}
+              >
                 删除
               </ElButton>
             </div>

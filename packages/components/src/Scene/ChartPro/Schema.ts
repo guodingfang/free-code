@@ -1,7 +1,6 @@
 export default {
   attrs: [
     { type: 'Title', label: '基础配置', key: 'basic' },
-    { type: 'Title', label: '功能开关', key: 'features' },
     { type: 'Switch', label: '缩放', name: 'showZoom' },
     { type: 'Switch', label: '提示框', name: 'showTooltip' },
     { type: 'Switch', label: '标注线', name: 'showMark' },

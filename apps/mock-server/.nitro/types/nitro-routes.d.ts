@@ -12,6 +12,12 @@ declare module "nitropack/types" {
     '/api/auth/me': {
       'get': Simplify<Serialize<Awaited<ReturnType<typeof import('../../api/auth/me.get').default>>>>
     }
+    '/api/component-configs/:id': {
+      'default': Simplify<Serialize<Awaited<ReturnType<typeof import('../../api/component-configs/[id]').default>>>>
+    }
+    '/api/component-configs': {
+      'default': Simplify<Serialize<Awaited<ReturnType<typeof import('../../api/component-configs/index').default>>>>
+    }
     '/api/components/:id': {
       'default': Simplify<Serialize<Awaited<ReturnType<typeof import('../../api/components/[id]').default>>>>
     }

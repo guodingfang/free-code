@@ -2,7 +2,7 @@ import { defineComponent, PropType, computed, watchEffect } from 'vue';
 import type { VNode } from 'vue';
 import type { ComItemType, ComponentSlotDef, IDragTargetItem } from '@free-code/types';
 import * as Components from '@free-code/components';
-import { usePageStore, useEditorStore, useDataStore, useDictStore } from '@free-code/store';
+import { usePageStore, useEditorStore, useDataStore, useDictStore, useComponentStore } from '@free-code/store';
 import { useDrop } from 'vue3-dnd';
 import { omit } from 'lodash-es';
 import { materializeComposite } from '@/utils/composite';
@@ -21,6 +21,7 @@ const DropElement = defineComponent({
     const editorStore = useEditorStore();
     const dataStore = useDataStore();
     const dictStore = useDictStore();
+    const componentStore = useComponentStore();
     const elementMap = computed(() => pageStore.elementsMap[props.element.id]);
     const Component: any = Components[props.element.type as keyof typeof Components];
     const ComponentConfig: any = Components[(props.element.type + 'Config') as keyof typeof Components];
@@ -67,7 +68,11 @@ const DropElement = defineComponent({
     supportedSlots.value.forEach((slotDef) => {
       const [state, drop] = useDrop(() => ({
         accept: 'box',
-        canDrop: () => !editorStore.isPreview,
+        canDrop: (item: IDragTargetItem) => {
+          if (editorStore.isPreview) return false;
+          if (!item?.type) return true;
+          return componentStore.isChildAllowed(props.element.type, slotDef.name, item.type);
+        },
         drop: (item: IDragTargetItem, monitor) => {
           if (monitor.didDrop()) return;
           // ===== 组合组件：快照子树 → 单个 Composite 元素（原子引用） =====
@@ -107,6 +112,11 @@ const DropElement = defineComponent({
     // ========== trailing drop ref：default 插槽末尾的拖入区域 ==========
     const [trailingState, trailingDrop] = useDrop(() => ({
       accept: 'box',
+      canDrop: (item: IDragTargetItem) => {
+        if (editorStore.isPreview) return false;
+        if (!item?.type) return true;
+        return componentStore.isChildAllowed(props.element.type, 'default', item.type);
+      },
       drop: (item: IDragTargetItem, monitor) => {
         if (monitor.didDrop()) return;
         // ===== 组合组件：default 插槽末尾拖入 =====
@@ -135,6 +145,7 @@ const DropElement = defineComponent({
       },
       collect: (monitor) => ({
         isOver: monitor.isOver(),
+        canDrop: monitor.canDrop(),
         dragItem: monitor.getItem() as IDragTargetItem | null,
       }),
     }));
@@ -160,6 +171,7 @@ const DropElement = defineComponent({
                 minHeight={slotDropZoneStyle.height}
                 dragName={trailingState.value?.dragItem?.name}
                 isOver={trailingState.value?.isOver}
+                canDrop={trailingState.value?.canDrop}
                 parentLabel={defaultLabel}
               />
             </div>
@@ -188,6 +200,7 @@ const DropElement = defineComponent({
                     minHeight={slotDropZoneStyle.height}
                     dragName={dropStates[slotName]?.value?.dragItem?.name}
                     isOver={dropStates[slotName]?.value?.isOver}
+                    canDrop={dropStates[slotName]?.value?.canDrop}
                     parentLabel={slotLabel}
                   />
                 </div>

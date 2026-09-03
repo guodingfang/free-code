@@ -56,6 +56,19 @@ export default [
       keepAlive: true,
     },
   },
+  // ========== 组件管理 ==========
+  {
+    path: "/admin/components",
+    name: "ComponentManage",
+    component: () => import("@/views/components"),
+    meta: {
+      title: "组件管理",
+      menuCode: "components",
+      icon: "ep/cpu",
+      rank: 2,
+      keepAlive: true,
+    },
+  },
   // ========== 模块管理 ==========
   {
     path: "/admin/modules",
@@ -145,17 +158,6 @@ export default [
           title: "变量管理",
           menuCode: "variables",
           icon: "ep/operation",
-          keepAlive: true,
-        },
-      },
-      {
-        path: "components",
-        name: "ComponentManage",
-        component: () => import("@/views/components"),
-        meta: {
-          title: "组件管理",
-          menuCode: "components",
-          icon: "ep/cpu",
           keepAlive: true,
         },
       },

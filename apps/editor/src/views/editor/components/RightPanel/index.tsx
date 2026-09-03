@@ -24,11 +24,11 @@ export default defineComponent({
       const tabs: TabPaneProps[] = [
         { label: '属性', name: 'props', component: PropsConfig },
         { label: '样式', name: 'style', component: StyleConfig },
+        { label: '数据', name: 'api', component: ApiConfig },
       ];
       if (hasEvents.value) {
         tabs.push({ label: '事件', name: 'event', component: EventConfig });
       }
-      tabs.push({ label: '数据', name: 'api', component: ApiConfig });
       return tabs;
     });
 
