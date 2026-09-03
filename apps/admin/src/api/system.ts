@@ -3,8 +3,13 @@ import { get, put } from './request';
 
 export const DEFAULT_SETTINGS: SystemSettings = {
   siteName: '智能组件库平台',
+  logo: '',
+  footer: '© 2026 Free Code. All rights reserved.',
   enableRegister: false,
   enableReview: false,
+  theme: 'light',
+  language: 'zh-CN',
+  icp: '',
 };
 
 export async function getSettings(): Promise<ApiResponse<SystemSettings>> {

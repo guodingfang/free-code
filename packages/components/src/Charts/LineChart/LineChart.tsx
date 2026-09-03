@@ -30,7 +30,7 @@ export default defineComponent<ComponentType & { componentRef: any }>({
       const { id, type, componentRef, config } = props;
       return (
         <div ref={componentRef} style={config?.style} data-id={id} data-type={type}>
-          <div ref={chartRef} style={{ height: config.props?.height || '300px' }} />
+          <div ref={chartRef} style={{ height: '100%' }} />
         </div>
       );
     };

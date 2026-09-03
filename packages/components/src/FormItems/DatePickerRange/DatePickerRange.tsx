@@ -12,7 +12,7 @@ export default defineComponent<ComponentType & { componentRef: any }>({
       const { id, type, config } = props;
       return (
         <ElFormItem {...config.props.formItem} style={config?.style} data-id={id} data-type={type}>
-          <ElDatePicker type="daterange" {...config.props} />
+          <ElDatePicker type="daterange" {...config.props.formWrap} />
         </ElFormItem>
       );
     };

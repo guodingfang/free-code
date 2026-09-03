@@ -1,10 +1,11 @@
-import { defineComponent, reactive, ref, watch } from 'vue';
-import { ElButton, ElForm, ElFormItem, ElInput, ElMessage, ElOption, ElSelect } from 'element-plus';
+import { defineComponent, reactive, ref, watch, computed } from 'vue';
+import { ElButton, ElMessage } from 'element-plus';
 import { ArrowDown, ArrowUp, Delete, Plus } from '@element-plus/icons-vue';
 import { css } from '@emotion/css';
 import type { DictEntry, DictItem, ModuleItem } from '@free-code/types';
 import { createDict, updateDict } from '@/api/dict';
-import { Dialog } from '@free-code/ui';
+import { Dialog, FormList } from '@free-code/ui';
+import type { FormSchema } from '@free-code/ui';
 
 interface ItemRow {
   code: string;
@@ -14,8 +15,9 @@ interface ItemRow {
 interface DictForm {
   dictType: string;
   dictTypeName: string;
-  moduleId: string; // '' = 全局
+  moduleId: string;
   remark: string;
+  [key: string]: any;
 }
 
 /** 新建/编辑字典弹窗：dict 为 null 时新建，否则编辑；含 items 动态行编辑器 */
@@ -32,7 +34,6 @@ export default defineComponent({
     const itemRows = ref<ItemRow[]>([]);
     const submitting = ref(false);
 
-    // 每次打开按 dict 初始化表单（编辑填充 / 新建清空）
     watch(
       () => props.modelValue,
       (v) => {
@@ -47,6 +48,19 @@ export default defineComponent({
     );
 
     const isEdit = () => !!props.dict;
+
+    const schema = computed<FormSchema>(() => [
+      { value: 'dictType', label: '字典类型', type: 'input', required: true, props: { placeholder: '如 device_status', maxlength: 50, disabled: isEdit() } },
+      { value: 'dictTypeName', label: '字典名称', type: 'input', required: true, props: { placeholder: '如 设备状态', maxlength: 50 } },
+      {
+        value: 'moduleId',
+        label: '所属模块',
+        type: 'select',
+        props: { placeholder: '不选 = 全局字典', clearable: true },
+        options: props.modules.map((m) => ({ label: m.name, value: m.id })),
+      },
+      { value: 'remark', label: '备注', type: 'input', props: { placeholder: '字典说明', maxlength: 200 } },
+    ]);
 
     const addRow = () => itemRows.value.push({ code: '', label: '' });
     const removeRow = (i: number) => itemRows.value.splice(i, 1);
@@ -111,45 +125,39 @@ export default defineComponent({
       >
         {{
           default: () => (
-            <ElForm labelWidth="90px">
-              <ElFormItem label="字典类型" required>
-                <ElInput v-model={form.dictType} placeholder="如 device_status" maxlength={50} disabled={isEdit()} />
-              </ElFormItem>
-              <ElFormItem label="字典名称" required>
-                <ElInput v-model={form.dictTypeName} placeholder="如 设备状态" maxlength={50} />
-              </ElFormItem>
-              <ElFormItem label="所属模块">
-                <ElSelect v-model={form.moduleId} placeholder="不选 = 全局字典" clearable style={{ width: '100%' }}>
-                  {props.modules.map((m) => (
-                    <ElOption key={m.id} label={m.name} value={m.id} />
-                  ))}
-                </ElSelect>
-              </ElFormItem>
-              <ElFormItem label="备注">
-                <ElInput v-model={form.remark} placeholder="字典说明" maxlength={200} />
-              </ElFormItem>
-              <ElFormItem label="字典条目">
-                <div style={{ width: '100%' }}>
-                  {itemRows.value.length === 0 && (
-                    <div class={css({ color: 'var(--el-text-color-secondary)', marginBottom: '8px', fontSize: '13px' })}>
-                      暂无条目，点击下方「添加条目」
-                    </div>
-                  )}
-                  {itemRows.value.map((r, i) => (
-                    <div key={i} style={{ display: 'flex', gap: '8px', marginBottom: '8px' }}>
-                      <ElInput v-model={r.code} placeholder="值(code)" style={{ width: '35%' }} />
-                      <ElInput v-model={r.label} placeholder="标签(label)" style={{ flex: 1 }} />
-                      <ElButton icon={ArrowUp} disabled={i === 0} onClick={() => moveUp(i)} />
-                      <ElButton icon={ArrowDown} disabled={i === itemRows.value.length - 1} onClick={() => moveDown(i)} />
-                      <ElButton icon={Delete} onClick={() => removeRow(i)} />
-                    </div>
-                  ))}
-                  <ElButton size="small" icon={Plus} onClick={addRow}>
-                    添加条目
-                  </ElButton>
-                </div>
-              </ElFormItem>
-            </ElForm>
+            <div>
+              <FormList schema={schema.value} modelValue={form} labelWidth="90px" />
+              <div class={css({ marginTop: '12px' })}>
+                <div class={css({ fontSize: '14px', fontWeight: 500, marginBottom: '8px' })}>字典条目</div>
+                {itemRows.value.length === 0 && (
+                  <div class={css({ color: 'var(--el-text-color-secondary)', marginBottom: '8px', fontSize: '13px' })}>
+                    暂无条目，点击下方「添加条目」
+                  </div>
+                )}
+                {itemRows.value.map((r, i) => (
+                  <div key={i} style={{ display: 'flex', gap: '8px', marginBottom: '8px' }}>
+                    <ElButton icon={ArrowUp} disabled={i === 0} onClick={() => moveUp(i)} />
+                    <ElButton icon={ArrowDown} disabled={i === itemRows.value.length - 1} onClick={() => moveDown(i)} />
+                    <input
+                      value={r.code}
+                      onInput={(e: Event) => (r.code = (e.target as HTMLInputElement).value)}
+                      placeholder="值(code)"
+                      class={css({ flex: 1, padding: '0 12px', border: '1px solid var(--el-border-color)', borderRadius: '4px', height: '32px', fontSize: '14px' })}
+                    />
+                    <input
+                      value={r.label}
+                      onInput={(e: Event) => (r.label = (e.target as HTMLInputElement).value)}
+                      placeholder="标签(label)"
+                      class={css({ flex: 1, padding: '0 12px', border: '1px solid var(--el-border-color)', borderRadius: '4px', height: '32px', fontSize: '14px' })}
+                    />
+                    <ElButton icon={Delete} onClick={() => removeRow(i)} />
+                  </div>
+                ))}
+                <ElButton size="small" icon={Plus} onClick={addRow}>
+                  添加条目
+                </ElButton>
+              </div>
+            </div>
           ),
           footer: () => (
             <div>

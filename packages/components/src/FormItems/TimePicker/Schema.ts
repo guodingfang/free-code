@@ -24,5 +24,8 @@ export default {
       readonly: false,
       disabled: false,
     },
+    style: {
+      width: '250px',
+    },
   },
 };

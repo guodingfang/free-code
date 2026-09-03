@@ -3,7 +3,6 @@ export default {
     { type: 'Title', label: '标题', key: 'title' },
     { type: 'Input', label: '图表标题', name: 'title', props: { placeholder: '柱状图' } },
     { type: 'Title', label: '样式', key: 'style' },
-    { type: 'Input', label: '高度', name: 'height', props: { placeholder: '300px' } },
     { type: 'Switch', label: '堆叠', name: 'stack' },
     {
       type: 'Select', label: '图例位置', name: 'legendPosition', props: { options: [
@@ -20,10 +19,10 @@ export default {
   ],
   config: {
     props: {
-      title: '柱状图', height: '300px', stack: false, legendPosition: 'top',
+      title: '柱状图', stack: false, legendPosition: 'top',
       xAxis: 'Mon, Tue, Wed, Thu, Fri',
       series: [{ name: '销量', data: [120, 200, 150, 80, 70] }],
     },
-    style: { backgroundColor: 'var(--background-color)' },
+    style: { height: '300px', backgroundColor: 'var(--background-color)' },
   },
 };

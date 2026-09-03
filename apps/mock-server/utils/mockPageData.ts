@@ -47,16 +47,21 @@ const pageData = {
       name: '销售统计（静态演示）',
       sourceType: 'static',
       autoLoad: true,
-      data: [
-        { month: '1月', sales: 120, growth: 12, deviation: 3.2, accuracy: 92 },
-        { month: '2月', sales: 200, growth: 18, deviation: -2.1, accuracy: 88 },
-        { month: '3月', sales: 150, growth: 15, deviation: 4.5, accuracy: 85 },
-        { month: '4月', sales: 80, growth: 9, deviation: -1.8, accuracy: 90 },
-        { month: '5月', sales: 70, growth: 7, deviation: 2.7, accuracy: 93 },
-        { month: '6月', sales: 180, growth: 17, deviation: -3.4, accuracy: 86 },
-        { month: '7月', sales: 220, growth: 21, deviation: 1.9, accuracy: 91 },
-        { month: '8月', sales: 140, growth: 14, deviation: -2.6, accuracy: 89 },
-      ],
+      data: {
+        list: [
+          { month: '1月', sales: 120, growth: 12, deviation: 3.2, accuracy: 92 },
+          { month: '2月', sales: 200, growth: 18, deviation: -2.1, accuracy: 88 },
+          { month: '3月', sales: 150, growth: 15, deviation: 4.5, accuracy: 85 },
+          { month: '4月', sales: 80, growth: 9, deviation: -1.8, accuracy: 90 },
+          { month: '5月', sales: 70, growth: 7, deviation: 2.7, accuracy: 93 },
+          { month: '6月', sales: 180, growth: 17, deviation: -3.4, accuracy: 86 },
+          { month: '7月', sales: 220, growth: 21, deviation: 1.9, accuracy: 91 },
+          { month: '8月', sales: 140, growth: 14, deviation: -2.6, accuracy: 89 },
+        ],
+        seriesConfig: {
+          growth: { visible: false },
+        },
+      },
     },
   },
   variables: [{ name: 'keyword', defaultValue: '', type: 'string', remark: '查询关键字' }],
@@ -2091,12 +2096,13 @@ const pageData = {
       id: 'ChartPro_1ei4jeit05',
       config: {
         props: {
-          height: '800px',
           showZoom: true,
           showTooltip: true,
           showMark: false,
           xAxis: '1月, 2月, 3月, 4月, 5月',
           xField: 'month',
+          dataField: 'list',
+          seriesConfigField: 'seriesConfig',
           grids: [
             {
               title: '原始功率预测',
@@ -2155,12 +2161,14 @@ const pageData = {
           sourceField: '',
         },
         style: {
+          height: '800px',
           padding: '20px',
           backgroundColor: 'var(--background-color)',
           borderRadius: '4px',
           margin: '0px 0px 0px 0px',
         },
         scopeStyle: {
+          height: '800px',
           padding: '20px',
           backgroundColor: 'var(--background-color)',
           borderRadius: '4px',

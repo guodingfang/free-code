@@ -6,9 +6,18 @@ export default {
     { type: 'Input', label: '标题', name: ['formItem', 'label'], props: { placeholder: '请输入文本标题' } },
     formItemNameAttr(),
     { type: 'Title', label: '基础配置', key: 'basic' },
-    { type: 'Select', label: '尺寸', name: 'size', props: { options: [
-      { label: '默认', value: '' }, { label: '小', value: 'small' }, { label: '大', value: 'large' },
-    ]}},
+    {
+      type: 'Select',
+      label: '尺寸',
+      name: 'size',
+      props: {
+        options: [
+          { label: '默认', value: '' },
+          { label: '小', value: 'small' },
+          { label: '大', value: 'large' },
+        ],
+      },
+    },
     { type: 'ColorPicker', label: '选中色', name: 'textColor' },
     { type: 'ColorPicker', label: '填充色', name: 'fill' },
     { type: 'Switch', label: '禁用', name: 'disabled' },
@@ -22,6 +31,9 @@ export default {
       ],
       size: '',
       disabled: false,
+    },
+    style: {
+      width: '250px',
     },
   },
 };

@@ -1,10 +1,10 @@
-import { defineComponent, reactive, ref, watch } from 'vue';
-import { ElButton, ElForm, ElFormItem, ElInput, ElInputNumber, ElMessage, ElOption, ElSelect } from 'element-plus';
+import { defineComponent, reactive, ref, watch, computed } from 'vue';
+import { ElButton, ElInput, ElInputNumber, ElMessage, ElOption, ElSelect } from 'element-plus';
 import { css } from '@emotion/css';
-import { cs } from '@free-code/utils/style';
 import type { ModuleItem, ModuleVariable, ModuleVariableType } from '@free-code/types';
 import { createVariable, updateVariable } from '@/api/variable';
-import { Dialog } from '@free-code/ui';
+import { Dialog, FormList } from '@free-code/ui';
+import type { FormSchema } from '@free-code/ui';
 
 const VALUE_TYPE_OPTIONS: { label: string; value: ModuleVariableType }[] = [
   { label: '字符串 string', value: 'string' },
@@ -13,7 +13,6 @@ const VALUE_TYPE_OPTIONS: { label: string; value: ModuleVariableType }[] = [
   { label: '对象 object', value: 'object' },
 ];
 
-/** 按类型把 value 文本转换为对应 JS 值 */
 const coerceValue = (raw: string, type: ModuleVariableType): any => {
   if (raw.trim() === '') return type === 'string' ? '' : undefined;
   switch (type) {
@@ -32,7 +31,6 @@ const coerceValue = (raw: string, type: ModuleVariableType): any => {
   }
 };
 
-/** 编辑时把已有 value 转为文本（boolean → 'true'/'false'，object → 缩进 JSON） */
 const initValueText = (v: ModuleVariable): string => {
   const raw = v.value;
   if (raw == null || raw === '') return v.valueType === 'boolean' ? 'false' : v.valueType === 'object' ? '{}' : '';
@@ -40,7 +38,6 @@ const initValueText = (v: ModuleVariable): string => {
   return String(raw);
 };
 
-/** 新建/编辑模块变量弹窗（admin 用 ElInput/ElInputNumber/ElSelect/textarea 替代编辑器的 CodeEditor） */
 export default defineComponent({
   name: 'VariableFormDialog',
   props: {
@@ -58,12 +55,12 @@ export default defineComponent({
       valueText: '',
       description: '',
       status: 'enabled' as 'enabled' | 'disabled',
+      [Symbol.toStringTag]: '',
     });
     const submitting = ref(false);
 
     const isEdit = () => !!props.variable;
 
-    // 每次打开按 variable 初始化表单
     watch(
       () => props.modelValue,
       (v) => {
@@ -93,6 +90,37 @@ export default defineComponent({
       form.valueType = val as ModuleVariableType;
       form.valueText = val === 'boolean' ? 'false' : val === 'object' ? '{}' : '';
     };
+
+    const schema = computed<FormSchema>(() => [
+      { value: 'code', label: '变量编码', type: 'input', required: true, props: { placeholder: '唯一编码，如 site_name', maxlength: 50, disabled: isEdit() } },
+      { value: 'name', label: '变量名称', type: 'input', required: true, props: { placeholder: '如 站点名称', maxlength: 50 } },
+      {
+        value: 'moduleId',
+        label: '归属模块',
+        type: 'select',
+        required: true,
+        props: { filterable: true, placeholder: '选择模块' },
+        options: props.modules.map((m) => ({ label: `${m.name}（${m.code}）`, value: m.id })),
+      },
+      {
+        value: 'valueType',
+        label: '值类型',
+        type: 'select',
+        options: VALUE_TYPE_OPTIONS,
+        change: onTypeChange,
+      },
+      // valueText 通过 slot 自定义渲染
+      {
+        value: 'status',
+        label: '状态',
+        type: 'select',
+        options: [
+          { label: '启用', value: 'enabled' },
+          { label: '停用', value: 'disabled' },
+        ],
+      },
+      { value: 'description', label: '描述', type: 'textarea', props: { rows: 2, placeholder: '用途说明（可选）', maxlength: 200 } },
+    ]);
 
     const handleClose = () => emit('update:modelValue', false);
 
@@ -143,11 +171,40 @@ export default defineComponent({
         modelValue={props.modelValue}
         title={isEdit() ? '编辑模块变量' : '新建模块变量'}
         width="520px"
-        align-center
         onUpdate:modelValue={(v: boolean) => emit('update:modelValue', v)}
-        v-slots={{
+      >
+        {{
+          default: () => (
+            <FormList schema={schema.value} modelValue={form} labelWidth="90px">
+              {{
+                valueText: () =>
+                  form.valueType === 'number' ? (
+                    <ElInputNumber
+                      modelValue={Number(form.valueText)}
+                      onUpdate:modelValue={(n: number | undefined) => (form.valueText = String(n ?? ''))}
+                      style={{ width: '100%' }}
+                    />
+                  ) : form.valueType === 'boolean' ? (
+                    <ElSelect v-model={form.valueText} style={{ width: '100%' }}>
+                      <ElOption label="true" value="true" />
+                      <ElOption label="false" value="false" />
+                    </ElSelect>
+                  ) : form.valueType === 'object' ? (
+                    <ElInput
+                      v-model={form.valueText}
+                      type="textarea"
+                      rows={4}
+                      placeholder={'JSON 对象，如 {"theme":"green"}'}
+                      class={css({ fontFamily: 'monospace', fontSize: '12px' })}
+                    />
+                  ) : (
+                    <ElInput v-model={form.valueText} placeholder="默认值（字符串）" />
+                  ),
+              }}
+            </FormList>
+          ),
           footer: () => (
-            <div class={css(cs.flex, cs.jc_fe, cs.gap_x2)}>
+            <div>
               <ElButton onClick={handleClose}>取消</ElButton>
               <ElButton type="primary" loading={submitting.value} onClick={handleSubmit}>
                 保存
@@ -155,62 +212,6 @@ export default defineComponent({
             </div>
           ),
         }}
-      >
-        <ElForm label-width="90px">
-          <ElFormItem label="变量编码" required>
-            <ElInput v-model={form.code} placeholder="唯一编码，如 site_name（即 varKey）" maxlength={50} disabled={isEdit()} />
-          </ElFormItem>
-          <ElFormItem label="变量名称" required>
-            <ElInput v-model={form.name} placeholder="如 站点名称" maxlength={50} />
-          </ElFormItem>
-          <ElFormItem label="归属模块" required>
-            <ElSelect v-model={form.moduleId} style={{ width: '100%' }} filterable placeholder="选择模块">
-              {props.modules.map((m) => (
-                <ElOption key={m.id} label={`${m.name}（${m.code}）`} value={m.id} />
-              ))}
-            </ElSelect>
-          </ElFormItem>
-          <ElFormItem label="值类型">
-            <ElSelect v-model={form.valueType} style={{ width: '100%' }} onChange={onTypeChange}>
-              {VALUE_TYPE_OPTIONS.map((o) => (
-                <ElOption key={o.value} label={o.label} value={o.value} />
-              ))}
-            </ElSelect>
-          </ElFormItem>
-          <ElFormItem label="默认值">
-            {form.valueType === 'number' ? (
-              <ElInputNumber
-                modelValue={Number(form.valueText)}
-                onUpdate:modelValue={(n: number | undefined) => (form.valueText = String(n ?? ''))}
-                style={{ width: '100%' }}
-              />
-            ) : form.valueType === 'boolean' ? (
-              <ElSelect v-model={form.valueText} style={{ width: '100%' }}>
-                <ElOption label="true" value="true" />
-                <ElOption label="false" value="false" />
-              </ElSelect>
-            ) : form.valueType === 'object' ? (
-              <ElInput
-                v-model={form.valueText}
-                type="textarea"
-                rows={4}
-                placeholder={'JSON 对象，如 {"theme":"green"}'}
-                class={css({ fontFamily: 'monospace', fontSize: '12px' })}
-              />
-            ) : (
-              <ElInput v-model={form.valueText} placeholder="默认值（字符串）" />
-            )}
-          </ElFormItem>
-          <ElFormItem label="状态">
-            <ElSelect v-model={form.status} style={{ width: '100%' }}>
-              <ElOption label="启用" value="enabled" />
-              <ElOption label="停用" value="disabled" />
-            </ElSelect>
-          </ElFormItem>
-          <ElFormItem label="描述">
-            <ElInput v-model={form.description} type="textarea" rows={2} placeholder="用途说明（可选）" maxlength={200} />
-          </ElFormItem>
-        </ElForm>
       </Dialog>
     );
   },

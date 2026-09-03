@@ -1,9 +1,15 @@
 import { defineComponent, reactive, ref, watch } from 'vue';
-import { ElForm, ElFormItem, ElInput, ElButton, ElMessage } from 'element-plus';
+import { ElButton, ElMessage } from 'element-plus';
 import { css } from '@emotion/css';
 import { createPage } from '@/api/page';
 import { useUserStore } from '@free-code/store';
-import { Dialog } from '@free-code/ui';
+import { Dialog, FormList } from '@free-code/ui';
+import type { FormSchema } from '@free-code/ui';
+
+const schema: FormSchema = [
+  { value: 'name', label: '页面名称', type: 'input', required: true, props: { placeholder: '请输入页面名称', maxlength: 50, showWordLimit: true } },
+  { value: 'description', label: '页面描述', type: 'textarea', props: { rows: 3, placeholder: '选填', maxlength: 200, resize: 'none' } },
+];
 
 /** 新建页面弹窗：名称 + 描述 → createPage → emit created(pageId) */
 export default defineComponent({
@@ -17,7 +23,6 @@ export default defineComponent({
     const form = reactive({ name: '', description: '' });
     const submitting = ref(false);
 
-    // 每次打开清空表单
     watch(
       () => props.modelValue,
       (v) => {
@@ -62,23 +67,7 @@ export default defineComponent({
         onUpdate:modelValue={(v: boolean) => emit('update:modelValue', v)}
       >
         {{
-          default: () => (
-            <ElForm labelWidth="80px">
-              <ElFormItem label="页面名称" required>
-                <ElInput v-model={form.name} placeholder="请输入页面名称" maxlength={50} show-word-limit />
-              </ElFormItem>
-              <ElFormItem label="页面描述">
-                <ElInput
-                  v-model={form.description}
-                  type="textarea"
-                  rows={3}
-                  placeholder="选填"
-                  maxlength={200}
-                  class={css({ resize: 'none' })}
-                />
-              </ElFormItem>
-            </ElForm>
-          ),
+          default: () => <FormList schema={schema} modelValue={form} labelWidth="80px" />,
           footer: () => (
             <div>
               <ElButton onClick={handleClose}>取消</ElButton>

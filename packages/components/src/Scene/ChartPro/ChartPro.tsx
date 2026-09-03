@@ -15,16 +15,21 @@ const parseXAxis = (xAxis: unknown): string[] => {
  * 仅对配置了 field 的系列，按 API 记录取 row[field] 填入 data；
  * 无 field 的系列保留静态数据。数据未就绪时映射系列为空数组。
  */
-const fillSeriesFromData = (grids: any[], data: any): any[] => {
-  const hasData = Array.isArray(data);
+const fillSeriesFromData = (grids: any[], list: any[]): any[] => {
+  const hasData = Array.isArray(list);
   return grids.map((g: any) => ({
     ...g,
     series: (g.series || []).map((s: any) =>
-      s.field
-        ? { ...s, data: hasData ? data.map((row: any) => Number(row?.[s.field] ?? 0)) : [] }
-        : s,
+      s.field ? { ...s, data: hasData ? list.map((row: any) => Number(row?.[s.field] ?? 0)) : [] } : s,
     ),
   }));
+};
+
+/** 从 apiData 中提取数组：优先 dataField 指定的字段，其次兼容纯数组 */
+const extractList = (apiData: any, dataField?: string): any[] | undefined => {
+  if (Array.isArray(apiData)) return apiData;
+  if (dataField && apiData && typeof apiData === 'object') return apiData[dataField];
+  return undefined;
 };
 
 export default defineComponent<ComponentType & { componentRef: any }>({
@@ -37,18 +42,32 @@ export default defineComponent<ComponentType & { componentRef: any }>({
       const hasApi = !!props.config?.api?.apiId;
       const apiData = hasApi ? p.data : undefined;
       const xField = (p.xField || '') as string;
+      const dataField = (p.dataField || '') as string;
 
       let xAxis = parseXAxis(p.xAxis);
       let grids = p.grids || [];
+      const list = extractList(apiData, dataField);
 
       if (hasApi) {
         // TablePro 式：配置了 field 的系列按 API 记录填数，无 field 保留静态
-        grids = fillSeriesFromData(grids, apiData);
+        grids = fillSeriesFromData(grids, list || []);
         // X 轴：绑定数据源且配置 xField → 取 API 记录字段；否则沿用配置 xAxis
-        if (Array.isArray(apiData) && xField) {
-          xAxis = apiData
-            .map((row: any) => row?.[xField])
-            .filter((v: any) => v !== undefined && v !== null);
+        if (Array.isArray(list) && xField) {
+          xAxis = list.map((row: any) => row?.[xField]).filter((v: any) => v !== undefined && v !== null);
+        }
+        // 系列动态显隐：从 API 数据中读取 seriesConfig，过滤 visible: false 的系列
+        const seriesConfigField = p.seriesConfigField;
+        const seriesConfig = seriesConfigField && apiData && typeof apiData === 'object' && !Array.isArray(apiData)
+          ? apiData[seriesConfigField]
+          : undefined;
+        if (seriesConfig && typeof seriesConfig === 'object') {
+          grids = grids.map((g: any) => ({
+            ...g,
+            series: (g.series || []).filter((s: any) => {
+              const cfg = seriesConfig[s.field];
+              return !cfg || cfg.visible !== false;
+            }),
+          }));
         }
       }
 
@@ -92,12 +111,11 @@ export default defineComponent<ComponentType & { componentRef: any }>({
     return () => {
       const { id, type, componentRef, config } = props;
       const st = apiState.value;
-      const height = config?.props?.height || '400px';
 
       return (
         <div ref={componentRef} style={config?.style} data-id={id} data-type={type}>
-          <div style={{ position: 'relative' }}>
-            <div ref={chartRef} style={{ height }} />
+          <div style={{ position: 'relative', height: '100%' }}>
+            <div ref={chartRef} style={{ height: '100%' }} />
             {st?.loading ? (
               <div style={overlayStyle}>
                 <span>图表数据加载中…</span>

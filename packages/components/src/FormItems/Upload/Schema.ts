@@ -11,9 +11,18 @@ export default {
     { type: 'Input', label: '请求头(JSON)', name: 'headers', props: { placeholder: '{"Token":"xxx"}' } },
     { type: 'Input', label: '文件类型', name: 'accept', props: { placeholder: 'image/*' } },
     { type: 'InputNumber', label: '数量限制', name: 'limit', props: { min: 1 } },
-    { type: 'Select', label: '列表类型', name: 'listType', props: { options: [
-      { label: '文本', value: 'text' }, { label: '图片', value: 'picture' }, { label: '卡片', value: 'picture-card' },
-    ]}},
+    {
+      type: 'Select',
+      label: '列表类型',
+      name: 'listType',
+      props: {
+        options: [
+          { label: '文本', value: 'text' },
+          { label: '图片', value: 'picture' },
+          { label: '卡片', value: 'picture-card' },
+        ],
+      },
+    },
     { type: 'Switch', label: '多选', name: 'multiple' },
     { type: 'Switch', label: '拖拽上传', name: 'drag' },
     { type: 'Switch', label: '自动上传', name: 'autoUpload' },
@@ -31,6 +40,9 @@ export default {
       showFileList: true,
       listType: 'text',
       disabled: false,
+    },
+    style: {
+      width: '250px',
     },
   },
 };

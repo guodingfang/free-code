@@ -31,5 +31,8 @@ export default {
       height: '',
       disabled: false,
     },
+    style: {
+      width: '250px',
+    },
   },
 };

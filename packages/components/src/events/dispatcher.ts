@@ -52,13 +52,13 @@ export async function runActions(actions: Action[], ctx: EventContext): Promise<
 export function buildEventHandlers(
   events: EventType[] | undefined,
   dataStore: ReturnType<typeof useDataStore>,
-): Record<string, (payload?: any) => void> {
-  const handlers: Record<string, (payload?: any) => void> = {};
+): Record<string, (payload?: any) => Promise<void>> {
+  const handlers: Record<string, (payload?: any) => Promise<void>> = {};
   (events || []).forEach((evt) => {
     handlers[evt.eventName] = (payload?: any) => {
       const { apis, vars } = buildExpressionContext(dataStore.states);
       const ctx: EventContext = { $event: payload, apis, vars };
-      runActions(evt.actions, ctx);
+      return runActions(evt.actions, ctx);
     };
   });
   return handlers;

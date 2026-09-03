@@ -720,9 +720,22 @@ export interface LoginResult {
 
 /** 系统设置 */
 export interface SystemSettings {
+  /** 站点名称 */
   siteName: string;
+  /** 站点 logo URL */
+  logo?: string;
+  /** 页脚文字 */
+  footer?: string;
+  /** 开放注册 */
   enableRegister: boolean;
+  /** 页面审核 */
   enableReview: boolean;
+  /** 默认主题 light | dark */
+  theme?: 'light' | 'dark';
+  /** 默认语言 */
+  language?: string;
+  /** ICP 备案号 */
+  icp?: string;
 }
 
 // ============ 模块管理（一级业务域组织单元）============

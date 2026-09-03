@@ -921,22 +921,7 @@ const plugins = [
   
 ];
 
-const assets = {
-  "/index.mjs": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"32534-82gW5UoQKNnrxZNn4uSU4AUeNpw\"",
-    "mtime": "2026-09-02T08:03:56.882Z",
-    "size": 206132,
-    "path": "index.mjs"
-  },
-  "/index.mjs.map": {
-    "type": "application/json",
-    "etag": "\"c6497-uBijNHn3TIipzdt8Xh7OR+5rt0A\"",
-    "mtime": "2026-09-02T08:03:56.883Z",
-    "size": 812183,
-    "path": "index.mjs.map"
-  }
-};
+const assets = {};
 
 function readAsset (id) {
   const serverDir = dirname$1(fileURLToPath(globalThis._importMeta_.url));
@@ -1896,16 +1881,21 @@ const pageData = {
       name: "\u9500\u552E\u7EDF\u8BA1\uFF08\u9759\u6001\u6F14\u793A\uFF09",
       sourceType: "static",
       autoLoad: true,
-      data: [
-        { month: "1\u6708", sales: 120, growth: 12, deviation: 3.2, accuracy: 92 },
-        { month: "2\u6708", sales: 200, growth: 18, deviation: -2.1, accuracy: 88 },
-        { month: "3\u6708", sales: 150, growth: 15, deviation: 4.5, accuracy: 85 },
-        { month: "4\u6708", sales: 80, growth: 9, deviation: -1.8, accuracy: 90 },
-        { month: "5\u6708", sales: 70, growth: 7, deviation: 2.7, accuracy: 93 },
-        { month: "6\u6708", sales: 180, growth: 17, deviation: -3.4, accuracy: 86 },
-        { month: "7\u6708", sales: 220, growth: 21, deviation: 1.9, accuracy: 91 },
-        { month: "8\u6708", sales: 140, growth: 14, deviation: -2.6, accuracy: 89 }
-      ]
+      data: {
+        list: [
+          { month: "1\u6708", sales: 120, growth: 12, deviation: 3.2, accuracy: 92 },
+          { month: "2\u6708", sales: 200, growth: 18, deviation: -2.1, accuracy: 88 },
+          { month: "3\u6708", sales: 150, growth: 15, deviation: 4.5, accuracy: 85 },
+          { month: "4\u6708", sales: 80, growth: 9, deviation: -1.8, accuracy: 90 },
+          { month: "5\u6708", sales: 70, growth: 7, deviation: 2.7, accuracy: 93 },
+          { month: "6\u6708", sales: 180, growth: 17, deviation: -3.4, accuracy: 86 },
+          { month: "7\u6708", sales: 220, growth: 21, deviation: 1.9, accuracy: 91 },
+          { month: "8\u6708", sales: 140, growth: 14, deviation: -2.6, accuracy: 89 }
+        ],
+        seriesConfig: {
+          growth: { visible: false }
+        }
+      }
     }
   },
   variables: [{ name: "keyword", defaultValue: "", type: "string", remark: "\u67E5\u8BE2\u5173\u952E\u5B57" }],
@@ -3940,12 +3930,13 @@ const pageData = {
       id: "ChartPro_1ei4jeit05",
       config: {
         props: {
-          height: "800px",
           showZoom: true,
           showTooltip: true,
           showMark: false,
           xAxis: "1\u6708, 2\u6708, 3\u6708, 4\u6708, 5\u6708",
           xField: "month",
+          dataField: "list",
+          seriesConfigField: "seriesConfig",
           grids: [
             {
               title: "\u539F\u59CB\u529F\u7387\u9884\u6D4B",
@@ -4004,12 +3995,14 @@ const pageData = {
           sourceField: ""
         },
         style: {
+          height: "800px",
           padding: "20px",
           backgroundColor: "var(--background-color)",
           borderRadius: "4px",
           margin: "0px 0px 0px 0px"
         },
         scopeStyle: {
+          height: "800px",
           padding: "20px",
           backgroundColor: "var(--background-color)",
           borderRadius: "4px",
@@ -4983,51 +4976,44 @@ const index$b = /*#__PURE__*/Object.freeze({
 });
 
 const _id_$6 = defineEventHandler(async (event) => {
-  const { id } = getRouterParams(event);
-  const styleSets = await readTable("styleSets");
-  const idx = styleSets.findIndex((s) => s.id === id);
-  if (idx === -1) return fail("\u6837\u5F0F\u96C6\u4E0D\u5B58\u5728", 404);
+  var _a, _b, _c, _d, _e, _f, _g, _h, _i;
   const method = event.method;
+  const id = getRouterParam(event, "id");
+  const list = await readTable("styleSets");
+  const index = list.findIndex((s) => s.id === id);
   if (method === "GET") {
-    return ok(styleSets[idx]);
+    if (index === -1) return fail("\u6837\u5F0F\u96C6\u4E0D\u5B58\u5728", 404);
+    return ok(list[index]);
   }
   if (method === "PUT") {
+    if (index === -1) return fail("\u6837\u5F0F\u96C6\u4E0D\u5B58\u5728", 404);
     const body = await readBody(event);
-    const cur = styleSets[idx];
-    if (body.code && body.code !== cur.code && styleSets.some((s) => s.code === body.code)) return fail("\u6837\u5F0F\u96C6\u7F16\u7801\u5DF2\u5B58\u5728");
+    const old = list[index];
+    if (((_a = body.code) == null ? void 0 : _a.trim()) && body.code.trim() !== old.code && list.some((s) => s.code === body.code.trim())) {
+      return fail("\u6837\u5F0F\u96C6\u7F16\u7801\u5DF2\u5B58\u5728");
+    }
     const updated = {
-      ...cur,
-      ...body,
-      id: cur.id,
-      code: body.code || cur.code,
+      ...old,
+      code: (_c = (_b = body.code) == null ? void 0 : _b.trim()) != null ? _c : old.code,
+      name: (_e = (_d = body.name) == null ? void 0 : _d.trim()) != null ? _e : old.name,
+      description: (_g = (_f = body.description) == null ? void 0 : _f.trim()) != null ? _g : old.description,
+      status: (_h = body.status) != null ? _h : old.status,
+      tokens: (_i = body.tokens) != null ? _i : old.tokens,
       updatedAt: now()
     };
-    styleSets[idx] = updated;
-    await writeTable("styleSets", styleSets);
-    await writeLog({
-      operator: body.operator || "admin",
-      action: "UPDATE_STYLESET",
-      actionLabel: "\u66F4\u65B0\u6837\u5F0F\u96C6",
-      targetType: "styleset",
-      targetId: id,
-      detail: updated.name
-    });
+    list[index] = updated;
+    await writeTable("styleSets", list);
+    await writeLog({ operator: "admin", action: "UPDATE_STYLESET", actionLabel: "\u66F4\u65B0\u6837\u5F0F\u96C6", targetType: "styleset", targetId: id, detail: updated.name });
     return ok(updated);
   }
   if (method === "DELETE") {
-    const [removed] = styleSets.splice(idx, 1);
-    await writeTable("styleSets", styleSets);
-    await writeLog({
-      operator: "admin",
-      action: "DELETE_STYLESET",
-      actionLabel: "\u5220\u9664\u6837\u5F0F\u96C6",
-      targetType: "styleset",
-      targetId: id,
-      detail: removed.name
-    });
+    if (index === -1) return fail("\u6837\u5F0F\u96C6\u4E0D\u5B58\u5728", 404);
+    const removed = list.splice(index, 1)[0];
+    await writeTable("styleSets", list);
+    await writeLog({ operator: "admin", action: "DELETE_STYLESET", actionLabel: "\u5220\u9664\u6837\u5F0F\u96C6", targetType: "styleset", targetId: id, detail: removed.name });
     return ok(null);
   }
-  return ok(null);
+  return { code: 1, data: null, message: "\u4E0D\u652F\u6301\u7684\u8BF7\u6C42\u65B9\u6CD5" };
 });
 
 const _id_$7 = /*#__PURE__*/Object.freeze({
@@ -5036,57 +5022,50 @@ const _id_$7 = /*#__PURE__*/Object.freeze({
 });
 
 const index$8 = defineEventHandler(async (event) => {
+  var _a, _b, _c, _d;
   const method = event.method;
   if (method === "GET") {
     const query = getQuery$1(event);
+    const moduleId = query.moduleId;
     let list = await readTable("styleSets");
-    if (query.ids) {
-      const ids = query.ids.split(",").map((s) => s.trim()).filter(Boolean);
-      const byId = new Map(list.map((s) => [s.id, s]));
-      const ordered = ids.map((id) => byId.get(id)).filter((s) => !!s);
-      return ok({ list: ordered, total: ordered.length });
+    if (moduleId) {
+      const modules = await readTable("modules");
+      const mod = modules.find((m) => m.id === moduleId);
+      if ((_a = mod == null ? void 0 : mod.styleSetIds) == null ? void 0 : _a.length) {
+        list = list.filter((s) => mod.styleSetIds.includes(s.id));
+      } else {
+        list = [];
+      }
+      return ok(list);
     }
-    if (query.keyword) {
-      const kw = query.keyword.trim();
-      list = list.filter((s) => s.name.includes(kw) || s.code.includes(kw) || (s.description || "").includes(kw));
-    }
-    if (query.status) list = list.filter((s) => s.status === query.status);
-    list = list.slice().sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-    const total = list.length;
-    const page = Number(query.page || 1);
-    const pageSize = Number(query.pageSize || 10);
-    const start = (page - 1) * pageSize;
-    return ok({ list: list.slice(start, start + pageSize), total });
+    return ok({ list, total: list.length });
   }
   if (method === "POST") {
     const body = await readBody(event);
-    if (!body.code || !body.name) return fail("\u7F3A\u5C11 code \u6216 name");
-    const styleSets = await readTable("styleSets");
-    if (styleSets.some((s) => s.code === body.code)) return fail("\u6837\u5F0F\u96C6\u7F16\u7801\u5DF2\u5B58\u5728");
+    if (!((_b = body.code) == null ? void 0 : _b.trim()) || !((_c = body.name) == null ? void 0 : _c.trim())) {
+      return fail("\u6837\u5F0F\u96C6\u7F16\u7801\u548C\u540D\u79F0\u4E3A\u5FC5\u586B");
+    }
+    const list = await readTable("styleSets");
+    if (list.some((s) => s.code === body.code.trim())) {
+      return fail("\u6837\u5F0F\u96C6\u7F16\u7801\u5DF2\u5B58\u5728");
+    }
     const t = now();
-    const styleSet = {
+    const item = {
       id: genId("style"),
-      code: body.code,
-      name: body.name,
-      description: body.description || "",
+      code: body.code.trim(),
+      name: body.name.trim(),
+      description: ((_d = body.description) == null ? void 0 : _d.trim()) || "",
       status: body.status || "enabled",
       tokens: body.tokens || {},
       createdAt: t,
       updatedAt: t
     };
-    styleSets.push(styleSet);
-    await writeTable("styleSets", styleSets);
-    await writeLog({
-      operator: body.operator || "admin",
-      action: "CREATE_STYLESET",
-      actionLabel: "\u521B\u5EFA\u6837\u5F0F\u96C6",
-      targetType: "styleset",
-      targetId: styleSet.id,
-      detail: styleSet.name
-    });
-    return ok(styleSet);
+    list.push(item);
+    await writeTable("styleSets", list);
+    await writeLog({ operator: "admin", action: "CREATE_STYLESET", actionLabel: "\u521B\u5EFA\u6837\u5F0F\u96C6", targetType: "styleset", targetId: item.id, detail: item.name });
+    return ok(item);
   }
-  return ok(null);
+  return { code: 1, data: null, message: "\u4E0D\u652F\u6301\u7684\u8BF7\u6C42\u65B9\u6CD5" };
 });
 
 const index$9 = /*#__PURE__*/Object.freeze({
@@ -5565,7 +5544,7 @@ async function seedData() {
         dev: { apiPrefix: "/api", baseUrl: "http://localhost:4000", timeout: 1e4, headers: {} },
         prd: { apiPrefix: "/api", baseUrl: "https://api.shanxi.example.com", timeout: 15e3, headers: {} }
       },
-      styleSetIds: ["style_shanxi_green"],
+      styleSetIds: ["style_shanxi_green", "style_corporate_blue", "style_dark"],
       defaultDictScopes: [],
       createdAt: t,
       updatedAt: t
@@ -5582,7 +5561,7 @@ async function seedData() {
         dev: { apiPrefix: "/api", baseUrl: "http://localhost:4000", timeout: 1e4, headers: {} },
         prd: { apiPrefix: "/api", baseUrl: "https://api.shaanxi.example.com", timeout: 15e3, headers: {} }
       },
-      styleSetIds: ["style_shaanxi_orange"],
+      styleSetIds: ["style_shaanxi_orange", "style_tech_purple", "style_dark"],
       defaultDictScopes: [],
       createdAt: t,
       updatedAt: t
@@ -5599,7 +5578,15 @@ async function seedData() {
       tokens: {
         "--primary-color": "#07c160",
         "--primary-color-foreground": "#ffffff",
+        "--foreground-color": "#1a2a3a",
+        "--foreground-color-secondary": "#5c6b7a",
+        "--foreground-color-emphasis": "#0a1628",
         "--foreground-color-active": "#07c160",
+        "--background-color": "#f5f7fa",
+        "--background-color-subtle": "#eef1f6",
+        "--background-color-emphasis": "#e8ecf2",
+        "--background-color-white": "#ffffff",
+        "--border-color": "#dce1e8",
         "--border-radius": "6px"
       },
       createdAt: t,
@@ -5614,8 +5601,89 @@ async function seedData() {
       tokens: {
         "--primary-color": "#ff7d00",
         "--primary-color-foreground": "#ffffff",
+        "--foreground-color": "#2d1f0e",
+        "--foreground-color-secondary": "#8a6d3b",
+        "--foreground-color-emphasis": "#1a1008",
         "--foreground-color-active": "#ff7d00",
+        "--background-color": "#fdf8f0",
+        "--background-color-subtle": "#faf0e0",
+        "--background-color-emphasis": "#f5e6cc",
+        "--background-color-white": "#ffffff",
+        "--border-color": "#ecd5b3",
         "--border-radius": "8px"
+      },
+      createdAt: t,
+      updatedAt: t
+    },
+    {
+      id: "style_corporate_blue",
+      code: "corporate_blue",
+      name: "\u4F01\u4E1A\u84DD\u4E3B\u9898",
+      description: "\u901A\u7528\u4F01\u4E1A\u7EA7\u84DD\u8272\u4E3B\u9898\uFF08\u7A33\u91CD\u5546\u52A1\u98CE\uFF09",
+      status: "enabled",
+      tokens: {
+        "--primary-color": "#1677ff",
+        "--primary-color-foreground": "#ffffff",
+        "--foreground-color": "#141414",
+        "--foreground-color-secondary": "#595959",
+        "--foreground-color-emphasis": "#000000",
+        "--foreground-color-active": "#1677ff",
+        "--background-color": "#f5f5f5",
+        "--background-color-subtle": "#fafafa",
+        "--background-color-emphasis": "#e6e6e6",
+        "--background-color-white": "#ffffff",
+        "--overlay-color": "rgba(0,0,0,0.45)",
+        "--border-color": "#d9d9d9",
+        "--border-radius": "6px"
+      },
+      createdAt: t,
+      updatedAt: t
+    },
+    {
+      id: "style_tech_purple",
+      code: "tech_purple",
+      name: "\u79D1\u6280\u7D2B\u4E3B\u9898",
+      description: "\u79D1\u6280\u611F\u7D2B\u8272\u4E3B\u9898\uFF08\u521B\u65B0\u6280\u672F\u98CE\u683C\uFF09",
+      status: "enabled",
+      tokens: {
+        "--primary-color": "#722ed1",
+        "--primary-color-foreground": "#ffffff",
+        "--foreground-color": "#1d1029",
+        "--foreground-color-secondary": "#6b5a7d",
+        "--foreground-color-emphasis": "#0e0816",
+        "--foreground-color-active": "#722ed1",
+        "--background-color": "#f8f5fc",
+        "--background-color-subtle": "#f0eaf7",
+        "--background-color-emphasis": "#e3d8f0",
+        "--background-color-glass": "rgba(255,255,255,0.8)",
+        "--background-color-white": "#ffffff",
+        "--border-color": "#d3bfe8",
+        "--border-radius": "10px"
+      },
+      createdAt: t,
+      updatedAt: t
+    },
+    {
+      id: "style_dark",
+      code: "dark",
+      name: "\u6DF1\u8272\u4E3B\u9898",
+      description: "\u5168\u5C40\u6DF1\u8272\u6A21\u5F0F\uFF08\u62A4\u773C\u6697\u8272\u98CE\u683C\uFF09",
+      status: "enabled",
+      tokens: {
+        "--primary-color": "#4096ff",
+        "--primary-color-foreground": "#ffffff",
+        "--foreground-color": "#e8e8e8",
+        "--foreground-color-secondary": "#8a8a8a",
+        "--foreground-color-emphasis": "#ffffff",
+        "--foreground-color-active": "#4096ff",
+        "--background-color": "#141414",
+        "--background-color-subtle": "#1f1f1f",
+        "--background-color-emphasis": "#2a2a2a",
+        "--background-color-glass": "rgba(20,20,20,0.85)",
+        "--background-color-white": "#1a1a1a",
+        "--overlay-color": "rgba(0,0,0,0.65)",
+        "--border-color": "#3a3a3a",
+        "--border-radius": "6px"
       },
       createdAt: t,
       updatedAt: t
@@ -5831,7 +5899,16 @@ async function seedData() {
     visits.push({ date, visits: 40 + Math.floor(Math.random() * 160) });
   }
   await writeTable("visits", visits);
-  const settings = { siteName: "\u667A\u80FD\u7EC4\u4EF6\u5E93\u5E73\u53F0", enableRegister: false, enableReview: false };
+  const settings = {
+    siteName: "\u667A\u80FD\u7EC4\u4EF6\u5E93\u5E73\u53F0",
+    logo: "",
+    footer: "\xA9 2026 Free Code. All rights reserved.",
+    enableRegister: false,
+    enableReview: false,
+    theme: "light",
+    language: "zh-CN",
+    icp: ""
+  };
   await writeObject("settings", settings);
   const logs = [];
   await writeTable("logs", logs);

@@ -40,7 +40,7 @@ export default {
     {
       type: 'Input',
       label: '占位符',
-      name: 'placeholder',
+      name: ['formWrap', 'placeholder'],
       props: {
         placeholder: '请选择',
       },
@@ -48,28 +48,22 @@ export default {
     {
       type: 'Switch',
       label: '可清空',
-      name: 'clearable',
+      name: ['formWrap', 'clearable'],
     },
     {
       type: 'Switch',
       label: '可搜索',
-      name: 'filterable',
+      name: ['formWrap', 'filterable'],
     },
     {
       type: 'Switch',
       label: '多选',
-      name: 'multiple',
+      name: ['formWrap', 'multiple'],
     },
     {
       type: 'Switch',
       label: '禁用',
-      name: 'disabled',
-    },
-    {
-      type: 'function',
-      label: '选项数据',
-      rendererName: 'SelectOptionsEditor',
-      key: 'selectOptions',
+      name: ['formWrap', 'disabled'],
     },
   ],
   config: {
@@ -87,7 +81,7 @@ export default {
       },
     },
     style: {
-      width: '220px',
+      width: '250px',
     },
   },
 };

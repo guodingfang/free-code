@@ -1,11 +1,9 @@
 import { defineComponent, reactive, ref, watch, computed } from 'vue';
 import type { PropType } from 'vue';
-import { ElButton, ElForm, ElFormItem, ElInput, ElInputNumber, ElOption, ElSelect, ElSwitch } from 'element-plus';
-import { css } from '@emotion/css';
-import { cs } from '@free-code/utils/style';
-import { Dialog } from '@free-code/ui';
+import { ElButton, ElMessage } from 'element-plus';
+import { Dialog, FormList } from '@free-code/ui';
+import type { FormSchema } from '@free-code/ui';
 import { createMenu, updateMenu } from '@/api/menu';
-import { ElMessage } from 'element-plus';
 import type { MenuItem } from '@free-code/types';
 
 interface MenuForm {
@@ -16,6 +14,7 @@ interface MenuForm {
   path: string;
   sort: number;
   visible: boolean;
+  [key: string]: any;
 }
 
 const createEmpty = (parentId: string | null = null): MenuForm => ({
@@ -38,15 +37,11 @@ export default defineComponent({
   },
   emits: ['update:modelValue'],
   setup(props, { emit }) {
-    const formRef = ref<any>();
     const saving = ref(false);
     const form = reactive<MenuForm>(createEmpty());
     const isEdit = ref(false);
 
-    const title = computed(() => (isEdit.value ? '编辑菜单' : '新增菜单'));
-
     const parentTree = computed(() => {
-      // 只显示分组节点（没有 path 的是分组）
       return props.parentOptions.filter((m) => !m.path && m.id !== props.menu?.id);
     });
 
@@ -72,12 +67,27 @@ export default defineComponent({
       },
     );
 
+    const schema = computed<FormSchema>(() => [
+      {
+        value: 'parentId',
+        label: '父级菜单',
+        type: 'select',
+        props: { clearable: true, placeholder: '无（顶级菜单）' },
+        options: parentTree.value.map((m) => ({ label: m.label, value: m.id })),
+      },
+      { value: 'code', label: '菜单编码', type: 'input', required: true, props: { placeholder: '如 pages、pages.trash' } },
+      { value: 'label', label: '显示名称', type: 'input', required: true, props: { placeholder: '如 页面管理' } },
+      { value: 'icon', label: '图标', type: 'input', props: { placeholder: '如 ep/document' } },
+      { value: 'path', label: '路由路径', type: 'input', props: { placeholder: '如 /admin/pages（分组留空）' } },
+      { value: 'sort', label: '排序', type: 'number', props: { min: 0, max: 999 } },
+      { value: 'visible', label: '菜单可见', type: 'switch' },
+    ]);
+
     const handleClose = () => emit('update:modelValue', false);
 
     const handleSave = async () => {
-      try {
-        await formRef.value?.validate();
-      } catch {
+      if (!form.code.trim() || !form.label.trim()) {
+        ElMessage.warning('请填写菜单编码和显示名称');
         return;
       }
       saving.value = true;
@@ -108,12 +118,13 @@ export default defineComponent({
       <Dialog
         modelValue={props.modelValue}
         onUpdate:modelValue={(v: boolean) => emit('update:modelValue', v)}
-        title={title.value}
+        title={isEdit.value ? '编辑菜单' : '新增菜单'}
         width="500px"
-        align-center
-        v-slots={{
+      >
+        {{
+          default: () => <FormList schema={schema.value} modelValue={form} labelWidth="90px" />,
           footer: () => (
-            <div class={css(cs.flex, cs.jc_fe, cs.gap_x2)}>
+            <div>
               <ElButton onClick={handleClose}>取消</ElButton>
               <ElButton type="primary" loading={saving.value} onClick={handleSave}>
                 保存
@@ -121,40 +132,6 @@ export default defineComponent({
             </div>
           ),
         }}
-      >
-        <ElForm ref={formRef} model={form} labelWidth="90px">
-          <ElFormItem label="父级菜单">
-            <ElSelect
-              modelValue={form.parentId}
-              onUpdate:modelValue={(v: string) => (form.parentId = v || null)}
-              clearable
-              placeholder="无（顶级菜单）"
-              style={{ width: '100%' }}
-            >
-              {parentTree.value.map((m) => (
-                <ElOption key={m.id} value={m.id} label={m.label} />
-              ))}
-            </ElSelect>
-          </ElFormItem>
-          <ElFormItem label="菜单编码" prop="code" rules={[{ required: true, message: '请输入菜单编码' }]}>
-            <ElInput modelValue={form.code} onUpdate:modelValue={(v: string) => (form.code = v)} placeholder="如 pages、pages.trash" />
-          </ElFormItem>
-          <ElFormItem label="显示名称" prop="label" rules={[{ required: true, message: '请输入显示名称' }]}>
-            <ElInput modelValue={form.label} onUpdate:modelValue={(v: string) => (form.label = v)} placeholder="如 页面管理" />
-          </ElFormItem>
-          <ElFormItem label="图标">
-            <ElInput modelValue={form.icon} onUpdate:modelValue={(v: string) => (form.icon = v)} placeholder="如 ep/document" />
-          </ElFormItem>
-          <ElFormItem label="路由路径">
-            <ElInput modelValue={form.path} onUpdate:modelValue={(v: string) => (form.path = v)} placeholder="如 /admin/pages（分组留空）" />
-          </ElFormItem>
-          <ElFormItem label="排序">
-            <ElInputNumber modelValue={form.sort} onUpdate:modelValue={(v: number) => (form.sort = v ?? 0)} min={0} max={999} />
-          </ElFormItem>
-          <ElFormItem label="菜单可见">
-            <ElSwitch modelValue={form.visible} onUpdate:modelValue={(v: boolean) => (form.visible = v)} />
-          </ElFormItem>
-        </ElForm>
       </Dialog>
     );
   },

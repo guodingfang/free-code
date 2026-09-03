@@ -1,8 +1,9 @@
-import { defineComponent, reactive, ref, watch } from 'vue';
-import { ElButton, ElForm, ElFormItem, ElInput, ElMessage, ElOption, ElSelect, ElSwitch } from 'element-plus';
+import { defineComponent, reactive, ref, watch, computed } from 'vue';
+import { ElButton, ElMessage } from 'element-plus';
 import type { RoleItem, UserItem } from '@free-code/types';
 import { createUser, updateUser } from '@/api/user';
-import { Dialog } from '@free-code/ui';
+import { Dialog, FormList } from '@free-code/ui';
+import type { FormSchema } from '@free-code/ui';
 
 interface UserForm {
   id?: string;
@@ -33,7 +34,6 @@ export default defineComponent({
     });
     const submitting = ref(false);
 
-    // 每次打开按 user 初始化表单（编辑填充 / 新建清空）
     watch(
       () => props.modelValue,
       (v) => {
@@ -47,6 +47,28 @@ export default defineComponent({
         form.status = u ? u.status : 1;
       },
     );
+
+    const schema = computed<FormSchema>(() => [
+      { value: 'username', label: '用户名', type: 'input', required: true, props: { disabled: !!form.id, maxlength: 30, placeholder: '登录账号' } },
+      { value: 'nickname', label: '昵称', type: 'input', required: true, props: { maxlength: 30, placeholder: '显示名称' } },
+      ...(!form.id ? [{ value: 'password', label: '初始密码', type: 'input', required: true, props: { type: 'password', placeholder: '登录密码', showPassword: true } }] : []),
+      {
+        value: 'roleIds',
+        label: '角色',
+        type: 'select',
+        props: { multiple: true, placeholder: '选择角色' },
+        options: props.roles.map((r) => ({ label: r.name, value: r.id })),
+      },
+      {
+        value: 'status',
+        label: '状态',
+        type: 'switch',
+        options: [
+          { label: '启用', value: 1 },
+          { label: '禁用', value: 0 },
+        ],
+      },
+    ]);
 
     const handleClose = () => emit('update:modelValue', false);
 
@@ -101,37 +123,7 @@ export default defineComponent({
         onUpdate:modelValue={(v: boolean) => emit('update:modelValue', v)}
       >
         {{
-          default: () => (
-            <ElForm labelWidth="90px">
-              <ElFormItem label="用户名" required>
-                <ElInput v-model={form.username} placeholder="登录账号" maxlength={30} disabled={!!form.id} />
-              </ElFormItem>
-              <ElFormItem label="昵称" required>
-                <ElInput v-model={form.nickname} placeholder="显示名称" maxlength={30} />
-              </ElFormItem>
-              {!form.id && (
-                <ElFormItem label="初始密码" required>
-                  <ElInput v-model={form.password} type="password" placeholder="登录密码" show-password />
-                </ElFormItem>
-              )}
-              <ElFormItem label="角色">
-                <ElSelect v-model={form.roleIds} multiple placeholder="选择角色" style={{ width: '100%' }}>
-                  {props.roles.map((r) => (
-                    <ElOption key={r.id} label={r.name} value={r.id} />
-                  ))}
-                </ElSelect>
-              </ElFormItem>
-              <ElFormItem label="状态">
-                <ElSwitch
-                  v-model={form.status}
-                  active-value={1}
-                  inactive-value={0}
-                  active-text="启用"
-                  inactive-text="禁用"
-                />
-              </ElFormItem>
-            </ElForm>
-          ),
+          default: () => <FormList schema={schema.value} modelValue={form} labelWidth="90px" />,
           footer: () => (
             <div>
               <ElButton onClick={handleClose}>取消</ElButton>

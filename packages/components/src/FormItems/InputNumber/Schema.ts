@@ -40,31 +40,31 @@ export default {
     {
       type: 'InputNumber',
       label: '最小值',
-      name: 'min',
+      name: ['formWrap', 'min'],
       props: { placeholder: '不限' },
     },
     {
       type: 'InputNumber',
       label: '最大值',
-      name: 'max',
+      name: ['formWrap', 'max'],
       props: { placeholder: '不限' },
     },
     {
       type: 'InputNumber',
       label: '步长',
-      name: 'step',
+      name: ['formWrap', 'step'],
       props: { placeholder: '1' },
     },
     {
       type: 'InputNumber',
       label: '小数位',
-      name: 'precision',
+      name: ['formWrap', 'precision'],
       props: { min: 0, placeholder: '0' },
     },
     {
       type: 'Input',
       label: '占位符',
-      name: 'placeholder',
+      name: ['formWrap', 'placeholder'],
       props: {
         placeholder: '请输入',
       },
@@ -72,17 +72,17 @@ export default {
     {
       type: 'Switch',
       label: '控制按钮',
-      name: 'controls',
+      name: ['formWrap', 'controls'],
     },
     {
       type: 'Switch',
       label: '只读',
-      name: 'readonly',
+      name: ['formWrap', 'readonly'],
     },
     {
       type: 'Switch',
       label: '禁用',
-      name: 'disabled',
+      name: ['formWrap', 'disabled'],
     },
   ],
   config: {
@@ -99,6 +99,9 @@ export default {
         readonly: false,
         disabled: false,
       },
+    },
+    style: {
+      width: '250px',
     },
   },
 };

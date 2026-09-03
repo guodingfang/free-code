@@ -3,7 +3,6 @@ export default {
     { type: 'Title', label: '标题', key: 'title' },
     { type: 'Input', label: '图表标题', name: 'title', props: { placeholder: '折线图' } },
     { type: 'Title', label: '样式', key: 'style' },
-    { type: 'Input', label: '高度', name: 'height', props: { placeholder: '300px' } },
     { type: 'Switch', label: '平滑曲线', name: 'smooth' },
     { type: 'Switch', label: '面积填充', name: 'areaFill' },
     {
@@ -21,13 +20,13 @@ export default {
   ],
   config: {
     props: {
-      title: '折线图', height: '300px', smooth: false, areaFill: false, legendPosition: 'top',
+      title: '折线图', smooth: false, areaFill: false, legendPosition: 'top',
       xAxis: 'Mon, Tue, Wed, Thu, Fri',
       series: [
         { name: '销量', data: [120, 200, 150, 80, 70] },
         { name: '利润', data: [30, 60, 20, 40, 25], color: '#67c23a' },
       ],
     },
-    style: { backgroundColor: 'var(--background-color)' },
+    style: { height: '300px', backgroundColor: 'var(--background-color)' },
   },
 };

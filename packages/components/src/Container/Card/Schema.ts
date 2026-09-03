@@ -41,30 +41,6 @@ export default {
     },
     {
       type: FormType.Input,
-      label: '内边距',
-      name: 'padding',
-      props: {
-        placeholder: 'eg: 20px',
-      },
-    },
-    {
-      type: FormType.Input,
-      label: '圆角',
-      name: 'borderRadius',
-      props: {
-        placeholder: 'eg: 10px',
-      },
-    },
-    {
-      type: FormType.Input,
-      label: '边框宽度',
-      name: 'borderWidth',
-      props: {
-        placeholder: 'eg: 1px',
-      },
-    },
-    {
-      type: FormType.Input,
       label: '内容最大高度',
       name: 'maxContentHeight',
       props: {
@@ -93,9 +69,6 @@ export default {
       title: '卡片标题',
       showHeader: true,
       glassCard: false,
-      padding: '20px',
-      borderRadius: '10px',
-      borderWidth: '1px',
       showHeaderSplitLine: false,
       allowCollapse: false,
       maxContentHeight: '1000px',
@@ -104,6 +77,10 @@ export default {
     },
     style: {
       padding: '20px',
+      borderRadius: '10px',
+      borderWidth: '1px',
+      borderStyle: 'solid',
+      borderColor: 'var(--el-border-color-light)',
       backgroundColor: 'var(--background-color)',
     },
     events: [],

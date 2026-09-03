@@ -12,17 +12,17 @@ export default {
       key: 'basic',
     },
     {
-      type: FormType.Switch,
-      label: '显示头部',
-      name: 'showHeader',
-    },
-    {
       type: FormType.Input,
       label: '标题',
       name: 'title',
       props: {
         placeholder: '请输入页面标题',
       },
+    },
+    {
+      type: FormType.Switch,
+      label: '显示头部',
+      name: 'showHeader',
     },
     {
       type: FormType.Switch,

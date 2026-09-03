@@ -1,9 +1,43 @@
 import { defineComponent, reactive, ref, onMounted } from 'vue';
-import { ElForm, ElFormItem, ElButton, ElSwitch, ElInput, ElMessage } from 'element-plus';
+import { ElButton, ElMessage, ElDivider } from 'element-plus';
 import { css } from '@emotion/css';
 import type { SystemSettings } from '@free-code/types';
 import { getSettings, saveSettings, DEFAULT_SETTINGS } from '@/api/system';
-import { Card, Page } from '@free-code/ui';
+import { Card, Page, FormList } from '@free-code/ui';
+import type { FormSchema } from '@free-code/ui';
+
+const basicSchema: FormSchema = [
+  { value: 'siteName', label: '站点名称', type: 'input', required: true },
+  { value: 'logo', label: '站点 Logo', type: 'input', placeholder: '请输入 Logo URL' },
+  { value: 'footer', label: '页脚文字', type: 'input' },
+  { value: 'icp', label: 'ICP 备案号', type: 'input' },
+];
+
+const switchSchema: FormSchema = [
+  { value: 'enableRegister', label: '开放注册', type: 'switch' },
+  { value: 'enableReview', label: '页面审核', type: 'switch' },
+];
+
+const configSchema: FormSchema = [
+  {
+    value: 'theme',
+    label: '默认主题',
+    type: 'select',
+    options: [
+      { label: '浅色', value: 'light' },
+      { label: '深色', value: 'dark' },
+    ],
+  },
+  {
+    value: 'language',
+    label: '默认语言',
+    type: 'select',
+    options: [
+      { label: '简体中文', value: 'zh-CN' },
+      { label: 'English', value: 'en-US' },
+    ],
+  },
+];
 
 export default defineComponent({
   name: 'SystemSettings',
@@ -46,22 +80,21 @@ export default defineComponent({
       >
         <Card class={css({ flex: 1, minHeight: 0, maxWidth: '600px' })} padding="20px">
           <div class={css({ fontSize: '15px', fontWeight: 600, marginBottom: '16px' })}>系统设置</div>
-          <ElForm labelWidth="100px">
-            <ElFormItem label="站点名称">
-              <ElInput v-model={form.siteName} placeholder="请输入站点名称" maxlength={50} />
-            </ElFormItem>
-            <ElFormItem label="开放注册">
-              <ElSwitch v-model={form.enableRegister} active-text="开启" inactive-text="关闭" />
-            </ElFormItem>
-            <ElFormItem label="页面审核">
-              <ElSwitch v-model={form.enableReview} active-text="开启" inactive-text="关闭" />
-            </ElFormItem>
-            <ElFormItem>
-              <ElButton type="primary" loading={saving.value} onClick={handleSave}>
-                保存设置
-              </ElButton>
-            </ElFormItem>
-          </ElForm>
+
+          <ElDivider contentPosition="left">基本信息</ElDivider>
+          <FormList schema={basicSchema} modelValue={form} labelWidth="100px" />
+
+          <ElDivider contentPosition="left">功能开关</ElDivider>
+          <FormList schema={switchSchema} modelValue={form} labelWidth="100px" />
+
+          <ElDivider contentPosition="left">默认配置</ElDivider>
+          <FormList schema={configSchema} modelValue={form} labelWidth="100px" />
+
+          <div class={css({ marginTop: '16px' })}>
+            <ElButton type="primary" loading={saving.value} onClick={handleSave}>
+              保存设置
+            </ElButton>
+          </div>
         </Card>
       </Page>
     );

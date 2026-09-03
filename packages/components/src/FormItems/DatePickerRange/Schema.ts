@@ -28,7 +28,7 @@ export default {
     {
       type: 'Input',
       label: '开始占位符',
-      name: 'startPlaceholder',
+      name: ['formWrap', 'startPlaceholder'],
       props: {
         placeholder: '开始日期',
       },
@@ -36,7 +36,7 @@ export default {
     {
       type: 'Input',
       label: '结束占位符',
-      name: 'endPlaceholder',
+      name: ['formWrap', 'endPlaceholder'],
       props: {
         placeholder: '结束日期',
       },
@@ -44,12 +44,12 @@ export default {
     {
       type: 'Switch',
       label: '可清空',
-      name: 'clearable',
+      name: ['formWrap', 'clearable'],
     },
     {
       type: 'Switch',
       label: '禁用',
-      name: 'disabled',
+      name: ['formWrap', 'disabled'],
     },
   ],
   config: {
@@ -57,10 +57,15 @@ export default {
       formItem: {
         label: '日期范围',
       },
-      startPlaceholder: '开始日期',
-      endPlaceholder: '结束日期',
-      clearable: true,
-      disabled: false,
+      formWrap: {
+        startPlaceholder: '开始日期',
+        endPlaceholder: '结束日期',
+        clearable: true,
+        disabled: false,
+      },
+    },
+    style: {
+      width: '250px',
     },
   },
 };

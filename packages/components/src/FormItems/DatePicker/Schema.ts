@@ -40,7 +40,7 @@ export default {
     {
       type: 'Input',
       label: '占位符',
-      name: 'placeholder',
+      name: ['formWrap', 'placeholder'],
       props: {
         placeholder: '选择日期',
       },
@@ -48,7 +48,7 @@ export default {
     {
       type: 'Input',
       label: '显示格式',
-      name: 'format',
+      name: ['formWrap', 'format'],
       props: {
         placeholder: 'YYYY-MM-DD',
       },
@@ -56,7 +56,7 @@ export default {
     {
       type: 'Input',
       label: '值格式',
-      name: 'valueFormat',
+      name: ['formWrap', 'valueFormat'],
       props: {
         placeholder: 'YYYY-MM-DD',
       },
@@ -64,22 +64,22 @@ export default {
     {
       type: 'Switch',
       label: '可编辑',
-      name: 'editable',
+      name: ['formWrap', 'editable'],
     },
     {
       type: 'Switch',
       label: '可清空',
-      name: 'clearable',
+      name: ['formWrap', 'clearable'],
     },
     {
       type: 'Switch',
       label: '只读',
-      name: 'readonly',
+      name: ['formWrap', 'readonly'],
     },
     {
       type: 'Switch',
       label: '禁用',
-      name: 'disabled',
+      name: ['formWrap', 'disabled'],
     },
   ],
   config: {
@@ -96,6 +96,9 @@ export default {
         disabled: false,
         size: '',
       },
+    },
+    style: {
+      width: '250px',
     },
   },
 };

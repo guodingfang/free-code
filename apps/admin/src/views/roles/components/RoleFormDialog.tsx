@@ -1,8 +1,9 @@
 import { defineComponent, reactive, ref, watch } from 'vue';
-import { ElButton, ElForm, ElFormItem, ElInput, ElMessage } from 'element-plus';
+import { ElButton, ElMessage } from 'element-plus';
 import type { RoleItem } from '@free-code/types';
 import { createRole, updateRole } from '@/api/role';
-import { Dialog } from '@free-code/ui';
+import { Dialog, FormList } from '@free-code/ui';
+import type { FormSchema } from '@free-code/ui';
 
 interface RoleForm {
   id?: string;
@@ -10,6 +11,12 @@ interface RoleForm {
   name: string;
   description: string;
 }
+
+const schema: FormSchema = [
+  { value: 'code', label: '角色编码', type: 'input', required: true, props: { placeholder: '如 editor / reviewer', maxlength: 30 } },
+  { value: 'name', label: '角色名称', type: 'input', required: true, props: { placeholder: '如 页面编辑', maxlength: 30 } },
+  { value: 'description', label: '描述', type: 'textarea', props: { rows: 3, placeholder: '选填', maxlength: 100 } },
+];
 
 /** 新建/编辑角色弹窗：role 为 null 时新建（初始 menuCodes 为空），保存后 emit saved */
 export default defineComponent({
@@ -23,7 +30,6 @@ export default defineComponent({
     const form = reactive<RoleForm>({ id: undefined, code: '', name: '', description: '' });
     const submitting = ref(false);
 
-    // 每次打开按 role 初始化表单（编辑填充 / 新建清空）
     watch(
       () => props.modelValue,
       (v) => {
@@ -84,19 +90,7 @@ export default defineComponent({
         onUpdate:modelValue={(v: boolean) => emit('update:modelValue', v)}
       >
         {{
-          default: () => (
-            <ElForm labelWidth="90px">
-              <ElFormItem label="角色编码" required>
-                <ElInput v-model={form.code} placeholder="如 editor / reviewer" maxlength={30} />
-              </ElFormItem>
-              <ElFormItem label="角色名称" required>
-                <ElInput v-model={form.name} placeholder="如 页面编辑" maxlength={30} />
-              </ElFormItem>
-              <ElFormItem label="描述">
-                <ElInput v-model={form.description} type="textarea" rows={3} placeholder="选填" maxlength={100} />
-              </ElFormItem>
-            </ElForm>
-          ),
+          default: () => <FormList schema={schema} modelValue={form} labelWidth="90px" />,
           footer: () => (
             <div>
               <ElButton onClick={handleClose}>取消</ElButton>

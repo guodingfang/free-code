@@ -1,73 +1,74 @@
-import { defineComponent, reactive, ref, watch } from 'vue';
-import {
-  ElButton,
-  ElColorPicker,
-  ElForm,
-  ElFormItem,
-  ElInput,
-  ElMessage,
-  ElOption,
-  ElSelect,
-  ElScrollbar,
-} from 'element-plus';
+import { defineComponent, reactive, ref, watch, computed } from 'vue';
+import { ElButton, ElMessage } from 'element-plus';
 import { css } from '@emotion/css';
 import type { StyleSet, StyleSetStatus } from '@free-code/types';
 import { lightTokens } from '@free-code/ui';
 import type { CoreTokens } from '@free-code/ui';
 import { createStyleSet, updateStyleSet } from '@/api/styleSet';
-import { Dialog } from '@free-code/ui';
-
-type TokenItem = { key: keyof CoreTokens; label: string; type: 'color' | 'text' };
-
-/** 主题 token 分组（镜像 PageSetting.tsx 的 TOKEN_GROUPS，覆盖全部 15 个 CoreTokens key） */
-const TOKEN_GROUPS: { title: string; keys: TokenItem[] }[] = [
-  {
-    title: '前景色',
-    keys: [
-      { key: '--foreground-color', label: '默认文本', type: 'color' },
-      { key: '--foreground-color-secondary', label: '次要文本', type: 'color' },
-      { key: '--foreground-color-emphasis', label: '强调/标题', type: 'color' },
-      { key: '--foreground-color-active', label: '激活/高亮', type: 'color' },
-    ],
-  },
-  {
-    title: '背景色',
-    keys: [
-      { key: '--background-color', label: '主背景', type: 'color' },
-      { key: '--background-color-subtle', label: '浅背景', type: 'color' },
-      { key: '--background-color-emphasis', label: '深背景', type: 'color' },
-      { key: '--background-color-glass', label: '毛玻璃', type: 'color' },
-      { key: '--background-color-white', label: '卡片白底', type: 'color' },
-    ],
-  },
-  {
-    title: '遮罩',
-    keys: [{ key: '--overlay-color', label: '弹层遮罩', type: 'color' }],
-  },
-  {
-    title: '品牌色',
-    keys: [
-      { key: '--primary-color', label: '主题色', type: 'color' },
-      { key: '--primary-color-foreground', label: '主题色文字', type: 'color' },
-    ],
-  },
-  {
-    title: '边框 & 圆角',
-    keys: [
-      { key: '--border-color', label: '边框色', type: 'color' },
-      { key: '--border-radius', label: '圆角', type: 'text' },
-    ],
-  },
-];
+import { Dialog, FormList } from '@free-code/ui';
+import type { FormSchema } from '@free-code/ui';
 
 interface StyleSetForm {
   code: string;
   name: string;
   status: StyleSetStatus;
   description: string;
+  // 主题色字段
+  '--primary-color': string;
+  '--primary-color-foreground': string;
+  '--foreground-color': string;
+  '--foreground-color-secondary': string;
+  '--foreground-color-emphasis': string;
+  '--foreground-color-active': string;
+  '--background-color': string;
+  '--background-color-subtle': string;
+  '--background-color-emphasis': string;
+  '--background-color-glass': string;
+  '--background-color-white': string;
+  '--overlay-color': string;
+  '--border-color': string;
+  '--border-radius': string;
+  [key: string]: any;
 }
 
-/** 新建/编辑样式集弹窗：styleSet 为 null 时新建，否则编辑；含主题 token 编辑器 */
+const tokenFields: Array<{ key: string; label: string; type: 'color' | 'input' }> = [
+  { key: '--primary-color', label: '主题色', type: 'color' },
+  { key: '--primary-color-foreground', label: '主题色文字', type: 'color' },
+  { key: '--foreground-color', label: '默认文本', type: 'color' },
+  { key: '--foreground-color-secondary', label: '次要文本', type: 'color' },
+  { key: '--foreground-color-emphasis', label: '强调/标题', type: 'color' },
+  { key: '--foreground-color-active', label: '激活/高亮', type: 'color' },
+  { key: '--background-color', label: '主背景', type: 'color' },
+  { key: '--background-color-subtle', label: '浅背景', type: 'color' },
+  { key: '--background-color-emphasis', label: '深背景', type: 'color' },
+  { key: '--background-color-glass', label: '毛玻璃', type: 'color' },
+  { key: '--background-color-white', label: '卡片白底', type: 'color' },
+  { key: '--overlay-color', label: '弹层遮罩', type: 'color' },
+  { key: '--border-color', label: '边框色', type: 'color' },
+  { key: '--border-radius', label: '圆角', type: 'input' },
+];
+
+const createEmptyForm = (): StyleSetForm => ({
+  code: '',
+  name: '',
+  status: 'enabled',
+  description: '',
+  '--primary-color': '',
+  '--primary-color-foreground': '',
+  '--foreground-color': '',
+  '--foreground-color-secondary': '',
+  '--foreground-color-emphasis': '',
+  '--foreground-color-active': '',
+  '--background-color': '',
+  '--background-color-subtle': '',
+  '--background-color-emphasis': '',
+  '--background-color-glass': '',
+  '--background-color-white': '',
+  '--overlay-color': '',
+  '--border-color': '',
+  '--border-radius': '',
+});
+
 export default defineComponent({
   name: 'StyleSetFormDialog',
   props: {
@@ -76,11 +77,9 @@ export default defineComponent({
   },
   emits: ['update:modelValue', 'saved'],
   setup(props, { emit }) {
-    const form = reactive<StyleSetForm>({ code: '', name: '', status: 'enabled', description: '' });
-    const tokens = reactive<Record<string, string>>({});
+    const form = reactive<StyleSetForm>(createEmptyForm());
     const submitting = ref(false);
 
-    // 每次打开按 styleSet 初始化表单（编辑填充 / 新建清空）
     watch(
       () => props.modelValue,
       (v) => {
@@ -90,21 +89,61 @@ export default defineComponent({
         form.name = s?.name || '';
         form.status = s?.status || 'enabled';
         form.description = s?.description || '';
-        Object.keys(tokens).forEach((k) => delete tokens[k]);
-        if (s?.tokens) Object.assign(tokens, s.tokens);
+        // 初始化 token 字段
+        tokenFields.forEach((f) => {
+          form[f.key] = s?.tokens?.[f.key as keyof CoreTokens] || '';
+        });
       },
     );
 
     const isEdit = () => !!props.styleSet;
 
-    const setToken = (key: keyof CoreTokens, value: string | null) => {
-      if (value) tokens[key] = value;
-      else delete tokens[key];
-    };
+    const basicSchema = computed<FormSchema>(() => [
+      {
+        value: 'code',
+        label: '样式集编码',
+        type: 'input',
+        required: true,
+        props: { placeholder: '唯一编码，如 shanxi_green', maxlength: 50, disabled: isEdit() },
+      },
+      {
+        value: 'name',
+        label: '样式集名称',
+        type: 'input',
+        required: true,
+        props: { placeholder: '如 山西绿主题', maxlength: 50 },
+      },
+      {
+        value: 'status',
+        label: '状态',
+        type: 'select',
+        options: [
+          { label: '启用', value: 'enabled' },
+          { label: '停用', value: 'disabled' },
+        ],
+      },
+      {
+        value: 'description',
+        label: '描述',
+        type: 'textarea',
+        props: { rows: 2, placeholder: '样式集说明', maxlength: 200 },
+      },
+    ]);
+
+    const tokenSchema = computed<FormSchema>(() =>
+      tokenFields.map((f) => ({
+        value: f.key,
+        label: f.label,
+        type: f.type,
+        props: f.type === 'color' ? { 'show-alpha': true, 'color-format': 'rgb' } : { placeholder: '如 8px' },
+      })),
+    );
 
     const restoreDefault = () => {
-      Object.keys(tokens).forEach((k) => delete tokens[k]);
-      Object.assign(tokens, lightTokens);
+      tokenFields.forEach((f) => {
+        const key = f.key as keyof CoreTokens;
+        form[f.key] = lightTokens[key] || '';
+      });
     };
 
     const handleClose = () => emit('update:modelValue', false);
@@ -114,12 +153,17 @@ export default defineComponent({
         ElMessage.warning('请填写样式集编码和名称');
         return;
       }
+      // 收集 token
+      const tokens: Record<string, string> = {};
+      tokenFields.forEach((f) => {
+        if (form[f.key]) tokens[f.key] = form[f.key];
+      });
       const payload = {
         code: form.code.trim(),
         name: form.name.trim(),
         status: form.status,
         description: form.description.trim(),
-        tokens: { ...tokens },
+        tokens,
       };
       submitting.value = true;
       try {
@@ -154,61 +198,31 @@ export default defineComponent({
       >
         {{
           default: () => (
-            <ElForm labelWidth="90px">
-              <ElFormItem label="样式集编码" required>
-                <ElInput v-model={form.code} placeholder="唯一编码，如 shanxi_green" maxlength={50} disabled={isEdit()} />
-              </ElFormItem>
-              <ElFormItem label="样式集名称" required>
-                <ElInput v-model={form.name} placeholder="如 山西绿主题" maxlength={50} />
-              </ElFormItem>
-              <ElFormItem label="状态">
-                <ElSelect v-model={form.status} style={{ width: '100%' }}>
-                  <ElOption label="启用" value="enabled" />
-                  <ElOption label="停用" value="disabled" />
-                </ElSelect>
-              </ElFormItem>
-              <ElFormItem label="描述">
-                <ElInput v-model={form.description} type="textarea" rows={2} placeholder="样式集说明" maxlength={200} />
-              </ElFormItem>
-              <ElFormItem label="主题色">
-                <ElScrollbar maxHeight="320px">
-                  <div style={{ width: '100%' }}>
-                    {TOKEN_GROUPS.map((g) => (
-                      <div key={g.title} class={css({ marginBottom: '8px' })}>
-                        <div class={css({ fontSize: '13px', color: 'var(--el-text-color-secondary)', marginBottom: '4px' })}>
-                          {g.title}
-                        </div>
-                        {g.keys.map((item) => (
-                          <div
-                            key={item.key}
-                            class={css({ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '4px' })}
-                          >
-                            <span class={css({ fontSize: '13px' })}>{item.label}</span>
-                            {item.type === 'color' ? (
-                              <ElColorPicker
-                                modelValue={tokens[item.key] || null}
-                                onUpdate:modelValue={(v: string | null) => setToken(item.key, v)}
-                                show-alpha
-                                color-format="rgb"
-                              />
-                            ) : (
-                              <ElInput
-                                modelValue={tokens[item.key] || ''}
-                                onUpdate:modelValue={(v: string) => setToken(item.key, v)}
-                                style={{ width: '120px' }}
-                              />
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    ))}
-                    <ElButton size="small" onClick={restoreDefault}>
-                      恢复默认
-                    </ElButton>
-                  </div>
-                </ElScrollbar>
-              </ElFormItem>
-            </ElForm>
+            <div class={css({ maxHeight: '60vh', overflow: 'auto', paddingRight: '8px' })}>
+              <FormList schema={basicSchema.value} modelValue={form} labelWidth="120px" />
+              <div
+                class={css({
+                  marginTop: '16px',
+                  borderTop: '1px solid var(--el-border-color-lighter)',
+                  paddingTop: '16px',
+                })}
+              >
+                <div
+                  class={css({
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    marginBottom: '12px',
+                  })}
+                >
+                  <div class={css({ fontSize: '14px', fontWeight: 500 })}>主题色配置</div>
+                  <ElButton size="small" onClick={restoreDefault}>
+                    恢复默认
+                  </ElButton>
+                </div>
+                <FormList schema={tokenSchema.value} modelValue={form} labelWidth="120px" />
+              </div>
+            </div>
           ),
           footer: () => (
             <div>

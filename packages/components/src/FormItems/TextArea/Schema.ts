@@ -12,9 +12,19 @@ export default {
     { type: 'Switch', label: '可清空', name: 'clearable' },
     { type: 'Input', label: '占位符', name: 'placeholder', props: { placeholder: '请输入' } },
     { type: 'Switch', label: '自适应高度', name: 'autosize' },
-    { type: 'Select', label: '缩放方向', name: 'resize', props: { options: [
-      { label: '双向', value: 'both' }, { label: '水平', value: 'horizontal' }, { label: '垂直', value: 'vertical' }, { label: '禁止', value: 'none' },
-    ]}},
+    {
+      type: 'Select',
+      label: '缩放方向',
+      name: 'resize',
+      props: {
+        options: [
+          { label: '双向', value: 'both' },
+          { label: '水平', value: 'horizontal' },
+          { label: '垂直', value: 'vertical' },
+          { label: '禁止', value: 'none' },
+        ],
+      },
+    },
     { type: 'Switch', label: '禁用', name: 'disabled' },
   ],
   config: {
@@ -27,6 +37,9 @@ export default {
       showWordLimit: false,
       resize: 'vertical',
       disabled: false,
+    },
+    style: {
+      width: '250px',
     },
   },
 };

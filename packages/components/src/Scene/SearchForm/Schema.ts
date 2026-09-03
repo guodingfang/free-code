@@ -27,6 +27,7 @@ export default {
         ],
       },
     },
+    { type: 'Input', label: '标签宽度', name: 'labelWidth', props: { placeholder: '如 80px' } },
   ],
   config: {
     props: {
@@ -34,6 +35,7 @@ export default {
       resetText: '重置',
       size: '',
       labelPosition: 'right',
+      labelWidth: '',
       inline: true,
     },
     style: {

@@ -126,12 +126,7 @@ export default defineComponent<ComponentType & { componentRef: any }>({
       const showHeader = cardProps.showHeader !== false && (!!cardProps.title || !!slots.header);
       const showSplitLine = cardProps.showHeaderSplitLine && !hideHr.value;
 
-      const containerStyle = {
-        padding: cardProps.padding ?? '0',
-        borderRadius: cardProps.borderRadius ?? '10px',
-        borderWidth: cardProps.borderWidth ?? '1px',
-        ...(config?.style || {}),
-      };
+      const containerStyle = config?.style || {};
 
       return (
         <div
