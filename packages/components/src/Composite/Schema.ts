@@ -3,13 +3,10 @@
  */
 export default {
   // 组件属性配置JSON
-  attrs: [
-    { type: 'Title', label: '组合组件' },
-    { type: 'Input', label: '显示名称', name: 'title', props: { placeholder: '组合组件显示名' } },
-  ],
+  attrs: [],
   config: {
     // 组件默认属性值
-    props: { title: '组合组件' },
+    props: {},
     style: {
       padding: '16px',
       border: '1px dashed var(--border-color)',

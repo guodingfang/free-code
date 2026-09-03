@@ -13,14 +13,8 @@ export default defineComponent<ComponentType & { componentRef: any }>({
   setup(props, { slots }) {
     return () => {
       const { id, type, componentRef, config } = props;
-      const title = (config as any)?.props?.title;
       return (
         <div ref={componentRef} style={config?.style} data-id={id} data-type={type}>
-          {title ? (
-            <div class="free-composite-title" style={{ fontSize: '14px', fontWeight: 600, marginBottom: '12px' }}>
-              {title}
-            </div>
-          ) : null}
           {slots?.default?.()}
         </div>
       );

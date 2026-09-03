@@ -6,6 +6,7 @@ export * from './Functional';
 export * from './LayoutComp';
 export * from './BasicComp';
 export * from './Charts';
+export { Composite, CompositeConfig } from './Composite';
 export { default as FreeRender } from './FreeRender/FreeRender';
 export { resolveConfig, collectApiIds, collectDictTypes, collectDictTypesFromProps } from './FreeRender/resolveConfig';
 export { applyTransforms } from './FreeRender/transform';
