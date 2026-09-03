@@ -19,6 +19,12 @@ const syncStyle = (
       scopeStyle: { ...formData },
       style: { ...formData, ...cssObject },
     });
+  } else {
+    pageStore.setPageStyle({
+      scopeCss,
+      scopeStyle: { ...formData },
+      style: { ...formData, ...cssObject },
+    });
   }
 };
 

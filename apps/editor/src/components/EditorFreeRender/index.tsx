@@ -147,6 +147,7 @@ const DropElement = defineComponent({
       // default 插槽：子组件 + 末尾拖入区域
       const defaultElements = getSlotElements('default');
       const slotDropZoneStyle = getDropZoneStyle(defaultElements.length > 0);
+      const defaultLabel = `${parentLabel}内容`;
       slotVNodes['default'] = () => (
         <>
           {defaultElements.map((child) => (
@@ -155,11 +156,11 @@ const DropElement = defineComponent({
           {!editorStore.isPreview && (
             <div ref={trailingDrop} style={slotDropZoneStyle}>
               <DropZoneSlot
-                placeholder={`拖入到${parentLabel}`}
+                placeholder={`拖入到${defaultLabel}`}
                 minHeight={slotDropZoneStyle.height}
                 dragName={trailingState.value?.dragItem?.name}
                 isOver={trailingState.value?.isOver}
-                parentLabel={parentLabel}
+                parentLabel={defaultLabel}
               />
             </div>
           )}
@@ -171,6 +172,7 @@ const DropElement = defineComponent({
         .filter((s) => s.name !== 'default')
         .forEach((slotDef) => {
           const slotName = slotDef.name;
+          const slotLabel = `${parentLabel}${slotDef.label}`;
           const slotElements = getSlotElements(slotName);
           const slotDropZoneStyle = getDropZoneStyle(slotElements.length > 0);
 
@@ -182,11 +184,11 @@ const DropElement = defineComponent({
               {!editorStore.isPreview && (
                 <div ref={dropRefs[slotName]} data-slot={slotName} style={slotDropZoneStyle}>
                   <DropZoneSlot
-                    placeholder={slotDef.placeholder || `拖入到${parentLabel}的${slotDef.label}`}
+                    placeholder={slotDef.placeholder || `拖入到${slotLabel}`}
                     minHeight={slotDropZoneStyle.height}
                     dragName={dropStates[slotName]?.value?.dragItem?.name}
                     isOver={dropStates[slotName]?.value?.isOver}
-                    parentLabel={parentLabel}
+                    parentLabel={slotLabel}
                   />
                 </div>
               )}

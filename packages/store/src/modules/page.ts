@@ -267,5 +267,11 @@ export const usePageStore = defineStore('page', {
       this.config.props = { ...this.config.props, ...partial };
       useDataStore().setRequestConfig(this.config.props);
     },
+
+    setPageStyle(payload: { scopeCss?: string; scopeStyle?: CSSProperties; style?: CSSProperties }) {
+      if (payload.scopeCss !== undefined) this.config.scopeCss = payload.scopeCss;
+      if (payload.scopeStyle !== undefined) this.config.scopeStyle = payload.scopeStyle;
+      if (payload.style !== undefined) this.config.style = payload.style;
+    },
   },
 });

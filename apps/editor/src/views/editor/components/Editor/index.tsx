@@ -148,6 +148,7 @@ export default defineComponent({
                   minHeight: '100%',
                   margin: '0 auto',
                 })}
+                style={pageStore.config.style}
               >
                 <EditorFreeRender class={css(cs.flex_1)} elements={pageStore.elements || []} />
               </div>

@@ -1845,15 +1845,13 @@ const pageData = {
       timeout: void 0
     },
     style: {
-      color: "#1f2937",
-      backgroundColor: "#f0f2f5",
-      padding: "16px"
+      // color: '#1f2937',
+      // padding: '16px',
     },
     scopeCss: "",
     scopeStyle: {
-      color: "#1f2937",
-      backgroundColor: "#f0f2f5",
-      padding: "16px"
+      // color: '#1f2937',
+      // padding: '16px',
     },
     events: [],
     api: {
