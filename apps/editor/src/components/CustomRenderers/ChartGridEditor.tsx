@@ -3,7 +3,7 @@ import { cs } from '@free-code/utils/style';
 import { css } from '@emotion/css';
 import SeriesEditor from './SeriesEditor';
 
-const FormItemStyle = css(cs.pl_x4, cs.pr_x4, cs.mb_x2);
+const FormItemStyle = css(cs.pl_x2, cs.pr_x2, cs.mb_x2);
 
 export default ({ formData }: { formData: any }) => {
   const grids = (formData.grids as any[]) || [];
@@ -25,7 +25,7 @@ export default ({ formData }: { formData: any }) => {
   };
 
   return (
-    <div class={css(cs.flex, cs.fd_c, cs.gap_x2, cs.ai_c, cs.mx_x2)}>
+    <div class={css(cs.flex, cs.fd_c, cs.gap_x2, cs.ai_c, cs.mx_x4)}>
       <ElCollapse class={css(cs.wid_100)}>
         {grids.map((grid: any, index: number) => (
           <ElCollapseItem key={index} title={grid.title || `图表 ${index + 1}`} name={String(index)}>
@@ -33,7 +33,7 @@ export default ({ formData }: { formData: any }) => {
               title: () => (
                 <div class={css(cs.flex, cs.jc_sb, cs.ai_c, cs.wid_100)}>
                   <span>{grid.title || `图表 ${index + 1}`}</span>
-                  <ElButton size="small" type="danger" onClick={() => handleRemove(index)}>
+                  <ElButton class={css(cs.mr_x2)} size="small" plain type="danger" onClick={() => handleRemove(index)}>
                     删除
                   </ElButton>
                 </div>

@@ -353,12 +353,15 @@ export interface ApiDefinition {
  * - setValue：字段值修改
  * - mapTo：将数据项投影为新对象（目标字段 → 源字段路径），未列出的字段被丢弃
  * - toDict：将数组折叠为键值字典 { [keyField 值]: valueField 值 }，valueField 留空取整行
+ *
+ * 所有类型均可选 `path`：操作目标子路径（lodash get 语义），留空操作 sourceField 提取后的根数据。
+ * 例：sourceField="" + path="list" → 对 data.list 子树执行规则，data.seriesConfig 不受影响。
  */
 export type ApiTransform =
-  | { type: 'rename'; from: string; to: string }
-  | { type: 'setValue'; field: string; value: string }
-  | { type: 'mapTo'; mapping: Record<string, string> }
-  | { type: 'toDict'; keyField: string; valueField?: string };
+  | { type: 'rename'; from: string; to: string; path?: string }
+  | { type: 'setValue'; field: string; value: string; path?: string }
+  | { type: 'mapTo'; mapping: Record<string, string>; path?: string }
+  | { type: 'toDict'; keyField: string; valueField?: string; path?: string };
 
 /**
  * 组件对页面级数据源的引用（存放在 ConfigType.api）

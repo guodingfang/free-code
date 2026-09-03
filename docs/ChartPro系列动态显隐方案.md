@@ -24,7 +24,7 @@ ChartPro 图表组件当前的系列（series）配置是静态的，所有系�
 }
 ```
 
-- `seriesConfig` 的 key 与系列的 `field`（数据字段）一一对应，而非 `name`（显示名称）
+- `seriesConfig` 的 key 与系列的 `name` 一一对应
 - `visible: false` 表示隐藏该系列，其他值（或缺失）表示显示
 - 服务端只需多返回一个字段，不改原有 `list` 数据结构
 
@@ -51,7 +51,7 @@ ChartPro 读取 p.data（通过 apiId 绑定）
   ↓
 读取 p.data[seriesConfigField] → seriesConfig 对象
   ↓
-过滤 grids[].series：seriesConfig[field]?.visible !== false
+过滤 grids[].series：seriesConfig[name]?.visible !== false
   ↓
 渲染图表
 ```
@@ -79,7 +79,7 @@ if (seriesConfig && typeof seriesConfig === 'object') {
   grids = grids.map((g: any) => ({
     ...g,
     series: (g.series || []).filter((s: any) => {
-      const cfg = seriesConfig[s.field];
+      const cfg = seriesConfig[s.name];
       return !cfg || cfg.visible !== false;
     }),
   }));

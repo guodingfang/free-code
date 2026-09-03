@@ -5,8 +5,7 @@ export default {
     { type: 'Switch', label: '缩放', name: 'showZoom' },
     { type: 'Switch', label: '提示框', name: 'showTooltip' },
     { type: 'Switch', label: '标注线', name: 'showMark' },
-    { type: 'Title', label: 'X轴(逗号分隔)', key: 'xAxis' },
-    { type: 'TextArea', label: 'X轴', name: 'xAxis', props: { rows: 2, placeholder: '1月, 2月, 3月, 4月, 5月' } },
+    { type: 'Title', label: '字段映射', key: 'dataMap' },
     { type: 'Input', label: 'X轴字段', name: 'xField', props: { placeholder: '如 month，绑定数据源后作为 X 轴' } },
     {
       type: 'Input',

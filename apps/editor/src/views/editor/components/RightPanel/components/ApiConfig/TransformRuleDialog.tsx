@@ -33,6 +33,7 @@ interface MappingRow {
 /** 弹窗表单的完整字段状态（含字段投影映射行） */
 interface FormState {
   type: 'rename' | 'setValue' | 'mapTo' | 'toDict';
+  path: string;
   from: string;
   to: string;
   field: string;
@@ -81,6 +82,7 @@ export default defineComponent({
     const preset = ref('custom');
     const form = reactive<FormState>({
       type: 'rename',
+      path: '',
       from: '',
       to: '',
       field: '',
@@ -102,21 +104,26 @@ export default defineComponent({
         const r = props.rule;
         if (r && r.type === 'rename') {
           form.type = 'rename';
+          form.path = r.path || '';
           form.from = r.from;
           form.to = r.to;
         } else if (r && r.type === 'setValue') {
           form.type = 'setValue';
+          form.path = r.path || '';
           form.field = r.field;
           form.value = r.value;
         } else if (r && r.type === 'mapTo') {
           form.type = 'mapTo';
+          form.path = r.path || '';
           form.mapping = Object.entries(r.mapping).map(([target, source]) => ({ target, source }));
         } else if (r && r.type === 'toDict') {
           form.type = 'toDict';
+          form.path = r.path || '';
           form.keyField = r.keyField;
           form.valueField = r.valueField || '';
         } else {
           form.type = 'rename';
+          form.path = '';
           form.from = '';
           form.to = '';
           form.field = '';
@@ -128,6 +135,7 @@ export default defineComponent({
         // 快照打开时的初始状态，供「不使用预设」预设回退
         initialForm = {
           type: form.type,
+          path: form.path,
           from: form.from,
           to: form.to,
           field: form.field,
@@ -144,6 +152,7 @@ export default defineComponent({
     const resetForm = () => {
       if (!initialForm) return;
       form.type = initialForm.type;
+      form.path = initialForm.path;
       form.from = initialForm.from;
       form.to = initialForm.to;
       form.field = initialForm.field;
@@ -220,6 +229,7 @@ export default defineComponent({
       const list: FormSchemaItem[] = [
         { value: '__preset', label: '从预设开始', type: 'select', options: PRESETS },
         { value: 'type', label: '规则类型', type: 'select', required: true, options: TYPES },
+        { value: 'path', label: '操作路径', type: 'input', placeholder: '留空操作根数据，如 list 表示操作 data.list 子树' },
       ];
       if (form.type === 'rename') {
         list.push(
@@ -326,11 +336,12 @@ export default defineComponent({
       } catch {
         return;
       }
+      const path = form.path.trim() || undefined;
       let rule: ApiTransform;
       if (form.type === 'rename') {
-        rule = { type: 'rename', from: form.from.trim(), to: form.to.trim() };
+        rule = { type: 'rename', from: form.from.trim(), to: form.to.trim(), path };
       } else if (form.type === 'setValue') {
-        rule = { type: 'setValue', field: form.field.trim(), value: form.value };
+        rule = { type: 'setValue', field: form.field.trim(), value: form.value, path };
       } else if (form.type === 'mapTo') {
         const entries = form.mapping
           .filter((m) => m.target.trim() && m.source.trim())
@@ -339,7 +350,7 @@ export default defineComponent({
           ElMessage.warning('请至少填写一条字段映射');
           return;
         }
-        rule = { type: 'mapTo', mapping: Object.fromEntries(entries) };
+        rule = { type: 'mapTo', mapping: Object.fromEntries(entries), path };
       } else {
         if (!form.keyField.trim()) {
           ElMessage.warning('请填写键字段');
@@ -347,8 +358,8 @@ export default defineComponent({
         }
         const valueField = form.valueField.trim();
         rule = valueField
-          ? { type: 'toDict', keyField: form.keyField.trim(), valueField }
-          : { type: 'toDict', keyField: form.keyField.trim() };
+          ? { type: 'toDict', keyField: form.keyField.trim(), valueField, path }
+          : { type: 'toDict', keyField: form.keyField.trim(), path };
       }
       emit('saved', rule);
       handleClose();

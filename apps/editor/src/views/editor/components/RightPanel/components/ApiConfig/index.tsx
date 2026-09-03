@@ -215,17 +215,21 @@ export default defineComponent({
     };
 
     const getRuleSummary = (t: ApiTransform): string => {
-      if (t.type === 'rename') return `重命名 ${t.from} → ${t.to}`;
-      if (t.type === 'setValue') return `${t.field} = ${t.value}`;
+      const prefix = t.path ? `[${t.path}] ` : '';
+      if (t.type === 'rename') return `${prefix}重命名 ${t.from} → ${t.to}`;
+      if (t.type === 'setValue') return `${prefix}${t.field} = ${t.value}`;
       if (t.type === 'mapTo') {
         const entries = Object.entries(t.mapping);
-        if (!entries.length) return '字段投影（空）';
-        return `投影 ${entries.map(([target, source]) => `${target}←${source}`).join('、')}`;
+        if (!entries.length) return `${prefix}字段投影（空）`;
+        return `${prefix}投影 ${entries.map(([target, source]) => `${target}←${source}`).join('、')}`;
       }
-      return t.valueField ? `键值字典 ${t.keyField} → ${t.valueField}` : `键值字典 ${t.keyField} → 整行`;
+      return t.valueField
+        ? `${prefix}键值字典 ${t.keyField} → ${t.valueField}`
+        : `${prefix}键值字典 ${t.keyField} → 整行`;
     };
 
     const activePreview = ref<string[]>(['rendered']);
+    const activeRaw = ref<string[]>([]);
 
     return () => {
       if (!selected.value) {
@@ -263,18 +267,40 @@ export default defineComponent({
               ) : null}
             </ElSelect>
 
-            {/* API 模式：显示 sourceField */}
-            {sourceKind.value === 'api' ? (
-              <>
-                <div class={label}>字段路径 sourceField（留空取整个数据）</div>
-                <ElInput
-                  modelValue={apiRef.value.sourceField || ''}
-                  onUpdate:modelValue={onSourceField}
-                  placeholder="如 list、a.b"
-                />
-              </>
-            ) : null}
           </div>
+
+          {/* 原始数据（sourceField 提取前） */}
+          {sourceKind.value === 'api' && apiState.value ? (
+            <div class={box}>
+              <ElCollapse
+                modelValue={activeRaw.value}
+                onUpdate:modelValue={(v) => {
+                  activeRaw.value = Array.isArray(v) ? (v as string[]) : v != null ? [String(v)] : [];
+                }}
+              >
+                <ElCollapseItem
+                  name="raw"
+                  title={`原始数据${isLoading.value ? ' · 加载中…' : hasError.value ? ' · 加载失败' : ''}`}
+                >
+                  <div style={{ height: '200px' }}>
+                    <JsonViewer value={apiState.value.data} boxed />
+                  </div>
+                </ElCollapseItem>
+              </ElCollapse>
+            </div>
+          ) : null}
+
+          {/* API 模式：sourceField */}
+          {sourceKind.value === 'api' ? (
+            <div class={box}>
+              <div class={label}>字段路径 sourceField（留空取整个数据）</div>
+              <ElInput
+                modelValue={apiRef.value.sourceField || ''}
+                onUpdate:modelValue={onSourceField}
+                placeholder="如 list、a.b"
+              />
+            </div>
+          ) : null}
 
           {/* 转换规则（仅 API 模式） */}
           {sourceKind.value === 'api' ? (
@@ -340,13 +366,6 @@ export default defineComponent({
                     <JsonViewer value={renderedData.value} boxed />
                   </div>
                 </ElCollapseItem>
-                {sourceKind.value === 'api' && apiState.value ? (
-                  <ElCollapseItem name="raw" title="原始数据（dataStore 原始值，不经转换）">
-                    <div style={{ height: '200px' }}>
-                      <JsonViewer value={apiState.value.data} boxed />
-                    </div>
-                  </ElCollapseItem>
-                ) : null}
               </ElCollapse>
             </div>
           ) : null}

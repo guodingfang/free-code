@@ -102,7 +102,8 @@ function applyItemRule(node: any, t: ApiTransform, baseCtx: Record<string, any>)
  * - 多条按声明顺序执行，前一条结果作为后一条入参；
  * - 内部 cloneDeep，绝不修改入参引用；空转换直接返回原数据（不 clone，与无转换行为一致）；
  * - rename / setValue / mapTo 为逐项规则（数组逐项、单对象直接、mapTo 投影为新对象）；
- * - toDict 为整数组折叠规则（仅对数组生效，前一步是对象/标量时跳过并告警）。
+ * - toDict 为整数组折叠规则（仅对数组生效，前一步是对象/标量时跳过并告警）；
+ * - 每条规则可选 `path`：操作 sourceField 提取后的子路径，不影响其他字段。
  */
 export function applyTransforms(
   data: any,
@@ -113,11 +114,19 @@ export function applyTransforms(
   let cur = cloneDeep(data);
   for (const t of transforms) {
     try {
-      if (t.type === 'toDict') {
-        if (Array.isArray(cur)) cur = applyToDict(cur, t.keyField, t.valueField);
-        else console.warn('[applyTransforms] toDict 仅支持数组数据，已跳过：', t);
+      // path 模式：定位到子树 → 执行规则 → 写回
+      if (t.path) {
+        const sub = get(cur, t.path);
+        if (sub == null) continue;
+        const result = t.type === 'toDict' ? (Array.isArray(sub) ? applyToDict(sub, t.keyField, t.valueField) : sub) : applyItemRule(sub, t, baseCtx);
+        set(cur, t.path, result);
       } else {
-        cur = applyItemRule(cur, t, baseCtx);
+        if (t.type === 'toDict') {
+          if (Array.isArray(cur)) cur = applyToDict(cur, t.keyField, t.valueField);
+          else console.warn('[applyTransforms] toDict 仅支持数组数据，已跳过：', t);
+        } else {
+          cur = applyItemRule(cur, t, baseCtx);
+        }
       }
     } catch (e) {
       console.warn('[applyTransforms] 规则执行失败，已跳过：', t, e);
