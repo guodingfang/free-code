@@ -1,10 +1,13 @@
 import { computed, defineComponent, reactive, ref } from 'vue';
-import { ElButton, ElCheckbox, ElTooltip } from 'element-plus';
+import { ElButton, ElCheckbox, ElScrollbar, ElTooltip } from 'element-plus';
 import type { CheckboxValueType } from 'element-plus';
 import { css } from '@emotion/css';
 import { useEditorStore } from '@free-code/store';
 import type { Action } from '@free-code/types';
+import { cs } from '@free-code/utils';
 import { JsonViewer } from '@free-code/ui';
+import { FlowEditorDialog, flowToEvent } from '@free-code/flow';
+import type { FlowMode } from '@free-code/flow';
 import EventActionDialog from './EventActionDialog';
 import { SortableRow, DragHandle } from '@/components/SortableRow';
 import { confirmDelete } from '@/utils/confirm';
@@ -61,6 +64,28 @@ const emptyHint = css({ fontSize: '12px', color: '#c0c4cc', padding: '4px 0' });
 export default defineComponent({
   setup() {
     const editorStore = useEditorStore();
+
+    // ===== 流程编辑器状态 =====
+    const flowVisible = ref(false);
+    const flowSource = ref<any>(null);
+
+    const openFlowEditor = (evt: { value: string; name: string }) => {
+      const binding = findBinding(evt.value);
+      if (!binding) return;
+      flowSource.value = { ...binding };
+      flowVisible.value = true;
+    };
+
+    const handleFlowSave = (payload: { mode: FlowMode; nodes: any[]; edges: any[] }) => {
+      // 从 flow 数据回写到 events
+      const binding = findBinding(flowSource.value?.eventName);
+      if (binding) {
+        const updated = flowToEvent(payload.nodes, payload.edges, binding);
+        Object.assign(binding, updated);
+        commit();
+      }
+      flowVisible.value = false;
+    };
 
     const selected = computed(() => editorStore.selectElementMap);
     const capEvents = computed<Array<{ value: string; name: string }>>(
@@ -208,106 +233,125 @@ export default defineComponent({
         );
       }
       return (
-        <div class={box}>
-          {capEvents.value.map((evt) => {
-            const actions = findBinding(evt.value)?.actions || [];
-            const inMulti = !!multiMode[evt.value];
-            const count = selectedCount(evt.value);
-            const all = isAllChecked(evt.value, actions);
-            return (
-              <div key={evt.value} class={card}>
-                <div class={titleRow}>
-                  <div class={cardTitle}>{evt.name}</div>
-                  <div class={spacer} />
-                  {inMulti ? (
-                    <>
-                      <ElCheckbox
-                        modelValue={all}
-                        indeterminate={count > 0 && !all}
-                        onUpdate:modelValue={(v: CheckboxValueType) => toggleAll(evt.value, actions, v === true)}
-                      >
-                        全选
-                      </ElCheckbox>
-                      <span class={label}>已选 {count}</span>
-                    </>
-                  ) : actions.length ? (
-                    <ElButton size="small" text type="primary" onClick={() => toggleMulti(evt.value)}>
-                      多选
-                    </ElButton>
-                  ) : null}
-                </div>
-
-                {actions.length === 0 ? <div class={emptyHint}>暂无动作</div> : null}
-                {actions.map((a, j) => (
-                  <SortableRow
-                    type="EVENT_ACTION"
-                    key={j}
-                    index={j}
-                    draggable={!inMulti}
-                    onReorder={(from: number, to: number) => handleActionReorder(evt.value, from, to)}
-                  >
-                    {({ drag }: { drag: (el: any) => void }) => (
-                      <div
-                        class={inMulti ? `${actionRow} ${checkRow}` : actionRow}
-                        onClick={inMulti ? () => toggleCheck(evt.value, j) : undefined}
-                      >
-                        {!inMulti ? <DragHandle drag={drag} /> : null}
-                        {inMulti ? (
-                          // pointer-events:none 让点击穿透到行（行 onClick 负责勾选），避免 checkbox 自带事件与行事件双触发
-                          <ElCheckbox modelValue={isChecked(evt.value, j)} style={{ pointerEvents: 'none' }} />
-                        ) : null}
-                        <ElTooltip
-                          content={actionSummary(a)}
-                          placement="top"
-                          show-after={300}
-                          // effect 固定 dark：popper 背景用 var(--el-popper-bg-color-dark)、文字用 var(--el-bg-color)，
-                          // 二者在 html.dark 下被 EP dark css-vars 翻转 → 深色模式自动变成浅底深字（勿改 light，浅底不变会不可读）
-                          effect="dark"
-                          style={{ flex: '1', minWidth: '0' }}
+        <ElScrollbar class={css(cs.flex, cs.fd_c, cs.hei_100)}>
+          <div class={box}>
+            {capEvents.value.map((evt) => {
+              const actions = findBinding(evt.value)?.actions || [];
+              const inMulti = !!multiMode[evt.value];
+              const count = selectedCount(evt.value);
+              const all = isAllChecked(evt.value, actions);
+              return (
+                <div key={evt.value} class={card}>
+                  <div class={titleRow}>
+                    <div class={cardTitle}>{evt.name}</div>
+                    <div class={spacer} />
+                    {inMulti ? (
+                      <>
+                        <ElCheckbox
+                          modelValue={all}
+                          indeterminate={count > 0 && !all}
+                          onUpdate:modelValue={(v: CheckboxValueType) => toggleAll(evt.value, actions, v === true)}
                         >
-                          <div class={summary}>{actionSummary(a)}</div>
-                        </ElTooltip>
-                        {!inMulti ? (
-                          <ElButton size="small" onClick={() => openEdit(evt, j)}>
-                            编辑
-                          </ElButton>
-                        ) : null}
-                      </div>
-                    )}
-                  </SortableRow>
-                ))}
-
-                {inMulti ? (
-                  <div class={opRow}>
-                    <ElButton size="small" type="danger" disabled={count === 0} onClick={() => removeSelected(evt)}>
-                      删除选中
-                    </ElButton>
-                    <ElButton size="small" onClick={() => cancelMulti(evt.value)}>
-                      取消
-                    </ElButton>
+                          全选
+                        </ElCheckbox>
+                        <span class={label}>已选 {count}</span>
+                      </>
+                    ) : actions.length ? (
+                      <ElButton size="small" text type="primary" onClick={() => toggleMulti(evt.value)}>
+                        多选
+                      </ElButton>
+                    ) : null}
                   </div>
-                ) : (
-                  <ElButton onClick={() => addAction(evt)}>添加动作</ElButton>
-                )}
 
-                <div class={label}>结构</div>
-                <div style={{ height: '200px' }}>
-                  <JsonViewer value={findBinding(evt.value)} expandDepth={1} boxed />
+                  {actions.length === 0 ? <div class={emptyHint}>暂无动作</div> : null}
+                  {actions.map((a, j) => (
+                    <SortableRow
+                      type="EVENT_ACTION"
+                      key={j}
+                      index={j}
+                      draggable={!inMulti}
+                      onReorder={(from: number, to: number) => handleActionReorder(evt.value, from, to)}
+                    >
+                      {({ drag }: { drag: (el: any) => void }) => (
+                        <div
+                          class={inMulti ? `${actionRow} ${checkRow}` : actionRow}
+                          onClick={inMulti ? () => toggleCheck(evt.value, j) : undefined}
+                        >
+                          {!inMulti ? <DragHandle drag={drag} /> : null}
+                          {inMulti ? (
+                            // pointer-events:none 让点击穿透到行（行 onClick 负责勾选），避免 checkbox 自带事件与行事件双触发
+                            <ElCheckbox modelValue={isChecked(evt.value, j)} style={{ pointerEvents: 'none' }} />
+                          ) : null}
+                          <ElTooltip
+                            content={actionSummary(a)}
+                            placement="top"
+                            show-after={300}
+                            // effect 固定 dark：popper 背景用 var(--el-popper-bg-color-dark)、文字用 var(--el-bg-color)，
+                            // 二者在 html.dark 下被 EP dark css-vars 翻转 → 深色模式自动变成浅底深字（勿改 light，浅底不变会不可读）
+                            effect="dark"
+                            style={{ flex: '1', minWidth: '0' }}
+                          >
+                            <div class={summary}>{actionSummary(a)}</div>
+                          </ElTooltip>
+                          {!inMulti ? (
+                            <ElButton size="small" onClick={() => openEdit(evt, j)}>
+                              编辑
+                            </ElButton>
+                          ) : null}
+                        </div>
+                      )}
+                    </SortableRow>
+                  ))}
+
+                  {inMulti ? (
+                    <div class={opRow}>
+                      <ElButton size="small" type="danger" disabled={count === 0} onClick={() => removeSelected(evt)}>
+                        删除选中
+                      </ElButton>
+                      <ElButton size="small" onClick={() => cancelMulti(evt.value)}>
+                        取消
+                      </ElButton>
+                    </div>
+                  ) : (
+                    <div style={{ display: 'flex', gap: '8px' }}>
+                      <ElButton onClick={() => addAction(evt)}>添加动作</ElButton>
+                      {actions.length > 0 && (
+                        <ElButton type="primary" plain onClick={() => openFlowEditor(evt)}>
+                          🌊 可视化
+                        </ElButton>
+                      )}
+                    </div>
+                  )}
+
+                  <div class={label}>结构</div>
+                  <div style={{ height: '200px' }}>
+                    <JsonViewer value={findBinding(evt.value)} expandDepth={1} boxed />
+                  </div>
                 </div>
-              </div>
-            );
-          })}
+              );
+            })}
 
-          <EventActionDialog
-            modelValue={!!editState.value}
-            eventName={editState.value?.evt.name || ''}
-            action={currentAction.value}
-            onUpdate:modelValue={(v: boolean) => {
-              if (!v) closeEdit();
-            }}
-            onSaved={onSaved}
-          />
-        </div>
+            <EventActionDialog
+              modelValue={!!editState.value}
+              eventName={editState.value?.evt.name || ''}
+              action={currentAction.value}
+              onUpdate:modelValue={(v: boolean) => {
+                if (!v) closeEdit();
+              }}
+              onSaved={onSaved}
+            />
+
+            <FlowEditorDialog
+              modelValue={flowVisible.value}
+              onUpdate:modelValue={(v: boolean) => {
+                flowVisible.value = v;
+              }}
+              mode="event-chain"
+              sourceData={flowSource.value}
+              onSave={handleFlowSave}
+            />
+          </div>
+        </ElScrollbar>
       );
     };
   },

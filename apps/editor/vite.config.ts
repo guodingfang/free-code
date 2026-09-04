@@ -38,6 +38,10 @@ export default mergeConfig(baseConfig, {
       'element-plus',
       '@vueuse/core',
       'lodash-es',
+      '@vue-flow/core',
+      '@vue-flow/background',
+      '@vue-flow/controls',
+      '@vue-flow/minimap',
     ],
   },
   build: {
@@ -58,6 +62,7 @@ export default mergeConfig(baseConfig, {
                 if (id.includes('element-plus') || id.includes('@element-plus')) return 'element';
                 if (id.includes('monaco-editor')) return 'monaco_editor';
                 if (id.includes('vue3-dnd')) return 'dnd';
+                if (id.includes('@vue-flow')) return 'vue_flow';
                 return null;
               },
             },

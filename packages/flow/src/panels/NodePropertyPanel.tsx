@@ -1,0 +1,163 @@
+import { defineComponent, computed, watch, ref } from 'vue';
+import { ElForm, ElFormItem, ElInput, ElSelect, ElOption, ElButton, ElDivider } from 'element-plus';
+import { css } from '@emotion/css';
+import type { FlowNode } from '../types';
+import { ACTION_TYPE_LABELS } from '../types';
+
+const panel = css({
+  width: '300px',
+  flexShrink: '0',
+  padding: '16px',
+  borderLeft: '1px solid var(--el-border-color-lighter)',
+  background: 'var(--el-bg-color)',
+  overflowY: 'auto',
+  fontSize: '13px',
+  color: 'var(--el-text-color-primary)',
+});
+const title = css({ fontSize: '15px', fontWeight: 600, marginBottom: '16px' });
+const emptyHint = css({ color: 'var(--el-text-color-secondary)', fontSize: '13px', textAlign: 'center', marginTop: '60px' });
+
+export default defineComponent({
+  name: 'NodePropertyPanel',
+  props: {
+    node: { type: Object as () => FlowNode | null, default: null },
+  },
+  emits: ['update'],
+  setup(props, { emit }) {
+    const localConfig = ref<Record<string, any>>({});
+
+    watch(
+      () => props.node?.id,
+      () => {
+        localConfig.value = props.node?.data?.config ? { ...props.node.data.config } : {};
+      },
+      { immediate: true },
+    );
+
+    const updateField = (key: string, val: any) => {
+      localConfig.value[key] = val;
+      emit('update', { ...localConfig.value });
+    };
+
+    return () => {
+      if (!props.node) {
+        return (
+          <div class={panel}>
+            <div class={emptyHint}>点击节点查看属性</div>
+          </div>
+        );
+      }
+
+      const data = props.node.data;
+      if (!data) {
+        return (
+          <div class={panel}>
+            <div class={emptyHint}>节点数据为空</div>
+          </div>
+        );
+      }
+
+      return (
+        <div class={panel}>
+          <div class={title}>{data.icon || ''} {data.label}</div>
+
+          {/* Trigger 节点 */}
+          {data.nodeType === 'trigger' && (
+            <ElForm labelPosition="top" size="small">
+              <ElFormItem label="事件名称">
+                <ElInput modelValue={localConfig.value.eventName} disabled />
+              </ElFormItem>
+              <ElFormItem label="显示名称">
+                <ElInput modelValue={localConfig.value.nickName} onUpdate:modelValue={(v: string) => updateField('nickName', v)} />
+              </ElFormItem>
+            </ElForm>
+          )}
+
+          {/* Action 节点 */}
+          {data.nodeType === 'action' && (
+            <ElForm labelPosition="top" size="small">
+              <ElFormItem label="动作类型">
+                <ElSelect modelValue={localConfig.value.type} onUpdate:modelValue={(v: string) => updateField('type', v)}>
+                  {Object.entries(ACTION_TYPE_LABELS).map(([val, label]) => (
+                    <ElOption key={val} value={val} label={label} />
+                  ))}
+                </ElSelect>
+              </ElFormItem>
+              {localConfig.value.type === 'callApi' && (
+                <ElFormItem label="数据源 ID">
+                  <ElInput modelValue={localConfig.value.params?.apiId} onUpdate:modelValue={(v: string) => updateField('params', { ...localConfig.value.params, apiId: v })} />
+                </ElFormItem>
+              )}
+              {localConfig.value.type === 'message' && (
+                <ElFormItem label="消息内容">
+                  <ElInput modelValue={localConfig.value.params?.content} onUpdate:modelValue={(v: string) => updateField('params', { ...localConfig.value.params, content: v })} />
+                </ElFormItem>
+              )}
+              {localConfig.value.type === 'navigate' && (
+                <ElFormItem label="跳转路径">
+                  <ElInput modelValue={localConfig.value.params?.url} onUpdate:modelValue={(v: string) => updateField('params', { ...localConfig.value.params, url: v })} />
+                </ElFormItem>
+              )}
+              <ElDivider />
+              <ElFormItem label="参数 JSON">
+                <ElInput
+                  type="textarea"
+                  rows={6}
+                  modelValue={JSON.stringify(localConfig.value.params || {}, null, 2)}
+                  onUpdate:modelValue={(v: string) => {
+                    try { updateField('params', JSON.parse(v)); } catch {}
+                  }}
+                />
+              </ElFormItem>
+            </ElForm>
+          )}
+
+          {/* DataSource 节点 */}
+          {data.nodeType === 'dataSource' && (
+            <ElForm labelPosition="top" size="small">
+              <ElFormItem label="数据源类型">
+                <ElInput modelValue={localConfig.value.sourceType} disabled />
+              </ElFormItem>
+              <ElFormItem label="API ID">
+                <ElInput modelValue={localConfig.value.apiId} disabled />
+              </ElFormItem>
+              {localConfig.value.sourceUrl && (
+                <ElFormItem label="请求地址">
+                  <ElInput modelValue={localConfig.value.sourceUrl} disabled />
+                </ElFormItem>
+              )}
+            </ElForm>
+          )}
+
+          {/* Transform 节点 */}
+          {data.nodeType === 'transform' && (
+            <ElForm labelPosition="top" size="small">
+              <ElFormItem label="转换类型">
+                <ElSelect modelValue={localConfig.value.transformType} onUpdate:modelValue={(v: string) => updateField('transformType', v)}>
+                  <ElOption value="mapping" label="字段映射" />
+                  <ElOption value="filter" label="数据过滤" />
+                  <ElOption value="format" label="格式化" />
+                  <ElOption value="script" label="自定义脚本" />
+                </ElSelect>
+              </ElFormItem>
+            </ElForm>
+          )}
+
+          {/* Component 节点 */}
+          {data.nodeType === 'component' && (
+            <ElForm labelPosition="top" size="small">
+              <ElFormItem label="组件类型">
+                <ElInput modelValue={data.label} disabled />
+              </ElFormItem>
+              {localConfig.value.propName && (
+                <ElFormItem label="绑定属性">
+                  <ElInput modelValue={localConfig.value.propName} disabled />
+                </ElFormItem>
+              )}
+            </ElForm>
+          )}
+        </div>
+      );
+    };
+  },
+});

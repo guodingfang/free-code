@@ -2,8 +2,18 @@ import { computed, defineComponent, defineAsyncComponent, ref } from 'vue';
 import { ElInputNumber, ElButton, ElIcon, ElPopover, ElDialog } from 'element-plus';
 import { css } from '@emotion/css';
 import { cs } from '@free-code/utils/style';
-import { RefreshLeft, RefreshRight, Clock, FullScreen, View, MagicStick, Box } from '@element-plus/icons-vue';
-import { useEditorStore } from '@free-code/store';
+import {
+  RefreshLeft,
+  RefreshRight,
+  Clock,
+  FullScreen,
+  View,
+  MagicStick,
+  Box,
+  Connection,
+} from '@element-plus/icons-vue';
+import { useEditorStore, usePageStore, useDataStore } from '@free-code/store';
+import { FlowEditorDialog } from '@free-code/flow';
 import SaveCompositeDialog from './SaveCompositeDialog';
 
 const AiChat = defineAsyncComponent(() => import('@free-code/ai').then((m) => m.AiChat));
@@ -61,7 +71,25 @@ export default defineComponent({
     const historyVisible = ref(false);
     const aiVisible = ref(false);
     const saveCompositeVisible = ref(false);
+    const flowVisible = ref(false);
+    const flowSource = ref<any>(null);
     const editorStore = useEditorStore();
+
+    /** 整页数据流总览：打开瞬间把 page/data store 深拷贝成快照，避免全景图随编辑实时抖动 */
+    const openFlowOverview = () => {
+      const pageStore = usePageStore();
+      const dataStore = useDataStore();
+      const clone = (v: any) => (v == null ? undefined : JSON.parse(JSON.stringify(v)));
+      flowSource.value = {
+        elements: clone(pageStore.elements),
+        elementsMap: clone(pageStore.elementsMap),
+        apis: clone(pageStore.apis),
+        dicts: clone(pageStore.dicts),
+        variables: clone(pageStore.variables),
+        apiStates: clone(dataStore.states),
+      };
+      flowVisible.value = true;
+    };
 
     // 「存为组合组件」：选中非 Page/根容器元素时可用（根级选中保存整页无意义）
     const canSaveComposite = computed(() => {
@@ -199,6 +227,18 @@ export default defineComponent({
               class={css(cs.ml_x2)}
               link
               size="small"
+              type={flowVisible.value ? 'primary' : 'default'}
+              onClick={openFlowOverview}
+            >
+              <ElIcon size="16">
+                <Connection />
+              </ElIcon>
+              <span style={{ marginLeft: '4px' }}>数据流</span>
+            </ElButton>
+            <ElButton
+              class={css(cs.ml_x2)}
+              link
+              size="small"
               disabled={!canSaveComposite.value}
               onClick={() => (saveCompositeVisible.value = true)}
             >
@@ -207,7 +247,13 @@ export default defineComponent({
               </ElIcon>
               <span style={{ marginLeft: '4px' }}>存为组件</span>
             </ElButton>
-            <ElButton class={css(cs.ml_x2)} link size="small" type={aiVisible.value ? 'primary' : 'default'} onClick={() => (aiVisible.value = true)}>
+            <ElButton
+              class={css(cs.ml_x2)}
+              link
+              size="small"
+              type={aiVisible.value ? 'primary' : 'default'}
+              onClick={() => (aiVisible.value = true)}
+            >
               <ElIcon size="16">
                 <MagicStick />
               </ElIcon>
@@ -219,6 +265,16 @@ export default defineComponent({
             </div>
           </ElDialog>
           <SaveCompositeDialog v-model={saveCompositeVisible.value} selected={editorStore.selectedElement} />
+          <FlowEditorDialog
+            modelValue={flowVisible.value}
+            onUpdate:modelValue={(v: boolean) => {
+              flowVisible.value = v;
+            }}
+            mode="page-overview"
+            flowId="page-overview"
+            readonly
+            sourceData={flowSource.value}
+          />
         </div>
       );
     };

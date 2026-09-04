@@ -6,6 +6,7 @@ import {
   ElInput,
   ElOption,
   ElOptionGroup,
+  ElScrollbar,
   ElSelect,
   ElTag,
   ElTooltip,
@@ -13,7 +14,7 @@ import {
 import { css } from '@emotion/css';
 import { JsonViewer } from '@free-code/ui';
 import { get } from 'lodash-es';
-import { resolveExpressions } from '@free-code/utils';
+import { cs, resolveExpressions } from '@free-code/utils';
 import { applyTransforms } from '@free-code/components';
 import { buildExpressionContext, useDataStore, useDictStore, useEditorStore, usePageStore } from '@free-code/store';
 import type { ApiRef, ApiTransform } from '@free-code/types';
@@ -241,7 +242,7 @@ export default defineComponent({
       }
 
       return (
-        <div>
+        <ElScrollbar class={css(cs.flex, cs.fd_c, cs.hei_100)}>
           <div class={box}>
             <div class={label}>数据源</div>
             <ElSelect
@@ -266,7 +267,6 @@ export default defineComponent({
                 </ElOptionGroup>
               ) : null}
             </ElSelect>
-
           </div>
 
           {/* 原始数据（sourceField 提取前） */}
@@ -378,7 +378,7 @@ export default defineComponent({
             }}
             onSaved={onRuleSaved}
           />
-        </div>
+        </ElScrollbar>
       );
     };
   },

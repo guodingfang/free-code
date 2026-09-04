@@ -71,8 +71,7 @@ export default defineComponent({
           title="页面详情"
           width="480px"
           onUpdate:modelValue={(v: boolean) => emit('update:modelValue', v)}
-        >
-          {{
+          v-slots={{
             default: () =>
               page ? (
                 <div class={detailGridClass}>
@@ -125,6 +124,7 @@ export default defineComponent({
                   </div>
                 </div>
               ) : null,
+
             footer: () => (
               <>
                 <ElButton onClick={copyPreviewLink}>复制预览链接</ElButton>
@@ -134,7 +134,7 @@ export default defineComponent({
               </>
             ),
           }}
-        </Dialog>
+        />
       );
     };
   },
