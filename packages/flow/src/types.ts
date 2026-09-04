@@ -59,6 +59,19 @@ export const ACTION_TYPE_COLORS: Record<string, string> = {
   custom: '#606266',
 };
 
+/** Action 类型 → lucide 图标（与节点图标块共用，构建器只存字符串，由节点渲染） */
+export const ACTION_TYPE_ICONS: Record<string, string> = {
+  callApi: 'lucide:send',
+  refresh: 'lucide:refresh-cw',
+  message: 'lucide:message-circle',
+  navigate: 'lucide:external-link',
+  copy: 'lucide:copy',
+  custom: 'lucide:settings',
+};
+
+/** Action 类型 → 图标（未知类型回退「设置」图标） */
+export const getActionTypeIcon = (type: string): string => ACTION_TYPE_ICONS[type] || 'lucide:settings';
+
 /** 数据源类型颜色映射 */
 export const SOURCE_TYPE_COLORS: Record<string, string> = {
   api: '#409eff',

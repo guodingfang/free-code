@@ -1,6 +1,7 @@
 import { defineComponent, computed, watch, ref } from 'vue';
 import { ElForm, ElFormItem, ElInput, ElSelect, ElOption, ElButton, ElDivider } from 'element-plus';
 import { css } from '@emotion/css';
+import { RenderIcon } from '@free-code/icons';
 import type { FlowNode } from '../types';
 import { ACTION_TYPE_LABELS } from '../types';
 
@@ -14,8 +15,20 @@ const panel = css({
   fontSize: '13px',
   color: 'var(--el-text-color-primary)',
 });
-const title = css({ fontSize: '15px', fontWeight: 600, marginBottom: '16px' });
-const emptyHint = css({ color: 'var(--el-text-color-secondary)', fontSize: '13px', textAlign: 'center', marginTop: '60px' });
+const title = css({
+  fontSize: '15px',
+  fontWeight: 600,
+  marginBottom: '16px',
+  display: 'flex',
+  alignItems: 'center',
+  gap: '6px',
+});
+const emptyHint = css({
+  color: 'var(--el-text-color-secondary)',
+  fontSize: '13px',
+  textAlign: 'center',
+  marginTop: '60px',
+});
 
 export default defineComponent({
   name: 'NodePropertyPanel',
@@ -59,7 +72,14 @@ export default defineComponent({
 
       return (
         <div class={panel}>
-          <div class={title}>{data.icon || ''} {data.label}</div>
+          <div class={title}>
+            {typeof data.icon === 'string' && data.icon ? (
+              <span style={{ display: 'inline-flex' }}>
+                <RenderIcon icon={data.icon} size={16} />
+              </span>
+            ) : null}
+            <span>{String(data.label ?? '')}</span>
+          </div>
 
           {/* Trigger 节点 */}
           {data.nodeType === 'trigger' && (
@@ -68,7 +88,10 @@ export default defineComponent({
                 <ElInput modelValue={localConfig.value.eventName} disabled />
               </ElFormItem>
               <ElFormItem label="显示名称">
-                <ElInput modelValue={localConfig.value.nickName} onUpdate:modelValue={(v: string) => updateField('nickName', v)} />
+                <ElInput
+                  modelValue={localConfig.value.nickName}
+                  onUpdate:modelValue={(v: string) => updateField('nickName', v)}
+                />
               </ElFormItem>
             </ElForm>
           )}
@@ -77,7 +100,10 @@ export default defineComponent({
           {data.nodeType === 'action' && (
             <ElForm labelPosition="top" size="small">
               <ElFormItem label="动作类型">
-                <ElSelect modelValue={localConfig.value.type} onUpdate:modelValue={(v: string) => updateField('type', v)}>
+                <ElSelect
+                  modelValue={localConfig.value.type}
+                  onUpdate:modelValue={(v: string) => updateField('type', v)}
+                >
                   {Object.entries(ACTION_TYPE_LABELS).map(([val, label]) => (
                     <ElOption key={val} value={val} label={label} />
                   ))}
@@ -85,17 +111,30 @@ export default defineComponent({
               </ElFormItem>
               {localConfig.value.type === 'callApi' && (
                 <ElFormItem label="数据源 ID">
-                  <ElInput modelValue={localConfig.value.params?.apiId} onUpdate:modelValue={(v: string) => updateField('params', { ...localConfig.value.params, apiId: v })} />
+                  <ElInput
+                    modelValue={localConfig.value.params?.apiId}
+                    onUpdate:modelValue={(v: string) =>
+                      updateField('params', { ...localConfig.value.params, apiId: v })
+                    }
+                  />
                 </ElFormItem>
               )}
               {localConfig.value.type === 'message' && (
                 <ElFormItem label="消息内容">
-                  <ElInput modelValue={localConfig.value.params?.content} onUpdate:modelValue={(v: string) => updateField('params', { ...localConfig.value.params, content: v })} />
+                  <ElInput
+                    modelValue={localConfig.value.params?.content}
+                    onUpdate:modelValue={(v: string) =>
+                      updateField('params', { ...localConfig.value.params, content: v })
+                    }
+                  />
                 </ElFormItem>
               )}
               {localConfig.value.type === 'navigate' && (
                 <ElFormItem label="跳转路径">
-                  <ElInput modelValue={localConfig.value.params?.url} onUpdate:modelValue={(v: string) => updateField('params', { ...localConfig.value.params, url: v })} />
+                  <ElInput
+                    modelValue={localConfig.value.params?.url}
+                    onUpdate:modelValue={(v: string) => updateField('params', { ...localConfig.value.params, url: v })}
+                  />
                 </ElFormItem>
               )}
               <ElDivider />
@@ -105,7 +144,9 @@ export default defineComponent({
                   rows={6}
                   modelValue={JSON.stringify(localConfig.value.params || {}, null, 2)}
                   onUpdate:modelValue={(v: string) => {
-                    try { updateField('params', JSON.parse(v)); } catch {}
+                    try {
+                      updateField('params', JSON.parse(v));
+                    } catch {}
                   }}
                 />
               </ElFormItem>
@@ -133,7 +174,10 @@ export default defineComponent({
           {data.nodeType === 'transform' && (
             <ElForm labelPosition="top" size="small">
               <ElFormItem label="转换类型">
-                <ElSelect modelValue={localConfig.value.transformType} onUpdate:modelValue={(v: string) => updateField('transformType', v)}>
+                <ElSelect
+                  modelValue={localConfig.value.transformType}
+                  onUpdate:modelValue={(v: string) => updateField('transformType', v)}
+                >
                   <ElOption value="mapping" label="字段映射" />
                   <ElOption value="filter" label="数据过滤" />
                   <ElOption value="format" label="格式化" />

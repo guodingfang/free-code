@@ -1,5 +1,6 @@
 import type { EventType, Action } from '@free-code/types';
 import type { FlowNode, FlowEdge } from '../types';
+import { getActionTypeIcon } from '../types';
 
 let _idCounter = 0;
 const genId = (prefix: string) => `${prefix}_${++_idCounter}`;
@@ -21,7 +22,7 @@ export function eventToFlow(event: EventType): { nodes: FlowNode[]; edges: FlowE
     data: {
       label: event.eventName,
       nodeType: 'trigger',
-      icon: '⚡',
+      icon: 'lucide:zap',
       config: { nickName: event.nickName, eventName: event.eventName },
     },
   });
@@ -39,7 +40,7 @@ export function eventToFlow(event: EventType): { nodes: FlowNode[]; edges: FlowE
         label,
         nodeType: 'action',
         actionType: action.type,
-        icon: getActionIcon(action.type),
+        icon: getActionTypeIcon(action.type),
         config: { ...action },
       },
     });
@@ -81,16 +82,4 @@ export function flowToEvent(nodes: FlowNode[], edges: FlowEdge[], originalEvent:
     nickName: trigger.data?.config?.nickName || originalEvent.nickName,
     actions,
   };
-}
-
-function getActionIcon(type: string): string {
-  const map: Record<string, string> = {
-    callApi: '📡',
-    refresh: '🔄',
-    message: '💬',
-    navigate: '🔀',
-    copy: '📋',
-    custom: '⚙️',
-  };
-  return map[type] || '⚙️';
 }

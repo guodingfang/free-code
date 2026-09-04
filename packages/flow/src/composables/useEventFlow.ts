@@ -1,5 +1,6 @@
 import type { EventType } from '@free-code/types';
 import type { FlowNode, FlowEdge } from '../types';
+import { getActionTypeIcon } from '../types';
 import { eventToFlow } from '../utils/flowConverter';
 import { useFlowEditor } from './useFlowEditor';
 
@@ -13,7 +14,9 @@ export function useUseEventFlow() {
   }
 
   function addActionNode(actionType: string, label: string) {
-    const lastAction = [...editor.nodes.value].reverse().find((n) => n.data?.nodeType === 'action' || n.data?.nodeType === 'trigger');
+    const lastAction = [...editor.nodes.value]
+      .reverse()
+      .find((n) => n.data?.nodeType === 'action' || n.data?.nodeType === 'trigger');
     if (!lastAction) return;
 
     const GAP_X = 220;
@@ -25,7 +28,7 @@ export function useUseEventFlow() {
         label,
         nodeType: 'action',
         actionType,
-        icon: getActionIcon(actionType),
+        icon: getActionTypeIcon(actionType),
         config: { type: actionType, params: {} },
       },
     };
@@ -39,16 +42,4 @@ export function useUseEventFlow() {
   }
 
   return { ...editor, initFromEvent, addActionNode };
-}
-
-function getActionIcon(type: string): string {
-  const map: Record<string, string> = {
-    callApi: '📡',
-    refresh: '🔄',
-    message: '💬',
-    navigate: '🔀',
-    copy: '📋',
-    custom: '⚙️',
-  };
-  return map[type] || '⚙️';
 }

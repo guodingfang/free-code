@@ -76,9 +76,9 @@ export default defineComponent({
             </ElButton>
           </ElTooltip>
         )}
-        <ElButton size="small" onClick={() => emit('close')}>
+        {/* <ElButton size="small" onClick={() => emit('close')}>
           关闭
-        </ElButton>
+        </ElButton> */}
       </div>
     );
   },
