@@ -1,15 +1,18 @@
 import { computed, defineComponent, reactive, ref, watch } from 'vue';
 import type { PropType } from 'vue';
-import { ElButton } from 'element-plus';
+import { ElButton, ElTabPane, ElTabs } from 'element-plus';
 import { css } from '@emotion/css';
 import { cs } from '@free-code/utils/style';
-import { Dialog } from '@free-code/ui';
+import { ContractEditor, Dialog } from '@free-code/ui';
 import { FormList } from '@free-code/ui/Form';
 import type { FormSchemaItem } from '@free-code/ui/Form';
 import { CodeEditor } from '@free-code/ui/src/CodeEditor';
-import { usePageStore } from '@free-code/store';
+import { useDataStore, usePageStore } from '@free-code/store';
 import { createId } from '@free-code/utils';
-import type { ApiDefinition, ApiSourceType } from '@free-code/types';
+import { mergeContract, payloadOfApi, scanConsumedOfApi } from '@free-code/contract';
+import type { ApiContract, ApiDefinition, ApiSourceType } from '@free-code/types';
+
+const clone = <T,>(v: T): T => (v == null ? v : JSON.parse(JSON.stringify(v)));
 
 const SOURCE_TYPES: { value: ApiSourceType; label: string }[] = [
   { value: 'api', label: '接口 (api)' },
@@ -30,6 +33,7 @@ interface ApiForm {
   method: 'GET' | 'POST' | 'PUT' | 'DELETE';
   sourceField: string;
   params: string;
+  body: string;
   resultCode: string;
   resultCodeValue: string;
   resultData: string;
@@ -50,6 +54,7 @@ const createEmptyForm = (): ApiForm => ({
   method: 'GET',
   sourceField: '',
   params: '',
+  body: '',
   resultCode: 'code',
   resultCodeValue: '0',
   resultData: 'data',
@@ -63,9 +68,11 @@ const createEmptyForm = (): ApiForm => ({
 /**
  * 数据源新增/编辑弹框。
  * - modelValue 控制显隐；data 为 null 时是「新增」，否则是「编辑」
- * - 表单由 FormList（schema 驱动）+ Dialog 封装，name/url 必填校验
- * - schema 随 sourceType 动态生成；params/data/expression/sql 用 CodeEditor 插槽渲染
- * - 保存逻辑（类型转换 / upsertApi）内聚在组件内
+ * - sourceType='api' 时：公共识别字段固定在上方 + 三 Tab（①入参=url/method/params
+ *   JSON、②出参=sourceField+result 信封四字段、③VO·DTO 契约=契约树+三通道推断），
+ *   各段为独立 FormList，保存时按序聚合校验、失败自动切 Tab；
+ *   其余类型为「公共区 + 单追加字段段」，无 Tab
+ * - 契约仅随接口源保存；reference（只读）时契约区展示「来自模块 · 只读」
  */
 export default defineComponent({
   name: 'ApiDialog',
@@ -77,21 +84,51 @@ export default defineComponent({
   emits: ['update:modelValue'],
   setup(props, { emit }) {
     const pageStore = usePageStore();
-    const formRef = ref<{ validate: () => Promise<any> }>();
+    const dataStore = useDataStore();
+    /** api 分支按「公共区 / 入参 / 出参」拆成多段 FormList，各自独立校验（保存时按序聚合） */
+    const formRefCommon = ref<{ validate: () => Promise<any> }>();
+    const formRefRequest = ref<{ validate: () => Promise<any> }>();
+    const formRefResponse = ref<{ validate: () => Promise<any> }>();
+    const formRefExtra = ref<{ validate: () => Promise<any> }>();
     const isEdit = ref(false);
     const form = reactive<ApiForm>(createEmptyForm());
+    /** api 分支当前激活 Tab：request(入参) / response(出参) / contract(VO·DTO 契约) */
+    const activeTab = ref('request');
+    /** 出参契约草稿（仅 sourceType='api' 有效；由 ContractEditor 双向维护） */
+    const contractDraft = ref<ApiContract | null>(null);
 
     const title = computed(() => {
       if (props.readonly) return '查看数据源';
       return isEdit.value ? '编辑数据源' : '新增数据源';
     });
 
-    /** 按 sourceType 动态生成表单 Schema（CodeEditor 字段只声明 label，用具名插槽覆盖） */
-    const schema = computed<FormSchemaItem[]>(() => {
-      const common: FormSchemaItem[] = [
-        { value: 'name', label: '数据源名称', type: 'input', required: true, placeholder: '数据源名称', props: { disabled: props.readonly } },
-        { value: 'description', label: '备注', type: 'input', placeholder: '备注信息（可选）', props: { disabled: props.readonly } },
-        { value: 'sourceType', label: '类型', type: 'select', required: true, options: SOURCE_TYPES, props: { disabled: props.readonly } },
+    /** 公共识别字段（始终显示在 Tab 上方，跨类型可见） */
+    const commonSchema = computed<FormSchemaItem[]>(() => {
+      const ro = props.readonly;
+      return [
+        {
+          value: 'name',
+          label: '数据源名称',
+          type: 'input',
+          required: true,
+          placeholder: '数据源名称',
+          props: { disabled: ro },
+        },
+        {
+          value: 'description',
+          label: '备注',
+          type: 'input',
+          placeholder: '备注信息（可选）',
+          props: { disabled: ro },
+        },
+        {
+          value: 'sourceType',
+          label: '类型',
+          type: 'select',
+          required: true,
+          options: SOURCE_TYPES,
+          props: { disabled: ro },
+        },
         {
           value: 'autoLoad',
           label: '自动加载',
@@ -100,36 +137,84 @@ export default defineComponent({
             { value: true, label: '是' },
             { value: false, label: '否' },
           ],
-          props: { disabled: props.readonly },
+          props: { disabled: ro },
         },
       ];
+    });
 
+    /** body 型请求方法（运行时 POST/PUT/DELETE 默认把动态参数放 body） */
+    const isBodyMethod = () => ['POST', 'PUT', 'DELETE'].includes(form.method);
+
+    /** Tab① 入参：实际请求怎么发（params 永远是 query；body 仅 body 型方法展示） */
+    const apiRequestSchema = computed<FormSchemaItem[]>(() => {
+      const ro = props.readonly;
+      const items: FormSchemaItem[] = [
+        {
+          value: 'url',
+          label: '接口地址',
+          type: 'input',
+          required: true,
+          placeholder: '接口地址 url',
+          props: { disabled: ro },
+        },
+        {
+          value: 'method',
+          label: '请求方式',
+          type: 'select',
+          options: METHODS.map((m) => ({ value: m, label: m })),
+          props: { disabled: ro },
+        },
+      ];
+      if (isBodyMethod()) {
+        items.push(
+          { value: 'params', label: 'Query 参数', placeholder: 'URL 查询串（JSON）' },
+          { value: 'body', label: 'Body 请求体', placeholder: '请求体（JSON）' },
+        );
+      } else {
+        items.push({ value: 'params', label: '请求参数（Query）', placeholder: 'URL 查询串（JSON）' });
+      }
+      return items;
+    });
+
+    /** Tab② 出参：信封字段怎么解析 */
+    const apiResponseSchema = computed<FormSchemaItem[]>(() => {
+      const ro = props.readonly;
+      return [
+        {
+          value: 'sourceField',
+          label: '数据字段路径',
+          type: 'input',
+          placeholder: '数据字段路径 sourceField（如 list）',
+          props: { disabled: ro },
+        },
+        { value: 'resultCode', label: '状态码字段 code', type: 'input', props: { disabled: ro } },
+        { value: 'resultCodeValue', label: '成功值 codeValue', type: 'input', props: { disabled: ro } },
+        { value: 'resultData', label: '数据字段 data', type: 'input', props: { disabled: ro } },
+        { value: 'resultMsg', label: '错误信息字段 msg', type: 'input', props: { disabled: ro } },
+      ];
+    });
+
+    /** 非 api 类型的追加字段段（static / expression / database） */
+    const extraSchema = computed<FormSchemaItem[]>(() => {
       const ro = props.readonly;
       switch (form.sourceType) {
-        case 'api':
-          return [
-            ...common,
-            { value: 'url', label: '接口地址', type: 'input', required: true, placeholder: '接口地址 url', props: { disabled: ro } },
-            { value: 'method', label: '请求方式', type: 'select', options: METHODS.map((m) => ({ value: m, label: m })), props: { disabled: ro } },
-            { value: 'sourceField', label: '数据字段路径', type: 'input', placeholder: '数据字段路径 sourceField（如 list）', props: { disabled: ro } },
-            { value: 'params', label: '请求参数', placeholder: '请求参数（JSON）' },
-            { value: 'resultCode', label: '状态码字段 code', type: 'input', props: { disabled: ro } },
-            { value: 'resultCodeValue', label: '成功值 codeValue', type: 'input', props: { disabled: ro } },
-            { value: 'resultData', label: '数据字段 data', type: 'input', props: { disabled: ro } },
-            { value: 'resultMsg', label: '错误信息字段 msg', type: 'input', props: { disabled: ro } },
-          ];
         case 'static':
-          return [...common, { value: 'data', label: '静态数据', placeholder: '静态数据（JSON）' }];
+          return [{ value: 'data', label: '静态数据', placeholder: '静态数据（JSON）' }];
         case 'expression':
-          return [...common, { value: 'expression', label: '表达式', placeholder: '表达式（如 {{ apis.a.data }}）' }];
+          return [{ value: 'expression', label: '表达式', placeholder: '表达式（如 {{ apis.a.data }}）' }];
         case 'database':
           return [
-            ...common,
-            { value: 'connection', label: '数据源连接', type: 'input', placeholder: '数据源连接名 connection', props: { disabled: ro } },
+            {
+              value: 'connection',
+              label: '数据源连接',
+              type: 'input',
+              placeholder: '数据源连接名 connection',
+              props: { disabled: ro },
+            },
             { value: 'sql', label: '查询语句', placeholder: '查询语句 sql' },
           ];
         default:
-          return common;
+          return [];
       }
     });
 
@@ -143,6 +228,7 @@ export default defineComponent({
     };
 
     const init = () => {
+      activeTab.value = 'request';
       if (props.data) {
         Object.assign(form, createEmptyForm(), {
           id: props.data.id,
@@ -154,6 +240,7 @@ export default defineComponent({
           method: props.data.method || 'GET',
           sourceField: props.data.sourceField || '',
           params: props.data.params ? JSON.stringify(props.data.params, null, 2) : '',
+          body: props.data.body != null ? JSON.stringify(props.data.body, null, 2) : '',
           resultCode: props.data.result?.code ?? 'code',
           resultCodeValue: String(props.data.result?.codeValue ?? 0),
           resultData: props.data.result?.data ?? 'data',
@@ -163,9 +250,11 @@ export default defineComponent({
           connection: props.data.connection || '',
           sql: props.data.sql || '',
         });
+        contractDraft.value = props.data.contract ? clone(props.data.contract) : null;
         isEdit.value = true;
       } else {
         Object.assign(form, createEmptyForm(), { id: createId('api', 6) });
+        contractDraft.value = null;
         isEdit.value = false;
       }
     };
@@ -180,13 +269,8 @@ export default defineComponent({
 
     const handleClose = () => emit('update:modelValue', false);
 
-    const handleSave = async () => {
-      // 校验不通过时展示错误并停留在弹框
-      try {
-        await formRef.value?.validate();
-      } catch {
-        return;
-      }
+    /** 由表单草稿构造 ApiDefinition（不含契约；契约由 contractDraft 独立带出） */
+    const toDef = (): ApiDefinition => {
       const def: ApiDefinition = {
         id: form.id,
         name: form.name || form.id,
@@ -199,12 +283,16 @@ export default defineComponent({
         def.method = form.method;
         def.sourceField = form.sourceField || undefined;
         def.params = parseJson(form.params);
+        // body 只在 body 型方法下携带（与运行时 isBodyMethod 一致；GET 无 body 概念）
+        if (isBodyMethod() && form.body.trim()) def.body = parseJson(form.body);
         def.result = {
           code: form.resultCode || 'code',
           codeValue: Number(form.resultCodeValue) || 0,
           data: form.resultData || 'data',
           msg: form.resultMsg || 'msg',
         };
+        // 编辑时保留表单未承载的既有字段（mockData 是样例推断的来源之一，不能丢）
+        if (props.data?.mockData !== undefined) def.mockData = props.data.mockData;
       } else if (form.sourceType === 'static') {
         def.data = parseJson(form.data);
       } else if (form.sourceType === 'expression') {
@@ -212,6 +300,78 @@ export default defineComponent({
       } else if (form.sourceType === 'database') {
         def.connection = form.connection;
         def.sql = form.sql;
+      }
+      return def;
+    };
+
+    /** 契约推断按钮共同入口：三通道合并后回填草稿 */
+    const applyMerge = (payload: unknown) => {
+      const def = toDef();
+      if (def.sourceType !== 'api') return;
+      const consumed = scanConsumedOfApi(pageStore.elementsMap, def.id);
+      const { contract } = mergeContract({
+        prev: contractDraft.value ?? undefined,
+        def,
+        payload,
+        consumed,
+      });
+      contractDraft.value = contract ?? null;
+    };
+
+    /** 从样例推断：mockData / 运行时已加载数据解信封后生成出参树 */
+    const inferSample = () => {
+      const def = toDef();
+      if (def.sourceType !== 'api') return;
+      const live = dataStore.states?.[def.id]?.data;
+      applyMerge(payloadOfApi(def, live));
+    };
+
+    /** 从组件消费反推：扫描当前画布引用本接口的字段点，合并/标注 consumed */
+    const inferConsumed = () => {
+      applyMerge(undefined);
+    };
+
+    /** 一键清空契约（下次保存即不携带） */
+    const clearContract = () => {
+      contractDraft.value = null;
+    };
+
+    const handleSave = async () => {
+      // 校验不通过时展示错误并停留在弹框。api 分支分三段校验：
+      // 入参/出参段失败时自动切到对应 Tab 把红字露出；公共段始终在 Tab 上方，无需切换。
+      const validate = async (r?: { validate: () => Promise<any> }, failTab?: string) => {
+        try {
+          await r?.validate();
+        } catch {
+          if (failTab) activeTab.value = failTab;
+          throw new Error('invalid');
+        }
+      };
+      try {
+        await validate(formRefCommon.value);
+        if (form.sourceType === 'api') {
+          await validate(formRefRequest.value, 'request');
+          await validate(formRefResponse.value, 'response');
+        } else {
+          await validate(formRefExtra.value);
+        }
+      } catch {
+        return;
+      }
+      const def = toDef();
+      // 关键：handleSave 重建 def，契约必须显式带出（保存弹窗丢键修复）
+      if (def.sourceType === 'api') {
+        const c = contractDraft.value;
+        if (c && (c.responseData?.length || c.requestParams?.length || c.responseIsArray || c.requestBody)) {
+          // 非 body 型方法（GET）无请求体概念：剥掉 requestBody 入库（与 toDef 只在 body 型携带 def.body 语义一致）
+          if (!isBodyMethod() && c.requestBody) {
+            const stripped = clone(c);
+            delete stripped.requestBody;
+            def.contract = stripped;
+          } else {
+            def.contract = c;
+          }
+        }
       }
       pageStore.upsertApi(def);
       handleClose();
@@ -222,30 +382,103 @@ export default defineComponent({
         modelValue={props.modelValue}
         onUpdate:modelValue={(v: boolean) => emit('update:modelValue', v)}
         title={title.value}
-        width="560px"
+        width="620px"
         align-center
         v-slots={{
-          footer: () => props.readonly ? undefined : (
-            <div class={css(cs.flex, cs.jc_fe, cs.gap_x2)}>
-              <ElButton onClick={handleClose}>取消</ElButton>
-              <ElButton type="primary" onClick={handleSave}>
-                保存
-              </ElButton>
-            </div>
-          ),
+          footer: () =>
+            props.readonly ? undefined : (
+              <div class={css(cs.flex, cs.jc_fe, cs.gap_x2)}>
+                <ElButton onClick={handleClose}>取消</ElButton>
+                <ElButton type="primary" onClick={handleSave}>
+                  保存
+                </ElButton>
+              </div>
+            ),
         }}
       >
-        <FormList
-          ref={formRef}
-          modelValue={form}
-          schema={schema.value}
-          v-slots={{
-            params: () => <CodeEditor class={css(cs.wid_100, { height: '120px' })} v-model={form.params} />,
-            data: () => <CodeEditor class={css(cs.wid_100, { height: '120px' })} v-model={form.data} />,
-            expression: () => <CodeEditor class={css(cs.wid_100, { height: '120px' })} v-model={form.expression} />,
-            sql: () => <CodeEditor class={css(cs.wid_100, { height: '120px' })} language="sql" v-model={form.sql} />,
-          }}
-        />
+        <FormList ref={formRefCommon} modelValue={form} schema={commonSchema.value} />
+        {form.sourceType === 'api' ? (
+          <div class={css({ marginTop: '4px' })}>
+            <ElTabs
+              v-model={activeTab.value}
+              class={css({
+                '& .el-tabs__header': { marginBottom: '20px' },
+                '& .el-tabs__item': { padding: '0 12px' },
+              })}
+            >
+              <ElTabPane label="入参" name="request">
+                <FormList
+                  ref={formRefRequest}
+                  modelValue={form}
+                  schema={apiRequestSchema.value}
+                  v-slots={{
+                    params: () => <CodeEditor class={css(cs.wid_100, { height: '120px' })} v-model={form.params} />,
+                    body: () => <CodeEditor class={css(cs.wid_100, { height: '160px' })} v-model={form.body} />,
+                  }}
+                />
+              </ElTabPane>
+              <ElTabPane label="出参" name="response">
+                <FormList ref={formRefResponse} modelValue={form} schema={apiResponseSchema.value} />
+              </ElTabPane>
+              <ElTabPane label="VO/DTO 契约" name="contract">
+                <div class={css({ overflowX: 'auto' })}>
+                  <div class={css(cs.flex, cs.ai_c)}>
+                    <span class={css({ fontWeight: 600, fontSize: '14px', flexShrink: 0 })}>
+                      契约字段（VO 出参 / DTO 入参）
+                    </span>
+                    {props.readonly ? (
+                      <span
+                        class={css({
+                          flexShrink: 0,
+                          marginLeft: '8px',
+                          fontSize: '12px',
+                          color: 'var(--el-color-warning)',
+                          background: 'rgba(230,162,60,.14)',
+                          borderRadius: '3px',
+                          padding: '0 6px',
+                          lineHeight: '18px',
+                        })}
+                      >
+                        来自模块 · 只读
+                      </span>
+                    ) : (
+                      <div class={css({ flex: '1', display: 'flex', justifyContent: 'flex-end', gap: '8px' })}>
+                        <ElButton onClick={inferSample}>从样例推断</ElButton>
+                        <ElButton onClick={inferConsumed}>从组件消费反推</ElButton>
+                        <ElButton text type="danger" onClick={clearContract} disabled={!contractDraft.value}>
+                          清空
+                        </ElButton>
+                      </div>
+                    )}
+                  </div>
+                  <div class={css({ fontSize: '13px', color: 'var(--el-text-color-secondary)', margin: '4px 0 6px' })}>
+                    契约作用于信封「{form.resultData || 'data'}」字段解包后的那一层；从样例推断会自动定位分页行列表 （
+                    {form.sourceField || 'sourceField'}）。
+                  </div>
+                  <ContractEditor
+                    modelValue={contractDraft.value}
+                    readonly={props.readonly}
+                    showBody={isBodyMethod()}
+                    onUpdate:modelValue={(v: ApiContract | null) => {
+                      contractDraft.value = v;
+                    }}
+                  />
+                </div>
+              </ElTabPane>
+            </ElTabs>
+          </div>
+        ) : (
+          <FormList
+            ref={formRefExtra}
+            modelValue={form}
+            schema={extraSchema.value}
+            v-slots={{
+              data: () => <CodeEditor class={css(cs.wid_100, { height: '120px' })} v-model={form.data} />,
+              expression: () => <CodeEditor class={css(cs.wid_100, { height: '120px' })} v-model={form.expression} />,
+              sql: () => <CodeEditor class={css(cs.wid_100, { height: '120px' })} language="sql" v-model={form.sql} />,
+            }}
+          />
+        )}
       </Dialog>
     );
   },

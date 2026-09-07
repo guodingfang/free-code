@@ -15,6 +15,7 @@
     "./src/General": "./src/General/index.ts",
     "./src/Dialog": "./src/Dialog/index.ts",
     "./src/JsonViewer": "./src/JsonViewer/index.ts",
+    "./src/ContractEditor": "./src/ContractEditor/index.ts",
     "./src/Tabs": "./src/Tabs/index.ts",
     "./src/Empty": "./src/Empty/index.ts",
     "./Card": "./src/Card/index.ts",

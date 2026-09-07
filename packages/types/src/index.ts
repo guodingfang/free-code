@@ -294,6 +294,62 @@ export interface ApiType {
 export type ApiSourceType = 'api' | 'database' | 'static' | 'expression';
 
 /**
+ * 契约字段来源通道（决定三通道合并时的权重：manual > consumed > sample）
+ * - sample：从样例（mockData / static.data / 运行时数据）自动推断
+ * - consumed：从组件消费反推（TablePro 列 / ChartPro 系列 / SearchForm 表单项等）
+ * - manual：人工录入/编辑
+ * - stale：曾为 consumed 但当前页面已不再引用（只标灰，不自动删）
+ */
+export type FieldOrigin = 'consumed' | 'sample' | 'manual' | 'stale';
+
+/** 契约字段树节点（递归：object 有 properties，array 有 items） */
+export interface ContractField {
+  name: string;
+  type: 'string' | 'number' | 'integer' | 'boolean' | 'object' | 'array';
+  /** array 时：行/元素对象结构 */
+  items?: ContractField;
+  /** object 时：子字段树 */
+  properties?: ContractField[];
+  /** 必填（导出时收拢成父级对象的 required[]） */
+  required?: boolean;
+  format?: string;
+  description?: string;
+  example?: unknown;
+  enum?: unknown[];
+  origin: FieldOrigin;
+}
+
+/** 接口入参（URL 侧）：query / path / header（body 单独走 ApiContract.requestBody） */
+export interface ContractParam {
+  name: string;
+  in: 'query' | 'path' | 'header';
+  type: 'string' | 'number' | 'integer' | 'boolean';
+  required?: boolean;
+  description?: string;
+  example?: unknown;
+}
+
+/**
+ * 接口出入参契约（挂在 ApiDefinition.contract?，可选）。
+ * 解释层模型：信封不存契约 —— responseData 作用于 result.data 解包后的那一层；
+ * 分页 = list 数组 + total 标量；裸数组列表由 responseIsArray 表达，responseData 即行字段。
+ */
+export interface ApiContract {
+  /** 请求参数（URL query/path/header） */
+  requestParams?: ContractParam[];
+  /** 请求体（POST/PUT body，对象树） */
+  requestBody?: ContractField;
+  /** 出参字段树（信封解包后那一层；含分页数组/裸数组行结构） */
+  responseData?: ContractField[];
+  /** 响应顶层即数组（行字段直接挂在 responseData 上） */
+  responseIsArray?: boolean;
+  /** 分页指针（若响应是 { listField: [...], totalField: n } 形态） */
+  pagination?: { listField?: string; totalField?: string };
+  /** 最后更新时间（推断/人工保存时写） */
+  updatedAt?: string;
+}
+
+/**
  * 页面级数据源定义
  * 改造自 ApiType：sourceType 归一为四类型，保留全部丰富字段，新增 autoLoad / mockData 等
  */
@@ -341,6 +397,9 @@ export interface ApiDefinition {
 
   /** 导入来源（从模块导入时标记；缺省视为页面自建） */
   source?: ImportSource;
+
+  /** 出入参契约（可选，见 ApiContract；reference 接口跟随模块） */
+  contract?: ApiContract;
 }
 
 /**

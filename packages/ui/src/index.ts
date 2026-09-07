@@ -9,3 +9,4 @@ export * from './JsonViewer';
 export * from './Form';
 export * from './Card';
 export * from './Page';
+export * from './ContractEditor';

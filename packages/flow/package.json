@@ -12,6 +12,7 @@
     "clean": "rm -rf dist"
   },
   "dependencies": {
+    "@free-code/contract": "workspace:*",
     "@free-code/icons": "workspace:*",
     "@free-code/types": "workspace:*",
     "@vue-flow/core": "^1.48.2",

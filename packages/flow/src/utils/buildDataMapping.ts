@@ -1,15 +1,14 @@
-import type { FlowNode, FlowEdge, FieldMapping, FlowNodeData } from '../types';
+import type { FlowNode, FlowEdge, FieldMapping, MappingTarget, FlowNodeData } from '../types';
 import { buildPageOverview, type PageOverviewSource } from './buildPageOverview';
-import { scanConsumerTargets } from './consumerTargets';
-import { candidateKeysOfApi } from './sampleFields';
+import { contractCandidatesOf, scanConsumedPoints } from '@free-code/contract';
 
 /**
  * data-mapping 建图（字段级数据映射）：
  * 先在 page-overview 基础上得到同一套节点布局与 coarse 边（组件树 / 接口列 / 变量·字典泳道），
  * 再把每条 api→组件 的粗绑定边，按组件的结构化消费槽位展开成**字段级连边**：
- *   - 槽位来源：scanConsumerTargets（TablePro columns[i].field / rowKey、ChartPro xField / grids[].series[].field）；
+ *   - 槽位来源：scanConsumedPoints（TablePro columns[i].field / rowKey、ChartPro xField / grids[].series[].field）；
  *   - 每条字段边从接口节点 data-out 扇出到组件**底部**一排手柄（结构化组件都是叶子，底部无树边占用）；
- *   - 字段是否命中该 api 的样例/消费键决定 resolved（命中实线蓝，未命中红虚线告警；无样例保守视为命中）；
+ *   - 字段是否命中该 api 的样例/契约键决定 resolved（命中实线蓝，未命中红虚线告警；无样例保守视为命中）；
  *   - 被展开的组件移除 coarse 边（避免粗细重复），无结构化消费的组件保留原 coarse 边（sourceField 兜底）。
  *
  * 纯函数：输入页面快照，输出可在 FlowEditorDialog 直接渲染的图数据。
@@ -59,7 +58,7 @@ export function buildDataMapping(source: PageOverviewSource = {}): DataMappingRe
   // ---- 2) 结构化组件的字段级槽位展开（含 handle 错位 & resolved） ----
   const apiFields: Record<string, string[]> = {};
   const candidatesOf = (apiId: string): string[] => {
-    if (!apiFields[apiId]) apiFields[apiId] = candidateKeysOfApi(apis[apiId], apiStates[apiId]?.data);
+    if (!apiFields[apiId]) apiFields[apiId] = contractCandidatesOf(apis[apiId], apiStates[apiId]?.data);
     return apiFields[apiId];
   };
 
@@ -81,7 +80,7 @@ export function buildDataMapping(source: PageOverviewSource = {}): DataMappingRe
     const cnode = compNodeById[`comp-${elId}`];
     const el = map[elId];
     if (!cnode) return;
-    const targets = scanConsumerTargets(el);
+    const targets = scanConsumedPoints(el);
     const apiName = apis[b.apiId]?.name || b.apiId;
     // 无论是否展开都挂组件级数据源信息，供面板展示
     const prevData: FlowNodeData = cnode.data ?? { label: '', nodeType: 'component' };
@@ -98,14 +97,15 @@ export function buildDataMapping(source: PageOverviewSource = {}): DataMappingRe
       const n = targets.length;
       const pct = n === 1 ? 50 : Math.round((6 + (i * (94 - 6)) / (n - 1)) * 100) / 100;
       const slug = t.slotKey.replace(/[^A-Za-z0-9_-]/g, '_');
+      const target: MappingTarget = { kind: 'literalKey', propPath: t.propPath };
       return {
         handleId: `map-${elId}-${slug}`,
         offsetPct: `${pct}%`,
-        field: t.currentField,
+        field: t.field,
         slotKey: t.slotKey,
         slotLabel: t.slotLabel,
-        target: t.target,
-        resolved: keys.length === 0 ? true : keys.includes(t.currentField),
+        target,
+        resolved: keys.length === 0 ? true : keys.includes(t.field),
       };
     });
     expanded.set(elId, spots);

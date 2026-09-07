@@ -35,9 +35,14 @@ export { default as OverviewPropertyPanel } from './panels/OverviewPropertyPanel
 export { default as MappingPropertyPanel } from './panels/MappingPropertyPanel';
 export { buildDataMapping } from './utils/buildDataMapping';
 export type { DataMappingResult } from './utils/buildDataMapping';
-export { scanConsumerTargets } from './utils/consumerTargets';
-export type { ConsumerTarget } from './utils/consumerTargets';
-export { candidateKeysOfApi, payloadOfApi } from './utils/sampleFields';
+export {
+  scanConsumedPoints,
+  scanConsumedOfApi,
+  payloadOfApi,
+  candidateKeysOfApi,
+  contractCandidatesOf,
+} from '@free-code/contract';
+export type { ConsumedPoint } from '@free-code/contract';
 export { extractMappingEntries, diffMappingEntries, applyMappingOps, setByPath } from './utils/mappingWriteback';
 export type { MappingEntry, MappingWriteOp } from './utils/mappingWriteback';
 export type { FieldMapping, MappingTarget } from './types';
