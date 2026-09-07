@@ -17,7 +17,15 @@ import {
 } from 'element-plus';
 import { ArrowLeft, Delete } from '@element-plus/icons-vue';
 import { css } from '@emotion/css';
-import type { ComponentAsset, DataSource, DictItem, ModuleItem, ModuleStatus, ModuleVariable, StyleSet } from '@free-code/types';
+import type {
+  ComponentAsset,
+  DataSource,
+  DictItem,
+  ModuleItem,
+  ModuleStatus,
+  ModuleVariable,
+  StyleSet,
+} from '@free-code/types';
 import { getModuleDetail, updateModule } from '@/api/module';
 import { getDictList } from '@/api/dict';
 import { getStyleSetList } from '@/api/styleSet';
@@ -254,7 +262,6 @@ export default defineComponent({
       { field: 'name', title: '名称', width: 160 },
       { field: 'sourceType', title: '类型', width: 130, slots: { default: 'sourceType' } },
       { field: 'status', title: '状态', width: 90, slots: { default: 'status' } },
-      { field: 'sourceField', title: '数据字段', width: 120 },
       { field: 'description', title: '描述', minWidth: 180, align: 'left', slots: { default: 'description' } },
       { field: 'updatedAt', title: '更新时间', width: 175 },
     ];
@@ -346,7 +353,13 @@ export default defineComponent({
                   <ElInput v-model={basicForm.icon} placeholder="图标名（可选，如 ep/box）" maxlength={50} />
                 </ElFormItem>
                 <ElFormItem label="描述">
-                  <ElInput v-model={basicForm.description} type="textarea" rows={3} placeholder="模块描述" maxlength={200} />
+                  <ElInput
+                    v-model={basicForm.description}
+                    type="textarea"
+                    rows={3}
+                    placeholder="模块描述"
+                    maxlength={200}
+                  />
                 </ElFormItem>
                 <ElFormItem>
                   <ElButton type="primary" loading={basicSaving.value} onClick={saveBasic}>
@@ -401,10 +414,8 @@ export default defineComponent({
                   default: ({ dynamicColumns, dynamicData, dynamicOptions }: any) => (
                     <TableGrid columns={dynamicColumns} tableData={dynamicData} gridOptions={dynamicOptions}>
                       {{
-                        items: ({ row }: any) => (row.items?.length ?? 0),
-                        remark: ({ row }: any) => (
-                          <span class={css({ textAlign: 'left' })}>{row.remark || '—'}</span>
-                        ),
+                        items: ({ row }: any) => row.items?.length ?? 0,
+                        remark: ({ row }: any) => <span class={css({ textAlign: 'left' })}>{row.remark || '—'}</span>,
                       }}
                     </TableGrid>
                   ),
@@ -430,7 +441,9 @@ export default defineComponent({
                     >
                       <ElCheckbox value={s.id}>
                         <span class={css({ fontWeight: 500 })}>{s.name}</span>
-                        <span class={css({ color: 'var(--el-text-color-secondary)', fontSize: '13px', marginLeft: '8px' })}>
+                        <span
+                          class={css({ color: 'var(--el-text-color-secondary)', fontSize: '13px', marginLeft: '8px' })}
+                        >
                           {s.code}
                         </span>
                       </ElCheckbox>
@@ -441,7 +454,9 @@ export default defineComponent({
                   ))}
                 </ElCheckboxGroup>
                 {styleSets.value.length === 0 && !styleSetLoading.value && (
-                  <div class={css({ color: 'var(--el-text-color-secondary)' })}>暂无样式集，请先在「样式集管理」中创建</div>
+                  <div class={css({ color: 'var(--el-text-color-secondary)' })}>
+                    暂无样式集，请先在「样式集管理」中创建
+                  </div>
                 )}
                 <div class={css({ marginTop: '16px' })}>
                   <ElButton type="primary" loading={styleSetSaving.value} onClick={saveStyleSets}>
@@ -452,12 +467,19 @@ export default defineComponent({
             </ElTabPane>
 
             <ElTabPane label={`数据源（${dataSources.value.length}）`} name="datasources">
-              <VxeGridWrap columns={dataSourceColumns} data={dataSources.value} loading={dataSourceLoading.value} autoHeight>
+              <VxeGridWrap
+                columns={dataSourceColumns}
+                data={dataSources.value}
+                loading={dataSourceLoading.value}
+                autoHeight
+              >
                 {{
                   default: ({ dynamicColumns, dynamicData, dynamicOptions }: any) => (
                     <TableGrid columns={dynamicColumns} tableData={dynamicData} gridOptions={dynamicOptions}>
                       {{
-                        sourceType: ({ row }: any) => <ElTag size="small">{sourceTypeLabel[row.sourceType] || row.sourceType}</ElTag>,
+                        sourceType: ({ row }: any) => (
+                          <ElTag size="small">{sourceTypeLabel[row.sourceType] || row.sourceType}</ElTag>
+                        ),
                         status: ({ row }: any) => (
                           <ElTag size="small" type={row.status === 'enabled' ? 'success' : 'info'}>
                             {row.status === 'enabled' ? '启用' : '停用'}
@@ -491,7 +513,11 @@ export default defineComponent({
                         ),
                         value: ({ row }: any) => (
                           <span class={css({ fontFamily: 'monospace', fontSize: '12px' })}>
-                            {row.value == null || row.value === '' ? '—' : typeof row.value === 'object' ? JSON.stringify(row.value) : String(row.value)}
+                            {row.value == null || row.value === ''
+                              ? '—'
+                              : typeof row.value === 'object'
+                                ? JSON.stringify(row.value)
+                                : String(row.value)}
                           </span>
                         ),
                         status: ({ row }: any) => (
@@ -512,7 +538,12 @@ export default defineComponent({
             </ElTabPane>
 
             <ElTabPane label={`组件（${components.value.length}）`} name="components">
-              <VxeGridWrap columns={componentColumns} data={components.value} loading={componentLoading.value} autoHeight>
+              <VxeGridWrap
+                columns={componentColumns}
+                data={components.value}
+                loading={componentLoading.value}
+                autoHeight
+              >
                 {{
                   default: ({ dynamicColumns, dynamicData, dynamicOptions }: any) => (
                     <TableGrid columns={dynamicColumns} tableData={dynamicData} gridOptions={dynamicOptions}>
@@ -523,7 +554,18 @@ export default defineComponent({
                           </ElTag>
                         ),
                         status: ({ row }: any) => (
-                          <ElTag size="small" type={row.status === 'published' ? 'success' : row.status === 'draft' ? 'warning' : row.status === 'offline' ? 'info' : 'danger'}>
+                          <ElTag
+                            size="small"
+                            type={
+                              row.status === 'published'
+                                ? 'success'
+                                : row.status === 'draft'
+                                  ? 'warning'
+                                  : row.status === 'offline'
+                                    ? 'info'
+                                    : 'danger'
+                            }
+                          >
                             {componentStatusLabel[row.status] || row.status}
                           </ElTag>
                         ),

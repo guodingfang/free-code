@@ -921,7 +921,22 @@ const plugins = [
   
 ];
 
-const assets = {};
+const assets = {
+  "/index.mjs": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"3686c-FMmWSoi5REicfzyLbNJF/sFNgIQ\"",
+    "mtime": "2026-09-07T08:42:54.853Z",
+    "size": 223340,
+    "path": "index.mjs"
+  },
+  "/index.mjs.map": {
+    "type": "application/json",
+    "etag": "\"d61ac-NlTFEtbZibm0LDvhv1UFvc6eh6s\"",
+    "mtime": "2026-09-07T08:42:54.853Z",
+    "size": 876972,
+    "path": "index.mjs.map"
+  }
+};
 
 function readAsset (id) {
   const serverDir = dirname$1(fileURLToPath(globalThis._importMeta_.url));
@@ -5554,23 +5569,208 @@ async function seedData() {
   await writeTable("roles", roles);
   await writeTable("users", users);
   const menus = [
-    { id: "m_dashboard", parentId: null, code: "dashboard", label: "\u6570\u636E\u770B\u677F", icon: "ep/monitor", path: "/admin/dashboard", sort: 0, visible: true, createdAt: t, updatedAt: t },
-    { id: "m_pages", parentId: null, code: "pages", label: "\u9875\u9762\u7BA1\u7406", icon: "ep/document", path: "/admin/pages", sort: 1, visible: true, createdAt: t, updatedAt: t },
-    { id: "m_pages_trash", parentId: "m_pages", code: "pages.trash", label: "\u56DE\u6536\u7AD9", icon: "ep/delete", path: "/admin/pages/trash", sort: 0, visible: false, createdAt: t, updatedAt: t },
-    { id: "m_modules", parentId: null, code: "modules", label: "\u6A21\u5757\u7BA1\u7406", icon: "ep/box", path: "/admin/modules", sort: 2, visible: true, createdAt: t, updatedAt: t },
-    { id: "m_templates", parentId: null, code: "templates", label: "\u6A21\u677F\u7BA1\u7406", icon: "ep/files", path: "/admin/templates", sort: 3, visible: true, createdAt: t, updatedAt: t },
-    { id: "m_assets", parentId: null, code: "assets", label: "\u8D44\u4EA7\u7BA1\u7406", icon: "ep/briefcase", sort: 4, visible: true, createdAt: t, updatedAt: t },
-    { id: "m_dicts", parentId: "m_assets", code: "dicts", label: "\u5B57\u5178\u7BA1\u7406", icon: "ep/collection", path: "/admin/assets/dicts", sort: 0, visible: true, createdAt: t, updatedAt: t },
-    { id: "m_stylesets", parentId: "m_assets", code: "stylesets", label: "\u6837\u5F0F\u96C6\u7BA1\u7406", icon: "ep/brush", path: "/admin/assets/stylesets", sort: 1, visible: true, createdAt: t, updatedAt: t },
-    { id: "m_datasources", parentId: "m_assets", code: "datasources", label: "\u6570\u636E\u6E90\u7BA1\u7406", icon: "ep/connection", path: "/admin/assets/datasources", sort: 2, visible: true, createdAt: t, updatedAt: t },
-    { id: "m_variables", parentId: "m_assets", code: "variables", label: "\u53D8\u91CF\u7BA1\u7406", icon: "ep/operation", path: "/admin/assets/variables", sort: 3, visible: true, createdAt: t, updatedAt: t },
-    { id: "m_components", parentId: "m_assets", code: "components", label: "\u7EC4\u4EF6\u7BA1\u7406", icon: "ep/cpu", path: "/admin/assets/components", sort: 4, visible: true, createdAt: t, updatedAt: t },
-    { id: "m_system", parentId: null, code: "system", label: "\u7CFB\u7EDF\u7BA1\u7406", icon: "ep/setting", sort: 5, visible: true, createdAt: t, updatedAt: t },
-    { id: "m_users", parentId: "m_system", code: "users", label: "\u7528\u6237\u7BA1\u7406", icon: "ep/user", path: "/admin/system/users", sort: 0, visible: true, createdAt: t, updatedAt: t },
-    { id: "m_roles", parentId: "m_system", code: "roles", label: "\u89D2\u8272\u7BA1\u7406", icon: "ep/user-filled", path: "/admin/system/roles", sort: 1, visible: true, createdAt: t, updatedAt: t },
-    { id: "m_menus", parentId: "m_system", code: "menus", label: "\u83DC\u5355\u7BA1\u7406", icon: "ep/menu", path: "/admin/system/menus", sort: 2, visible: true, createdAt: t, updatedAt: t },
-    { id: "m_logs", parentId: "m_system", code: "logs", label: "\u64CD\u4F5C\u65E5\u5FD7", icon: "ep/document", path: "/admin/system/logs", sort: 3, visible: true, createdAt: t, updatedAt: t },
-    { id: "m_settings", parentId: "m_system", code: "settings", label: "\u7CFB\u7EDF\u8BBE\u7F6E", icon: "ep/tools", path: "/admin/system/settings", sort: 4, visible: true, createdAt: t, updatedAt: t }
+    {
+      id: "m_dashboard",
+      parentId: null,
+      code: "dashboard",
+      label: "\u6570\u636E\u770B\u677F",
+      icon: "ep/monitor",
+      path: "/admin/dashboard",
+      sort: 0,
+      visible: true,
+      createdAt: t,
+      updatedAt: t
+    },
+    {
+      id: "m_pages",
+      parentId: null,
+      code: "pages",
+      label: "\u9875\u9762\u7BA1\u7406",
+      icon: "ep/document",
+      path: "/admin/pages",
+      sort: 1,
+      visible: true,
+      createdAt: t,
+      updatedAt: t
+    },
+    {
+      id: "m_pages_trash",
+      parentId: "m_pages",
+      code: "pages.trash",
+      label: "\u56DE\u6536\u7AD9",
+      icon: "ep/delete",
+      path: "/admin/pages/trash",
+      sort: 0,
+      visible: false,
+      createdAt: t,
+      updatedAt: t
+    },
+    {
+      id: "m_modules",
+      parentId: null,
+      code: "modules",
+      label: "\u6A21\u5757\u7BA1\u7406",
+      icon: "ep/box",
+      path: "/admin/modules",
+      sort: 2,
+      visible: true,
+      createdAt: t,
+      updatedAt: t
+    },
+    {
+      id: "m_templates",
+      parentId: null,
+      code: "templates",
+      label: "\u6A21\u677F\u7BA1\u7406",
+      icon: "ep/files",
+      path: "/admin/templates",
+      sort: 3,
+      visible: true,
+      createdAt: t,
+      updatedAt: t
+    },
+    {
+      id: "m_assets",
+      parentId: null,
+      code: "assets",
+      label: "\u8D44\u4EA7\u7BA1\u7406",
+      icon: "ep/briefcase",
+      sort: 4,
+      visible: true,
+      createdAt: t,
+      updatedAt: t
+    },
+    {
+      id: "m_dicts",
+      parentId: "m_assets",
+      code: "dicts",
+      label: "\u5B57\u5178\u7BA1\u7406",
+      icon: "ep/collection",
+      path: "/admin/assets/dicts",
+      sort: 0,
+      visible: true,
+      createdAt: t,
+      updatedAt: t
+    },
+    {
+      id: "m_stylesets",
+      parentId: "m_assets",
+      code: "stylesets",
+      label: "\u6837\u5F0F\u96C6\u7BA1\u7406",
+      icon: "ep/brush",
+      path: "/admin/assets/stylesets",
+      sort: 1,
+      visible: true,
+      createdAt: t,
+      updatedAt: t
+    },
+    {
+      id: "m_datasources",
+      parentId: "m_assets",
+      code: "datasources",
+      label: "\u6570\u636E\u6E90\u7BA1\u7406",
+      icon: "ep/connection",
+      path: "/admin/assets/datasources",
+      sort: 2,
+      visible: true,
+      createdAt: t,
+      updatedAt: t
+    },
+    {
+      id: "m_variables",
+      parentId: "m_assets",
+      code: "variables",
+      label: "\u53D8\u91CF\u7BA1\u7406",
+      icon: "ep/operation",
+      path: "/admin/assets/variables",
+      sort: 3,
+      visible: true,
+      createdAt: t,
+      updatedAt: t
+    },
+    {
+      id: "m_components",
+      parentId: "m_assets",
+      code: "components",
+      label: "\u7EC4\u4EF6\u7BA1\u7406",
+      icon: "ep/cpu",
+      path: "/admin/assets/components",
+      sort: 4,
+      visible: true,
+      createdAt: t,
+      updatedAt: t
+    },
+    {
+      id: "m_system",
+      parentId: null,
+      code: "system",
+      label: "\u7CFB\u7EDF\u7BA1\u7406",
+      icon: "ep/setting",
+      sort: 5,
+      visible: true,
+      createdAt: t,
+      updatedAt: t
+    },
+    {
+      id: "m_users",
+      parentId: "m_system",
+      code: "users",
+      label: "\u7528\u6237\u7BA1\u7406",
+      icon: "ep/user",
+      path: "/admin/system/users",
+      sort: 0,
+      visible: true,
+      createdAt: t,
+      updatedAt: t
+    },
+    {
+      id: "m_roles",
+      parentId: "m_system",
+      code: "roles",
+      label: "\u89D2\u8272\u7BA1\u7406",
+      icon: "ep/user-filled",
+      path: "/admin/system/roles",
+      sort: 1,
+      visible: true,
+      createdAt: t,
+      updatedAt: t
+    },
+    {
+      id: "m_menus",
+      parentId: "m_system",
+      code: "menus",
+      label: "\u83DC\u5355\u7BA1\u7406",
+      icon: "ep/menu",
+      path: "/admin/system/menus",
+      sort: 2,
+      visible: true,
+      createdAt: t,
+      updatedAt: t
+    },
+    {
+      id: "m_logs",
+      parentId: "m_system",
+      code: "logs",
+      label: "\u64CD\u4F5C\u65E5\u5FD7",
+      icon: "ep/document",
+      path: "/admin/system/logs",
+      sort: 3,
+      visible: true,
+      createdAt: t,
+      updatedAt: t
+    },
+    {
+      id: "m_settings",
+      parentId: "m_system",
+      code: "settings",
+      label: "\u7CFB\u7EDF\u8BBE\u7F6E",
+      icon: "ep/tools",
+      path: "/admin/system/settings",
+      sort: 4,
+      visible: true,
+      createdAt: t,
+      updatedAt: t
+    }
   ];
   await writeTable("menus", menus);
   const clone = (src) => JSON.parse(JSON.stringify(src));
@@ -5818,7 +6018,6 @@ async function seedData() {
       headers: {},
       params: { page: 1, pageSize: 20 },
       result: { code: "code", codeValue: 0, data: "data", msg: "msg" },
-      sourceField: "list",
       mockData: {
         code: 0,
         msg: "ok",
@@ -5847,7 +6046,6 @@ async function seedData() {
         { month: "2\u6708", sales: 1500 },
         { month: "3\u6708", sales: 1300 }
       ],
-      sourceField: "data",
       createdAt: t,
       updatedAt: t
     }
@@ -6022,49 +6220,477 @@ async function seedData() {
   const t5 = now();
   const componentConfigs = [
     // 场景组件
-    { id: genId("cc"), type: "SearchForm", source: "system", name: "\u641C\u7D22\u8868\u5355", groupName: "Scene", sort: 0, disabled: false, childTypes: { default: ["Input", "Select", "InputNumber", "DatePicker", "DatePickerRange", "Checkbox", "Switch"] }, createdAt: t5, updatedAt: t5 },
-    { id: genId("cc"), type: "TablePro", source: "system", name: "\u4E1A\u52A1\u8868\u683C", groupName: "Scene", sort: 1, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
-    { id: genId("cc"), type: "ChartPro", source: "system", name: "\u4E1A\u52A1\u56FE\u8868", groupName: "Scene", sort: 2, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
+    {
+      id: genId("cc"),
+      type: "SearchForm",
+      source: "system",
+      name: "\u641C\u7D22\u8868\u5355",
+      groupName: "Scene",
+      sort: 0,
+      disabled: false,
+      childTypes: {
+        default: ["Input", "Select", "InputNumber", "DatePicker", "DatePickerRange", "Checkbox", "Switch"]
+      },
+      createdAt: t5,
+      updatedAt: t5
+    },
+    {
+      id: genId("cc"),
+      type: "TablePro",
+      source: "system",
+      name: "\u4E1A\u52A1\u8868\u683C",
+      groupName: "Scene",
+      sort: 1,
+      disabled: false,
+      childTypes: null,
+      createdAt: t5,
+      updatedAt: t5
+    },
+    {
+      id: genId("cc"),
+      type: "ChartPro",
+      source: "system",
+      name: "\u4E1A\u52A1\u56FE\u8868",
+      groupName: "Scene",
+      sort: 2,
+      disabled: false,
+      childTypes: null,
+      createdAt: t5,
+      updatedAt: t5
+    },
     // 容器组件
-    { id: genId("cc"), type: "PageContainer", source: "system", name: "Page\u5BB9\u5668", groupName: "Layouts", sort: 0, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
-    { id: genId("cc"), type: "TabPanelPage", source: "system", name: "TabPanel\u5BB9\u5668", groupName: "Layouts", sort: 1, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
-    { id: genId("cc"), type: "Card", source: "system", name: "Card\u5BB9\u5668", groupName: "Layouts", sort: 2, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
-    { id: genId("cc"), type: "Form", source: "system", name: "Form\u5BB9\u5668", groupName: "Layouts", sort: 3, disabled: false, childTypes: { default: ["Input", "Select", "InputNumber", "DatePicker", "DatePickerRange", "Checkbox", "Switch", "Radio", "TextArea", "TimePicker", "TimePickerRange", "Segmented", "Cascader", "Slider", "TreeSelect", "Upload"] }, createdAt: t5, updatedAt: t5 },
-    { id: genId("cc"), type: "Flex", source: "system", name: "Flex\u5BB9\u5668", groupName: "Layouts", sort: 4, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
-    { id: genId("cc"), type: "Grid", source: "system", name: "Grid\u5BB9\u5668", groupName: "Layouts", sort: 5, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
-    { id: genId("cc"), type: "Div", source: "system", name: "Div\u5BB9\u5668", groupName: "Layouts", sort: 6, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
+    {
+      id: genId("cc"),
+      type: "PageContainer",
+      source: "system",
+      name: "Page\u5BB9\u5668",
+      groupName: "Layouts",
+      sort: 0,
+      disabled: false,
+      childTypes: null,
+      createdAt: t5,
+      updatedAt: t5
+    },
+    {
+      id: genId("cc"),
+      type: "TabPanelPage",
+      source: "system",
+      name: "TabPanel\u5BB9\u5668",
+      groupName: "Layouts",
+      sort: 1,
+      disabled: false,
+      childTypes: null,
+      createdAt: t5,
+      updatedAt: t5
+    },
+    {
+      id: genId("cc"),
+      type: "Card",
+      source: "system",
+      name: "Card\u5BB9\u5668",
+      groupName: "Layouts",
+      sort: 2,
+      disabled: false,
+      childTypes: null,
+      createdAt: t5,
+      updatedAt: t5
+    },
+    {
+      id: genId("cc"),
+      type: "Form",
+      source: "system",
+      name: "Form\u5BB9\u5668",
+      groupName: "Layouts",
+      sort: 3,
+      disabled: false,
+      childTypes: {
+        default: [
+          "Input",
+          "Select",
+          "InputNumber",
+          "DatePicker",
+          "DatePickerRange",
+          "Checkbox",
+          "Switch",
+          "Radio",
+          "TextArea",
+          "TimePicker",
+          "TimePickerRange",
+          "Segmented",
+          "Cascader",
+          "Slider",
+          "TreeSelect",
+          "Upload"
+        ]
+      },
+      createdAt: t5,
+      updatedAt: t5
+    },
+    {
+      id: genId("cc"),
+      type: "Flex",
+      source: "system",
+      name: "Flex\u5BB9\u5668",
+      groupName: "Layouts",
+      sort: 4,
+      disabled: false,
+      childTypes: null,
+      createdAt: t5,
+      updatedAt: t5
+    },
+    {
+      id: genId("cc"),
+      type: "Grid",
+      source: "system",
+      name: "Grid\u5BB9\u5668",
+      groupName: "Layouts",
+      sort: 5,
+      disabled: false,
+      childTypes: null,
+      createdAt: t5,
+      updatedAt: t5
+    },
+    {
+      id: genId("cc"),
+      type: "Div",
+      source: "system",
+      name: "Div\u5BB9\u5668",
+      groupName: "Layouts",
+      sort: 6,
+      disabled: false,
+      childTypes: null,
+      createdAt: t5,
+      updatedAt: t5
+    },
     // 表单组件
-    { id: genId("cc"), type: "Input", source: "system", name: "\u6587\u672C\u6846", groupName: "Form", sort: 0, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
-    { id: genId("cc"), type: "InputNumber", source: "system", name: "\u6570\u5B57\u6846", groupName: "Form", sort: 1, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
-    { id: genId("cc"), type: "Select", source: "system", name: "\u4E0B\u62C9\u6846", groupName: "Form", sort: 2, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
-    { id: genId("cc"), type: "DatePicker", source: "system", name: "\u65E5\u671F", groupName: "Form", sort: 3, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
-    { id: genId("cc"), type: "DatePickerRange", source: "system", name: "\u65E5\u671F\u8303\u56F4", groupName: "Form", sort: 4, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
-    { id: genId("cc"), type: "Radio", source: "system", name: "\u5355\u9009\u6846", groupName: "Form", sort: 5, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
-    { id: genId("cc"), type: "CheckBox", source: "system", name: "\u591A\u9009\u6846", groupName: "Form", sort: 6, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
-    { id: genId("cc"), type: "Switch", source: "system", name: "\u5F00\u5173", groupName: "Form", sort: 7, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
-    { id: genId("cc"), type: "TextArea", source: "system", name: "\u591A\u884C\u6587\u672C\u6846", groupName: "Form", sort: 8, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
+    {
+      id: genId("cc"),
+      type: "Input",
+      source: "system",
+      name: "\u6587\u672C\u6846",
+      groupName: "Form",
+      sort: 0,
+      disabled: false,
+      childTypes: null,
+      createdAt: t5,
+      updatedAt: t5
+    },
+    {
+      id: genId("cc"),
+      type: "InputNumber",
+      source: "system",
+      name: "\u6570\u5B57\u6846",
+      groupName: "Form",
+      sort: 1,
+      disabled: false,
+      childTypes: null,
+      createdAt: t5,
+      updatedAt: t5
+    },
+    {
+      id: genId("cc"),
+      type: "Select",
+      source: "system",
+      name: "\u4E0B\u62C9\u6846",
+      groupName: "Form",
+      sort: 2,
+      disabled: false,
+      childTypes: null,
+      createdAt: t5,
+      updatedAt: t5
+    },
+    {
+      id: genId("cc"),
+      type: "DatePicker",
+      source: "system",
+      name: "\u65E5\u671F",
+      groupName: "Form",
+      sort: 3,
+      disabled: false,
+      childTypes: null,
+      createdAt: t5,
+      updatedAt: t5
+    },
+    {
+      id: genId("cc"),
+      type: "DatePickerRange",
+      source: "system",
+      name: "\u65E5\u671F\u8303\u56F4",
+      groupName: "Form",
+      sort: 4,
+      disabled: false,
+      childTypes: null,
+      createdAt: t5,
+      updatedAt: t5
+    },
+    {
+      id: genId("cc"),
+      type: "Radio",
+      source: "system",
+      name: "\u5355\u9009\u6846",
+      groupName: "Form",
+      sort: 5,
+      disabled: false,
+      childTypes: null,
+      createdAt: t5,
+      updatedAt: t5
+    },
+    {
+      id: genId("cc"),
+      type: "CheckBox",
+      source: "system",
+      name: "\u591A\u9009\u6846",
+      groupName: "Form",
+      sort: 6,
+      disabled: false,
+      childTypes: null,
+      createdAt: t5,
+      updatedAt: t5
+    },
+    {
+      id: genId("cc"),
+      type: "Switch",
+      source: "system",
+      name: "\u5F00\u5173",
+      groupName: "Form",
+      sort: 7,
+      disabled: false,
+      childTypes: null,
+      createdAt: t5,
+      updatedAt: t5
+    },
+    {
+      id: genId("cc"),
+      type: "TextArea",
+      source: "system",
+      name: "\u591A\u884C\u6587\u672C\u6846",
+      groupName: "Form",
+      sort: 8,
+      disabled: false,
+      childTypes: null,
+      createdAt: t5,
+      updatedAt: t5
+    },
     // 布局组件
-    { id: genId("cc"), type: "Space", source: "system", name: "\u95F4\u8DDD", groupName: "LayoutComp", sort: 0, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
-    { id: genId("cc"), type: "Divider", source: "system", name: "\u5206\u5272\u7EBF", groupName: "LayoutComp", sort: 1, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
-    { id: genId("cc"), type: "Row", source: "system", name: "\u884C\u7EC4\u4EF6", groupName: "LayoutComp", sort: 2, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
-    { id: genId("cc"), type: "Col", source: "system", name: "\u5217\u7EC4\u4EF6", groupName: "LayoutComp", sort: 3, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
+    {
+      id: genId("cc"),
+      type: "Space",
+      source: "system",
+      name: "\u95F4\u8DDD",
+      groupName: "LayoutComp",
+      sort: 0,
+      disabled: false,
+      childTypes: null,
+      createdAt: t5,
+      updatedAt: t5
+    },
+    {
+      id: genId("cc"),
+      type: "Divider",
+      source: "system",
+      name: "\u5206\u5272\u7EBF",
+      groupName: "LayoutComp",
+      sort: 1,
+      disabled: false,
+      childTypes: null,
+      createdAt: t5,
+      updatedAt: t5
+    },
+    {
+      id: genId("cc"),
+      type: "Row",
+      source: "system",
+      name: "\u884C\u7EC4\u4EF6",
+      groupName: "LayoutComp",
+      sort: 2,
+      disabled: false,
+      childTypes: null,
+      createdAt: t5,
+      updatedAt: t5
+    },
+    {
+      id: genId("cc"),
+      type: "Col",
+      source: "system",
+      name: "\u5217\u7EC4\u4EF6",
+      groupName: "LayoutComp",
+      sort: 3,
+      disabled: false,
+      childTypes: null,
+      createdAt: t5,
+      updatedAt: t5
+    },
     // 图表组件
-    { id: genId("cc"), type: "PieChart", source: "system", name: "\u997C\u56FE", groupName: "Charts", sort: 0, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
-    { id: genId("cc"), type: "LineChart", source: "system", name: "\u6298\u7EBF\u56FE", groupName: "Charts", sort: 1, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
-    { id: genId("cc"), type: "ColumnChart", source: "system", name: "\u67F1\u72B6\u56FE", groupName: "Charts", sort: 2, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
-    { id: genId("cc"), type: "BarChart", source: "system", name: "\u6761\u5F62\u56FE", groupName: "Charts", sort: 3, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
-    { id: genId("cc"), type: "TinyLine", source: "system", name: "\u8FF7\u4F60\u6298\u7EBF\u56FE", groupName: "Charts", sort: 4, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
-    { id: genId("cc"), type: "TinyColumn", source: "system", name: "\u8FF7\u4F60\u67F1\u5F62\u56FE", groupName: "Charts", sort: 5, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
-    { id: genId("cc"), type: "Progress", source: "system", name: "\u8FDB\u5EA6\u6761", groupName: "Charts", sort: 6, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
-    { id: genId("cc"), type: "RingProgress", source: "system", name: "\u8FDB\u5EA6\u73AF\u56FE", groupName: "Charts", sort: 7, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
+    {
+      id: genId("cc"),
+      type: "PieChart",
+      source: "system",
+      name: "\u997C\u56FE",
+      groupName: "Charts",
+      sort: 0,
+      disabled: false,
+      childTypes: null,
+      createdAt: t5,
+      updatedAt: t5
+    },
+    {
+      id: genId("cc"),
+      type: "LineChart",
+      source: "system",
+      name: "\u6298\u7EBF\u56FE",
+      groupName: "Charts",
+      sort: 1,
+      disabled: false,
+      childTypes: null,
+      createdAt: t5,
+      updatedAt: t5
+    },
+    {
+      id: genId("cc"),
+      type: "ColumnChart",
+      source: "system",
+      name: "\u67F1\u72B6\u56FE",
+      groupName: "Charts",
+      sort: 2,
+      disabled: false,
+      childTypes: null,
+      createdAt: t5,
+      updatedAt: t5
+    },
+    {
+      id: genId("cc"),
+      type: "BarChart",
+      source: "system",
+      name: "\u6761\u5F62\u56FE",
+      groupName: "Charts",
+      sort: 3,
+      disabled: false,
+      childTypes: null,
+      createdAt: t5,
+      updatedAt: t5
+    },
+    {
+      id: genId("cc"),
+      type: "TinyLine",
+      source: "system",
+      name: "\u8FF7\u4F60\u6298\u7EBF\u56FE",
+      groupName: "Charts",
+      sort: 4,
+      disabled: false,
+      childTypes: null,
+      createdAt: t5,
+      updatedAt: t5
+    },
+    {
+      id: genId("cc"),
+      type: "TinyColumn",
+      source: "system",
+      name: "\u8FF7\u4F60\u67F1\u5F62\u56FE",
+      groupName: "Charts",
+      sort: 5,
+      disabled: false,
+      childTypes: null,
+      createdAt: t5,
+      updatedAt: t5
+    },
+    {
+      id: genId("cc"),
+      type: "Progress",
+      source: "system",
+      name: "\u8FDB\u5EA6\u6761",
+      groupName: "Charts",
+      sort: 6,
+      disabled: false,
+      childTypes: null,
+      createdAt: t5,
+      updatedAt: t5
+    },
+    {
+      id: genId("cc"),
+      type: "RingProgress",
+      source: "system",
+      name: "\u8FDB\u5EA6\u73AF\u56FE",
+      groupName: "Charts",
+      sort: 7,
+      disabled: false,
+      childTypes: null,
+      createdAt: t5,
+      updatedAt: t5
+    },
     // 功能组件
-    { id: genId("cc"), type: "Tabs", source: "system", name: "\u6807\u7B7E\u9875", groupName: "Functional", sort: 0, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
-    { id: genId("cc"), type: "Button", source: "system", name: "\u6309\u94AE", groupName: "Functional", sort: 1, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
+    {
+      id: genId("cc"),
+      type: "Tabs",
+      source: "system",
+      name: "\u6807\u7B7E\u9875",
+      groupName: "Functional",
+      sort: 0,
+      disabled: false,
+      childTypes: null,
+      createdAt: t5,
+      updatedAt: t5
+    },
+    {
+      id: genId("cc"),
+      type: "Button",
+      source: "system",
+      name: "\u6309\u94AE",
+      groupName: "Functional",
+      sort: 1,
+      disabled: false,
+      childTypes: null,
+      createdAt: t5,
+      updatedAt: t5
+    },
     // 基础组件
-    { id: genId("cc"), type: "Image", source: "system", name: "\u56FE\u7247", groupName: "BasicComp", sort: 0, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
-    { id: genId("cc"), type: "Title", source: "system", name: "\u6807\u9898", groupName: "BasicComp", sort: 1, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
-    { id: genId("cc"), type: "Text", source: "system", name: "\u6587\u672C", groupName: "BasicComp", sort: 2, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 },
-    { id: genId("cc"), type: "Link", source: "system", name: "\u8D85\u94FE\u63A5", groupName: "BasicComp", sort: 3, disabled: false, childTypes: null, createdAt: t5, updatedAt: t5 }
+    {
+      id: genId("cc"),
+      type: "Image",
+      source: "system",
+      name: "\u56FE\u7247",
+      groupName: "BasicComp",
+      sort: 0,
+      disabled: false,
+      childTypes: null,
+      createdAt: t5,
+      updatedAt: t5
+    },
+    {
+      id: genId("cc"),
+      type: "Title",
+      source: "system",
+      name: "\u6807\u9898",
+      groupName: "BasicComp",
+      sort: 1,
+      disabled: false,
+      childTypes: null,
+      createdAt: t5,
+      updatedAt: t5
+    },
+    {
+      id: genId("cc"),
+      type: "Text",
+      source: "system",
+      name: "\u6587\u672C",
+      groupName: "BasicComp",
+      sort: 2,
+      disabled: false,
+      childTypes: null,
+      createdAt: t5,
+      updatedAt: t5
+    },
+    {
+      id: genId("cc"),
+      type: "Link",
+      source: "system",
+      name: "\u8D85\u94FE\u63A5",
+      groupName: "BasicComp",
+      sort: 3,
+      disabled: false,
+      childTypes: null,
+      createdAt: t5,
+      updatedAt: t5
+    }
   ];
   await writeTable("componentConfigs", componentConfigs);
   const logs = [];

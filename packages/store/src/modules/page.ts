@@ -1,5 +1,13 @@
 import { defineStore } from 'pinia';
-import { ComponentType, ApiDefinition, EventType, ComItemType, PageVariable, PageConfigProps, PageDictRef } from '@free-code/types';
+import {
+  ComponentType,
+  ApiDefinition,
+  EventType,
+  ComItemType,
+  PageVariable,
+  PageConfigProps,
+  PageDictRef,
+} from '@free-code/types';
 import type { ImportSource } from '@free-code/types';
 import { HttpClient } from '@free-code/utils';
 import type { CSSProperties } from 'vue';
@@ -208,7 +216,9 @@ export const usePageStore = defineStore('page', {
         });
         for (const [moduleId, vars] of byModule) {
           try {
-            const res: any = await HttpClient.get('/variables', { params: { moduleId, status: 'enabled', page: 1, pageSize: 100 } });
+            const res: any = await HttpClient.get('/variables', {
+              params: { moduleId, status: 'enabled', page: 1, pageSize: 100 },
+            });
             const body = res?.data ?? res;
             const list: any[] = body?.data?.list || [];
             vars.forEach((v) => {
@@ -239,15 +249,20 @@ export const usePageStore = defineStore('page', {
         });
         for (const [moduleId, apis] of byModule) {
           try {
-            const res: any = await HttpClient.get('/dataSources', { params: { moduleId, status: 'enabled', page: 1, pageSize: 100 } });
+            const res: any = await HttpClient.get('/dataSources', {
+              params: { moduleId, status: 'enabled', page: 1, pageSize: 100 },
+            });
             const body = res?.data ?? res;
             const list: any[] = body?.data?.list || [];
             apis.forEach((a) => {
               const remote = list.find((r: any) => r.id === a.id);
               if (remote) {
-                // 保留 source 字段，其余用模块最新覆盖
+                // 引用模式字段归属：入参/出参等 wire 字段跟随模块最新覆盖（UI 对应只读）；
+                // 但契约（VO/DTO）是页面本地维护的标注——reference 放开契约编辑后，
+                // 保存的页面契约不能随每次解析被模块快照冲掉，故与 source 一起保留本地值。
                 const savedSource = a.source;
-                Object.assign(a, remote, { source: savedSource });
+                const savedContract = a.contract;
+                Object.assign(a, remote, { source: savedSource, contract: savedContract });
               }
             });
           } catch (e) {

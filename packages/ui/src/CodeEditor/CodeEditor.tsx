@@ -66,6 +66,11 @@ export default defineComponent({
       type: Boolean,
       default: true,
     },
+    /** 只读模式：禁止编辑（同时作用于展开弹窗编辑器） */
+    readOnly: {
+      type: Boolean,
+      default: false,
+    },
   },
   emits: ['update:modelValue'],
   setup: (props, { emit }) => {
@@ -84,10 +89,10 @@ export default defineComponent({
         minimap: {
           enabled: false,
         },
-        formatOnType: true,
-        formatOnPaste: true,
+        formatOnType: !props.readOnly,
+        formatOnPaste: !props.readOnly,
         colorDecorators: true,
-        readOnly: false,
+        readOnly: props.readOnly,
         theme: getTheme(),
         automaticLayout: true,
       });
@@ -111,6 +116,12 @@ export default defineComponent({
         if (editor && newVal !== editor.getValue()) {
           editor.setValue(newVal);
         }
+      },
+    );
+    watch(
+      () => props.readOnly,
+      (ro) => {
+        editor?.updateOptions({ readOnly: ro, formatOnType: !ro, formatOnPaste: !ro });
       },
     );
     watch(isDark, () => {
@@ -147,6 +158,7 @@ export default defineComponent({
                 title={props.title}
                 value={props.modelValue}
                 language={props.language}
+                readOnly={props.readOnly}
                 onEditorChange={(val: any) => emit('update:modelValue', val)}
               />
             </>

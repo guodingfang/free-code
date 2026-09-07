@@ -58,7 +58,6 @@ interface DataSourceForm {
   headerRows: HeaderRow[];
   paramsText: string;
   mockDataText: string;
-  sourceField: string;
   resultCode: string;
   resultCodeValue: string;
   resultData: string;
@@ -90,7 +89,6 @@ const createEmptyForm = (): DataSourceForm => ({
   headerRows: [],
   paramsText: '',
   mockDataText: '',
-  sourceField: '',
   resultCode: 'code',
   resultCodeValue: '0',
   resultData: 'data',
@@ -160,7 +158,6 @@ export default defineComponent({
         form.headerRows = Object.entries(s.headers || {}).map(([key, value]) => ({ key, value }));
         form.paramsText = stringify(s.params);
         form.mockDataText = stringify(s.mockData);
-        form.sourceField = s.sourceField || '';
         form.resultCode = s.result?.code || 'code';
         form.resultCodeValue = s.result ? String(s.result.codeValue) : '0';
         form.resultData = s.result?.data || 'data';
@@ -200,7 +197,6 @@ export default defineComponent({
         payload.headers = headers;
         payload.params = parseJson(form.paramsText);
         payload.mockData = parseJson(form.mockDataText);
-        payload.sourceField = form.sourceField.trim() || undefined;
         payload.result = {
           code: form.resultCode.trim() || 'code',
           codeValue: form.resultCodeValue.trim() ? Number(form.resultCodeValue.trim()) : 0,
@@ -274,7 +270,12 @@ export default defineComponent({
               <ElScrollbar maxHeight="60vh">
                 <div style={{ paddingRight: '8px' }}>
                   <ElFormItem label="数据源编码" required>
-                    <ElInput v-model={form.code} placeholder="唯一编码，如 user_list" maxlength={50} disabled={isEdit()} />
+                    <ElInput
+                      v-model={form.code}
+                      placeholder="唯一编码，如 user_list"
+                      maxlength={50}
+                      disabled={isEdit()}
+                    />
                   </ElFormItem>
                   <ElFormItem label="数据源名称" required>
                     <ElInput v-model={form.name} placeholder="如 用户列表" maxlength={50} />
@@ -303,7 +304,13 @@ export default defineComponent({
                     </ElSelect>
                   </ElFormItem>
                   <ElFormItem label="描述">
-                    <ElInput v-model={form.description} type="textarea" rows={2} placeholder="数据源说明" maxlength={200} />
+                    <ElInput
+                      v-model={form.description}
+                      type="textarea"
+                      rows={2}
+                      placeholder="数据源说明"
+                      maxlength={200}
+                    />
                   </ElFormItem>
 
                   {form.sourceType === 'api' && (
@@ -358,18 +365,28 @@ export default defineComponent({
                           class={css({ fontFamily: 'monospace', fontSize: '12px' })}
                         />
                         <div style={{ width: '100%', marginTop: '4px' }}>
-                          <ElButton size="small" link type="primary" onClick={() => (showMockPreview.value = !showMockPreview.value)}>
+                          <ElButton
+                            size="small"
+                            link
+                            type="primary"
+                            onClick={() => (showMockPreview.value = !showMockPreview.value)}
+                          >
                             {showMockPreview.value ? '收起 Mock 预览' : '预览 Mock'}
                           </ElButton>
                         </div>
                         {showMockPreview.value && (
-                          <pre class={css({ width: '100%', background: 'var(--el-fill-color-light)', padding: '8px', borderRadius: '4px', marginTop: '4px' })}>
+                          <pre
+                            class={css({
+                              width: '100%',
+                              background: 'var(--el-fill-color-light)',
+                              padding: '8px',
+                              borderRadius: '4px',
+                              marginTop: '4px',
+                            })}
+                          >
                             {mockPreviewContent.value}
                           </pre>
                         )}
-                      </ElFormItem>
-                      <ElFormItem label="数据字段路径">
-                        <ElInput v-model={form.sourceField} placeholder="如 data.list" maxlength={100} />
                       </ElFormItem>
                       <ElFormItem label="成功标识">
                         <div style={{ display: 'flex', gap: '8px', width: '100%' }}>

@@ -1,10 +1,20 @@
 import { defineComponent, computed, ref, onMounted, onUnmounted } from 'vue';
-import { ElDescriptions, ElDescriptionsItem, ElTag, ElOption, ElSelect, ElInput, ElInputNumber } from 'element-plus';
+import {
+  ElDescriptions,
+  ElDescriptionsItem,
+  ElTag,
+  ElOption,
+  ElSelect,
+  ElInput,
+  ElInputNumber,
+  ElScrollbar,
+} from 'element-plus';
 import { css } from '@emotion/css';
 import { usePageStore } from '@free-code/store';
 import type { SystemSettings, StyleSet } from '@free-code/types';
 import { getSettings } from '@/api/system';
 import { getStyleSetsByModule } from '@/api/styleSet';
+import { cs } from '@free-code/utils';
 
 // 统一 label 宽度样式
 const descClass = css`
@@ -121,7 +131,7 @@ export default defineComponent({
     });
 
     return () => (
-      <div class={css({ padding: '12px', height: '100%', overflow: 'auto' })}>
+      <ElScrollbar class={css(cs.flex, cs.fd_c, cs.hei_100, cs.px_x3)}>
         {/* 页面信息 */}
         <div class={css({ marginBottom: '16px' })}>
           <div
@@ -367,7 +377,7 @@ export default defineComponent({
             <div style={{ color: 'var(--el-text-color-placeholder)', fontSize: '12px' }}>暂无页面字典</div>
           )}
         </div>
-      </div>
+      </ElScrollbar>
     );
   },
 });

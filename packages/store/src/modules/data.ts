@@ -28,6 +28,11 @@ function resolveEnvUrl(def: ApiDefinition, env?: string): string {
   return def.url || '';
 }
 
+/** api 数据源是否配置了可请求端点（url 或任一环境地址）；无端点时只能依赖 mock 样例 */
+function hasEndpoint(def: ApiDefinition): boolean {
+  return !!(def.url || def.stgApi || def.preApi || def.prdApi);
+}
+
 /** 解析响应包络：按 result 映射校验 code 并提取 data 字段 */
 function parseResult(def: ApiDefinition, raw: any): any {
   const { result } = def;
@@ -87,7 +92,12 @@ export const useDataStore = defineStore('data', {
       return this.load(apiId, params);
     },
 
-    /** 核心加载：sourceType 分发，mock 优先，包络解析，错误记录 */
+    /**
+     * 核心加载：sourceType 分发，真实请求优先、失败回退 mock，包络解析，错误记录。
+     * mockData 语义：注册中心/样例给前端的兜底数据——仅当 api 源未配置任何端点、
+     * 或真实请求失败（后端未连通/未部署/业务失败）时才回退；避免事件/查询触发的
+     * 加载永远被 mock 短路（不发请求、参数不生效，表现为「接口没被触发」）。
+     */
     async load(
       apiId: string,
       params?: Record<string, any>,
@@ -104,14 +114,25 @@ export const useDataStore = defineStore('data', {
       const st: ApiState = reactive({ loading: true, data: undefined, rawData: undefined, error: undefined });
       this.states[apiId] = st;
       try {
-        if (def.mockData !== undefined) {
-          // mock 优先：便于联调/演示
+        // api 源未配置任何端点：无法发请求，直接用 mock 样例（无 mock 则交给 dispatch 抛错上报）
+        if (def.sourceType === 'api' && !hasEndpoint(def) && def.mockData !== undefined) {
           st.data = def.mockData;
           st.rawData = def.mockData;
         } else {
-          const result = await this.dispatch(def, params, argModes);
-          st.data = result.data;
-          st.rawData = result.raw;
+          try {
+            const result = await this.dispatch(def, params, argModes);
+            st.data = result.data;
+            st.rawData = result.raw;
+          } catch (e) {
+            // 兜底：真实请求失败（网络 / HTTP / 业务码不符）→ 回退 mock 样例，数据视为就绪
+            if (def.mockData !== undefined) {
+              console.warn(`[DataEngine] 数据源 ${def.name || apiId} 请求失败，已回退 mock 样例:`, e);
+              st.data = def.mockData;
+              st.rawData = def.mockData;
+            } else {
+              throw e;
+            }
+          }
         }
         // TODO: tips.success 系统提示（避免 store 依赖 UI，后续在面板/动作层接入 ElMessage）
       } catch (e) {

@@ -140,7 +140,12 @@ export default defineComponent({
           </div>
         ) : null}
 
-        <ApiDialog v-model={dialogVisible.value} data={editingApi.value} readonly={readonlyApi.value} />
+        <ApiDialog
+          v-model={dialogVisible.value}
+          data={editingApi.value}
+          readonly={readonlyApi.value}
+          editableContract={readonlyApi.value}
+        />
         <ImportDataSourceDialog v-model={importVisible.value} />
       </div>
     );

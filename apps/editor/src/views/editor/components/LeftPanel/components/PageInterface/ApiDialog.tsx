@@ -31,7 +31,6 @@ interface ApiForm {
   autoLoad: boolean;
   url: string;
   method: 'GET' | 'POST' | 'PUT' | 'DELETE';
-  sourceField: string;
   params: string;
   body: string;
   resultCode: string;
@@ -52,7 +51,6 @@ const createEmptyForm = (): ApiForm => ({
   autoLoad: false,
   url: '',
   method: 'GET',
-  sourceField: '',
   params: '',
   body: '',
   resultCode: 'code',
@@ -69,7 +67,7 @@ const createEmptyForm = (): ApiForm => ({
  * 数据源新增/编辑弹框。
  * - modelValue 控制显隐；data 为 null 时是「新增」，否则是「编辑」
  * - sourceType='api' 时：公共识别字段固定在上方 + 三 Tab（①入参=url/method/params
- *   JSON、②出参=sourceField+result 信封四字段、③VO·DTO 契约=契约树+三通道推断），
+ *   JSON、②出参=result 信封四字段、③VO·DTO 契约=契约树+三通道推断），
  *   各段为独立 FormList，保存时按序聚合校验、失败自动切 Tab；
  *   其余类型为「公共区 + 单追加字段段」，无 Tab
  * - 契约仅随接口源保存；reference（只读）时契约区展示「来自模块 · 只读」
@@ -80,6 +78,8 @@ export default defineComponent({
     modelValue: { type: Boolean, default: false },
     data: { type: Object as PropType<ApiDefinition | null>, default: null },
     readonly: { type: Boolean, default: false },
+    /** readonly 时仍放开契约 Tab 编辑（reference 模块接口：wire 字段跟随模块只读，VO/DTO 契约按页面维护） */
+    editableContract: { type: Boolean, default: false },
   },
   emits: ['update:modelValue'],
   setup(props, { emit }) {
@@ -97,8 +97,14 @@ export default defineComponent({
     /** 出参契约草稿（仅 sourceType='api' 有效；由 ContractEditor 双向维护） */
     const contractDraft = ref<ApiContract | null>(null);
 
+    /** 契约可编辑：仅 api 类型放开（static/expression/database 无契约概念，reference 仍是纯查看） */
+    const canEditContract = computed(() => props.editableContract && form.sourceType === 'api');
+    /** 整窗纯查看（契约也锁）才叫「查看」；reference 放开契约编辑时走编辑语义（显示保存） */
+    const viewOnly = computed(() => props.readonly && !canEditContract.value);
+    const contractReadonly = computed(() => props.readonly && !canEditContract.value);
+
     const title = computed(() => {
-      if (props.readonly) return '查看数据源';
+      if (viewOnly.value) return '查看数据源';
       return isEdit.value ? '编辑数据源' : '新增数据源';
     });
 
@@ -180,13 +186,6 @@ export default defineComponent({
     const apiResponseSchema = computed<FormSchemaItem[]>(() => {
       const ro = props.readonly;
       return [
-        {
-          value: 'sourceField',
-          label: '数据字段路径',
-          type: 'input',
-          placeholder: '数据字段路径 sourceField（如 list）',
-          props: { disabled: ro },
-        },
         { value: 'resultCode', label: '状态码字段 code', type: 'input', props: { disabled: ro } },
         { value: 'resultCodeValue', label: '成功值 codeValue', type: 'input', props: { disabled: ro } },
         { value: 'resultData', label: '数据字段 data', type: 'input', props: { disabled: ro } },
@@ -238,7 +237,6 @@ export default defineComponent({
           autoLoad: props.data.autoLoad,
           url: props.data.url || '',
           method: props.data.method || 'GET',
-          sourceField: props.data.sourceField || '',
           params: props.data.params ? JSON.stringify(props.data.params, null, 2) : '',
           body: props.data.body != null ? JSON.stringify(props.data.body, null, 2) : '',
           resultCode: props.data.result?.code ?? 'code',
@@ -281,7 +279,6 @@ export default defineComponent({
       if (form.sourceType === 'api') {
         def.url = form.url;
         def.method = form.method;
-        def.sourceField = form.sourceField || undefined;
         def.params = parseJson(form.params);
         // body 只在 body 型方法下携带（与运行时 isBodyMethod 一致；GET 无 body 概念）
         if (isBodyMethod() && form.body.trim()) def.body = parseJson(form.body);
@@ -336,6 +333,20 @@ export default defineComponent({
       contractDraft.value = null;
     };
 
+    /** 契约草稿落库前规范化：空契约移除；非 body 型方法（GET）剥掉 requestBody（同 toDef 语义） */
+    const resolveContract = (): ApiContract | undefined => {
+      const c = contractDraft.value;
+      if (!c) return undefined;
+      const hasContent = !!(c.responseData?.length || c.requestParams?.length || c.responseIsArray || c.requestBody);
+      if (!hasContent) return undefined;
+      if (!isBodyMethod() && c.requestBody) {
+        const stripped = clone(c);
+        delete stripped.requestBody;
+        return stripped;
+      }
+      return c;
+    };
+
     const handleSave = async () => {
       // 校验不通过时展示错误并停留在弹框。api 分支分三段校验：
       // 入参/出参段失败时自动切到对应 Tab 把红字露出；公共段始终在 Tab 上方，无需切换。
@@ -358,20 +369,17 @@ export default defineComponent({
       } catch {
         return;
       }
-      const def = toDef();
-      // 关键：handleSave 重建 def，契约必须显式带出（保存弹窗丢键修复）
-      if (def.sourceType === 'api') {
-        const c = contractDraft.value;
-        if (c && (c.responseData?.length || c.requestParams?.length || c.responseIsArray || c.requestBody)) {
-          // 非 body 型方法（GET）无请求体概念：剥掉 requestBody 入库（与 toDef 只在 body 型携带 def.body 语义一致）
-          if (!isBodyMethod() && c.requestBody) {
-            const stripped = clone(c);
-            delete stripped.requestBody;
-            def.contract = stripped;
-          } else {
-            def.contract = c;
-          }
-        }
+      const contract = resolveContract();
+      let def: ApiDefinition;
+      if (form.sourceType === 'api' && props.data?.source?.mode === 'reference') {
+        // reference：入参/出参（wire）跟随模块，表单只读不可漂移——保存只回写页面契约标注。
+        // 以模块解析快照为底仅覆盖 contract，避免重建丢 source 引用标记与模块 wire 扩展键
+        //（env 地址 / headers / mockData 等），也避免误删模块侧刚更新的字段。
+        def = { ...clone(props.data), contract };
+      } else {
+        def = toDef();
+        // 关键：handleSave 重建 def，契约必须显式带出（保存弹窗丢键修复）
+        if (contract) def.contract = contract;
       }
       pageStore.upsertApi(def);
       handleClose();
@@ -386,7 +394,7 @@ export default defineComponent({
         align-center
         v-slots={{
           footer: () =>
-            props.readonly ? undefined : (
+            viewOnly.value ? undefined : (
               <div class={css(cs.flex, cs.jc_fe, cs.gap_x2)}>
                 <ElButton onClick={handleClose}>取消</ElButton>
                 <ElButton type="primary" onClick={handleSave}>
@@ -412,8 +420,20 @@ export default defineComponent({
                   modelValue={form}
                   schema={apiRequestSchema.value}
                   v-slots={{
-                    params: () => <CodeEditor class={css(cs.wid_100, { height: '120px' })} v-model={form.params} />,
-                    body: () => <CodeEditor class={css(cs.wid_100, { height: '160px' })} v-model={form.body} />,
+                    params: () => (
+                      <CodeEditor
+                        class={css(cs.wid_100, { height: '120px' })}
+                        v-model={form.params}
+                        readOnly={props.readonly}
+                      />
+                    ),
+                    body: () => (
+                      <CodeEditor
+                        class={css(cs.wid_100, { height: '160px' })}
+                        v-model={form.body}
+                        readOnly={props.readonly}
+                      />
+                    ),
                   }}
                 />
               </ElTabPane>
@@ -426,7 +446,7 @@ export default defineComponent({
                     <span class={css({ fontWeight: 600, fontSize: '14px', flexShrink: 0 })}>
                       契约字段（VO 出参 / DTO 入参）
                     </span>
-                    {props.readonly ? (
+                    {contractReadonly.value ? (
                       <span
                         class={css({
                           flexShrink: 0,
@@ -452,12 +472,12 @@ export default defineComponent({
                     )}
                   </div>
                   <div class={css({ fontSize: '13px', color: 'var(--el-text-color-secondary)', margin: '4px 0 6px' })}>
-                    契约作用于信封「{form.resultData || 'data'}」字段解包后的那一层；从样例推断会自动定位分页行列表 （
-                    {form.sourceField || 'sourceField'}）。
+                    契约作用于信封「{form.resultData || 'data'}
+                    」字段解包后的那一层；从样例推断会自动定位分页行列表（数组容器字段）。
                   </div>
                   <ContractEditor
                     modelValue={contractDraft.value}
-                    readonly={props.readonly}
+                    readonly={contractReadonly.value}
                     showBody={isBodyMethod()}
                     onUpdate:modelValue={(v: ApiContract | null) => {
                       contractDraft.value = v;
@@ -473,9 +493,28 @@ export default defineComponent({
             modelValue={form}
             schema={extraSchema.value}
             v-slots={{
-              data: () => <CodeEditor class={css(cs.wid_100, { height: '120px' })} v-model={form.data} />,
-              expression: () => <CodeEditor class={css(cs.wid_100, { height: '120px' })} v-model={form.expression} />,
-              sql: () => <CodeEditor class={css(cs.wid_100, { height: '120px' })} language="sql" v-model={form.sql} />,
+              data: () => (
+                <CodeEditor
+                  class={css(cs.wid_100, { height: '120px' })}
+                  v-model={form.data}
+                  readOnly={props.readonly}
+                />
+              ),
+              expression: () => (
+                <CodeEditor
+                  class={css(cs.wid_100, { height: '120px' })}
+                  v-model={form.expression}
+                  readOnly={props.readonly}
+                />
+              ),
+              sql: () => (
+                <CodeEditor
+                  class={css(cs.wid_100, { height: '120px' })}
+                  language="sql"
+                  v-model={form.sql}
+                  readOnly={props.readonly}
+                />
+              ),
             }}
           />
         )}

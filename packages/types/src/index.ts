@@ -360,7 +360,7 @@ export interface ApiDefinition {
   sourceType: ApiSourceType;
   /** 页面加载后是否自动请求 */
   autoLoad: boolean;
-  /** 无后端时的本地 mock 数据（优先级最高） */
+  /** 兜底 mock 数据：api 源未配置端点或真实请求失败时回退；亦是契约样例推断的来源 */
   mockData?: any;
 
   // ===== sourceType === 'api' 专属（保留原 ApiType 丰富字段）=====
@@ -381,8 +381,6 @@ export interface ApiDefinition {
   isCors?: boolean;
   /** 响应包络映射 */
   result?: { code: string; codeValue: number; data: string; msg: string };
-  /** 数据字段路径（组件级 ApiRef.sourceField 未设时的默认值） */
-  sourceField?: string;
   tips?: { success: string; fail: string; isError: boolean };
 
   // ===== sourceType === 'static' 专属（原 ApiType.source）=====

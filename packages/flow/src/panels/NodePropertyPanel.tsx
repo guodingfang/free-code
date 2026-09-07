@@ -1,6 +1,7 @@
-import { defineComponent, computed, watch, ref } from 'vue';
-import { ElForm, ElFormItem, ElInput, ElSelect, ElOption, ElButton, ElDivider } from 'element-plus';
+import { defineComponent, watch, ref } from 'vue';
+import { ElForm, ElFormItem, ElInput, ElSelect, ElOption, ElDivider } from 'element-plus';
 import { css } from '@emotion/css';
+import { CodeEditor } from '@free-code/ui/src/CodeEditor';
 import { RenderIcon } from '@free-code/icons';
 import type { FlowNode } from '../types';
 import { ACTION_TYPE_LABELS } from '../types';
@@ -83,7 +84,7 @@ export default defineComponent({
 
           {/* Trigger 节点 */}
           {data.nodeType === 'trigger' && (
-            <ElForm labelPosition="top" size="small">
+            <ElForm labelPosition="top">
               <ElFormItem label="事件名称">
                 <ElInput modelValue={localConfig.value.eventName} disabled />
               </ElFormItem>
@@ -98,7 +99,7 @@ export default defineComponent({
 
           {/* Action 节点 */}
           {data.nodeType === 'action' && (
-            <ElForm labelPosition="top" size="small">
+            <ElForm labelPosition="top">
               <ElFormItem label="动作类型">
                 <ElSelect
                   modelValue={localConfig.value.type}
@@ -139,14 +140,15 @@ export default defineComponent({
               )}
               <ElDivider />
               <ElFormItem label="参数 JSON">
-                <ElInput
-                  type="textarea"
-                  rows={6}
-                  modelValue={JSON.stringify(localConfig.value.params || {}, null, 2)}
+                <CodeEditor
+                  height="180px"
+                  modelValue={JSON.stringify(localConfig.value.params ?? {}, null, 2)}
                   onUpdate:modelValue={(v: string) => {
                     try {
                       updateField('params', JSON.parse(v));
-                    } catch {}
+                    } catch {
+                      /* 非法 JSON 暂不提交（编辑中途保持现状，可点右下角展开弹窗整段编辑） */
+                    }
                   }}
                 />
               </ElFormItem>
@@ -155,7 +157,7 @@ export default defineComponent({
 
           {/* DataSource 节点 */}
           {data.nodeType === 'dataSource' && (
-            <ElForm labelPosition="top" size="small">
+            <ElForm labelPosition="top">
               <ElFormItem label="数据源类型">
                 <ElInput modelValue={localConfig.value.sourceType} disabled />
               </ElFormItem>
@@ -172,7 +174,7 @@ export default defineComponent({
 
           {/* Transform 节点 */}
           {data.nodeType === 'transform' && (
-            <ElForm labelPosition="top" size="small">
+            <ElForm labelPosition="top">
               <ElFormItem label="转换类型">
                 <ElSelect
                   modelValue={localConfig.value.transformType}
@@ -189,7 +191,7 @@ export default defineComponent({
 
           {/* Component 节点 */}
           {data.nodeType === 'component' && (
-            <ElForm labelPosition="top" size="small">
+            <ElForm labelPosition="top">
               <ElFormItem label="组件类型">
                 <ElInput modelValue={data.label} disabled />
               </ElFormItem>

@@ -24,6 +24,10 @@ export default defineComponent({
       type: String,
       default: '420px',
     },
+    readOnly: {
+      type: Boolean,
+      default: false,
+    },
     onEditorChange: {
       type: Function,
       default: null,
@@ -53,6 +57,7 @@ export default defineComponent({
             modelValue={props.value}
             language={props.language}
             expandable={false}
+            readOnly={props.readOnly}
             onUpdate:modelValue={props.onEditorChange as any}
           />
         </ElDialog>
