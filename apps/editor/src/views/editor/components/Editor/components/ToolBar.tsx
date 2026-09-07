@@ -11,10 +11,12 @@ import {
   MagicStick,
   Box,
   Connection,
+  Document,
 } from '@element-plus/icons-vue';
 import { useEditorStore, usePageStore, useDataStore } from '@free-code/store';
 import { FlowEditorDialog, extractMappingEntries, diffMappingEntries, applyMappingOps } from '@free-code/flow';
 import SaveCompositeDialog from './SaveCompositeDialog';
+import OpenApiExportDialog from './OpenApiExportDialog';
 
 const AiChat = defineAsyncComponent(() => import('@free-code/ai').then((m) => m.AiChat));
 
@@ -72,6 +74,7 @@ export default defineComponent({
     const aiVisible = ref(false);
     const saveCompositeVisible = ref(false);
     const flowVisible = ref(false);
+    const exportVisible = ref(false);
     const flowSource = ref<any>(null);
     const editorStore = useEditorStore();
 
@@ -102,12 +105,7 @@ export default defineComponent({
      * 只把真实改动（改字段 / 解绑清空）写回 pageStore.elementsMap 的 config.props 槽位字面量，
      * 再翻转脏标记让顶栏保存可用。无改动则不落库、不脏化。
      */
-    const handleDataMappingSave = (payload: {
-      mode: string;
-      nodes: any[];
-      edges: any[];
-      baseline: any[];
-    }) => {
+    const handleDataMappingSave = (payload: { mode: string; nodes: any[]; edges: any[]; baseline: any[] }) => {
       const pageStore = usePageStore();
       const current = extractMappingEntries(payload.edges || []);
       const ops = diffMappingEntries(payload.baseline || [], current);
@@ -260,6 +258,18 @@ export default defineComponent({
               class={css(cs.ml_x2)}
               link
               size="small"
+              type={exportVisible.value ? 'primary' : 'default'}
+              onClick={() => (exportVisible.value = true)}
+            >
+              <ElIcon size="16">
+                <Document />
+              </ElIcon>
+              <span style={{ marginLeft: '4px' }}>导出 OpenAPI</span>
+            </ElButton>
+            <ElButton
+              class={css(cs.ml_x2)}
+              link
+              size="small"
               disabled={!canSaveComposite.value}
               onClick={() => (saveCompositeVisible.value = true)}
             >
@@ -286,6 +296,12 @@ export default defineComponent({
             </div>
           </ElDialog>
           <SaveCompositeDialog v-model={saveCompositeVisible.value} selected={editorStore.selectedElement} />
+          <OpenApiExportDialog
+            modelValue={exportVisible.value}
+            onUpdate:modelValue={(v: boolean) => {
+              exportVisible.value = v;
+            }}
+          />
           <FlowEditorDialog
             modelValue={flowVisible.value}
             onUpdate:modelValue={(v: boolean) => {
