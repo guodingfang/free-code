@@ -1,5 +1,6 @@
 import type { FlowNode, FlowEdge } from '../types';
 import { componentIconMap } from '@free-code/icons/componentIconMap';
+import { isPropBinding } from '@free-code/types';
 import { COMP_PORT_DEFS } from './ports';
 
 /**
@@ -311,15 +312,49 @@ export function buildPageOverview(source: PageOverviewSource = {}): PageOverview
       (x) => x !== undefined && x !== null,
     );
     const text = parts.map(collectText).join('|');
-    for (const vm of text.matchAll(/vars\.([A-Za-z0-9_]+)/g)) {
-      const name = vm[1];
-      if (varNames.has(name)) (varRel[name] = varRel[name] || new Set()).add(id);
+
+    // 变量引用扫描 —— 运行时/作者侧存在三种互不等价的写法，这里全部收录：
+    // 1) 表达式点号 {{ vars.name }}（ASCII 名）；2) 表达式下标 {{ vars["中文名"] }} /
+    //    {{ vars['中文名'] }}（中文/特殊字符名，见 EventActionDialog 的 varExpr 生成规则）；
+    // 3) 表单项「字段名 = 页面变量」的两向绑定约定（FormItem props.formItem.name ↔ vars[name]，
+    //    见 useFieldValue）——无文本标记，只能按 props.formItem.name 归属。
+    const collectVarRef = (name: string | undefined) => {
+      if (name && varNames.has(name)) (varRel[name] = varRel[name] || new Set()).add(id);
+    };
+    // 纯 ASCII 名用点号，其余（中文/空格等）作者侧生成括号下标，两种形态都匹配
+    for (const vm of text.matchAll(/vars\.([A-Za-z0-9_$]+)|vars\s*\[\s*(['"])(.*?)\2\s*\]/g)) {
+      collectVarRef(vm[1] || vm[3]);
     }
-    for (const am of text.matchAll(/apis\.([A-Za-z0-9_-]+)/g)) {
-      const apiId = am[1];
+    const fieldName = m?.config?.props?.formItem?.name;
+    if (typeof fieldName === 'string') collectVarRef(fieldName);
+
+    for (const am of text.matchAll(/apis\.([A-Za-z0-9_$-]+)|apis\s*\[\s*(['"])(.*?)\2\s*\]/g)) {
+      const apiId = am[1] || am[3];
       if (!apiKeys.has(apiId)) continue;
       if (!bindDescs.some((b) => b.comp === id && b.apiId === apiId)) relApi(apiId).readers.add(id);
     }
+
+    // PropBinding 描述符（props 内 { __bind: 'var'|'dict'|'api' }，可嵌套如 formWrap.options）：
+    // 绑定编辑器写入的形态，纯文本扫描覆盖不到，需深扫。
+    const walkPropBinding = (value: any) => {
+      if (isPropBinding(value)) {
+        if (value.__bind === 'var') collectVarRef(value.varKey);
+        else if (value.__bind === 'dict' && typeof value.dictType === 'string' && dictKeys.has(value.dictType)) {
+          const dt = value.dictType;
+          if (!bindDescs.some((b) => b.comp === id && b.dictType === dt)) {
+            (dictRel[dt] = dictRel[dt] || new Set()).add(id);
+            bindDescs.push({ comp: id, dictType: dt, sourceField: '' });
+          }
+        } else if (value.__bind === 'api' && typeof value.apiId === 'string' && apiKeys.has(value.apiId)) {
+          const aid = value.apiId;
+          if (!bindDescs.some((b) => b.comp === id && b.apiId === aid)) relApi(aid).readers.add(id);
+        }
+        return;
+      }
+      if (Array.isArray(value)) value.forEach(walkPropBinding);
+      else if (value && typeof value === 'object') Object.values(value).forEach(walkPropBinding);
+    };
+    if (m?.config?.props) walkPropBinding(m.config.props);
   });
 
   // ---- 5) 为每条数据进入边定「端口 + 空带」 ----

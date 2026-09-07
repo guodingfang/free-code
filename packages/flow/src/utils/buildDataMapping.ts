@@ -164,8 +164,8 @@ export function buildDataMapping(source: PageOverviewSource = {}): DataMappingRe
         markerEnd: s.resolved ? 'url(#arrow-data)' : 'url(#arrow-miss)',
         data: { mapping },
         style: s.resolved
-          ? { stroke: MAP_OK, strokeWidth: 1.6 }
-          : { stroke: MAP_MISS, strokeWidth: 1.6, strokeDasharray: '5 4' },
+          ? { stroke: MAP_OK, strokeWidth: 1.2 }
+          : { stroke: MAP_MISS, strokeWidth: 1.2, strokeDasharray: '5 4' },
       });
     });
   });

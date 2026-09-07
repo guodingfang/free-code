@@ -266,8 +266,8 @@ export default defineComponent({
           markerEnd: resolved ? 'url(#arrow-data)' : 'url(#arrow-miss)',
           data: { ...ed.data, mapping: { ...m, field, resolved } },
           style: resolved
-            ? { stroke: '#409eff', strokeWidth: 1.6 }
-            : { stroke: '#f56c6c', strokeWidth: 1.6, strokeDasharray: '5 4' },
+            ? { stroke: '#409eff', strokeWidth: 1.2 }
+            : { stroke: '#f56c6c', strokeWidth: 1.2, strokeDasharray: '5 4' },
         };
       });
     };
@@ -435,8 +435,8 @@ export default defineComponent({
                       viewBox="0 0 10 10"
                       refX="10"
                       refY="5"
-                      markerWidth="8"
-                      markerHeight="8"
+                      markerWidth="5"
+                      markerHeight="5"
                       orient="auto-start-reverse"
                     >
                       <path d="M 0 0 L 10 5 L 0 10 z" fill={m.color} />

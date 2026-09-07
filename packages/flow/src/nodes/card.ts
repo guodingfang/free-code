@@ -11,7 +11,7 @@ import { css } from '@emotion/css';
  * 尺寸约定：
  * - 卡片宽度（minWidth/maxWidth）由调用方以内联样式控制 —— 页面总览的布局推导依赖固定盒宽，
  *   事件链节点则可放开 maxWidth 按内容自适应。
- * - 端口统一为 9px 白底小圆点 + 2px 语义色环（见 nodeHandleStyle）。
+ * - 端口统一为 6px 白底小圆点 + 1.5px 语义色环（见 nodeHandleStyle），贴合细线不喧宾。
  */
 
 /** 卡片容器（左侧 3px 色条颜色由 style.borderLeftColor 注入） */
@@ -99,12 +99,12 @@ export const nEvtTag = css({
   display: 'inline-block',
 });
 
-/** 端口小圆点（9px 白底 + 2px 语义色环），全部节点统一规格 */
+/** 端口小圆点（6px 白底 + 1.5px 语义色环），全部节点统一规格 */
 export const nodeHandleStyle = (color: string): Record<string, string> => ({
-  width: '9px',
-  height: '9px',
+  width: '6px',
+  height: '6px',
   background: '#fff',
-  border: `2px solid ${color}`,
+  border: `1.5px solid ${color}`,
 });
 
 /** 端口沿吸附边偏移：左右边设 top 百分比，上下边设 left 百分比 */
