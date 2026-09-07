@@ -13,7 +13,7 @@ import {
   Connection,
 } from '@element-plus/icons-vue';
 import { useEditorStore, usePageStore, useDataStore } from '@free-code/store';
-import { FlowEditorDialog } from '@free-code/flow';
+import { FlowEditorDialog, extractMappingEntries, diffMappingEntries, applyMappingOps } from '@free-code/flow';
 import SaveCompositeDialog from './SaveCompositeDialog';
 
 const AiChat = defineAsyncComponent(() => import('@free-code/ai').then((m) => m.AiChat));
@@ -96,6 +96,27 @@ export default defineComponent({
       const sel = editorStore.selectedElement;
       return !!sel && sel.type !== 'Page' && sel.type !== 'PageContainer';
     });
+
+    /**
+     * 字段级数据映射保存：打开/重生成时的映射基线（payload.baseline）与当前编辑结果 diff，
+     * 只把真实改动（改字段 / 解绑清空）写回 pageStore.elementsMap 的 config.props 槽位字面量，
+     * 再翻转脏标记让顶栏保存可用。无改动则不落库、不脏化。
+     */
+    const handleDataMappingSave = (payload: {
+      mode: string;
+      nodes: any[];
+      edges: any[];
+      baseline: any[];
+    }) => {
+      const pageStore = usePageStore();
+      const current = extractMappingEntries(payload.edges || []);
+      const ops = diffMappingEntries(payload.baseline || [], current);
+      if (ops.length) {
+        applyMappingOps(pageStore.elementsMap as Record<string, any>, ops);
+        editorStore.isUpdateToolbar = !editorStore.isUpdateToolbar;
+      }
+      flowVisible.value = false;
+    };
 
     const handleChange = (value?: number) => {
       props.changePageWidth(value);
@@ -270,10 +291,10 @@ export default defineComponent({
             onUpdate:modelValue={(v: boolean) => {
               flowVisible.value = v;
             }}
-            mode="page-overview"
-            flowId="page-overview"
-            readonly
+            mode="data-mapping"
+            flowId="page-data-mapping"
             sourceData={flowSource.value}
+            onSave={handleDataMappingSave}
           />
         </div>
       );

@@ -7,7 +7,7 @@ import { css } from '@emotion/css';
 
 import type { FlowMode, FlowNodeData } from '../types';
 
-// 自定义节点：只注册当前两种模式实际用到的节点类型。
+// 自定义节点：只注册当前模式实际用到的节点类型。
 // （vue-flow 通过 nodeTypes prop 解析自定义节点，slot key 需带 node- 前缀，
 //   裸 key 无法命中 → 节点回退默认渲染并产生 [object Object]。模块级常量保证引用稳定。）
 import TriggerNode from '../nodes/TriggerNode';
@@ -19,11 +19,14 @@ import ComponentNode from '../nodes/ComponentNode';
 import FlowToolbar from './FlowToolbar';
 import NodePropertyPanel from './NodePropertyPanel';
 import OverviewPropertyPanel from './OverviewPropertyPanel';
+import MappingPropertyPanel from './MappingPropertyPanel';
 
 // 图数据构建（纯函数：每种模式把页面/事件数据推导成节点与连线）
 import { eventToFlow } from '../utils/flowConverter';
 import { autoLayout } from '../utils/autoLayout';
 import { buildPageOverview } from '../utils/buildPageOverview';
+import { buildDataMapping } from '../utils/buildDataMapping';
+import { extractMappingEntries, type MappingEntry } from '../utils/mappingWriteback';
 
 const nodeTypes: Record<string, any> = {
   triggerNode: TriggerNode,
@@ -32,16 +35,19 @@ const nodeTypes: Record<string, any> = {
   componentNode: ComponentNode,
 };
 
-/** 模式 → 节点/连线构建器 */
-const MODE_BUILDERS: Record<FlowMode, (sourceData: any) => { nodes: any[]; edges: any[] }> = {
+/** 模式 → 节点/连线构建器（data-mapping 额外返回 apiFields 供面板下拉） */
+type BuilderResult = { nodes: any[]; edges: any[]; apiFields?: Record<string, string[]> };
+const MODE_BUILDERS: Record<FlowMode, (sourceData: any) => BuilderResult> = {
   'event-chain': (sourceData) => eventToFlow(sourceData),
   'page-overview': (sourceData) => buildPageOverview(sourceData),
+  'data-mapping': (sourceData) => buildDataMapping(sourceData),
 };
 
 /** 模式 → 弹窗标题 */
 const MODE_TITLES: Record<FlowMode, string> = {
   'event-chain': '事件动作链编辑器',
   'page-overview': '页面数据流总览',
+  'data-mapping': '页面数据流 · 双向映射',
 };
 
 /** 总览边引用的箭头 marker（颜色与连线语义一一对应） */
@@ -49,6 +55,7 @@ const EDGE_MARKERS = [
   { id: 'arrow-data', color: '#409eff' },
   { id: 'arrow-trigger', color: '#e6a23c' },
   { id: 'arrow-ref', color: '#13c2c2' },
+  { id: 'arrow-miss', color: '#f56c6c' },
 ];
 
 /**
@@ -166,11 +173,17 @@ export default defineComponent({
     const nodes = ref<any[]>([]);
     const edges = ref<any[]>([]);
     const selectedNodeId = ref<string | null>(null);
+    /** 选中边（data-mapping：Delete 删除该映射边用） */
+    const selectedEdgeId = ref<string | null>(null);
+    /** data-mapping 面板下拉候选：apiId → 源字段 */
+    const apiFields = ref<Record<string, string[]>>({});
+    /** data-mapping 打开/重生成时的映射基线（保存时 diff 依据） */
+    const baselineEntries = ref<MappingEntry[]>([]);
 
     const selectedNode = computed(() => nodes.value.find((n) => n.id === selectedNodeId.value) || null);
 
     // ---- 可编辑性 ----
-    // page-overview 是只读血缘总览；event-chain 可编辑，跟随 readonly prop
+    // page-overview 是只读血缘总览；event-chain / data-mapping 可编辑，跟随 readonly prop
     const isReadonly = computed(() => props.readonly || props.mode === 'page-overview');
     const editable = computed(() => !isReadonly.value);
 
@@ -210,6 +223,7 @@ export default defineComponent({
       nodes.value = nodes.value.filter((n) => n.id !== id);
       edges.value = edges.value.filter((e: any) => e.source !== id && e.target !== id);
       if (selectedNodeId.value === id) selectedNodeId.value = null;
+      if (selectedEdgeId.value) selectedEdgeId.value = null;
     };
     const addEdge = (edge: any) => {
       snapshot();
@@ -219,15 +233,57 @@ export default defineComponent({
       nodes.value = nodes.value.map((n) => (n.id === id ? { ...n, data: { ...n.data, ...data } } : n));
     };
 
+    // ---- data-mapping 映射边编辑 ----
+    const mappingEdge = (id: string) => edges.value.find((e: any) => e.id === id && e.data?.mapping);
+    const mappingEdgeByKey = (compId: string, slotKey: string) =>
+      edges.value.find((e: any) => e.data?.mapping?.compId === compId && e.data?.mapping?.slotKey === slotKey);
+
+    const removeMappingEdgeById = (id: string) => {
+      if (!mappingEdge(id)) return;
+      snapshot();
+      edges.value = edges.value.filter((e: any) => e.id !== id);
+      selectedEdgeId.value = null;
+    };
+    /** 面板「✕ 解除」：删掉该槽位的映射边（保存时 diff 会写回清空槽位字面量） */
+    const removeMappingByKey = (compId: string, slotKey: string) => {
+      const e = mappingEdgeByKey(compId, slotKey);
+      if (e) removeMappingEdgeById(e.id);
+    };
+    /** 面板改源字段：更新该映射边的字段与命中态 */
+    const setMappingField = (compId: string, slotKey: string, field: string) => {
+      const target = mappingEdgeByKey(compId, slotKey);
+      if (!target) return;
+      const apiId: string = target.data.mapping.apiId;
+      const keys = apiFields.value[apiId] || [];
+      const resolved = keys.length === 0 ? true : keys.includes(field);
+      snapshot();
+      edges.value = edges.value.map((ed: any) => {
+        const m = ed?.data?.mapping;
+        if (!m || m.compId !== compId || m.slotKey !== slotKey) return ed;
+        return {
+          ...ed,
+          label: field,
+          markerEnd: resolved ? 'url(#arrow-data)' : 'url(#arrow-miss)',
+          data: { ...ed.data, mapping: { ...m, field, resolved } },
+          style: resolved
+            ? { stroke: '#409eff', strokeWidth: 1.6 }
+            : { stroke: '#f56c6c', strokeWidth: 1.6, strokeDasharray: '5 4' },
+        };
+      });
+    };
+
     // ---- 选中 ----
     const selectNode = (id: string | null) => {
       selectedNodeId.value = id;
     };
 
     // ---- vue-flow 实例（按 flowId 隔离）----
-    const { fitView, onConnect, onNodeClick, onPaneClick: onVueFlowPaneClick } = useVueFlow({ id: props.flowId });
+    const { fitView, onConnect, onNodeClick, onEdgeClick, onPaneClick: onVueFlowPaneClick } = useVueFlow({
+      id: props.flowId,
+    });
 
     onConnect((params) => {
+      if (props.mode === 'data-mapping') return; // 字段映射走右侧面板编辑，不支持拖线创建
       addEdge({
         id: `e-${params.source}-${params.target}`,
         source: params.source,
@@ -235,15 +291,37 @@ export default defineComponent({
         type: 'default',
       });
     });
-    onNodeClick(({ node }) => selectNode(node.id));
-    onVueFlowPaneClick(() => selectNode(null));
+    onNodeClick(({ node }) => {
+      selectedEdgeId.value = null;
+      selectNode(node.id);
+    });
+    onEdgeClick(({ edge }) => {
+      if (props.mode !== 'data-mapping') return;
+      selectedEdgeId.value = edge.id;
+      // 点映射边 → 面板展示目标组件的映射行（Delete 可删这条边）
+      selectNode(edge.data?.mapping && edge.target ? edge.target : null);
+    });
+    onVueFlowPaneClick(() => {
+      selectedEdgeId.value = null;
+      selectNode(null);
+    });
+
+    /** 面板内双向跳选（清除边选中态，与点画布节点一致） */
+    const handlePanelSelect = (id: string) => {
+      selectedEdgeId.value = null;
+      selectNode(id);
+    };
 
     // ---- 图数据初始化：打开 / 点「重新生成」时按当前模式重建 ----
     const initFlow = () => {
       if (!props.sourceData) return;
       const build = MODE_BUILDERS[props.mode];
-      const { nodes: nextNodes, edges: nextEdges } = build(props.sourceData);
-      setFlow(nextNodes, nextEdges);
+      const res = build(props.sourceData);
+      if (props.mode === 'data-mapping') {
+        apiFields.value = (res as any).apiFields || {};
+        baselineEntries.value = extractMappingEntries((res as any).edges || []);
+      }
+      setFlow(res.nodes || [], res.edges || []);
       // vue-flow 实例内部节点注册是异步的，数据挂载完成后再做视口适配
       setTimeout(() => fitView({ padding: 0.2 }), 150);
     };
@@ -265,7 +343,12 @@ export default defineComponent({
         if (e.shiftKey) redo();
         else undo();
       } else if (e.key === 'Delete' || e.key === 'Backspace') {
-        if (selectedNodeId.value) removeNode(selectedNodeId.value);
+        if (props.mode === 'data-mapping') {
+          // 数据映射里 Delete 只作用于「选中的映射边」（解除该槽位映射），不允许删节点
+          if (selectedEdgeId.value) removeMappingEdgeById(selectedEdgeId.value);
+        } else if (selectedNodeId.value) {
+          removeNode(selectedNodeId.value);
+        }
       }
     };
     watch(
@@ -279,7 +362,8 @@ export default defineComponent({
 
     // ---- 面板动作 ----
     const handleSave = () => {
-      emit('save', { mode: props.mode, nodes: nodes.value, edges: edges.value });
+      // baseline：打开/重生成时的映射基线，调用方据此 diff 落库（无改动则不写）
+      emit('save', { mode: props.mode, nodes: nodes.value, edges: edges.value, baseline: baselineEntries.value });
     };
     const handleClose = () => emit('update:modelValue', false);
     const handleAutoLayout = () => {
@@ -290,6 +374,8 @@ export default defineComponent({
     const handleNodeUpdate = (config: Record<string, any>) => {
       if (selectedNodeId.value) updateNodeData(selectedNodeId.value, { config });
     };
+    /** MappingPropertyPanel 的跳选（清边选中态后选中） */
+    const onPanelSelect = (id: string) => handlePanelSelect(id);
 
     return () => {
       const canUndo = historyPast.value.length > 0;
@@ -312,7 +398,7 @@ export default defineComponent({
             edgeCount={edges.value.length}
             mode={props.mode}
             readonly={isReadonly.value}
-            regenerable={props.mode === 'page-overview'}
+            regenerable={props.mode === 'page-overview' || props.mode === 'data-mapping'}
             onUndo={undo}
             onRedo={redo}
             onFitView={() => fitView({ padding: 0.2 })}
@@ -333,7 +419,7 @@ export default defineComponent({
                 snapGrid={[10, 10]}
                 defaultEdgeOptions={{ type: 'smoothstep' }}
                 nodesDraggable={editable.value || props.mode === 'page-overview'}
-                nodesConnectable={editable.value}
+                nodesConnectable={editable.value && props.mode !== 'data-mapping'}
               >
                 <Controls />
                 <MiniMap />
@@ -359,13 +445,25 @@ export default defineComponent({
                 </defs>
               </svg>
 
-              {props.mode === 'page-overview' && !nodes.value.length ? (
+              {(props.mode === 'page-overview' || props.mode === 'data-mapping') && !nodes.value.length ? (
                 <div class={emptyHint}>当前页面没有可展示的组件 / 数据源 / 变量</div>
               ) : null}
             </div>
 
             {props.mode === 'page-overview' ? (
               <OverviewPropertyPanel node={selectedNode.value} nodes={nodes.value} edges={edges.value} />
+            ) : props.mode === 'data-mapping' ? (
+              <MappingPropertyPanel
+                node={selectedNode.value}
+                nodes={nodes.value}
+                edges={edges.value}
+                apiFields={apiFields.value}
+                onSelect={onPanelSelect}
+                onEditField={(p: { compId: string; slotKey: string; field: string }) =>
+                  setMappingField(p.compId, p.slotKey, p.field)
+                }
+                onUnbind={(p: { compId: string; slotKey: string }) => removeMappingByKey(p.compId, p.slotKey)}
+              />
             ) : (
               <NodePropertyPanel node={selectedNode.value} onUpdate={handleNodeUpdate} />
             )}

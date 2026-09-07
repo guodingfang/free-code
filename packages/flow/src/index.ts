@@ -32,3 +32,12 @@ export { ACTION_TYPE_LABELS, ACTION_TYPE_COLORS, SOURCE_TYPE_COLORS } from './ty
 export { buildPageOverview } from './utils/buildPageOverview';
 export type { PageOverviewSource } from './utils/buildPageOverview';
 export { default as OverviewPropertyPanel } from './panels/OverviewPropertyPanel';
+export { default as MappingPropertyPanel } from './panels/MappingPropertyPanel';
+export { buildDataMapping } from './utils/buildDataMapping';
+export type { DataMappingResult } from './utils/buildDataMapping';
+export { scanConsumerTargets } from './utils/consumerTargets';
+export type { ConsumerTarget } from './utils/consumerTargets';
+export { candidateKeysOfApi, payloadOfApi } from './utils/sampleFields';
+export { extractMappingEntries, diffMappingEntries, applyMappingOps, setByPath } from './utils/mappingWriteback';
+export type { MappingEntry, MappingWriteOp } from './utils/mappingWriteback';
+export type { FieldMapping, MappingTarget } from './types';
