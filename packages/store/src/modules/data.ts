@@ -1,14 +1,24 @@
 import { defineStore } from 'pinia';
 import { reactive } from 'vue';
-import type { ApiDefinition, ApiState } from '@free-code/types';
+import type {
+  AfterRequestRule,
+  ApiDefinition,
+  ApiState,
+  BeforeRequestRule,
+  RequestInterceptors,
+} from '@free-code/types';
 import { HttpClient, evaluateExpression } from '@free-code/utils';
 import { get } from 'lodash-es';
 import { useVariableStore } from './variable';
+import { applyAfter, applyBefore } from './interceptors';
+import type { PendingRequest } from './interceptors';
 
 interface RequestConfig {
   apiPrefix?: string;
   env?: string;
   timeout?: number;
+  /** 页面级全局请求拦截器（L2，来自 pageStore.config.props.interceptors） */
+  interceptors?: RequestInterceptors;
 }
 
 interface DataState {
@@ -18,6 +28,8 @@ interface DataState {
   definitions: Record<string, ApiDefinition>;
   /** 请求配置（由 pageStore.config.props 同步） */
   requestConfig: RequestConfig;
+  /** 模块级全局拦截器（L1，key=moduleId；仅 reference 生效，pageStore 引用解析时带入） */
+  moduleInterceptors: Record<string, RequestInterceptors | undefined>;
 }
 
 /** 依据当前环境在多环境 url 中选取（stg/pre/prd），未匹配回退 url */
@@ -59,6 +71,7 @@ export const useDataStore = defineStore('data', {
     states: {},
     definitions: {},
     requestConfig: {},
+    moduleInterceptors: {},
   }),
   actions: {
     /**
@@ -72,13 +85,19 @@ export const useDataStore = defineStore('data', {
       });
     },
 
-    /** 同步请求配置（apiPrefix/env/timeout），由 pageStore 调用 */
+    /** 同步请求配置（apiPrefix/env/timeout/interceptors），由 pageStore 调用 */
     setRequestConfig(cfg?: RequestConfig) {
       this.requestConfig = {
         apiPrefix: cfg?.apiPrefix,
         env: cfg?.env,
         timeout: cfg?.timeout,
+        interceptors: cfg?.interceptors,
       };
+    },
+
+    /** 同步某模块的全局拦截器（L1；由 pageStore 引用解析按 moduleId 带入；env 块缺失时传 undefined 清掉） */
+    setModuleInterceptors(moduleId: string, ic?: RequestInterceptors) {
+      this.moduleInterceptors[moduleId] = ic;
     },
 
     /** 幂等加载：已有状态则跳过（多组件引用同一 apiId 共享状态，不重复请求） */
@@ -97,6 +116,9 @@ export const useDataStore = defineStore('data', {
      * mockData 语义：注册中心/样例给前端的兜底数据——仅当 api 源未配置任何端点、
      * 或真实请求失败（后端未连通/未部署/业务失败）时才回退；避免事件/查询触发的
      * 加载永远被 mock 短路（不发请求、参数不生效，表现为「接口没被触发」）。
+     *
+     * 拦截器：仅 sourceType==='api'。前置（before）在真实请求前执行（见 dispatch），
+     * 后置（after）对「最终将写入 st.data 的结果」（含无端点 mock / 失败回退 mock）统一加工。
      */
     async load(
       apiId: string,
@@ -113,27 +135,36 @@ export const useDataStore = defineStore('data', {
       // 否则存进 states 的是原始对象，直接改 raw 不触发 → 数据就绪组件不自动渲染。
       const st: ApiState = reactive({ loading: true, data: undefined, rawData: undefined, error: undefined });
       this.states[apiId] = st;
+      const eff = this.effectiveInterceptors(def);
       try {
+        let finalData: any;
+        let finalRaw: any;
         // api 源未配置任何端点：无法发请求，直接用 mock 样例（无 mock 则交给 dispatch 抛错上报）
         if (def.sourceType === 'api' && !hasEndpoint(def) && def.mockData !== undefined) {
-          st.data = def.mockData;
-          st.rawData = def.mockData;
+          finalData = def.mockData;
+          finalRaw = def.mockData;
         } else {
           try {
             const result = await this.dispatch(def, params, argModes);
-            st.data = result.data;
-            st.rawData = result.raw;
+            finalData = result.data;
+            finalRaw = result.raw;
           } catch (e) {
             // 兜底：真实请求失败（网络 / HTTP / 业务码不符）→ 回退 mock 样例，数据视为就绪
             if (def.mockData !== undefined) {
               console.warn(`[DataEngine] 数据源 ${def.name || apiId} 请求失败，已回退 mock 样例:`, e);
-              st.data = def.mockData;
-              st.rawData = def.mockData;
+              finalData = def.mockData;
+              finalRaw = def.mockData;
             } else {
               throw e;
             }
           }
         }
+        // 后置拦截器：对将写入 st.data 的结果统一加工（rawData 保持原始）
+        if (def.sourceType === 'api') {
+          finalData = applyAfter(eff.after, finalData, finalRaw, this.buildRuleContext());
+        }
+        st.data = finalData;
+        st.rawData = finalRaw;
         // TODO: tips.success 系统提示（避免 store 依赖 UI，后续在面板/动作层接入 ElMessage）
       } catch (e) {
         st.error = e;
@@ -161,7 +192,19 @@ export const useDataStore = defineStore('data', {
         case 'database':
           throw new Error('database 数据源尚未实现');
         case 'api': {
-          const raw = await this.fetchApi(def, params, argModes);
+          // 前置拦截器：组好请求后、真正发包前；mock/fail 短路则不发请求
+          const req = this.assembleRequest(def, params, argModes);
+          const eff = this.effectiveInterceptors(def);
+          const short = applyBefore(eff.before, req, this.buildRuleContext());
+          if (short) {
+            if (short.kind === 'fail') {
+              throw new Error(short.message || '接口被前置拦截器中止');
+            }
+            // mock 短路：value 直接作为成功 data（视为已就绪，raw 同 data）
+            return { data: short.data, raw: short.data };
+          }
+          const response = await HttpClient.request(req);
+          const raw = response?.data ?? response;
           return { data: parseResult(def, raw), raw };
         }
         default:
@@ -169,12 +212,12 @@ export const useDataStore = defineStore('data', {
       }
     },
 
-    /** api 类型：发起请求，返回原始响应（包络解析交给 dispatch） */
-    async fetchApi(
+    /** 组出待发请求（不含拦截器加工）；url/baseURL/method 只读，headers/params/data/timeout 供 before 加工 */
+    assembleRequest(
       def: ApiDefinition,
       params?: Record<string, any>,
       argModes?: Record<string, 'query' | 'body'>,
-    ): Promise<any> {
+    ): PendingRequest {
       const cfg = this.requestConfig;
       const method = (def.method || 'GET').toUpperCase();
       const isBodyMethod = ['POST', 'PUT', 'DELETE'].includes(method);
@@ -196,22 +239,42 @@ export const useDataStore = defineStore('data', {
         }
       }
 
-      const response = await HttpClient.request({
+      return {
         url: resolveEnvUrl(def, cfg.env),
         baseURL: cfg.apiPrefix || undefined,
         timeout: cfg.timeout || undefined,
         method,
-        headers: def.headers,
+        headers: { ...(def.headers || {}) },
         params: query,
         data: isBodyMethod ? body : def.body,
-      });
-      return response?.data ?? response;
+      };
+    },
+
+    /** 组装某定义的生效拦截链（Koa 洋葱：L1模块 → L2页面 → L3接口；after 反向折返） */
+    effectiveInterceptors(def: ApiDefinition): { before: BeforeRequestRule[]; after: AfterRequestRule[] } {
+      const mod =
+        def.source?.mode === 'reference' && def.source.moduleId
+          ? this.moduleInterceptors[def.source.moduleId]
+          : undefined;
+      const page = this.requestConfig.interceptors;
+      const own = def.interceptors;
+      const overlay = def.interceptorAfter;
+      return {
+        before: [...(mod?.before ?? []), ...(page?.before ?? []), ...(own?.before ?? [])],
+        after: [...(own?.after ?? []), ...(overlay ?? []), ...(page?.after ?? []), ...(mod?.after ?? [])],
+      };
+    },
+
+    /** 拦截器表达式基准 ctx：{ apis, vars, env } */
+    buildRuleContext(): Record<string, any> {
+      return { ...buildExpressionContext(this.states), env: this.requestConfig.env || '' };
     },
 
     /** 清理（切页时重置） */
     clear() {
       this.states = {};
       this.definitions = {};
+      this.moduleInterceptors = {};
     },
   },
 });

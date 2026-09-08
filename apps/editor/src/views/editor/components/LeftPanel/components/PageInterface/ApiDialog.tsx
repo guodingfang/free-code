@@ -3,14 +3,20 @@ import type { PropType } from 'vue';
 import { ElButton, ElTabPane, ElTabs } from 'element-plus';
 import { css } from '@emotion/css';
 import { cs } from '@free-code/utils/style';
-import { ContractEditor, Dialog } from '@free-code/ui';
+import { ContractEditor, Dialog, InterceptorOnion, InterceptorConfigEntry } from '@free-code/ui';
 import { FormList } from '@free-code/ui/Form';
 import type { FormSchemaItem } from '@free-code/ui/Form';
 import { CodeEditor } from '@free-code/ui/src/CodeEditor';
 import { useDataStore, usePageStore } from '@free-code/store';
 import { createId } from '@free-code/utils';
 import { mergeContract, payloadOfApi, scanConsumedOfApi } from '@free-code/contract';
-import type { ApiContract, ApiDefinition, ApiSourceType } from '@free-code/types';
+import type {
+  AfterRequestRule,
+  ApiContract,
+  ApiDefinition,
+  ApiSourceType,
+  RequestInterceptors,
+} from '@free-code/types';
 
 const clone = <T,>(v: T): T => (v == null ? v : JSON.parse(JSON.stringify(v)));
 
@@ -80,6 +86,8 @@ export default defineComponent({
     readonly: { type: Boolean, default: false },
     /** readonly 时仍放开契约 Tab 编辑（reference 模块接口：wire 字段跟随模块只读，VO/DTO 契约按页面维护） */
     editableContract: { type: Boolean, default: false },
+    /** 打开时默认激活的 Tab：request / response / interceptor / contract */
+    initialTab: { type: String, default: 'request' },
   },
   emits: ['update:modelValue'],
   setup(props, { emit }) {
@@ -92,10 +100,30 @@ export default defineComponent({
     const formRefExtra = ref<{ validate: () => Promise<any> }>();
     const isEdit = ref(false);
     const form = reactive<ApiForm>(createEmptyForm());
-    /** api 分支当前激活 Tab：request(入参) / response(出参) / contract(VO·DTO 契约) */
-    const activeTab = ref('request');
+    /** api 分支当前激活 Tab：request(入参) / response(出参) / interceptor(拦截器) / contract(VO·DTO 契约) */
+    const activeTab = ref(props.initialTab || 'request');
     /** 出参契约草稿（仅 sourceType='api' 有效；由 ContractEditor 双向维护） */
     const contractDraft = ref<ApiContract | null>(null);
+    /** 本接口前置/后置拦截器草稿（仅 api + 非 reference 编辑；reference 模块权威只读不落草稿） */
+    const interceptorsDraft = ref<RequestInterceptors | null>(null);
+    /** reference 页面本地「追加后置」草稿（after 规则数组；随页面保留、不上传模块） */
+    const overlayAfterDraft = ref<AfterRequestRule[] | null>(null);
+
+    /** reference：wire 字段（含 interceptors）归属模块，页面只读；仅契约 + 追加后置按页面维护 */
+    const isRef = computed(() => props.data?.source?.mode === 'reference' && !!props.data?.source?.moduleId);
+    /** 当前请求环境（页面 config.props.env 优先，否则构建环境，兜底 dev）——与 page.ts 模块解析同源 */
+    const activeEnv = computed(() => pageStore.config?.props?.env || (import.meta as any)?.env?.VITE_ENV || 'dev');
+    /** L1 模块拦截器：dataStore 已按 env 取块（pageStore 引用解析带入）；未加载显示为空列「未配置」 */
+    const moduleIc = computed<RequestInterceptors | null>(() => {
+      if (!isRef.value) return null;
+      return dataStore.moduleInterceptors[(props.data!.source as any).moduleId] ?? {};
+    });
+    /** L2 页面全局拦截器（始终有槽位，可能为空） */
+    const pageIc = computed<RequestInterceptors | null>(() => pageStore.config?.props?.interceptors ?? {});
+    /** L3 接口拦截器（reference 时=模块快照只读；非 reference=编辑草稿实时） */
+    const defL3 = computed<RequestInterceptors | null>(() =>
+      isRef.value ? (props.data?.interceptors ?? {}) : (interceptorsDraft.value ?? {}),
+    );
 
     /** 契约可编辑：仅 api 类型放开（static/expression/database 无契约概念，reference 仍是纯查看） */
     const canEditContract = computed(() => props.editableContract && form.sourceType === 'api');
@@ -227,7 +255,7 @@ export default defineComponent({
     };
 
     const init = () => {
-      activeTab.value = 'request';
+      activeTab.value = props.initialTab || 'request';
       if (props.data) {
         Object.assign(form, createEmptyForm(), {
           id: props.data.id,
@@ -249,10 +277,14 @@ export default defineComponent({
           sql: props.data.sql || '',
         });
         contractDraft.value = props.data.contract ? clone(props.data.contract) : null;
+        interceptorsDraft.value = props.data.interceptors ? clone(props.data.interceptors) : null;
+        overlayAfterDraft.value = props.data.interceptorAfter ? clone(props.data.interceptorAfter) : null;
         isEdit.value = true;
       } else {
         Object.assign(form, createEmptyForm(), { id: createId('api', 6) });
         contractDraft.value = null;
+        interceptorsDraft.value = null;
+        overlayAfterDraft.value = null;
         isEdit.value = false;
       }
     };
@@ -347,6 +379,14 @@ export default defineComponent({
       return c;
     };
 
+    /** 本页追加后置：编辑器按 { after } 绑定；转存回纯 after 数组草稿 */
+    const overlayModel = computed<RequestInterceptors | null>(() =>
+      overlayAfterDraft.value?.length ? { after: overlayAfterDraft.value } : null,
+    );
+    const setOverlay = (v: RequestInterceptors | null) => {
+      overlayAfterDraft.value = v?.after?.length ? clone(v.after) : null;
+    };
+
     const handleSave = async () => {
       // 校验不通过时展示错误并停留在弹框。api 分支分三段校验：
       // 入参/出参段失败时自动切到对应 Tab 把红字露出；公共段始终在 Tab 上方，无需切换。
@@ -372,14 +412,19 @@ export default defineComponent({
       const contract = resolveContract();
       let def: ApiDefinition;
       if (form.sourceType === 'api' && props.data?.source?.mode === 'reference') {
-        // reference：入参/出参（wire）跟随模块，表单只读不可漂移——保存只回写页面契约标注。
-        // 以模块解析快照为底仅覆盖 contract，避免重建丢 source 引用标记与模块 wire 扩展键
+        // reference：入参/出参（wire）跟随模块，表单只读不可漂移——保存只回写页面契约 + 本页追加后置。
+        // 以模块解析快照为底仅覆盖上述两项，避免重建丢 source 引用标记与模块 wire 扩展键
         //（env 地址 / headers / mockData 等），也避免误删模块侧刚更新的字段。
         def = { ...clone(props.data), contract };
+        // overlay：页面本地「追加后置」；清空则移除旧键（overlay 被 _resolveReferences 保留、不走模块）
+        if (overlayAfterDraft.value?.length) def.interceptorAfter = clone(overlayAfterDraft.value);
+        else delete def.interceptorAfter;
       } else {
         def = toDef();
-        // 关键：handleSave 重建 def，契约必须显式带出（保存弹窗丢键修复）
+        // 关键：handleSave 重建 def，契约/拦截器必须显式带出（保存弹窗丢键修复）
         if (contract) def.contract = contract;
+        if (interceptorsDraft.value) def.interceptors = interceptorsDraft.value;
+        else delete def.interceptors;
       }
       pageStore.upsertApi(def);
       handleClose();
@@ -439,6 +484,35 @@ export default defineComponent({
               </ElTabPane>
               <ElTabPane label="出参" name="response">
                 <FormList ref={formRefResponse} modelValue={form} schema={apiResponseSchema.value} />
+              </ElTabPane>
+              <ElTabPane label="拦截器" name="interceptor">
+                <div class={css({ overflowX: 'auto', display: 'flex', flexDirection: 'column', gap: '12px' })}>
+                  <InterceptorOnion
+                    env={activeEnv.value}
+                    moduleL1={moduleIc.value}
+                    pageL2={pageIc.value}
+                    defL3={defL3.value}
+                    overlay={isRef.value ? overlayAfterDraft.value : null}
+                    ifaceName={isRef.value ? '接口(模块源)' : '本接口'}
+                  />
+                  <InterceptorConfigEntry
+                    caption={isRef.value ? '模块数据源拦截器（只读）' : '本接口拦截器'}
+                    modelValue={defL3.value}
+                    readonly={isRef.value || viewOnly.value}
+                    onUpdate:modelValue={(v: RequestInterceptors | null) => {
+                      if (!isRef.value) interceptorsDraft.value = v;
+                    }}
+                  />
+                  {isRef.value && (
+                    <InterceptorConfigEntry
+                      caption="本页追加后置（仅本页）"
+                      only="after"
+                      modelValue={overlayModel.value}
+                      readonly={viewOnly.value}
+                      onUpdate:modelValue={setOverlay}
+                    />
+                  )}
+                </div>
               </ElTabPane>
               <ElTabPane label="VO/DTO 契约" name="contract">
                 <div class={css({ overflowX: 'auto' })}>

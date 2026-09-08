@@ -29,7 +29,21 @@ export default defineEventHandler(async (event): Promise<ApiResponse<unknown>> =
     const pageSize = Number(query.pageSize || 10);
     const start = (page - 1) * pageSize;
     const pageRows = list.slice(start, start + pageSize).map(({ password: _pwd, ...rest }) => rest);
-    return ok<ListResult<UserItem>>({ list: pageRows, total });
+
+    // 返回嵌套结构，支持 dataField / configField 字段映射测试
+    // dataField='rows'  → 提取用户列表数组
+    // configField='extra' → 提取列配置对象
+    return ok({
+      rows: pageRows,
+      total,
+      extra: {
+        nickname: { visible: true },
+        username: { visible: true },
+        phone: { visible: false },
+        email: { visible: false },
+        status: { visible: true },
+      },
+    });
   }
 
   // POST /api/users 创建

@@ -13,9 +13,9 @@ import {
 } from 'element-plus';
 import { Delete } from '@element-plus/icons-vue';
 import { css } from '@emotion/css';
-import type { ApiSourceType, DataSource, DataSourceStatus, ModuleItem } from '@free-code/types';
+import type { ApiSourceType, DataSource, DataSourceStatus, ModuleItem, RequestInterceptors } from '@free-code/types';
 import { createDataSource, updateDataSource } from '@/api/dataSource';
-import { Dialog } from '@free-code/ui';
+import { Dialog, InterceptorConfigEntry } from '@free-code/ui';
 
 type Method = 'GET' | 'POST' | 'PUT' | 'DELETE';
 const METHODS: Method[] = ['GET', 'POST', 'PUT', 'DELETE'];
@@ -117,6 +117,8 @@ const parseJson = (s: string): any => {
   }
 };
 
+const clone = <T,>(v: T): T => (v == null ? v : JSON.parse(JSON.stringify(v)));
+
 /** 新建/编辑数据源弹窗：sourceType 切换动态表单，admin 用 ElInput textarea 替代 monaco CodeEditor */
 export default defineComponent({
   name: 'DataSourceFormDialog',
@@ -130,6 +132,8 @@ export default defineComponent({
     const form = reactive<DataSourceForm>(createEmptyForm());
     const submitting = ref(false);
     const showMockPreview = ref(false);
+    /** 本数据源前置/后置拦截器草稿（模块权威——页面引用该模块数据源时 wire 只读；静态/表达式不配置） */
+    const interceptorsDraft = ref<RequestInterceptors | null>(null);
 
     const isEdit = () => !!props.dataSource;
 
@@ -140,6 +144,7 @@ export default defineComponent({
         if (!v) return;
         const s = props.dataSource;
         Object.assign(form, createEmptyForm());
+        interceptorsDraft.value = null;
         if (!s) return;
         form.code = s.code;
         form.name = s.name;
@@ -166,6 +171,7 @@ export default defineComponent({
         form.expressionText = s.expression || '';
         form.connection = s.connection || '';
         form.sqlText = s.sql || '';
+        interceptorsDraft.value = s.interceptors ? clone(s.interceptors) : null;
         showMockPreview.value = false;
       },
     );
@@ -203,6 +209,8 @@ export default defineComponent({
           data: form.resultData.trim() || 'data',
           msg: form.resultMsg.trim() || 'msg',
         };
+        // 拦截器：仅携带非空草稿（清空 → 不落键，避免编辑残留旧规则）
+        if (interceptorsDraft.value) payload.interceptors = interceptorsDraft.value;
       } else if (form.sourceType === 'static') {
         payload.data = parseJson(form.dataText);
       } else if (form.sourceType === 'expression') {
@@ -398,6 +406,27 @@ export default defineComponent({
                         <div style={{ display: 'flex', gap: '8px', width: '100%' }}>
                           <ElInput v-model={form.resultData} placeholder="data" />
                           <ElInput v-model={form.resultMsg} placeholder="msg" />
+                        </div>
+                      </ElFormItem>
+                      <ElFormItem label="请求拦截器">
+                        <div style={{ width: '100%' }}>
+                          <div
+                            class={css({
+                              fontSize: '12px',
+                              color: 'var(--el-text-color-secondary)',
+                              marginBottom: '6px',
+                              lineHeight: 1.5,
+                            })}
+                          >
+                            L3 数据源级：页面引用本模块数据源时，前置/后置为模块权威（页面只读，仅可追加页面后置）。
+                          </div>
+                          <InterceptorConfigEntry
+                            caption="L3 数据源拦截器"
+                            modelValue={interceptorsDraft.value}
+                            onUpdate:modelValue={(v: RequestInterceptors | null) => {
+                              interceptorsDraft.value = v;
+                            }}
+                          />
                         </div>
                       </ElFormItem>
                     </>

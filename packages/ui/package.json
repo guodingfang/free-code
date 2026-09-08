@@ -20,6 +20,8 @@
     "./src/Empty": "./src/Empty/index.ts",
     "./Card": "./src/Card/index.ts",
     "./Page": "./src/Page/index.ts",
+    "./interceptor": "./src/interceptor/index.ts",
+    "./InterceptorOnion": "./src/InterceptorOnion/index.ts",
     "./src/styles/*": "./src/styles/*"
   },
   "scripts": {

@@ -11,7 +11,8 @@ import {
 } from 'element-plus';
 import { css } from '@emotion/css';
 import { usePageStore } from '@free-code/store';
-import type { SystemSettings, StyleSet } from '@free-code/types';
+import type { SystemSettings, StyleSet, RequestInterceptors } from '@free-code/types';
+import { InterceptorConfigEntry } from '@free-code/ui';
 import { getSettings } from '@/api/system';
 import { getStyleSetsByModule } from '@/api/styleSet';
 import { cs } from '@free-code/utils';
@@ -287,6 +288,34 @@ export default defineComponent({
               />
             </ElDescriptionsItem>
           </ElDescriptions>
+        </div>
+
+        {/* 页面级请求拦截器 */}
+        <div class={css({ marginBottom: '16px' })}>
+          <div
+            class={css({
+              fontSize: '13px',
+              fontWeight: 600,
+              marginBottom: '6px',
+              color: 'var(--el-text-color-primary)',
+            })}
+          >
+            页面级请求拦截器
+          </div>
+          <div
+            class={css({
+              fontSize: '12px',
+              color: 'var(--el-text-color-secondary)',
+              marginBottom: '8px',
+              lineHeight: 1.6,
+            })}
+          >
+            该层对本页全部接口数据源生效（各接口弹窗「拦截器」Tab 顶部洋葱视图可见整体生效链）。
+          </div>
+          <InterceptorConfigEntry
+            modelValue={config.value.interceptors ?? null}
+            onUpdate:modelValue={(v: RequestInterceptors | null) => updateConfig('interceptors', v)}
+          />
         </div>
 
         {/* 数据接口 */}

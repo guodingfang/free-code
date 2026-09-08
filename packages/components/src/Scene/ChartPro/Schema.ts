@@ -14,9 +14,9 @@ export default {
     },
     {
       type: 'Input',
-      label: '系列配置字段',
-      name: 'seriesConfigField',
-      props: { placeholder: '如 seriesConfig，API 返回中控制系列显隐' },
+      label: '配置字段',
+      name: 'configField',
+      props: { placeholder: '如 config，API 返回中控制系列显隐的字段名' },
     },
     { type: 'Title', label: '图表数据', key: 'grids' },
     { type: 'function', key: 'gridEditor', rendererName: 'ChartGridEditor' },
@@ -29,7 +29,7 @@ export default {
       xAxis: '1月, 2月, 3月, 4月, 5月',
       xField: '',
       dataField: '',
-      seriesConfigField: '',
+      configField: '',
       grids: [
         {
           title: '销售额与增长率',

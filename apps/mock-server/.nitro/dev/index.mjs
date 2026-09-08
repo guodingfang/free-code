@@ -921,22 +921,7 @@ const plugins = [
   
 ];
 
-const assets = {
-  "/index.mjs": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"3686c-FMmWSoi5REicfzyLbNJF/sFNgIQ\"",
-    "mtime": "2026-09-07T08:42:54.853Z",
-    "size": 223340,
-    "path": "index.mjs"
-  },
-  "/index.mjs.map": {
-    "type": "application/json",
-    "etag": "\"d61ac-NlTFEtbZibm0LDvhv1UFvc6eh6s\"",
-    "mtime": "2026-09-07T08:42:54.853Z",
-    "size": 876972,
-    "path": "index.mjs.map"
-  }
-};
+const assets = {};
 
 function readAsset (id) {
   const serverDir = dirname$1(fileURLToPath(globalThis._importMeta_.url));
@@ -5385,7 +5370,17 @@ const index$2 = defineEventHandler(async (event) => {
     const pageSize = Number(query.pageSize || 10);
     const start = (page - 1) * pageSize;
     const pageRows = list.slice(start, start + pageSize).map(({ password: _pwd, ...rest }) => rest);
-    return ok({ list: pageRows, total });
+    return ok({
+      rows: pageRows,
+      total,
+      extra: {
+        nickname: { visible: true },
+        username: { visible: true },
+        phone: { visible: false },
+        email: { visible: false },
+        status: { visible: true }
+      }
+    });
   }
   if (method === "POST") {
     const body = await readBody(event);

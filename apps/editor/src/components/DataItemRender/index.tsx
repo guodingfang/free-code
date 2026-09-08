@@ -56,6 +56,21 @@ const hoverZone = css({
   background: 'linear-gradient(to left, var(--el-fill-color-blank, #fff) 50%, transparent)',
   '& > *': { pointerEvents: 'auto' },
 });
+const badgeCss = css({
+  flexShrink: 0,
+  cursor: 'pointer',
+  userSelect: 'none',
+  '&:active': { opacity: 0.8 },
+});
+
+/** 行内附加标签（列表徽标用：拦截器生效链统计，可点击直达对应编辑） */
+export interface DataItemBadge {
+  label: string;
+  title?: string;
+  color?: string;
+  bg?: string;
+  onClick?: () => void;
+}
 
 /**
  * 通用配置项行渲染器。
@@ -79,6 +94,8 @@ export default defineComponent({
     onToggleCheck: { type: Function as PropType<() => void> },
     onNameClick: { type: Function as PropType<(e: MouseEvent) => void> },
     onEdit: { type: Function as PropType<() => void>, required: true },
+    /** 名称后的附加标签（徽标） */
+    extraTags: { type: Array as PropType<DataItemBadge[]>, default: () => [] },
   },
   setup(props) {
     return () => (
@@ -129,6 +146,23 @@ export default defineComponent({
                     引用
                   </ElTag>
                 ) : null}
+                {props.extraTags.map((t) => (
+                  <ElTooltip key={t.label} content={t.title || t.label} effect="dark" placement="top" show-after={200}>
+                    <ElTag
+                      size="small"
+                      class={badgeCss}
+                      style={t.color ? { color: t.color, background: t.bg || 'transparent' } : undefined}
+                      onClick={(e: MouseEvent) => {
+                        if (t.onClick) {
+                          e.stopPropagation();
+                          t.onClick();
+                        }
+                      }}
+                    >
+                      {t.label}
+                    </ElTag>
+                  </ElTooltip>
+                ))}
               </div>
               {props.description ? (
                 <ElTooltip content={props.description} effect="dark" placement="top" show-after={300}>

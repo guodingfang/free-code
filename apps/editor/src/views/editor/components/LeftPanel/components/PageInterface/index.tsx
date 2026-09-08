@@ -3,13 +3,19 @@ import { ElButton, ElCheckbox } from 'element-plus';
 import type { CheckboxValueType } from 'element-plus';
 import { css } from '@emotion/css';
 import { cs } from '@free-code/utils/style';
-import { usePageStore } from '@free-code/store';
-import type { ApiDefinition } from '@free-code/types';
+import { useDataStore, usePageStore } from '@free-code/store';
+import type { ApiDefinition, RequestInterceptors } from '@free-code/types';
 import ApiDialog from './ApiDialog';
 import ImportDataSourceDialog from './ImportDataSourceDialog';
 import { PrimaryButton } from '@free-code/ui';
 import DataItemRender from '@/components/DataItemRender';
+import type { DataItemBadge } from '@/components/DataItemRender';
 import { confirmDelete } from '@/utils/confirm';
+
+/** 启用规则计数（enabled !== false 才算） */
+const countRules = (rules?: Array<{ enabled?: boolean }> | null) =>
+  (rules || []).filter((r) => r && r.enabled !== false).length;
+const icRules = (ic?: RequestInterceptors | null) => countRules(ic?.before) + countRules(ic?.after);
 
 const titleRow = css({ display: 'flex', alignItems: 'center', gap: '8px', height: '32px' });
 const grow = css({ flex: '1' });
@@ -19,10 +25,13 @@ const opRow = css({ display: 'flex', alignItems: 'center' });
 export default defineComponent({
   setup() {
     const pageStore = usePageStore();
+    const dataStore = useDataStore();
     const dialogVisible = ref(false);
     const importVisible = ref(false);
     const editingApi = ref<ApiDefinition | null>(null); // 正在编辑的数据源，null 表示新增
     const readonlyApi = ref(false);
+    /** 打开弹窗时默认激活的 Tab（列表徽标点击 → 直接落到「拦截器」Tab） */
+    const initialTab = ref('request');
 
     const apis = computed(() => pageStore.apis || {});
     const list = computed(() => Object.values(apis.value));
@@ -30,13 +39,48 @@ export default defineComponent({
     const startCreate = () => {
       editingApi.value = null;
       readonlyApi.value = false;
+      initialTab.value = 'request';
       dialogVisible.value = true;
     };
 
     const startEdit = (api: ApiDefinition) => {
       editingApi.value = api;
       readonlyApi.value = api.source?.mode === 'reference';
+      initialTab.value = 'request';
       dialogVisible.value = true;
+    };
+
+    /** 打开弹窗并落到指定 Tab（拦截器徽标入口） */
+    const openApiTab = (api: ApiDefinition, tab: string) => {
+      editingApi.value = api;
+      readonlyApi.value = api.source?.mode === 'reference';
+      initialTab.value = tab;
+      dialogVisible.value = true;
+    };
+
+    /**
+     * 接口列表行「拦截器生效链」徽标：按该接口有效链统计模块(L1)/页面(L2)/本接口(L3)/页面追加，
+     * 任一启用规则即显示；点击直接打开拦截器 Tab 洋葱。moduleL1 仅 reference 参与（自建无模块层）。
+     */
+    const badgeOf = (api: ApiDefinition): DataItemBadge | undefined => {
+      const isRef = api.source?.mode === 'reference';
+      const modIc = isRef ? dataStore.moduleInterceptors[api.source!.moduleId!] : undefined;
+      const pageIc = pageStore.config?.props?.interceptors;
+      const m = icRules(modIc);
+      const p = icRules(pageIc);
+      const o = icRules(api.interceptors);
+      const ov = countRules(api.interceptorAfter);
+      const total = m + p + o + ov;
+      if (!total) return undefined;
+      const parts = [`模块 ${m}`, `页面 ${p}`, `本接口 ${o}`];
+      if (isRef) parts.push(`页面追加 ${ov}`);
+      return {
+        label: `拦截器 · ${total}`,
+        title: `生效链：${parts.join(' · ')}；点击查看该接口「拦截器」Tab 洋葱视图`,
+        color: '#8a4bd6',
+        bg: 'rgba(144,103,240,.12)',
+        onClick: () => openApiTab(api, 'interceptor'),
+      };
     };
 
     // ===== 多选删除（与 EventConfig 同模式：删除按钮平时不显示，列表头部「多选」进入勾选态）=====
@@ -110,23 +154,27 @@ export default defineComponent({
         {list.value.length === 0 ? (
           <div class={css(cs.fs_12, cs.co_Grey2)}>暂无数据源，点击上方按钮新增</div>
         ) : (
-          list.value.map((api, i) => (
-            <DataItemRender
-              key={api.id}
-              sortType="PAGE_API"
-              index={i}
-              draggable={!multiMode.value}
-              onReorder={handleReorder}
-              name={api.name}
-              tag={api.sourceType}
-              description={api.description}
-              isReference={api.source?.mode === 'reference'}
-              multiMode={multiMode.value}
-              checked={isChecked(i)}
-              onToggleCheck={() => toggleCheck(i)}
-              onEdit={() => startEdit(api)}
-            />
-          ))
+          list.value.map((api, i) => {
+            const badge = multiMode.value ? undefined : badgeOf(api);
+            return (
+              <DataItemRender
+                key={api.id}
+                sortType="PAGE_API"
+                index={i}
+                draggable={!multiMode.value}
+                onReorder={handleReorder}
+                name={api.name}
+                tag={api.sourceType}
+                description={api.description}
+                isReference={api.source?.mode === 'reference'}
+                multiMode={multiMode.value}
+                checked={isChecked(i)}
+                onToggleCheck={() => toggleCheck(i)}
+                onEdit={() => startEdit(api)}
+                extraTags={badge ? [badge] : []}
+              />
+            );
+          })
         )}
 
         {multiMode.value ? (
@@ -145,6 +193,7 @@ export default defineComponent({
           data={editingApi.value}
           readonly={readonlyApi.value}
           editableContract={readonlyApi.value}
+          initialTab={initialTab.value}
         />
         <ImportDataSourceDialog v-model={importVisible.value} />
       </div>

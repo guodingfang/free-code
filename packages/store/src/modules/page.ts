@@ -249,6 +249,18 @@ export const usePageStore = defineStore('page', {
         });
         for (const [moduleId, apis] of byModule) {
           try {
+            // 模块 L1：拉取模块详情，按当前 env 取 env 块 interceptors → dataStore（data.ts 按 moduleId 查找）。
+            // 失败仅 warn 不阻塞：无 L1 拦截器时行为与过去一致。
+            try {
+              const modRes: any = await HttpClient.get(`/modules/${moduleId}`);
+              const modBody = modRes?.data ?? modRes;
+              const mod = modBody?.data ?? modBody;
+              const activeEnv = this.config?.props?.env || (import.meta as any)?.env?.VITE_ENV || 'dev';
+              dataStore.setModuleInterceptors(moduleId, mod?.envs?.[activeEnv]?.interceptors);
+            } catch (e) {
+              console.warn(`[PageStore] 模块拦截器解析失败 (module=${moduleId}):`, e);
+            }
+
             const res: any = await HttpClient.get('/dataSources', {
               params: { moduleId, status: 'enabled', page: 1, pageSize: 100 },
             });
@@ -258,11 +270,16 @@ export const usePageStore = defineStore('page', {
               const remote = list.find((r: any) => r.id === a.id);
               if (remote) {
                 // 引用模式字段归属：入参/出参等 wire 字段跟随模块最新覆盖（UI 对应只读）；
-                // 但契约（VO/DTO）是页面本地维护的标注——reference 放开契约编辑后，
-                // 保存的页面契约不能随每次解析被模块快照冲掉，故与 source 一起保留本地值。
+                // 但契约（VO/DTO）与本页追加后置（interceptorAfter）是页面本地维护——reference
+                // 放开契约/叠加后置编辑后，保存的内容不能随每次解析被模块快照冲掉，故与 source 一起保留。
                 const savedSource = a.source;
                 const savedContract = a.contract;
-                Object.assign(a, remote, { source: savedSource, contract: savedContract });
+                const savedAfter = a.interceptorAfter;
+                Object.assign(a, remote, {
+                  source: savedSource,
+                  contract: savedContract,
+                  interceptorAfter: savedAfter,
+                });
               }
             });
           } catch (e) {

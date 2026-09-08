@@ -398,6 +398,53 @@ export interface ApiDefinition {
 
   /** 出入参契约（可选，见 ApiContract；reference 接口跟随模块） */
   contract?: ApiContract;
+
+  /** 请求前置/后置拦截器（声明式规则，见 RequestInterceptors）
+   *  自建 / snapshot 导入：页面本地编辑；reference：随模块 /dataSources 快照权威覆盖 */
+  interceptors?: RequestInterceptors;
+  /** reference 页面本地「追加后置」（不上传模块；与 contract 一样被 _resolveReferences 保留，不随模块刷新冲掉） */
+  interceptorAfter?: AfterRequestRule[];
+}
+
+/** 规则公共位：when 可选条件表达式；enabled 启用开关（默认 true，false=临时停用，运行时跳过） */
+export interface RequestInterceptRuleBase {
+  /** 含 {{ }} 则求值 truthy 生效；空串 / 缺省恒真 */
+  when?: string;
+  /** 启用开关（缺省视为 true） */
+  enabled?: boolean;
+}
+
+/**
+ * 前置拦截规则：请求发出前对「已组好的请求」顺序加工；可短路（mock / fail）。
+ * value 存 raw JSON：字符串含 {{ }} 经 resolveExpressions 求值，其余按常量；规则命中集合见下。
+ */
+export type BeforeRequestRule =
+  | (RequestInterceptRuleBase & { op: 'setHeader'; key: string; value: unknown })
+  | (RequestInterceptRuleBase & { op: 'delHeader'; key: string })
+  | (RequestInterceptRuleBase & { op: 'setParam'; key: string; value: unknown }) // query 参数（与 def.params 同层）
+  | (RequestInterceptRuleBase & { op: 'delParam'; key: string })
+  | (RequestInterceptRuleBase & { op: 'setBody'; path?: string; value: unknown }) // body 型方法：path 空=整体替换
+  | (RequestInterceptRuleBase & { op: 'setTimeout'; value: number | string })
+  | (RequestInterceptRuleBase & { op: 'mock'; value: unknown }) // 短路：value 直接作为成功 data，不发请求
+  | (RequestInterceptRuleBase & { op: 'fail'; message: string }); // 短路：抛错 → 走失败路径（有 mockData 照常回退）
+
+/**
+ * 后置拦截规则：对将写入 st.data 的结果顺序加工（st.rawData 保持原始不加工）。
+ */
+export type AfterRequestRule =
+  | (RequestInterceptRuleBase & { op: 'pick'; path: string }) // data = get(data, path)
+  | (RequestInterceptRuleBase & { op: 'replace'; value: unknown }) // data = 求值结果（ctx 含 data/raw）
+  | (RequestInterceptRuleBase & {
+      op: 'setColumn';
+      path?: string; // 指向数组（空 = data 本身为数组时直接当数组）；逐行加工
+      field: string; // 每行 row[field] = 求值（计算列）
+      value: unknown;
+    });
+
+/** 一组前置 + 后置拦截规则（模块 / 页面 / 接口三层共用同一结构） */
+export interface RequestInterceptors {
+  before?: BeforeRequestRule[];
+  after?: AfterRequestRule[];
 }
 
 /**
@@ -499,6 +546,8 @@ export interface PageConfigProps {
   apiPrefix?: string; // API 公共前缀（相对路径，如 /gateway）
   env?: '' | 'stg' | 'pre' | 'prd'; // API 环境
   timeout?: number; // 请求超时 ms
+  /** 页面级全局请求拦截器（L2；对本页全部 api 型数据源生效，见 RequestInterceptors） */
+  interceptors?: RequestInterceptors;
   /** 页面根组件等透传的任意 props（如 showSlotHeader），向后兼容 */
   [key: string]: any;
 }
@@ -807,6 +856,8 @@ export interface ModuleEnvConfig {
   baseUrl: string;
   timeout?: number;
   headers?: Record<string, string>;
+  /** 模块级全局请求拦截器（L1；对该模块 reference 数据源生效；按当前 env 选取本块） */
+  interceptors?: RequestInterceptors;
 }
 
 /** 模块：业务域隔离，环境/样式/字典按模块生效 */

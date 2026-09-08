@@ -6,7 +6,13 @@ import { InputUnit } from '@free-code/ui/Form';
 import { defineAsyncComponent, CSSProperties } from 'vue';
 import BoxContainerInput from './BoxContainerInput';
 import DisplayInput from './DisplayInput';
-import { POSITION_OPTIONS, OVERFLOW_OPTIONS, BORDER_STYLE_OPTIONS, BACKGROUND_COLOR_OPTIONS, BORDER_COLOR_OPTIONS } from './constants';
+import {
+  POSITION_OPTIONS,
+  OVERFLOW_OPTIONS,
+  BORDER_STYLE_OPTIONS,
+  BACKGROUND_COLOR_OPTIONS,
+  BORDER_COLOR_OPTIONS,
+} from './constants';
 import ThemeColorInput from './ThemeColorInput';
 
 const CodeEditor = defineAsyncComponent(() => import('@free-code/ui/src/CodeEditor').then((m) => m.CodeEditor));
@@ -23,7 +29,7 @@ export default ({
   formData: CSSProperties;
 }) => {
   return (
-    <>
+    <div class={css(cs.flex, cs.fd_c, cs.gap_x1, cs.py_x3)}>
       <Title label="自定义样式" />
       <CodeEditor language="css" height="200px" modelValue={scopeCss} onUpdate:modelValue={onUpdateScopeCss} />
       <Title label="布局" />
@@ -90,6 +96,6 @@ export default ({
           onUpdate:modelValue={(val: any) => (formData['boxShadow'] = val)}
         />
       </ElFormItem>
-    </>
+    </div>
   );
 };

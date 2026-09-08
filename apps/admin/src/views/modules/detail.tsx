@@ -24,6 +24,7 @@ import type {
   ModuleItem,
   ModuleStatus,
   ModuleVariable,
+  RequestInterceptors,
   StyleSet,
 } from '@free-code/types';
 import { getModuleDetail, updateModule } from '@/api/module';
@@ -33,7 +34,7 @@ import { getDataSourceList } from '@/api/dataSource';
 import { getComponentList } from '@/api/component';
 import { getVariableList } from '@/api/variable';
 import { VxeGridWrap, TableGrid, type ITableColumn } from '@free-code/plugins/vxe-grid';
-import { Card, Page } from '@free-code/ui';
+import { Card, Page, InterceptorConfigEntry } from '@free-code/ui';
 
 type EnvKey = 'dev' | 'stg' | 'pre' | 'prd';
 const ENV_KEYS: EnvKey[] = ['dev', 'stg', 'pre', 'prd'];
@@ -49,9 +50,18 @@ interface EnvForm {
   baseUrl: string;
   timeout: number | undefined;
   headerRows: { key: string; value: string }[];
+  /** 模块级全局请求拦截器（L1；该模块 reference 数据源运行时按当前 env 生效） */
+  interceptors: RequestInterceptors | null;
 }
 
-const emptyEnv = (): EnvForm => ({ apiPrefix: '', baseUrl: '', timeout: undefined, headerRows: [] });
+const clone = <T,>(v: T): T => (v == null ? v : JSON.parse(JSON.stringify(v)));
+const emptyEnv = (): EnvForm => ({
+  apiPrefix: '',
+  baseUrl: '',
+  timeout: undefined,
+  headerRows: [],
+  interceptors: null,
+});
 
 /** 模块详情聚合页：基本信息 / 环境配置 / 关联字典 三个 Tab */
 export default defineComponent({
@@ -120,6 +130,7 @@ export default defineComponent({
         envForm[k].baseUrl = e?.baseUrl || '';
         envForm[k].timeout = e?.timeout;
         envForm[k].headerRows = Object.entries(e?.headers || {}).map(([key, value]) => ({ key, value }));
+        envForm[k].interceptors = e?.interceptors ? clone(e.interceptors) : null;
       });
     };
 
@@ -223,12 +234,15 @@ export default defineComponent({
           f.headerRows.forEach((r) => {
             if (r.key.trim()) headers[r.key.trim()] = r.value;
           });
-          envs[k] = {
+          const block: ModuleItem['envs'][EnvKey] = {
             apiPrefix: f.apiPrefix.trim(),
             baseUrl: f.baseUrl.trim(),
             timeout: f.timeout ?? undefined,
             headers,
           };
+          // 拦截器清空则不带（避免残留旧值覆盖运行时）
+          if (f.interceptors) block.interceptors = f.interceptors;
+          envs[k] = block;
         });
         const res = await updateModule(moduleId, { envs });
         if (res.code !== 0) {
@@ -373,7 +387,7 @@ export default defineComponent({
               <ElTabs v-model={activeEnv.value} type="card">
                 {ENV_KEYS.map((k) => (
                   <ElTabPane label={ENV_LABEL[k]} name={k}>
-                    <ElForm labelWidth="100px" class={css({ maxWidth: '560px' })}>
+                    <ElForm labelWidth="100px" class={css({ maxWidth: '680px' })}>
                       <ElFormItem label="API 前缀">
                         <ElInput v-model={envForm[k].apiPrefix} placeholder="/api" maxlength={100} />
                       </ElFormItem>
@@ -396,6 +410,15 @@ export default defineComponent({
                             + 添加请求头
                           </ElButton>
                         </div>
+                      </ElFormItem>
+                      <ElFormItem label="请求拦截器">
+                        <InterceptorConfigEntry
+                          caption={`L1 模块级（${ENV_LABEL[k]}）`}
+                          modelValue={envForm[k].interceptors}
+                          onUpdate:modelValue={(v: RequestInterceptors | null) => {
+                            envForm[k].interceptors = v;
+                          }}
+                        />
                       </ElFormItem>
                     </ElForm>
                   </ElTabPane>

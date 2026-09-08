@@ -3,6 +3,16 @@ import type { ComponentType } from '@free-code/types';
 import { BaseComponent } from '../../Abstract';
 import { VxeGridWrap, TableGrid } from '@free-code/plugins/vxe-grid';
 
+/** 从 apiData 中提取数组：优先 dataField 指定的字段，其次兼容纯数组 */
+const extractList = (apiData: any, dataField?: string): any[] | undefined => {
+  if (Array.isArray(apiData)) return apiData;
+  if (dataField && apiData && typeof apiData === 'object') {
+    const val = apiData[dataField];
+    if (Array.isArray(val)) return val;
+  }
+  return undefined;
+};
+
 export default defineComponent<ComponentType & { componentRef: any }>({
   props: {
     ...BaseComponent.props,
@@ -13,26 +23,46 @@ export default defineComponent<ComponentType & { componentRef: any }>({
     // 表格配置
     const tableProps = computed(() => props.config?.props ?? {});
 
-    // 数据源: config.source 优先 (API 解析后的数据), 回退到 config.props.data
+    // 数据源：resolveConfig 将 API 数据注入到 config.props.data（非 config.source）
+    // dataField 从该对象中提取数组字段，留空时若本身就是数组则直接使用
     const tableData = computed(() => {
-      if (props.config?.source) return props.config.source;
-      return tableProps.value.data ?? [];
+      const src = tableProps.value.data;
+      const dataField = (tableProps.value.dataField || '') as string;
+      const list = extractList(src, dataField || undefined);
+      if (Array.isArray(list)) return list;
+      if (Array.isArray(src)) return src;
+      return [];
+    });
+
+    // configField：从 API 响应对象中提取列配置/显隐控制（可选）
+    const configFieldData = computed(() => {
+      const src = tableProps.value.data;
+      const configField = (tableProps.value.configField || '') as string;
+      if (configField && src && typeof src === 'object' && !Array.isArray(src)) {
+        return src[configField];
+      }
+      return undefined;
     });
 
     // 原始列配置：visible: false 映射为 hidden: true（VxeGridWrap 按 hidden 过滤）
+    // configField 返回对象时，按 { [field]: { visible?: boolean } } 控制显隐
     const rawColumns = computed(() => {
       const cols = tableProps.value.columns ?? [];
-      return cols.map((col: any) => ({
-        field: col.field,
-        title: col.title,
-        width: col.width || undefined,
-        minWidth: col.minWidth || undefined,
-        align: col.align || 'left',
-        sortable: col.sortable || false,
-        fixed: col.fixed || undefined,
-        type: col.type || undefined,
-        hidden: col.visible === false,
-      }));
+      const cfg = configFieldData.value;
+      return cols.map((col: any) => {
+        const vis = cfg && typeof cfg === 'object' ? cfg[col.field] : undefined;
+        return {
+          field: col.field,
+          title: col.title,
+          width: col.width || undefined,
+          minWidth: col.minWidth || undefined,
+          align: col.align || 'left',
+          sortable: col.sortable || false,
+          fixed: col.fixed || undefined,
+          type: col.type || undefined,
+          hidden: vis?.visible === false || col.visible === false,
+        };
+      });
     });
 
     // 分页配置

@@ -72,6 +72,23 @@ export default {
     },
     {
       type: 'Title',
+      label: '字段映射',
+      key: 'dataMap',
+    },
+    {
+      type: 'Input',
+      label: '数据字段',
+      name: 'dataField',
+      props: { placeholder: '如 list，API 返回中数据数组的字段名；留空表示返回本身即数组' },
+    },
+    {
+      type: 'Input',
+      label: '配置字段',
+      name: 'configField',
+      props: { placeholder: '如 config，API 返回中列配置/显隐控制的字段名（可选）' },
+    },
+    {
+      type: 'Title',
       label: '列配置',
       key: 'columnsConfig',
     },
@@ -223,6 +240,8 @@ export default {
       loading: false,
       emptyText: '暂无数据',
       rowKey: 'id',
+      dataField: '',
+      configField: '',
       columns: [{ field: 'id', title: 'ID', width: 80, align: 'center', visible: true, sortable: false }],
       showSlotHeader: false,
       showSlotFooter: false,

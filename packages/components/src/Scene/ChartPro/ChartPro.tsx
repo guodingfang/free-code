@@ -55,16 +55,17 @@ export default defineComponent<ComponentType & { componentRef: any }>({
         if (Array.isArray(list) && xField) {
           xAxis = list.map((row: any) => row?.[xField]).filter((v: any) => v !== undefined && v !== null);
         }
-        // 系列动态显隐：从 API 数据中读取 seriesConfig，过滤 visible: false 的系列
-        const seriesConfigField = p.seriesConfigField;
-        const seriesConfig = seriesConfigField && apiData && typeof apiData === 'object' && !Array.isArray(apiData)
-          ? apiData[seriesConfigField]
-          : undefined;
-        if (seriesConfig && typeof seriesConfig === 'object') {
+        // 系列动态显隐：从 API 数据中读取 configField 指定的字段，过滤 visible: false 的系列
+        const configField = (p.configField || '') as string;
+        const configData =
+          configField && apiData && typeof apiData === 'object' && !Array.isArray(apiData)
+            ? apiData[configField]
+            : undefined;
+        if (configData && typeof configData === 'object') {
           grids = grids.map((g: any) => ({
             ...g,
             series: (g.series || []).filter((s: any) => {
-              const cfg = seriesConfig[s.field];
+              const cfg = configData[s.field];
               return !cfg || cfg.visible !== false;
             }),
           }));
