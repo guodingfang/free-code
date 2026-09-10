@@ -53,12 +53,15 @@ export default defineComponent({
           componentStyle.formData = pageStore.config.scopeStyle || {};
         }
       },
+      {
+        immediate: true,
+      },
     );
 
-    watch(
-      () => componentStyle.scopeCss,
-      () => syncStyle(editorStore, pageStore, componentStyle.scopeCss, componentStyle.formData),
-    );
+    // watch(
+    //   () => componentStyle.scopeCss,
+    //   () => syncStyle(editorStore, pageStore, componentStyle.scopeCss, componentStyle.formData),
+    // );
 
     watch(
       () => componentStyle.formData,

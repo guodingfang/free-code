@@ -183,7 +183,7 @@ export const usePageStore = defineStore('page', {
         });
         for (const [moduleId, dicts] of byModule) {
           try {
-            const res: any = await HttpClient.get('/dicts', { params: { moduleId, page: 1, pageSize: 200 } });
+            const res: any = await HttpClient.post('/dicts/list', { moduleId, page: 1, pageSize: 200 });
             const body = res?.data ?? res;
             const list: any[] = body?.data?.list || [];
             dicts.forEach((d) => {
@@ -216,8 +216,11 @@ export const usePageStore = defineStore('page', {
         });
         for (const [moduleId, vars] of byModule) {
           try {
-            const res: any = await HttpClient.get('/variables', {
-              params: { moduleId, status: 'enabled', page: 1, pageSize: 100 },
+            const res: any = await HttpClient.post('/variables/list', {
+              moduleId,
+              status: 'enabled',
+              page: 1,
+              pageSize: 100,
             });
             const body = res?.data ?? res;
             const list: any[] = body?.data?.list || [];
@@ -252,7 +255,7 @@ export const usePageStore = defineStore('page', {
             // 模块 L1：拉取模块详情，按当前 env 取 env 块 interceptors → dataStore（data.ts 按 moduleId 查找）。
             // 失败仅 warn 不阻塞：无 L1 拦截器时行为与过去一致。
             try {
-              const modRes: any = await HttpClient.get(`/modules/${moduleId}`);
+              const modRes: any = await HttpClient.get('/modules/detail', { params: { id: moduleId } });
               const modBody = modRes?.data ?? modRes;
               const mod = modBody?.data ?? modBody;
               const activeEnv = this.config?.props?.env || (import.meta as any)?.env?.VITE_ENV || 'dev';
@@ -261,8 +264,11 @@ export const usePageStore = defineStore('page', {
               console.warn(`[PageStore] 模块拦截器解析失败 (module=${moduleId}):`, e);
             }
 
-            const res: any = await HttpClient.get('/dataSources', {
-              params: { moduleId, status: 'enabled', page: 1, pageSize: 100 },
+            const res: any = await HttpClient.post('/dataSources/list', {
+              moduleId,
+              status: 'enabled',
+              page: 1,
+              pageSize: 100,
             });
             const body = res?.data ?? res;
             const list: any[] = body?.data?.list || [];

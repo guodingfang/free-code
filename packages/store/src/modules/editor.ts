@@ -299,7 +299,12 @@ export const useEditorStore = defineStore('editor', {
       }
     },
 
-    editElementApi(apiRef: { apiId: string | null; sourceField: string; transforms?: ApiTransform[]; dictType?: string }) {
+    editElementApi(apiRef: {
+      apiId: string | null;
+      sourceField: string;
+      transforms?: ApiTransform[];
+      dictType?: string;
+    }) {
       this._captureHistory('配置数据源');
       const pageStore = usePageStore();
       if (this.selectedElement) {

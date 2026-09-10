@@ -1,5 +1,5 @@
 import type { ApiResponse, SystemSettings } from '@free-code/types';
-import { get, put } from './request';
+import { get, post } from './request';
 
 export const DEFAULT_SETTINGS: SystemSettings = {
   siteName: '智能组件库平台',
@@ -17,5 +17,5 @@ export async function getSettings(): Promise<ApiResponse<SystemSettings>> {
 }
 
 export async function saveSettings(partial: Partial<SystemSettings>): Promise<ApiResponse<SystemSettings>> {
-  return put<SystemSettings>('/system', partial);
+  return post<SystemSettings>('/system', partial);
 }

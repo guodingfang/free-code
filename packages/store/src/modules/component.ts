@@ -46,7 +46,7 @@ export const useComponentStore = defineStore('component', () => {
     if (loading.value) return;
     loading.value = true;
     try {
-      const res = await HttpClient.get('/component-configs');
+      const res = await HttpClient.post('/component-configs/list', {});
       // res.data 是 ApiResponse 包装层，res.data.data 才是真正的数组
       const list = res.data?.data ?? res.data;
       if (Array.isArray(list)) {
@@ -62,7 +62,7 @@ export const useComponentStore = defineStore('component', () => {
 
   /** 单条更新（PATCH） */
   async function updateConfig(id: string, patch: Partial<ComponentConfigItem>) {
-    const res = await HttpClient.put(`/component-configs/${id}`, patch);
+    const res = await HttpClient.post('/component-configs/update', { id, ...patch });
     if (res.data) {
       const idx = configs.value.findIndex((c) => c.id === id);
       if (idx !== -1) configs.value[idx] = res.data;

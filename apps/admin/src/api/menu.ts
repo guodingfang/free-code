@@ -1,8 +1,8 @@
 import type { ApiResponse, MenuItem } from '@free-code/types';
-import { del, get, post, put } from './request';
+import { post } from './request';
 
 export async function getMenuList(): Promise<ApiResponse<MenuItem[]>> {
-  return get<MenuItem[]>('/menus');
+  return post<MenuItem[]>('/menus/list', {});
 }
 
 export async function createMenu(data: Omit<MenuItem, 'id' | 'createdAt' | 'updatedAt'>): Promise<ApiResponse<MenuItem>> {
@@ -10,9 +10,9 @@ export async function createMenu(data: Omit<MenuItem, 'id' | 'createdAt' | 'upda
 }
 
 export async function updateMenu(id: string, partial: Partial<MenuItem>): Promise<ApiResponse<MenuItem>> {
-  return put<MenuItem>(`/menus/${id}`, partial);
+  return post<MenuItem>('/menus/update', { id, ...partial });
 }
 
 export async function deleteMenu(id: string): Promise<ApiResponse<null>> {
-  return del<null>(`/menus/${id}`);
+  return post<null>('/menus/delete', { id });
 }

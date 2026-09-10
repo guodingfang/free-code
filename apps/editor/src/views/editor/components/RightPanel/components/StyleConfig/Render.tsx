@@ -41,10 +41,10 @@ export default ({
         <InputUnit v-model={formData['height']} />
       </ElFormItem>
       <ElFormItem class={FormItemStyle} label={'外边距'}>
-        <BoxContainerInput v-model={formData['margin']} />
+        <BoxContainerInput v-model={formData['margin']} type="margin" />
       </ElFormItem>
       <ElFormItem class={FormItemStyle} label={'内边距'}>
-        <BoxContainerInput v-model={formData['padding']} />
+        <BoxContainerInput v-model={formData['padding']} type="padding" />
       </ElFormItem>
       <ElFormItem class={FormItemStyle} label={'定位'}>
         <ElSelect

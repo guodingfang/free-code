@@ -30,8 +30,8 @@ export default defineComponent({
       const ids = mod.data.styleSetIds || [];
       if (!ids.length) return;
       const res = await getStyleSets(ids);
-      if (res.code !== 0) return;
-      mergedTokens.value = Object.assign({}, ...res.data.list.map((s) => s.tokens));
+      if (res.code !== 0 || !res.data.length) return;
+      mergedTokens.value = Object.assign({}, ...res.data.map((s) => s.tokens));
     };
 
     onMounted(async () => {

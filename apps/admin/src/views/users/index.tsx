@@ -43,7 +43,7 @@ export default defineComponent({
           ElMessage.error(res.message);
           return;
         }
-        list.value = res.data.list;
+        list.value = res.data.rows;
         pagination.total = res.data.total;
       } finally {
         loading.value = false;

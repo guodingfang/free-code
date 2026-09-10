@@ -26,7 +26,7 @@ export const useDictStore = defineStore('dict', {
       // 必须是 reactive 代理：后续 st.items/loading/error 赋值走 set trap 触发响应式渲染（同 data.ts）
       const st: DictState = reactive({ items: [], loading: true, error: undefined });
       this.dicts[dictType] = st;
-      return HttpClient.get('/dicts', { params: { dictType } })
+      return HttpClient.post('/dicts/list', { dictType, page: 1, pageSize: 1 })
         .then((res: any) => {
           const body = res?.data ?? res; // axios response.data = ApiResponse 包络
           st.items = body?.data?.list?.[0]?.items ?? [];

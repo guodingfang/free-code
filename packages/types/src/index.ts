@@ -820,10 +820,15 @@ export interface PageListResult {
   total: number;
 }
 
-/** 登录结果 */
+/** 登录结果（新契约：登录仅返回 token + user；权限需另调 GET /api/auth/user 拉取） */
 export interface LoginResult {
   token: string;
-  userInfo: UserInfo;
+  user: UserInfo;
+}
+
+/** GET /api/auth/user —— 当前用户 + 权限码 */
+export interface AuthUserResult {
+  user: UserInfo;
   permissions: string[];
 }
 

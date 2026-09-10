@@ -11,8 +11,3 @@ export async function post<T>(url: string, data?: unknown): Promise<ApiResponse<
   const res = await HttpClient.post<ApiResponse<T>>(url, data);
   return res.data;
 }
-
-export async function put<T>(url: string, data?: unknown): Promise<ApiResponse<T>> {
-  const res = await HttpClient.put<ApiResponse<T>>(url, data);
-  return res.data;
-}
