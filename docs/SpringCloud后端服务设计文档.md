@@ -72,7 +72,7 @@
 | 服务 | 模块名 | 职责 | 数据库 |
 | --- | --- | --- | --- |
 | `free-gateway` | 基础设施 | 统一入口、路由转发、JWT 鉴权过滤、限流、CORS | Redis |
-| `free-system` | 业务 | 认证登录、用户、角色、菜单权限、审计日志、系统设置、看板统计 | MySQL |
+| `free-system` | 业务 | 认证登录、跨应用登录票据、用户、角色、菜单权限、审计日志、系统设置、看板统计 | MySQL + Redis |
 | `free-page` | 业务 | 页面 CRUD/发布/回滚/复制、模板、模块、数据源、字典、样式集、组件资产、组件配置、变量 | MySQL + MongoDB |
 | `free-common` | 公共库 | 统一响应/异常/实体基类/常量/工具，各服务依赖 | — |
 | `free-api`（可选） | 接口聚合 | OpenFeign 客户端接口定义（跨服务调用时使用） | — |
@@ -93,7 +93,7 @@
 | ORM     | MyBatis-Plus                   | 3.5.5+         | 分页插件、逻辑删除、字段自动填充                                                                                                                         |
 | 文档数据库   | Spring Data MongoDB            | 随 Boot         | 存储 PageSchema / 组件 content                                                                                                               |
 | 缓存      | Spring Data Redis              | 随 Boot         | Token 黑名单 / 权限缓存 / 字典缓存 / 页面热缓存                                                                                                          |
-| 安全      | Spring Security Crypto（BCrypt） | 随 Boot         | 网关验签 JWT + 黑名单过滤；下游服务从网关注入的请求头 `X-User-Id` / `X-Username` 构建 UserContext，通过 `@RequirePerm` 注解做细粒度权限校验 |
+| 安全      | Spring Security Crypto（BCrypt） | 随 Boot         | 网关验签 JWT + 黑名单过滤；下游服务从网关注入的请求头 `X-User-Id` / `X-Username` / `X-Token-Jti` 构建 UserContext，通过 `@RequirePerm` 注解做细粒度权限校验 |
 | JWT 库   | java-jwt (auth0)               | 4.4.x          | HS256 签发/验证                                                                                                                                  |
 | 参数校验    | spring-boot-starter-validation | 随 Boot         |                                                                                                                                          |
 | 接口文档    | Knife4j（springdoc）             | 4.4.x          | OpenAPI3 聚合各服务文档                                                                                                                         |
@@ -107,7 +107,7 @@
 
 - **统一响应体**：每个接口返回 `ApiResponse<T>`（`free-common` 提供 `R.ok(data)` / `R.fail(code, msg)`）。前端 `HttpClient` 已按 `{ code, data, message }` 解析。
 - **统一异常**：`BusinessException`（业务码 + 文案），全局 `@RestControllerAdvice` 捕获转 `R.fail`。HTTP 状态码统一 200，业务成败看 `code`（与 mock 一致）。
-- **请求链路**：`Gateway AuthGlobalFilter（校验 JWT + 黑名单，注入 X-User-Id/X-Username）→ 业务服务 UserContextInterceptor（构建 UserContext ThreadLocal）→ Controller → @RequirePerm 权限校验 → Service → Mapper/Repository`。
+- **请求链路**：`Gateway AuthGlobalFilter（校验 JWT + 黑名单，注入 X-User-Id/X-Username/X-Token-Jti）→ 业务服务 UserContextInterceptor（构建 UserContext ThreadLocal）→ Controller → @RequirePerm 权限校验 → Service → Mapper/Repository`。
 - **服务间不共享表**；跨服务主键统一雪花 ID（MyBatis-Plus `ASSIGN_ID`）。
 - **审计**：写操作在 Service 层通过 AOP 注解 `@AuditLog(action, actionLabel, targetType, targetId)` 统一落 `sys_log` 表（对齐 mock `writeLog` 行为）。
 - **多环境**：配置走 Nacos（通过 `NACOS_NAMESPACE` 环境变量切换命名空间区分 dev/stg/prd），日志通过 `logback-spring.xml` 的 `<springProfile>` 区分格式；前端模块 env（dev/stg/prd）概念对应后端 profile。
@@ -124,7 +124,7 @@
 | PageSchema（elements + elementsMap + apis/events/config） | MongoDB `page_schemas`       | 大型嵌套 JSON，结构可演进，避免宽表/反范式 |
 | 组件 content（自定义组件子树）                                     | MongoDB `component_contents` | 同 PageSchema，大 JSON 文档   |
 | 页面 Schema 热读（渲染器）                                       | Redis                        | 缓存发布版 schema，降低 DB 压力    |
-| JWT 状态 / 权限码 / 字典项                                      | Redis                        | 短生命周期 / 高频读取             |
+| JWT 状态 / 权限码 / 字典项 / 一次性登录票据 / 刷新令牌与会话代际                                | Redis                        | 短生命周期 / 高频读取             |
 
 ### 3.2 MySQL 表设计（主库）
 
@@ -447,6 +447,10 @@
 | Key | 类型 | Value | 过期 | 说明 |
 | --- | --- | --- | --- | --- |
 | `auth:token:blacklist:{jti}` | String | 1 | 随 token 剩余时间 | 登出/改密后拉黑 |
+| `auth:refresh:{sha256(rt)}` | String(JSON) | `{"userId","username","jti","familyId","epoch","issuedAt","expireAt","status":"active\|rotated","successor"}` | 剩余**绝对**有效期（7d） | 刷新令牌（F-3）。值**只存 sha256**，不存明文；旋转 = `GETDEL` + `SET` 单脚本原子完成；`expireAt` **不随旋转重置** |
+| `auth:refresh:family:revoked:{familyId}` | String | 1 | 7d | 复用检测命中 → 吊销该 family（**不踢该用户其它会话**，见 F-3 §3.4） |
+| `auth:session:epoch:{userId}` | String(整数) | epoch | 长 | **仅**用于登出/改密的用户级广播：签发 refresh 时写入当前值，刷新时比对，不一致即拒 |
+| `auth:ticket:{ticket}` | String(JSON) | `{"userId","target","jti"}` | 60s | 跨应用一次性登录票据；兑换即删——`GETDEL` 原子取删（Redis ≥ 6.2，低版本用 Lua 保证原子），单次性是正确性命门 |
 | `sys:perm:{userId}` | String(JSON) | 逗号分隔权限码 | 2h | 用户权限缓存，`/api/auth/user` 时刷新 |
 | `sys:dict:{dictType}` | String(JSON) | 字典项数组 | 1h | 字典缓存 |
 | `page:schema:published:{pageId}` | String(JSON) | 发布版 Schema | 发布变更删 | 渲染器热读 |
@@ -542,7 +546,7 @@ erDiagram
 
   > ⚠️ 切勿写成 `/api/system/** → free-system` + `/api/** → free-page` 的兜底式路由——`/api/users`、`/api/roles` 等并不在 `/api/system/**` 下，会被错误兜底到 free-page。必须按上表逐路径显式声明，且精确路径排在兜底之前。
 - **统一响应**：`ApiResponse<T> = { code: number, data: T | null, message: string }`。`code=0` 成功；非 0 失败（业务码见 4.9）。
-- **认证头**：`Authorization: Bearer <JWT>`。白名单接口（login）除外。
+- **认证头**：`Authorization: Bearer <JWT>`。白名单接口除外（清单见 §5.2）。
 - **分页**：请求 `page, pageSize`；列表响应 `{ list: [], total }` 或 `{ rows, total }`（users 已用 rows，保持现状）。
 - **字段命名**：与 `packages/types` 及 mock 返回完全一致（驼峰）。
 
@@ -550,9 +554,18 @@ erDiagram
 
 | 方法/路径 | 说明 | 请求 | 响应 data |
 | --- | --- | --- | --- |
-| POST `/api/auth/login` | 登录 | `{ username, password }` | `{ token, user: { id, username, nickname, roleIds } }` |
-| POST `/api/auth/logout` | 登出 | - | null |
+| POST `/api/auth/login` | 登录 | `{ username, password }` | `{ token, expiresIn, refreshToken, user: { id, username, nickname, roleIds } }` |
+| POST `/api/auth/refresh` | 刷新令牌（F-3），**白名单免鉴权** | `{ refreshToken }` | `{ token, expiresIn, refreshToken }`（旋转后的一对新令牌，**不含 user**） |
+| POST `/api/auth/logout` | 登出（**白名单免鉴权**，F-3 起） | `{ refreshToken? }` | null |
 | GET `/api/auth/user` | 当前用户+权限 | - | `{ user, permissions: string[] }` |
+| POST `/api/auth/ticket` | 签发跨应用一次性票据，**需鉴权**（见 §5.3） | `{ target: 'editor' \| 'renderer' }` | `{ ticket, expiresIn: 60 }` |
+| POST `/api/auth/exchange` | 票据兑换 token，**白名单免鉴权**（见 §5.3） | `{ ticket }` | `{ token, expiresIn, refreshToken, user }`（刻意与 login 同形，**含 F-3 的两个新字段**） |
+
+> **`refresh` / `logout` 为什么必须免鉴权**：调用它们时 access token 往往**已经过期**（前者是必然，后者是用户点"退出登录"的常见时机）。要求 Bearer 有效等于"过期就再也刷不了、也退不出去"。
+>
+> **`logout` 的安全边界**（免鉴权 + 会改状态，必须按序）：① 凭 `refreshToken` 定位用户 → 提升 `auth:session:epoch:{userId}`；② 否则凭仍有效的 Bearer 定位用户 → 同样提升；③ **两者都无效 → 返回 1002 且不做任何状态变更**。少了第 ③ 条，任何人都能构造请求把任意用户踢下线（DoS 面）。
+>
+> **`refresh` 不写 `sys_log`**：每端每 15min 一条、三端约 300 条/天，会把审计表刷成噪音。这是对 §4.2 各变更接口记审计的**显式豁免**，其余接口照旧。
 
 ### 4.3 用户 Users（free-system）
 
@@ -658,6 +671,18 @@ erDiagram
 | 1200 | 业务校验失败（message 带原因） |
 | 5000 | 服务端未知异常             |
 
+> **票据兑换失败**：`/api/auth/exchange` 失败一律返回 `1002`，且**只有同一句文案**（票据不存在 / 已用过 / 已过期不区分），避免被探测。不用 `1200`——该码的定义是「message 带原因」，与统一文案相悖。前端**不得**把该失败接入「会话失效 → 登出 / 跳登录」的分流：editor / renderer 兑换失败必须照常启动（见 `docs/F1票据登录态实施方案.md` §7）。
+
+> ⚠️ **`1002` 是双语义的（F-3 关键约束）**：同一个码在不同 URL 上要求前端做**相反**的事——
+>
+> | 出现位置 | 含义 | 前端必须 |
+> | --- | --- | --- |
+> | `/api/auth/exchange` | 兑换失败（票据不存在 / 已用过 / 已过期） | **绝不刷新**，照常启动（上一段） |
+> | 其他业务接口、`GET /api/auth/user` | access token 无效或过期 | **刷新令牌**，成功则重放原请求 |
+> | `/api/auth/refresh` 自身失败 | 刷新令牌也不可用了（不存在 / 已过期 / 已复用 / 已登出） | 清凭据，按未登录处理 |
+>
+> 因此前端的分流依据是**请求 URL 的排除名单**，不是 code 本身（`packages/utils/src/authRefresh.ts` 的 `REFRESH_EXCLUDED_URLS`）。**任何一端都不允许按 `code === 1002` 无条件触发刷新**——那会把 editor / renderer 的对外分享轨带坏。
+
 ---
 
 ## 5. 认证与授权
@@ -668,23 +693,30 @@ erDiagram
 用户登录
   │  POST /api/auth/login  →  free-system 校验 BCrypt
   ▼
-签发 JWT（payload: { sub=userId, username, jti }，HS256，有效期 2h）
-  │
+签发 JWT（payload: { sub=userId, username, jti }，HS256，有效期 15min）
+  │  同时签发 refresh token（不透明随机串，7d，入 Redis）
   ▼
-前端存储 token，后续请求带 Authorization: Bearer <jwt>
+前端存储 token + refreshToken，后续请求带 Authorization: Bearer <jwt>
   │
   ▼
 Gateway 全局过滤器：解析 JWT → 校验签名/有效期/黑名单 → 向请求头注入
-  X-User-Id / X-Username → 放行到下游服务
+  X-User-Id / X-Username / X-Token-Jti → 放行到下游服务
   │
   ▼
 业务服务从请求头取用户上下文（无状态信任网关），必要时做权限点校验
 ```
 
-- **签发**：登录成功用 auth0 `java-jwt` 生成 HS256 JWT，Redis 可选存 `jti`。
+- **签发**：登录成功用 auth0 `java-jwt` 生成 HS256 JWT，Redis 可选存 `jti`；同一会话的 refresh token 按 §3.4 存 Redis。
 - **校验**：Gateway 过滤器只做签名+有效期+黑名单校验，不查库（无状态）；权限码校验在下游服务按需用 `@RequirePerm("xxx")` 自定义注解（切面从 Redis 缓存读取权限码校验）。
-- **登出/改密**：把 `jti` 写入 Redis 黑名单（TTL=剩余有效期），达到真正失效。
+- **登出/改密**：① 把 `jti` 写入 Redis 黑名单（TTL=剩余有效期）；② **提升 `auth:session:epoch:{userId}`**，使该用户**全部** refresh token 立即失效（用户级广播）。
+- **续期（F-3）**：access token 过期 → `POST /api/auth/refresh` 换一对新令牌（旋转 + 复用检测 + 30s 宽限窗口）。**刷新不换 `jti`**，否则登出黑名单、票据的 jti 绑定、会话单独吊销三条同时被削弱。完整实现见 `docs/F3刷新令牌实施方案.md`。
 - **无需每次查库**：用户权限码缓存 `sys:perm:{userId}`，改角色/菜单时主动清缓存。
+
+> **有效期为什么是 15min（而不是原来的 2h）**：网关无状态、不查库，**看不到"用户已登出"**——登出后的残留可用窗口就等于 access token 的剩余寿命。缩到 15min 是把这个窗口压小的唯一手段（零窗口备选见 F-3 §2.3）。
+>
+> **代价必须写清楚**：刷新从"边缘路径"变成"常态"（每端每天约 96 次）。因此刷新请求的**单飞**（并发共享同一次刷新）与**旋转的原子性**不是优化项，而是这条决策的前提——不做单飞就会连打 refresh，触发复用检测把用户自己踢下线。
+
+> 跨应用登录态（一次性票据换 token）见 §5.3。
 
 ### 5.2 RBAC 模型
 
@@ -695,9 +727,49 @@ Gateway 全局过滤器：解析 JWT → 校验签名/有效期/黑名单 → �
 
 - 权限码取 `menu.code`（如 `pages`、`users`、`settings`）；内置 admin 角色返回 code=`*`，网关/服务判断为全量放行。
 - **鉴权点划分**：
-  - 网关（`AuthGlobalFilter`）：仅认证（JWT 签名+有效期+黑名单校验），注入 `X-User-Id` / `X-Username` 头，不做细粒度权限（避免网关膨胀）。
+  - 网关（`AuthGlobalFilter`）：仅认证（JWT 签名+有效期+黑名单校验），注入 `X-User-Id` / `X-Username` / `X-Token-Jti` 头（**先剥离入站同名 `X-*` 头再注入**，防客户端伪造身份或 jti），不做细粒度权限（避免网关膨胀）。
   - 业务服务（`@RequirePerm` 切面）：从 Redis 缓存读取用户权限码校验。admin 角色权限码 `*` 全量放行。示例：`@RequirePerm("users")`、`@RequirePerm("pages")`。
-- **公开接口白名单**：`/api/auth/login`、`/api/demo`、渲染器读取的发布页预览接口（按需）。
+- **公开接口白名单**：`/api/auth/login`、`/api/auth/refresh`、`/api/auth/logout`、`/api/auth/exchange`、`/api/demo`、渲染器读取的发布页预览接口（按需）。`/api/auth/user` 与 `/api/auth/ticket` **不在**白名单（它们的语义就是"验一下当前凭证"）。
+
+### 5.3 跨应用登录态：一次性票据换 token
+
+admin / editor / renderer 是三个独立源（9539 / 9538 / 9540），登录态无法靠同源 `localStorage` 共享，而 token 又不能经 URL query 传递（会进 access log 与 `Referer`）。做法：**由一个已登录的应用签发一次性票据，另一个应用在启动时兑换成自己的 token**。
+
+```text
+admin 点「编辑」（同步开占位窗）
+  │  POST /api/auth/ticket { target: 'editor' }        ← 需鉴权
+  ▼
+SETEX auth:ticket:<t> 60s，值 { userId, target, jti }
+  │  占位窗口跳转 …/editor?pageId=x#ticket=<t>          ← 票据只进 fragment
+  ▼
+editor 启动时 POST /api/auth/exchange { ticket }       ← 白名单，免鉴权
+  │  服务端 GETDEL 原子取删（单次）→ 签发新 JWT
+  ▼
+{ token, expiresIn, refreshToken, user } → editor 写入自己的 localStorage → 抹掉 hash → 挂载应用
+```
+
+适用边界：**内部三个打开入口带票据**（admin→editor、admin→renderer、editor→renderer）；**对外分享链接不带**——票据 60s 且一次性，复制出去的链接必然失效。详见 `docs/F1票据登录态实施方案.md` §1.3。
+
+| 接口 | 鉴权 | 请求 | 响应 data |
+| --- | --- | --- | --- |
+| `POST /api/auth/ticket` | 需鉴权（Bearer） | `{ target: 'editor' \| 'renderer' }` | `{ ticket, expiresIn: 60 }` |
+| `POST /api/auth/exchange` | 白名单（免鉴权） | `{ ticket }` | `{ token, expiresIn, refreshToken, user }`（刻意与 login 同形，**含 F-3 的两个新字段**） |
+
+两者均为 POST + body、无路径参数，符合 §4.1 的方法约定。`ticket` **必须是 POST**：它会写 Redis 并产出一份一次性凭证，走 GET 会进缓存、日志与 `Referer`。
+
+**Redis**：`auth:ticket:{ticket}` → `{"userId","target","jti"}`，TTL 60s，兑换时 **`GETDEL` 原子取删**（Redis ≥ 6.2，低版本用 Lua）。**单次性是正确性命门**——非原子实现下，同一张票据并发兑换两次会换出两个有效 token。
+
+**签发**：兑换时**独立签发新 JWT**（同 `sub`、新 `jti`、HS256、有效期与 §5.1 一致，**F-3 之后为 15min**），使该会话可单独审计与吊销；不直接复制发起方的 token。
+
+> ⚠️ **兑换响应必须同批带上 `expiresIn` / `refreshToken`**（F-3 §3.1）：「与 login 同形」现在意味着四件套。漏掉 `refreshToken` 的后果不是"少个字段"，而是 editor 拿到的 token **没有续期能力且本地无 RT**——前端会按"存量用户"直接清凭据，15 分钟后静默掉线，比不做续期更难排查。
+
+**与 jti 黑名单衔接**：票据值里带发起会话的 `jti`；发起方登出 → 该 `jti` 入黑名单（§5.1 登出/改密）→ **未兑换的票据立即失效**。因此 `/api/auth/ticket` 必须拿到调用方的 `jti`——由网关注入 `X-Token-Jti`（§5.2）；该头缺失时**直接返回 `1002`，不得当作默认值**。（备选：不做 jti 绑定，只靠"一次性 + 60s TTL"兜底——窗口同样很小，属取舍而非对错。）
+
+**安全边界（必须明确）**：`target` **只用于审计与受众标记，不是访问控制**——`exchange` 是白名单接口，无从验证"调用方到底是哪个应用"，拿到票据的任何人都能兑换。真正的防线是三条叠加：**一次性**（原子取删）+ **60s TTL** + **只出现在 URL fragment**（不进日志与 `Referer`）。
+
+**审计**：签发记一条 `sys_log`（`userId` / `target`）；**票据明文一律不入日志**。
+
+> 与「组件调外部接口带什么凭证」是两件事：本节的票据解决的是**平台身份**（人是谁），后者见 `docs/组件数据源凭证传递方案.md`。
 
 ---
 
@@ -805,6 +877,7 @@ docker compose up -d --build
 | **M4 page 服务·schema 核心** | Mongo schema 存取、发布/下线/回滚/复制、版本快照、预览缓存                       | editor 全流程（编辑→保存→发布）走真实后端 | ✅ |
 | **M5 打磨**                | 审计切面全量、权限点收口、接口文档 Knife4j、种子数据幂等                            | 全接口对齐 mock、可演示            | ✅ |
 | **M6 部署**                | Docker Compose 生产部署 + 可观测 + 日志配置                     | 生产可用                      | ✅ |
+| **M7 令牌续期（F-3）** | access token 缩短至 15min + refresh token（旋转/宽限/复用检测）+ 用户级登出广播 + 网关白名单两处 | 过期不再掉线、登出跨端生效；见 `docs/F3刷新令牌实施方案.md` | 🚧 前端与 mock 已落地，待后端实现 |
 
 ---
 
@@ -812,7 +885,8 @@ docker compose up -d --build
 
 | 项           | mock（现状）                           | 正式后端              | 前端影响                |
 | ----------- | ---------------------------------- | ----------------- | ------------------- |
-| Token       | base64(username)+timestamp 伪 token | JWT（HS256）        | 无：仅透传 header        |
+| Token       | `base64(username).expiresAt.jti` 伪 token（**已校验过期**，见 `apps/mock-server/utils/auth.ts`） | JWT（HS256）        | 无：仅透传 header        |
+| 刷新令牌（F-3）   | `.data/refresh.json` + 串行队列近似原子旋转                      | Redis + Lua/`GETDEL` 原子旋转 | 无：契约一致即可           |
 | 密码          | 明文比对                               | BCrypt            | 无                   |
 | 持久化         | JSON 文件（.data/）                    | MySQL/Mongo/Redis | 无                   |
 | 端口          | 4000                               | 网关 8080           | `VITE_BASE_URL` 切换  |

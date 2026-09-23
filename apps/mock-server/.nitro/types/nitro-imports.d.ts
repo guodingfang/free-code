@@ -1,4 +1,5 @@
 declare global {
+  const accessTtlSeconds: typeof import('../../utils/auth').accessTtlSeconds
   const appendCorsHeaders: typeof import('../../../../node_modules/.pnpm/h3@1.15.11/node_modules/h3').appendCorsHeaders
   const appendCorsPreflightHeaders: typeof import('../../../../node_modules/.pnpm/h3@1.15.11/node_modules/h3').appendCorsPreflightHeaders
   const appendHeader: typeof import('../../../../node_modules/.pnpm/h3@1.15.11/node_modules/h3').appendHeader
@@ -6,6 +7,7 @@ declare global {
   const appendResponseHeader: typeof import('../../../../node_modules/.pnpm/h3@1.15.11/node_modules/h3').appendResponseHeader
   const appendResponseHeaders: typeof import('../../../../node_modules/.pnpm/h3@1.15.11/node_modules/h3').appendResponseHeaders
   const assertMethod: typeof import('../../../../node_modules/.pnpm/h3@1.15.11/node_modules/h3').assertMethod
+  const bumpEpoch: typeof import('../../utils/session').bumpEpoch
   const cachedEventHandler: typeof import('../../../../node_modules/.pnpm/nitropack@2.13.4_@parcel+wa_d781ee6c760ed8d5a2fe8e79e4efc0cd/node_modules/nitropack/dist/runtime/internal/cache').cachedEventHandler
   const cachedFunction: typeof import('../../../../node_modules/.pnpm/nitropack@2.13.4_@parcel+wa_d781ee6c760ed8d5a2fe8e79e4efc0cd/node_modules/nitropack/dist/runtime/internal/cache').cachedFunction
   const callNodeListener: typeof import('../../../../node_modules/.pnpm/h3@1.15.11/node_modules/h3').callNodeListener
@@ -44,6 +46,7 @@ declare global {
   const fromWebHandler: typeof import('../../../../node_modules/.pnpm/h3@1.15.11/node_modules/h3').fromWebHandler
   const genId: typeof import('../../utils/db').genId
   const getCookie: typeof import('../../../../node_modules/.pnpm/h3@1.15.11/node_modules/h3').getCookie
+  const getEpoch: typeof import('../../utils/session').getEpoch
   const getHeader: typeof import('../../../../node_modules/.pnpm/h3@1.15.11/node_modules/h3').getHeader
   const getHeaders: typeof import('../../../../node_modules/.pnpm/h3@1.15.11/node_modules/h3').getHeaders
   const getMethod: typeof import('../../../../node_modules/.pnpm/h3@1.15.11/node_modules/h3').getMethod
@@ -79,6 +82,8 @@ declare global {
   const isPreflightRequest: typeof import('../../../../node_modules/.pnpm/h3@1.15.11/node_modules/h3').isPreflightRequest
   const isStream: typeof import('../../../../node_modules/.pnpm/h3@1.15.11/node_modules/h3').isStream
   const isWebResponse: typeof import('../../../../node_modules/.pnpm/h3@1.15.11/node_modules/h3').isWebResponse
+  const issueSession: typeof import('../../utils/session').issueSession
+  const issueTicket: typeof import('../../utils/ticket').issueTicket
   const lazyEventHandler: typeof import('../../../../node_modules/.pnpm/h3@1.15.11/node_modules/h3').lazyEventHandler
   const mockPageData: typeof import('../../utils/mockPageData').default
   const nitroPlugin: typeof import('../../../../node_modules/.pnpm/nitropack@2.13.4_@parcel+wa_d781ee6c760ed8d5a2fe8e79e4efc0cd/node_modules/nitropack/dist/runtime/internal/plugin').nitroPlugin
@@ -86,6 +91,7 @@ declare global {
   const ok: typeof import('../../utils/response').ok
   const parseCookies: typeof import('../../../../node_modules/.pnpm/h3@1.15.11/node_modules/h3').parseCookies
   const parseToken: typeof import('../../utils/auth').parseToken
+  const parseTokenClaims: typeof import('../../utils/auth').parseTokenClaims
   const promisifyNodeListener: typeof import('../../../../node_modules/.pnpm/h3@1.15.11/node_modules/h3').promisifyNodeListener
   const proxyRequest: typeof import('../../../../node_modules/.pnpm/h3@1.15.11/node_modules/h3').proxyRequest
   const readBody: typeof import('../../../../node_modules/.pnpm/h3@1.15.11/node_modules/h3').readBody
@@ -96,6 +102,8 @@ declare global {
   const readTable: typeof import('../../utils/db').readTable
   const readValidatedBody: typeof import('../../../../node_modules/.pnpm/h3@1.15.11/node_modules/h3').readValidatedBody
   const removeResponseHeader: typeof import('../../../../node_modules/.pnpm/h3@1.15.11/node_modules/h3').removeResponseHeader
+  const resolveRefreshOwner: typeof import('../../utils/session').resolveRefreshOwner
+  const rotateRefresh: typeof import('../../utils/session').rotateRefresh
   const runTask: typeof import('../../../../node_modules/.pnpm/nitropack@2.13.4_@parcel+wa_d781ee6c760ed8d5a2fe8e79e4efc0cd/node_modules/nitropack/dist/runtime/internal/task').runTask
   const sanitizeStatusCode: typeof import('../../../../node_modules/.pnpm/h3@1.15.11/node_modules/h3').sanitizeStatusCode
   const sanitizeStatusMessage: typeof import('../../../../node_modules/.pnpm/h3@1.15.11/node_modules/h3').sanitizeStatusMessage
@@ -119,6 +127,7 @@ declare global {
   const setResponseStatus: typeof import('../../../../node_modules/.pnpm/h3@1.15.11/node_modules/h3').setResponseStatus
   const signToken: typeof import('../../utils/auth').signToken
   const splitCookiesString: typeof import('../../../../node_modules/.pnpm/h3@1.15.11/node_modules/h3').splitCookiesString
+  const takeTicket: typeof import('../../utils/ticket').takeTicket
   const toEventHandler: typeof import('../../../../node_modules/.pnpm/h3@1.15.11/node_modules/h3').toEventHandler
   const toNodeListener: typeof import('../../../../node_modules/.pnpm/h3@1.15.11/node_modules/h3').toNodeListener
   const toPlainHandler: typeof import('../../../../node_modules/.pnpm/h3@1.15.11/node_modules/h3').toPlainHandler
@@ -138,6 +147,12 @@ declare global {
   const writeObject: typeof import('../../utils/db').writeObject
   const writeTable: typeof import('../../utils/db').writeTable
 }
+// for type re-export
+declare global {
+  // @ts-ignore
+  export type { RotateResult } from '../../utils/session'
+  import('../../utils/session')
+}
 export { useNitroApp } from 'nitropack/runtime/internal/app';
 export { useRuntimeConfig, useAppConfig } from 'nitropack/runtime/internal/config';
 export { defineNitroPlugin, nitroPlugin } from 'nitropack/runtime/internal/plugin';
@@ -150,9 +165,11 @@ export { useEvent } from 'nitropack/runtime/internal/context';
 export { defineTask, runTask } from 'nitropack/runtime/internal/task';
 export { defineNitroErrorHandler } from 'nitropack/runtime/internal/error/utils';
 export { appendCorsHeaders, appendCorsPreflightHeaders, appendHeader, appendHeaders, appendResponseHeader, appendResponseHeaders, assertMethod, callNodeListener, clearResponseHeaders, clearSession, createApp, createAppEventHandler, createError, createEvent, createEventStream, createRouter, defaultContentType, defineEventHandler, defineLazyEventHandler, defineNodeListener, defineNodeMiddleware, defineRequestMiddleware, defineResponseMiddleware, defineWebSocket, defineWebSocketHandler, deleteCookie, dynamicEventHandler, eventHandler, fetchWithEvent, fromNodeMiddleware, fromPlainHandler, fromWebHandler, getCookie, getHeader, getHeaders, getMethod, getProxyRequestHeaders, getQuery, getRequestFingerprint, getRequestHeader, getRequestHeaders, getRequestHost, getRequestIP, getRequestPath, getRequestProtocol, getRequestURL, getRequestWebStream, getResponseHeader, getResponseHeaders, getResponseStatus, getResponseStatusText, getRouterParam, getRouterParams, getSession, getValidatedQuery, getValidatedRouterParams, handleCacheHeaders, handleCors, isCorsOriginAllowed, isError, isEvent, isEventHandler, isMethod, isPreflightRequest, isStream, isWebResponse, lazyEventHandler, parseCookies, promisifyNodeListener, proxyRequest, readBody, readFormData, readMultipartFormData, readRawBody, readValidatedBody, removeResponseHeader, sanitizeStatusCode, sanitizeStatusMessage, sealSession, send, sendError, sendIterable, sendNoContent, sendProxy, sendRedirect, sendStream, sendWebResponse, serveStatic, setCookie, setHeader, setHeaders, setResponseHeader, setResponseHeaders, setResponseStatus, splitCookiesString, toEventHandler, toNodeListener, toPlainHandler, toWebHandler, toWebRequest, unsealSession, updateSession, useBase, useSession, writeEarlyHints } from 'h3';
-export { computePermissions, signToken, parseToken, getUserByToken } from 'D:/work/frame/free-code/apps/mock-server/utils/auth';
+export { accessTtlSeconds, computePermissions, signToken, parseTokenClaims, parseToken, getUserByToken } from 'D:/work/frame/free-code/apps/mock-server/utils/auth';
 export { genId, now, readTable, writeTable, readObject, writeObject, seed } from 'D:/work/frame/free-code/apps/mock-server/utils/db';
 export { writeLog } from 'D:/work/frame/free-code/apps/mock-server/utils/log';
 export { default as mockPageData } from 'D:/work/frame/free-code/apps/mock-server/utils/mockPageData';
 export { ok, fail } from 'D:/work/frame/free-code/apps/mock-server/utils/response';
 export { seedData } from 'D:/work/frame/free-code/apps/mock-server/utils/seed-data';
+export { getEpoch, bumpEpoch, issueSession, resolveRefreshOwner, rotateRefresh } from 'D:/work/frame/free-code/apps/mock-server/utils/session';
+export { issueTicket, takeTicket } from 'D:/work/frame/free-code/apps/mock-server/utils/ticket';

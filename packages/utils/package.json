@@ -7,6 +7,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./axios": "./src/axios.ts",
+    "./authRefresh": "./src/authRefresh.ts",
+    "./authTicket": "./src/authTicket.ts",
     "./style": "./src/style/index.ts"
   },
   "scripts": {

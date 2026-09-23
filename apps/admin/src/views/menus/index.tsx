@@ -73,6 +73,11 @@ export default defineComponent({
       load();
     };
 
+    /**
+     * 开关保存。注意：ElSwitch 的 change 不是"只有点击才发"——modelValue 不是严格布尔时，
+     * 它在挂载阶段就会自己 emit 一次 change，于是这行会在**进入页面时**被批量调用。
+     * 所以 visible 必须在数据入口归一化成布尔（见 api/menu.ts 的 normalizeMenu），别在这里兜底。
+     */
     const toggleVisible = async (row: MenuItem) => {
       const res = await updateMenu(row.id, { visible: !row.visible });
       if (res.code !== 0) {

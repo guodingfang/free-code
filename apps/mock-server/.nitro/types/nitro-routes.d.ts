@@ -3,14 +3,23 @@ import type { Serialize, Simplify } from "nitropack/types";
 declare module "nitropack/types" {
   type Awaited<T> = T extends PromiseLike<infer U> ? Awaited<U> : T
   interface InternalApi {
+    '/api/auth/exchange': {
+      'post': Simplify<Serialize<Awaited<ReturnType<typeof import('../../api/auth/exchange.post').default>>>>
+    }
     '/api/auth/login': {
       'post': Simplify<Serialize<Awaited<ReturnType<typeof import('../../api/auth/login.post').default>>>>
     }
     '/api/auth/logout': {
       'post': Simplify<Serialize<Awaited<ReturnType<typeof import('../../api/auth/logout.post').default>>>>
     }
-    '/api/auth/me': {
-      'get': Simplify<Serialize<Awaited<ReturnType<typeof import('../../api/auth/me.get').default>>>>
+    '/api/auth/refresh': {
+      'post': Simplify<Serialize<Awaited<ReturnType<typeof import('../../api/auth/refresh.post').default>>>>
+    }
+    '/api/auth/ticket': {
+      'post': Simplify<Serialize<Awaited<ReturnType<typeof import('../../api/auth/ticket.post').default>>>>
+    }
+    '/api/auth/user': {
+      'get': Simplify<Serialize<Awaited<ReturnType<typeof import('../../api/auth/user.get').default>>>>
     }
     '/api/component-configs/:id': {
       'default': Simplify<Serialize<Awaited<ReturnType<typeof import('../../api/component-configs/[id]').default>>>>
@@ -54,8 +63,21 @@ declare module "nitropack/types" {
     '/api/menus/:id': {
       'default': Simplify<Serialize<Awaited<ReturnType<typeof import('../../api/menus/[id]').default>>>>
     }
+    '/api/menus/delete': {
+      'post': Simplify<Serialize<Awaited<ReturnType<typeof import('../../api/menus/delete.post').default>>>>
+    }
+    '/api/menus/detail': {
+      'get': Simplify<Serialize<Awaited<ReturnType<typeof import('../../api/menus/detail.get').default>>>>
+    }
     '/api/menus': {
+      'post': Simplify<Serialize<Awaited<ReturnType<typeof import('../../api/menus/index.post').default>>>>
       'default': Simplify<Serialize<Awaited<ReturnType<typeof import('../../api/menus/index').default>>>>
+    }
+    '/api/menus/list': {
+      'post': Simplify<Serialize<Awaited<ReturnType<typeof import('../../api/menus/list.post').default>>>>
+    }
+    '/api/menus/update': {
+      'post': Simplify<Serialize<Awaited<ReturnType<typeof import('../../api/menus/update.post').default>>>>
     }
     '/api/modules/:id': {
       'default': Simplify<Serialize<Awaited<ReturnType<typeof import('../../api/modules/[id]').default>>>>
@@ -96,8 +118,21 @@ declare module "nitropack/types" {
     '/api/roles/:id': {
       'default': Simplify<Serialize<Awaited<ReturnType<typeof import('../../api/roles/[id]').default>>>>
     }
+    '/api/roles/delete': {
+      'post': Simplify<Serialize<Awaited<ReturnType<typeof import('../../api/roles/delete.post').default>>>>
+    }
+    '/api/roles/detail': {
+      'get': Simplify<Serialize<Awaited<ReturnType<typeof import('../../api/roles/detail.get').default>>>>
+    }
     '/api/roles': {
+      'post': Simplify<Serialize<Awaited<ReturnType<typeof import('../../api/roles/index.post').default>>>>
       'default': Simplify<Serialize<Awaited<ReturnType<typeof import('../../api/roles/index').default>>>>
+    }
+    '/api/roles/list': {
+      'post': Simplify<Serialize<Awaited<ReturnType<typeof import('../../api/roles/list.post').default>>>>
+    }
+    '/api/roles/update': {
+      'post': Simplify<Serialize<Awaited<ReturnType<typeof import('../../api/roles/update.post').default>>>>
     }
     '/api/styleSets/:id': {
       'default': Simplify<Serialize<Awaited<ReturnType<typeof import('../../api/styleSets/[id]').default>>>>
@@ -123,8 +158,24 @@ declare module "nitropack/types" {
     '/api/users/:id/reset-password': {
       'post': Simplify<Serialize<Awaited<ReturnType<typeof import('../../api/users/[id]/reset-password.post').default>>>>
     }
+    '/api/users/delete': {
+      'post': Simplify<Serialize<Awaited<ReturnType<typeof import('../../api/users/delete.post').default>>>>
+    }
+    '/api/users/detail': {
+      'get': Simplify<Serialize<Awaited<ReturnType<typeof import('../../api/users/detail.get').default>>>>
+    }
     '/api/users': {
+      'post': Simplify<Serialize<Awaited<ReturnType<typeof import('../../api/users/index.post').default>>>>
       'default': Simplify<Serialize<Awaited<ReturnType<typeof import('../../api/users/index').default>>>>
+    }
+    '/api/users/list': {
+      'post': Simplify<Serialize<Awaited<ReturnType<typeof import('../../api/users/list.post').default>>>>
+    }
+    '/api/users/reset-password': {
+      'post': Simplify<Serialize<Awaited<ReturnType<typeof import('../../api/users/reset-password.post').default>>>>
+    }
+    '/api/users/update': {
+      'post': Simplify<Serialize<Awaited<ReturnType<typeof import('../../api/users/update.post').default>>>>
     }
     '/api/variables/:id': {
       'default': Simplify<Serialize<Awaited<ReturnType<typeof import('../../api/variables/[id]').default>>>>

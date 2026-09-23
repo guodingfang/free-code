@@ -823,7 +823,42 @@ export interface PageListResult {
 /** 登录结果（新契约：登录仅返回 token + user；权限需另调 GET /api/auth/user 拉取） */
 export interface LoginResult {
   token: string;
+  /** access token 有效期（秒），来自 docs/F3刷新令牌实施方案.md */
+  expiresIn: number;
+  /** 刷新令牌（不透明随机串，只存 localStorage，不进 URL） */
+  refreshToken: string;
   user: UserInfo;
+}
+
+/**
+ * 票据受众：admin 打开的 editor、预览用的 renderer。
+ * **只用于审计与受众标记，不是访问控制**——exchange 是白名单接口，拿票者皆可兑换（F1 §3.5）。
+ */
+export type TicketTarget = 'editor' | 'renderer';
+
+/** POST /api/auth/ticket —— 一次性票据，60s 内有效且只能兑换一次（F1 §3.2） */
+export interface TicketResult {
+  ticket: string;
+  expiresIn: number;
+}
+
+/**
+ * POST /api/auth/exchange —— **刻意与 LoginResult 同形**（F1 §3.1）。
+ * 写成类型别名而非另立 interface：将来给 login 加字段（如 F-3 的 expiresIn/refreshToken）
+ * 会被编译器一起带到 exchange，不会两边漏一处。
+ */
+export type ExchangeResult = LoginResult;
+
+/** POST /api/auth/refresh —— 旋转后的一对新令牌（不含 user） */
+export interface RefreshResult {
+  token: string;
+  expiresIn: number;
+  refreshToken: string;
+}
+
+/** POST /api/auth/logout 请求体（access token 已过期时靠它定位用户，触发用户级广播） */
+export interface LogoutRequest {
+  refreshToken?: string;
 }
 
 /** GET /api/auth/user —— 当前用户 + 权限码 */

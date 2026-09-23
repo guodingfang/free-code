@@ -3,6 +3,7 @@ import { defineComponent, ref, toRaw } from 'vue';
 import { useRoute } from 'vue-router';
 import { css } from '@emotion/css';
 import { cs } from '@free-code/utils/style';
+import { openWithTicket } from '@free-code/utils/authTicket';
 import { ThemesPopover } from '@free-code/ui/src/Themes';
 import { usePageStore, useUserStore } from '@free-code/store';
 import * as pageApi from '@/api/page';
@@ -36,13 +37,24 @@ export default defineComponent({
       else ElMessage.error(res.message || '发布失败');
     };
 
+    /**
+     * 预览：带票据打开 renderer（F-1 §2.2）。
+     * editor 此刻自己已持 token，具备申领资格，所以直接用自己的 store 申领、不绕 admin；
+     * 申领失败会降级为不带票据打开（渲染器两条轨道都能跑）。
+     * 注意 `pageId` 是本组件 setup 期求值的**普通常量**（见上方 `:20`），没有 `.value`。
+     */
+    const handlePreview = () => {
+      if (!pageId) return;
+      void openWithTicket(`${rendererBase}/renderer?pageId=${pageId}`, () => userStore.requestTicket('renderer'));
+    };
+
     return () => (
       <ElHeader class={css(cs.flex, cs.ai_c, cs.jc_sb)}>
         <ModuleSelect v-model={currentModule.value} />
         <div class={css(cs.flex, cs.ai_c, cs.rg_x2)}>
           {pageId ? (
             <ElSpace>
-              <ElButton size="small" onClick={() => window.open(`${rendererBase}/renderer?pageId=${pageId}`, '_blank')}>
+              <ElButton size="small" onClick={handlePreview}>
                 预览
               </ElButton>
               <ElButton size="small" onClick={handleSave}>
