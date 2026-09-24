@@ -27,6 +27,9 @@ export default defineComponent({
 
     const selectedStyle = ref<CSSProperties>({});
     const hoverStyle = ref<CSSProperties>({});
+    const toolBarRef = ref<HTMLElement | null>(null);
+    // 工具栏比选中元素宽时改为左对齐（见 index.scss 的 .align-left）
+    const alignLeft = ref(false);
 
     watch(
       () => props.hoverTarget,
@@ -45,6 +48,10 @@ export default defineComponent({
           const target = document.querySelector(`[data-id=${editorStore.selectedElement?.id}]`);
           const style = getBoundingClientRect(target);
           selectedStyle.value = style;
+          // 工具栏窄于元素时右对齐（默认），宽于元素时右对齐会向左溢出元素左边界，
+          // 因此改为左对齐向右溢出。工具栏内容随选中项变化，故每次一并重测。
+          const barWidth = toolBarRef.value?.offsetWidth ?? 0;
+          alignLeft.value = barWidth > 0 && barWidth > (style.width as number);
         });
       },
     );
@@ -52,7 +59,10 @@ export default defineComponent({
     return () => (
       <>
         <div class={`toolbar-box ${editorStore.selectedElement ? ' selected' : ''} ${css(selectedStyle.value)}`}>
-          <div class={`tool-bar ${(selectedStyle.value?.top as number) <= 30 ? 'first' : ''}`}>
+          <div
+            ref={toolBarRef}
+            class={`tool-bar ${alignLeft.value ? 'align-left' : ''} ${(selectedStyle.value?.top as number) <= 30 ? 'first' : ''}`}
+          >
             {editorStore.selectElementMap ? <div class="tool-name">{editorStore.selectElementMap?.name}</div> : null}
             <ElSpace size={6}>
               <Item

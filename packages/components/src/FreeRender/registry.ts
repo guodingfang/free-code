@@ -66,6 +66,7 @@ export const componentRegistry: Record<string, ComponentLoader> = {
   Title: () => import('../BasicComp/Title').then((m) => m.Title),
   Text: () => import('../BasicComp/Text').then((m) => m.Text),
   Link: () => import('../BasicComp/Link').then((m) => m.Link),
+  Tag: () => import('../BasicComp/Tag').then((m) => m.Tag),
 
   // —— Charts（8 个，均走 plugins/echarts）——
   PieChart: () => import('../Charts/PieChart').then((m) => m.PieChart),
@@ -123,6 +124,7 @@ import ImageConfig from '../BasicComp/Image/Schema';
 import TitleConfig from '../BasicComp/Title/Schema';
 import TextConfig from '../BasicComp/Text/Schema';
 import LinkConfig from '../BasicComp/Link/Schema';
+import TagConfig from '../BasicComp/Tag/Schema';
 
 import PieChartConfig from '../Charts/PieChart/Schema';
 import LineChartConfig from '../Charts/LineChart/Schema';
@@ -178,6 +180,7 @@ export const configRegistry: Record<string, ComponentConfig> = {
   Title: TitleConfig,
   Text: TextConfig,
   Link: LinkConfig,
+  Tag: TagConfig,
 
   PieChart: PieChartConfig,
   LineChart: LineChartConfig,

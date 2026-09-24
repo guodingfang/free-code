@@ -105,6 +105,7 @@ const components = [
       { icon: getIcon('Title'), name: '标题', type: 'Title' },
       { icon: getIcon('Text'), name: '文本', type: 'Text' },
       { icon: getIcon('Link'), name: '超链接', type: 'Link' },
+      { icon: getIcon('Tag'), name: '标签', type: 'Tag' },
     ],
   },
   {

@@ -68,6 +68,7 @@ export const componentIconMap: Record<string, string> = {
   Title: 'lucide:heading',
   Text: 'lucide:type',
   Link: 'lucide:link',
+  Tag: 'lucide:tag',
 
   // 微服务
   IFrame: 'lucide:monitor',

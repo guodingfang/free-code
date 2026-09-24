@@ -59,6 +59,13 @@ $primary-color: var(--el-color-primary);
         bottom: -25px;
         border-radius: 0 0 4px 4px;
       }
+      // 工具栏宽于选中元素时（元素过窄）：默认的 right 对齐会让它向左溢出元素左边界，
+      // 改为左对齐向右溢出。right 必须置 auto —— 否则 left/right 同时生效，
+      // 宽度为 auto 的绝对定位盒子会被两侧拉伸到元素宽度，不再是内容宽度。
+      &.align-left {
+        right: auto;
+        left: -1px;
+      }
     }
   }
   &.hidden {

@@ -10,7 +10,7 @@ export default defineComponent<ComponentType & { componentRef: any; onClick?: Fu
       const { id, type, componentRef, config } = props;
       const { label, ...buttonProps } = config.props || {};
       return (
-        <div ref={componentRef} style={{ ...config?.style, display: 'inline-block' }} data-id={id} data-type={type}>
+        <div ref={componentRef} style={{ display: 'inline-block', ...config?.style }} data-id={id} data-type={type}>
           <ElButton {...buttonProps} onClick={() => props.onClick?.()}>
             {label || slots?.default?.()}
           </ElButton>
