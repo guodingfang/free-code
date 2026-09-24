@@ -2,7 +2,7 @@ import { defineComponent, reactive, ref, watch, computed } from 'vue';
 import { ElButton, ElInput, ElInputNumber, ElMessage, ElOption, ElSelect } from 'element-plus';
 import { css } from '@emotion/css';
 import type { ModuleItem, ModuleVariable, ModuleVariableType } from '@free-code/types';
-import { createVariable, updateVariable } from '@/api/variable';
+import { createVariableApi, updateVariableApi } from '@/api';
 import { Dialog, FormList } from '@free-code/ui';
 import type { FormSchema } from '@free-code/ui';
 
@@ -146,22 +146,16 @@ export default defineComponent({
       submitting.value = true;
       try {
         if (isEdit()) {
-          const response = await updateVariable(props.variable!.id, payload);
-          if (response.code !== 0) {
-            ElMessage.error(response.message);
-            return;
-          }
+          await updateVariableApi(props.variable!.id, payload);
           ElMessage.success('已保存');
         } else {
-          const response = await createVariable(payload);
-          if (response.code !== 0) {
-            ElMessage.error(response.message);
-            return;
-          }
+          await createVariableApi(payload);
           ElMessage.success('变量创建成功');
         }
         emit('saved');
         handleClose();
+      } catch {
+        /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
       } finally {
         submitting.value = false;
       }

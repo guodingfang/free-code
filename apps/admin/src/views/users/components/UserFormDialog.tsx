@@ -1,7 +1,7 @@
 import { defineComponent, reactive, ref, watch, computed } from 'vue';
 import { ElButton, ElMessage } from 'element-plus';
 import type { RoleItem, UserItem } from '@free-code/types';
-import { createUser, updateUser } from '@/api/user';
+import { createUserApi, updateUserApi } from '@/api';
 import { Dialog, FormList } from '@free-code/ui';
 import type { FormSchema } from '@free-code/ui';
 
@@ -84,32 +84,26 @@ export default defineComponent({
       submitting.value = true;
       try {
         if (form.id) {
-          const response = await updateUser(form.id, {
+          await updateUserApi(form.id, {
             nickname: form.nickname.trim(),
             roleIds: form.roleIds,
             status: form.status,
           });
-          if (response.code !== 0) {
-            ElMessage.error(response.message);
-            return;
-          }
           ElMessage.success('已保存');
         } else {
-          const response = await createUser({
+          await createUserApi({
             username: form.username.trim(),
             nickname: form.nickname.trim(),
             password: form.password,
             roleIds: form.roleIds,
             status: form.status,
           });
-          if (response.code !== 0) {
-            ElMessage.error(response.message);
-            return;
-          }
           ElMessage.success('用户创建成功');
         }
         emit('saved');
         handleClose();
+      } catch {
+        // 传输层错误已由 errorMessageResponseInterceptor 提示
       } finally {
         submitting.value = false;
       }

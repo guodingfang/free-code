@@ -3,7 +3,7 @@ import { ElButton, ElMessage } from 'element-plus';
 import { ArrowDown, ArrowUp, Delete, Plus } from '@element-plus/icons-vue';
 import { css } from '@emotion/css';
 import type { DictEntry, DictItem, ModuleItem } from '@free-code/types';
-import { createDict, updateDict } from '@/api/dict';
+import { createDictApi, updateDictApi } from '@/api';
 import { Dialog, FormList } from '@free-code/ui';
 import type { FormSchema } from '@free-code/ui';
 
@@ -97,22 +97,16 @@ export default defineComponent({
       submitting.value = true;
       try {
         if (isEdit()) {
-          const response = await updateDict(props.dict!.id, payload);
-          if (response.code !== 0) {
-            ElMessage.error(response.message);
-            return;
-          }
+          await updateDictApi(props.dict!.id, payload);
           ElMessage.success('已保存');
         } else {
-          const response = await createDict(payload);
-          if (response.code !== 0) {
-            ElMessage.error(response.message);
-            return;
-          }
+          await createDictApi(payload);
           ElMessage.success('字典创建成功');
         }
         emit('saved');
         handleClose();
+      } catch {
+        /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
       } finally {
         submitting.value = false;
       }

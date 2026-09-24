@@ -1,35 +1,31 @@
 import { defineComponent, ref, onMounted } from 'vue';
 import { css } from '@emotion/css';
-import type { DashboardStats, VisitTrendPoint } from '@free-code/types';
-import { getDashboardStats, getVisitTrend } from '@/api/dashboard';
+import { getDashboardStatsApi, getVisitTrendApi, type DashboardApi } from '@/api';
 import { useECharts } from '@free-code/plugins/echarts';
 import { Page } from '@free-code/ui';
 
-const CARD_DEFS: { key: keyof DashboardStats; label: string; color: string }[] = [
-  { key: 'totalPages', label: '页面总数', color: '#409eff' },
-  { key: 'publishedPages', label: '已发布', color: '#67c23a' },
-  { key: 'draftPages', label: '草稿', color: '#e6a23c' },
-  { key: 'offlinePages', label: '已下线', color: '#909399' },
-  { key: 'totalUsers', label: '用户数', color: '#9254de' },
-  { key: 'totalTemplates', label: '模板数', color: '#13c2c2' },
-  { key: 'totalVisits', label: '总访问', color: '#409eff' },
+/** 卡片字段全部来自后端 DashboardStatsVO，没有占位假数据 */
+const CARD_DEFS: { key: keyof DashboardApi.DashboardStats; label: string; color: string }[] = [
+  { key: 'pageCount', label: '页面总数', color: '#409eff' },
+  { key: 'publishedCount', label: '已发布', color: '#67c23a' },
+  { key: 'templateCount', label: '模板数', color: '#13c2c2' },
+  { key: 'userCount', label: '用户数', color: '#9254de' },
   { key: 'todayVisits', label: '今日访问', color: '#fa8c16' },
+  { key: 'totalVisits', label: '总访问', color: '#409eff' },
 ];
 
 export default defineComponent({
   name: 'Dashboard',
   setup() {
-    const stats = ref<DashboardStats>({
-      totalPages: 0,
-      publishedPages: 0,
-      offlinePages: 0,
-      draftPages: 0,
-      totalUsers: 0,
-      totalTemplates: 0,
-      totalVisits: 0,
+    const stats = ref<DashboardApi.DashboardStats>({
+      pageCount: 0,
+      publishedCount: 0,
+      templateCount: 0,
+      userCount: 0,
       todayVisits: 0,
+      totalVisits: 0,
     });
-    const trend = ref<VisitTrendPoint[]>([]);
+    const trend = ref<DashboardApi.VisitTrendPoint[]>([]);
     const loading = ref(false);
 
     // 访问趋势折线
@@ -50,13 +46,15 @@ export default defineComponent({
       ],
     }));
 
-    // 页面状态分布饼图
+    // 页面发布情况饼图。
+    // 只有二元：后端 DashboardStatsVO 只给 pageCount 与 publishedCount，
+    // 没有草稿/下线/废弃的拆分，所以未发布 = pageCount - publishedCount，不做假数据。
     const { containerRef: pieRef } = useECharts(() => ({
       tooltip: { trigger: 'item' },
       legend: { bottom: 0 },
       series: [
         {
-          name: '页面状态',
+          name: '发布情况',
           type: 'pie',
           radius: ['45%', '70%'],
           center: ['50%', '44%'],
@@ -65,21 +63,27 @@ export default defineComponent({
           label: { show: false },
           emphasis: { label: { show: true, fontWeight: 'bold' } },
           data: [
-            { name: '已发布', value: stats.value.publishedPages, itemStyle: { color: '#67c23a' } },
-            { name: '草稿', value: stats.value.draftPages, itemStyle: { color: '#e6a23c' } },
-            { name: '已下线', value: stats.value.offlinePages, itemStyle: { color: '#909399' } },
+            { name: '已发布', value: stats.value.publishedCount, itemStyle: { color: '#67c23a' } },
+            {
+              name: '未发布',
+              value: Math.max(stats.value.pageCount - stats.value.publishedCount, 0),
+              itemStyle: { color: '#909399' },
+            },
           ],
         },
       ],
     }));
 
     const load = async () => {
-      console.log('loading dashboard stats and trend');
       loading.value = true;
       try {
-        const [statRes, trendRes] = await Promise.all([getDashboardStats(), getVisitTrend(30)]);
-        if (statRes.code === 0) stats.value = statRes.data;
-        if (trendRes.code === 0) trend.value = trendRes.data;
+        const [statsData, trendData] = await Promise.all([getDashboardStatsApi(), getVisitTrendApi(30)]);
+        // 如实记录当前的限制（别写成「已集成」）：业务失败的判定点在 packages/request 的 preset-interceptors，
+        // 它现在对非零 code **静默**返回 data 节点（既不抛也不提示），所以下面这段拿不到失败信号。
+        // 实测该接口在空数据集上返回 `code: 5000 / data: {}`（HTTP 仍是 200），于是整页卡片会安静地显示 0，
+        // 与「后端正常但确实没数据」无法区分 —— 要恢复提示，需在预设里让非零 code 抛出（见 api/request.ts 注释）。
+        Object.assign(stats.value, statsData);
+        trend.value = Array.isArray(trendData) ? trendData : [];
       } finally {
         loading.value = false;
       }
@@ -130,7 +134,7 @@ export default defineComponent({
               boxShadow: '0 2px 8px rgba(0,0,0,.06)',
             })}
           >
-            <div class={css({ fontSize: '15px', fontWeight: 600, marginBottom: '8px' })}>页面状态分布</div>
+            <div class={css({ fontSize: '15px', fontWeight: 600, marginBottom: '8px' })}>页面发布情况</div>
             <div ref={pieRef} class={css({ height: '340px' })} />
           </div>
         </div>

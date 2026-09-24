@@ -4,7 +4,7 @@ import { css } from '@emotion/css';
 import type { StyleSet, StyleSetStatus } from '@free-code/types';
 import { lightTokens } from '@free-code/ui';
 import type { CoreTokens } from '@free-code/ui';
-import { createStyleSet, updateStyleSet } from '@/api/styleSet';
+import { createStyleSetApi, updateStyleSetApi } from '@/api';
 import { Dialog, FormList } from '@free-code/ui';
 import type { FormSchema } from '@free-code/ui';
 
@@ -168,22 +168,16 @@ export default defineComponent({
       submitting.value = true;
       try {
         if (isEdit()) {
-          const response = await updateStyleSet(props.styleSet!.id, payload);
-          if (response.code !== 0) {
-            ElMessage.error(response.message);
-            return;
-          }
+          await updateStyleSetApi(props.styleSet!.id, payload);
           ElMessage.success('已保存');
         } else {
-          const response = await createStyleSet(payload);
-          if (response.code !== 0) {
-            ElMessage.error(response.message);
-            return;
-          }
+          await createStyleSetApi(payload);
           ElMessage.success('样式集创建成功');
         }
         emit('saved');
         handleClose();
+      } catch {
+        /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
       } finally {
         submitting.value = false;
       }

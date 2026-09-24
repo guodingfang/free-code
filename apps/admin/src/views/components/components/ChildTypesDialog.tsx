@@ -1,91 +1,42 @@
 import { defineComponent, ref, watch, computed } from 'vue';
-import {
-  ElDialog,
-  ElButton,
-  ElMessage,
-  ElSelect,
-  ElOption,
-  ElInput,
-  ElTag,
-  ElSpace,
-  ElDivider,
-  ElEmpty,
-} from 'element-plus';
+import { ElDialog, ElButton, ElSpace, ElTag, ElDivider, ElEmpty, ElAlert } from 'element-plus';
 import { css } from '@emotion/css';
 import type { ComponentConfigItem } from '@free-code/types';
-import { getComponentConfigList, updateComponentConfig } from '@/api/componentConfig';
 import { configRegistry } from '@free-code/components';
 
 /** 从组件 Schema 中读取插槽声明（过滤掉 virtual 内部插槽） */
-function getSchemaSlots(type: string): Array<{ name: string; label: string }> {
+function getSchemaSlots(type: string): string[] {
   const config = configRegistry[type];
   if (!config?.slots) return [];
-  return (config.slots as Array<{ name: string; label?: string; virtual?: boolean }>)
+  return (config.slots as Array<{ name: string; virtual?: boolean }>)
     .filter((slot) => !slot.virtual)
-    .map((slot) => ({ name: slot.name, label: slot.label || slot.name }));
+    .map((slot) => slot.name);
 }
 
-/** 插槽限制编辑弹窗 */
+/**
+ * 子组件限制**查看**弹窗（只读）。
+ *
+ * 为什么只读：后端 `PgComponentConfig.childTypes` 是**扁平的 `string[]`**，只表达
+ * 「这个组件允许拖入哪些类型的子组件」，没有"按插槽分别限制"这一维。而原先这个弹窗编辑的是
+ * `{ 插槽: [类型] }` 对象，保存时把对象发给一个声明为 `List<String>` 的字段 ——
+ * Jackson 绑不上，保存必然报错。所以改成只读展示后端真正存的东西，不再向后端发它表达不了的形状。
+ *
+ * 要恢复可编辑，先让后端给 childTypes 一个能装下插槽维度的结构（如 `Map<String, List<String>>`）。
+ */
 export default defineComponent({
   name: 'ChildTypesDialog',
   props: {
     modelValue: { type: Boolean, default: false },
     item: { type: Object as () => ComponentConfigItem | null, default: null },
   },
-  emits: ['update:modelValue', 'saved'],
+  emits: ['update:modelValue'],
   setup(props, { emit }) {
     const visible = ref(false);
-    const saving = ref(false);
-
-    /** 所有可用的组件 type 列表（用于选择子组件） */
-    const allTypes = ref<string[]>([]);
-
-    /**
-     * 编辑中的 childTypes 数据。
-     * 结构: [{ slot: 'default', types: ['Input', 'Select'] }, ...]
-     */
-    const entries = ref<Array<{ slot: string; types: string[] }>>([]);
-
-    /** 当前组件 Schema 中声明的插槽列表 */
-    const schemaSlots = computed(() => {
-      if (!props.item?.type) return [];
-      return getSchemaSlots(props.item.type);
-    });
-
-    /** Schema 中尚未添加到 entries 的插槽（用于下拉选择新增） */
-    const unusedSchemaSlots = computed(() => {
-      const used = new Set(entries.value.map((entry) => entry.slot));
-      return schemaSlots.value.filter((slot) => !used.has(slot.name));
-    });
-
-    /** 加载全量组件类型列表 */
-    const loadTypes = async () => {
-      const response = await getComponentConfigList();
-      if (response.code === 0 && response.data) {
-        allTypes.value = response.data.map((configItem) => configItem.type);
-      }
-    };
-
-    /** 将 item.childTypes 转为 entries 格式 */
-    const syncFromItem = () => {
-      if (!props.item?.childTypes) {
-        entries.value = [];
-        return;
-      }
-      entries.value = Object.entries(props.item.childTypes).map(([slot, types]) => ({
-        slot,
-        types: [...types],
-      }));
-    };
 
     watch(
       () => props.modelValue,
-      async (value) => {
+      (value) => {
         visible.value = value;
-        if (value) {
-          await loadTypes();
-          syncFromItem();
-        }
       },
     );
 
@@ -93,165 +44,66 @@ export default defineComponent({
       emit('update:modelValue', value);
     });
 
-    /** 从 Schema 插槽列表中选择添加 */
-    const handleAddSlot = (slotName: string) => {
-      if (!slotName) return;
-      entries.value.push({ slot: slotName, types: [] });
-    };
+    /** 后端存的扁平允许列表（null / 空 = 不限制） */
+    const allowedTypes = computed<string[]>(() => props.item?.childTypes ?? []);
 
-    /** 保留手动输入兜底（自定义组件可能没有 Schema） */
-    const handleAddCustomSlot = () => {
-      const name = customSlotName.value.trim();
-      if (!name) {
-        ElMessage.warning('请输入插槽名称');
-        return;
-      }
-      const used = new Set(entries.value.map((entry) => entry.slot));
-      if (used.has(name)) {
-        ElMessage.warning('该插槽已存在');
-        return;
-      }
-      entries.value.push({ slot: name, types: [] });
-      customSlotName.value = '';
-    };
-
-    const customSlotName = ref('');
-
-    /** 删除一条插槽限制 */
-    const handleRemoveSlot = (index: number) => {
-      entries.value.splice(index, 1);
-    };
-
-    /** 保存 */
-    const handleSave = async () => {
-      if (!props.item) return;
-
-      let childTypes: Record<string, string[]> | null = null;
-      if (entries.value.length > 0) {
-        childTypes = {};
-        for (const entry of entries.value) {
-          if (entry.slot && entry.types.length > 0) {
-            childTypes[entry.slot] = [...entry.types];
-          }
-        }
-        if (Object.keys(childTypes).length === 0) childTypes = null;
-      }
-
-      saving.value = true;
-      try {
-        const response = await updateComponentConfig(props.item.id, { childTypes });
-        if (response.code !== 0) {
-          ElMessage.error(response.message);
-          return;
-        }
-        ElMessage.success('保存成功');
-        emit('saved');
-      } finally {
-        saving.value = false;
-      }
-    };
+    /** 该组件在代码 Schema 里声明的插槽（仅供参考：限制对所有插槽统一生效） */
+    const schemaSlots = computed<string[]>(() => (props.item?.type ? getSchemaSlots(props.item.type) : []));
 
     return () => (
       <ElDialog
         modelValue={visible.value}
         onUpdate:modelValue={(value: boolean) => (visible.value = value)}
-        title={`编辑子组件限制 — ${props.item?.name || props.item?.type || ''}`}
+        title={`子组件限制 — ${props.item?.name || props.item?.type || ''}`}
         width={640}
         closeOnClickModal={false}
         v-slots={{
           footer: () => (
             <ElSpace>
-              <ElButton onClick={() => (visible.value = false)}>取消</ElButton>
-              <ElButton onClick={handleSave} type="primary" loading={saving.value}>
-                保存
-              </ElButton>
+              <ElButton onClick={() => (visible.value = false)}>关闭</ElButton>
             </ElSpace>
           ),
         }}
       >
-        <div class={css({ marginBottom: '16px', color: 'var(--el-text-color-secondary)', fontSize: '13px' })}>
-          配置此组件的各插槽允许拖入哪些子组件。不配置则不限制。
+        <ElAlert
+          type="info"
+          showIcon
+          closable={false}
+          title="当前为只读"
+          description={'后端 childTypes 是扁平的允许列表，没有「按插槽限制」这一维，因此这里不提供编辑。'}
+          class={css({ marginBottom: '16px' })}
+        />
+
+        <div class={css({ marginBottom: '8px', fontSize: '13px', color: 'var(--el-text-color-secondary)' })}>
+          允许拖入的子组件类型
         </div>
-
-        {/* 已有的插槽限制列表 */}
-        {entries.value.length === 0 && <ElEmpty description="暂无限制配置" imageSize={80} />}
-
-        {entries.value.map((entry, index) => {
-          const slotLabel = schemaSlots.value.find((slot) => slot.name === entry.slot)?.label;
-          return (
-            <div
-              key={entry.slot}
-              class={css({
-                display: 'flex',
-                alignItems: 'flex-start',
-                gap: '12px',
-                padding: '12px',
-                marginBottom: '8px',
-                background: 'var(--el-fill-color-light)',
-                borderRadius: '6px',
-              })}
-            >
-              <div class={css({ minWidth: '110px', paddingTop: '6px' })}>
-                <ElTag type="info" effect="plain">
-                  {slotLabel ? `${entry.slot}（${slotLabel}）` : entry.slot}
-                </ElTag>
-              </div>
-              <div class={css({ flex: 1 })}>
-                <ElSelect
-                  modelValue={entry.types}
-                  onUpdate:modelValue={(types: string[]) => (entry.types = types)}
-                  multiple
-                  filterable
-                  collapseTags
-                  collapseTagsTooltip
-                  placeholder="选择允许的子组件"
-                  class={css({ width: '100%' })}
-                >
-                  {allTypes.value.map((type) => (
-                    <ElOption key={type} label={type} value={type} />
-                  ))}
-                </ElSelect>
-              </div>
-              <ElButton type="danger" link onClick={() => handleRemoveSlot(index)} class={css({ marginTop: '6px' })}>
-                删除
-              </ElButton>
-            </div>
-          );
-        })}
-
-        <ElDivider />
-
-        {/* 新增插槽：优先从 Schema 下拉选择，也可手动输入 */}
-        <div class={css({ display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap' })}>
-          {unusedSchemaSlots.value.length > 0 && (
-            <ElSelect
-              modelValue=""
-              onUpdate:modelValue={(slotName: string) => handleAddSlot(slotName)}
-              placeholder="从组件插槽添加"
-              style={{ width: '200px' }}
-            >
-              {unusedSchemaSlots.value.map((slot) => (
-                <ElOption
-                  key={slot.name}
-                  label={slot.label ? `${slot.name}（${slot.label}）` : slot.name}
-                  value={slot.name}
-                />
-              ))}
-            </ElSelect>
-          )}
-          <ElSpace>
-            <ElInput
-              modelValue={customSlotName.value}
-              onUpdate:modelValue={(value: string) => (customSlotName.value = value)}
-              placeholder="手动输入插槽名"
-              style={{ width: '180px' }}
-              onKeydown={(event: KeyboardEvent) => {
-                if (event.key === 'Enter') handleAddCustomSlot();
-              }}
-            />
-            <ElButton onClick={handleAddCustomSlot}>手动添加</ElButton>
+        {allowedTypes.value.length === 0 ? (
+          <ElEmpty description="不限制（任何组件都可拖入）" imageSize={80} />
+        ) : (
+          <ElSpace wrap>
+            {allowedTypes.value.map((type) => (
+              <ElTag key={type} type="warning">
+                {type}
+              </ElTag>
+            ))}
           </ElSpace>
-        </div>
+        )}
+
+        {schemaSlots.value.length > 0 && (
+          <>
+            <ElDivider />
+            <div class={css({ marginBottom: '8px', fontSize: '13px', color: 'var(--el-text-color-secondary)' })}>
+              该组件的插槽（仅供参考，上面的限制对所有插槽统一生效）
+            </div>
+            <ElSpace wrap>
+              {schemaSlots.value.map((slot) => (
+                <ElTag key={slot} type="info" effect="plain">
+                  {slot}
+                </ElTag>
+              ))}
+            </ElSpace>
+          </>
+        )}
       </ElDialog>
     );
   },

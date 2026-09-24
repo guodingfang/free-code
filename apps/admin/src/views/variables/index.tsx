@@ -3,8 +3,7 @@ import { ElButton, ElMessage, ElMessageBox, ElSpace, ElTag } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue';
 import { css } from '@emotion/css';
 import type { ModuleItem, ModuleVariable, ModuleVariableType } from '@free-code/types';
-import { deleteVariable, getVariableList } from '@/api/variable';
-import { getModuleList } from '@/api/module';
+import { deleteVariableApi, getModuleListApi, getVariableListApi } from '@/api';
 import { VxeGridWrap, TableGrid, type ITableColumn } from '@free-code/plugins/vxe-grid';
 import { Card, Page, Pagination, SearchForm, type FormSchemaItem } from '@free-code/ui';
 import VariableFormDialog from './components/VariableFormDialog';
@@ -56,13 +55,15 @@ export default defineComponent({
     const load = async () => {
       loading.value = true;
       try {
-        const response = await getVariableList({ ...searchForm, page: pagination.page, pageSize: pagination.pageSize });
-        if (response.code !== 0) {
-          ElMessage.error(response.message);
-          return;
-        }
-        list.value = response.data.list;
-        pagination.total = response.data.total;
+        const { list: variableList, total } = await getVariableListApi({
+          ...searchForm,
+          page: pagination.page,
+          pageSize: pagination.pageSize,
+        });
+        list.value = variableList;
+        pagination.total = total;
+      } catch {
+        /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
       } finally {
         loading.value = false;
       }
@@ -89,13 +90,13 @@ export default defineComponent({
       } catch {
         return;
       }
-      const response = await deleteVariable(row.id);
-      if (response.code !== 0) {
-        ElMessage.error(response.message);
-        return;
+      try {
+        await deleteVariableApi(row.id);
+        ElMessage.success('已删除');
+        load();
+      } catch {
+        /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
       }
-      ElMessage.success('已删除');
-      load();
     };
 
     const searchProps = reactive<FormSchemaItem[]>([
@@ -164,8 +165,12 @@ export default defineComponent({
 
     onMounted(async () => {
       load();
-      const response = await getModuleList({ page: 1, pageSize: 100 });
-      if (response.code === 0) modules.value = response.data.list;
+      try {
+        const { list: moduleList } = await getModuleListApi({ page: 1, pageSize: 100 });
+        modules.value = moduleList;
+      } catch {
+        /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
+      }
     });
 
     return () => (

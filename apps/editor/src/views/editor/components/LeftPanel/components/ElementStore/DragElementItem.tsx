@@ -40,7 +40,8 @@ export default defineComponent({
       const selected = editorStore.selectedElement;
       if (!selected) return false; // 未选中任何组件 → 根级，不限制
       if (!selected.type || !props.type) return false;
-      return !componentStore.isChildAllowed(selected.type, 'default', props.type);
+      // childTypes 后端是扁平列表，限制对所有插槽统一生效，故不传插槽名
+      return !componentStore.isChildAllowed(selected.type, props.type);
     });
     const [_collect, drag] = useDrag(() => ({
       type: 'box',

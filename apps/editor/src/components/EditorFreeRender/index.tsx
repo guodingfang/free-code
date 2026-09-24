@@ -73,7 +73,8 @@ const DropElement = defineComponent({
         canDrop: (item: IDragTargetItem) => {
           if (editorStore.isPreview) return false;
           if (!item?.type) return true;
-          return componentStore.isChildAllowed(props.element.type, slotDef.name, item.type);
+          // childTypes 后端是扁平列表，限制对所有插槽统一生效，故不传插槽名
+          return componentStore.isChildAllowed(props.element.type, item.type);
         },
         drop: (item: IDragTargetItem, monitor) => {
           if (monitor.didDrop()) return;
@@ -117,7 +118,8 @@ const DropElement = defineComponent({
       canDrop: (item: IDragTargetItem) => {
         if (editorStore.isPreview) return false;
         if (!item?.type) return true;
-        return componentStore.isChildAllowed(props.element.type, 'default', item.type);
+        // 同 supportedSlots：childTypes 不区分插槽
+        return componentStore.isChildAllowed(props.element.type, item.type);
       },
       drop: (item: IDragTargetItem, monitor) => {
         if (monitor.didDrop()) return;

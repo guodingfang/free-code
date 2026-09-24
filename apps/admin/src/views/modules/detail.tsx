@@ -27,12 +27,15 @@ import type {
   RequestInterceptors,
   StyleSet,
 } from '@free-code/types';
-import { getModuleDetail, updateModule } from '@/api/module';
-import { getDictList } from '@/api/dict';
-import { getStyleSetList } from '@/api/styleSet';
-import { getDataSourceList } from '@/api/dataSource';
-import { getComponentList } from '@/api/component';
-import { getVariableList } from '@/api/variable';
+import {
+  getComponentListApi,
+  getDataSourceListApi,
+  getDictListApi,
+  getModuleDetailApi,
+  getStyleSetListApi,
+  getVariableListApi,
+  updateModuleApi,
+} from '@/api';
 import { VxeGridWrap, TableGrid, type ITableColumn } from '@free-code/plugins/vxe-grid';
 import { Card, Page, InterceptorConfigEntry } from '@free-code/ui';
 
@@ -111,34 +114,39 @@ export default defineComponent({
     const variableLoading = ref(false);
 
     const load = async () => {
-      const response = await getModuleDetail(moduleId);
-      if (response.code !== 0) {
-        ElMessage.error(response.message);
-        return;
+      try {
+        const module = await getModuleDetailApi(moduleId);
+        // 拿不到模块（不存在 / 请求失败）就保持空白，不要把半截数据灌进表单
+        if (!module) return;
+        detail.value = module;
+        basicForm.name = module.name;
+        basicForm.status = module.status;
+        basicForm.description = module.description || '';
+        basicForm.leader = module.leader || '';
+        basicForm.icon = module.icon || '';
+        checkedStyleSetIds.value = module.styleSetIds || [];
+        ENV_KEYS.forEach((envKey) => {
+          const env = module.envs?.[envKey];
+          envForm[envKey].apiPrefix = env?.apiPrefix || '';
+          envForm[envKey].baseUrl = env?.baseUrl || '';
+          envForm[envKey].timeout = env?.timeout;
+          // 显式标成 Record<string, string>：`env?.headers || {}` 的联合类型会把 Object.entries 推成 unknown
+          const headers: Record<string, string> = env?.headers || {};
+          envForm[envKey].headerRows = Object.entries(headers).map(([key, value]) => ({ key, value }));
+          envForm[envKey].interceptors = env?.interceptors ? clone(env.interceptors) : null;
+        });
+      } catch {
+        /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
       }
-      const module = response.data;
-      detail.value = module;
-      basicForm.name = module.name;
-      basicForm.status = module.status;
-      basicForm.description = module.description || '';
-      basicForm.leader = module.leader || '';
-      basicForm.icon = module.icon || '';
-      checkedStyleSetIds.value = module.styleSetIds || [];
-      ENV_KEYS.forEach((envKey) => {
-        const env = module.envs?.[envKey];
-        envForm[envKey].apiPrefix = env?.apiPrefix || '';
-        envForm[envKey].baseUrl = env?.baseUrl || '';
-        envForm[envKey].timeout = env?.timeout;
-        envForm[envKey].headerRows = Object.entries(env?.headers || {}).map(([key, value]) => ({ key, value }));
-        envForm[envKey].interceptors = env?.interceptors ? clone(env.interceptors) : null;
-      });
     };
 
     const loadDicts = async () => {
       dictLoading.value = true;
       try {
-        const response = await getDictList({ moduleId, page: 1, pageSize: 100 });
-        if (response.code === 0) dictList.value = response.data.list.filter((dict) => dict.moduleId === moduleId);
+        const { list } = await getDictListApi({ moduleId, page: 1, pageSize: 100 });
+        dictList.value = list.filter((dict) => dict.moduleId === moduleId);
+      } catch {
+        /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
       } finally {
         dictLoading.value = false;
       }
@@ -147,8 +155,9 @@ export default defineComponent({
     const loadStyleSets = async () => {
       styleSetLoading.value = true;
       try {
-        const response = await getStyleSetList({ page: 1, pageSize: 100 });
-        if (response.code === 0) styleSets.value = response.data.list;
+        styleSets.value = (await getStyleSetListApi({ page: 1, pageSize: 100 })).list;
+      } catch {
+        /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
       } finally {
         styleSetLoading.value = false;
       }
@@ -157,8 +166,9 @@ export default defineComponent({
     const loadDataSources = async () => {
       dataSourceLoading.value = true;
       try {
-        const response = await getDataSourceList({ moduleId, page: 1, pageSize: 100 });
-        if (response.code === 0) dataSources.value = response.data.list;
+        dataSources.value = (await getDataSourceListApi({ moduleId, page: 1, pageSize: 100 })).list;
+      } catch {
+        /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
       } finally {
         dataSourceLoading.value = false;
       }
@@ -167,8 +177,9 @@ export default defineComponent({
     const loadComponents = async () => {
       componentLoading.value = true;
       try {
-        const response = await getComponentList({ moduleId, page: 1, pageSize: 100 });
-        if (response.code === 0) components.value = response.data.list;
+        components.value = (await getComponentListApi({ moduleId, page: 1, pageSize: 100 })).list;
+      } catch {
+        /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
       } finally {
         componentLoading.value = false;
       }
@@ -177,8 +188,9 @@ export default defineComponent({
     const loadVariables = async () => {
       variableLoading.value = true;
       try {
-        const response = await getVariableList({ moduleId, page: 1, pageSize: 100 });
-        if (response.code === 0) variables.value = response.data.list;
+        variables.value = (await getVariableListApi({ moduleId, page: 1, pageSize: 100 })).list;
+      } catch {
+        /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
       } finally {
         variableLoading.value = false;
       }
@@ -187,13 +199,11 @@ export default defineComponent({
     const saveStyleSets = async () => {
       styleSetSaving.value = true;
       try {
-        const response = await updateModule(moduleId, { styleSetIds: checkedStyleSetIds.value });
-        if (response.code !== 0) {
-          ElMessage.error(response.message);
-          return;
-        }
+        const updated = await updateModuleApi(moduleId, { styleSetIds: checkedStyleSetIds.value });
         ElMessage.success('关联样式已保存');
-        detail.value = { ...detail.value!, ...response.data };
+        detail.value = { ...detail.value!, ...updated };
+      } catch {
+        /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
       } finally {
         styleSetSaving.value = false;
       }
@@ -206,19 +216,17 @@ export default defineComponent({
       }
       basicSaving.value = true;
       try {
-        const response = await updateModule(moduleId, {
+        const updated = await updateModuleApi(moduleId, {
           name: basicForm.name.trim(),
           status: basicForm.status,
           description: basicForm.description.trim(),
           leader: basicForm.leader.trim() || undefined,
           icon: basicForm.icon.trim() || undefined,
         });
-        if (response.code !== 0) {
-          ElMessage.error(response.message);
-          return;
-        }
         ElMessage.success('基本信息已保存');
-        detail.value = { ...detail.value!, ...response.data };
+        detail.value = { ...detail.value!, ...updated };
+      } catch {
+        /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
       } finally {
         basicSaving.value = false;
       }
@@ -244,13 +252,9 @@ export default defineComponent({
           if (env.interceptors) block.interceptors = env.interceptors;
           envs[envKey] = block;
         });
-        const response = await updateModule(moduleId, { envs });
-        if (response.code !== 0) {
-          ElMessage.error(response.message);
-          return;
-        }
+        const updated = await updateModuleApi(moduleId, { envs });
         ElMessage.success('环境配置已保存');
-        detail.value = { ...detail.value!, ...response.data };
+        detail.value = { ...detail.value!, ...updated };
       } finally {
         envSaving.value = false;
       }

@@ -3,7 +3,7 @@ import type { PropType } from 'vue';
 import { ElButton, ElMessage } from 'element-plus';
 import { Dialog, FormList } from '@free-code/ui';
 import type { FormSchema } from '@free-code/ui';
-import { createMenu, updateMenu } from '@/api/menu';
+import { createMenuApi, updateMenuApi } from '@/api';
 import type { MenuItem } from '@free-code/types';
 
 interface MenuForm {
@@ -101,14 +101,12 @@ export default defineComponent({
           sort: form.sort,
           visible: form.visible,
         };
-        const response = isEdit.value && props.menu ? await updateMenu(props.menu.id, data) : await createMenu(data);
-        if (response.code !== 0) {
-          ElMessage.error(response.message);
-          return;
-        }
+        await (isEdit.value && props.menu ? updateMenuApi(props.menu.id, data) : createMenuApi(data));
         ElMessage.success(isEdit.value ? '已更新' : '已创建');
         props.onSaved?.();
         handleClose();
+      } catch {
+        /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
       } finally {
         saving.value = false;
       }

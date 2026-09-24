@@ -1,7 +1,32 @@
-import type { ApiResponse, ListResult, LogItem } from '@free-code/types';
-import { post } from './request';
+import type { WirePage } from '../normalize';
+import type { ListResult, LogItem } from '@free-code/types';
+import { withTotal } from '../normalize';
+import { requestClient } from '@/api/request';
+
+export namespace LogApi {
+  /** 后端 LogVO（快照 #/components/schemas/LogVO）：比域类型 LogItem 多一个 `ip`，其余同形 */
+  export interface LogVO {
+    id: string;
+    operator: string;
+    action: string;
+    actionLabel: string;
+    targetType: string;
+    targetId: string;
+    detail: string;
+    ip: string;
+    createdAt: string;
+  }
+
+  /** 后端 LogListDTO */
+  export interface ListQuery {
+    page: number;
+    pageSize: number;
+    keyword?: string;
+    action?: string;
+  }
+}
 
 /** 日志列表（关键字/动作筛选 + 分页） */
-export async function getLogList(params: { keyword?: string; action?: string; page: number; pageSize: number }): Promise<ApiResponse<ListResult<LogItem>>> {
-  return post<ListResult<LogItem>>('/logs/list', params);
+export async function getLogListApi(params: LogApi.ListQuery): Promise<ListResult<LogItem>> {
+  return withTotal(await requestClient.post<WirePage<LogApi.LogVO>>('/logs/list', params));
 }

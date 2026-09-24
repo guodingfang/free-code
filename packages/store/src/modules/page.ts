@@ -276,7 +276,10 @@ export const usePageStore = defineStore('page', {
             const body = response?.data ?? response;
             const list: any[] = body?.data?.list || [];
             apis.forEach((apiItem) => {
-              const remote = list.find((record: any) => record.id === apiItem.id);
+              // 两侧必须同型再比：`PgDataSource.id` 后端是 integer，而页面里存的 apiId 是 string
+              // （旧数据从整数拷贝来的也可能还是 number）。直接用 === 永远匹配不上，
+              // 结果就是「引用模式」的数据源定义永远不会跟随模块更新，且没有任何报错。
+              const remote = list.find((record: any) => String(record.id) === String(apiItem.id));
               if (remote) {
                 // 引用模式字段归属：入参/出参等 wire 字段跟随模块最新覆盖（UI 对应只读）；
                 // 但契约（VO/DTO）与本页追加后置（interceptorAfter）是页面本地维护——reference

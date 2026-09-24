@@ -7,6 +7,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./axios": "./src/axios.ts",
+    "./apiEnvelope": "./src/apiEnvelope.ts",
     "./authRefresh": "./src/authRefresh.ts",
     "./authTicket": "./src/authTicket.ts",
     "./style": "./src/style/index.ts"

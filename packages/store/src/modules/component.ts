@@ -22,8 +22,13 @@ export const useComponentStore = defineStore('component', () => {
     return configMap.value[type];
   }
 
-  /** 获取指定 type 的 childTypes（null=不限制） */
-  function getChildTypes(type: string): Record<string, string[]> | null {
+  /**
+   * 获取指定 type 的 childTypes —— 后端是**扁平**的允许列表（`string[]`），null / 空 = 不限制。
+   *
+   * 这里**不做** `{ 插槽: [类型] }` 的还原：`PgComponentConfig.childTypes` 没有"按插槽分别限制"
+   * 这一维，凭空造出来就是编数据。要恢复按插槽限制，得先让后端给个装得下插槽维度的结构。
+   */
+  function getChildTypes(type: string): string[] | null {
     return configMap.value[type]?.childTypes ?? null;
   }
 
@@ -32,13 +37,26 @@ export const useComponentStore = defineStore('component', () => {
     return configMap.value[type]?.disabled ?? false;
   }
 
-  /** 判断 type 是否允许拖入指定 slot */
-  function isChildAllowed(type: string, slotName: string, childType: string): boolean {
-    const childTypes = getChildTypes(type);
-    if (!childTypes) return true; // null=不限制
-    const allowed = childTypes[slotName];
-    if (!allowed) return true; // 未配置该插槽=不限制
+  /** 判断 type 是否允许拖入指定父组件（限制对所有插槽统一生效，故无插槽参数） */
+  function isChildAllowed(type: string, childType: string): boolean {
+    const allowed = getChildTypes(type);
+    if (!allowed || allowed.length === 0) return true; // null / 空 = 不限制
     return allowed.includes(childType);
+  }
+
+  /**
+   * 后端整数字段 → 前端类型：`disabled` 是 integer 0/1，`id` 是 integer。
+   * 这里的 `id` 必须转成 string —— `updateConfig` 用 `configItem.id === id` 找行，
+   * 两侧不同型就永远匹配不上（静默不更新）。`childTypes` 后端已经是扁平的 `string[]`。
+   */
+  function normalizeConfig(configItem: ComponentConfigItem): ComponentConfigItem {
+    const raw: { id?: unknown; disabled?: unknown; childTypes?: unknown } = configItem;
+    return {
+      ...configItem,
+      id: String(raw.id),
+      disabled: raw.disabled === 1 || raw.disabled === '1' || raw.disabled === true,
+      childTypes: Array.isArray(raw.childTypes) ? raw.childTypes.map((type) => String(type)) : null,
+    };
   }
 
   /** 从 mock-server 拉取全量组件配置 */
@@ -50,7 +68,7 @@ export const useComponentStore = defineStore('component', () => {
       // response.data 是 ApiResponse 包装层，response.data.data 才是真正的数组
       const list = response.data?.data ?? response.data;
       if (Array.isArray(list)) {
-        configs.value = list;
+        configs.value = list.map(normalizeConfig);
         loaded.value = true;
       }
     } catch (error) {

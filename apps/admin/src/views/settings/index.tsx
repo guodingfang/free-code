@@ -2,7 +2,7 @@ import { defineComponent, reactive, ref, onMounted } from 'vue';
 import { ElButton, ElMessage, ElDivider } from 'element-plus';
 import { css } from '@emotion/css';
 import type { SystemSettings } from '@free-code/types';
-import { getSettings, saveSettings, DEFAULT_SETTINGS } from '@/api/system';
+import { getSettingsApi, saveSettingsApi, DEFAULT_SETTINGS } from '@/api';
 import { Card, Page, FormList } from '@free-code/ui';
 import type { FormSchema } from '@free-code/ui';
 
@@ -49,8 +49,10 @@ export default defineComponent({
     const load = async () => {
       loading.value = true;
       try {
-        const response = await getSettings();
-        if (response.code === 0) Object.assign(form, response.data);
+        const response = await getSettingsApi();
+        Object.assign(form, response);
+      } catch {
+        /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
       } finally {
         loading.value = false;
       }
@@ -59,13 +61,11 @@ export default defineComponent({
     const handleSave = async () => {
       saving.value = true;
       try {
-        const response = await saveSettings({ ...form });
-        if (response.code !== 0) {
-          ElMessage.error(response.message);
-          return;
-        }
-        Object.assign(form, response.data);
+        const response = await saveSettingsApi({ ...form });
+        Object.assign(form, response);
         ElMessage.success('设置已保存');
+      } catch {
+        /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
       } finally {
         saving.value = false;
       }

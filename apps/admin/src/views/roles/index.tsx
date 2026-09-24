@@ -3,7 +3,7 @@ import { ElButton, ElMessage, ElMessageBox, ElSpace, ElTag } from 'element-plus'
 import { Plus, Edit, Delete, Lock } from '@element-plus/icons-vue';
 import { css } from '@emotion/css';
 import type { RoleItem } from '@free-code/types';
-import { getRoleList, deleteRole } from '@/api/role';
+import { getRoleListApi, deleteRoleApi } from '@/api';
 import { VxeGridWrap, TableGrid, type ITableColumn } from '@free-code/plugins/vxe-grid';
 import { Card, Page } from '@free-code/ui';
 import RoleFormDialog from './components/RoleFormDialog';
@@ -26,12 +26,9 @@ export default defineComponent({
     const load = async () => {
       loading.value = true;
       try {
-        const response = await getRoleList();
-        if (response.code !== 0) {
-          ElMessage.error(response.message);
-          return;
-        }
-        list.value = response.data;
+        list.value = await getRoleListApi();
+      } catch {
+        // 传输层错误已由 errorMessageResponseInterceptor 提示
       } finally {
         loading.value = false;
       }
@@ -58,13 +55,13 @@ export default defineComponent({
       } catch {
         return;
       }
-      const response = await deleteRole(row.id);
-      if (response.code !== 0) {
-        ElMessage.error(response.message);
-        return;
+      try {
+        await deleteRoleApi(row.id);
+        ElMessage.success('已删除');
+        load();
+      } catch {
+        // 传输层错误已由 errorMessageResponseInterceptor 提示
       }
-      ElMessage.success('已删除');
-      load();
     };
 
     const columns: ITableColumn[] = [

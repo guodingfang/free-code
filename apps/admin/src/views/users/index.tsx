@@ -3,8 +3,7 @@ import { ElButton, ElMessage, ElMessageBox, ElSpace, ElTag } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue';
 import { css } from '@emotion/css';
 import type { UserItem, RoleItem } from '@free-code/types';
-import { getUserList, deleteUser } from '@/api/user';
-import { getRoleList } from '@/api/role';
+import { deleteUserApi, getRoleListApi, getUserListApi } from '@/api';
 import { VxeGridWrap, TableGrid, type ITableColumn } from '@free-code/plugins/vxe-grid';
 import { Card, Page, Pagination, SearchForm, type FormSchemaItem } from '@free-code/ui';
 import UserFormDialog from './components/UserFormDialog';
@@ -38,13 +37,11 @@ export default defineComponent({
     const load = async () => {
       loading.value = true;
       try {
-        const response = await getUserList({ ...searchForm, page: pagination.page, pageSize: pagination.pageSize });
-        if (response.code !== 0) {
-          ElMessage.error(response.message);
-          return;
-        }
-        list.value = response.data.rows;
-        pagination.total = response.data.total;
+        const response = await getUserListApi({ ...searchForm, page: pagination.page, pageSize: pagination.pageSize });
+        list.value = response.list;
+        pagination.total = response.total;
+      } catch {
+        // 传输层错误已由 errorMessageResponseInterceptor 提示
       } finally {
         loading.value = false;
       }
@@ -95,13 +92,13 @@ export default defineComponent({
       } catch {
         return;
       }
-      const response = await deleteUser(row.id);
-      if (response.code !== 0) {
-        ElMessage.error(response.message);
-        return;
+      try {
+        await deleteUserApi(row.id);
+        ElMessage.success('已删除');
+        load();
+      } catch {
+        // 传输层错误已由 errorMessageResponseInterceptor 提示
       }
-      ElMessage.success('已删除');
-      load();
     };
 
     const columns: ITableColumn[] = [
@@ -115,8 +112,11 @@ export default defineComponent({
 
     onMounted(async () => {
       load();
-      const roleRes = await getRoleList();
-      if (roleRes.code === 0) roles.value = roleRes.data;
+      try {
+        roles.value = await getRoleListApi();
+      } catch {
+        // 传输层错误已由 errorMessageResponseInterceptor 提示
+      }
     });
 
     return () => (

@@ -4,8 +4,15 @@ import { ElButton, ElMessage, ElMessageBox, ElSpace, ElTag } from 'element-plus'
 import { Plus, Delete } from '@element-plus/icons-vue';
 import { css } from '@emotion/css';
 import type { PageMeta, PageStatus, ModuleItem } from '@free-code/types';
-import { getPageList, copyPage, softDeletePage, publishPage, offlinePage, saveAsTemplate } from '@/api/page';
-import { getModuleList } from '@/api/module';
+import {
+  copyPageApi,
+  getModuleListApi,
+  getPageListApi,
+  offlinePageApi,
+  publishPageApi,
+  saveAsTemplateApi,
+  softDeletePageApi,
+} from '@/api';
 import { VxeGridWrap, TableGrid, type ITableColumn } from '@free-code/plugins/vxe-grid';
 import { useUserStore } from '@free-code/store';
 import { openEditor, openPreview } from '@/utils/open';
@@ -43,13 +50,15 @@ export default defineComponent({
     const load = async () => {
       loading.value = true;
       try {
-        const response = await getPageList({ ...searchForm, page: pagination.page, pageSize: pagination.pageSize });
-        if (response.code !== 0) {
-          ElMessage.error(response.message);
-          return;
-        }
-        list.value = response.data.list;
-        pagination.total = response.data.total;
+        const { list: pageList, total } = await getPageListApi({
+          ...searchForm,
+          page: pagination.page,
+          pageSize: pagination.pageSize,
+        });
+        list.value = pageList;
+        pagination.total = total;
+      } catch {
+        /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
       } finally {
         loading.value = false;
       }
@@ -61,8 +70,12 @@ export default defineComponent({
     };
 
     const loadModules = async () => {
-      const response = await getModuleList({ page: 1, pageSize: 100 });
-      if (response.code === 0) modules.value = response.data.list;
+      try {
+        const { list: moduleList } = await getModuleListApi({ page: 1, pageSize: 100 });
+        modules.value = moduleList;
+      } catch {
+        /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
+      }
     };
     const moduleName = (id?: string | null) => modules.value.find((module) => module.id === id)?.name || '—';
 
@@ -109,33 +122,33 @@ export default defineComponent({
     };
 
     const handleCopy = async (row: PageMeta) => {
-      const response = await copyPage(row.id, userStore.name);
-      if (response.code !== 0) {
-        ElMessage.error(response.message);
-        return;
+      try {
+        const copied = await copyPageApi(row.id, userStore.name);
+        ElMessage.success(`已复制为「${copied.name}」`);
+        load();
+      } catch {
+        /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
       }
-      ElMessage.success(`已复制为「${response.data.name}」`);
-      load();
     };
 
     const handlePublish = async (row: PageMeta) => {
-      const response = await publishPage(row.id, userStore.name);
-      if (response.code !== 0) {
-        ElMessage.error(response.message);
-        return;
+      try {
+        const published = await publishPageApi(row.id, userStore.name);
+        ElMessage.success('发布成功，版本 v' + published.version);
+        load();
+      } catch {
+        /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
       }
-      ElMessage.success('发布成功，版本 v' + response.data.version);
-      load();
     };
 
     const handleOffline = async (row: PageMeta) => {
-      const response = await offlinePage(row.id, userStore.name);
-      if (response.code !== 0) {
-        ElMessage.error(response.message);
-        return;
+      try {
+        await offlinePageApi(row.id, userStore.name);
+        ElMessage.success('已下线');
+        load();
+      } catch {
+        /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
       }
-      ElMessage.success('已下线');
-      load();
     };
 
     const handleDelete = async (row: PageMeta) => {
@@ -146,9 +159,10 @@ export default defineComponent({
       } catch {
         return;
       }
-      const response = await softDeletePage(row.id, userStore.name);
-      if (response.code !== 0) {
-        ElMessage.error(response.message);
+      try {
+        await softDeletePageApi(row.id, userStore.name);
+      } catch {
+        /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
         return;
       }
       ElMessage.success('已移入回收站');
@@ -156,12 +170,12 @@ export default defineComponent({
     };
 
     const handleSaveAsTemplate = async (row: PageMeta) => {
-      const response = await saveAsTemplate(row.id, userStore.name);
-      if (response.code !== 0) {
-        ElMessage.error(response.message);
-        return;
+      try {
+        const template = await saveAsTemplateApi(row.id, userStore.name);
+        ElMessage.success(`已另存为模板「${template.name}」`);
+      } catch {
+        /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
       }
-      ElMessage.success(`已另存为模板「${response.data.name}」`);
     };
 
     const openVersions = (row: PageMeta) => {

@@ -3,7 +3,7 @@ import { ElButton, ElMessage, ElOption, ElSelect, ElTag } from 'element-plus';
 import { css } from '@emotion/css';
 import type { ModuleItem, PageMeta } from '@free-code/types';
 import { openPreview, getPreviewUrl } from '@/utils/open';
-import { setPageModule } from '@/api/page';
+import { setPageModuleApi } from '@/api';
 import { Dialog } from '@free-code/ui';
 
 const STATUS_LABEL: Record<string, string> = { draft: '草稿', published: '已发布', offline: '已下线' };
@@ -51,13 +51,11 @@ export default defineComponent({
       if (!props.page) return;
       saving.value = true;
       try {
-        const response = await setPageModule(props.page.id, moduleId.value || null);
-        if (response.code !== 0) {
-          ElMessage.error(response.message);
-          return;
-        }
+        await setPageModuleApi(props.page.id, moduleId.value || null);
         ElMessage.success('归属模块已保存');
         emit('saved');
+      } catch {
+        /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
       } finally {
         saving.value = false;
       }

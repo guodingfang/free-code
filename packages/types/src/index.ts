@@ -715,11 +715,12 @@ export interface PageMeta {
   status: PageStatus;
   version: number;
   author: string;
-  preview_img?: string;
+  /** 后端 PageMetaVO 是 `previewImg`（camelCase），不是 snake_case */
+  previewImg?: string;
   createdAt: string;
   updatedAt: string;
-  /** 软删除标记，null 表示未删除 */
-  deletedAt: string | null;
+  /** 软删除标记，后端是 integer 0/1（没有"删除时间"字段） */
+  deleted: number;
 }
 
 /** 页面配置（对应 pageStore.config） */
@@ -752,7 +753,13 @@ export interface PageSchema {
   elementsMap: Record<string, ComponentEntryType>;
 }
 
-/** 版本快照记录 */
+/**
+ * 版本快照记录。
+ *
+ * **没有 `schema`**：后端 `PageVersionVO` 只返回 id/pageId/version/operator/remark/createdAt 六个字段，
+ * 历史版本的页面内容不在这个接口里。原先这里声明了必填的 `schema: PageSchema`，是类型在撒谎 ——
+ * 谁照着它去读 `version.schema` 都会拿到 undefined，而编译器不会拦。
+ */
 export interface PageVersionRecord {
   id: string;
   pageId: string;
@@ -760,7 +767,6 @@ export interface PageVersionRecord {
   operator: string;
   remark: string;
   createdAt: string;
-  schema: PageSchema;
 }
 
 /** 模板 */
@@ -770,7 +776,8 @@ export interface TemplateItem {
   description?: string;
   /** 归属模块（必归属模块，历史数据可为空） */
   moduleId?: string | null;
-  preview_img?: string;
+  /** 后端 TemplateVO 是 `previewImg`（camelCase） */
+  previewImg?: string;
   author: string;
   createdAt: string;
   updatedAt: string;
@@ -787,24 +794,6 @@ export interface LogItem {
   targetId: string;
   detail?: string;
   createdAt: string;
-}
-
-/** 看板统计 */
-export interface DashboardStats {
-  totalPages: number;
-  publishedPages: number;
-  offlinePages: number;
-  draftPages: number;
-  totalUsers: number;
-  totalTemplates: number;
-  totalVisits: number;
-  todayVisits: number;
-}
-
-/** 访问趋势点 */
-export interface VisitTrendPoint {
-  date: string;
-  visits: number;
 }
 
 /** 页面列表查询 */
@@ -885,15 +874,17 @@ export interface AuthUserResult {
 
 /** 系统设置 */
 export interface SystemSettings {
+  /** 后端 SysSettings.id（单例配置，保存时需回传，取自 GET /api/system） */
+  id?: number;
   /** 站点名称 */
   siteName: string;
   /** 站点 logo URL */
   logo?: string;
   /** 页脚文字 */
   footer?: string;
-  /** 开放注册 */
+  /** 开放注册（后端是 integer 1/0，在 api/system.ts 入口转布尔） */
   enableRegister: boolean;
-  /** 页面审核 */
+  /** 页面审核（后端是 integer 1/0，同上） */
   enableReview: boolean;
   /** 默认主题 light | dark */
   theme?: 'light' | 'dark';
@@ -901,6 +892,7 @@ export interface SystemSettings {
   language?: string;
   /** ICP 备案号 */
   icp?: string;
+  updatedAt?: string;
 }
 
 // ============ 模块管理（一级业务域组织单元）============
@@ -1095,13 +1087,18 @@ export interface ComponentConfigItem {
   groupName?: string;
   /** 分组内排序 */
   sort: number;
-  /** 是否禁用（不出现在组件仓库） */
+  /**
+   * 是否禁用（不出现在组件仓库）。
+   * 后端是 integer 0/1，在 `api/componentConfig.ts` 入口转成布尔 —— 必须转：
+   * ElSwitch 拿到非布尔 modelValue 会在挂载时自己 emit 一次 change（见 `api/menu.ts` 的注释）。
+   */
   disabled: boolean;
   /**
-   * 允许的子组件类型（插槽级）。
-   * null=不限制；{ "default": ["Input","Select"], "header": ["Title"] }=按插槽限制。
+   * 允许拖入的子组件类型（**扁平列表**，后端 `PgComponentConfig.childTypes` 是 `string[]`）。
+   * null / 空数组 = 不限制；非空 = 只有列表里的类型能拖进该组件。
+   * 后端没有"按插槽限制"这一维，所以不要在这里还原成 `{ 插槽: [...] }`。
    */
-  childTypes: Record<string, string[]> | null;
+  childTypes: string[] | null;
   /** 自定义组件远程 Schema URL */
   remoteUrl?: string;
   /** 自定义组件远程 CSS URL */

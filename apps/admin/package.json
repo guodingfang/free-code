@@ -16,6 +16,7 @@
     "@free-code/store": "workspace:*",
     "@free-code/types": "workspace:*",
     "@free-code/ui": "workspace:*",
+    "@free-code/request": "workspace:*",
     "@free-code/utils": "workspace:*",
     "@emotion/css": "catalog:",
     "@element-plus/icons-vue": "catalog:",

@@ -14,7 +14,7 @@ import {
 import { Delete } from '@element-plus/icons-vue';
 import { css } from '@emotion/css';
 import type { ApiSourceType, DataSource, DataSourceStatus, ModuleItem, RequestInterceptors } from '@free-code/types';
-import { createDataSource, updateDataSource } from '@/api/dataSource';
+import { createDataSourceApi, updateDataSourceApi } from '@/api';
 import { Dialog, InterceptorConfigEntry } from '@free-code/ui';
 
 type Method = 'GET' | 'POST' | 'PUT' | 'DELETE';
@@ -235,22 +235,16 @@ export default defineComponent({
       submitting.value = true;
       try {
         if (isEdit()) {
-          const response = await updateDataSource(props.dataSource!.id, payload);
-          if (response.code !== 0) {
-            ElMessage.error(response.message);
-            return;
-          }
+          await updateDataSourceApi(props.dataSource!.id, payload);
           ElMessage.success('已保存');
         } else {
-          const response = await createDataSource(payload);
-          if (response.code !== 0) {
-            ElMessage.error(response.message);
-            return;
-          }
+          await createDataSourceApi(payload);
           ElMessage.success('数据源创建成功');
         }
         emit('saved');
         handleClose();
+      } catch {
+        /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
       } finally {
         submitting.value = false;
       }

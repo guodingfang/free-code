@@ -1,12 +1,19 @@
 import { defineComponent, ref, watch } from 'vue';
 import { ElButton, ElMessage, ElMessageBox, ElTable, ElTableColumn, ElTag, ElSpace, ElEmpty } from 'element-plus';
-import { css } from '@emotion/css';
-import { getPageVersions, rollbackPage } from '@/api/page';
+import { getPageVersionsApi, rollbackPageApi } from '@/api';
 import type { PageVersionRecord } from '@free-code/types';
 import { useUserStore } from '@free-code/store';
 import { Dialog } from '@free-code/ui';
 
-/** 版本历史弹窗：列表 + 查看 schema + 回滚（回滚覆盖工作副本并置草稿） */
+/**
+ * 版本历史弹窗：列表 + 回滚（回滚覆盖工作副本并置草稿）。
+ *
+ * 原先这里还有个「查看 v{n} 页面结构」——**已去掉**：`PageVersionVO` 只有
+ * `{ id, pageId, version, operator, remark, createdAt }`，**不含 schema**；
+ * `GET /pages/detail` 也只吃 `id`（没有 version 入参），所以历史结构在后端拿不到。
+ * 留着那个按钮只会渲染出 `undefined`。要恢复这个能力，得让后端在 `/pages/versions`
+ * 里带回结构，或让 `/pages/detail` 接受 `version`。
+ */
 export default defineComponent({
   name: 'VersionHistoryDialog',
   props: {
@@ -18,18 +25,14 @@ export default defineComponent({
     const userStore = useUserStore();
     const versions = ref<PageVersionRecord[]>([]);
     const loading = ref(false);
-    const viewSchema = ref<PageVersionRecord | null>(null); // 非空时展示查看子弹窗
 
     const load = async () => {
       if (!props.pageId) return;
       loading.value = true;
       try {
-        const response = await getPageVersions(props.pageId);
-        if (response.code !== 0) {
-          ElMessage.error(response.message);
-          return;
-        }
-        versions.value = response.data;
+        versions.value = await getPageVersionsApi(props.pageId);
+      } catch {
+        /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
       } finally {
         loading.value = false;
       }
@@ -38,10 +41,7 @@ export default defineComponent({
     watch(
       () => props.modelValue,
       (visible) => {
-        if (visible) {
-          viewSchema.value = null;
-          load();
-        }
+        if (visible) load();
       },
     );
 
@@ -55,97 +55,60 @@ export default defineComponent({
       } catch {
         return; // 取消
       }
-      const response = await rollbackPage(props.pageId, row.version, userStore.name);
-      if (response.code !== 0) {
-        ElMessage.error(response.message);
-        return;
+      try {
+        await rollbackPageApi(props.pageId, row.version, userStore.name);
+        ElMessage.success('已回滚到 v' + row.version);
+        emit('rolledBack');
+        emit('update:modelValue', false);
+      } catch {
+        /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
       }
-      ElMessage.success('已回滚到 v' + row.version);
-      emit('rolledBack');
-      emit('update:modelValue', false);
     };
 
-    return () => {
-      const current = viewSchema.value;
-      return (
-        <>
-          <Dialog
-            modelValue={props.modelValue}
-            title="版本历史"
-            width="760px"
-            onUpdate:modelValue={(value: boolean) => emit('update:modelValue', value)}
-          >
-            {{
-              default: () => (
-                <div>
-                  {versions.value.length === 0 && !loading.value ? (
-                    <ElEmpty description="暂无版本记录" />
-                  ) : (
-                    <ElTable data={versions.value} v-loading={loading.value} border>
-                      <ElTableColumn prop="version" label="版本" width="80">
-                        {{
-                          default: ({ row }: any) => <ElTag size="small">v{row.version}</ElTag>,
-                        }}
-                      </ElTableColumn>
-                      <ElTableColumn prop="remark" label="说明" minWidth="140" />
-                      <ElTableColumn prop="operator" label="操作人" width="110" />
-                      <ElTableColumn prop="createdAt" label="发布时间" width="170" />
-                      <ElTableColumn label="操作" width="160">
-                        {{
-                          default: ({ row }: any) => (
-                            <ElSpace>
-                              <ElButton size="small" link type="primary" onClick={() => (viewSchema.value = row)}>
-                                查看
-                              </ElButton>
-                              <ElButton size="small" link type="warning" onClick={() => handleRollback(row)}>
-                                回滚
-                              </ElButton>
-                            </ElSpace>
-                          ),
-                        }}
-                      </ElTableColumn>
-                    </ElTable>
-                  )}
-                </div>
-              ),
-              footer: () => (
-                <ElButton type="primary" onClick={handleClose}>
-                  关闭
-                </ElButton>
-              ),
-            }}
-            {current && (
-              <Dialog
-                modelValue={true}
-                title={`v${current.version} 页面结构`}
-                width="640px"
-                onUpdate:modelValue={(value: boolean) => {
-                  if (!value) viewSchema.value = null;
-                }}
-              >
-                {{
-                  default: () => (
-                    <pre
-                      class={css({
-                        maxHeight: '420px',
-                        overflow: 'auto',
-                        fontSize: '12px',
-                        lineHeight: 1.6,
-                        background: 'var(--el-fill-color-lighter)',
-                        padding: '12px',
-                        borderRadius: '4px',
-                        margin: 0,
-                      })}
-                    >
-                      {JSON.stringify(current.schema, null, 2)}
-                    </pre>
-                  ),
-                }}
-              </Dialog>
-            )}
-          </Dialog>
-        </>
-      );
-    };
+    return () => (
+      <Dialog
+        modelValue={props.modelValue}
+        title="版本历史"
+        width="760px"
+        onUpdate:modelValue={(value: boolean) => emit('update:modelValue', value)}
+      >
+        {{
+          default: () => (
+            <div>
+              {versions.value.length === 0 && !loading.value ? (
+                <ElEmpty description="暂无版本记录" />
+              ) : (
+                <ElTable data={versions.value} v-loading={loading.value} border>
+                  <ElTableColumn prop="version" label="版本" width="80">
+                    {{
+                      default: ({ row }: any) => <ElTag size="small">v{row.version}</ElTag>,
+                    }}
+                  </ElTableColumn>
+                  <ElTableColumn prop="remark" label="说明" minWidth="140" />
+                  <ElTableColumn prop="operator" label="操作人" width="110" />
+                  <ElTableColumn prop="createdAt" label="发布时间" width="170" />
+                  <ElTableColumn label="操作" width="120">
+                    {{
+                      default: ({ row }: any) => (
+                        <ElSpace>
+                          <ElButton size="small" link type="warning" onClick={() => handleRollback(row)}>
+                            回滚
+                          </ElButton>
+                        </ElSpace>
+                      ),
+                    }}
+                  </ElTableColumn>
+                </ElTable>
+              )}
+            </div>
+          ),
+          footer: () => (
+            <ElButton type="primary" onClick={handleClose}>
+              关闭
+            </ElButton>
+          ),
+        }}
+      </Dialog>
+    );
   },
 });

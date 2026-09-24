@@ -3,7 +3,7 @@ import { ElButton, ElMessage, ElMessageBox, ElSpace } from 'element-plus';
 import { Delete, Download } from '@element-plus/icons-vue';
 import { css } from '@emotion/css';
 import type { TemplateItem } from '@free-code/types';
-import { getTemplateList, deleteTemplate, createPageFromTemplate } from '@/api/template';
+import { getTemplateListApi, deleteTemplateApi, createPageFromTemplateApi } from '@/api';
 import { VxeGridWrap, TableGrid, type ITableColumn } from '@free-code/plugins/vxe-grid';
 import { useUserStore } from '@free-code/store';
 import { openEditor } from '@/utils/open';
@@ -25,13 +25,15 @@ export default defineComponent({
     const load = async () => {
       loading.value = true;
       try {
-        const response = await getTemplateList({ ...searchForm, page: pagination.page, pageSize: pagination.pageSize });
-        if (response.code !== 0) {
-          ElMessage.error(response.message);
-          return;
-        }
-        list.value = response.data.list;
-        pagination.total = response.data.total;
+        const { list: templateList, total } = await getTemplateListApi({
+          ...searchForm,
+          page: pagination.page,
+          pageSize: pagination.pageSize,
+        });
+        list.value = templateList;
+        pagination.total = total;
+      } catch {
+        /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
       } finally {
         loading.value = false;
       }
@@ -60,13 +62,13 @@ export default defineComponent({
     ]);
 
     const handleCreatePage = async (row: TemplateItem) => {
-      const response = await createPageFromTemplate(row.id, userStore.name);
-      if (response.code !== 0) {
-        ElMessage.error(response.message);
-        return;
+      try {
+        const createdPage = await createPageFromTemplateApi(row.id, userStore.name);
+        ElMessage.success(`已基于模板创建「${createdPage.name}」`);
+        openEditor(createdPage.id);
+      } catch {
+        /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
       }
-      ElMessage.success(`已基于模板创建「${response.data.name}」`);
-      openEditor(response.data.id);
     };
 
     const handleDelete = async (row: TemplateItem) => {
@@ -75,13 +77,13 @@ export default defineComponent({
       } catch {
         return;
       }
-      const response = await deleteTemplate(row.id, userStore.name);
-      if (response.code !== 0) {
-        ElMessage.error(response.message);
-        return;
+      try {
+        await deleteTemplateApi(row.id, userStore.name);
+        ElMessage.success('已删除');
+        load();
+      } catch {
+        /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
       }
-      ElMessage.success('已删除');
-      load();
     };
 
     const columns: ITableColumn[] = [

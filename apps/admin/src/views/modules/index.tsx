@@ -4,7 +4,7 @@ import { ElButton, ElMessage, ElMessageBox, ElSpace, ElTag } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue';
 import { css } from '@emotion/css';
 import type { ModuleItem, ModuleStatus } from '@free-code/types';
-import { getModuleList, deleteModule } from '@/api/module';
+import { getModuleListApi, deleteModuleApi } from '@/api';
 import { VxeGridWrap, TableGrid, type ITableColumn } from '@free-code/plugins/vxe-grid';
 import { Card, Page, Pagination, SearchForm, type FormSchemaItem } from '@free-code/ui';
 import ModuleFormDialog from './components/ModuleFormDialog';
@@ -30,13 +30,15 @@ export default defineComponent({
     const load = async () => {
       loading.value = true;
       try {
-        const response = await getModuleList({ ...searchForm, page: pagination.page, pageSize: pagination.pageSize });
-        if (response.code !== 0) {
-          ElMessage.error(response.message);
-          return;
-        }
-        list.value = response.data.list;
-        pagination.total = response.data.total;
+        const response = await getModuleListApi({
+          ...searchForm,
+          page: pagination.page,
+          pageSize: pagination.pageSize,
+        });
+        list.value = response.list;
+        pagination.total = response.total;
+      } catch {
+        /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
       } finally {
         loading.value = false;
       }
@@ -61,13 +63,13 @@ export default defineComponent({
       } catch {
         return;
       }
-      const response = await deleteModule(row.id);
-      if (response.code !== 0) {
-        ElMessage.error(response.message);
-        return;
+      try {
+        await deleteModuleApi(row.id);
+        ElMessage.success('已删除');
+        load();
+      } catch {
+        /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
       }
-      ElMessage.success('已删除');
-      load();
     };
 
     const searchProps = reactive<FormSchemaItem[]>([

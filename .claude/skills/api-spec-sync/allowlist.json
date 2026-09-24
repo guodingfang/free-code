@@ -1,0 +1,41 @@
+{
+  "_说明": [
+    "已确认「就这样」的差异。每条必须有 reason 和 since，否则脚本报错退出 2 —— 这是刻意的：",
+    "白名单是最容易被拿来把真问题永久掩埋的地方，所以强制写下理由和确认时间。",
+    "只放「确实可以接受」的差异。要修的问题一律不放，让它一直报出来。"
+  ],
+  "specUnusedByClient": [
+    {
+      "match": "POST /api/auth/refresh",
+      "reason": "确实在用，但抽不到字面量：packages/utils/src/authRefresh.ts 用裸 axios 实例在响应拦截器里按运行时拼装的 URL 重放（config.url），不走各 app 的 get/post 包装。这是有意的设计（单飞刷新 + 重放标记），不是遗漏。",
+      "since": "2026-09-24"
+    },
+    {
+      "match": "GET /api/users/detail",
+      "reason": "后端提供，前端不需要：POST /api/users/list 返回的 PageResultUserVO 已含列表展示与详情所需的全部字段，没有单独拉一条的用户场景。",
+      "since": "2026-09-24"
+    },
+    {
+      "match": "GET /api/roles/detail",
+      "reason": "后端提供，前端不需要：POST /api/roles/list 返回的 RoleVO 已含权限列表，角色页直接编辑列表项，不做详情页跳转。",
+      "since": "2026-09-24"
+    },
+    {
+      "match": "GET /api/menus/detail",
+      "reason": "后端提供，前端不需要：菜单是一棵树，POST /api/menus/list 返回整棵树，前端在树内定位节点编辑，不按 id 单查。",
+      "since": "2026-09-24"
+    },
+    {
+      "match": "GET /api/templates/detail",
+      "reason": "后端提供，前端不需要：POST /api/templates/list 返回的 TemplateItem 已含列表与详情所需字段，模板页不跳详情。",
+      "since": "2026-09-24"
+    }
+  ],
+  "dynamicCallSites": [
+    {
+      "match": "packages/store/src/modules/data.ts:210",
+      "reason": "不是本项目后端接口：这是数据源引擎用 HttpClient.request 打用户自配的**外部**地址（URL 与方法来自页面数据源配置），且自带可配的信封映射（parseResult）。不参与本项目契约比对，也是 packages/utils/src/axios.ts 不许改的原因。",
+      "since": "2026-09-24"
+    }
+  ]
+}

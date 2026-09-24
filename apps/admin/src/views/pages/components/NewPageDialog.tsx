@@ -1,7 +1,7 @@
 import { defineComponent, reactive, ref, watch } from 'vue';
 import { ElButton, ElMessage } from 'element-plus';
 import { css } from '@emotion/css';
-import { createPage } from '@/api/page';
+import { createPageApi } from '@/api';
 import { useUserStore } from '@free-code/store';
 import { Dialog, FormList } from '@free-code/ui';
 import type { FormSchema } from '@free-code/ui';
@@ -42,18 +42,16 @@ export default defineComponent({
       }
       submitting.value = true;
       try {
-        const response = await createPage({
+        const createdPage = await createPageApi({
           name: form.name.trim(),
           description: form.description.trim() || undefined,
           author: userStore.name,
         });
-        if (response.code !== 0) {
-          ElMessage.error(response.message);
-          return;
-        }
         ElMessage.success('页面创建成功');
         emit('update:modelValue', false);
-        emit('created', response.data.id);
+        emit('created', createdPage.id);
+      } catch {
+        /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
       } finally {
         submitting.value = false;
       }

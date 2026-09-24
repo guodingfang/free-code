@@ -2,8 +2,7 @@ import { defineComponent, ref, watch, nextTick, onMounted } from 'vue';
 import { ElTree, ElButton, ElMessage } from 'element-plus';
 import { css } from '@emotion/css';
 import type { RoleItem, MenuItem } from '@free-code/types';
-import { updateRole } from '@/api/role';
-import { getMenuList } from '@/api/menu';
+import { getMenuListApi, updateRoleApi } from '@/api';
 import { Dialog } from '@free-code/ui';
 
 /** 将扁平菜单列表转为 ElTree 数据格式 */
@@ -45,10 +44,11 @@ export default defineComponent({
     const loadMenus = async () => {
       loading.value = true;
       try {
-        const response = await getMenuList();
-        if (response.code === 0 && response.data) {
-          treeData.value = toTreeData(response.data);
-        }
+        const menus = await getMenuListApi();
+        // 空值守卫保留：拿不到菜单就只显示"暂无菜单数据"，不要把树清成空对象
+        if (Array.isArray(menus)) treeData.value = toTreeData(menus);
+      } catch {
+        /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
       } finally {
         loading.value = false;
       }
@@ -86,14 +86,12 @@ export default defineComponent({
       const checked = (treeRef.value?.getCheckedKeys() as string[]) || [];
       saving.value = true;
       try {
-        const response = await updateRole(props.role.id, { menuCodes: checked });
-        if (response.code !== 0) {
-          ElMessage.error(response.message);
-          return;
-        }
+        await updateRoleApi(props.role.id, { menuCodes: checked });
         ElMessage.success('权限已保存');
         emit('saved');
         emit('update:modelValue', false);
+      } catch {
+        /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
       } finally {
         saving.value = false;
       }

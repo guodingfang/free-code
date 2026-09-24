@@ -3,7 +3,7 @@ import { ElButton, ElMessage, ElMessageBox, ElSpace, ElSwitch, ElTable, ElTableC
 import { Plus, Edit, Delete } from '@element-plus/icons-vue';
 import { css } from '@emotion/css';
 import type { MenuItem } from '@free-code/types';
-import { getMenuList, deleteMenu, updateMenu } from '@/api/menu';
+import { getMenuListApi, deleteMenuApi, updateMenuApi } from '@/api';
 import { Card, Page } from '@free-code/ui';
 import MenuFormDialog from './components/MenuFormDialog';
 
@@ -37,12 +37,9 @@ export default defineComponent({
     const load = async () => {
       loading.value = true;
       try {
-        const response = await getMenuList();
-        if (response.code !== 0) {
-          ElMessage.error(response.message);
-          return;
-        }
-        flatList.value = response.data || [];
+        flatList.value = await getMenuListApi();
+      } catch {
+        /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
       } finally {
         loading.value = false;
       }
@@ -64,9 +61,10 @@ export default defineComponent({
       } catch {
         return;
       }
-      const response = await deleteMenu(row.id);
-      if (response.code !== 0) {
-        ElMessage.error(response.message);
+      try {
+        await deleteMenuApi(row.id);
+      } catch {
+        /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
         return;
       }
       ElMessage.success('已删除');
@@ -76,12 +74,13 @@ export default defineComponent({
     /**
      * 开关保存。注意：ElSwitch 的 change 不是"只有点击才发"——modelValue 不是严格布尔时，
      * 它在挂载阶段就会自己 emit 一次 change，于是这行会在**进入页面时**被批量调用。
-     * 所以 visible 必须在数据入口归一化成布尔（见 api/menu.ts 的 normalizeMenu），别在这里兜底。
+     * 所以 visible 必须在数据入口归一化成布尔（见 api/menu.ts 的 toMenuItem），别在这里兜底。
      */
     const toggleVisible = async (row: MenuItem) => {
-      const response = await updateMenu(row.id, { visible: !row.visible });
-      if (response.code !== 0) {
-        ElMessage.error(response.message);
+      try {
+        await updateMenuApi(row.id, { visible: !row.visible });
+      } catch {
+        /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
         return;
       }
       load();

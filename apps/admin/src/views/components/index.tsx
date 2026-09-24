@@ -1,10 +1,32 @@
 import { defineComponent, reactive, ref, onMounted, computed } from 'vue';
-import { ElButton, ElMessage, ElMessageBox, ElSpace, ElTag, ElSwitch, ElTabs, ElTabPane, ElPopconfirm } from 'element-plus';
+import {
+  ElButton,
+  ElMessage,
+  ElMessageBox,
+  ElSpace,
+  ElTag,
+  ElSwitch,
+  ElTabs,
+  ElTabPane,
+  ElPopconfirm,
+} from 'element-plus';
 import { css } from '@emotion/css';
-import type { ComponentAsset, ComponentConfigItem, ComponentConfigSource, ComponentStatus, ComponentVisibility, ModuleItem } from '@free-code/types';
-import { deleteComponent, getComponentList, updateComponentStatus } from '@/api/component';
-import { getComponentConfigList, updateComponentConfig, deleteComponentConfig } from '@/api/componentConfig';
-import { getModuleList } from '@/api/module';
+import type {
+  ComponentAsset,
+  ComponentConfigItem,
+  ComponentConfigSource,
+  ComponentStatus,
+  ComponentVisibility,
+  ModuleItem,
+} from '@free-code/types';
+import {
+  deleteComponentApi,
+  getComponentConfigListApi,
+  getComponentListApi,
+  getModuleListApi,
+  updateComponentConfigApi,
+  updateComponentStatusApi,
+} from '@/api';
 import { VxeGridWrap, TableGrid, type ITableColumn } from '@free-code/plugins/vxe-grid';
 import { Card, Page, Pagination, SearchForm, type FormSchemaItem } from '@free-code/ui';
 import ComponentFormDialog from './components/ComponentFormDialog';
@@ -73,19 +95,26 @@ const SystemTab = defineComponent({
     const load = async () => {
       loading.value = true;
       try {
-        const response = await getComponentConfigList({ source: 'system' });
-        if (response.code !== 0) { ElMessage.error(response.message); return; }
-        allList.value = response.data || [];
-      } finally { loading.value = false; }
+        // 该接口返回**裸数组**（不是 { list, total }），所以这里拿到的是列表本身，别再叫它 response
+        const configList = await getComponentConfigListApi({ source: 'system' });
+        allList.value = configList || [];
+      } catch {
+        /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
+      } finally {
+        loading.value = false;
+      }
     };
 
     const onSearch = () => {};
 
     const handleToggleDisabled = async (row: ComponentConfigItem) => {
-      const response = await updateComponentConfig(row.id, { disabled: !row.disabled });
-      if (response.code !== 0) { ElMessage.error(response.message); return; }
-      row.disabled = !row.disabled;
-      ElMessage.success(row.disabled ? '已禁用' : '已启用');
+      try {
+        await updateComponentConfigApi(row.id, { disabled: !row.disabled });
+        row.disabled = !row.disabled;
+        ElMessage.success(row.disabled ? '已禁用' : '已启用');
+      } catch {
+        /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
+      }
     };
 
     const openChildTypes = (row: ComponentConfigItem) => {
@@ -93,21 +122,33 @@ const SystemTab = defineComponent({
       childTypesVisible.value = true;
     };
 
-    const childTypesSummary = (childTypes: Record<string, string[]> | null): string => {
-      if (!childTypes) return '不限制';
-      const entries = Object.entries(childTypes);
-      if (entries.length === 0) return '不限制';
-      return entries.map(([slot, types]) => `${slot}: ${types.length}个`).join('；');
+    /**
+     * `childTypes` 后端是**扁平**的 string[]（允许拖入的子组件类型），不是按插槽分组的对象。
+     * null / 空数组 = 不限制。
+     */
+    const childTypesSummary = (childTypes: string[] | null): string => {
+      if (!childTypes || childTypes.length === 0) return '不限制';
+      const shown = childTypes.slice(0, 3).join('、');
+      return childTypes.length > 3 ? `${shown} 等 ${childTypes.length} 个` : shown;
     };
 
     const searchProps: FormSchemaItem[] = [
       {
-        label: '分组', value: 'groupName', default: searchForm.groupName, type: 'select', width: '150px',
+        label: '分组',
+        value: 'groupName',
+        default: searchForm.groupName,
+        type: 'select',
+        width: '150px',
         options: [{ label: '全部', value: '' }, ...GROUP_OPTIONS],
-        props: { clearable: true, placeholder: '全部' }, change: onSearch,
+        props: { clearable: true, placeholder: '全部' },
+        change: onSearch,
       },
       {
-        label: '编码/名称', value: 'keyword', default: searchForm.keyword, type: 'input', width: '200px',
+        label: '编码/名称',
+        value: 'keyword',
+        default: searchForm.keyword,
+        type: 'input',
+        width: '200px',
         props: {
           clearable: true,
           placeholder: '搜索 type 或名称',
@@ -143,11 +184,11 @@ const SystemTab = defineComponent({
                   {{
                     childTypes: ({ row }: any) => (
                       <ElSpace>
-                        <ElTag size="small" type={row.childTypes ? 'warning' : 'info'}>
+                        <ElTag size="small" type={row.childTypes?.length ? 'warning' : 'info'}>
                           {childTypesSummary(row.childTypes)}
                         </ElTag>
                         <ElButton size="small" link type="primary" onClick={() => openChildTypes(row)}>
-                          编辑
+                          查看
                         </ElButton>
                       </ElSpace>
                     ),
@@ -164,11 +205,8 @@ const SystemTab = defineComponent({
             }}
           </VxeGridWrap>
         </Card>
-        <ChildTypesDialog
-          v-model={childTypesVisible.value}
-          item={editingItem.value}
-          onSaved={() => { childTypesVisible.value = false; load(); }}
-        />
+        {/* 只读弹窗：后端 childTypes 无法表达插槽维度，这里不再有保存动作，也就无需保存后重载 */}
+        <ChildTypesDialog v-model={childTypesVisible.value} item={editingItem.value} />
       </div>
     );
   },
@@ -196,18 +234,24 @@ const CustomTab = defineComponent({
     const load = async () => {
       loading.value = true;
       try {
-        const response = await getComponentList({
+        const response = await getComponentListApi({
           ...searchForm,
           page: pagination.page,
           pageSize: pagination.pageSize,
         });
-        if (response.code !== 0) { ElMessage.error(response.message); return; }
-        list.value = response.data.list;
-        pagination.total = response.data.total;
-      } finally { loading.value = false; }
+        list.value = response.list;
+        pagination.total = response.total;
+      } catch {
+        /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
+      } finally {
+        loading.value = false;
+      }
     };
 
-    const onSearch = () => { pagination.page = 1; load(); };
+    const onSearch = () => {
+      pagination.page = 1;
+      load();
+    };
 
     const openEdit = (row: ComponentAsset) => {
       editing.value = row;
@@ -217,36 +261,66 @@ const CustomTab = defineComponent({
     const statusActions = (row: ComponentAsset) => {
       const items: { label: string; type: 'primary' | 'warning' | 'danger'; action: () => void }[] = [];
       if (row.status === 'draft' || row.status === 'offline') {
-        items.push({ label: '发布', type: 'primary', action: () => onStatus(row, 'published', `发布「${row.name}」？发布后版本 +1，编辑器可拖入使用。`) });
+        items.push({
+          label: '发布',
+          type: 'primary',
+          action: () => onStatus(row, 'published', `发布「${row.name}」？发布后版本 +1，编辑器可拖入使用。`),
+        });
       }
       if (row.status === 'published') {
-        items.push({ label: '下线', type: 'warning', action: () => onStatus(row, 'offline', `下线「${row.name}」？下线后编辑器不再可拖入。`) });
+        items.push({
+          label: '下线',
+          type: 'warning',
+          action: () => onStatus(row, 'offline', `下线「${row.name}」？下线后编辑器不再可拖入。`),
+        });
       }
       if (row.status === 'published' || row.status === 'offline') {
-        items.push({ label: '废弃', type: 'danger', action: () => onStatus(row, 'deprecated', `废弃「${row.name}」？废弃为终态，不可恢复。`) });
+        items.push({
+          label: '废弃',
+          type: 'danger',
+          action: () => onStatus(row, 'deprecated', `废弃「${row.name}」？废弃为终态，不可恢复。`),
+        });
       }
       return items;
     };
 
     const onStatus = async (row: ComponentAsset, status: ComponentStatus, confirmText: string) => {
-      try { await ElMessageBox.confirm(confirmText, '状态变更确认', { type: 'warning' }); } catch { return; }
-      const response = await updateComponentStatus(row.id, status);
-      if (response.code !== 0) { ElMessage.error(response.message); return; }
-      ElMessage.success('操作成功');
-      load();
+      try {
+        await ElMessageBox.confirm(confirmText, '状态变更确认', { type: 'warning' });
+      } catch {
+        return;
+      }
+      try {
+        await updateComponentStatusApi(row.id, status);
+        ElMessage.success('操作成功');
+        load();
+      } catch {
+        /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
+      }
     };
 
     const handleDelete = async (row: ComponentAsset) => {
-      try { await ElMessageBox.confirm(`确定删除组合组件「${row.name}」吗？`, '删除确认', { type: 'warning' }); } catch { return; }
-      const response = await deleteComponent(row.id);
-      if (response.code !== 0) { ElMessage.error(response.message); return; }
-      ElMessage.success('已删除');
-      load();
+      try {
+        await ElMessageBox.confirm(`确定删除组合组件「${row.name}」吗？`, '删除确认', { type: 'warning' });
+      } catch {
+        return;
+      }
+      try {
+        await deleteComponentApi(row.id);
+        ElMessage.success('已删除');
+        load();
+      } catch {
+        /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
+      }
     };
 
     const searchProps: FormSchemaItem[] = [
       {
-        label: '编码/名称', value: 'keyword', default: searchForm.keyword, type: 'input', width: '220px',
+        label: '编码/名称',
+        value: 'keyword',
+        default: searchForm.keyword,
+        type: 'input',
+        width: '220px',
         props: {
           clearable: true,
           placeholder: '搜索组件编码/名称',
@@ -256,20 +330,32 @@ const CustomTab = defineComponent({
         },
       },
       {
-        label: '所属模块', value: 'moduleId', default: searchForm.moduleId, type: 'select', width: '180px',
+        label: '所属模块',
+        value: 'moduleId',
+        default: searchForm.moduleId,
+        type: 'select',
+        width: '180px',
         options: [
           { label: '全部', value: 'all' },
           ...modules.value.map((module) => ({ label: module.name, value: module.id })),
         ],
-        props: { clearable: true, filterable: true, placeholder: '全部' }, change: onSearch,
+        props: { clearable: true, filterable: true, placeholder: '全部' },
+        change: onSearch,
       },
       {
-        label: '状态', value: 'status', default: searchForm.status, type: 'select', width: '130px',
+        label: '状态',
+        value: 'status',
+        default: searchForm.status,
+        type: 'select',
+        width: '130px',
         options: [
-          { label: '草稿', value: 'draft' }, { label: '已发布', value: 'published' },
-          { label: '已下线', value: 'offline' }, { label: '已废弃', value: 'deprecated' },
+          { label: '草稿', value: 'draft' },
+          { label: '已发布', value: 'published' },
+          { label: '已下线', value: 'offline' },
+          { label: '已废弃', value: 'deprecated' },
         ],
-        props: { clearable: true, placeholder: '全部状态' }, change: onSearch,
+        props: { clearable: true, placeholder: '全部状态' },
+        change: onSearch,
       },
     ];
 
@@ -286,8 +372,12 @@ const CustomTab = defineComponent({
 
     onMounted(async () => {
       load();
-      const response = await getModuleList({ page: 1, pageSize: 100 });
-      if (response.code === 0) modules.value = response.data.list;
+      try {
+        const response = await getModuleListApi({ page: 1, pageSize: 100 });
+        modules.value = response.list;
+      } catch {
+        /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
+      }
     });
 
     return () => (
@@ -303,14 +393,20 @@ const CustomTab = defineComponent({
                   modelValue={pagination}
                   pageSizes={[10, 20, 50]}
                   layout="total, sizes, prev, pager, next, jumper"
-                  onChange={(page: number, pageSize: number) => { pagination.page = page; pagination.pageSize = pageSize; load(); }}
+                  onChange={(page: number, pageSize: number) => {
+                    pagination.page = page;
+                    pagination.pageSize = pageSize;
+                    load();
+                  }}
                 />
               ),
               default: ({ dynamicColumns, dynamicData, dynamicOptions }: any) => (
                 <TableGrid columns={dynamicColumns} tableData={dynamicData} gridOptions={dynamicOptions}>
                   {{
                     moduleId: ({ row }: any) => (
-                      <ElTag size="small" type="primary">{moduleName(row.moduleId)}</ElTag>
+                      <ElTag size="small" type="primary">
+                        {moduleName(row.moduleId)}
+                      </ElTag>
                     ),
                     visibility: ({ row }: any) => (
                       <ElTag size="small" type={VISIBILITY_TAG[row.visibility] || 'info'}>
@@ -324,12 +420,18 @@ const CustomTab = defineComponent({
                     ),
                     action: ({ row }: any) => (
                       <ElSpace>
-                        <ElButton size="small" link type="primary" onClick={() => openEdit(row)}>编辑</ElButton>
+                        <ElButton size="small" link type="primary" onClick={() => openEdit(row)}>
+                          编辑
+                        </ElButton>
                         {statusActions(row).map((item) => (
-                          <ElButton size="small" link type={item.type} onClick={item.action}>{item.label}</ElButton>
+                          <ElButton size="small" link type={item.type} onClick={item.action}>
+                            {item.label}
+                          </ElButton>
                         ))}
                         {row.status !== 'published' && (
-                          <ElButton size="small" link type="danger" onClick={() => handleDelete(row)}>删除</ElButton>
+                          <ElButton size="small" link type="danger" onClick={() => handleDelete(row)}>
+                            删除
+                          </ElButton>
                         )}
                       </ElSpace>
                     ),
@@ -339,7 +441,12 @@ const CustomTab = defineComponent({
             }}
           </VxeGridWrap>
         </Card>
-        <ComponentFormDialog v-model={dialogVisible.value} component={editing.value} modules={modules.value} onSaved={load} />
+        <ComponentFormDialog
+          v-model={dialogVisible.value}
+          component={editing.value}
+          modules={modules.value}
+          onSaved={load}
+        />
       </div>
     );
   },
@@ -354,7 +461,16 @@ export default defineComponent({
 
     return () => (
       <Page class={css({ height: '100%', display: 'flex', flexDirection: 'column' })}>
-        <ElTabs v-model={activeTab.value} class={css({ flex: 1, display: 'flex', flexDirection: 'column', '& .el-tabs__content': { flex: 1, minHeight: 0 }, '& .el-tab-pane': { height: '100%' } })}>
+        <ElTabs
+          v-model={activeTab.value}
+          class={css({
+            flex: 1,
+            display: 'flex',
+            flexDirection: 'column',
+            '& .el-tabs__content': { flex: 1, minHeight: 0 },
+            '& .el-tab-pane': { height: '100%' },
+          })}
+        >
           <ElTabPane label="系统组件" name="system">
             <SystemTab />
           </ElTabPane>

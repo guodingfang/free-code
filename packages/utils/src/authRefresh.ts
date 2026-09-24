@@ -189,7 +189,14 @@ function replay(client: AxiosInstance, config: RetriableConfig, token: string): 
   return client.request({ ...config, headers, [REPLAY_FLAG]: true } as RetriableConfig);
 }
 
-let installed = false;
+/**
+ * 已挂过刷新的实例集合。
+ *
+ * 用 WeakSet 而不是模块级 boolean：boolean 是**全局**的，第一个调用的实例会永久占位，
+ * 之后所有实例（本包的 HttpClient、各 app 自建的 RequestClient）都静默拿不到刷新能力 ——
+ * 而"谁先调用"取决于 import 求值顺序，出问题时毫无线索。
+ */
+const installedClients = new WeakSet<AxiosInstance>();
 
 /**
  * 把刷新逻辑挂到 axios 实例上（本包 axios.ts 的 HttpClient 调用）。
@@ -198,8 +205,8 @@ let installed = false;
  * 真实网关对过期 token 可能直接回 HTTP 401（失败分支）——契约没定死，所以两条都实现。
  */
 export function installAuthRefresh(client: AxiosInstance): void {
-  if (installed) return;
-  installed = true;
+  if (installedClients.has(client)) return;
+  installedClients.add(client);
 
   // 刷新自己必须走裸实例：否则又会走进本文件的拦截器（refresh 虽在排除名单里，但重放逻辑
   // 不该被嵌套触发）。baseURL 直接取被包装实例的，保证只有一处真相。

@@ -1,7 +1,7 @@
 import { defineComponent, reactive, ref, watch } from 'vue';
 import { ElButton, ElForm, ElFormItem, ElInput, ElMessage, ElOption, ElSelect } from 'element-plus';
 import type { ModuleStatus } from '@free-code/types';
-import { createModule } from '@/api/module';
+import { createModuleApi } from '@/api';
 import { Dialog } from '@free-code/ui';
 
 interface ModuleForm {
@@ -54,7 +54,7 @@ export default defineComponent({
       }
       submitting.value = true;
       try {
-        const response = await createModule({
+        await createModuleApi({
           code: form.code.trim(),
           name: form.name.trim(),
           description: form.description.trim(),
@@ -62,13 +62,11 @@ export default defineComponent({
           leader: form.leader.trim() || undefined,
           icon: form.icon.trim() || undefined,
         });
-        if (response.code !== 0) {
-          ElMessage.error(response.message);
-          return;
-        }
         ElMessage.success('模块创建成功');
         emit('saved');
         handleClose();
+      } catch {
+        /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
       } finally {
         submitting.value = false;
       }

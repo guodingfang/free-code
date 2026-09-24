@@ -1,32 +1,128 @@
-import type { ApiResponse, DataSource, DataSourceStatus, ListQuery } from '@free-code/types';
-import { get, post } from './request';
+import type { ApiSourceType, DataSource, DataSourceListResult } from '@free-code/types';
+import { requestClient } from '@/api/request';
+import type { WirePage } from '../normalize';
+import { toEnabledStatus, toEnabledStatusCode, toStringId, withTotal } from '../normalize';
 
-export type DataSourceListQuery = ListQuery & { moduleId?: string; status?: string };
+export namespace DataSourceApi {
+  /**
+   * 后端 PgDataSource（快照 #/components/schemas/PgDataSource）。四处要点：
+   *
+   *  1. `id` / `moduleId` 是 **integer**，前端是 string；
+   *  2. `status` 是 integer（1 启用 / 0 停用），前端是 `'enabled' | 'disabled'`；
+   *  3. `sourceType` 只有 **`api` / `static` / `expression`** 三种 —— **没有 `database`**
+   *     （域类型 `ApiSourceType` 有四态，入口收窄，缺省按 `api`）；
+   *  4. 后端**没有** `autoLoad` / `baseApi` / `stgApi` / `preApi` / `prdApi` / `contract` / `timeout` /
+   *     `sendOn` / `isCors` 等一长串字段（那些是域类型 ApiDefinition 的丰富字段，P1 已核实后端没有）。
+   */
+  export interface PgDataSource {
+    id: number | string;
+    code: string;
+    name: string;
+    moduleId: number | string;
+    description: string;
+    sourceType: string;
+    status: number;
+    createdAt: string;
+    updatedAt: string;
+  }
 
-/** 数据源列表（关键字/模块/状态 + 分页） */
-export async function getDataSourceList(params: DataSourceListQuery): Promise<ApiResponse<{ list: DataSource[]; total: number }>> {
-  return post<{ list: DataSource[]; total: number }>('/dataSources/list', params);
+  /**
+   * 数据源列表查询。
+   *
+   * ⚠️ `status` 这个参数**后端不认**：`POST /dataSources/list` 的请求体是 `GenericListDTO`
+   * （只有 page / pageSize / keyword / moduleId），传 status 会被静默忽略，
+   * 也就是说列表页的状态筛选当前不起作用 —— 这是后端的缺口，不是前端少传了什么。
+   * 这里**不做**客户端补筛：该接口是**服务端分页**的，只对当前一页做筛选会得到
+   * 「总数 42、本页 3 条」这种更误导的结果。要么后端加上 status 入参，要么前端改成
+   * 先取全量再本地筛 —— 两者都需要拍板，所以先如实留在这里。
+   */
+  export interface ListQuery {
+    keyword?: string;
+    page: number;
+    pageSize: number;
+    moduleId?: string;
+    status?: string;
+  }
+
+  /**
+   * 写方向 body：`POST /dataSources` 与 `/dataSources/update` 都收**整个实体**（没有 *UpdateDTO）。
+   *
+   * 调用方（数据源表单）送的是整个域对象 —— 里面绝大多数字段后端**都没有**（见 `PgDataSource` 第 4 条）。
+   * 与既有行为一致地原样送出（后端静默忽略），故这里用索引签名兜住那些域独有字段。
+   */
+  export interface WriteBody extends Partial<Omit<PgDataSource, 'status' | 'id'>> {
+    id?: string;
+    /** 创建时调用方送前端枚举、更新时入口转成 integer，两种都收 */
+    status?: number | string;
+    [extraDomainField: string]: unknown;
+  }
 }
 
-export async function getDataSourceDetail(id: string): Promise<ApiResponse<DataSource>> {
-  return get<DataSource>('/dataSources/detail', { id });
+/** 规格里 `sourceType` 只有 api / static / expression（没有 database），域类型有四态 → 收窄 */
+function toApiSourceType(raw: unknown): ApiSourceType {
+  return raw === 'static' ? 'static' : raw === 'expression' ? 'expression' : 'api';
 }
 
-export async function createDataSource(data: Partial<DataSource>): Promise<ApiResponse<DataSource>> {
-  return post<DataSource>('/dataSources', data);
+/**
+ * PgDataSource → 域类型 DataSource，在本文件（数据入口）收敛三处差异：
+ *
+ *  1. `PgDataSource` 的 id / moduleId 是 integer，前端是 string。跨实体比较
+ *     （`modules.find((module) => module.id === moduleId)`）要两侧同型，否则只显示裸 id。
+ *  2. `status` 后端是 integer（1 启用 / 0 停用），前端是 `'enabled' | 'disabled'`。
+ *  3. `autoLoad` 后端没有 —— 显式给 `false`，别让 `undefined` 流进表单里的开关
+ *     （ElSwitch 拿到非布尔值会在挂载时自己 emit 一次 change，见 `api/menu.ts` 的注释）。
+ */
+function toDataSourceItem(source: DataSourceApi.PgDataSource): DataSource {
+  const rawStatus: unknown = source.status;
+  return {
+    ...source,
+    id: toStringId(source.id),
+    moduleId: toStringId(source.moduleId),
+    status: toEnabledStatus(rawStatus),
+    sourceType: toApiSourceType(source.sourceType),
+    autoLoad: false,
+  };
 }
 
-export async function updateDataSource(
+/** 数据源列表（keyword / moduleId 服务端生效；status 见 ListQuery 说明） */
+export async function getDataSourceListApi(params: DataSourceApi.ListQuery): Promise<DataSourceListResult> {
+  const page = await requestClient.post<WirePage<DataSourceApi.PgDataSource>>('/dataSources/list', params);
+  const { list, total } = withTotal(page);
+  return { list: list.map(toDataSourceItem), total };
+}
+
+export async function getDataSourceDetailApi(id: string): Promise<DataSource | null> {
+  const source = await requestClient.get<DataSourceApi.PgDataSource | null>('/dataSources/detail', { params: { id } });
+  return source ? toDataSourceItem(source) : null;
+}
+
+export async function createDataSourceApi(data: Partial<DataSource>): Promise<DataSource> {
+  const { status, ...rest } = data;
+  const body: DataSourceApi.WriteBody = {
+    ...rest,
+    // 写方向把前端枚举收成 integer（后端 status 是 1/0，见 PgDataSource 第 2 条）
+    ...(status === undefined ? {} : { status: toEnabledStatusCode(status) }),
+  };
+  return toDataSourceItem(await requestClient.post<DataSourceApi.PgDataSource>('/dataSources', body));
+}
+
+export async function updateDataSourceApi(
   id: string,
-  partial: Partial<Pick<DataSource, 'code' | 'name' | 'moduleId' | 'status' | 'description' | 'sourceType' | 'autoLoad'>> &
+  partial: Partial<
+    Pick<DataSource, 'code' | 'name' | 'moduleId' | 'status' | 'description' | 'sourceType' | 'autoLoad'>
+  > &
     Omit<Partial<DataSource>, 'id' | 'createdAt' | 'updatedAt'>,
-): Promise<ApiResponse<DataSource>> {
-  return post<DataSource>('/dataSources/update', { id, ...partial });
+): Promise<DataSource> {
+  const { status, ...rest } = partial;
+  const body: DataSourceApi.WriteBody = {
+    ...rest,
+    id,
+    // 只送调用方显式给过的字段：局部保存不该把没提的字段一起覆盖掉
+    ...(status ? { status: toEnabledStatusCode(status) } : {}),
+  };
+  return toDataSourceItem(await requestClient.post<DataSourceApi.PgDataSource>('/dataSources/update', body));
 }
 
-export async function deleteDataSource(id: string): Promise<ApiResponse<null>> {
-  return post<null>('/dataSources/delete', { id });
+export async function deleteDataSourceApi(id: string): Promise<void> {
+  await requestClient.post('/dataSources/delete', { id });
 }
-
-// re-export 状态类型，避免页面各自引用
-export type { DataSourceStatus };

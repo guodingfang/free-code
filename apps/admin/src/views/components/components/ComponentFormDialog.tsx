@@ -3,7 +3,7 @@ import { ElButton, ElForm, ElFormItem, ElInput, ElMessage, ElOption, ElSelect } 
 import { css } from '@emotion/css';
 import { cs } from '@free-code/utils/style';
 import type { ComponentAsset, ComponentVisibility, ModuleItem } from '@free-code/types';
-import { updateComponent } from '@/api/component';
+import { updateComponentApi } from '@/api';
 import { Dialog } from '@free-code/ui';
 
 const VISIBILITY_OPTIONS: { label: string; value: ComponentVisibility }[] = [
@@ -59,20 +59,18 @@ export default defineComponent({
       }
       submitting.value = true;
       try {
-        const response = await updateComponent(props.component.id, {
+        await updateComponentApi(props.component.id, {
           code: form.code.trim(),
           name: form.name.trim(),
           moduleId: form.moduleId,
           visibility: form.visibility,
           description: form.description.trim(),
         });
-        if (response.code !== 0) {
-          ElMessage.error(response.message);
-          return;
-        }
         ElMessage.success('已保存');
         emit('saved');
         handleClose();
+      } catch {
+        /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
       } finally {
         submitting.value = false;
       }

@@ -1,7 +1,7 @@
 import type { TicketTarget } from '@free-code/types';
 // 走子路径而不是 barrel：authTicket 零依赖，barrel 会把 HttpClient / emotion 一起拖进 admin 的这个工具模块
 import { openWithTicket } from '@free-code/utils/authTicket';
-import { requestTicket } from '@/api/auth';
+import { requestTicketApi } from '@/api';
 
 /**
  * 打开编辑器 / 渲染器（跨源绝对地址）。
@@ -17,8 +17,12 @@ const rendererUrl = (import.meta.env.VITE_RENDERER_URL as string) || 'http://192
  * 注意票据只用于审计与受众标记，不是访问控制（F1 §3.5）。
  */
 async function ticketFor(target: TicketTarget): Promise<string | null> {
-  const response = await requestTicket(target);
-  return response.code === 0 ? response.data.ticket : null;
+  try {
+    return (await requestTicketApi(target))?.ticket ?? null;
+  } catch {
+    // 传输层错误这里**故意不提示**：降级为不带票据打开比弹错误更符合预期（见上方注释）
+    return null;
+  }
 }
 
 /**

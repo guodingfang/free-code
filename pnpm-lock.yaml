@@ -228,6 +228,9 @@ importers:
       '@free-code/plugins':
         specifier: workspace:*
         version: link:../../packages/plugins
+      '@free-code/request':
+        specifier: workspace:*
+        version: link:../../packages/request
       '@free-code/store':
         specifier: workspace:*
         version: link:../../packages/store
@@ -755,6 +758,19 @@ importers:
       vue:
         specifier: 'catalog:'
         version: 3.5.40(typescript@5.9.3)
+
+  packages/request:
+    dependencies:
+      axios:
+        specifier: 'catalog:'
+        version: 1.18.1
+      lodash-es:
+        specifier: 'catalog:'
+        version: 4.18.1
+    devDependencies:
+      '@types/lodash-es':
+        specifier: 'catalog:'
+        version: 4.17.12
 
   packages/store:
     dependencies:

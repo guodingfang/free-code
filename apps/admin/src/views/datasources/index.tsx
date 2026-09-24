@@ -3,8 +3,7 @@ import { ElButton, ElMessage, ElMessageBox, ElSpace, ElTag } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue';
 import { css } from '@emotion/css';
 import type { DataSource, DataSourceStatus, ModuleItem } from '@free-code/types';
-import { getDataSourceList, deleteDataSource } from '@/api/dataSource';
-import { getModuleList } from '@/api/module';
+import { deleteDataSourceApi, getDataSourceListApi, getModuleListApi } from '@/api';
 import { VxeGridWrap, TableGrid, type ITableColumn } from '@free-code/plugins/vxe-grid';
 import { Card, Page, Pagination, SearchForm, type FormSchemaItem } from '@free-code/ui';
 import DataSourceFormDialog from './components/DataSourceFormDialog';
@@ -50,17 +49,15 @@ export default defineComponent({
     const load = async () => {
       loading.value = true;
       try {
-        const response = await getDataSourceList({
+        const { list: dataSourceList, total } = await getDataSourceListApi({
           ...searchForm,
           page: pagination.page,
           pageSize: pagination.pageSize,
         });
-        if (response.code !== 0) {
-          ElMessage.error(response.message);
-          return;
-        }
-        list.value = response.data.list;
-        pagination.total = response.data.total;
+        list.value = dataSourceList;
+        pagination.total = total;
+      } catch {
+        /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
       } finally {
         loading.value = false;
       }
@@ -87,13 +84,13 @@ export default defineComponent({
       } catch {
         return;
       }
-      const response = await deleteDataSource(row.id);
-      if (response.code !== 0) {
-        ElMessage.error(response.message);
-        return;
+      try {
+        await deleteDataSourceApi(row.id);
+        ElMessage.success('已删除');
+        load();
+      } catch {
+        /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
       }
-      ElMessage.success('已删除');
-      load();
     };
 
     const searchProps = reactive<FormSchemaItem[]>([
@@ -159,8 +156,12 @@ export default defineComponent({
 
     onMounted(async () => {
       load();
-      const response = await getModuleList({ page: 1, pageSize: 100 });
-      if (response.code === 0) modules.value = response.data.list;
+      try {
+        const { list: moduleList } = await getModuleListApi({ page: 1, pageSize: 100 });
+        modules.value = moduleList;
+      } catch {
+        /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
+      }
     });
 
     return () => (

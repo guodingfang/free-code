@@ -4,7 +4,7 @@ import { ElButton, ElMessage, ElMessageBox, ElSpace, ElTag } from 'element-plus'
 import { Back, Delete, RefreshLeft } from '@element-plus/icons-vue';
 import { css } from '@emotion/css';
 import type { PageMeta } from '@free-code/types';
-import { getPageList, restorePage, hardDeletePage } from '@/api/page';
+import { getPageListApi, restorePageApi, hardDeletePageApi } from '@/api';
 import { VxeGridWrap, TableGrid, type ITableColumn } from '@free-code/plugins/vxe-grid';
 import { useUserStore } from '@free-code/store';
 import { Card, Page, Pagination, SearchForm, type FormSchemaItem } from '@free-code/ui';
@@ -29,18 +29,16 @@ export default defineComponent({
     const load = async () => {
       loading.value = true;
       try {
-        const response = await getPageList({
+        const { list: pageList, total } = await getPageListApi({
           ...searchForm,
           deleted: true,
           page: pagination.page,
           pageSize: pagination.pageSize,
         });
-        if (response.code !== 0) {
-          ElMessage.error(response.message);
-          return;
-        }
-        list.value = response.data.list;
-        pagination.total = response.data.total;
+        list.value = pageList;
+        pagination.total = total;
+      } catch {
+        /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
       } finally {
         loading.value = false;
       }
@@ -69,13 +67,13 @@ export default defineComponent({
     ]);
 
     const handleRestore = async (row: PageMeta) => {
-      const response = await restorePage(row.id, userStore.name);
-      if (response.code !== 0) {
-        ElMessage.error(response.message);
-        return;
+      try {
+        await restorePageApi(row.id, userStore.name);
+        ElMessage.success('已恢复');
+        load();
+      } catch {
+        /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
       }
-      ElMessage.success('已恢复');
-      load();
     };
 
     const handleHardDelete = async (row: PageMeta) => {
@@ -87,20 +85,21 @@ export default defineComponent({
       } catch {
         return;
       }
-      const response = await hardDeletePage(row.id, userStore.name);
-      if (response.code !== 0) {
-        ElMessage.error(response.message);
-        return;
+      try {
+        await hardDeletePageApi(row.id, userStore.name);
+        ElMessage.success('已彻底删除');
+        load();
+      } catch {
+        /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
       }
-      ElMessage.success('已彻底删除');
-      load();
     };
 
     const columns: ITableColumn[] = [
       { field: 'name', title: '页面名称', minWidth: 180, align: 'left' },
       { field: 'status', title: '状态', width: 100, slots: { default: 'status' } },
       { field: 'version', title: '版本', width: 80 },
-      { field: 'deletedAt', title: '删除时间', width: 175 },
+      // 后端 PageMetaVO 只有一个 deleted: 0/1 标志位，没有删除时间，所以这里给最后更新时间
+      { field: 'updatedAt', title: '最后更新', width: 175 },
       { field: 'action', title: '操作', width: 180, fixed: 'right', slots: { default: 'action' } },
     ];
 

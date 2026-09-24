@@ -1,6 +1,6 @@
 import { defineComponent, ref, watch } from 'vue';
 import { ElButton, ElForm, ElFormItem, ElInput, ElMessage } from 'element-plus';
-import { resetUserPassword } from '@/api/user';
+import { resetUserPasswordApi } from '@/api';
 import { Dialog } from '@free-code/ui';
 
 /** 重置用户密码弹窗：确认后调用 resetUserPassword，成功后 emit saved */
@@ -33,14 +33,12 @@ export default defineComponent({
       }
       submitting.value = true;
       try {
-        const response = await resetUserPassword(props.user.id, password.value);
-        if (response.code !== 0) {
-          ElMessage.error(response.message);
-          return;
-        }
+        await resetUserPasswordApi(props.user.id, password.value);
         ElMessage.success('密码已重置');
         emit('saved');
         handleClose();
+      } catch {
+        // 传输层错误已由 errorMessageResponseInterceptor 提示
       } finally {
         submitting.value = false;
       }
