@@ -137,9 +137,12 @@ export default {
 
 ## 核心数据流
 
-1. **页面数据模型**: `usePageStore`（Pinia）存储两份数据：
-   - `elements: ComItemType[]` — 组件树（轻量递归结构，含 `slots` 具名插槽）
-   - `elementsMap: { [id]: ComponentType }` — 扁平 Map（每个组件的完整 config/props/style/events，含嵌套子树）
+1. **页面数据模型**: `usePageStore`（Pinia）存储两份数据，**职责严格分离**：
+   - `elements: ComItemType[]` — 组件树，**结构唯一来源**（轻量递归结构，含 `slots` 具名插槽）
+   - `elementsMap: { [id]: ComponentEntryType }` — 扁平 Map，**只存组件自身数据**（config/props/style/events/name/parentId），**不内嵌子结构**
+   - 因此：要结构走 `elements` 树，要数据按 id 查 `elementsMap`。需要「结构 + 数据」一起拿的场合（复制、插入、抽取组合组件）用 `cloneElementTree`（走树拿结构、按 id 查表拿数据）作模板
+   - `ComponentEntryType = Omit<ComponentType, 'elements' | 'slots'> & { elements?: never; slots?: never }`：`never` 标记让「往表里写子结构」和「从表里递归读子结构」都变成编译错误
+   - 存量页面（历史数据里条目内嵌着整棵子树）在 `setPageData` 里由 `normalizeElementsMap` 剥离一次，首次保存即落库为扁平结构
 
 2. **渲染流程**: `Page` → `FreeRender` → 遍历 `elements` 树 → 从 `elementsMap[id]` 取完整 config → 动态渲染 `Components[type]`（支持 default 插槽 + 具名插槽）
 

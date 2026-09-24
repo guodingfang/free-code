@@ -1,4 +1,4 @@
-import type { ComponentType, ConfigType, ApiRef, PropBinding, DictEntry } from '@free-code/types';
+import type { ComponentEntryType, ConfigType, ApiRef, PropBinding, DictEntry } from '@free-code/types';
 import { isPropBinding } from '@free-code/types';
 import { resolveExpressions } from '@free-code/utils';
 import { buildExpressionContext, useDictStore } from '@free-code/store';
@@ -21,7 +21,7 @@ interface DataStoreLike {
  * ⚠️ 已知限制：绑定到 `data` 属性的值会被 config.api 整组件注入覆盖（注入优先），
  * 因此 api 字段绑定请避开 `data` 属性（如 Select 选项可绑 formWrap.options）。
  */
-export function resolveConfig(mapItem: ComponentType | undefined, dataStore: DataStoreLike): ConfigType {
+export function resolveConfig(mapItem: ComponentEntryType | undefined, dataStore: DataStoreLike): ConfigType {
   if (!mapItem?.config) return {} as ConfigType;
   const config = cloneDeep(mapItem.config) as ConfigType;
   const apiRef = (config.api || {}) as ApiRef;
@@ -107,7 +107,7 @@ export function resolveBindingsDeep(value: any, context: Record<string, any>, di
 }
 
 /** 收集组件树（elements + slots）中所有引用的 apiId */
-export function collectApiIds(elements: any[], elementsMap: Record<string, ComponentType>): Set<string> {
+export function collectApiIds(elements: any[], elementsMap: Record<string, ComponentEntryType>): Set<string> {
   const ids = new Set<string>();
   const walk = (list: any[]) => {
     list.forEach((element) => {
@@ -137,7 +137,7 @@ export function collectDictTypesFromProps(props: any): string[] {
 }
 
 /** 收集组件树（elements + slots）中所有引用的 dictType（含 props 绑定 + api.dictType） */
-export function collectDictTypes(elements: any[], elementsMap: Record<string, ComponentType>): Set<string> {
+export function collectDictTypes(elements: any[], elementsMap: Record<string, ComponentEntryType>): Set<string> {
   const ids = new Set<string>();
   const walk = (list: any[]) => {
     list.forEach((element) => {

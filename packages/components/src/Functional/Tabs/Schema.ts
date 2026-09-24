@@ -68,7 +68,6 @@ export default {
       closable: false,
       addable: false,
       stretch: false,
-      items: [],
     },
   },
 };

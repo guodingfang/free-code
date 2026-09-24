@@ -1,17 +1,17 @@
 import { defineStore } from 'pinia';
-import { ComItemType, ComponentType, ApiDefinition, ApiTransform } from '@free-code/types';
+import { ComItemType, ComponentEntryType, ComponentType, ApiDefinition, ApiTransform } from '@free-code/types';
 import { usePageStore } from './page';
 import { useDataStore } from './data';
-import { pick, cloneDeep } from 'lodash-es';
+import { cloneDeep } from 'lodash-es';
 import { createId } from '@free-code/utils';
 import type { CSSProperties } from 'vue';
 import { findNodeById, removeNodeFromTree, insertAfter, swapSibling, collectDescendantIds } from './editor/treeUtils';
-import { cloneElementTree, writeAllToMap } from './editor/cloneUtils';
+import { cloneElementTree, writeEntryTree, toEntry, toLightTree } from './editor/cloneUtils';
 
 export interface HistorySnapshot {
   label: string;
   elements: ComItemType[];
-  elementsMap: Record<string, ComponentType>;
+  elementsMap: Record<string, ComponentEntryType>;
   apis: Record<string, ApiDefinition>;
 }
 
@@ -38,7 +38,7 @@ export const useEditorStore = defineStore('editor', {
     };
   },
   getters: {
-    selectElementMap: (state): ComponentType | null => {
+    selectElementMap: (state): ComponentEntryType | null => {
       const pageStore = usePageStore();
       if (state.selectedElement) {
         return pageStore.elementsMap[state.selectedElement.id] || null;
@@ -134,36 +134,34 @@ export const useEditorStore = defineStore('editor', {
     // ========== 添加 ==========
 
     addElement(element: ComponentType) {
-      // ========== 同步 config.style → config.scopeStyle ==========
-      if (element.config) {
-        element.config.scopeStyle = { ...element.config.scopeStyle, ...element.config.style };
-      }
-
       this._captureHistory(`添加 ${element.name || element.type}`);
       const pageStore = usePageStore();
-      pageStore.elements.push(element);
-      const childElement = cloneDeep({ ...element });
-      pageStore.elementsMap[element.id] = childElement;
-      element.elements?.forEach((item) => {
-        pageStore.elementsMap[item.id] = item;
-      });
+      // 结构入树（轻量节点），数据入表（扁平条目）。
+      // scopeStyle 合并在条目上做：element.config 是模块级 Schema 的共享对象，直接改会污染后续实例。
+      const entry = toEntry(element);
+      if (entry.config) {
+        entry.config.scopeStyle = { ...entry.config.scopeStyle, ...entry.config.style };
+      }
+      pageStore.elements.push(toLightTree(element));
+      pageStore.elementsMap[element.id] = entry;
       this.isUpdateToolbar = !this.isUpdateToolbar;
     },
 
     addChildElements(element: ComponentType & { targetSlot?: string }) {
       this._captureHistory(`添加 ${element.name || element.type}`);
       const pageStore = usePageStore();
+      // targetSlot 仅作插槽路由输入，不落盘（toEntry 会把它剔除）
       const { targetSlot = 'default' } = element;
+      const newTreeNode = toLightTree(element);
 
       const deepFind = (list: ComItemType[]) => {
         for (let index = 0; index < list.length; index++) {
           const item = list[index];
           if (item.id == element.parentId) {
-            const newNode = { ...pick(element, ['id', 'parentId', 'type', 'name']), elements: [] };
-            // ========== default 插槽：直接用 elements ==========
+            // ===== 结构：轻量节点按 targetSlot 插入父节点的 default / 具名插槽 =====
             if (targetSlot === 'default') {
               if (!item.elements) item.elements = [];
-              item.elements.push(newNode);
+              item.elements.push(newTreeNode);
             }
             // ========== 非 default 插槽：用 slots 字段 ==========
             else {
@@ -173,39 +171,28 @@ export const useEditorStore = defineStore('editor', {
                 slotItems = { name: targetSlot, elements: [] };
                 item.slots.push(slotItems);
               }
-              slotItems.elements.push(newNode);
+              slotItems.elements.push(newTreeNode);
             }
-            const childElement = cloneDeep({ ...element });
-            // ========== 同步 config.style → config.scopeStyle ==========
-            if (childElement.config) {
-              childElement.config.scopeStyle = { ...childElement.config.scopeStyle, ...childElement.config.style };
+
+            // ===== 数据：自身 + 所有后代逐条扁平写入表 =====
+            // 放在「父节点确实存在」分支内：找不到父节点就不该留下只在表里、不在树上的孤儿条目。
+            // scopeStyle 合并在条目上做：element.config 是模块级 Schema 的共享对象，直接改会污染后续实例。
+            const entry = toEntry(element);
+            if (entry.config) {
+              entry.config.scopeStyle = { ...entry.config.scopeStyle, ...entry.config.style };
             }
             if (element.config?.props?.formItem) {
-              childElement.config.props.formItem.name = createId(element.type, 6);
+              entry.config.props.formItem.name = createId(element.type, 6);
             }
-            pageStore.elementsMap[element.id] = childElement;
-            const parentMap = pageStore.elementsMap[element.parentId as string];
-            if (parentMap) {
-              if (targetSlot === 'default') {
-                if (!parentMap.elements) parentMap.elements = [];
-                parentMap.elements.push(childElement);
-              } else {
-                if (!parentMap.slots) parentMap.slots = [];
-                let slotItems = parentMap.slots.find((slot) => slot.name === targetSlot);
-                if (!slotItems) {
-                  slotItems = { name: targetSlot, elements: [] };
-                  parentMap.slots.push(slotItems);
-                }
-                slotItems.elements.push(childElement);
-              }
-            }
-            element.elements?.forEach((item) => {
-              pageStore.elementsMap[item.id] = item;
-            });
+            pageStore.elementsMap[element.id] = entry;
             break;
-          } else if (item.elements?.length) {
+          }
+          // 两个分支都要走：同时有默认子节点和具名插槽的容器（如 TabPanelPage），
+          // 用 else if 会让 slots 分支永远进不来。
+          if (item.elements?.length) {
             deepFind(item.elements);
-          } else if (item.slots) {
+          }
+          if (item.slots) {
             item.slots.forEach((slot) => {
               if (slot.elements?.length) deepFind(slot.elements);
             });
@@ -219,7 +206,7 @@ export const useEditorStore = defineStore('editor', {
 
     /**
      * 通用子树插入（组合组件拖入用）：tree 为待插入的轻量树数组（通常只含 1 个 Composite wrapper），
-     * component 为其完整结构（含子树，writeAllToMap 递归写 elementsMap）。无 parentId → 根级。
+     * component 为其完整结构（含子树，writeEntryTree 递归扁平写 elementsMap）。无 parentId → 根级。
      * 与 addChildElements 同构：deepFind 定位 + 历史快照 + isUpdateToolbar。
      */
     addSubTree({
@@ -240,7 +227,7 @@ export const useEditorStore = defineStore('editor', {
       // ===== 根级插入（无 parentId，如 RootDropZone 拖入）=====
       if (!parentId) {
         pageStore.elements.push(...tree);
-        writeAllToMap(component, pageStore.elementsMap);
+        writeEntryTree(component, pageStore.elementsMap);
         this.isUpdateToolbar = !this.isUpdateToolbar;
         return;
       }
@@ -264,11 +251,14 @@ export const useEditorStore = defineStore('editor', {
               }
               slotItems.elements.push(...tree);
             }
-            writeAllToMap(component, pageStore.elementsMap);
+            writeEntryTree(component, pageStore.elementsMap);
             break;
-          } else if (item.elements?.length) {
+          }
+          // 同 addChildElements：两个分支都要走，else if 会漏掉「既有默认子节点又有具名插槽」的容器
+          if (item.elements?.length) {
             deepFind(item.elements);
-          } else if (item.slots) {
+          }
+          if (item.slots) {
             item.slots.forEach((slotItem) => {
               if (slotItem.elements?.length) deepFind(slotItem.elements);
             });
@@ -340,7 +330,7 @@ export const useEditorStore = defineStore('editor', {
     removeElement(elementId: string) {
       this._captureHistory('删除组件');
       const pageStore = usePageStore();
-      const idsToRemove = collectDescendantIds(pageStore.elementsMap, elementId);
+      const idsToRemove = collectDescendantIds(pageStore.elements, elementId);
       idsToRemove.forEach((id) => delete pageStore.elementsMap[id]);
       pageStore.elements = removeNodeFromTree(pageStore.elements, elementId);
       this.isUpdateToolbar = !this.isUpdateToolbar;
@@ -458,7 +448,7 @@ export const useEditorStore = defineStore('editor', {
       const { tree: newTreeNode, component: rootClone } = cloneElementTree(sourceTreeNode, pageStore.elementsMap);
 
       if (insertAfter(pageStore.elements, sourceId, newTreeNode)) {
-        writeAllToMap(rootClone, pageStore.elementsMap);
+        writeEntryTree(rootClone, pageStore.elementsMap);
         pageStore.elements = [...pageStore.elements];
         this.isUpdateToolbar = !this.isUpdateToolbar;
       }

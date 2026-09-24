@@ -1,19 +1,83 @@
-import type { ComItemType, ComponentType } from '@free-code/types';
+import type { ComItemType, ComponentEntryType, ComponentType } from '@free-code/types';
 import { createId } from '@free-code/utils';
 import { cloneDeep } from 'lodash-es';
 import { toRaw } from 'vue';
+
+/** cloneElementTree 的可选行为 */
+export interface CloneElementTreeOptions {
+  /**
+   * 是否做「同页复制」的改名：根节点加 `_copy` 后缀、Tabs 的 defaultActiveKey 与子 Tab 的
+   * label/name 同步加后缀（保证复制后仍能选中所属页签）。默认 true。
+   * 存为组合组件时传 false —— 那是把子树抽成资产，不该带 `_copy`。
+   */
+  renameForCopy?: boolean;
+}
+
+/**
+ * 把带子树的组件对象拆成 elementsMap 的扁平条目（丢掉 elements / slots）。
+ * 深拷贝，条目与树节点不共享引用（也避免与模块级 Schema 的共享 config 同一个对象）。
+ */
+export function toEntry<T>(component: ComponentType<T> & { targetSlot?: string }): ComponentEntryType<T> {
+  const { elements, slots, targetSlot, ...own } = component;
+  return cloneDeep(own);
+}
+
+/** 完整组件（可含子树）→ 轻量树节点：数据留在 elementsMap，结构只进 elements 树 */
+export function toLightTree(component: ComponentType): ComItemType {
+  const slotGroups = (component.slots || [])
+    .map((slot) => ({ name: slot.name, elements: slot.elements.map((child) => toLightTree(child)) }))
+    .filter((slot) => slot.elements.length > 0);
+  return {
+    id: component.id,
+    type: component.type,
+    name: component.name,
+    parentId: component.parentId,
+    elements: (component.elements || []).map((child) => toLightTree(child)),
+    ...(slotGroups.length ? { slots: slotGroups } : {}),
+  };
+}
+
+/**
+ * 递归把组件及其所有子孙按 id 登记进 elementsMap（含 slots）。
+ * 只登记每个组件的自身数据，子结构不落表 —— 结构以 elements 树为唯一来源。
+ */
+export function writeEntryTree(item: ComponentType, elementsMap: Record<string, ComponentEntryType>) {
+  elementsMap[item.id] = toEntry(item);
+  item.elements?.forEach((child) => writeEntryTree(child as ComponentType, elementsMap));
+  item.slots?.forEach((slot) => {
+    slot.elements?.forEach((child) => writeEntryTree(child as ComponentType, elementsMap));
+  });
+}
+
+/**
+ * 兼容存量页面：剥离 elementsMap 条目里内嵌的子结构与过程字段（targetSlot）。
+ * 条目级浅删一次即可（这些字段都挂在条目顶层），结构以 elements 树为准。
+ */
+export function normalizeElementsMap(elementsMap: Record<string, any> | undefined): Record<string, ComponentEntryType> {
+  const normalized: Record<string, ComponentEntryType> = {};
+  Object.values(elementsMap || {}).forEach((entry: any) => {
+    if (!entry || typeof entry !== 'object' || typeof entry.id !== 'string') return;
+    const { elements, slots, targetSlot, ...own } = entry;
+    normalized[entry.id] = own as ComponentEntryType;
+  });
+  return normalized;
+}
 
 /**
  * 递归克隆整棵子树，自动重映射所有 ID
  *
  * @param sourceTreeNode — 源节点在 elements 树中的 ComItemType
- * @param elementsMap — 全局 ComponentType 映射表
+ * @param elementsMap — 扁平映射表（条目只含组件自身数据）
+ * @param options — 见 CloneElementTreeOptions
  * @returns 克隆后的 { tree, component }，tree 用于插入 elements 树，component 用于写入 elementsMap
  */
 export function cloneElementTree(
   sourceTreeNode: ComItemType,
-  elementsMap: Record<string, ComponentType>,
+  elementsMap: Record<string, ComponentEntryType>,
+  options: CloneElementTreeOptions = {},
 ): { tree: ComItemType; component: ComponentType } {
+  const { renameForCopy = true } = options;
+
   // 第一次遍历：构建 oldId → newId 映射（含 slots）
   const idMap = new Map<string, string>();
   const buildIdMap = (node: ComItemType) => {
@@ -33,12 +97,11 @@ export function cloneElementTree(
     newParentId: string | undefined,
     isRoot: boolean,
   ): { tree: ComItemType; component: ComponentType } => {
-    const original = toRaw(elementsMap[node.id]) as ComponentType;
+    const original = toRaw(elementsMap[node.id]) as ComponentEntryType | undefined;
     if (!original) {
-      return {
-        tree: { ...node, parentId: newParentId, elements: [], slots: undefined },
-        component: { ...node, parentId: newParentId, elements: [], slots: undefined } as unknown as ComponentType,
-      };
+      // map 里没有对应条目（脏数据）：结构照抄树，数据缺省
+      const stub = { ...node, parentId: newParentId, elements: [], slots: undefined };
+      return { tree: stub, component: stub as unknown as ComponentType };
     }
     const newId = idMap.get(node.id) || createId(original.type || 'Copy');
 
@@ -56,7 +119,7 @@ export function cloneElementTree(
       ...original,
       id: newId,
       parentId: newParentId,
-      name: isRoot ? `${original.name}_copy` : original.name,
+      name: isRoot && renameForCopy ? `${original.name}_copy` : original.name,
       elements: clonedChildren.map((item) => item.component),
       slots:
         clonedSlots.length > 0
@@ -64,24 +127,24 @@ export function cloneElementTree(
           : undefined,
     });
 
-    // 更新 config.props.items 中的子标签 id/label/name（Tabs 专用）
-    if (component.type === 'Tabs') {
-      if (component.config?.props?.items) {
-        component.config.props.items = component.config.props.items.map((item: any) => ({
-          ...item,
-          id: idMap.get(item.id) || item.id,
-          label: `${item.label}_copy`,
-          name: `${item.name}_copy`,
-        }));
-        // 同步默认激活项
-        if (component.config.props.defaultActiveKey) {
-          component.config.props.defaultActiveKey = `${component.config.props.defaultActiveKey}_copy`;
-        }
+    // Tabs：defaultActiveKey 存的是 Tab 子节点的 name（不是 id）。只有它指向本次被复制的
+    // Tab 时才跟着加后缀 —— 指向子树外的页签时保持原值，否则会写坏。
+    if (renameForCopy && component.type === 'Tabs') {
+      const activeName = component.config?.props?.defaultActiveKey;
+      if (activeName) {
+        const tabChildren = [
+          ...(node.elements || []),
+          ...(node.slots || []).flatMap((slot) => slot.elements || []),
+        ].filter((child) => child.type === 'Tab');
+        const pointsAtCopiedTab = tabChildren.some(
+          (child) => elementsMap[child.id]?.config?.props?.name === activeName,
+        );
+        if (pointsAtCopiedTab) component.config.props.defaultActiveKey = `${activeName}_copy`;
       }
     }
 
     // 子 Tab 的 label / name 加 _copy 后缀以区分
-    if (component.type === 'Tab') {
+    if (renameForCopy && component.type === 'Tab' && component.config?.props) {
       component.config.props.label = `${component.config.props.label}_copy`;
       component.config.props.name = `${component.config.props.name}_copy`;
     }
@@ -106,13 +169,4 @@ export function cloneElementTree(
   };
 
   return cloneNode(sourceTreeNode, sourceTreeNode.parentId, true);
-}
-
-/** 递归将 ComponentType 及其所有子孙写入 elementsMap（含 slots） */
-export function writeAllToMap(item: ComponentType, elementsMap: Record<string, ComponentType>) {
-  elementsMap[item.id] = item;
-  item.elements?.forEach((child) => writeAllToMap(child as ComponentType, elementsMap));
-  item.slots?.forEach((slot) => {
-    slot.elements?.forEach((child) => writeAllToMap(child as ComponentType, elementsMap));
-  });
 }

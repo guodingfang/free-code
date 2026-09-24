@@ -164,8 +164,10 @@ export function buildPageOverview(source: PageOverviewSource = {}): PageOverview
       childSlotOf[kid.id] = { parent: item.id, slot: kid.slot };
     });
   };
-  Object.values(map).forEach(registerNode);
+  // ⚠️ 顺序要紧：registerNode 是「先写先赢」（见 `childList[item.id]` 守卫）。结构以 elements 树
+  // 为唯一来源，必须让树那一趟先跑；map 条目已不含子结构，放在后面只兜底「只在表里、不在树上」的孤儿。
   (source.elements || []).forEach(registerNode);
+  Object.values(map).forEach(registerNode);
 
   const hasEl = (id: string) => !!map[id];
 

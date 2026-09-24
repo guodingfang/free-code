@@ -1,0 +1,2564 @@
+{
+  "pageId": "demo",
+  "pageName": "演示页面",
+  "config": {},
+  "events": [],
+  "apis": {},
+  "variables": [],
+  "dicts": [],
+  "elements": [
+    {
+      "type": "PageContainer",
+      "name": "单页容器",
+      "id": "PageContainer_eleu8yg2r9",
+      "config": {
+        "props": {
+          "title": "页面标题",
+          "showHeader": true,
+          "autoContentHeight": true,
+          "showSlotHeader": true
+        },
+        "style": {
+          "height": "100%",
+          "backgroundColor": "var(--background-color)"
+        },
+        "events": [],
+        "api": {},
+        "source": "",
+        "scopeStyle": {
+          "height": "100%",
+          "backgroundColor": "var(--background-color)"
+        }
+      },
+      "events": [],
+      "methods": [],
+      "api": {},
+      "elements": [
+        {
+          "id": "Tabs_1905yrmko4",
+          "parentId": "PageContainer_eleu8yg2r9",
+          "type": "Tabs",
+          "name": "标签页",
+          "elements": [
+            {
+              "id": "Tab_1olu6u9xw8",
+              "parentId": "Tabs_1905yrmko4",
+              "type": "Tab",
+              "name": "子标签",
+              "elements": [
+                {
+                  "id": "Tabs_8kx4jt3a1v",
+                  "parentId": "Tab_1olu6u9xw8",
+                  "type": "Tabs",
+                  "name": "标签页",
+                  "elements": [
+                    {
+                      "id": "TabPanelPage_a5rjq570vw",
+                      "parentId": "Tabs_8kx4jt3a1v",
+                      "type": "TabPanelPage",
+                      "name": "标签页窗格",
+                      "elements": [
+                        {
+                          "id": "CardPro_b70luktnxc",
+                          "parentId": "TabPanelPage_a5rjq570vw",
+                          "type": "CardPro",
+                          "name": "业务卡片",
+                          "elements": [
+                            {
+                              "id": "ChartPro_ev6wf2v2pf",
+                              "parentId": "CardPro_b70luktnxc",
+                              "type": "ChartPro",
+                              "name": "业务图表",
+                              "elements": []
+                            }
+                          ]
+                        },
+                        {
+                          "id": "CardPro_ahsyyijkng",
+                          "parentId": "TabPanelPage_a5rjq570vw",
+                          "type": "CardPro",
+                          "name": "业务卡片",
+                          "elements": [
+                            {
+                              "id": "CardPro_68q6flz8k4",
+                              "parentId": "CardPro_ahsyyijkng",
+                              "type": "CardPro",
+                              "name": "业务卡片",
+                              "elements": []
+                            }
+                          ]
+                        }
+                      ],
+                      "slots": [
+                        {
+                          "name": "header",
+                          "elements": [
+                            {
+                              "id": "SearchForm_8kdhnogo6w",
+                              "parentId": "TabPanelPage_a5rjq570vw",
+                              "type": "SearchForm",
+                              "name": "搜索表单",
+                              "elements": [
+                                {
+                                  "id": "Input_cfae29mw4z",
+                                  "parentId": "SearchForm_8kdhnogo6w",
+                                  "type": "Input",
+                                  "name": "文本框",
+                                  "elements": []
+                                },
+                                {
+                                  "id": "DatePickerRange_60blgnsdyk",
+                                  "parentId": "SearchForm_8kdhnogo6w",
+                                  "type": "DatePickerRange",
+                                  "name": "日期范围",
+                                  "elements": []
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "elementsMap": {
+    "PageContainer_eleu8yg2r9": {
+      "type": "PageContainer",
+      "name": "单页容器",
+      "id": "PageContainer_eleu8yg2r9",
+      "config": {
+        "props": {
+          "title": "页面标题",
+          "showHeader": false,
+          "autoContentHeight": true,
+          "showSlotHeader": true
+        },
+        "style": {
+          "height": "100%",
+          "backgroundColor": "var(--background-color)",
+          "margin": "0px",
+          "padding": "0px"
+        },
+        "events": [],
+        "api": {},
+        "source": "",
+        "scopeStyle": {
+          "height": "100%",
+          "backgroundColor": "var(--background-color)",
+          "margin": "0px",
+          "padding": "0px"
+        },
+        "scopeCss": "/* 请在此处添加样式*/\n.PageContainer_eleu8yg2r9 {\n\n}"
+      },
+      "events": [],
+      "methods": [],
+      "api": {},
+      "elements": [
+        {
+          "type": "Tabs",
+          "name": "标签页",
+          "parentId": "PageContainer_eleu8yg2r9",
+          "id": "Tabs_1905yrmko4",
+          "config": {
+            "props": {
+              "type": "",
+              "tabPosition": "top",
+              "defaultActiveKey": "active1",
+              "closable": false,
+              "addable": false,
+              "stretch": false,
+              "items": [
+                {
+                  "id": "Tab_1olu6u9xw8",
+                  "name": "active1",
+                  "label": "Tab1"
+                }
+              ]
+            },
+            "scopeStyle": {},
+            "scopeCss": "/* 请在此处添加样式*/\n.Tabs_1905yrmko4 {\n\n}",
+            "style": {}
+          },
+          "methods": [],
+          "api": {},
+          "elements": [
+            {
+              "type": "Tab",
+              "name": "子标签",
+              "parentId": "Tabs_1905yrmko4",
+              "id": "Tab_1olu6u9xw8",
+              "config": {
+                "props": {
+                  "label": "Tab1",
+                  "name": "active1",
+                  "disabled": false,
+                  "closable": false,
+                  "lazy": false
+                },
+                "scopeStyle": {},
+                "scopeCss": "/* 请在此处添加样式*/\n.Tab_1olu6u9xw8 {\n\n}",
+                "style": {}
+              },
+              "methods": [],
+              "api": {},
+              "elements": [
+                {
+                  "type": "Tabs",
+                  "name": "标签页",
+                  "parentId": "Tab_1olu6u9xw8",
+                  "id": "Tabs_8kx4jt3a1v",
+                  "config": {
+                    "props": {
+                      "type": "",
+                      "tabPosition": "top",
+                      "defaultActiveKey": "active1",
+                      "closable": false,
+                      "addable": false,
+                      "stretch": false,
+                      "items": []
+                    },
+                    "scopeStyle": {},
+                    "scopeCss": "/* 请在此处添加样式*/\n.Tabs_8kx4jt3a1v {\n\n}",
+                    "style": {}
+                  },
+                  "methods": [],
+                  "api": {},
+                  "elements": [
+                    {
+                      "type": "TabPanelPage",
+                      "name": "标签页窗格",
+                      "parentId": "Tabs_8kx4jt3a1v",
+                      "id": "TabPanelPage_a5rjq570vw",
+                      "config": {
+                        "props": {
+                          "title": "标签页面板",
+                          "showHeader": true,
+                          "autoContentHeight": true,
+                          "showSlotHeader": true
+                        },
+                        "style": {
+                          "backgroundColor": "var(--background-color)"
+                        },
+                        "events": [],
+                        "api": {},
+                        "source": "",
+                        "scopeStyle": {
+                          "backgroundColor": "var(--background-color)"
+                        },
+                        "scopeCss": "/* 请在此处添加样式*/\n.TabPanelPage_a5rjq570vw {\n\n}"
+                      },
+                      "events": [],
+                      "methods": [],
+                      "api": {},
+                      "elements": [
+                        {
+                          "type": "CardPro",
+                          "name": "业务卡片",
+                          "parentId": "TabPanelPage_a5rjq570vw",
+                          "id": "CardPro_b70luktnxc",
+                          "config": {
+                            "props": {
+                              "title": "卡片标题",
+                              "showHeader": true,
+                              "glassCard": false,
+                              "showHeaderSplitLine": false,
+                              "allowCollapse": false,
+                              "maxContentHeight": "1000px",
+                              "dataField": "",
+                              "titleField": "",
+                              "subtitleField": "",
+                              "contentField": "",
+                              "showSlotHeader": true,
+                              "showSlotFooter": false
+                            },
+                            "style": {
+                              "padding": "20px",
+                              "borderRadius": "10px",
+                              "borderWidth": "1px",
+                              "borderStyle": "solid",
+                              "borderColor": "var(--el-border-color-light)",
+                              "backgroundColor": "var(--background-color)"
+                            },
+                            "events": [],
+                            "api": {},
+                            "source": "",
+                            "scopeStyle": {
+                              "padding": "20px",
+                              "borderRadius": "10px",
+                              "borderWidth": "1px",
+                              "borderStyle": "solid",
+                              "borderColor": "var(--el-border-color-light)",
+                              "backgroundColor": "var(--background-color)"
+                            },
+                            "scopeCss": "/* 请在此处添加样式*/\n.CardPro_b70luktnxc {\n\n}"
+                          },
+                          "events": [],
+                          "methods": [],
+                          "api": {},
+                          "elements": [
+                            {
+                              "type": "ChartPro",
+                              "name": "业务图表",
+                              "parentId": "CardPro_b70luktnxc",
+                              "id": "ChartPro_ev6wf2v2pf",
+                              "config": {
+                                "props": {
+                                  "showZoom": true,
+                                  "showTooltip": true,
+                                  "showMark": false,
+                                  "xAxis": "1月, 2月, 3月, 4月, 5月",
+                                  "xField": "",
+                                  "dataField": "",
+                                  "configField": "",
+                                  "grids": [
+                                    {
+                                      "title": "销售额与增长率",
+                                      "unit": ["万元", "%"],
+                                      "series": [
+                                        {
+                                          "name": "销售额",
+                                          "type": "bar",
+                                          "data": [120, 200, 150, 80, 70],
+                                          "yAxis": "left",
+                                          "stack": "",
+                                          "field": ""
+                                        },
+                                        {
+                                          "name": "增长率",
+                                          "type": "line",
+                                          "data": [12, 18, 15, 9, 7],
+                                          "yAxis": "right",
+                                          "stack": "",
+                                          "field": ""
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                "style": {
+                                  "height": "400px",
+                                  "padding": "20px",
+                                  "backgroundColor": "var(--background-color)",
+                                  "borderRadius": "4px"
+                                },
+                                "scopeStyle": {
+                                  "height": "400px",
+                                  "padding": "20px",
+                                  "backgroundColor": "var(--background-color)",
+                                  "borderRadius": "4px"
+                                }
+                              },
+                              "methods": [],
+                              "api": {},
+                              "elements": [],
+                              "targetSlot": "default"
+                            }
+                          ],
+                          "targetSlot": "default"
+                        },
+                        {
+                          "type": "CardPro",
+                          "name": "业务卡片",
+                          "parentId": "TabPanelPage_a5rjq570vw",
+                          "id": "CardPro_ahsyyijkng",
+                          "config": {
+                            "props": {
+                              "title": "卡片标题",
+                              "showHeader": true,
+                              "glassCard": false,
+                              "showHeaderSplitLine": false,
+                              "allowCollapse": false,
+                              "maxContentHeight": "1000px",
+                              "dataField": "",
+                              "titleField": "",
+                              "subtitleField": "",
+                              "contentField": "",
+                              "showSlotHeader": true,
+                              "showSlotFooter": false
+                            },
+                            "style": {
+                              "padding": "20px",
+                              "borderRadius": "10px",
+                              "borderWidth": "1px",
+                              "borderStyle": "solid",
+                              "borderColor": "var(--el-border-color-light)",
+                              "backgroundColor": "var(--background-color)"
+                            },
+                            "events": [],
+                            "api": {},
+                            "source": "",
+                            "scopeStyle": {
+                              "padding": "20px",
+                              "borderRadius": "10px",
+                              "borderWidth": "1px",
+                              "borderStyle": "solid",
+                              "borderColor": "var(--el-border-color-light)",
+                              "backgroundColor": "var(--background-color)"
+                            },
+                            "scopeCss": "/* 请在此处添加样式*/\n.CardPro_ahsyyijkng {\n\n}"
+                          },
+                          "events": [],
+                          "methods": [],
+                          "api": {},
+                          "elements": [
+                            {
+                              "type": "CardPro",
+                              "name": "业务卡片",
+                              "parentId": "CardPro_ahsyyijkng",
+                              "id": "CardPro_68q6flz8k4",
+                              "config": {
+                                "props": {
+                                  "title": "卡片标题",
+                                  "showHeader": true,
+                                  "glassCard": false,
+                                  "showHeaderSplitLine": false,
+                                  "allowCollapse": false,
+                                  "maxContentHeight": "1000px",
+                                  "dataField": "",
+                                  "titleField": "",
+                                  "subtitleField": "",
+                                  "contentField": "",
+                                  "showSlotHeader": true,
+                                  "showSlotFooter": false
+                                },
+                                "style": {
+                                  "padding": "20px",
+                                  "borderRadius": "10px",
+                                  "borderWidth": "1px",
+                                  "borderStyle": "solid",
+                                  "borderColor": "var(--el-border-color-light)",
+                                  "backgroundColor": "var(--background-color)"
+                                },
+                                "events": [],
+                                "api": {},
+                                "source": "",
+                                "scopeStyle": {
+                                  "padding": "20px",
+                                  "borderRadius": "10px",
+                                  "borderWidth": "1px",
+                                  "borderStyle": "solid",
+                                  "borderColor": "var(--el-border-color-light)",
+                                  "backgroundColor": "var(--background-color)"
+                                }
+                              },
+                              "events": [],
+                              "methods": [],
+                              "api": {},
+                              "elements": [],
+                              "targetSlot": "default"
+                            }
+                          ],
+                          "targetSlot": "default"
+                        }
+                      ],
+                      "targetSlot": "default",
+                      "slots": [
+                        {
+                          "name": "header",
+                          "elements": [
+                            {
+                              "type": "SearchForm",
+                              "name": "搜索表单",
+                              "parentId": "TabPanelPage_a5rjq570vw",
+                              "id": "SearchForm_8kdhnogo6w",
+                              "config": {
+                                "props": {
+                                  "searchText": "查询",
+                                  "resetText": "重置",
+                                  "size": "",
+                                  "labelPosition": "right",
+                                  "labelWidth": "",
+                                  "inline": true
+                                },
+                                "style": {
+                                  "padding": "20px",
+                                  "backgroundColor": "var(--background-color)",
+                                  "borderRadius": "4px"
+                                },
+                                "scopeStyle": {
+                                  "padding": "20px",
+                                  "backgroundColor": "var(--background-color)",
+                                  "borderRadius": "4px"
+                                }
+                              },
+                              "events": [
+                                {
+                                  "value": "onSearch",
+                                  "name": "查询事件"
+                                },
+                                {
+                                  "value": "onReset",
+                                  "name": "重置事件"
+                                }
+                              ],
+                              "methods": [],
+                              "api": {},
+                              "elements": [
+                                {
+                                  "type": "Input",
+                                  "name": "文本框",
+                                  "parentId": "SearchForm_8kdhnogo6w",
+                                  "id": "Input_cfae29mw4z",
+                                  "config": {
+                                    "props": {
+                                      "formItem": {
+                                        "label": "输入框",
+                                        "name": "Input_17wcra"
+                                      },
+                                      "formWrap": {
+                                        "placeholder": "请输入",
+                                        "clearable": false,
+                                        "showPassword": false,
+                                        "readonly": false,
+                                        "disabled": false,
+                                        "showWordLimit": false,
+                                        "size": ""
+                                      }
+                                    },
+                                    "style": {
+                                      "width": "250px"
+                                    },
+                                    "scopeStyle": {
+                                      "width": "250px"
+                                    }
+                                  },
+                                  "methods": [],
+                                  "api": {},
+                                  "elements": [],
+                                  "targetSlot": "default"
+                                },
+                                {
+                                  "type": "DatePickerRange",
+                                  "name": "日期范围",
+                                  "parentId": "SearchForm_8kdhnogo6w",
+                                  "id": "DatePickerRange_60blgnsdyk",
+                                  "config": {
+                                    "props": {
+                                      "formItem": {
+                                        "label": "日期范围",
+                                        "name": "DatePickerRange_7m9r02"
+                                      },
+                                      "formWrap": {
+                                        "startPlaceholder": "开始日期",
+                                        "endPlaceholder": "结束日期",
+                                        "clearable": true,
+                                        "disabled": false
+                                      }
+                                    },
+                                    "style": {
+                                      "width": "250px"
+                                    },
+                                    "scopeStyle": {
+                                      "width": "250px"
+                                    }
+                                  },
+                                  "methods": [],
+                                  "api": {},
+                                  "elements": [],
+                                  "targetSlot": "default"
+                                }
+                              ],
+                              "targetSlot": "header"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "targetSlot": "default"
+                }
+              ]
+            }
+          ],
+          "targetSlot": "default"
+        }
+      ]
+    },
+    "Tabs_1905yrmko4": {
+      "type": "Tabs",
+      "name": "标签页",
+      "parentId": "PageContainer_eleu8yg2r9",
+      "id": "Tabs_1905yrmko4",
+      "config": {
+        "props": {
+          "type": "",
+          "tabPosition": "top",
+          "defaultActiveKey": "active1",
+          "closable": false,
+          "addable": false,
+          "stretch": false,
+          "items": [
+            {
+              "id": "Tab_1olu6u9xw8",
+              "name": "active1",
+              "label": "Tab1"
+            }
+          ]
+        },
+        "scopeStyle": {},
+        "scopeCss": "/* 请在此处添加样式*/\n.Tabs_1905yrmko4 {\n\n}",
+        "style": {}
+      },
+      "methods": [],
+      "api": {},
+      "elements": [
+        {
+          "type": "Tab",
+          "name": "子标签",
+          "parentId": "Tabs_1905yrmko4",
+          "id": "Tab_1olu6u9xw8",
+          "config": {
+            "props": {
+              "label": "Tab1",
+              "name": "active1",
+              "disabled": false,
+              "closable": false,
+              "lazy": false
+            },
+            "scopeStyle": {},
+            "scopeCss": "/* 请在此处添加样式*/\n.Tab_1olu6u9xw8 {\n\n}",
+            "style": {}
+          },
+          "methods": [],
+          "api": {},
+          "elements": [
+            {
+              "type": "Tabs",
+              "name": "标签页",
+              "parentId": "Tab_1olu6u9xw8",
+              "id": "Tabs_8kx4jt3a1v",
+              "config": {
+                "props": {
+                  "type": "",
+                  "tabPosition": "top",
+                  "defaultActiveKey": "active1",
+                  "closable": false,
+                  "addable": false,
+                  "stretch": false,
+                  "items": []
+                },
+                "scopeStyle": {},
+                "scopeCss": "/* 请在此处添加样式*/\n.Tabs_8kx4jt3a1v {\n\n}",
+                "style": {}
+              },
+              "methods": [],
+              "api": {},
+              "elements": [
+                {
+                  "type": "TabPanelPage",
+                  "name": "标签页窗格",
+                  "parentId": "Tabs_8kx4jt3a1v",
+                  "id": "TabPanelPage_a5rjq570vw",
+                  "config": {
+                    "props": {
+                      "title": "标签页面板",
+                      "showHeader": true,
+                      "autoContentHeight": true,
+                      "showSlotHeader": true
+                    },
+                    "style": {
+                      "backgroundColor": "var(--background-color)"
+                    },
+                    "events": [],
+                    "api": {},
+                    "source": "",
+                    "scopeStyle": {
+                      "backgroundColor": "var(--background-color)"
+                    },
+                    "scopeCss": "/* 请在此处添加样式*/\n.TabPanelPage_a5rjq570vw {\n\n}"
+                  },
+                  "events": [],
+                  "methods": [],
+                  "api": {},
+                  "elements": [
+                    {
+                      "type": "CardPro",
+                      "name": "业务卡片",
+                      "parentId": "TabPanelPage_a5rjq570vw",
+                      "id": "CardPro_b70luktnxc",
+                      "config": {
+                        "props": {
+                          "title": "卡片标题",
+                          "showHeader": true,
+                          "glassCard": false,
+                          "showHeaderSplitLine": false,
+                          "allowCollapse": false,
+                          "maxContentHeight": "1000px",
+                          "dataField": "",
+                          "titleField": "",
+                          "subtitleField": "",
+                          "contentField": "",
+                          "showSlotHeader": true,
+                          "showSlotFooter": false
+                        },
+                        "style": {
+                          "padding": "20px",
+                          "borderRadius": "10px",
+                          "borderWidth": "1px",
+                          "borderStyle": "solid",
+                          "borderColor": "var(--el-border-color-light)",
+                          "backgroundColor": "var(--background-color)"
+                        },
+                        "events": [],
+                        "api": {},
+                        "source": "",
+                        "scopeStyle": {
+                          "padding": "20px",
+                          "borderRadius": "10px",
+                          "borderWidth": "1px",
+                          "borderStyle": "solid",
+                          "borderColor": "var(--el-border-color-light)",
+                          "backgroundColor": "var(--background-color)"
+                        },
+                        "scopeCss": "/* 请在此处添加样式*/\n.CardPro_b70luktnxc {\n\n}"
+                      },
+                      "events": [],
+                      "methods": [],
+                      "api": {},
+                      "elements": [
+                        {
+                          "type": "ChartPro",
+                          "name": "业务图表",
+                          "parentId": "CardPro_b70luktnxc",
+                          "id": "ChartPro_ev6wf2v2pf",
+                          "config": {
+                            "props": {
+                              "showZoom": true,
+                              "showTooltip": true,
+                              "showMark": false,
+                              "xAxis": "1月, 2月, 3月, 4月, 5月",
+                              "xField": "",
+                              "dataField": "",
+                              "configField": "",
+                              "grids": [
+                                {
+                                  "title": "销售额与增长率",
+                                  "unit": ["万元", "%"],
+                                  "series": [
+                                    {
+                                      "name": "销售额",
+                                      "type": "bar",
+                                      "data": [120, 200, 150, 80, 70],
+                                      "yAxis": "left",
+                                      "stack": "",
+                                      "field": ""
+                                    },
+                                    {
+                                      "name": "增长率",
+                                      "type": "line",
+                                      "data": [12, 18, 15, 9, 7],
+                                      "yAxis": "right",
+                                      "stack": "",
+                                      "field": ""
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            "style": {
+                              "height": "400px",
+                              "padding": "20px",
+                              "backgroundColor": "var(--background-color)",
+                              "borderRadius": "4px"
+                            },
+                            "scopeStyle": {
+                              "height": "400px",
+                              "padding": "20px",
+                              "backgroundColor": "var(--background-color)",
+                              "borderRadius": "4px"
+                            }
+                          },
+                          "methods": [],
+                          "api": {},
+                          "elements": [],
+                          "targetSlot": "default"
+                        }
+                      ],
+                      "targetSlot": "default"
+                    },
+                    {
+                      "type": "CardPro",
+                      "name": "业务卡片",
+                      "parentId": "TabPanelPage_a5rjq570vw",
+                      "id": "CardPro_ahsyyijkng",
+                      "config": {
+                        "props": {
+                          "title": "卡片标题",
+                          "showHeader": true,
+                          "glassCard": false,
+                          "showHeaderSplitLine": false,
+                          "allowCollapse": false,
+                          "maxContentHeight": "1000px",
+                          "dataField": "",
+                          "titleField": "",
+                          "subtitleField": "",
+                          "contentField": "",
+                          "showSlotHeader": true,
+                          "showSlotFooter": false
+                        },
+                        "style": {
+                          "padding": "20px",
+                          "borderRadius": "10px",
+                          "borderWidth": "1px",
+                          "borderStyle": "solid",
+                          "borderColor": "var(--el-border-color-light)",
+                          "backgroundColor": "var(--background-color)"
+                        },
+                        "events": [],
+                        "api": {},
+                        "source": "",
+                        "scopeStyle": {
+                          "padding": "20px",
+                          "borderRadius": "10px",
+                          "borderWidth": "1px",
+                          "borderStyle": "solid",
+                          "borderColor": "var(--el-border-color-light)",
+                          "backgroundColor": "var(--background-color)"
+                        },
+                        "scopeCss": "/* 请在此处添加样式*/\n.CardPro_ahsyyijkng {\n\n}"
+                      },
+                      "events": [],
+                      "methods": [],
+                      "api": {},
+                      "elements": [
+                        {
+                          "type": "CardPro",
+                          "name": "业务卡片",
+                          "parentId": "CardPro_ahsyyijkng",
+                          "id": "CardPro_68q6flz8k4",
+                          "config": {
+                            "props": {
+                              "title": "卡片标题",
+                              "showHeader": true,
+                              "glassCard": false,
+                              "showHeaderSplitLine": false,
+                              "allowCollapse": false,
+                              "maxContentHeight": "1000px",
+                              "dataField": "",
+                              "titleField": "",
+                              "subtitleField": "",
+                              "contentField": "",
+                              "showSlotHeader": true,
+                              "showSlotFooter": false
+                            },
+                            "style": {
+                              "padding": "20px",
+                              "borderRadius": "10px",
+                              "borderWidth": "1px",
+                              "borderStyle": "solid",
+                              "borderColor": "var(--el-border-color-light)",
+                              "backgroundColor": "var(--background-color)"
+                            },
+                            "events": [],
+                            "api": {},
+                            "source": "",
+                            "scopeStyle": {
+                              "padding": "20px",
+                              "borderRadius": "10px",
+                              "borderWidth": "1px",
+                              "borderStyle": "solid",
+                              "borderColor": "var(--el-border-color-light)",
+                              "backgroundColor": "var(--background-color)"
+                            }
+                          },
+                          "events": [],
+                          "methods": [],
+                          "api": {},
+                          "elements": [],
+                          "targetSlot": "default"
+                        }
+                      ],
+                      "targetSlot": "default"
+                    }
+                  ],
+                  "targetSlot": "default",
+                  "slots": [
+                    {
+                      "name": "header",
+                      "elements": [
+                        {
+                          "type": "SearchForm",
+                          "name": "搜索表单",
+                          "parentId": "TabPanelPage_a5rjq570vw",
+                          "id": "SearchForm_8kdhnogo6w",
+                          "config": {
+                            "props": {
+                              "searchText": "查询",
+                              "resetText": "重置",
+                              "size": "",
+                              "labelPosition": "right",
+                              "labelWidth": "",
+                              "inline": true
+                            },
+                            "style": {
+                              "padding": "20px",
+                              "backgroundColor": "var(--background-color)",
+                              "borderRadius": "4px"
+                            },
+                            "scopeStyle": {
+                              "padding": "20px",
+                              "backgroundColor": "var(--background-color)",
+                              "borderRadius": "4px"
+                            }
+                          },
+                          "events": [
+                            {
+                              "value": "onSearch",
+                              "name": "查询事件"
+                            },
+                            {
+                              "value": "onReset",
+                              "name": "重置事件"
+                            }
+                          ],
+                          "methods": [],
+                          "api": {},
+                          "elements": [
+                            {
+                              "type": "Input",
+                              "name": "文本框",
+                              "parentId": "SearchForm_8kdhnogo6w",
+                              "id": "Input_cfae29mw4z",
+                              "config": {
+                                "props": {
+                                  "formItem": {
+                                    "label": "输入框",
+                                    "name": "Input_17wcra"
+                                  },
+                                  "formWrap": {
+                                    "placeholder": "请输入",
+                                    "clearable": false,
+                                    "showPassword": false,
+                                    "readonly": false,
+                                    "disabled": false,
+                                    "showWordLimit": false,
+                                    "size": ""
+                                  }
+                                },
+                                "style": {
+                                  "width": "250px"
+                                },
+                                "scopeStyle": {
+                                  "width": "250px"
+                                }
+                              },
+                              "methods": [],
+                              "api": {},
+                              "elements": [],
+                              "targetSlot": "default"
+                            },
+                            {
+                              "type": "DatePickerRange",
+                              "name": "日期范围",
+                              "parentId": "SearchForm_8kdhnogo6w",
+                              "id": "DatePickerRange_60blgnsdyk",
+                              "config": {
+                                "props": {
+                                  "formItem": {
+                                    "label": "日期范围",
+                                    "name": "DatePickerRange_7m9r02"
+                                  },
+                                  "formWrap": {
+                                    "startPlaceholder": "开始日期",
+                                    "endPlaceholder": "结束日期",
+                                    "clearable": true,
+                                    "disabled": false
+                                  }
+                                },
+                                "style": {
+                                  "width": "250px"
+                                },
+                                "scopeStyle": {
+                                  "width": "250px"
+                                }
+                              },
+                              "methods": [],
+                              "api": {},
+                              "elements": [],
+                              "targetSlot": "default"
+                            }
+                          ],
+                          "targetSlot": "header"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "targetSlot": "default"
+            }
+          ]
+        }
+      ],
+      "targetSlot": "default"
+    },
+    "Tab_1olu6u9xw8": {
+      "type": "Tab",
+      "name": "子标签",
+      "parentId": "Tabs_1905yrmko4",
+      "id": "Tab_1olu6u9xw8",
+      "config": {
+        "props": {
+          "label": "Tab1",
+          "name": "active1",
+          "disabled": false,
+          "closable": false,
+          "lazy": false
+        },
+        "scopeStyle": {},
+        "scopeCss": "/* 请在此处添加样式*/\n.Tab_1olu6u9xw8 {\n\n}",
+        "style": {}
+      },
+      "methods": [],
+      "api": {},
+      "elements": [
+        {
+          "type": "Tabs",
+          "name": "标签页",
+          "parentId": "Tab_1olu6u9xw8",
+          "id": "Tabs_8kx4jt3a1v",
+          "config": {
+            "props": {
+              "type": "",
+              "tabPosition": "top",
+              "defaultActiveKey": "active1",
+              "closable": false,
+              "addable": false,
+              "stretch": false,
+              "items": []
+            },
+            "scopeStyle": {},
+            "scopeCss": "/* 请在此处添加样式*/\n.Tabs_8kx4jt3a1v {\n\n}",
+            "style": {}
+          },
+          "methods": [],
+          "api": {},
+          "elements": [
+            {
+              "type": "TabPanelPage",
+              "name": "标签页窗格",
+              "parentId": "Tabs_8kx4jt3a1v",
+              "id": "TabPanelPage_a5rjq570vw",
+              "config": {
+                "props": {
+                  "title": "标签页面板",
+                  "showHeader": true,
+                  "autoContentHeight": true,
+                  "showSlotHeader": true
+                },
+                "style": {
+                  "backgroundColor": "var(--background-color)"
+                },
+                "events": [],
+                "api": {},
+                "source": "",
+                "scopeStyle": {
+                  "backgroundColor": "var(--background-color)"
+                },
+                "scopeCss": "/* 请在此处添加样式*/\n.TabPanelPage_a5rjq570vw {\n\n}"
+              },
+              "events": [],
+              "methods": [],
+              "api": {},
+              "elements": [
+                {
+                  "type": "CardPro",
+                  "name": "业务卡片",
+                  "parentId": "TabPanelPage_a5rjq570vw",
+                  "id": "CardPro_b70luktnxc",
+                  "config": {
+                    "props": {
+                      "title": "卡片标题",
+                      "showHeader": true,
+                      "glassCard": false,
+                      "showHeaderSplitLine": false,
+                      "allowCollapse": false,
+                      "maxContentHeight": "1000px",
+                      "dataField": "",
+                      "titleField": "",
+                      "subtitleField": "",
+                      "contentField": "",
+                      "showSlotHeader": true,
+                      "showSlotFooter": false
+                    },
+                    "style": {
+                      "padding": "20px",
+                      "borderRadius": "10px",
+                      "borderWidth": "1px",
+                      "borderStyle": "solid",
+                      "borderColor": "var(--el-border-color-light)",
+                      "backgroundColor": "var(--background-color)"
+                    },
+                    "events": [],
+                    "api": {},
+                    "source": "",
+                    "scopeStyle": {
+                      "padding": "20px",
+                      "borderRadius": "10px",
+                      "borderWidth": "1px",
+                      "borderStyle": "solid",
+                      "borderColor": "var(--el-border-color-light)",
+                      "backgroundColor": "var(--background-color)"
+                    },
+                    "scopeCss": "/* 请在此处添加样式*/\n.CardPro_b70luktnxc {\n\n}"
+                  },
+                  "events": [],
+                  "methods": [],
+                  "api": {},
+                  "elements": [
+                    {
+                      "type": "ChartPro",
+                      "name": "业务图表",
+                      "parentId": "CardPro_b70luktnxc",
+                      "id": "ChartPro_ev6wf2v2pf",
+                      "config": {
+                        "props": {
+                          "showZoom": true,
+                          "showTooltip": true,
+                          "showMark": false,
+                          "xAxis": "1月, 2月, 3月, 4月, 5月",
+                          "xField": "",
+                          "dataField": "",
+                          "configField": "",
+                          "grids": [
+                            {
+                              "title": "销售额与增长率",
+                              "unit": ["万元", "%"],
+                              "series": [
+                                {
+                                  "name": "销售额",
+                                  "type": "bar",
+                                  "data": [120, 200, 150, 80, 70],
+                                  "yAxis": "left",
+                                  "stack": "",
+                                  "field": ""
+                                },
+                                {
+                                  "name": "增长率",
+                                  "type": "line",
+                                  "data": [12, 18, 15, 9, 7],
+                                  "yAxis": "right",
+                                  "stack": "",
+                                  "field": ""
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        "style": {
+                          "height": "400px",
+                          "padding": "20px",
+                          "backgroundColor": "var(--background-color)",
+                          "borderRadius": "4px"
+                        },
+                        "scopeStyle": {
+                          "height": "400px",
+                          "padding": "20px",
+                          "backgroundColor": "var(--background-color)",
+                          "borderRadius": "4px"
+                        }
+                      },
+                      "methods": [],
+                      "api": {},
+                      "elements": [],
+                      "targetSlot": "default"
+                    }
+                  ],
+                  "targetSlot": "default"
+                },
+                {
+                  "type": "CardPro",
+                  "name": "业务卡片",
+                  "parentId": "TabPanelPage_a5rjq570vw",
+                  "id": "CardPro_ahsyyijkng",
+                  "config": {
+                    "props": {
+                      "title": "卡片标题",
+                      "showHeader": true,
+                      "glassCard": false,
+                      "showHeaderSplitLine": false,
+                      "allowCollapse": false,
+                      "maxContentHeight": "1000px",
+                      "dataField": "",
+                      "titleField": "",
+                      "subtitleField": "",
+                      "contentField": "",
+                      "showSlotHeader": true,
+                      "showSlotFooter": false
+                    },
+                    "style": {
+                      "padding": "20px",
+                      "borderRadius": "10px",
+                      "borderWidth": "1px",
+                      "borderStyle": "solid",
+                      "borderColor": "var(--el-border-color-light)",
+                      "backgroundColor": "var(--background-color)"
+                    },
+                    "events": [],
+                    "api": {},
+                    "source": "",
+                    "scopeStyle": {
+                      "padding": "20px",
+                      "borderRadius": "10px",
+                      "borderWidth": "1px",
+                      "borderStyle": "solid",
+                      "borderColor": "var(--el-border-color-light)",
+                      "backgroundColor": "var(--background-color)"
+                    },
+                    "scopeCss": "/* 请在此处添加样式*/\n.CardPro_ahsyyijkng {\n\n}"
+                  },
+                  "events": [],
+                  "methods": [],
+                  "api": {},
+                  "elements": [
+                    {
+                      "type": "CardPro",
+                      "name": "业务卡片",
+                      "parentId": "CardPro_ahsyyijkng",
+                      "id": "CardPro_68q6flz8k4",
+                      "config": {
+                        "props": {
+                          "title": "卡片标题",
+                          "showHeader": true,
+                          "glassCard": false,
+                          "showHeaderSplitLine": false,
+                          "allowCollapse": false,
+                          "maxContentHeight": "1000px",
+                          "dataField": "",
+                          "titleField": "",
+                          "subtitleField": "",
+                          "contentField": "",
+                          "showSlotHeader": true,
+                          "showSlotFooter": false
+                        },
+                        "style": {
+                          "padding": "20px",
+                          "borderRadius": "10px",
+                          "borderWidth": "1px",
+                          "borderStyle": "solid",
+                          "borderColor": "var(--el-border-color-light)",
+                          "backgroundColor": "var(--background-color)"
+                        },
+                        "events": [],
+                        "api": {},
+                        "source": "",
+                        "scopeStyle": {
+                          "padding": "20px",
+                          "borderRadius": "10px",
+                          "borderWidth": "1px",
+                          "borderStyle": "solid",
+                          "borderColor": "var(--el-border-color-light)",
+                          "backgroundColor": "var(--background-color)"
+                        }
+                      },
+                      "events": [],
+                      "methods": [],
+                      "api": {},
+                      "elements": [],
+                      "targetSlot": "default"
+                    }
+                  ],
+                  "targetSlot": "default"
+                }
+              ],
+              "targetSlot": "default",
+              "slots": [
+                {
+                  "name": "header",
+                  "elements": [
+                    {
+                      "type": "SearchForm",
+                      "name": "搜索表单",
+                      "parentId": "TabPanelPage_a5rjq570vw",
+                      "id": "SearchForm_8kdhnogo6w",
+                      "config": {
+                        "props": {
+                          "searchText": "查询",
+                          "resetText": "重置",
+                          "size": "",
+                          "labelPosition": "right",
+                          "labelWidth": "",
+                          "inline": true
+                        },
+                        "style": {
+                          "padding": "20px",
+                          "backgroundColor": "var(--background-color)",
+                          "borderRadius": "4px"
+                        },
+                        "scopeStyle": {
+                          "padding": "20px",
+                          "backgroundColor": "var(--background-color)",
+                          "borderRadius": "4px"
+                        }
+                      },
+                      "events": [
+                        {
+                          "value": "onSearch",
+                          "name": "查询事件"
+                        },
+                        {
+                          "value": "onReset",
+                          "name": "重置事件"
+                        }
+                      ],
+                      "methods": [],
+                      "api": {},
+                      "elements": [
+                        {
+                          "type": "Input",
+                          "name": "文本框",
+                          "parentId": "SearchForm_8kdhnogo6w",
+                          "id": "Input_cfae29mw4z",
+                          "config": {
+                            "props": {
+                              "formItem": {
+                                "label": "输入框",
+                                "name": "Input_17wcra"
+                              },
+                              "formWrap": {
+                                "placeholder": "请输入",
+                                "clearable": false,
+                                "showPassword": false,
+                                "readonly": false,
+                                "disabled": false,
+                                "showWordLimit": false,
+                                "size": ""
+                              }
+                            },
+                            "style": {
+                              "width": "250px"
+                            },
+                            "scopeStyle": {
+                              "width": "250px"
+                            }
+                          },
+                          "methods": [],
+                          "api": {},
+                          "elements": [],
+                          "targetSlot": "default"
+                        },
+                        {
+                          "type": "DatePickerRange",
+                          "name": "日期范围",
+                          "parentId": "SearchForm_8kdhnogo6w",
+                          "id": "DatePickerRange_60blgnsdyk",
+                          "config": {
+                            "props": {
+                              "formItem": {
+                                "label": "日期范围",
+                                "name": "DatePickerRange_7m9r02"
+                              },
+                              "formWrap": {
+                                "startPlaceholder": "开始日期",
+                                "endPlaceholder": "结束日期",
+                                "clearable": true,
+                                "disabled": false
+                              }
+                            },
+                            "style": {
+                              "width": "250px"
+                            },
+                            "scopeStyle": {
+                              "width": "250px"
+                            }
+                          },
+                          "methods": [],
+                          "api": {},
+                          "elements": [],
+                          "targetSlot": "default"
+                        }
+                      ],
+                      "targetSlot": "header"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "targetSlot": "default"
+        }
+      ]
+    },
+    "Tabs_8kx4jt3a1v": {
+      "type": "Tabs",
+      "name": "标签页",
+      "parentId": "Tab_1olu6u9xw8",
+      "id": "Tabs_8kx4jt3a1v",
+      "config": {
+        "props": {
+          "type": "",
+          "tabPosition": "top",
+          "defaultActiveKey": "active1",
+          "closable": false,
+          "addable": false,
+          "stretch": false,
+          "items": []
+        },
+        "scopeStyle": {},
+        "scopeCss": "/* 请在此处添加样式*/\n.Tabs_8kx4jt3a1v {\n\n}",
+        "style": {}
+      },
+      "methods": [],
+      "api": {},
+      "elements": [
+        {
+          "type": "TabPanelPage",
+          "name": "标签页窗格",
+          "parentId": "Tabs_8kx4jt3a1v",
+          "id": "TabPanelPage_a5rjq570vw",
+          "config": {
+            "props": {
+              "title": "标签页面板",
+              "showHeader": true,
+              "autoContentHeight": true,
+              "showSlotHeader": true
+            },
+            "style": {
+              "backgroundColor": "var(--background-color)"
+            },
+            "events": [],
+            "api": {},
+            "source": "",
+            "scopeStyle": {
+              "backgroundColor": "var(--background-color)"
+            },
+            "scopeCss": "/* 请在此处添加样式*/\n.TabPanelPage_a5rjq570vw {\n\n}"
+          },
+          "events": [],
+          "methods": [],
+          "api": {},
+          "elements": [
+            {
+              "type": "CardPro",
+              "name": "业务卡片",
+              "parentId": "TabPanelPage_a5rjq570vw",
+              "id": "CardPro_b70luktnxc",
+              "config": {
+                "props": {
+                  "title": "卡片标题",
+                  "showHeader": true,
+                  "glassCard": false,
+                  "showHeaderSplitLine": false,
+                  "allowCollapse": false,
+                  "maxContentHeight": "1000px",
+                  "dataField": "",
+                  "titleField": "",
+                  "subtitleField": "",
+                  "contentField": "",
+                  "showSlotHeader": true,
+                  "showSlotFooter": false
+                },
+                "style": {
+                  "padding": "20px",
+                  "borderRadius": "10px",
+                  "borderWidth": "1px",
+                  "borderStyle": "solid",
+                  "borderColor": "var(--el-border-color-light)",
+                  "backgroundColor": "var(--background-color)"
+                },
+                "events": [],
+                "api": {},
+                "source": "",
+                "scopeStyle": {
+                  "padding": "20px",
+                  "borderRadius": "10px",
+                  "borderWidth": "1px",
+                  "borderStyle": "solid",
+                  "borderColor": "var(--el-border-color-light)",
+                  "backgroundColor": "var(--background-color)"
+                },
+                "scopeCss": "/* 请在此处添加样式*/\n.CardPro_b70luktnxc {\n\n}"
+              },
+              "events": [],
+              "methods": [],
+              "api": {},
+              "elements": [
+                {
+                  "type": "ChartPro",
+                  "name": "业务图表",
+                  "parentId": "CardPro_b70luktnxc",
+                  "id": "ChartPro_ev6wf2v2pf",
+                  "config": {
+                    "props": {
+                      "showZoom": true,
+                      "showTooltip": true,
+                      "showMark": false,
+                      "xAxis": "1月, 2月, 3月, 4月, 5月",
+                      "xField": "",
+                      "dataField": "",
+                      "configField": "",
+                      "grids": [
+                        {
+                          "title": "销售额与增长率",
+                          "unit": ["万元", "%"],
+                          "series": [
+                            {
+                              "name": "销售额",
+                              "type": "bar",
+                              "data": [120, 200, 150, 80, 70],
+                              "yAxis": "left",
+                              "stack": "",
+                              "field": ""
+                            },
+                            {
+                              "name": "增长率",
+                              "type": "line",
+                              "data": [12, 18, 15, 9, 7],
+                              "yAxis": "right",
+                              "stack": "",
+                              "field": ""
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    "style": {
+                      "height": "400px",
+                      "padding": "20px",
+                      "backgroundColor": "var(--background-color)",
+                      "borderRadius": "4px"
+                    },
+                    "scopeStyle": {
+                      "height": "400px",
+                      "padding": "20px",
+                      "backgroundColor": "var(--background-color)",
+                      "borderRadius": "4px"
+                    }
+                  },
+                  "methods": [],
+                  "api": {},
+                  "elements": [],
+                  "targetSlot": "default"
+                }
+              ],
+              "targetSlot": "default"
+            },
+            {
+              "type": "CardPro",
+              "name": "业务卡片",
+              "parentId": "TabPanelPage_a5rjq570vw",
+              "id": "CardPro_ahsyyijkng",
+              "config": {
+                "props": {
+                  "title": "卡片标题",
+                  "showHeader": true,
+                  "glassCard": false,
+                  "showHeaderSplitLine": false,
+                  "allowCollapse": false,
+                  "maxContentHeight": "1000px",
+                  "dataField": "",
+                  "titleField": "",
+                  "subtitleField": "",
+                  "contentField": "",
+                  "showSlotHeader": true,
+                  "showSlotFooter": false
+                },
+                "style": {
+                  "padding": "20px",
+                  "borderRadius": "10px",
+                  "borderWidth": "1px",
+                  "borderStyle": "solid",
+                  "borderColor": "var(--el-border-color-light)",
+                  "backgroundColor": "var(--background-color)"
+                },
+                "events": [],
+                "api": {},
+                "source": "",
+                "scopeStyle": {
+                  "padding": "20px",
+                  "borderRadius": "10px",
+                  "borderWidth": "1px",
+                  "borderStyle": "solid",
+                  "borderColor": "var(--el-border-color-light)",
+                  "backgroundColor": "var(--background-color)"
+                },
+                "scopeCss": "/* 请在此处添加样式*/\n.CardPro_ahsyyijkng {\n\n}"
+              },
+              "events": [],
+              "methods": [],
+              "api": {},
+              "elements": [
+                {
+                  "type": "CardPro",
+                  "name": "业务卡片",
+                  "parentId": "CardPro_ahsyyijkng",
+                  "id": "CardPro_68q6flz8k4",
+                  "config": {
+                    "props": {
+                      "title": "卡片标题",
+                      "showHeader": true,
+                      "glassCard": false,
+                      "showHeaderSplitLine": false,
+                      "allowCollapse": false,
+                      "maxContentHeight": "1000px",
+                      "dataField": "",
+                      "titleField": "",
+                      "subtitleField": "",
+                      "contentField": "",
+                      "showSlotHeader": true,
+                      "showSlotFooter": false
+                    },
+                    "style": {
+                      "padding": "20px",
+                      "borderRadius": "10px",
+                      "borderWidth": "1px",
+                      "borderStyle": "solid",
+                      "borderColor": "var(--el-border-color-light)",
+                      "backgroundColor": "var(--background-color)"
+                    },
+                    "events": [],
+                    "api": {},
+                    "source": "",
+                    "scopeStyle": {
+                      "padding": "20px",
+                      "borderRadius": "10px",
+                      "borderWidth": "1px",
+                      "borderStyle": "solid",
+                      "borderColor": "var(--el-border-color-light)",
+                      "backgroundColor": "var(--background-color)"
+                    }
+                  },
+                  "events": [],
+                  "methods": [],
+                  "api": {},
+                  "elements": [],
+                  "targetSlot": "default"
+                }
+              ],
+              "targetSlot": "default"
+            }
+          ],
+          "targetSlot": "default",
+          "slots": [
+            {
+              "name": "header",
+              "elements": [
+                {
+                  "type": "SearchForm",
+                  "name": "搜索表单",
+                  "parentId": "TabPanelPage_a5rjq570vw",
+                  "id": "SearchForm_8kdhnogo6w",
+                  "config": {
+                    "props": {
+                      "searchText": "查询",
+                      "resetText": "重置",
+                      "size": "",
+                      "labelPosition": "right",
+                      "labelWidth": "",
+                      "inline": true
+                    },
+                    "style": {
+                      "padding": "20px",
+                      "backgroundColor": "var(--background-color)",
+                      "borderRadius": "4px"
+                    },
+                    "scopeStyle": {
+                      "padding": "20px",
+                      "backgroundColor": "var(--background-color)",
+                      "borderRadius": "4px"
+                    }
+                  },
+                  "events": [
+                    {
+                      "value": "onSearch",
+                      "name": "查询事件"
+                    },
+                    {
+                      "value": "onReset",
+                      "name": "重置事件"
+                    }
+                  ],
+                  "methods": [],
+                  "api": {},
+                  "elements": [
+                    {
+                      "type": "Input",
+                      "name": "文本框",
+                      "parentId": "SearchForm_8kdhnogo6w",
+                      "id": "Input_cfae29mw4z",
+                      "config": {
+                        "props": {
+                          "formItem": {
+                            "label": "输入框",
+                            "name": "Input_17wcra"
+                          },
+                          "formWrap": {
+                            "placeholder": "请输入",
+                            "clearable": false,
+                            "showPassword": false,
+                            "readonly": false,
+                            "disabled": false,
+                            "showWordLimit": false,
+                            "size": ""
+                          }
+                        },
+                        "style": {
+                          "width": "250px"
+                        },
+                        "scopeStyle": {
+                          "width": "250px"
+                        }
+                      },
+                      "methods": [],
+                      "api": {},
+                      "elements": [],
+                      "targetSlot": "default"
+                    },
+                    {
+                      "type": "DatePickerRange",
+                      "name": "日期范围",
+                      "parentId": "SearchForm_8kdhnogo6w",
+                      "id": "DatePickerRange_60blgnsdyk",
+                      "config": {
+                        "props": {
+                          "formItem": {
+                            "label": "日期范围",
+                            "name": "DatePickerRange_7m9r02"
+                          },
+                          "formWrap": {
+                            "startPlaceholder": "开始日期",
+                            "endPlaceholder": "结束日期",
+                            "clearable": true,
+                            "disabled": false
+                          }
+                        },
+                        "style": {
+                          "width": "250px"
+                        },
+                        "scopeStyle": {
+                          "width": "250px"
+                        }
+                      },
+                      "methods": [],
+                      "api": {},
+                      "elements": [],
+                      "targetSlot": "default"
+                    }
+                  ],
+                  "targetSlot": "header"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "targetSlot": "default"
+    },
+    "TabPanelPage_a5rjq570vw": {
+      "type": "TabPanelPage",
+      "name": "标签页窗格",
+      "parentId": "Tabs_8kx4jt3a1v",
+      "id": "TabPanelPage_a5rjq570vw",
+      "config": {
+        "props": {
+          "title": "标签页面板",
+          "showHeader": true,
+          "autoContentHeight": true,
+          "showSlotHeader": true
+        },
+        "style": {
+          "backgroundColor": "var(--background-color)"
+        },
+        "events": [],
+        "api": {},
+        "source": "",
+        "scopeStyle": {
+          "backgroundColor": "var(--background-color)"
+        },
+        "scopeCss": "/* 请在此处添加样式*/\n.TabPanelPage_a5rjq570vw {\n\n}"
+      },
+      "events": [],
+      "methods": [],
+      "api": {},
+      "elements": [
+        {
+          "type": "CardPro",
+          "name": "业务卡片",
+          "parentId": "TabPanelPage_a5rjq570vw",
+          "id": "CardPro_b70luktnxc",
+          "config": {
+            "props": {
+              "title": "卡片标题",
+              "showHeader": true,
+              "glassCard": false,
+              "showHeaderSplitLine": false,
+              "allowCollapse": false,
+              "maxContentHeight": "1000px",
+              "dataField": "",
+              "titleField": "",
+              "subtitleField": "",
+              "contentField": "",
+              "showSlotHeader": true,
+              "showSlotFooter": false
+            },
+            "style": {
+              "padding": "20px",
+              "borderRadius": "10px",
+              "borderWidth": "1px",
+              "borderStyle": "solid",
+              "borderColor": "var(--el-border-color-light)",
+              "backgroundColor": "var(--background-color)"
+            },
+            "events": [],
+            "api": {},
+            "source": "",
+            "scopeStyle": {
+              "padding": "20px",
+              "borderRadius": "10px",
+              "borderWidth": "1px",
+              "borderStyle": "solid",
+              "borderColor": "var(--el-border-color-light)",
+              "backgroundColor": "var(--background-color)"
+            },
+            "scopeCss": "/* 请在此处添加样式*/\n.CardPro_b70luktnxc {\n\n}"
+          },
+          "events": [],
+          "methods": [],
+          "api": {},
+          "elements": [
+            {
+              "type": "ChartPro",
+              "name": "业务图表",
+              "parentId": "CardPro_b70luktnxc",
+              "id": "ChartPro_ev6wf2v2pf",
+              "config": {
+                "props": {
+                  "showZoom": true,
+                  "showTooltip": true,
+                  "showMark": false,
+                  "xAxis": "1月, 2月, 3月, 4月, 5月",
+                  "xField": "",
+                  "dataField": "",
+                  "configField": "",
+                  "grids": [
+                    {
+                      "title": "销售额与增长率",
+                      "unit": ["万元", "%"],
+                      "series": [
+                        {
+                          "name": "销售额",
+                          "type": "bar",
+                          "data": [120, 200, 150, 80, 70],
+                          "yAxis": "left",
+                          "stack": "",
+                          "field": ""
+                        },
+                        {
+                          "name": "增长率",
+                          "type": "line",
+                          "data": [12, 18, 15, 9, 7],
+                          "yAxis": "right",
+                          "stack": "",
+                          "field": ""
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "style": {
+                  "height": "400px",
+                  "padding": "20px",
+                  "backgroundColor": "var(--background-color)",
+                  "borderRadius": "4px"
+                },
+                "scopeStyle": {
+                  "height": "400px",
+                  "padding": "20px",
+                  "backgroundColor": "var(--background-color)",
+                  "borderRadius": "4px"
+                }
+              },
+              "methods": [],
+              "api": {},
+              "elements": [],
+              "targetSlot": "default"
+            }
+          ],
+          "targetSlot": "default"
+        },
+        {
+          "type": "CardPro",
+          "name": "业务卡片",
+          "parentId": "TabPanelPage_a5rjq570vw",
+          "id": "CardPro_ahsyyijkng",
+          "config": {
+            "props": {
+              "title": "卡片标题",
+              "showHeader": true,
+              "glassCard": false,
+              "showHeaderSplitLine": false,
+              "allowCollapse": false,
+              "maxContentHeight": "1000px",
+              "dataField": "",
+              "titleField": "",
+              "subtitleField": "",
+              "contentField": "",
+              "showSlotHeader": true,
+              "showSlotFooter": false
+            },
+            "style": {
+              "padding": "20px",
+              "borderRadius": "10px",
+              "borderWidth": "1px",
+              "borderStyle": "solid",
+              "borderColor": "var(--el-border-color-light)",
+              "backgroundColor": "var(--background-color)"
+            },
+            "events": [],
+            "api": {},
+            "source": "",
+            "scopeStyle": {
+              "padding": "20px",
+              "borderRadius": "10px",
+              "borderWidth": "1px",
+              "borderStyle": "solid",
+              "borderColor": "var(--el-border-color-light)",
+              "backgroundColor": "var(--background-color)"
+            },
+            "scopeCss": "/* 请在此处添加样式*/\n.CardPro_ahsyyijkng {\n\n}"
+          },
+          "events": [],
+          "methods": [],
+          "api": {},
+          "elements": [
+            {
+              "type": "CardPro",
+              "name": "业务卡片",
+              "parentId": "CardPro_ahsyyijkng",
+              "id": "CardPro_68q6flz8k4",
+              "config": {
+                "props": {
+                  "title": "卡片标题",
+                  "showHeader": true,
+                  "glassCard": false,
+                  "showHeaderSplitLine": false,
+                  "allowCollapse": false,
+                  "maxContentHeight": "1000px",
+                  "dataField": "",
+                  "titleField": "",
+                  "subtitleField": "",
+                  "contentField": "",
+                  "showSlotHeader": true,
+                  "showSlotFooter": false
+                },
+                "style": {
+                  "padding": "20px",
+                  "borderRadius": "10px",
+                  "borderWidth": "1px",
+                  "borderStyle": "solid",
+                  "borderColor": "var(--el-border-color-light)",
+                  "backgroundColor": "var(--background-color)"
+                },
+                "events": [],
+                "api": {},
+                "source": "",
+                "scopeStyle": {
+                  "padding": "20px",
+                  "borderRadius": "10px",
+                  "borderWidth": "1px",
+                  "borderStyle": "solid",
+                  "borderColor": "var(--el-border-color-light)",
+                  "backgroundColor": "var(--background-color)"
+                }
+              },
+              "events": [],
+              "methods": [],
+              "api": {},
+              "elements": [],
+              "targetSlot": "default"
+            }
+          ],
+          "targetSlot": "default"
+        }
+      ],
+      "targetSlot": "default",
+      "slots": [
+        {
+          "name": "header",
+          "elements": [
+            {
+              "type": "SearchForm",
+              "name": "搜索表单",
+              "parentId": "TabPanelPage_a5rjq570vw",
+              "id": "SearchForm_8kdhnogo6w",
+              "config": {
+                "props": {
+                  "searchText": "查询",
+                  "resetText": "重置",
+                  "size": "",
+                  "labelPosition": "right",
+                  "labelWidth": "",
+                  "inline": true
+                },
+                "style": {
+                  "padding": "20px",
+                  "backgroundColor": "var(--background-color)",
+                  "borderRadius": "4px"
+                },
+                "scopeStyle": {
+                  "padding": "20px",
+                  "backgroundColor": "var(--background-color)",
+                  "borderRadius": "4px"
+                }
+              },
+              "events": [
+                {
+                  "value": "onSearch",
+                  "name": "查询事件"
+                },
+                {
+                  "value": "onReset",
+                  "name": "重置事件"
+                }
+              ],
+              "methods": [],
+              "api": {},
+              "elements": [
+                {
+                  "type": "Input",
+                  "name": "文本框",
+                  "parentId": "SearchForm_8kdhnogo6w",
+                  "id": "Input_cfae29mw4z",
+                  "config": {
+                    "props": {
+                      "formItem": {
+                        "label": "输入框",
+                        "name": "Input_17wcra"
+                      },
+                      "formWrap": {
+                        "placeholder": "请输入",
+                        "clearable": false,
+                        "showPassword": false,
+                        "readonly": false,
+                        "disabled": false,
+                        "showWordLimit": false,
+                        "size": ""
+                      }
+                    },
+                    "style": {
+                      "width": "250px"
+                    },
+                    "scopeStyle": {
+                      "width": "250px"
+                    }
+                  },
+                  "methods": [],
+                  "api": {},
+                  "elements": [],
+                  "targetSlot": "default"
+                },
+                {
+                  "type": "DatePickerRange",
+                  "name": "日期范围",
+                  "parentId": "SearchForm_8kdhnogo6w",
+                  "id": "DatePickerRange_60blgnsdyk",
+                  "config": {
+                    "props": {
+                      "formItem": {
+                        "label": "日期范围",
+                        "name": "DatePickerRange_7m9r02"
+                      },
+                      "formWrap": {
+                        "startPlaceholder": "开始日期",
+                        "endPlaceholder": "结束日期",
+                        "clearable": true,
+                        "disabled": false
+                      }
+                    },
+                    "style": {
+                      "width": "250px"
+                    },
+                    "scopeStyle": {
+                      "width": "250px"
+                    }
+                  },
+                  "methods": [],
+                  "api": {},
+                  "elements": [],
+                  "targetSlot": "default"
+                }
+              ],
+              "targetSlot": "header"
+            }
+          ]
+        }
+      ]
+    },
+    "SearchForm_8kdhnogo6w": {
+      "type": "SearchForm",
+      "name": "搜索表单",
+      "parentId": "TabPanelPage_a5rjq570vw",
+      "id": "SearchForm_8kdhnogo6w",
+      "config": {
+        "props": {
+          "searchText": "查询",
+          "resetText": "重置",
+          "size": "",
+          "labelPosition": "right",
+          "labelWidth": "",
+          "inline": true
+        },
+        "style": {
+          "padding": "20px",
+          "backgroundColor": "var(--background-color)",
+          "borderRadius": "4px"
+        },
+        "scopeStyle": {
+          "padding": "20px",
+          "backgroundColor": "var(--background-color)",
+          "borderRadius": "4px"
+        }
+      },
+      "events": [
+        {
+          "value": "onSearch",
+          "name": "查询事件"
+        },
+        {
+          "value": "onReset",
+          "name": "重置事件"
+        }
+      ],
+      "methods": [],
+      "api": {},
+      "elements": [
+        {
+          "type": "Input",
+          "name": "文本框",
+          "parentId": "SearchForm_8kdhnogo6w",
+          "id": "Input_cfae29mw4z",
+          "config": {
+            "props": {
+              "formItem": {
+                "label": "输入框",
+                "name": "Input_17wcra"
+              },
+              "formWrap": {
+                "placeholder": "请输入",
+                "clearable": false,
+                "showPassword": false,
+                "readonly": false,
+                "disabled": false,
+                "showWordLimit": false,
+                "size": ""
+              }
+            },
+            "style": {
+              "width": "250px"
+            },
+            "scopeStyle": {
+              "width": "250px"
+            }
+          },
+          "methods": [],
+          "api": {},
+          "elements": [],
+          "targetSlot": "default"
+        },
+        {
+          "type": "DatePickerRange",
+          "name": "日期范围",
+          "parentId": "SearchForm_8kdhnogo6w",
+          "id": "DatePickerRange_60blgnsdyk",
+          "config": {
+            "props": {
+              "formItem": {
+                "label": "日期范围",
+                "name": "DatePickerRange_7m9r02"
+              },
+              "formWrap": {
+                "startPlaceholder": "开始日期",
+                "endPlaceholder": "结束日期",
+                "clearable": true,
+                "disabled": false
+              }
+            },
+            "style": {
+              "width": "250px"
+            },
+            "scopeStyle": {
+              "width": "250px"
+            }
+          },
+          "methods": [],
+          "api": {},
+          "elements": [],
+          "targetSlot": "default"
+        }
+      ],
+      "targetSlot": "header"
+    },
+    "Input_cfae29mw4z": {
+      "type": "Input",
+      "name": "文本框",
+      "parentId": "SearchForm_8kdhnogo6w",
+      "id": "Input_cfae29mw4z",
+      "config": {
+        "props": {
+          "formItem": {
+            "label": "输入框",
+            "name": "Input_17wcra"
+          },
+          "formWrap": {
+            "placeholder": "请输入",
+            "clearable": false,
+            "showPassword": false,
+            "readonly": false,
+            "disabled": false,
+            "showWordLimit": false,
+            "size": ""
+          }
+        },
+        "style": {
+          "width": "250px"
+        },
+        "scopeStyle": {
+          "width": "250px"
+        }
+      },
+      "methods": [],
+      "api": {},
+      "elements": [],
+      "targetSlot": "default"
+    },
+    "DatePickerRange_60blgnsdyk": {
+      "type": "DatePickerRange",
+      "name": "日期范围",
+      "parentId": "SearchForm_8kdhnogo6w",
+      "id": "DatePickerRange_60blgnsdyk",
+      "config": {
+        "props": {
+          "formItem": {
+            "label": "日期范围",
+            "name": "DatePickerRange_7m9r02"
+          },
+          "formWrap": {
+            "startPlaceholder": "开始日期",
+            "endPlaceholder": "结束日期",
+            "clearable": true,
+            "disabled": false
+          }
+        },
+        "style": {
+          "width": "250px"
+        },
+        "scopeStyle": {
+          "width": "250px"
+        }
+      },
+      "methods": [],
+      "api": {},
+      "elements": [],
+      "targetSlot": "default"
+    },
+    "CardPro_b70luktnxc": {
+      "type": "CardPro",
+      "name": "业务卡片",
+      "parentId": "TabPanelPage_a5rjq570vw",
+      "id": "CardPro_b70luktnxc",
+      "config": {
+        "props": {
+          "title": "卡片标题",
+          "showHeader": true,
+          "glassCard": false,
+          "showHeaderSplitLine": false,
+          "allowCollapse": false,
+          "maxContentHeight": "1000px",
+          "dataField": "",
+          "titleField": "",
+          "subtitleField": "",
+          "contentField": "",
+          "showSlotHeader": true,
+          "showSlotFooter": false
+        },
+        "style": {
+          "padding": "20px",
+          "borderRadius": "10px",
+          "borderWidth": "1px",
+          "borderStyle": "solid",
+          "borderColor": "var(--el-border-color-light)",
+          "backgroundColor": "var(--background-color)"
+        },
+        "events": [],
+        "api": {},
+        "source": "",
+        "scopeStyle": {
+          "padding": "20px",
+          "borderRadius": "10px",
+          "borderWidth": "1px",
+          "borderStyle": "solid",
+          "borderColor": "var(--el-border-color-light)",
+          "backgroundColor": "var(--background-color)"
+        },
+        "scopeCss": "/* 请在此处添加样式*/\n.CardPro_b70luktnxc {\n\n}"
+      },
+      "events": [],
+      "methods": [],
+      "api": {},
+      "elements": [
+        {
+          "type": "ChartPro",
+          "name": "业务图表",
+          "parentId": "CardPro_b70luktnxc",
+          "id": "ChartPro_ev6wf2v2pf",
+          "config": {
+            "props": {
+              "showZoom": true,
+              "showTooltip": true,
+              "showMark": false,
+              "xAxis": "1月, 2月, 3月, 4月, 5月",
+              "xField": "",
+              "dataField": "",
+              "configField": "",
+              "grids": [
+                {
+                  "title": "销售额与增长率",
+                  "unit": ["万元", "%"],
+                  "series": [
+                    {
+                      "name": "销售额",
+                      "type": "bar",
+                      "data": [120, 200, 150, 80, 70],
+                      "yAxis": "left",
+                      "stack": "",
+                      "field": ""
+                    },
+                    {
+                      "name": "增长率",
+                      "type": "line",
+                      "data": [12, 18, 15, 9, 7],
+                      "yAxis": "right",
+                      "stack": "",
+                      "field": ""
+                    }
+                  ]
+                }
+              ]
+            },
+            "style": {
+              "height": "400px",
+              "padding": "20px",
+              "backgroundColor": "var(--background-color)",
+              "borderRadius": "4px"
+            },
+            "scopeStyle": {
+              "height": "400px",
+              "padding": "20px",
+              "backgroundColor": "var(--background-color)",
+              "borderRadius": "4px"
+            }
+          },
+          "methods": [],
+          "api": {},
+          "elements": [],
+          "targetSlot": "default"
+        }
+      ],
+      "targetSlot": "default"
+    },
+    "ChartPro_ev6wf2v2pf": {
+      "type": "ChartPro",
+      "name": "业务图表",
+      "parentId": "CardPro_b70luktnxc",
+      "id": "ChartPro_ev6wf2v2pf",
+      "config": {
+        "props": {
+          "showZoom": true,
+          "showTooltip": true,
+          "showMark": false,
+          "xAxis": "1月, 2月, 3月, 4月, 5月",
+          "xField": "",
+          "dataField": "",
+          "configField": "",
+          "grids": [
+            {
+              "title": "销售额与增长率",
+              "unit": ["万元", "%"],
+              "series": [
+                {
+                  "name": "销售额",
+                  "type": "bar",
+                  "data": [120, 200, 150, 80, 70],
+                  "yAxis": "left",
+                  "stack": "",
+                  "field": ""
+                },
+                {
+                  "name": "增长率",
+                  "type": "line",
+                  "data": [12, 18, 15, 9, 7],
+                  "yAxis": "right",
+                  "stack": "",
+                  "field": ""
+                }
+              ]
+            }
+          ]
+        },
+        "style": {
+          "height": "400px",
+          "padding": "20px",
+          "backgroundColor": "var(--background-color)",
+          "borderRadius": "4px"
+        },
+        "scopeStyle": {
+          "height": "400px",
+          "padding": "20px",
+          "backgroundColor": "var(--background-color)",
+          "borderRadius": "4px"
+        }
+      },
+      "methods": [],
+      "api": {},
+      "elements": [],
+      "targetSlot": "default"
+    },
+    "CardPro_ahsyyijkng": {
+      "type": "CardPro",
+      "name": "业务卡片",
+      "parentId": "TabPanelPage_a5rjq570vw",
+      "id": "CardPro_ahsyyijkng",
+      "config": {
+        "props": {
+          "title": "卡片标题",
+          "showHeader": true,
+          "glassCard": false,
+          "showHeaderSplitLine": false,
+          "allowCollapse": false,
+          "maxContentHeight": "1000px",
+          "dataField": "",
+          "titleField": "",
+          "subtitleField": "",
+          "contentField": "",
+          "showSlotHeader": true,
+          "showSlotFooter": false
+        },
+        "style": {
+          "padding": "20px",
+          "borderRadius": "10px",
+          "borderWidth": "1px",
+          "borderStyle": "solid",
+          "borderColor": "var(--el-border-color-light)",
+          "backgroundColor": "var(--background-color)"
+        },
+        "events": [],
+        "api": {},
+        "source": "",
+        "scopeStyle": {
+          "padding": "20px",
+          "borderRadius": "10px",
+          "borderWidth": "1px",
+          "borderStyle": "solid",
+          "borderColor": "var(--el-border-color-light)",
+          "backgroundColor": "var(--background-color)"
+        },
+        "scopeCss": "/* 请在此处添加样式*/\n.CardPro_ahsyyijkng {\n\n}"
+      },
+      "events": [],
+      "methods": [],
+      "api": {},
+      "elements": [
+        {
+          "type": "CardPro",
+          "name": "业务卡片",
+          "parentId": "CardPro_ahsyyijkng",
+          "id": "CardPro_68q6flz8k4",
+          "config": {
+            "props": {
+              "title": "卡片标题",
+              "showHeader": true,
+              "glassCard": false,
+              "showHeaderSplitLine": false,
+              "allowCollapse": false,
+              "maxContentHeight": "1000px",
+              "dataField": "",
+              "titleField": "",
+              "subtitleField": "",
+              "contentField": "",
+              "showSlotHeader": true,
+              "showSlotFooter": false
+            },
+            "style": {
+              "padding": "20px",
+              "borderRadius": "10px",
+              "borderWidth": "1px",
+              "borderStyle": "solid",
+              "borderColor": "var(--el-border-color-light)",
+              "backgroundColor": "var(--background-color)"
+            },
+            "events": [],
+            "api": {},
+            "source": "",
+            "scopeStyle": {
+              "padding": "20px",
+              "borderRadius": "10px",
+              "borderWidth": "1px",
+              "borderStyle": "solid",
+              "borderColor": "var(--el-border-color-light)",
+              "backgroundColor": "var(--background-color)"
+            }
+          },
+          "events": [],
+          "methods": [],
+          "api": {},
+          "elements": [],
+          "targetSlot": "default"
+        }
+      ],
+      "targetSlot": "default"
+    },
+    "CardPro_68q6flz8k4": {
+      "type": "CardPro",
+      "name": "业务卡片",
+      "parentId": "CardPro_ahsyyijkng",
+      "id": "CardPro_68q6flz8k4",
+      "config": {
+        "props": {
+          "title": "卡片标题",
+          "showHeader": true,
+          "glassCard": false,
+          "showHeaderSplitLine": false,
+          "allowCollapse": false,
+          "maxContentHeight": "1000px",
+          "dataField": "",
+          "titleField": "",
+          "subtitleField": "",
+          "contentField": "",
+          "showSlotHeader": true,
+          "showSlotFooter": false
+        },
+        "style": {
+          "padding": "20px",
+          "borderRadius": "10px",
+          "borderWidth": "1px",
+          "borderStyle": "solid",
+          "borderColor": "var(--el-border-color-light)",
+          "backgroundColor": "var(--background-color)"
+        },
+        "events": [],
+        "api": {},
+        "source": "",
+        "scopeStyle": {
+          "padding": "20px",
+          "borderRadius": "10px",
+          "borderWidth": "1px",
+          "borderStyle": "solid",
+          "borderColor": "var(--el-border-color-light)",
+          "backgroundColor": "var(--background-color)"
+        }
+      },
+      "events": [],
+      "methods": [],
+      "api": {},
+      "elements": [],
+      "targetSlot": "default"
+    }
+  }
+}

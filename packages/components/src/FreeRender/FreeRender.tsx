@@ -1,6 +1,6 @@
 import { defineComponent, PropType, computed, watchEffect } from 'vue';
 import type { VNode } from 'vue';
-import type { ComItemType, ComponentType, ComponentSlotDef } from '@free-code/types';
+import type { ComItemType, ComponentEntryType, ComponentSlotDef } from '@free-code/types';
 import { omit } from 'lodash-es';
 import { useDataStore, useDictStore } from '@free-code/store';
 import { resolveConfig, collectApiIds, collectDictTypes } from './resolveConfig';
@@ -30,9 +30,11 @@ const warnedTypes = new Set<string>();
 export default defineComponent({
   props: {
     elements: { type: Array as PropType<ComItemType[]>, default: () => [] },
-    elementsMap: { type: Object as PropType<Record<string, ComponentType>>, default: () => ({}) },
+    elementsMap: { type: Object as PropType<Record<string, ComponentEntryType>>, default: () => ({}) },
     registry: {
-      type: Object as PropType<Partial<{ components: Record<string, ComponentLoader>; configs: Record<string, ComponentConfig> }>>,
+      type: Object as PropType<
+        Partial<{ components: Record<string, ComponentLoader>; configs: Record<string, ComponentConfig> }>
+      >,
       default: () => ({}),
     },
   },

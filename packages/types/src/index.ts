@@ -101,6 +101,22 @@ export interface ComponentType<T = any> {
 }
 
 /**
+ * elementsMap 的扁平条目：组件自身数据 + 它在树中的位置。
+ *
+ * 子结构不在条目里重复 —— 结构一律以 pageStore.elements 树为唯一来源，
+ * 条目只按 id 提供 config / type / name / parentId。
+ * 需要子树的场景（插入、克隆）用 ComponentType，两者按用途分开。
+ *
+ * `elements?: never` / `slots?: never` 是「禁止携带」标记：`Omit` 只在写对象字面量时
+ * 触发多余属性检查，而 `elementsMap[id] = 带 elements 的组件`（变量赋值）照样能编译；
+ * 加上 never 后写入侧直接报错，读取侧类型退化为 undefined，递归读子结构必然编译失败。
+ */
+export type ComponentEntryType<T = any> = Omit<ComponentType<T>, 'elements' | 'slots'> & {
+  elements?: never;
+  slots?: never;
+};
+
+/**
  * 组件配置类型
  */
 export interface ConfigType<T = any> {
@@ -733,7 +749,7 @@ export interface PageSchema {
   apis?: Record<string, ApiDefinition>;
   variables?: PageVariable[];
   elements: ComItemType[];
-  elementsMap: Record<string, ComponentType>;
+  elementsMap: Record<string, ComponentEntryType>;
 }
 
 /** 版本快照记录 */
@@ -1008,7 +1024,7 @@ export type ComponentVisibility = 'platform' | 'shared' | 'module';
 /** 组合组件内容：一棵可自包含渲染的子树（拖入页面时整体快照，ID 重映射） */
 export interface ComponentAssetContent {
   elements: ComItemType[];
-  elementsMap: Record<string, ComponentType>;
+  elementsMap: Record<string, ComponentEntryType>;
 }
 
 /** 组合组件（组件资产）：editor 选中子树→存为组合组件；admin 管理元数据/状态机 */

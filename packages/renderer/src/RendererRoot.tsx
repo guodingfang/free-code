@@ -1,5 +1,12 @@
 import { defineComponent, PropType } from 'vue';
-import type { ComItemType, ComponentType, ApiDefinition, PageVariable, PageDictRef, PageConfigProps } from '@free-code/types';
+import type {
+  ComItemType,
+  ComponentEntryType,
+  ApiDefinition,
+  PageVariable,
+  PageDictRef,
+  PageConfigProps,
+} from '@free-code/types';
 import { FreeRender } from '@free-code/components';
 import type { ComponentLoader, ComponentConfig } from '@free-code/components';
 import { usePageStore, useDictStore } from '@free-code/store';
@@ -7,7 +14,7 @@ import { usePageStore, useDictStore } from '@free-code/store';
 export default defineComponent({
   props: {
     elements: { type: Array as PropType<ComItemType[]>, default: () => [] },
-    elementsMap: { type: Object as PropType<Record<string, ComponentType>>, default: () => ({}) },
+    elementsMap: { type: Object as PropType<Record<string, ComponentEntryType>>, default: () => ({}) },
     // C 层：可注入/覆盖 FreeRender 组件注册表（如只注册某几个组件的小型部署）。
     // 不传时 FreeRender 使用内置全量注册表，行为与之前完全一致。
     registry: {
@@ -43,8 +50,6 @@ export default defineComponent({
       props.dicts.forEach((dict) => dictStore.ensureLoaded(dict.dictType));
     }
 
-    return () => (
-      <FreeRender elements={props.elements} elementsMap={props.elementsMap} registry={props.registry} />
-    );
+    return () => <FreeRender elements={props.elements} elementsMap={props.elementsMap} registry={props.registry} />;
   },
 });

@@ -1,4 +1,4 @@
-import type { ComItemType, ComponentType } from '@free-code/types';
+import type { ComItemType } from '@free-code/types';
 
 /** 在 elements + slots 树中按 ID 查找节点 */
 export function findNodeById(list: ComItemType[], id: string): ComItemType | null {
@@ -44,11 +44,7 @@ export function removeNodeFromTree(list: ComItemType[], id: string): ComItemType
 }
 
 /** 在 elements + slots 树中 sourceId 节点之后插入 newNode，返回是否成功 */
-export function insertAfter(
-  list: ComItemType[],
-  sourceId: string,
-  newNode: ComItemType,
-): boolean {
+export function insertAfter(list: ComItemType[], sourceId: string, newNode: ComItemType): boolean {
   for (let index = 0; index < list.length; index++) {
     if (list[index].id === sourceId) {
       list.splice(index + 1, 0, newNode);
@@ -94,26 +90,22 @@ export function swapSibling(list: ComItemType[], id: string, direction: -1 | 1):
   return false;
 }
 
-/** 从 elementsMap 中递归收集元素及其所有子孙的 ID（含 slots） */
-export function collectDescendantIds(
-  elementsMap: Record<string, ComponentType>,
-  id: string,
-): string[] {
-  const item = elementsMap[id];
-  if (!item) return [id];
-  const childIds: string[] = [];
-
-  // 收集 elements
-  item.elements?.forEach((child) => {
-    childIds.push(...collectDescendantIds(elementsMap, (child as ComponentType).id));
-  });
-
-  // 收集 slots
-  item.slots?.forEach((slot) => {
-    slot.elements?.forEach((child) => {
-      childIds.push(...collectDescendantIds(elementsMap, (child as ComponentType).id));
+/**
+ * 从 elements 树中收集元素及其所有子孙的 ID（含 slots）。
+ * 结构以树为唯一来源 —— 走 map 的内嵌副本会在移动/删除后给出过期的父子关系。
+ */
+export function collectDescendantIds(elements: ComItemType[], id: string): string[] {
+  const node = findNodeById(elements, id);
+  if (!node) return [id];
+  const ids: string[] = [id];
+  const collectFrom = (list: ComItemType[]) => {
+    list.forEach((child) => {
+      ids.push(child.id);
+      collectFrom(child.elements || []);
+      (child.slots || []).forEach((slot) => collectFrom(slot.elements || []));
     });
-  });
-
-  return [id, ...childIds];
+  };
+  collectFrom(node.elements || []);
+  (node.slots || []).forEach((slot) => collectFrom(slot.elements || []));
+  return ids;
 }

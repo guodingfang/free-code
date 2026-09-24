@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia';
 import {
-  ComponentType,
+  ComponentEntryType,
   ApiDefinition,
   EventType,
   ComItemType,
@@ -11,6 +11,7 @@ import {
 import type { ImportSource } from '@free-code/types';
 import { HttpClient } from '@free-code/utils';
 import type { CSSProperties } from 'vue';
+import { normalizeElementsMap } from './editor/cloneUtils';
 import { useDataStore } from './data';
 import { useVariableStore } from './variable';
 import { useDictStore } from './dict';
@@ -42,7 +43,7 @@ export interface PageState {
   /** 页面引用的字典列表 */
   dicts?: PageDictRef[];
   elements: ComItemType[];
-  elementsMap: { [key: string]: ComponentType };
+  elementsMap: { [key: string]: ComponentEntryType };
 }
 
 export const usePageStore = defineStore('page', {
@@ -84,7 +85,9 @@ export const usePageStore = defineStore('page', {
       this.variables = data.variables || [];
       this.dicts = data.dicts || [];
       this.elements = data.elements;
-      this.elementsMap = data.elementsMap;
+      // 存量页面的条目里内嵌着整棵子树（及 targetSlot 过程字段），加载时剥离一次：
+      // 结构以 elements 树为唯一来源，首次保存即落库为扁平结构。
+      this.elementsMap = normalizeElementsMap(data.elementsMap);
       useDataStore().syncApis(this.apis);
       useVariableStore().syncVariables(this.variables);
       useDataStore().setRequestConfig(this.config?.props || {});

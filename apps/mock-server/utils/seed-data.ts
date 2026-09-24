@@ -639,6 +639,7 @@ export async function seedData(): Promise<void> {
     api: { apiId: null, sourceField: '' },
     source: '',
   });
+  // 组合组件资产的扁平条目：只存组件自身数据，结构由 content.elements 树承载
   const compChildren = [
     {
       id: compTitleId,
@@ -648,7 +649,6 @@ export async function seedData(): Promise<void> {
       config: mkConfig({ text: '2 台运行中', level: 4 }),
       methods: [],
       api: {},
-      elements: [],
     },
     {
       id: compTextId,
@@ -658,7 +658,6 @@ export async function seedData(): Promise<void> {
       config: mkConfig({ text: '风机总数 12 台，在线率 96%' }),
       methods: [],
       api: {},
-      elements: [],
     },
   ];
   const components: ComponentAsset[] = [
@@ -696,7 +695,6 @@ export async function seedData(): Promise<void> {
             config: mkConfig({ title: '设备状态卡', bordered: true }),
             methods: [],
             api: {},
-            elements: compChildren,
           },
           [compTitleId]: compChildren[0],
           [compTextId]: compChildren[1],
