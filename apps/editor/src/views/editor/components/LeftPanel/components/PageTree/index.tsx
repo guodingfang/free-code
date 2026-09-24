@@ -10,7 +10,7 @@ import { cs } from '@free-code/utils';
 /** 可以接受子元素的容器组件类型 */
 const CONTAINER_TYPES = new Set([
   'Flex',
-  'Card',
+  'CardPro',
   'Form',
   'Grid',
   'Div',

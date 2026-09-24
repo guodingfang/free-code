@@ -22,6 +22,9 @@ const components = [
       { icon: getIcon('SearchForm'), name: '搜索表单', type: 'SearchForm' },
       { icon: getIcon('TablePro'), name: '业务表格', type: 'TablePro' },
       { icon: getIcon('ChartPro'), name: '业务图表', type: 'ChartPro' },
+      { icon: getIcon('PageContainer'), name: '单页容器', type: 'PageContainer' },
+      { icon: getIcon('TabPanelPage'), name: '标签页窗格', type: 'TabPanelPage' },
+      { icon: getIcon('CardPro'), name: '业务卡片', type: 'CardPro' },
     ],
   },
   {
@@ -53,9 +56,6 @@ const components = [
     type: 'Layouts',
     title: '容器组件',
     data: [
-      { icon: getIcon('PageContainer'), name: 'Page容器', type: 'PageContainer' },
-      { icon: getIcon('TabPanelPage'), name: 'TabPanel容器', type: 'TabPanelPage' },
-      { icon: getIcon('Card'), name: 'Card容器', type: 'Card' },
       { icon: getIcon('Form'), name: 'Form容器', type: 'Form' },
       { icon: getIcon('Flex'), name: 'Flex容器', type: 'Flex' },
       { icon: getIcon('Grid'), name: 'Grid容器', type: 'Grid' },

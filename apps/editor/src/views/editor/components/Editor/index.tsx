@@ -136,7 +136,7 @@ export default defineComponent({
             <Tool hoverTarget={hoverTarget.value} />
             <div
               class={css(cs.hei_100, cs.wid_100, cs.bs_bb, {
-                padding: '8px 8px 0 8px',
+                padding: '8px 8px 8px 8px',
               })}
               ref={editorRef}
               onMouseover={handleMouseover}

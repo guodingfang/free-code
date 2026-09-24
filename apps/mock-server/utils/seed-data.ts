@@ -678,7 +678,7 @@ export async function seedData(): Promise<void> {
         elements: [
           {
             id: compCardId,
-            type: 'Card',
+            type: 'CardPro',
             name: '设备状态卡',
             parentId: undefined,
             elements: [
@@ -690,7 +690,7 @@ export async function seedData(): Promise<void> {
         elementsMap: {
           [compCardId]: {
             id: compCardId,
-            type: 'Card',
+            type: 'CardPro',
             name: '设备状态卡',
             parentId: undefined,
             config: mkConfig({ title: '设备状态卡', bordered: true }),
@@ -802,14 +802,13 @@ export async function seedData(): Promise<void> {
       createdAt: t5,
       updatedAt: t5,
     },
-    // 容器组件
     {
       id: genId('cc'),
       type: 'PageContainer',
       source: 'system',
       name: 'Page容器',
-      groupName: 'Layouts',
-      sort: 0,
+      groupName: 'Scene',
+      sort: 3,
       disabled: false,
       childTypes: null,
       createdAt: t5,
@@ -820,8 +819,8 @@ export async function seedData(): Promise<void> {
       type: 'TabPanelPage',
       source: 'system',
       name: 'TabPanel容器',
-      groupName: 'Layouts',
-      sort: 1,
+      groupName: 'Scene',
+      sort: 4,
       disabled: false,
       childTypes: null,
       createdAt: t5,
@@ -829,23 +828,24 @@ export async function seedData(): Promise<void> {
     },
     {
       id: genId('cc'),
-      type: 'Card',
+      type: 'CardPro',
       source: 'system',
       name: 'Card容器',
-      groupName: 'Layouts',
-      sort: 2,
+      groupName: 'Scene',
+      sort: 5,
       disabled: false,
       childTypes: null,
       createdAt: t5,
       updatedAt: t5,
     },
+    // 容器组件
     {
       id: genId('cc'),
       type: 'Form',
       source: 'system',
       name: 'Form容器',
       groupName: 'Layouts',
-      sort: 3,
+      sort: 0,
       disabled: false,
       childTypes: {
         default: [
@@ -876,7 +876,7 @@ export async function seedData(): Promise<void> {
       source: 'system',
       name: 'Flex容器',
       groupName: 'Layouts',
-      sort: 4,
+      sort: 1,
       disabled: false,
       childTypes: null,
       createdAt: t5,
@@ -888,7 +888,7 @@ export async function seedData(): Promise<void> {
       source: 'system',
       name: 'Grid容器',
       groupName: 'Layouts',
-      sort: 5,
+      sort: 2,
       disabled: false,
       childTypes: null,
       createdAt: t5,
@@ -900,7 +900,7 @@ export async function seedData(): Promise<void> {
       source: 'system',
       name: 'Div容器',
       groupName: 'Layouts',
-      sort: 6,
+      sort: 3,
       disabled: false,
       childTypes: null,
       createdAt: t5,

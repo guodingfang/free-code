@@ -17,17 +17,17 @@ export type ComponentConfig = Record<string, any>;
 export const componentRegistry: Record<string, ComponentLoader> = {
   // —— Container ——
   Flex: () => import('../Container/Flex').then((module) => module.Flex),
-  Card: () => import('../Container/Card').then((module) => module.Card),
   Form: () => import('../Container/Form').then((module) => module.Form),
   Grid: () => import('../Container/Grid').then((module) => module.Grid),
   Div: () => import('../Container/Div').then((module) => module.Div),
-  PageContainer: () => import('../Container/Page').then((module) => module.PageContainer),
-  TabPanelPage: () => import('../Container/TabPanelPage').then((module) => module.TabPanelPage),
 
   // —— Scene（重：vxe / echarts）——
   SearchForm: () => import('../Scene/SearchForm').then((module) => module.SearchForm),
   TablePro: () => import('../Scene/TablePro').then((module) => module.TablePro),
   ChartPro: () => import('../Scene/ChartPro').then((module) => module.ChartPro),
+  CardPro: () => import('../Scene/CardPro').then((module) => module.CardPro),
+  PageContainer: () => import('../Scene/PageContainer').then((module) => module.PageContainer),
+  TabPanelPage: () => import('../Scene/TabPanelPage').then((module) => module.TabPanelPage),
 
   // —— FormItems（16 个）——
   Input: () => import('../FormItems/Input').then((module) => module.Input),
@@ -81,16 +81,16 @@ export const componentRegistry: Record<string, ComponentLoader> = {
 
 /** 2) Config 注册表：同步引入各 Schema（纯数据，已验证不含 echarts/vxe，零成本进核心 chunk） */
 import FlexConfig from '../Container/Flex/Schema';
-import CardConfig from '../Container/Card/Schema';
 import FormConfig from '../Container/Form/Schema';
 import GridConfig from '../Container/Grid/Schema';
 import DivConfig from '../Container/Div/Schema';
-import PageContainerConfig from '../Container/Page/Schema';
-import TabPanelPageConfig from '../Container/TabPanelPage/Schema';
 
 import SearchFormConfig from '../Scene/SearchForm/Schema';
 import TableProConfig from '../Scene/TablePro/Schema';
 import ChartProConfig from '../Scene/ChartPro/Schema';
+import CardProConfig from '../Scene/CardPro/Schema';
+import PageContainerConfig from '../Scene/PageContainer/Schema';
+import TabPanelPageConfig from '../Scene/TabPanelPage/Schema';
 
 import InputConfig from '../FormItems/Input/Schema';
 import InputNumberConfig from '../FormItems/InputNumber/Schema';
@@ -137,7 +137,6 @@ import RingProgressConfig from '../Charts/RingProgress/Schema';
 
 export const configRegistry: Record<string, ComponentConfig> = {
   Flex: FlexConfig,
-  Card: CardConfig,
   Form: FormConfig,
   Grid: GridConfig,
   Div: DivConfig,
@@ -147,6 +146,7 @@ export const configRegistry: Record<string, ComponentConfig> = {
   SearchForm: SearchFormConfig,
   TablePro: TableProConfig,
   ChartPro: ChartProConfig,
+  CardPro: CardProConfig,
 
   Input: InputConfig,
   InputNumber: InputNumberConfig,

@@ -9,11 +9,11 @@ export const componentIconMap: Record<string, string> = {
   SearchForm: 'lucide:search',
   TablePro: 'lucide:table',
   ChartPro: 'lucide:chart-no-axes-combined',
-
-  // 容器组件
+  CardPro: 'lucide:square-activity',
   PageContainer: 'lucide:layout',
   TabPanelPage: 'lucide:layout-panel-top',
-  Card: 'lucide:square',
+
+  // 容器组件
   Form: 'lucide:align-left',
   Flex: 'lucide:columns-2',
   Grid: 'lucide:layout-grid',

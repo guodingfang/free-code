@@ -159,7 +159,7 @@ const CHILD_ONLY = new Set([
  */
 const ALREADY_WIRED = {
   'el-button': 'Button',
-  'el-card': 'Card',
+  'el-card': 'CardPro',
   'el-cascader': 'Cascader',
   'el-checkbox': 'CheckBox',
   'el-col': 'Col',

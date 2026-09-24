@@ -98,7 +98,7 @@ const pageData = {
                 {
                   id: 'Card_a5n1er90d0',
                   parentId: 'TabPanelPage_3t1qzpazm3',
-                  type: 'Card',
+                  type: 'CardPro',
                   name: 'Card容器',
                   elements: [
                     {
@@ -127,7 +127,7 @@ const pageData = {
                 {
                   id: 'Card_5ncjub0cla',
                   parentId: 'TabPanelPage_3t1qzpazm3',
-                  type: 'Card',
+                  type: 'CardPro',
                   name: 'Card容器',
                   elements: [
                     {
@@ -271,7 +271,7 @@ const pageData = {
               api: {},
               elements: [
                 {
-                  type: 'Card',
+                  type: 'CardPro',
                   name: 'Card容器',
                   parentId: 'TabPanelPage_3t1qzpazm3',
                   id: 'Card_a5n1er90d0',
@@ -424,7 +424,7 @@ const pageData = {
                   ],
                 },
                 {
-                  type: 'Card',
+                  type: 'CardPro',
                   name: 'Card容器',
                   parentId: 'TabPanelPage_3t1qzpazm3',
                   id: 'Card_5ncjub0cla',
@@ -778,7 +778,7 @@ const pageData = {
           api: {},
           elements: [
             {
-              type: 'Card',
+              type: 'CardPro',
               name: 'Card容器',
               parentId: 'TabPanelPage_3t1qzpazm3',
               id: 'Card_a5n1er90d0',
@@ -931,7 +931,7 @@ const pageData = {
               ],
             },
             {
-              type: 'Card',
+              type: 'CardPro',
               name: 'Card容器',
               parentId: 'TabPanelPage_3t1qzpazm3',
               id: 'Card_5ncjub0cla',
@@ -1265,7 +1265,7 @@ const pageData = {
       api: {},
       elements: [
         {
-          type: 'Card',
+          type: 'CardPro',
           name: 'Card容器',
           parentId: 'TabPanelPage_3t1qzpazm3',
           id: 'Card_a5n1er90d0',
@@ -1418,7 +1418,7 @@ const pageData = {
           ],
         },
         {
-          type: 'Card',
+          type: 'CardPro',
           name: 'Card容器',
           parentId: 'TabPanelPage_3t1qzpazm3',
           id: 'Card_5ncjub0cla',
@@ -1910,7 +1910,7 @@ const pageData = {
       targetSlot: 'default',
     },
     Card_a5n1er90d0: {
-      type: 'Card',
+      type: 'CardPro',
       name: 'Card容器',
       parentId: 'TabPanelPage_3t1qzpazm3',
       id: 'Card_a5n1er90d0',
@@ -2180,7 +2180,7 @@ const pageData = {
       targetSlot: 'default',
     },
     Card_5ncjub0cla: {
-      type: 'Card',
+      type: 'CardPro',
       name: 'Card容器',
       parentId: 'TabPanelPage_3t1qzpazm3',
       id: 'Card_5ncjub0cla',
