@@ -29,13 +29,13 @@ export default defineComponent({
     const load = async () => {
       loading.value = true;
       try {
-        const res = await getStyleSetList({ ...searchForm, page: pagination.page, pageSize: pagination.pageSize });
-        if (res.code !== 0) {
-          ElMessage.error(res.message);
+        const response = await getStyleSetList({ ...searchForm, page: pagination.page, pageSize: pagination.pageSize });
+        if (response.code !== 0) {
+          ElMessage.error(response.message);
           return;
         }
-        list.value = res.data.list;
-        pagination.total = res.data.total;
+        list.value = response.data.list;
+        pagination.total = response.data.total;
       } finally {
         loading.value = false;
       }
@@ -62,9 +62,9 @@ export default defineComponent({
       } catch {
         return;
       }
-      const res = await deleteStyleSet(row.id);
-      if (res.code !== 0) {
-        ElMessage.error(res.message);
+      const response = await deleteStyleSet(row.id);
+      if (response.code !== 0) {
+        ElMessage.error(response.message);
         return;
       }
       ElMessage.success('已删除');
@@ -81,8 +81,8 @@ export default defineComponent({
         props: {
           clearable: true,
           placeholder: '搜索样式集编码/名称',
-          onKeydown: (e: KeyboardEvent) => {
-            if (e.key === 'Enter') onSearch();
+          onKeydown: (event: KeyboardEvent) => {
+            if (event.key === 'Enter') onSearch();
           },
         },
       },

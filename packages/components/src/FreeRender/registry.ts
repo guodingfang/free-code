@@ -13,70 +13,70 @@ export type ComponentLoader = () => Promise<Record<string, any>>;
 // 这里如实放宽为 Record<string, any>，避免注册表强约束与各 Schema 实际形状冲突。
 export type ComponentConfig = Record<string, any>;
 
-/** 1) 组件异步注册表：type → () => import(组件 index).then(m => m.X) */
+/** 1) 组件异步注册表：type → () => import(组件 index).then(module => module.X) */
 export const componentRegistry: Record<string, ComponentLoader> = {
   // —— Container ——
-  Flex: () => import('../Container/Flex').then((m) => m.Flex),
-  Card: () => import('../Container/Card').then((m) => m.Card),
-  Form: () => import('../Container/Form').then((m) => m.Form),
-  Grid: () => import('../Container/Grid').then((m) => m.Grid),
-  Div: () => import('../Container/Div').then((m) => m.Div),
-  PageContainer: () => import('../Container/Page').then((m) => m.PageContainer),
-  TabPanelPage: () => import('../Container/TabPanelPage').then((m) => m.TabPanelPage),
+  Flex: () => import('../Container/Flex').then((module) => module.Flex),
+  Card: () => import('../Container/Card').then((module) => module.Card),
+  Form: () => import('../Container/Form').then((module) => module.Form),
+  Grid: () => import('../Container/Grid').then((module) => module.Grid),
+  Div: () => import('../Container/Div').then((module) => module.Div),
+  PageContainer: () => import('../Container/Page').then((module) => module.PageContainer),
+  TabPanelPage: () => import('../Container/TabPanelPage').then((module) => module.TabPanelPage),
 
   // —— Scene（重：vxe / echarts）——
-  SearchForm: () => import('../Scene/SearchForm').then((m) => m.SearchForm),
-  TablePro: () => import('../Scene/TablePro').then((m) => m.TablePro),
-  ChartPro: () => import('../Scene/ChartPro').then((m) => m.ChartPro),
+  SearchForm: () => import('../Scene/SearchForm').then((module) => module.SearchForm),
+  TablePro: () => import('../Scene/TablePro').then((module) => module.TablePro),
+  ChartPro: () => import('../Scene/ChartPro').then((module) => module.ChartPro),
 
   // —— FormItems（16 个）——
-  Input: () => import('../FormItems/Input').then((m) => m.Input),
-  InputNumber: () => import('../FormItems/InputNumber').then((m) => m.InputNumber),
-  Select: () => import('../FormItems/Select').then((m) => m.Select),
-  DatePicker: () => import('../FormItems/DatePicker').then((m) => m.DatePicker),
-  DatePickerRange: () => import('../FormItems/DatePickerRange').then((m) => m.DatePickerRange),
-  Radio: () => import('../FormItems/Radio').then((m) => m.Radio),
-  CheckBox: () => import('../FormItems/CheckBox').then((m) => m.CheckBox),
-  Switch: () => import('../FormItems/Switch').then((m) => m.Switch),
-  TextArea: () => import('../FormItems/TextArea').then((m) => m.TextArea),
-  TimePicker: () => import('../FormItems/TimePicker').then((m) => m.TimePicker),
-  TimePickerRange: () => import('../FormItems/TimePickerRange').then((m) => m.TimePickerRange),
-  Segmented: () => import('../FormItems/Segmented').then((m) => m.Segmented),
-  Cascader: () => import('../FormItems/Cascader').then((m) => m.Cascader),
-  Slider: () => import('../FormItems/Slider').then((m) => m.Slider),
-  TreeSelect: () => import('../FormItems/TreeSelect').then((m) => m.TreeSelect),
-  Upload: () => import('../FormItems/Upload').then((m) => m.Upload),
+  Input: () => import('../FormItems/Input').then((module) => module.Input),
+  InputNumber: () => import('../FormItems/InputNumber').then((module) => module.InputNumber),
+  Select: () => import('../FormItems/Select').then((module) => module.Select),
+  DatePicker: () => import('../FormItems/DatePicker').then((module) => module.DatePicker),
+  DatePickerRange: () => import('../FormItems/DatePickerRange').then((module) => module.DatePickerRange),
+  Radio: () => import('../FormItems/Radio').then((module) => module.Radio),
+  CheckBox: () => import('../FormItems/CheckBox').then((module) => module.CheckBox),
+  Switch: () => import('../FormItems/Switch').then((module) => module.Switch),
+  TextArea: () => import('../FormItems/TextArea').then((module) => module.TextArea),
+  TimePicker: () => import('../FormItems/TimePicker').then((module) => module.TimePicker),
+  TimePickerRange: () => import('../FormItems/TimePickerRange').then((module) => module.TimePickerRange),
+  Segmented: () => import('../FormItems/Segmented').then((module) => module.Segmented),
+  Cascader: () => import('../FormItems/Cascader').then((module) => module.Cascader),
+  Slider: () => import('../FormItems/Slider').then((module) => module.Slider),
+  TreeSelect: () => import('../FormItems/TreeSelect').then((module) => module.TreeSelect),
+  Upload: () => import('../FormItems/Upload').then((module) => module.Upload),
 
   // —— Functional ——
-  Tabs: () => import('../Functional/Tabs').then((m) => m.Tabs),
-  Tab: () => import('../Functional/Tab').then((m) => m.Tab),
-  Button: () => import('../Functional/Button').then((m) => m.Button),
+  Tabs: () => import('../Functional/Tabs').then((module) => module.Tabs),
+  Tab: () => import('../Functional/Tab').then((module) => module.Tab),
+  Button: () => import('../Functional/Button').then((module) => module.Button),
 
   // —— Composite（组合组件：editor 拖入时快照子树）——
-  Composite: () => import('../Composite').then((m) => m.Composite),
+  Composite: () => import('../Composite').then((module) => module.Composite),
 
   // —— LayoutComp ——
-  Row: () => import('../LayoutComp/Row').then((m) => m.Row),
-  Col: () => import('../LayoutComp/Col').then((m) => m.Col),
-  Space: () => import('../LayoutComp/Space').then((m) => m.Space),
-  Divider: () => import('../LayoutComp/Divider').then((m) => m.Divider),
+  Row: () => import('../LayoutComp/Row').then((module) => module.Row),
+  Col: () => import('../LayoutComp/Col').then((module) => module.Col),
+  Space: () => import('../LayoutComp/Space').then((module) => module.Space),
+  Divider: () => import('../LayoutComp/Divider').then((module) => module.Divider),
 
   // —— BasicComp ——
-  Image: () => import('../BasicComp/Image').then((m) => m.Image),
-  Title: () => import('../BasicComp/Title').then((m) => m.Title),
-  Text: () => import('../BasicComp/Text').then((m) => m.Text),
-  Link: () => import('../BasicComp/Link').then((m) => m.Link),
-  Tag: () => import('../BasicComp/Tag').then((m) => m.Tag),
+  Image: () => import('../BasicComp/Image').then((module) => module.Image),
+  Title: () => import('../BasicComp/Title').then((module) => module.Title),
+  Text: () => import('../BasicComp/Text').then((module) => module.Text),
+  Link: () => import('../BasicComp/Link').then((module) => module.Link),
+  Tag: () => import('../BasicComp/Tag').then((module) => module.Tag),
 
   // —— Charts（8 个，均走 plugins/echarts）——
-  PieChart: () => import('../Charts/PieChart').then((m) => m.PieChart),
-  LineChart: () => import('../Charts/LineChart').then((m) => m.LineChart),
-  ColumnChart: () => import('../Charts/ColumnChart').then((m) => m.ColumnChart),
-  BarChart: () => import('../Charts/BarChart').then((m) => m.BarChart),
-  TinyLine: () => import('../Charts/TinyLine').then((m) => m.TinyLine),
-  TinyColumn: () => import('../Charts/TinyColumn').then((m) => m.TinyColumn),
-  Progress: () => import('../Charts/Progress').then((m) => m.Progress),
-  RingProgress: () => import('../Charts/RingProgress').then((m) => m.RingProgress),
+  PieChart: () => import('../Charts/PieChart').then((module) => module.PieChart),
+  LineChart: () => import('../Charts/LineChart').then((module) => module.LineChart),
+  ColumnChart: () => import('../Charts/ColumnChart').then((module) => module.ColumnChart),
+  BarChart: () => import('../Charts/BarChart').then((module) => module.BarChart),
+  TinyLine: () => import('../Charts/TinyLine').then((module) => module.TinyLine),
+  TinyColumn: () => import('../Charts/TinyColumn').then((module) => module.TinyColumn),
+  Progress: () => import('../Charts/Progress').then((module) => module.Progress),
+  RingProgress: () => import('../Charts/RingProgress').then((module) => module.RingProgress),
 };
 
 /** 2) Config 注册表：同步引入各 Schema（纯数据，已验证不含 echarts/vxe，零成本进核心 chunk） */

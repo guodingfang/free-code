@@ -33,10 +33,10 @@ export default defineComponent({
         sourcePosition: props.sourcePosition as any,
         targetPosition: props.targetPosition as any,
       });
-      const [d, labelX, labelY] = path;
+      const [pathData, labelX, labelY] = path;
       return (
         <>
-          <path d={d} fill="none" stroke="#67c23a" stroke-width="2" marker-end="url(#arrow-success)" />
+          <path d={pathData} fill="none" stroke="#67c23a" stroke-width="2" marker-end="url(#arrow-success)" />
           <EdgeLabelRenderer>
             <div
               class={labelBg}

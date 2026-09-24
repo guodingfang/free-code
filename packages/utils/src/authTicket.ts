@@ -70,13 +70,13 @@ export function takeTicketFromHash(): string {
  */
 export async function openWithTicket(url: string, getTicket: () => Promise<string | null>): Promise<void> {
   if (typeof window === 'undefined') return;
-  const win = window.open('about:blank', '_blank'); // 同步，保住点击手势
+  const openedWindow = window.open('about:blank', '_blank'); // 同步，保住点击手势
   // `getTicket` 自身已 catch 的调用点也照常走这里：.catch 保证 race 不会因它 reject 而中断
   const ticket = await Promise.race([
     getTicket().catch(() => null),
     new Promise<null>((resolve) => setTimeout(() => resolve(null), TICKET_TIMEOUT_MS)),
   ]);
   const target = ticket ? `${url}#${TICKET_PARAM}=${encodeURIComponent(ticket)}` : url;
-  if (win) win.location.href = target;
+  if (openedWindow) openedWindow.location.href = target;
   else window.open(target, '_blank');
 }

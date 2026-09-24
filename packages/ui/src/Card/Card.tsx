@@ -96,16 +96,16 @@ export const Card = defineComponent({
   },
   setup(props, { slots }) {
     const collapse = ref(false);
-    const hideHr = ref(false);
+    const hideSplitLine = ref(false);
 
     const handleCollapse = () => {
       collapse.value = !collapse.value;
       if (collapse.value) {
         setTimeout(() => {
-          hideHr.value = true;
+          hideSplitLine.value = true;
         }, 250);
       } else {
-        hideHr.value = false;
+        hideSplitLine.value = false;
       }
     };
 
@@ -131,7 +131,7 @@ export const Card = defineComponent({
                 </div>
               ) : null}
             </div>
-            {props.showHeaderSplitLine && !hideHr.value ? (
+            {props.showHeaderSplitLine && !hideSplitLine.value ? (
               <div class="split-line">
                 <div class="after"></div>
                 <div class="content"></div>

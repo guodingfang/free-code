@@ -17,26 +17,33 @@ export default defineComponent({
     return () => {
       const item = props.item;
       const name = item.name;
-      const bind = (val: any) => setValue(props.formData, name, val);
-      const val = () => getValue(props.formData, name);
+      const bind = (value: any) => setValue(props.formData, name, value);
+      const currentValue = () => getValue(props.formData, name);
 
       if (item.type === 'Input') {
-        return <ElInput modelValue={val()} onUpdate:modelValue={bind} {...item.props} />;
+        return <ElInput modelValue={currentValue()} onUpdate:modelValue={bind} {...item.props} />;
       }
       if (item.type === 'TextArea') {
-        return <ElInput modelValue={val()} onUpdate:modelValue={bind} type="textarea" {...item.props} />;
+        return <ElInput modelValue={currentValue()} onUpdate:modelValue={bind} type="textarea" {...item.props} />;
       }
       if (item.type === 'Switch') {
-        return <ElSwitch modelValue={val()} onUpdate:modelValue={bind} {...item.props} />;
+        return <ElSwitch modelValue={currentValue()} onUpdate:modelValue={bind} {...item.props} />;
       }
       if (item.type === 'Select') {
-        return <ElSelect modelValue={val()} onUpdate:modelValue={bind} options={item.props?.options || []} />;
+        return <ElSelect modelValue={currentValue()} onUpdate:modelValue={bind} options={item.props?.options || []} />;
       }
       if (item.type === 'InputNumber') {
-        return <ElInputNumber modelValue={val()} onUpdate:modelValue={bind} controls-position="right" {...item.props} />;
+        return (
+          <ElInputNumber
+            modelValue={currentValue()}
+            onUpdate:modelValue={bind}
+            controls-position="right"
+            {...item.props}
+          />
+        );
       }
       if (item.type === 'ColorPicker') {
-        return <ElColorPicker modelValue={val()} onUpdate:modelValue={bind} />;
+        return <ElColorPicker modelValue={currentValue()} onUpdate:modelValue={bind} />;
       }
       return <div />;
     };

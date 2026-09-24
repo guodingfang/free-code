@@ -11,8 +11,8 @@ export function autoLayout(nodes: FlowNode[], edges: FlowEdge[], options?: { gap
   const startY = options?.startY ?? 100;
 
   // 找根节点（没有入边的节点）
-  const targets = new Set(edges.map((e) => e.target));
-  const roots = nodes.filter((n) => !targets.has(n.id));
+  const targets = new Set(edges.map((edge) => edge.target));
+  const roots = nodes.filter((node) => !targets.has(node.id));
   if (roots.length === 0 && nodes.length > 0) {
     // 全是环？用第一个节点当根
     roots.push(nodes[0]);
@@ -32,11 +32,11 @@ export function autoLayout(nodes: FlowNode[], edges: FlowEdge[], options?: { gap
       visited.add(node.id);
       level.push(node);
       // 找出边目标
-      const outEdges = edges.filter((e) => e.source === node.id);
-      for (const e of outEdges) {
-        const target = nodes.find((n) => n.id === e.target);
-        if (target && !visited.has(target.id)) {
-          nextQueue.push(target);
+      const outEdges = edges.filter((edge) => edge.source === node.id);
+      for (const edge of outEdges) {
+        const targetNode = nodes.find((node) => node.id === edge.target);
+        if (targetNode && !visited.has(targetNode.id)) {
+          nextQueue.push(targetNode);
         }
       }
     }
@@ -46,16 +46,16 @@ export function autoLayout(nodes: FlowNode[], edges: FlowEdge[], options?: { gap
   }
 
   // 放置孤立节点
-  const orphans = nodes.filter((n) => !visited.has(n.id));
+  const orphans = nodes.filter((node) => !visited.has(node.id));
   if (orphans.length > 0) levels.push(orphans);
 
   // 设置位置
-  levels.forEach((level, col) => {
+  levels.forEach((level, column) => {
     const totalHeight = (level.length - 1) * gapY;
     const offsetY = startY - totalHeight / 2;
     level.forEach((node, row) => {
       node.position = {
-        x: startX + col * gapX,
+        x: startX + column * gapX,
         y: offsetY + row * gapY,
       };
     });

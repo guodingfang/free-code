@@ -31,12 +31,12 @@ export default defineComponent({
 
     // 加载页面关联模块的字典列表（供预览取 items）
     onMounted(async () => {
-      const res = await getDictList(pageStore.moduleId);
-      if (res.code === 0) {
+      const response = await getDictList(pageStore.moduleId);
+      if (response.code === 0) {
         // 预加载到 dictStore 供预览使用
-        (res.data?.list || []).forEach((d: any) => {
-          if (!dictStore.dicts[d.dictType]) {
-            dictStore.ensureLoaded(d.dictType);
+        (response.data?.list || []).forEach((dict: any) => {
+          if (!dictStore.dicts[dict.dictType]) {
+            dictStore.ensureLoaded(dict.dictType);
           }
         });
       }
@@ -66,7 +66,7 @@ export default defineComponent({
     // 多选删除
     const multiMode = ref(false);
     const checked = reactive<Record<number, boolean>>({});
-    const clearChecked = () => Object.keys(checked).forEach((k) => delete checked[Number(k)]);
+    const clearChecked = () => Object.keys(checked).forEach((key) => delete checked[Number(key)]);
     const toggleMulti = () => {
       multiMode.value = !multiMode.value;
       if (!multiMode.value) clearChecked();
@@ -75,17 +75,17 @@ export default defineComponent({
       multiMode.value = false;
       clearChecked();
     };
-    const isChecked = (i: number) => !!checked[i];
-    const toggleCheck = (i: number) => (checked[i] = !checked[i]);
+    const isChecked = (index: number) => !!checked[index];
+    const toggleCheck = (index: number) => (checked[index] = !checked[index]);
     const selectedCount = () => Object.values(checked).filter(Boolean).length;
-    const isAllChecked = () => dicts.value.length > 0 && dicts.value.every((_, i) => !!checked[i]);
-    const toggleAll = (v: boolean) => dicts.value.forEach((_, i) => (checked[i] = v));
+    const isAllChecked = () => dicts.value.length > 0 && dicts.value.every((_, index) => !!checked[index]);
+    const toggleAll = (value: boolean) => dicts.value.forEach((_, index) => (checked[index] = value));
     const removeSelected = async () => {
       const count = selectedCount();
       if (!count) return;
       const ok = await confirmDelete(`确定删除选中的 ${count} 个字典吗？删除后不可恢复。`);
       if (!ok) return;
-      dicts.value.filter((_, i) => checked[i]).forEach((d) => pageStore.removeDict(d.dictType));
+      dicts.value.filter((_, index) => checked[index]).forEach((dict) => pageStore.removeDict(dict.dictType));
       cancelMulti();
     };
 
@@ -107,7 +107,7 @@ export default defineComponent({
                 <ElCheckbox
                   modelValue={isAllChecked()}
                   indeterminate={selectedCount() > 0 && !isAllChecked()}
-                  onUpdate:modelValue={(v: CheckboxValueType) => toggleAll(v === true)}
+                  onUpdate:modelValue={(value: CheckboxValueType) => toggleAll(value === true)}
                 >
                   全选
                 </ElCheckbox>
@@ -126,11 +126,11 @@ export default defineComponent({
             暂无页面字典，点击上方按钮新增。字典可在 Select 等组件的选项中使用。
           </div>
         ) : (
-          dicts.value.map((dict, i) => (
+          dicts.value.map((dict, index) => (
             <DataItemRender
               key={dict.dictType}
               sortType="PAGE_DICT"
-              index={i}
+              index={index}
               draggable={!multiMode.value}
               onReorder={handleReorder}
               name={dict.dictTypeName}
@@ -138,11 +138,11 @@ export default defineComponent({
               description={dict.description}
               isReference={dict.source?.mode === 'reference'}
               multiMode={multiMode.value}
-              checked={isChecked(i)}
-              onToggleCheck={() => toggleCheck(i)}
+              checked={isChecked(index)}
+              onToggleCheck={() => toggleCheck(index)}
               onEdit={() => startEdit(dict)}
-              onNameClick={(e) => {
-                e.stopPropagation();
+              onNameClick={(event) => {
+                event.stopPropagation();
                 openPreview(dict);
               }}
             />
@@ -167,7 +167,7 @@ export default defineComponent({
         <ElDialog
           title={`字典预览：${previewDict.value?.dictTypeName || ''}`}
           modelValue={previewVisible.value}
-          onUpdate:modelValue={(v: boolean) => (previewVisible.value = v)}
+          onUpdate:modelValue={(value: boolean) => (previewVisible.value = value)}
           width="480px"
           append-to-body
         >

@@ -8,7 +8,7 @@ export default defineEventHandler(async (event): Promise<ApiResponse<unknown>> =
   const method = event.method;
   const id = getRouterParam(event, 'id') || '';
   const roles = await readTable<RoleItem>('roles');
-  const role = roles.find((r) => r.id === id);
+  const role = roles.find((role) => role.id === id);
   if (!role) return fail('角色不存在');
 
   // PUT /api/roles/:id 更新
@@ -23,8 +23,8 @@ export default defineEventHandler(async (event): Promise<ApiResponse<unknown>> =
   // DELETE /api/roles/:id 删除（检查被引用）
   if (method === 'DELETE') {
     const users = await readTable<UserItem>('users');
-    if (users.some((u) => u.roleIds.includes(id))) return fail('该角色仍被用户引用，无法删除');
-    await writeTable('roles', roles.filter((r) => r.id !== id));
+    if (users.some((user) => user.roleIds.includes(id))) return fail('该角色仍被用户引用，无法删除');
+    await writeTable('roles', roles.filter((role) => role.id !== id));
     await writeLog({ operator: role.code, action: 'DELETE_ROLE', actionLabel: '删除角色', targetType: 'role', targetId: id, detail: role.name });
     return ok<null>(null);
   }

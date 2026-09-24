@@ -15,9 +15,9 @@ export function accessTtlSeconds(): number {
 /** 由角色列表汇总权限编码；任一角色含 '*' 则视为全量 */
 export function computePermissions(roleIds: string[], roles: RoleItem[]): string[] {
   const merged = new Set<string>();
-  for (const rid of roleIds) {
-    const role = roles.find((r) => r.id === rid);
-    role?.menuCodes?.forEach((c) => merged.add(c));
+  for (const roleId of roleIds) {
+    const role = roles.find((role) => role.id === roleId);
+    role?.menuCodes?.forEach((code) => merged.add(code));
   }
   if (merged.has('*')) return ['*'];
   return Array.from(merged);
@@ -61,7 +61,7 @@ export async function getUserByToken(
   if (!claims) return null;
   const users = await readTable<UserItem>('users');
   const roles = await readTable<RoleItem>('roles');
-  const user = users.find((u) => u.username === claims.username);
+  const user = users.find((user) => user.username === claims.username);
   if (!user) return null;
   return {
     user,

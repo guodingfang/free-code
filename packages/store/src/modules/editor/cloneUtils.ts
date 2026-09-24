@@ -57,10 +57,10 @@ export function cloneElementTree(
       id: newId,
       parentId: newParentId,
       name: isRoot ? `${original.name}_copy` : original.name,
-      elements: clonedChildren.map((c) => c.component),
+      elements: clonedChildren.map((item) => item.component),
       slots:
         clonedSlots.length > 0
-          ? clonedSlots.map((s) => ({ name: s.name, elements: s.elements.map((c: any) => c.component) }))
+          ? clonedSlots.map((slot) => ({ name: slot.name, elements: slot.elements.map((item: any) => item.component) }))
           : undefined,
     });
 
@@ -95,10 +95,10 @@ export function cloneElementTree(
       type: original.type as string,
       name: component.name,
       parentId: newParentId,
-      elements: clonedChildren.map((c) => c.tree),
+      elements: clonedChildren.map((item) => item.tree),
       slots:
         clonedSlots.length > 0
-          ? clonedSlots.map((s) => ({ name: s.name, elements: s.elements.map((c: any) => c.tree) }))
+          ? clonedSlots.map((slot) => ({ name: slot.name, elements: slot.elements.map((item: any) => item.tree) }))
           : undefined,
     };
 

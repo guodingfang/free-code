@@ -12,9 +12,9 @@ export default defineComponent<ComponentType & { componentRef: any }>({
       return (
         <ElFormItem {...formItem} style={config?.style} data-id={id} data-type={type}>
           <ElCheckboxGroup {...rest}>
-            {options.map((op: any) => (
-              <ElCheckbox key={op.value} value={op.value} disabled={op.disabled}>
-                {op.label}
+            {options.map((option: any) => (
+              <ElCheckbox key={option.value} value={option.value} disabled={option.disabled}>
+                {option.label}
               </ElCheckbox>
             ))}
           </ElCheckboxGroup>

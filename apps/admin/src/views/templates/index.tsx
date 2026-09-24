@@ -25,13 +25,13 @@ export default defineComponent({
     const load = async () => {
       loading.value = true;
       try {
-        const res = await getTemplateList({ ...searchForm, page: pagination.page, pageSize: pagination.pageSize });
-        if (res.code !== 0) {
-          ElMessage.error(res.message);
+        const response = await getTemplateList({ ...searchForm, page: pagination.page, pageSize: pagination.pageSize });
+        if (response.code !== 0) {
+          ElMessage.error(response.message);
           return;
         }
-        list.value = res.data.list;
-        pagination.total = res.data.total;
+        list.value = response.data.list;
+        pagination.total = response.data.total;
       } finally {
         loading.value = false;
       }
@@ -52,21 +52,21 @@ export default defineComponent({
         props: {
           clearable: true,
           placeholder: '搜索模板名称',
-          onKeydown: (e: KeyboardEvent) => {
-            if (e.key === 'Enter') onSearch();
+          onKeydown: (event: KeyboardEvent) => {
+            if (event.key === 'Enter') onSearch();
           },
         },
       },
     ]);
 
     const handleCreatePage = async (row: TemplateItem) => {
-      const res = await createPageFromTemplate(row.id, userStore.name);
-      if (res.code !== 0) {
-        ElMessage.error(res.message);
+      const response = await createPageFromTemplate(row.id, userStore.name);
+      if (response.code !== 0) {
+        ElMessage.error(response.message);
         return;
       }
-      ElMessage.success(`已基于模板创建「${res.data.name}」`);
-      openEditor(res.data.id);
+      ElMessage.success(`已基于模板创建「${response.data.name}」`);
+      openEditor(response.data.id);
     };
 
     const handleDelete = async (row: TemplateItem) => {
@@ -75,9 +75,9 @@ export default defineComponent({
       } catch {
         return;
       }
-      const res = await deleteTemplate(row.id, userStore.name);
-      if (res.code !== 0) {
-        ElMessage.error(res.message);
+      const response = await deleteTemplate(row.id, userStore.name);
+      if (response.code !== 0) {
+        ElMessage.error(response.message);
         return;
       }
       ElMessage.success('已删除');

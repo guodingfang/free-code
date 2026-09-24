@@ -61,11 +61,11 @@ export default defineComponent({
             <ElFormItem class={FormItemStyle} label="页签">
               <ElInput
                 v-model={item.label}
-                onInput={(val) => {
+                onInput={(nextLabel) => {
                   editorStore.editElementInfo({
                     id: item.id,
                     key: 'label',
-                    value: val,
+                    value: nextLabel,
                   });
                 }}
               />

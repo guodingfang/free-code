@@ -32,27 +32,27 @@ export function buildDataMapping(source: PageOverviewSource = {}): DataMappingRe
   const apis = source.apis || {};
   const apiStates = source.apiStates || {};
 
-  const compNodes: FlowNode[] = [];
-  const compNodeById: Record<string, FlowNode> = {};
-  base.nodes.forEach((n) => {
-    if (n.type === 'componentNode') {
-      compNodes.push(n);
-      compNodeById[n.id] = n;
+  const componentNodes: FlowNode[] = [];
+  const componentNodeById: Record<string, FlowNode> = {};
+  base.nodes.forEach((node) => {
+    if (node.type === 'componentNode') {
+      componentNodes.push(node);
+      componentNodeById[node.id] = node;
     }
   });
-  const dataNodes = base.nodes.filter((n) => n.type !== 'componentNode');
+  const dataNodes = base.nodes.filter((node) => node.type !== 'componentNode');
 
   // ---- 1) 每条 coarse bind 边 → (组件 → api) 主绑定 ----
-  const bindByComp = new Map<string, { edgeId: string; apiId: string; sourceField: string }>();
-  base.edges.forEach((e) => {
-    const id = String(e.id || '');
+  const bindingsByComponent = new Map<string, { edgeId: string; apiId: string; sourceField: string }>();
+  base.edges.forEach((edge) => {
+    const id = String(edge.id || '');
     if (!id.startsWith('bind-')) return;
-    const src = String(e.source);
-    if (!src.startsWith('api-')) return; // dict 绑定保持 coarse，不做字段级展开
-    const apiId = src.slice(4);
-    const elId = compNodeById[e.target]?.data?.config?.id as string | undefined;
-    if (!elId || bindByComp.has(elId)) return;
-    bindByComp.set(elId, { edgeId: id, apiId, sourceField: String(e.label ?? '') });
+    const sourceNodeId = String(edge.source);
+    if (!sourceNodeId.startsWith('api-')) return; // dict 绑定保持 coarse，不做字段级展开
+    const apiId = sourceNodeId.slice(4);
+    const elId = componentNodeById[edge.target]?.data?.config?.id as string | undefined;
+    if (!elId || bindingsByComponent.has(elId)) return;
+    bindingsByComponent.set(elId, { edgeId: id, apiId, sourceField: String(edge.label ?? '') });
   });
 
   // ---- 2) 结构化组件的字段级槽位展开（含 handle 错位 & resolved） ----
@@ -76,54 +76,54 @@ export function buildDataMapping(source: PageOverviewSource = {}): DataMappingRe
     }>
   >();
 
-  bindByComp.forEach((b, elId) => {
-    const cnode = compNodeById[`comp-${elId}`];
-    const el = map[elId];
-    if (!cnode) return;
-    const targets = scanConsumedPoints(el);
-    const apiName = apis[b.apiId]?.name || b.apiId;
+  bindingsByComponent.forEach((binding, elId) => {
+    const componentNode = componentNodeById[`comp-${elId}`];
+    const element = map[elId];
+    if (!componentNode) return;
+    const targets = scanConsumedPoints(element);
+    const apiName = apis[binding.apiId]?.name || binding.apiId;
     // 无论是否展开都挂组件级数据源信息，供面板展示
-    const prevData: FlowNodeData = cnode.data ?? { label: '', nodeType: 'component' };
-    cnode.data = {
-      ...prevData,
+    const previousData: FlowNodeData = componentNode.data ?? { label: '', nodeType: 'component' };
+    componentNode.data = {
+      ...previousData,
       config: {
-        ...(prevData.config || {}),
-        apiInfo: { apiId: b.apiId, apiName, sourceField: b.sourceField, structured: targets.length > 0 },
+        ...(previousData.config || {}),
+        apiInfo: { apiId: binding.apiId, apiName, sourceField: binding.sourceField, structured: targets.length > 0 },
       },
     };
     if (!targets.length) return; // 保留 coarse 边
-    const keys = candidatesOf(b.apiId);
-    const spots = targets.map((t, i) => {
-      const n = targets.length;
-      const pct = n === 1 ? 50 : Math.round((6 + (i * (94 - 6)) / (n - 1)) * 100) / 100;
-      const slug = t.slotKey.replace(/[^A-Za-z0-9_-]/g, '_');
-      const target: MappingTarget = { kind: 'literalKey', propPath: t.propPath };
+    const keys = candidatesOf(binding.apiId);
+    const spots = targets.map((point, index) => {
+      const count = targets.length;
+      const percent = count === 1 ? 50 : Math.round((6 + (index * (94 - 6)) / (count - 1)) * 100) / 100;
+      const slug = point.slotKey.replace(/[^A-Za-z0-9_-]/g, '_');
+      const target: MappingTarget = { kind: 'literalKey', propPath: point.propPath };
       return {
         handleId: `map-${elId}-${slug}`,
-        offsetPct: `${pct}%`,
-        field: t.field,
-        slotKey: t.slotKey,
-        slotLabel: t.slotLabel,
+        offsetPct: `${percent}%`,
+        field: point.field,
+        slotKey: point.slotKey,
+        slotLabel: point.slotLabel,
         target,
-        resolved: keys.length === 0 ? true : keys.includes(t.field),
+        resolved: keys.length === 0 ? true : keys.includes(point.field),
       };
     });
     expanded.set(elId, spots);
   });
 
   // ---- 3) 组件节点补上底部字段手柄 ----
-  compNodes.forEach((c) => {
-    const elId = c.data?.config?.id as string | undefined;
+  componentNodes.forEach((componentNode) => {
+    const elId = componentNode.data?.config?.id as string | undefined;
     const spots = elId ? expanded.get(elId) : undefined;
     if (!spots?.length) return;
-    const prevComp: FlowNodeData = c.data ?? { label: '', nodeType: 'component' };
-    c.data = {
-      ...prevComp,
-      handleSpots: spots.map((s) => ({
-        id: s.handleId,
+    const previousData: FlowNodeData = componentNode.data ?? { label: '', nodeType: 'component' };
+    componentNode.data = {
+      ...previousData,
+      handleSpots: spots.map((spot) => ({
+        id: spot.handleId,
         side: 'bottom',
-        offsetPct: s.offsetPct,
-        color: s.resolved ? MAP_OK : MAP_MISS,
+        offsetPct: spot.offsetPct,
+        color: spot.resolved ? MAP_OK : MAP_MISS,
       })),
     };
   });
@@ -131,39 +131,39 @@ export function buildDataMapping(source: PageOverviewSource = {}): DataMappingRe
   // ---- 4) 连线：剔除被展开组件的 coarse 边，加入字段级边 ----
   const dropCoarse = new Set<string>();
   expanded.forEach((_, elId) => {
-    const b = bindByComp.get(elId);
-    if (b) dropCoarse.add(b.edgeId);
+    const binding = bindingsByComponent.get(elId);
+    if (binding) dropCoarse.add(binding.edgeId);
   });
-  const keptEdges = base.edges.filter((e) => !dropCoarse.has(e.id));
+  const keptEdges = base.edges.filter((edge) => !dropCoarse.has(edge.id));
 
   const mappingEdges: FlowEdge[] = [];
   expanded.forEach((spots, elId) => {
-    const b = bindByComp.get(elId)!;
-    const source = `api-${b.apiId}`;
+    const binding = bindingsByComponent.get(elId)!;
+    const source = `api-${binding.apiId}`;
     const target = `comp-${elId}`;
-    spots.forEach((s) => {
+    spots.forEach((spot) => {
       const mapping: FieldMapping = {
-        apiId: b.apiId,
+        apiId: binding.apiId,
         compId: elId,
-        field: s.field,
-        target: s.target,
-        slotKey: s.slotKey,
-        slotLabel: s.slotLabel,
-        resolved: s.resolved,
+        field: spot.field,
+        target: spot.target,
+        slotKey: spot.slotKey,
+        slotLabel: spot.slotLabel,
+        resolved: spot.resolved,
       };
       mappingEdges.push({
-        id: `map-${source}-${target}-${s.slotKey.replace(/[^A-Za-z0-9_-]/g, '_')}`,
+        id: `map-${source}-${target}-${spot.slotKey.replace(/[^A-Za-z0-9_-]/g, '_')}`,
         source,
         target,
         sourceHandle: 'data-out',
-        targetHandle: s.handleId,
+        targetHandle: spot.handleId,
         type: 'smoothstep',
-        label: s.field,
+        label: spot.field,
         labelShowBg: true,
         labelStyle,
-        markerEnd: s.resolved ? 'url(#arrow-data)' : 'url(#arrow-miss)',
+        markerEnd: spot.resolved ? 'url(#arrow-data)' : 'url(#arrow-miss)',
         data: { mapping },
-        style: s.resolved
+        style: spot.resolved
           ? { stroke: MAP_OK, strokeWidth: 1.2 }
           : { stroke: MAP_MISS, strokeWidth: 1.2, strokeDasharray: '5 4' },
       });
@@ -171,7 +171,7 @@ export function buildDataMapping(source: PageOverviewSource = {}): DataMappingRe
   });
 
   return {
-    nodes: [...dataNodes, ...compNodes],
+    nodes: [...dataNodes, ...componentNodes],
     edges: [...keptEdges, ...mappingEdges],
     apiFields,
   };

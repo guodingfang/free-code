@@ -14,14 +14,14 @@ export default defineEventHandler(async (event) => {
     const disabled = query.disabled as string;
 
     let filtered = list;
-    if (source) filtered = filtered.filter((c) => c.source === source);
-    if (groupName) filtered = filtered.filter((c) => c.groupName === groupName);
-    if (disabled === 'true') filtered = filtered.filter((c) => c.disabled);
-    else if (disabled === 'false') filtered = filtered.filter((c) => !c.disabled);
+    if (source) filtered = filtered.filter((componentConfig) => componentConfig.source === source);
+    if (groupName) filtered = filtered.filter((componentConfig) => componentConfig.groupName === groupName);
+    if (disabled === 'true') filtered = filtered.filter((componentConfig) => componentConfig.disabled);
+    else if (disabled === 'false') filtered = filtered.filter((componentConfig) => !componentConfig.disabled);
 
-    filtered.sort((a, b) => {
-      if (a.groupName !== b.groupName) return (a.groupName || '').localeCompare(b.groupName || '');
-      return a.sort - b.sort;
+    filtered.sort((left, right) => {
+      if (left.groupName !== right.groupName) return (left.groupName || '').localeCompare(right.groupName || '');
+      return left.sort - right.sort;
     });
 
     return ok(filtered);
@@ -33,7 +33,7 @@ export default defineEventHandler(async (event) => {
 
     const list = await readTable<ComponentConfigItem>('componentConfigs');
 
-    if (list.some((c) => c.type === body.type)) return fail('该 type 已存在');
+    if (list.some((componentConfig) => componentConfig.type === body.type)) return fail('该 type 已存在');
 
     const item: ComponentConfigItem = {
       id: genId('cc'),

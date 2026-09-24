@@ -19,18 +19,23 @@ export default defineEventHandler(async (event): Promise<ApiResponse<unknown>> =
     let list = await readTable<DictItem>('dicts');
     // dictType 精确拉取（运行时字典引用：返回该字典单条，含 items）
     if (query.dictType) {
-      const dict = list.find((d) => d.dictType === query.dictType);
+      const dict = list.find((item) => item.dictType === query.dictType);
       return ok<DictListResult>({ list: dict ? [dict] : [], total: dict ? 1 : 0 });
     }
     if (query.keyword) {
-      const kw = query.keyword.trim();
-      list = list.filter((d) => d.dictType.includes(kw) || d.dictTypeName.includes(kw) || (d.remark || '').includes(kw));
+      const keyword = query.keyword.trim();
+      list = list.filter(
+        (dict) =>
+          dict.dictType.includes(keyword) ||
+          dict.dictTypeName.includes(keyword) ||
+          (dict.remark || '').includes(keyword),
+      );
     }
     // moduleId 为空查全局；传 'all' 查全部；传具体 id 查该模块 + 全局
     if (query.moduleId && query.moduleId !== 'all') {
-      list = list.filter((d) => !d.moduleId || d.moduleId === query.moduleId);
+      list = list.filter((dict) => !dict.moduleId || dict.moduleId === query.moduleId);
     }
-    list = list.slice().sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    list = list.slice().sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
     const total = list.length;
     const page = Number(query.page || 1);
     const pageSize = Number(query.pageSize || 10);
@@ -43,8 +48,8 @@ export default defineEventHandler(async (event): Promise<ApiResponse<unknown>> =
     const body = (await readBody(event)) as Partial<DictItem> & { operator?: string };
     if (!body.dictType || !body.dictTypeName) return fail('缺少 dictType 或 dictTypeName');
     const dicts = await readTable<DictItem>('dicts');
-    if (dicts.some((d) => d.dictType === body.dictType)) return fail('字典类型已存在');
-    const t = now();
+    if (dicts.some((dict) => dict.dictType === body.dictType)) return fail('字典类型已存在');
+    const timestamp = now();
     const dict: DictItem = {
       id: genId('dict'),
       dictType: body.dictType,
@@ -52,8 +57,8 @@ export default defineEventHandler(async (event): Promise<ApiResponse<unknown>> =
       moduleId: body.moduleId ?? null,
       items: body.items || [],
       remark: body.remark || '',
-      createdAt: t,
-      updatedAt: t,
+      createdAt: timestamp,
+      updatedAt: timestamp,
     };
     dicts.push(dict);
     await writeTable('dicts', dicts);

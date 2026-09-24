@@ -19,8 +19,8 @@ export function useFieldValue(getConfig: () => any) {
         : undefined;
       return value;
     },
-    set: (v: any) => {
-      if (fieldName.value) varStore.setValue(fieldName.value, v);
+    set: (value: any) => {
+      if (fieldName.value) varStore.setValue(fieldName.value, value);
     },
   });
 }

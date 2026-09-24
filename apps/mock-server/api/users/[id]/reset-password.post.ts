@@ -9,7 +9,7 @@ export default defineEventHandler(async (event): Promise<ApiResponse<null>> => {
   const body = (await readBody(event)) || {};
   if (!body.password) return fail('新密码不能为空');
   const users = await readTable<UserItem>('users');
-  const user = users.find((u) => u.id === id);
+  const user = users.find((user) => user.id === id);
   if (!user) return fail('用户不存在');
   user.password = body.password;
   user.updatedAt = now();

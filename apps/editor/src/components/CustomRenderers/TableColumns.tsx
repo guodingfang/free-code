@@ -38,10 +38,10 @@ const createColumn = () => ({
   type: '',
 });
 
-const headerLabel = (col: any, index: number) => {
-  const f = col.field || '(空)';
-  const t = col.title || '(空)';
-  return `列${index + 1} · ${f} · ${t}`;
+const headerLabel = (column: any, index: number) => {
+  const field = column.field || '(空)';
+  const title = column.title || '(空)';
+  return `列${index + 1} · ${field} · ${title}`;
 };
 
 /** 可拖拽排序的列项组件 —— useDrag/useDrop 在本组件 setup 中调用 */
@@ -70,8 +70,8 @@ const DraggableColumn = defineComponent({
       },
     }));
 
-    const attachRef = (el: any) => {
-      drag(drop(el));
+    const attachRef = (element: any) => {
+      drag(drop(element));
     };
 
     return () => (
@@ -106,14 +106,14 @@ const DraggableColumn = defineComponent({
                   <ElInput
                     modelValue={props.column.field}
                     placeholder="field"
-                    onUpdate:modelValue={(val: string) => props.onUpdate(props.index, 'field', val)}
+                    onUpdate:modelValue={(value: string) => props.onUpdate(props.index, 'field', value)}
                   />
                 </ElFormItem>
                 <ElFormItem class={FormItemStyle} label="标题">
                   <ElInput
                     modelValue={props.column.title}
                     placeholder="标题"
-                    onUpdate:modelValue={(val: string) => props.onUpdate(props.index, 'title', val)}
+                    onUpdate:modelValue={(value: string) => props.onUpdate(props.index, 'title', value)}
                   />
                 </ElFormItem>
                 <ElFormItem class={FormItemStyle} label="宽度">
@@ -121,7 +121,7 @@ const DraggableColumn = defineComponent({
                     modelValue={props.column.width}
                     controls-position="right"
                     placeholder="auto"
-                    onUpdate:modelValue={(val: number | undefined) => props.onUpdate(props.index, 'width', val)}
+                    onUpdate:modelValue={(value: number | undefined) => props.onUpdate(props.index, 'width', value)}
                   />
                 </ElFormItem>
                 <ElFormItem class={FormItemStyle} label="最小宽">
@@ -129,13 +129,13 @@ const DraggableColumn = defineComponent({
                     modelValue={props.column.minWidth}
                     controls-position="right"
                     placeholder="auto"
-                    onUpdate:modelValue={(val: number | undefined) => props.onUpdate(props.index, 'minWidth', val)}
+                    onUpdate:modelValue={(value: number | undefined) => props.onUpdate(props.index, 'minWidth', value)}
                   />
                 </ElFormItem>
                 <ElFormItem class={FormItemStyle} label="对齐">
                   <ElSelect
                     modelValue={props.column.align || 'left'}
-                    onUpdate:modelValue={(val: string) => props.onUpdate(props.index, 'align', val)}
+                    onUpdate:modelValue={(value: string) => props.onUpdate(props.index, 'align', value)}
                   >
                     <ElOption label="左对齐" value="left" />
                     <ElOption label="居中" value="center" />
@@ -145,19 +145,19 @@ const DraggableColumn = defineComponent({
                 <ElFormItem class={FormItemStyle} label="可排序">
                   <ElSwitch
                     modelValue={props.column.sortable}
-                    onUpdate:modelValue={(val: any) => props.onUpdate(props.index, 'sortable', val)}
+                    onUpdate:modelValue={(value: any) => props.onUpdate(props.index, 'sortable', value)}
                   />
                 </ElFormItem>
                 <ElFormItem class={FormItemStyle} label="可见">
                   <ElSwitch
                     modelValue={props.column.visible}
-                    onUpdate:modelValue={(val: any) => props.onUpdate(props.index, 'visible', val)}
+                    onUpdate:modelValue={(value: any) => props.onUpdate(props.index, 'visible', value)}
                   />
                 </ElFormItem>
                 <ElFormItem class={FormItemStyle} label="固定">
                   <ElSelect
                     modelValue={props.column.fixed || ''}
-                    onUpdate:modelValue={(val: string) => props.onUpdate(props.index, 'fixed', val)}
+                    onUpdate:modelValue={(value: string) => props.onUpdate(props.index, 'fixed', value)}
                   >
                     <ElOption label="不固定" value="" />
                     <ElOption label="左侧" value="left" />
@@ -167,7 +167,7 @@ const DraggableColumn = defineComponent({
                 <ElFormItem class={FormItemStyle} label="类型">
                   <ElSelect
                     modelValue={props.column.type || ''}
-                    onUpdate:modelValue={(val: string) => props.onUpdate(props.index, 'type', val)}
+                    onUpdate:modelValue={(value: string) => props.onUpdate(props.index, 'type', value)}
                   >
                     <ElOption label="默认" value="" />
                     <ElOption label="序号" value="seq" />
@@ -193,10 +193,10 @@ export default defineComponent({
   emits: ['update:modelValue'],
   setup(props, { emit }) {
     const handleReorder = (fromIndex: number, toIndex: number) => {
-      const arr = [...(props.modelValue as any[])];
-      const [moved] = arr.splice(fromIndex, 1);
-      arr.splice(toIndex, 0, moved);
-      emit('update:modelValue', arr);
+      const columns = [...(props.modelValue as any[])];
+      const [moved] = columns.splice(fromIndex, 1);
+      columns.splice(toIndex, 0, moved);
+      emit('update:modelValue', columns);
     };
 
     const handleAdd = () => {
@@ -204,23 +204,25 @@ export default defineComponent({
     };
 
     const handleRemove = (index: number) => {
-      const arr = [...(props.modelValue as any[])];
-      arr.splice(index, 1);
-      emit('update:modelValue', arr);
+      const columns = [...(props.modelValue as any[])];
+      columns.splice(index, 1);
+      emit('update:modelValue', columns);
     };
 
     const handleUpdate = (index: number, key: string, value: any) => {
-      const arr = (props.modelValue as any[]).map((col, i) => (i === index ? { ...col, [key]: value } : col));
-      emit('update:modelValue', arr);
+      const columns = (props.modelValue as any[]).map((column, itemIndex) =>
+        itemIndex === index ? { ...column, [key]: value } : column,
+      );
+      emit('update:modelValue', columns);
     };
 
     return () => (
       <div class={css(cs.px_x4, cs.pb_x2, cs.flex, cs.fd_c, cs.ai_c, cs.gap_x2)}>
         <ElCollapse class={css(cs.wid_100)}>
-          {(props.modelValue as any[]).map((col, index) => (
+          {(props.modelValue as any[]).map((column, index) => (
             <DraggableColumn
               key={index}
-              column={col}
+              column={column}
               index={index}
               onReorder={handleReorder}
               onUpdate={handleUpdate}

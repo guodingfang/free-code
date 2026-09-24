@@ -13,8 +13,8 @@ export function useComponentFlow() {
   function initFromComponent(selectedId: string, elementsMap: Record<string, any>) {
     const nodes: FlowNode[] = [];
     const edges: FlowEdge[] = [];
-    const comp = elementsMap[selectedId];
-    if (!comp) return;
+    const component = elementsMap[selectedId];
+    if (!component) return;
 
     const GAP_Y = 120;
     const CENTER_X = 400;
@@ -25,7 +25,7 @@ export function useComponentFlow() {
       type: 'componentNode',
       position: { x: CENTER_X, y: 200 },
       data: {
-        label: comp.type || selectedId,
+        label: component.type || selectedId,
         nodeType: 'component',
         icon: '🧩',
         config: { id: selectedId },
@@ -33,25 +33,25 @@ export function useComponentFlow() {
     });
 
     // 左侧：数据源
-    const apiRefs: any[] = comp.config?.apiRefs || [];
-    apiRefs.forEach((ref: any, i: number) => {
-      const srcId = `src-${ref.apiId || i}`;
-      if (!nodes.find((n) => n.id === srcId)) {
+    const apiRefs: any[] = component.config?.apiRefs || [];
+    apiRefs.forEach((apiRef: any, index: number) => {
+      const sourceNodeId = `src-${apiRef.apiId || index}`;
+      if (!nodes.find((node) => node.id === sourceNodeId)) {
         nodes.push({
-          id: srcId,
+          id: sourceNodeId,
           type: 'dataSourceNode',
-          position: { x: 50, y: 100 + i * GAP_Y },
+          position: { x: 50, y: 100 + index * GAP_Y },
           data: {
-            label: ref.apiId || '数据源',
+            label: apiRef.apiId || '数据源',
             nodeType: 'dataSource',
             sourceType: 'api',
-            config: { apiId: ref.apiId, sourceField: ref.sourceField },
+            config: { apiId: apiRef.apiId, sourceField: apiRef.sourceField },
           },
         });
       }
       edges.push({
-        id: `e-${srcId}-comp-${selectedId}`,
-        source: srcId,
+        id: `e-${sourceNodeId}-comp-${selectedId}`,
+        source: sourceNodeId,
         target: `comp-${selectedId}`,
         type: 'default',
         animated: true,
@@ -59,29 +59,29 @@ export function useComponentFlow() {
     });
 
     // 右侧：事件输出
-    const events: any[] = comp.config?.events || [];
-    let evtIdx = 0;
-    events.forEach((evt: any) => {
-      (evt.actions || []).forEach((action: any, j: number) => {
-        const actId = `act-${evt.eventName}-${j}`;
+    const events: any[] = component.config?.events || [];
+    let eventIndex = 0;
+    events.forEach((event: any) => {
+      (event.actions || []).forEach((action: any, actionIndex: number) => {
+        const actionNodeId = `act-${event.eventName}-${actionIndex}`;
         nodes.push({
-          id: actId,
+          id: actionNodeId,
           type: 'actionNode',
-          position: { x: 750, y: 100 + evtIdx * GAP_Y },
+          position: { x: 750, y: 100 + eventIndex * GAP_Y },
           data: {
             label: action.params?.title || action.params?.apiId || action.type,
             nodeType: 'action',
             actionType: action.type,
-            config: { ...action, eventName: evt.eventName },
+            config: { ...action, eventName: event.eventName },
           },
         });
         edges.push({
-          id: `e-comp-${selectedId}-${actId}`,
+          id: `e-comp-${selectedId}-${actionNodeId}`,
           source: `comp-${selectedId}`,
-          target: actId,
+          target: actionNodeId,
           type: 'default',
         });
-        evtIdx++;
+        eventIndex++;
       });
     });
 

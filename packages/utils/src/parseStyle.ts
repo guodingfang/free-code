@@ -16,7 +16,7 @@ export const parseStyle = (inputCss: string) => {
         .replace(/[^{]*\{/g, '')            // 去除选择器及 {（如 .freeCode {、{）
         .replace(/\}/g, '');               // 去除所有 }
       parse(cleaned, (name, value) => {
-        cssObject[name.replace(/-(.)/g, (_, c) => c.toUpperCase())] = value;
+        cssObject[name.replace(/-(.)/g, (_, char) => char.toUpperCase())] = value;
       });
     } catch {
       return;

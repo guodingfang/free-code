@@ -21,21 +21,24 @@ export default defineEventHandler(async (event): Promise<ApiResponse<unknown>> =
     let list = await readTable<ComponentAsset>('components');
 
     if (query.keyword) {
-      const kw = query.keyword.trim();
+      const keyword = query.keyword.trim();
       list = list.filter(
-        (c) => c.name.includes(kw) || c.code.includes(kw) || (c.description || '').includes(kw),
+        (component) =>
+          component.name.includes(keyword) ||
+          component.code.includes(keyword) ||
+          (component.description || '').includes(keyword),
       );
     }
-    if (query.moduleId) list = list.filter((c) => c.moduleId === query.moduleId);
-    if (query.status) list = list.filter((c) => c.status === query.status);
-    if (query.visibility) list = list.filter((c) => c.visibility === query.visibility);
-    list = list.slice().sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    if (query.moduleId) list = list.filter((component) => component.moduleId === query.moduleId);
+    if (query.status) list = list.filter((component) => component.status === query.status);
+    if (query.visibility) list = list.filter((component) => component.visibility === query.visibility);
+    list = list.slice().sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
     const total = list.length;
     const page = Number(query.page || 1);
     const pageSize = Number(query.pageSize || 10);
     const start = (page - 1) * pageSize;
     const rows = list.slice(start, start + pageSize);
-    if (query.includeContent !== '1') rows.forEach((c) => delete c.content);
+    if (query.includeContent !== '1') rows.forEach((component) => delete component.content);
     return ok<ComponentListResult>({ list: rows, total });
   }
 
@@ -45,9 +48,9 @@ export default defineEventHandler(async (event): Promise<ApiResponse<unknown>> =
     if (!body.code || !body.name || !body.moduleId) return fail('缺少 code、name 或 moduleId');
     if (!body.content) return fail('缺少 content（组合组件内容）');
     const components = await readTable<ComponentAsset>('components');
-    if (components.some((c) => c.code === body.code)) return fail('组件编码已存在');
+    if (components.some((component) => component.code === body.code)) return fail('组件编码已存在');
     const { operator, ...rest } = body;
-    const t = now();
+    const timestamp = now();
     const component: ComponentAsset = {
       id: genId('comp'),
       ...rest,
@@ -59,8 +62,8 @@ export default defineEventHandler(async (event): Promise<ApiResponse<unknown>> =
       version: 1,
       author: operator || 'admin',
       description: rest.description || '',
-      createdAt: t,
-      updatedAt: t,
+      createdAt: timestamp,
+      updatedAt: timestamp,
     };
     components.push(component);
     await writeTable('components', components);

@@ -30,9 +30,9 @@ function readInitialDark(): boolean {
   if (hasDarkClass()) return true;
   if (typeof window === 'undefined') return false;
   try {
-    const v = window.localStorage.getItem(DARK_STORAGE_KEY);
-    if (v === 'dark') return true;
-    if (v === 'light') return false;
+    const storedScheme = window.localStorage.getItem(DARK_STORAGE_KEY);
+    if (storedScheme === 'dark') return true;
+    if (storedScheme === 'light') return false;
   } catch {
     /* ignore */
   }
@@ -57,10 +57,10 @@ if (typeof document !== 'undefined' && typeof MutationObserver !== 'undefined') 
 }
 
 // 仅在实际切换时写回持久化（避免 admin 加载时误覆盖 editor 的偏好）
-watch(isDark, (v) => {
+watch(isDark, (value) => {
   if (typeof window === 'undefined') return;
   try {
-    window.localStorage.setItem(DARK_STORAGE_KEY, v ? 'dark' : 'light');
+    window.localStorage.setItem(DARK_STORAGE_KEY, value ? 'dark' : 'light');
   } catch {
     /* ignore */
   }
@@ -99,16 +99,16 @@ function persistTokens() {
 function apply() {
   if (typeof document === 'undefined') return;
   const resolved = resolveTheme(isDark.value ? dark : light);
-  const el = document.documentElement;
-  appliedKeys.forEach((k) => el.style.removeProperty(k));
+  const element = document.documentElement;
+  appliedKeys.forEach((key) => element.style.removeProperty(key));
   appliedKeys = [];
-  Object.entries(resolved).forEach(([k, v]) => {
-    if (v) {
-      el.style.setProperty(k, v);
-      appliedKeys.push(k);
+  Object.entries(resolved).forEach(([key, value]) => {
+    if (value) {
+      element.style.setProperty(key, value);
+      appliedKeys.push(key);
     }
   });
-  el.setAttribute('data-vxe-ui-theme', isDark.value ? 'dark' : 'light');
+  element.setAttribute('data-vxe-ui-theme', isDark.value ? 'dark' : 'light');
 }
 
 /** 修改当前 mode 下的某个语义 token */

@@ -31,20 +31,20 @@ export default defineComponent({
 
     const roleName = (roleIds: string[]): string =>
       roleIds
-        .map((id) => roles.value.find((r) => r.id === id)?.name)
+        .map((id) => roles.value.find((role) => role.id === id)?.name)
         .filter(Boolean)
         .join(', ');
 
     const load = async () => {
       loading.value = true;
       try {
-        const res = await getUserList({ ...searchForm, page: pagination.page, pageSize: pagination.pageSize });
-        if (res.code !== 0) {
-          ElMessage.error(res.message);
+        const response = await getUserList({ ...searchForm, page: pagination.page, pageSize: pagination.pageSize });
+        if (response.code !== 0) {
+          ElMessage.error(response.message);
           return;
         }
-        list.value = res.data.rows;
-        pagination.total = res.data.total;
+        list.value = response.data.rows;
+        pagination.total = response.data.total;
       } finally {
         loading.value = false;
       }
@@ -65,8 +65,8 @@ export default defineComponent({
         props: {
           clearable: true,
           placeholder: '搜索用户名/昵称',
-          onKeydown: (e: KeyboardEvent) => {
-            if (e.key === 'Enter') onSearch();
+          onKeydown: (event: KeyboardEvent) => {
+            if (event.key === 'Enter') onSearch();
           },
         },
       },
@@ -95,9 +95,9 @@ export default defineComponent({
       } catch {
         return;
       }
-      const res = await deleteUser(row.id);
-      if (res.code !== 0) {
-        ElMessage.error(res.message);
+      const response = await deleteUser(row.id);
+      if (response.code !== 0) {
+        ElMessage.error(response.message);
         return;
       }
       ElMessage.success('已删除');

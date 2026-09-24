@@ -23,16 +23,16 @@ export default defineComponent({
     const pageStore = usePageStore();
 
     const options = computed(() =>
-      (pageStore.variables || []).map((v) => ({ label: v.name, value: v.name })),
+      (pageStore.variables || []).map((variable) => ({ label: variable.name, value: variable.name })),
     );
 
-    const onUpdate = (val: any) => {
+    const onUpdate = (value: any) => {
       // 手动新建的字段名 → 自动写入页面变量（type 默认 string，可在变量面板调整）
-      if (val && !(pageStore.variables || []).some((v) => v.name === val)) {
-        pageStore.upsertVariable({ name: val, type: 'string', defaultValue: '', description: '' });
+      if (value && !(pageStore.variables || []).some((variable) => variable.name === value)) {
+        pageStore.upsertVariable({ name: value, type: 'string', defaultValue: '', description: '' });
       }
       // 就地写入 config.props.formItem.name，走响应式（与 PropsConfig 内置控件一致），保证下拉值即时更新
-      setValue(props.formData, ['formItem', 'name'], val ?? '');
+      setValue(props.formData, ['formItem', 'name'], value ?? '');
     };
 
     return () => (
@@ -46,8 +46,8 @@ export default defineComponent({
           clearable
           default-first-option
         >
-          {options.value.map((opt) => (
-            <ElOption key={opt.value} label={opt.label} value={opt.value} />
+          {options.value.map((option) => (
+            <ElOption key={option.value} label={option.label} value={option.value} />
           ))}
         </ElSelect>
       </ElFormItem>

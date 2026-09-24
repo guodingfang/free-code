@@ -22,13 +22,18 @@ export default defineEventHandler(async (event): Promise<ApiResponse<unknown>> =
     let list = await readTable<ModuleVariable>('variables');
 
     if (query.keyword) {
-      const kw = query.keyword.trim();
-      list = list.filter((v) => v.name.includes(kw) || v.code.includes(kw) || (v.description || '').includes(kw));
+      const keyword = query.keyword.trim();
+      list = list.filter(
+        (variable) =>
+          variable.name.includes(keyword) ||
+          variable.code.includes(keyword) ||
+          (variable.description || '').includes(keyword),
+      );
     }
-    if (query.moduleId) list = list.filter((v) => v.moduleId === query.moduleId);
-    if (query.valueType) list = list.filter((v) => v.valueType === query.valueType);
-    if (query.status) list = list.filter((v) => v.status === query.status);
-    list = list.slice().sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    if (query.moduleId) list = list.filter((variable) => variable.moduleId === query.moduleId);
+    if (query.valueType) list = list.filter((variable) => variable.valueType === query.valueType);
+    if (query.status) list = list.filter((variable) => variable.status === query.status);
+    list = list.slice().sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
     const total = list.length;
     const page = Number(query.page || 1);
     const pageSize = Number(query.pageSize || 10);
@@ -41,9 +46,9 @@ export default defineEventHandler(async (event): Promise<ApiResponse<unknown>> =
     const body = (await readBody(event)) as Partial<ModuleVariable> & { operator?: string };
     if (!body.code || !body.name || !body.moduleId) return fail('缺少 code、name 或 moduleId');
     const variables = await readTable<ModuleVariable>('variables');
-    if (variables.some((v) => v.code === body.code)) return fail('变量编码已存在');
+    if (variables.some((variable) => variable.code === body.code)) return fail('变量编码已存在');
     const { operator, ...rest } = body;
-    const t = now();
+    const timestamp = now();
     const variable: ModuleVariable = {
       id: genId('var'),
       ...rest,
@@ -54,8 +59,8 @@ export default defineEventHandler(async (event): Promise<ApiResponse<unknown>> =
       value: rest.value,
       status: rest.status || 'enabled',
       description: rest.description || '',
-      createdAt: t,
-      updatedAt: t,
+      createdAt: timestamp,
+      updatedAt: timestamp,
     };
     variables.push(variable);
     await writeTable('variables', variables);

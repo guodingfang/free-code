@@ -147,10 +147,10 @@ import '@vue-flow/minimap/dist/style.css';
 
 /** 键盘事件目标是否为可编辑文本（输入框/富文本），这些键应交给原生行为 */
 function isTextInput(target: EventTarget | null): boolean {
-  const el = target as HTMLElement | null;
-  if (!el || typeof el.tagName !== 'string') return false;
-  const tag = el.tagName;
-  return tag === 'INPUT' || tag === 'TEXTAREA' || el.isContentEditable;
+  const element = target as HTMLElement | null;
+  if (!element || typeof element.tagName !== 'string') return false;
+  const tagName = element.tagName;
+  return tagName === 'INPUT' || tagName === 'TEXTAREA' || element.isContentEditable;
 }
 
 export default defineComponent({
@@ -180,7 +180,7 @@ export default defineComponent({
     /** data-mapping 打开/重生成时的映射基线（保存时 diff 依据） */
     const baselineEntries = ref<MappingEntry[]>([]);
 
-    const selectedNode = computed(() => nodes.value.find((n) => n.id === selectedNodeId.value) || null);
+    const selectedNode = computed(() => nodes.value.find((node) => node.id === selectedNodeId.value) || null);
 
     // ---- 可编辑性 ----
     // page-overview 是只读血缘总览；event-chain / data-mapping 可编辑，跟随 readonly prop
@@ -198,9 +198,9 @@ export default defineComponent({
     const undo = () => {
       if (!historyPast.value.length) return;
       historyFuture.value.push(JSON.stringify({ nodes: nodes.value, edges: edges.value }));
-      const prev = JSON.parse(historyPast.value.pop()!);
-      nodes.value = prev.nodes;
-      edges.value = prev.edges;
+      const previous = JSON.parse(historyPast.value.pop()!);
+      nodes.value = previous.nodes;
+      edges.value = previous.edges;
     };
     const redo = () => {
       if (!historyFuture.value.length) return;
@@ -220,8 +220,8 @@ export default defineComponent({
     // ---- 图结构变更（仅可编辑模式触发） ----
     const removeNode = (id: string) => {
       snapshot();
-      nodes.value = nodes.value.filter((n) => n.id !== id);
-      edges.value = edges.value.filter((e: any) => e.source !== id && e.target !== id);
+      nodes.value = nodes.value.filter((node) => node.id !== id);
+      edges.value = edges.value.filter((edge: any) => edge.source !== id && edge.target !== id);
       if (selectedNodeId.value === id) selectedNodeId.value = null;
       if (selectedEdgeId.value) selectedEdgeId.value = null;
     };
@@ -230,41 +230,41 @@ export default defineComponent({
       edges.value = [...edges.value, edge];
     };
     const updateNodeData = (id: string, data: Partial<FlowNodeData>) => {
-      nodes.value = nodes.value.map((n) => (n.id === id ? { ...n, data: { ...n.data, ...data } } : n));
+      nodes.value = nodes.value.map((node) => (node.id === id ? { ...node, data: { ...node.data, ...data } } : node));
     };
 
     // ---- data-mapping 映射边编辑 ----
-    const mappingEdge = (id: string) => edges.value.find((e: any) => e.id === id && e.data?.mapping);
+    const mappingEdge = (id: string) => edges.value.find((edge: any) => edge.id === id && edge.data?.mapping);
     const mappingEdgeByKey = (compId: string, slotKey: string) =>
-      edges.value.find((e: any) => e.data?.mapping?.compId === compId && e.data?.mapping?.slotKey === slotKey);
+      edges.value.find((edge: any) => edge.data?.mapping?.compId === compId && edge.data?.mapping?.slotKey === slotKey);
 
     const removeMappingEdgeById = (id: string) => {
       if (!mappingEdge(id)) return;
       snapshot();
-      edges.value = edges.value.filter((e: any) => e.id !== id);
+      edges.value = edges.value.filter((edge: any) => edge.id !== id);
       selectedEdgeId.value = null;
     };
     /** 面板「✕ 解除」：删掉该槽位的映射边（保存时 diff 会写回清空槽位字面量） */
     const removeMappingByKey = (compId: string, slotKey: string) => {
-      const e = mappingEdgeByKey(compId, slotKey);
-      if (e) removeMappingEdgeById(e.id);
+      const edge = mappingEdgeByKey(compId, slotKey);
+      if (edge) removeMappingEdgeById(edge.id);
     };
     /** 面板改源字段：更新该映射边的字段与命中态 */
     const setMappingField = (compId: string, slotKey: string, field: string) => {
-      const target = mappingEdgeByKey(compId, slotKey);
-      if (!target) return;
-      const apiId: string = target.data.mapping.apiId;
+      const targetEdge = mappingEdgeByKey(compId, slotKey);
+      if (!targetEdge) return;
+      const apiId: string = targetEdge.data.mapping.apiId;
       const keys = apiFields.value[apiId] || [];
       const resolved = keys.length === 0 ? true : keys.includes(field);
       snapshot();
-      edges.value = edges.value.map((ed: any) => {
-        const m = ed?.data?.mapping;
-        if (!m || m.compId !== compId || m.slotKey !== slotKey) return ed;
+      edges.value = edges.value.map((edge: any) => {
+        const mapping = edge?.data?.mapping;
+        if (!mapping || mapping.compId !== compId || mapping.slotKey !== slotKey) return edge;
         return {
-          ...ed,
+          ...edge,
           label: field,
           markerEnd: resolved ? 'url(#arrow-data)' : 'url(#arrow-miss)',
-          data: { ...ed.data, mapping: { ...m, field, resolved } },
+          data: { ...edge.data, mapping: { ...mapping, field, resolved } },
           style: resolved
             ? { stroke: '#409eff', strokeWidth: 1.2 }
             : { stroke: '#f56c6c', strokeWidth: 1.2, strokeDasharray: '5 4' },
@@ -316,12 +316,12 @@ export default defineComponent({
     const initFlow = () => {
       if (!props.sourceData) return;
       const build = MODE_BUILDERS[props.mode];
-      const res = build(props.sourceData);
+      const result = build(props.sourceData);
       if (props.mode === 'data-mapping') {
-        apiFields.value = (res as any).apiFields || {};
-        baselineEntries.value = extractMappingEntries((res as any).edges || []);
+        apiFields.value = (result as any).apiFields || {};
+        baselineEntries.value = extractMappingEntries((result as any).edges || []);
       }
-      setFlow(res.nodes || [], res.edges || []);
+      setFlow(result.nodes || [], result.edges || []);
       // vue-flow 实例内部节点注册是异步的，数据挂载完成后再做视口适配
       setTimeout(() => fitView({ padding: 0.2 }), 150);
     };
@@ -334,15 +334,15 @@ export default defineComponent({
     );
 
     // ---- 快捷键：只在弹窗打开时挂载；焦点在输入框内时不拦截（避免吞表单撤销 / 误删节点）----
-    const handleKeydown = (e: KeyboardEvent) => {
+    const handleKeydown = (event: KeyboardEvent) => {
       if (!editable.value) return;
-      if (isTextInput(e.target)) return;
-      const mod = e.ctrlKey || e.metaKey;
-      if (mod && e.key === 'z') {
-        e.preventDefault();
-        if (e.shiftKey) redo();
+      if (isTextInput(event.target)) return;
+      const modifier = event.ctrlKey || event.metaKey;
+      if (modifier && event.key === 'z') {
+        event.preventDefault();
+        if (event.shiftKey) redo();
         else undo();
-      } else if (e.key === 'Delete' || e.key === 'Backspace') {
+      } else if (event.key === 'Delete' || event.key === 'Backspace') {
         if (props.mode === 'data-mapping') {
           // 数据映射里 Delete 只作用于「选中的映射边」（解除该槽位映射），不允许删节点
           if (selectedEdgeId.value) removeMappingEdgeById(selectedEdgeId.value);
@@ -384,7 +384,7 @@ export default defineComponent({
       return (
         <ElDialog
           modelValue={props.modelValue}
-          onUpdate:modelValue={(v: boolean) => emit('update:modelValue', v)}
+          onUpdate:modelValue={(value: boolean) => emit('update:modelValue', value)}
           fullscreen
           title={MODE_TITLES[props.mode]}
           width="100%"
@@ -428,10 +428,10 @@ export default defineComponent({
               {/* 连线箭头 marker：url(#id) 由各构建器生成的边引用 */}
               <svg style={{ position: 'absolute', width: 0, height: 0 }}>
                 <defs>
-                  {EDGE_MARKERS.map((m) => (
+                  {EDGE_MARKERS.map((marker) => (
                     <marker
-                      key={m.id}
-                      id={m.id}
+                      key={marker.id}
+                      id={marker.id}
                       viewBox="0 0 10 10"
                       refX="10"
                       refY="5"
@@ -439,7 +439,7 @@ export default defineComponent({
                       markerHeight="5"
                       orient="auto-start-reverse"
                     >
-                      <path d="M 0 0 L 10 5 L 0 10 z" fill={m.color} />
+                      <path d="M 0 0 L 10 5 L 0 10 z" fill={marker.color} />
                     </marker>
                   ))}
                 </defs>
@@ -459,10 +459,12 @@ export default defineComponent({
                 edges={edges.value}
                 apiFields={apiFields.value}
                 onSelect={onPanelSelect}
-                onEditField={(p: { compId: string; slotKey: string; field: string }) =>
-                  setMappingField(p.compId, p.slotKey, p.field)
+                onEditField={(payload: { compId: string; slotKey: string; field: string }) =>
+                  setMappingField(payload.compId, payload.slotKey, payload.field)
                 }
-                onUnbind={(p: { compId: string; slotKey: string }) => removeMappingByKey(p.compId, p.slotKey)}
+                onUnbind={(payload: { compId: string; slotKey: string }) =>
+                  removeMappingByKey(payload.compId, payload.slotKey)
+                }
               />
             ) : (
               <NodePropertyPanel node={selectedNode.value} onUpdate={handleNodeUpdate} />

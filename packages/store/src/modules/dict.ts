@@ -23,20 +23,20 @@ export const useDictStore = defineStore('dict', {
     /** 幂等加载：已有状态则跳过（多组件引用同一 dictType 共享，不重复请求） */
     ensureLoaded(dictType: string): Promise<void> {
       if (this.dicts[dictType]) return Promise.resolve();
-      // 必须是 reactive 代理：后续 st.items/loading/error 赋值走 set trap 触发响应式渲染（同 data.ts）
-      const st: DictState = reactive({ items: [], loading: true, error: undefined });
-      this.dicts[dictType] = st;
+      // 必须是 reactive 代理：后续 dictState.items/loading/error 赋值走 set trap 触发响应式渲染（同 data.ts）
+      const dictState: DictState = reactive({ items: [], loading: true, error: undefined });
+      this.dicts[dictType] = dictState;
       return HttpClient.post('/dicts/list', { dictType, page: 1, pageSize: 1 })
-        .then((res: any) => {
-          const body = res?.data ?? res; // axios response.data = ApiResponse 包络
-          st.items = body?.data?.list?.[0]?.items ?? [];
+        .then((response: any) => {
+          const body = response?.data ?? response; // axios response.data = ApiResponse 包络
+          dictState.items = body?.data?.list?.[0]?.items ?? [];
         })
-        .catch((e) => {
-          st.error = e;
-          console.error(`[DictEngine] 字典 ${dictType} 加载失败:`, e);
+        .catch((error) => {
+          dictState.error = error;
+          console.error(`[DictEngine] 字典 ${dictType} 加载失败:`, error);
         })
         .finally(() => {
-          st.loading = false;
+          dictState.loading = false;
         });
     },
   },

@@ -32,9 +32,9 @@ export default defineComponent({
       dialogVisible.value = true;
     };
 
-    const startEdit = (v: PageVariable) => {
-      editingVariable.value = v;
-      readonlyVar.value = v.source?.mode === 'reference';
+    const startEdit = (variable: PageVariable) => {
+      editingVariable.value = variable;
+      readonlyVar.value = variable.source?.mode === 'reference';
       dialogVisible.value = true;
     };
 
@@ -43,7 +43,7 @@ export default defineComponent({
     const checked = reactive<Record<number, boolean>>({});
 
     const clearChecked = () => {
-      Object.keys(checked).forEach((k) => delete checked[Number(k)]);
+      Object.keys(checked).forEach((key) => delete checked[Number(key)]);
     };
     const toggleMulti = () => {
       multiMode.value = !multiMode.value;
@@ -53,12 +53,12 @@ export default defineComponent({
       multiMode.value = false;
       clearChecked();
     };
-    const isChecked = (i: number) => !!checked[i];
-    const toggleCheck = (i: number) => (checked[i] = !checked[i]);
+    const isChecked = (index: number) => !!checked[index];
+    const toggleCheck = (index: number) => (checked[index] = !checked[index]);
     const selectedCount = () => Object.values(checked).filter(Boolean).length;
-    const isAllChecked = () => variables.value.length > 0 && variables.value.every((_, i) => !!checked[i]);
-    const toggleAll = (v: boolean) => {
-      variables.value.forEach((_, i) => (checked[i] = v));
+    const isAllChecked = () => variables.value.length > 0 && variables.value.every((_, index) => !!checked[index]);
+    const toggleAll = (value: boolean) => {
+      variables.value.forEach((_, index) => (checked[index] = value));
     };
     /** 批量删除勾选变量（带二次确认），删除后退出多选 */
     const removeSelected = async () => {
@@ -66,7 +66,9 @@ export default defineComponent({
       if (!count) return;
       const ok = await confirmDelete(`确定删除选中的 ${count} 个变量吗？删除后不可恢复。`);
       if (!ok) return;
-      variables.value.filter((_, i) => checked[i]).forEach((v) => pageStore.removeVariable(v.name));
+      variables.value
+        .filter((_, index) => checked[index])
+        .forEach((variable) => pageStore.removeVariable(variable.name));
       cancelMulti();
     };
 
@@ -91,7 +93,7 @@ export default defineComponent({
                 <ElCheckbox
                   modelValue={isAllChecked()}
                   indeterminate={selectedCount() > 0 && !isAllChecked()}
-                  onUpdate:modelValue={(v: CheckboxValueType) => toggleAll(v === true)}
+                  onUpdate:modelValue={(value: CheckboxValueType) => toggleAll(value === true)}
                 >
                   全选
                 </ElCheckbox>
@@ -110,21 +112,21 @@ export default defineComponent({
             暂无页面变量，点击上方按钮新增。变量可在事件参数中用 {'{{ vars.xxx }}'} 引用。
           </div>
         ) : (
-          variables.value.map((v, i) => (
+          variables.value.map((variable, index) => (
             <DataItemRender
-              key={v.name}
+              key={variable.name}
               sortType="PAGE_VAR"
-              index={i}
+              index={index}
               draggable={!multiMode.value}
               onReorder={handleReorder}
-              name={v.name}
-              tag={v.type}
-              description={v.description}
-              isReference={v.source?.mode === 'reference'}
+              name={variable.name}
+              tag={variable.type}
+              description={variable.description}
+              isReference={variable.source?.mode === 'reference'}
               multiMode={multiMode.value}
-              checked={isChecked(i)}
-              onToggleCheck={() => toggleCheck(i)}
-              onEdit={() => startEdit(v)}
+              checked={isChecked(index)}
+              onToggleCheck={() => toggleCheck(index)}
+              onEdit={() => startEdit(variable)}
             />
           ))
         )}

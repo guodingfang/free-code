@@ -32,9 +32,9 @@ const sortJson = (value: any): any => {
   if (value && typeof value === 'object') {
     return Object.keys(value)
       .sort()
-      .reduce((acc: Record<string, any>, key: string) => {
-        acc[key] = sortJson((value as Record<string, any>)[key]);
-        return acc;
+      .reduce((accumulator: Record<string, any>, key: string) => {
+        accumulator[key] = sortJson((value as Record<string, any>)[key]);
+        return accumulator;
       }, {});
   }
   return value;
@@ -45,9 +45,9 @@ const formatDates = (value: any, format: (time: Date | number | string) => strin
   if (value instanceof Date) return format(value);
   if (Array.isArray(value)) return value.map((item) => formatDates(item, format));
   if (value && typeof value === 'object') {
-    return Object.keys(value).reduce((acc: Record<string, any>, key: string) => {
-      acc[key] = formatDates((value as Record<string, any>)[key], format);
-      return acc;
+    return Object.keys(value).reduce((accumulator: Record<string, any>, key: string) => {
+      accumulator[key] = formatDates((value as Record<string, any>)[key], format);
+      return accumulator;
     }, {});
   }
   return value;
@@ -55,16 +55,16 @@ const formatDates = (value: any, format: (time: Date | number | string) => strin
 
 // 根据节点 path（形如 root.a.b / root[0]["k"]）从数据中安全取值，不依赖 eval
 const resolveByPath = (root: any, path: string): any => {
-  const rel = path.replace(/^root/, '');
-  if (!rel) return root;
-  let cur: any = root;
-  const seg = /\.([\w$]+)|\[(\d+)\]|\["((?:[^"\\]|\\.)*)"\]/g;
-  let m: RegExpExecArray | null;
-  while ((m = seg.exec(rel)) !== null) {
-    if (cur == null) return undefined;
-    cur = cur[m[1] ?? (m[2] !== undefined ? Number(m[2]) : m[3])];
+  const relativePath = path.replace(/^root/, '');
+  if (!relativePath) return root;
+  let current: any = root;
+  const segment = /\.([\w$]+)|\[(\d+)\]|\["((?:[^"\\]|\\.)*)"\]/g;
+  let match: RegExpExecArray | null;
+  while ((match = segment.exec(relativePath)) !== null) {
+    if (current == null) return undefined;
+    current = current[match[1] ?? (match[2] !== undefined ? Number(match[2]) : match[3])];
   }
-  return cur;
+  return current;
 };
 
 // 复制到剪贴板：安全上下文优先用异步 Clipboard API，非安全上下文（如局域网 IP 访问编辑器）
@@ -79,17 +79,17 @@ const copyText = async (text: string): Promise<boolean> => {
     // 权限被拒 / API 异常等，继续走降级路径
   }
   try {
-    const ta = document.createElement('textarea');
-    ta.value = text;
-    ta.style.position = 'fixed';
-    ta.style.left = '-9999px';
-    ta.style.top = '0';
-    ta.setAttribute('readonly', '');
-    document.body.appendChild(ta);
-    ta.select();
-    ta.setSelectionRange(0, text.length);
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.style.position = 'fixed';
+    textarea.style.left = '-9999px';
+    textarea.style.top = '0';
+    textarea.setAttribute('readonly', '');
+    document.body.appendChild(textarea);
+    textarea.select();
+    textarea.setSelectionRange(0, text.length);
     const ok = document.execCommand('copy');
-    document.body.removeChild(ta);
+    document.body.removeChild(textarea);
     return ok;
   } catch {
     return false;
@@ -282,7 +282,7 @@ const JsonViewer = defineComponent({
   },
   emits: ['click', 'toggle', 'action'],
   setup(props, { emit }) {
-    const rootEl = ref<HTMLElement | null>(null);
+    const rootElement = ref<HTMLElement | null>(null);
     const dialogRef = ref<{ openDialog: () => void }>();
     // 跟随应用 / 系统暗色主题；theme 为 light / dark 时显式覆盖
     const isSystemDark = useDark();
@@ -319,16 +319,16 @@ const JsonViewer = defineComponent({
       if (toggleState.value === 'collapse') return 0;
       return deep.value;
     });
-    const applyToggle = (s: ToggleState) => {
-      toggleState.value = s;
+    const applyToggle = (state: ToggleState) => {
+      toggleState.value = state;
       viewKey.value += 1;
     };
 
     // 数组子项没有 key（renderNodeKey 不会触发），这里通过 renderNodeValue 前缀索引
     const renderNodeValue = computed(() =>
       props.showArrayIndex
-        ? (opt: { node: VjsNode; defaultValue: unknown }) => {
-            const { node, defaultValue } = opt;
+        ? (options: { node: VjsNode; defaultValue: unknown }) => {
+            const { node, defaultValue } = options;
             if (node.type === 'content' && node.index != null) {
               return [<span class={indexClass}>{node.index}</span>, defaultValue];
             }
@@ -340,15 +340,15 @@ const JsonViewer = defineComponent({
     // 复制操作：自实现 copyText（带 execCommand 降级），同时触发 action 事件并给出可见反馈
     const renderNodeActions = computed(() =>
       props.copyable && !props.previewMode
-        ? (opt: { node: VjsNode }) => {
-            const { node } = opt;
+        ? (options: { node: VjsNode }) => {
+            const { node } = options;
             return (
               <span
                 class={actionClass}
                 title="复制"
-                onClick={async (e: MouseEvent) => {
+                onClick={async (event: MouseEvent) => {
                   // 阻止冒泡，避免同时触发节点的 click 事件
-                  e.stopPropagation();
+                  event.stopPropagation();
                   const text = JSON.stringify(resolveByPath(data.value, node.path), null, 2) ?? '';
                   const ok = await copyText(text);
                   if (ok) ElMessage.success('已复制');
@@ -356,7 +356,7 @@ const JsonViewer = defineComponent({
                   emit('action', {
                     action: 'copy',
                     text,
-                    trigger: e.currentTarget as HTMLElement,
+                    trigger: event.currentTarget as HTMLElement,
                   } as JsonViewerAction);
                 }}
               >
@@ -373,7 +373,7 @@ const JsonViewer = defineComponent({
 
     return () => (
       <div
-        ref={rootEl}
+        ref={rootElement}
         class={[rootClass, props.boxed ? boxedClass : null, isDark.value ? darkClass : null]}
         style={{ height: props.height }}
       >
@@ -396,7 +396,7 @@ const JsonViewer = defineComponent({
                 value: node.content,
                 path: node.path,
                 depth: node.level,
-                el: rootEl.value as HTMLElement,
+                el: rootElement.value as HTMLElement,
               } as JsonViewerValue);
             }}
             onBracketsClick={(collapsed: boolean) => {

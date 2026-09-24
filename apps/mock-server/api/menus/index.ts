@@ -11,7 +11,7 @@ export default defineEventHandler(async (event): Promise<ApiResponse<unknown>> =
   if (method === 'GET') {
     const menus = await readTable<MenuItem>('menus');
     // 按 sort 排序
-    menus.sort((a, b) => a.sort - b.sort);
+    menus.sort((left, right) => left.sort - right.sort);
     return ok<MenuItem[]>(menus);
   }
 
@@ -19,8 +19,8 @@ export default defineEventHandler(async (event): Promise<ApiResponse<unknown>> =
   if (method === 'POST') {
     const body = (await readBody(event)) as Omit<MenuItem, 'id' | 'createdAt' | 'updatedAt'>;
     const menus = await readTable<MenuItem>('menus');
-    if (menus.some((m) => m.code === body.code)) return fail('菜单编码已存在');
-    const t = now();
+    if (menus.some((menu) => menu.code === body.code)) return fail('菜单编码已存在');
+    const timestamp = now();
     const menu: MenuItem = {
       id: genId('m'),
       parentId: body.parentId || null,
@@ -30,8 +30,8 @@ export default defineEventHandler(async (event): Promise<ApiResponse<unknown>> =
       path: body.path,
       sort: body.sort ?? 0,
       visible: body.visible ?? true,
-      createdAt: t,
-      updatedAt: t,
+      createdAt: timestamp,
+      updatedAt: timestamp,
     };
     menus.push(menu);
     await writeTable('menus', menus);

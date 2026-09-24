@@ -96,9 +96,9 @@ export default defineComponent({
     // 切换样式集
     const onStyleSetChange = (id: string) => {
       activeStyleSetId.value = id;
-      const set = styleSets.value.find((s) => s.id === id);
-      if (set?.tokens) {
-        applyTokens(set.tokens);
+      const selectedStyleSet = styleSets.value.find((styleSet) => styleSet.id === id);
+      if (selectedStyleSet?.tokens) {
+        applyTokens(selectedStyleSet.tokens);
       } else {
         clearTokens();
       }
@@ -106,20 +106,20 @@ export default defineComponent({
 
     onMounted(async () => {
       try {
-        const res = await getSettings();
-        if (res.code === 0) systemSettings.value = res.data;
+        const response = await getSettings();
+        if (response.code === 0) systemSettings.value = response.data;
       } catch {}
 
       // 加载模块关联的样式集
       if (pageStore.moduleId) {
         try {
-          const res = await getStyleSetsByModule(pageStore.moduleId);
-          if (res.code === 0) {
-            styleSets.value = res.data;
+          const response = await getStyleSetsByModule(pageStore.moduleId);
+          if (response.code === 0) {
+            styleSets.value = response.data;
             // 自动应用第一个样式集
-            if (res.data.length > 0) {
-              activeStyleSetId.value = res.data[0].id;
-              // applyTokens(res.data[0].tokens || {});
+            if (response.data.length > 0) {
+              activeStyleSetId.value = response.data[0].id;
+              // applyTokens(response.data[0].tokens || {});
             }
           }
         } catch {}
@@ -187,8 +187,8 @@ export default defineComponent({
                   size="small"
                   style={{ width: '100%' }}
                 >
-                  {styleSets.value.map((s) => (
-                    <ElOption key={s.id} label={s.name} value={s.id} />
+                  {styleSets.value.map((styleSet) => (
+                    <ElOption key={styleSet.id} label={styleSet.name} value={styleSet.id} />
                   ))}
                 </ElSelect>
               ) : (
@@ -259,19 +259,19 @@ export default defineComponent({
             <ElDescriptionsItem label="当前环境">
               <ElSelect
                 modelValue={config.value.env || ''}
-                onChange={(v: string) => updateConfig('env', v)}
+                onChange={(value: string) => updateConfig('env', value)}
                 size="small"
                 style={{ width: '100%' }}
               >
-                {envOptions.map((opt) => (
-                  <ElOption key={opt.value} label={opt.label} value={opt.value} />
+                {envOptions.map((option) => (
+                  <ElOption key={option.value} label={option.label} value={option.value} />
                 ))}
               </ElSelect>
             </ElDescriptionsItem>
             <ElDescriptionsItem label="API前缀">
               <ElInput
                 modelValue={config.value.apiPrefix || ''}
-                onInput={(v: string) => updateConfig('apiPrefix', v)}
+                onInput={(value: string) => updateConfig('apiPrefix', value)}
                 placeholder="如 /gateway"
                 size="small"
               />
@@ -279,7 +279,7 @@ export default defineComponent({
             <ElDescriptionsItem label="请求超时">
               <ElInputNumber
                 modelValue={config.value.timeout || 0}
-                onChange={(v: number | undefined) => updateConfig('timeout', v || 0)}
+                onChange={(value: number | undefined) => updateConfig('timeout', value || 0)}
                 min={0}
                 max={60000}
                 step={1000}
@@ -314,7 +314,7 @@ export default defineComponent({
           </div>
           <InterceptorConfigEntry
             modelValue={config.value.interceptors ?? null}
-            onUpdate:modelValue={(v: RequestInterceptors | null) => updateConfig('interceptors', v)}
+            onUpdate:modelValue={(value: RequestInterceptors | null) => updateConfig('interceptors', value)}
           />
         </div>
 
@@ -365,11 +365,11 @@ export default defineComponent({
           </div>
           {variables.value.length > 0 ? (
             <ElDescriptions column={1} border size="small" class={descClass}>
-              {variables.value.map((v) => (
-                <ElDescriptionsItem key={v.name} label={v.name}>
+              {variables.value.map((variable) => (
+                <ElDescriptionsItem key={variable.name} label={variable.name}>
                   <div class={css({ display: 'flex', alignItems: 'center', gap: '6px' })}>
-                    <ElTag size="small">{v.type || 'string'}</ElTag>
-                    <span style={{ fontSize: '12px' }}>{v.defaultValue ?? '—'}</span>
+                    <ElTag size="small">{variable.type || 'string'}</ElTag>
+                    <span style={{ fontSize: '12px' }}>{variable.defaultValue ?? '—'}</span>
                   </div>
                 </ElDescriptionsItem>
               ))}
@@ -396,9 +396,9 @@ export default defineComponent({
           </div>
           {dicts.value.length > 0 ? (
             <ElDescriptions column={1} border size="small" class={descClass}>
-              {dicts.value.map((d) => (
-                <ElDescriptionsItem key={d.dictType} label={d.dictTypeName || d.dictType}>
-                  <span style={{ fontSize: '12px', fontFamily: 'monospace' }}>{d.dictType}</span>
+              {dicts.value.map((dict) => (
+                <ElDescriptionsItem key={dict.dictType} label={dict.dictTypeName || dict.dictType}>
+                  <span style={{ fontSize: '12px', fontFamily: 'monospace' }}>{dict.dictType}</span>
                 </ElDescriptionsItem>
               ))}
             </ElDescriptions>

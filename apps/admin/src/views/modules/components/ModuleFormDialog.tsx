@@ -34,8 +34,8 @@ export default defineComponent({
     // 每次打开清空表单
     watch(
       () => props.modelValue,
-      (v) => {
-        if (!v) return;
+      (visible) => {
+        if (!visible) return;
         form.code = '';
         form.name = '';
         form.status = 'enabled';
@@ -54,7 +54,7 @@ export default defineComponent({
       }
       submitting.value = true;
       try {
-        const res = await createModule({
+        const response = await createModule({
           code: form.code.trim(),
           name: form.name.trim(),
           description: form.description.trim(),
@@ -62,8 +62,8 @@ export default defineComponent({
           leader: form.leader.trim() || undefined,
           icon: form.icon.trim() || undefined,
         });
-        if (res.code !== 0) {
-          ElMessage.error(res.message);
+        if (response.code !== 0) {
+          ElMessage.error(response.message);
           return;
         }
         ElMessage.success('模块创建成功');
@@ -79,7 +79,7 @@ export default defineComponent({
         modelValue={props.modelValue}
         title="新建模块"
         width="520px"
-        onUpdate:modelValue={(v: boolean) => emit('update:modelValue', v)}
+        onUpdate:modelValue={(value: boolean) => emit('update:modelValue', value)}
       >
         {{
           default: () => (

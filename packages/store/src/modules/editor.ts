@@ -156,8 +156,8 @@ export const useEditorStore = defineStore('editor', {
       const { targetSlot = 'default' } = element;
 
       const deepFind = (list: ComItemType[]) => {
-        for (let i = 0; i < list.length; i++) {
-          const item = list[i];
+        for (let index = 0; index < list.length; index++) {
+          const item = list[index];
           if (item.id == element.parentId) {
             const newNode = { ...pick(element, ['id', 'parentId', 'type', 'name']), elements: [] };
             // ========== default 插槽：直接用 elements ==========
@@ -168,7 +168,7 @@ export const useEditorStore = defineStore('editor', {
             // ========== 非 default 插槽：用 slots 字段 ==========
             else {
               if (!item.slots) item.slots = [];
-              let slotItems = item.slots.find((s) => s.name === targetSlot);
+              let slotItems = item.slots.find((slot) => slot.name === targetSlot);
               if (!slotItems) {
                 slotItems = { name: targetSlot, elements: [] };
                 item.slots.push(slotItems);
@@ -191,7 +191,7 @@ export const useEditorStore = defineStore('editor', {
                 parentMap.elements.push(childElement);
               } else {
                 if (!parentMap.slots) parentMap.slots = [];
-                let slotItems = parentMap.slots.find((s) => s.name === targetSlot);
+                let slotItems = parentMap.slots.find((slot) => slot.name === targetSlot);
                 if (!slotItems) {
                   slotItems = { name: targetSlot, elements: [] };
                   parentMap.slots.push(slotItems);
@@ -206,8 +206,8 @@ export const useEditorStore = defineStore('editor', {
           } else if (item.elements?.length) {
             deepFind(item.elements);
           } else if (item.slots) {
-            item.slots.forEach((s) => {
-              if (s.elements?.length) deepFind(s.elements);
+            item.slots.forEach((slot) => {
+              if (slot.elements?.length) deepFind(slot.elements);
             });
           }
         }
@@ -246,8 +246,8 @@ export const useEditorStore = defineStore('editor', {
       }
 
       const deepFind = (list: ComItemType[]) => {
-        for (let i = 0; i < list.length; i++) {
-          const item = list[i];
+        for (let index = 0; index < list.length; index++) {
+          const item = list[index];
           if (item.id == parentId) {
             // ========== default 插槽：直接用 elements ==========
             if (slot === 'default') {
@@ -257,7 +257,7 @@ export const useEditorStore = defineStore('editor', {
             // ========== 非 default 插槽：用 slots 字段 ==========
             else {
               if (!item.slots) item.slots = [];
-              let slotItems = item.slots.find((s) => s.name === slot);
+              let slotItems = item.slots.find((slotItem) => slotItem.name === slot);
               if (!slotItems) {
                 slotItems = { name: slot, elements: [] };
                 item.slots.push(slotItems);
@@ -269,8 +269,8 @@ export const useEditorStore = defineStore('editor', {
           } else if (item.elements?.length) {
             deepFind(item.elements);
           } else if (item.slots) {
-            item.slots.forEach((s) => {
-              if (s.elements?.length) deepFind(s.elements);
+            item.slots.forEach((slotItem) => {
+              if (slotItem.elements?.length) deepFind(slotItem.elements);
             });
           }
         }
@@ -375,7 +375,7 @@ export const useEditorStore = defineStore('editor', {
               }
             });
             // 清理空 entry
-            item.slots = item.slots.filter((s) => s.elements.length > 0);
+            item.slots = item.slots.filter((slot) => slot.elements.length > 0);
             if (item.slots.length === 0) delete item.slots;
           }
           return true;
@@ -386,17 +386,17 @@ export const useEditorStore = defineStore('editor', {
 
       // 插入到目标位置（同时搜索 elements 和 slots）
       const insertAtPosition = (list: ComItemType[]): boolean => {
-        for (let i = 0; i < list.length; i++) {
-          if (list[i].id === targetId) {
+        for (let index = 0; index < list.length; index++) {
+          if (list[index].id === targetId) {
             if (dropType === 'inner') {
               const slotName = targetSlot || 'default';
               if (slotName === 'default') {
-                if (!list[i].elements) list[i].elements = [];
-                list[i].elements.push({ ...removedNode!, parentId: targetId });
+                if (!list[index].elements) list[index].elements = [];
+                list[index].elements.push({ ...removedNode!, parentId: targetId });
               } else {
-                const item = list[i];
+                const item = list[index];
                 if (!item.slots) item.slots = [];
-                let slotItems = item.slots.find((s) => s.name === slotName);
+                let slotItems = item.slots.find((slot) => slot.name === slotName);
                 if (!slotItems) {
                   slotItems = { name: slotName, elements: [] };
                   item.slots.push(slotItems);
@@ -404,19 +404,19 @@ export const useEditorStore = defineStore('editor', {
                 slotItems.elements.push({ ...removedNode!, parentId: targetId });
               }
             } else {
-              const newNode: ComItemType = { ...removedNode!, parentId: list[i].parentId };
-              if (dropType === 'before') list.splice(i, 0, newNode);
-              else list.splice(i + 1, 0, newNode);
+              const newNode: ComItemType = { ...removedNode!, parentId: list[index].parentId };
+              if (dropType === 'before') list.splice(index, 0, newNode);
+              else list.splice(index + 1, 0, newNode);
             }
 
             const mapItem = pageStore.elementsMap[draggingId];
-            if (mapItem) mapItem.parentId = dropType === 'inner' ? targetId : list[i].parentId;
+            if (mapItem) mapItem.parentId = dropType === 'inner' ? targetId : list[index].parentId;
             return true;
           }
-          if (list[i].elements?.length && insertAtPosition(list[i].elements)) {
+          if (list[index].elements?.length && insertAtPosition(list[index].elements)) {
             return true;
           }
-          const slots = list[i].slots;
+          const slots = list[index].slots;
           if (slots) {
             for (const slot of slots) {
               if (slot.elements?.length && insertAtPosition(slot.elements)) {

@@ -10,7 +10,7 @@ export default defineEventHandler(async (event): Promise<ApiResponse<TemplateIte
   const body = (await readBody(event)) as { name?: string; description?: string; author?: string };
 
   const schemas = await readTable<{ pageId: string; schema: PageSchema }>('page_schemas');
-  const row = schemas.find((s) => s.pageId === id);
+  const row = schemas.find((row) => row.pageId === id);
   if (!row) return fail('页面数据不存在');
 
   const templateId = genId('tpl');

@@ -63,6 +63,6 @@ export const hasPerms = (value: string | Array<string>): boolean => {
   if (!value) return false;
   const userStore = useUserStore(store);
   return Array.isArray(value)
-    ? value.every(v => userStore.hasPermission(v))
+    ? value.every(permission => userStore.hasPermission(permission))
     : userStore.hasPermission(value);
 };

@@ -90,8 +90,8 @@ const KIND_META: Record<string, { label: string; color: string }> = {
   varref: { label: '引用变量', color: '#13c2c2' },
   apiref: { label: '读取数据', color: '#9b59b6' },
 };
-const edgeKind = (e: FlowEdge): string => {
-  const prefix = String(e.id || '').split('-')[0];
+const edgeKind = (edge: FlowEdge): string => {
+  const prefix = String(edge.id || '').split('-')[0];
   return KIND_META[prefix] ? prefix : '';
 };
 
@@ -116,21 +116,21 @@ export default defineComponent({
   emits: ['select', 'editField', 'unbind'],
   setup(props, { emit }) {
     const labelById = computed(() => {
-      const m: Record<string, string> = {};
-      props.nodes.forEach((n) => {
-        m[n.id] = typeof n.data?.label === 'string' ? n.data.label : n.id;
+      const labels: Record<string, string> = {};
+      props.nodes.forEach((node) => {
+        labels[node.id] = typeof node.data?.label === 'string' ? node.data.label : node.id;
       });
-      return m;
+      return labels;
     });
 
     /** 选中组件（elementsMap 元素 id） */
-    const compId = computed(() => {
-      const n = props.node;
-      return n && n.data?.nodeType === 'component' ? (n.data.config?.id as string) || '' : '';
+    const componentId = computed(() => {
+      const node = props.node;
+      return node && node.data?.nodeType === 'component' ? (node.data.config?.id as string) || '' : '';
     });
     const apiIdOf = computed(() => {
-      const n = props.node;
-      return n && n.data?.sourceType === 'api' ? (n.data.config?.apiId as string) || '' : '';
+      const node = props.node;
+      return node && node.data?.sourceType === 'api' ? (node.data.config?.apiId as string) || '' : '';
     });
     const apiInfo = computed<any>(() => props.node?.data?.config?.apiInfo || null);
 
@@ -140,49 +140,49 @@ export default defineComponent({
 
     /** 上游/下游（导航，全部行可点击跳选对端） */
     const upstream = computed<RelItem[]>(() => {
-      const n = props.node;
-      if (!n) return [];
+      const node = props.node;
+      if (!node) return [];
       return props.edges
-        .filter((e) => e.target === n.id)
-        .map((e) => ({
-          kind: e.data?.mapping ? 'bind' : edgeKind(e),
-          other: labelById.value[e.source] || e.source,
-          otherId: e.source,
-          mapping: e.data?.mapping,
+        .filter((edge) => edge.target === node.id)
+        .map((edge) => ({
+          kind: edge.data?.mapping ? 'bind' : edgeKind(edge),
+          other: labelById.value[edge.source] || edge.source,
+          otherId: edge.source,
+          mapping: edge.data?.mapping,
         }));
     });
     const downstream = computed<RelItem[]>(() => {
-      const n = props.node;
-      if (!n) return [];
+      const node = props.node;
+      if (!node) return [];
       return props.edges
-        .filter((e) => e.source === n.id)
-        .map((e) => ({
-          kind: e.data?.mapping ? 'bind' : edgeKind(e),
-          other: labelById.value[e.target] || e.target,
-          otherId: e.target,
-          mapping: e.data?.mapping,
+        .filter((edge) => edge.source === node.id)
+        .map((edge) => ({
+          kind: edge.data?.mapping ? 'bind' : edgeKind(edge),
+          other: labelById.value[edge.target] || edge.target,
+          otherId: edge.target,
+          mapping: edge.data?.mapping,
         }));
     });
 
     /** 选中组件的字段映射条目（按槽位稳定） */
     const mappingRows = computed<FieldMapping[]>(() => {
-      if (!compId.value) return [];
+      if (!componentId.value) return [];
       return props.edges
-        .map((e) => e.data?.mapping)
-        .filter((m): m is FieldMapping => !!m && m.compId === compId.value);
+        .map((edge) => edge.data?.mapping)
+        .filter((mapping): mapping is FieldMapping => !!mapping && mapping.compId === componentId.value);
     });
 
-    const editField = (m: FieldMapping, field: string) => {
-      if (field === m.field) return;
-      emit('editField', { compId: m.compId, slotKey: m.slotKey, field });
+    const editField = (mapping: FieldMapping, field: string) => {
+      if (field === mapping.field) return;
+      emit('editField', { compId: mapping.compId, slotKey: mapping.slotKey, field });
     };
-    const unbind = (m: FieldMapping) => {
-      emit('unbind', { compId: m.compId, slotKey: m.slotKey });
+    const unbind = (mapping: FieldMapping) => {
+      emit('unbind', { compId: mapping.compId, slotKey: mapping.slotKey });
     };
 
     return () => {
-      const n = props.node;
-      if (!n || !n.data) {
+      const node = props.node;
+      if (!node || !node.data) {
         return (
           <div class={panel}>
             <div class={emptyHint}>
@@ -195,40 +195,40 @@ export default defineComponent({
       }
       const meta = KIND_META;
       const renderRel = (list: RelItem[]) =>
-        list.map((r, i) => {
-          const km = meta[r.kind];
+        list.map((relation, index) => {
+          const kindMeta = meta[relation.kind];
           return (
-            <div key={i} class={relRow} onClick={() => jump(r.otherId)}>
-              <span class={tag} style={{ background: km ? km.color : '#909399' }}>
-                {km ? km.label : '关联'}
+            <div key={index} class={relRow} onClick={() => jump(relation.otherId)}>
+              <span class={tag} style={{ background: kindMeta ? kindMeta.color : '#909399' }}>
+                {kindMeta ? kindMeta.label : '关联'}
               </span>
-              <span class={relName}>{r.other}</span>
-              {r.mapping ? (
-                <span class={relSub}>{r.mapping.slotLabel}</span>
-              ) : r.summary ? (
-                <span class={relSub}>{r.summary}</span>
+              <span class={relName}>{relation.other}</span>
+              {relation.mapping ? (
+                <span class={relSub}>{relation.mapping.slotLabel}</span>
+              ) : relation.summary ? (
+                <span class={relSub}>{relation.summary}</span>
               ) : null}
             </div>
           );
         });
 
-      const isComp = n.data.nodeType === 'component';
-      const isApi = n.data.sourceType === 'api';
+      const isComponent = node.data.nodeType === 'component';
+      const isApi = node.data.sourceType === 'api';
       const rows = mappingRows.value;
 
       return (
         <div class={panel}>
           <div class={title}>
-            {typeof n.data.icon === 'string' && n.data.icon ? (
+            {typeof node.data.icon === 'string' && node.data.icon ? (
               <span style={{ display: 'inline-flex' }}>
-                <RenderIcon icon={n.data.icon} size={15} />
+                <RenderIcon icon={node.data.icon} size={15} />
               </span>
             ) : null}
-            <span>{String(n.data.label ?? '-')}</span>
+            <span>{String(node.data.label ?? '-')}</span>
           </div>
 
           {/* 组件：整包数据源信息（只读摘要）+ 字段级映射（可编辑） */}
-          {isComp && (
+          {isComponent && (
             <div class={section}>
               <div class={sectionTitle}>数据映射（改后点右上「保存」写回页面）</div>
               {apiInfo.value ? (
@@ -241,31 +241,31 @@ export default defineComponent({
               ) : null}
 
               {rows.length ? (
-                rows.map((m) => {
-                  const options = (m.apiId && props.apiFields[m.apiId]) || [];
+                rows.map((row) => {
+                  const options = (row.apiId && props.apiFields[row.apiId]) || [];
                   return (
-                    <div key={m.slotKey} class={mapRow}>
-                      <ElTooltip content={m.slotLabel} placement="top" show-after={300}>
+                    <div key={row.slotKey} class={mapRow}>
+                      <ElTooltip content={row.slotLabel} placement="top" show-after={300}>
                         <span class={mapLabel}>
-                          {m.slotLabel}
-                          {!m.resolved ? <span class={missDot} style={{ marginLeft: '4px' }} /> : null}
+                          {row.slotLabel}
+                          {!row.resolved ? <span class={missDot} style={{ marginLeft: '4px' }} /> : null}
                         </span>
                       </ElTooltip>
                       <ElSelect
                         size="small"
                         style={{ width: '96px', flexShrink: 0 }}
-                        modelValue={m.field}
+                        modelValue={row.field}
                         filterable
                         allow-create
                         default-first-option
-                        onUpdate:modelValue={(v: string) => editField(m, v)}
+                        onUpdate:modelValue={(value: string) => editField(row, value)}
                       >
-                        {options.map((f) => (
-                          <ElOption key={f} value={f} label={f} />
+                        {options.map((field) => (
+                          <ElOption key={field} value={field} label={field} />
                         ))}
                       </ElSelect>
                       <ElTooltip content="解除该槽位映射（清空字段）" placement="top">
-                        <ElButton size="small" text type="danger" style={{ flexShrink: 0 }} onClick={() => unbind(m)}>
+                        <ElButton size="small" text type="danger" style={{ flexShrink: 0 }} onClick={() => unbind(row)}>
                           ✕
                         </ElButton>
                       </ElTooltip>
@@ -290,7 +290,7 @@ export default defineComponent({
             </div>
           )}
 
-          {!isComp && (
+          {!isComponent && (
             <>
               {upstream.value.length ? (
                 <div class={section}>
@@ -307,7 +307,7 @@ export default defineComponent({
             </>
           )}
 
-          {isComp && (
+          {isComponent && (
             <>
               {upstream.value.length ? (
                 <div class={section}>

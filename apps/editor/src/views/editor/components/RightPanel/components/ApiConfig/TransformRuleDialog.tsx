@@ -101,26 +101,26 @@ export default defineComponent({
       () => props.modelValue,
       (visible) => {
         if (!visible) return;
-        const r = props.rule;
-        if (r && r.type === 'rename') {
+        const rule = props.rule;
+        if (rule && rule.type === 'rename') {
           form.type = 'rename';
-          form.path = r.path || '';
-          form.from = r.from;
-          form.to = r.to;
-        } else if (r && r.type === 'setValue') {
+          form.path = rule.path || '';
+          form.from = rule.from;
+          form.to = rule.to;
+        } else if (rule && rule.type === 'setValue') {
           form.type = 'setValue';
-          form.path = r.path || '';
-          form.field = r.field;
-          form.value = r.value;
-        } else if (r && r.type === 'mapTo') {
+          form.path = rule.path || '';
+          form.field = rule.field;
+          form.value = rule.value;
+        } else if (rule && rule.type === 'mapTo') {
           form.type = 'mapTo';
-          form.path = r.path || '';
-          form.mapping = Object.entries(r.mapping).map(([target, source]) => ({ target, source }));
-        } else if (r && r.type === 'toDict') {
+          form.path = rule.path || '';
+          form.mapping = Object.entries(rule.mapping).map(([target, source]) => ({ target, source }));
+        } else if (rule && rule.type === 'toDict') {
           form.type = 'toDict';
-          form.path = r.path || '';
-          form.keyField = r.keyField;
-          form.valueField = r.valueField || '';
+          form.path = rule.path || '';
+          form.keyField = rule.keyField;
+          form.valueField = rule.valueField || '';
         } else {
           form.type = 'rename';
           form.path = '';
@@ -142,7 +142,7 @@ export default defineComponent({
           value: form.value,
           keyField: form.keyField,
           valueField: form.valueField,
-          mapping: form.mapping.map((m) => ({ ...m })),
+          mapping: form.mapping.map((row) => ({ ...row })),
         };
         preset.value = 'custom';
       },
@@ -159,7 +159,7 @@ export default defineComponent({
       form.value = initialForm.value;
       form.keyField = initialForm.keyField;
       form.valueField = initialForm.valueField;
-      form.mapping = initialForm.mapping.map((m) => ({ ...m }));
+      form.mapping = initialForm.mapping.map((row) => ({ ...row }));
     };
 
     // ===== 字段映射多选删除（与 PageVar/EventConfig 同模式：删除按钮不常驻，「多选」进入勾选态）=====
@@ -167,7 +167,7 @@ export default defineComponent({
     const checked = reactive<Record<number, boolean>>({});
 
     const clearChecked = () => {
-      Object.keys(checked).forEach((k) => delete checked[Number(k)]);
+      Object.keys(checked).forEach((key) => delete checked[Number(key)]);
     };
     const toggleMulti = () => {
       multiMode.value = !multiMode.value;
@@ -177,12 +177,12 @@ export default defineComponent({
       multiMode.value = false;
       clearChecked();
     };
-    const isChecked = (i: number) => !!checked[i];
-    const toggleCheck = (i: number) => (checked[i] = !checked[i]);
+    const isChecked = (index: number) => !!checked[index];
+    const toggleCheck = (index: number) => (checked[index] = !checked[index]);
     const selectedCount = () => Object.values(checked).filter(Boolean).length;
-    const isAllChecked = () => form.mapping.length > 0 && form.mapping.every((_, i) => !!checked[i]);
-    const toggleAll = (v: boolean) => {
-      form.mapping.forEach((_, i) => (checked[i] = v));
+    const isAllChecked = () => form.mapping.length > 0 && form.mapping.every((_, index) => !!checked[index]);
+    const toggleAll = (value: boolean) => {
+      form.mapping.forEach((_, index) => (checked[index] = value));
     };
     /** 批量删除勾选映射（带二次确认），删除后退出多选 */
     const removeSelectedMapping = async () => {
@@ -190,26 +190,26 @@ export default defineComponent({
       if (!count) return;
       const ok = await confirmDelete(`确定删除选中的 ${count} 条字段映射吗？删除后不可恢复。`);
       if (!ok) return;
-      form.mapping = form.mapping.filter((_, i) => !checked[i]);
+      form.mapping = form.mapping.filter((_, index) => !checked[index]);
       cancelMulti();
     };
 
     /** 选择预设后回显选中值；「不使用预设」恢复初始表单，其余预填对应参数 */
     let applyingPreset = false;
-    const applyPreset = (v: string) => {
-      preset.value = v;
-      if (!v) return;
+    const applyPreset = (value: string) => {
+      preset.value = value;
+      if (!value) return;
       applyingPreset = true;
       cancelMulti(); // 应用预设时退出字段映射多选态，避免勾选态错位
-      if (v === 'custom') {
+      if (value === 'custom') {
         resetForm();
-      } else if (v === 'dropdown') {
+      } else if (value === 'dropdown') {
         form.type = 'mapTo';
         form.mapping = [
           { target: 'value', source: '' },
           { target: 'label', source: '' },
         ];
-      } else if (v === 'pickFields') {
+      } else if (value === 'pickFields') {
         form.type = 'mapTo';
         form.mapping = [{ target: '', source: '' }];
       }
@@ -260,8 +260,8 @@ export default defineComponent({
         placeholder="选择预设快速填充"
         style={{ width: '100%' }}
       >
-        {PRESETS.map((p) => (
-          <ElOption key={p.value} label={p.label} value={p.value} />
+        {PRESETS.map((presetOption) => (
+          <ElOption key={presetOption.value} label={presetOption.label} value={presetOption.value} />
         ))}
       </ElSelect>
     );
@@ -274,7 +274,7 @@ export default defineComponent({
               <ElCheckbox
                 modelValue={isAllChecked()}
                 indeterminate={selectedCount() > 0 && !isAllChecked()}
-                onUpdate:modelValue={(v: CheckboxValueType) => toggleAll(v === true)}
+                onUpdate:modelValue={(value: CheckboxValueType) => toggleAll(value === true)}
               >
                 全选
               </ElCheckbox>
@@ -293,19 +293,19 @@ export default defineComponent({
             </ElButton>
           )
         ) : null}
-        {form.mapping.map((row, idx) => (
+        {form.mapping.map((row, rowIndex) => (
           <div
-            key={idx}
+            key={rowIndex}
             class={multiMode.value ? `${mappingRow} ${checkRow}` : mappingRow}
-            onClick={multiMode.value ? () => toggleCheck(idx) : undefined}
+            onClick={multiMode.value ? () => toggleCheck(rowIndex) : undefined}
           >
             {multiMode.value ? (
               // pointer-events:none 让点击穿透到行（行 onClick 负责勾选），避免 checkbox 自带事件与行事件双触发
-              <ElCheckbox modelValue={isChecked(idx)} style={{ pointerEvents: 'none' }} />
+              <ElCheckbox modelValue={isChecked(rowIndex)} style={{ pointerEvents: 'none' }} />
             ) : null}
             <ElInput
               modelValue={row.target}
-              onUpdate:modelValue={(v: string) => (row.target = v)}
+              onUpdate:modelValue={(value: string) => (row.target = value)}
               placeholder="目标字段"
               disabled={multiMode.value}
               style={{ width: '110px', flexShrink: 0 }}
@@ -313,7 +313,7 @@ export default defineComponent({
             <span class={arrow}>←</span>
             <ElInput
               modelValue={row.source}
-              onUpdate:modelValue={(v: string) => (row.source = v)}
+              onUpdate:modelValue={(value: string) => (row.source = value)}
               placeholder="源字段（如 id、item.name）"
               disabled={multiMode.value}
               style={{ flex: 1, minWidth: 0 }}
@@ -344,8 +344,8 @@ export default defineComponent({
         rule = { type: 'setValue', field: form.field.trim(), value: form.value, path };
       } else if (form.type === 'mapTo') {
         const entries = form.mapping
-          .filter((m) => m.target.trim() && m.source.trim())
-          .map((m) => [m.target.trim(), m.source.trim()] as [string, string]);
+          .filter((row) => row.target.trim() && row.source.trim())
+          .map((row) => [row.target.trim(), row.source.trim()] as [string, string]);
         if (!entries.length) {
           ElMessage.warning('请至少填写一条字段映射');
           return;
@@ -368,7 +368,7 @@ export default defineComponent({
     return () => (
       <Dialog
         modelValue={props.modelValue}
-        onUpdate:modelValue={(v: boolean) => emit('update:modelValue', v)}
+        onUpdate:modelValue={(value: boolean) => emit('update:modelValue', value)}
         title={title.value}
         width="480px"
         align-center

@@ -12,9 +12,9 @@ export default defineComponent<ComponentType & { componentRef: any }>({
       return (
         <ElFormItem {...formItem} style={config?.style} data-id={id} data-type={type}>
           <ElRadioGroup {...rest}>
-            {options.map((op: any) => (
-              <ElRadio key={op.value} value={op.value} disabled={op.disabled}>
-                {op.label}
+            {options.map((option: any) => (
+              <ElRadio key={option.value} value={option.value} disabled={option.disabled}>
+                {option.label}
               </ElRadio>
             ))}
           </ElRadioGroup>

@@ -69,8 +69,8 @@ export default defineComponent({
     const flowVisible = ref(false);
     const flowSource = ref<any>(null);
 
-    const openFlowEditor = (evt: { value: string; name: string }) => {
-      const binding = findBinding(evt.value);
+    const openFlowEditor = (event: { value: string; name: string }) => {
+      const binding = findBinding(event.value);
       if (!binding) return;
       flowSource.value = { ...binding };
       flowVisible.value = true;
@@ -93,7 +93,7 @@ export default defineComponent({
     );
 
     const findBinding = (eventName: string) =>
-      (selected.value?.config?.events || []).find((e) => e.eventName === eventName);
+      (selected.value?.config?.events || []).find((eventBinding) => eventBinding.eventName === eventName);
 
     const commit = () => {
       editorStore.isUpdateToolbar = !editorStore.isUpdateToolbar;
@@ -101,50 +101,50 @@ export default defineComponent({
 
     // ===== 编辑弹窗状态 =====
     /** isNew=true 表示「添加动作」：不落库，点保存才 push 进 events，取消则什么都不写 */
-    const editState = ref<{ evt: { value: string; name: string }; index: number; isNew: boolean } | null>(null);
+    const editState = ref<{ event: { value: string; name: string }; index: number; isNew: boolean } | null>(null);
     const currentAction = computed(() => {
-      const st = editState.value;
-      if (!st || st.isNew) return null;
-      return findBinding(st.evt.value)?.actions?.[st.index] || null;
+      const state = editState.value;
+      if (!state || state.isNew) return null;
+      return findBinding(state.event.value)?.actions?.[state.index] || null;
     });
-    const openEdit = (evt: { value: string; name: string }, index: number) => {
-      editState.value = { evt, index, isNew: false };
+    const openEdit = (event: { value: string; name: string }, index: number) => {
+      editState.value = { event, index, isNew: false };
     };
-    const openAdd = (evt: { value: string; name: string }) => {
-      editState.value = { evt, index: -1, isNew: true };
+    const openAdd = (event: { value: string; name: string }) => {
+      editState.value = { event, index: -1, isNew: true };
     };
     const closeEdit = () => {
       editState.value = null;
     };
     /** 弹窗保存：新增动作 push 进 events，编辑动作写回原对象 */
     const onSaved = (payload: { type: string; params: Record<string, any> }) => {
-      const st = editState.value;
-      if (!st) return;
-      if (st.isNew) {
-        const b = ensureBinding(st.evt.value, st.evt.name);
-        b.actions.push(payload as Action);
+      const state = editState.value;
+      if (!state) return;
+      if (state.isNew) {
+        const binding = ensureBinding(state.event.value, state.event.name);
+        binding.actions.push(payload as Action);
       } else {
-        const b = findBinding(st.evt.value);
-        const a = b?.actions?.[st.index];
-        if (b && a) Object.assign(a, payload);
+        const binding = findBinding(state.event.value);
+        const action = binding?.actions?.[state.index];
+        if (binding && action) Object.assign(action, payload);
       }
       commit();
     };
 
     const ensureBinding = (eventName: string, labelName: string) => {
-      const cfg = selected.value!.config;
-      if (!cfg.events) cfg.events = [];
-      let b = cfg.events.find((e) => e.eventName === eventName);
-      if (!b) {
-        b = { nickName: labelName, eventName, actions: [] };
-        cfg.events.push(b);
+      const config = selected.value!.config;
+      if (!config.events) config.events = [];
+      let binding = config.events.find((eventBinding) => eventBinding.eventName === eventName);
+      if (!binding) {
+        binding = { nickName: labelName, eventName, actions: [] };
+        config.events.push(binding);
       }
-      return b;
+      return binding;
     };
 
     /** 添加动作：只打开编辑弹窗（草稿态），点保存才写入 events；取消不落库 */
-    const addAction = (evt: { value: string; name: string }) => {
-      openAdd(evt);
+    const addAction = (event: { value: string; name: string }) => {
+      openAdd(event);
     };
 
     // ===== 卡内多选删除（删除按钮平时不显示，标题处「多选」进入） =====
@@ -153,68 +153,68 @@ export default defineComponent({
     /** 事件 value → 动作索引 → 是否勾选 */
     const checked = reactive<Record<string, Record<number, boolean>>>({});
 
-    const toggleMulti = (evtValue: string) => {
-      multiMode[evtValue] = !multiMode[evtValue];
-      if (multiMode[evtValue]) checked[evtValue] = {};
-      else delete checked[evtValue];
+    const toggleMulti = (eventValue: string) => {
+      multiMode[eventValue] = !multiMode[eventValue];
+      if (multiMode[eventValue]) checked[eventValue] = {};
+      else delete checked[eventValue];
     };
-    const cancelMulti = (evtValue: string) => {
-      delete multiMode[evtValue];
-      delete checked[evtValue];
+    const cancelMulti = (eventValue: string) => {
+      delete multiMode[eventValue];
+      delete checked[eventValue];
     };
-    const isChecked = (evtValue: string, index: number) => !!checked[evtValue]?.[index];
-    const toggleCheck = (evtValue: string, index: number) => {
-      if (!checked[evtValue]) checked[evtValue] = {};
-      checked[evtValue][index] = !checked[evtValue][index];
+    const isChecked = (eventValue: string, index: number) => !!checked[eventValue]?.[index];
+    const toggleCheck = (eventValue: string, index: number) => {
+      if (!checked[eventValue]) checked[eventValue] = {};
+      checked[eventValue][index] = !checked[eventValue][index];
     };
-    const selectedCount = (evtValue: string) => Object.values(checked[evtValue] || {}).filter(Boolean).length;
-    const isAllChecked = (evtValue: string, actions: unknown[]) =>
-      actions.length > 0 && actions.every((_, i) => !!checked[evtValue]?.[i]);
-    const toggleAll = (evtValue: string, actions: unknown[], v: boolean) => {
-      if (!checked[evtValue]) checked[evtValue] = {};
-      actions.forEach((_, i) => (checked[evtValue][i] = v));
+    const selectedCount = (eventValue: string) => Object.values(checked[eventValue] || {}).filter(Boolean).length;
+    const isAllChecked = (eventValue: string, actions: unknown[]) =>
+      actions.length > 0 && actions.every((_, index) => !!checked[eventValue]?.[index]);
+    const toggleAll = (eventValue: string, actions: unknown[], value: boolean) => {
+      if (!checked[eventValue]) checked[eventValue] = {};
+      actions.forEach((_, index) => (checked[eventValue][index] = value));
     };
 
     /** 批量删除勾选动作（带二次确认）；某事件动作删空后移除该事件绑定 */
-    const removeSelected = async (evt: { value: string }) => {
-      const count = selectedCount(evt.value);
+    const removeSelected = async (event: { value: string }) => {
+      const count = selectedCount(event.value);
       if (!count) return;
       const ok = await confirmDelete(`确定删除选中的 ${count} 个动作吗？删除后不可恢复。`);
       if (!ok) return;
-      const cfg = selected.value?.config;
-      if (!cfg?.events) return;
-      const b = cfg.events.find((e) => e.eventName === evt.value);
-      if (!b) return;
-      const idxs = checked[evt.value] || {};
-      Object.keys(idxs)
+      const config = selected.value?.config;
+      if (!config?.events) return;
+      const binding = config.events.find((eventBinding) => eventBinding.eventName === event.value);
+      if (!binding) return;
+      const checkedIndexes = checked[event.value] || {};
+      Object.keys(checkedIndexes)
         .map(Number)
-        .sort((a, b2) => b2 - a)
-        .forEach((i) => {
-          if (idxs[i]) b.actions.splice(i, 1);
+        .sort((firstIndex, secondIndex) => secondIndex - firstIndex)
+        .forEach((index) => {
+          if (checkedIndexes[index]) binding.actions.splice(index, 1);
         });
-      if (!b.actions.length) {
-        const idx = cfg.events.indexOf(b);
-        if (idx >= 0) cfg.events.splice(idx, 1);
+      if (!binding.actions.length) {
+        const index = config.events.indexOf(binding);
+        if (index >= 0) config.events.splice(index, 1);
       }
-      delete multiMode[evt.value];
-      delete checked[evt.value];
+      delete multiMode[event.value];
+      delete checked[event.value];
       commit();
     };
 
     /** 动作拖拽排序：重排该事件绑定下的 actions 数组，决定事件触发时的调用顺序 */
-    const handleActionReorder = (evtValue: string, from: number, to: number) => {
-      const b = findBinding(evtValue);
-      if (!b || b.actions.length < 2) return;
-      const [moved] = b.actions.splice(from, 1);
-      b.actions.splice(to, 0, moved);
+    const handleActionReorder = (eventValue: string, from: number, to: number) => {
+      const binding = findBinding(eventValue);
+      if (!binding || binding.actions.length < 2) return;
+      const [moved] = binding.actions.splice(from, 1);
+      binding.actions.splice(to, 0, moved);
       commit();
     };
 
     /** 动作摘要文本 */
-    const actionSummary = (a: any): string => {
-      const p = a?.params || {};
-      if (a?.type === 'message') return `消息提示 · ${p.content || '(空)'}`;
-      return `${a?.type === 'refresh' ? '刷新接口' : '调用接口'} · ${p.apiId || '(未选数据源)'}`;
+    const actionSummary = (action: any): string => {
+      const params = action?.params || {};
+      if (action?.type === 'message') return `消息提示 · ${params.content || '(空)'}`;
+      return `${action?.type === 'refresh' ? '刷新接口' : '调用接口'} · ${params.apiId || '(未选数据源)'}`;
     };
 
     return () => {
@@ -235,55 +235,57 @@ export default defineComponent({
       return (
         <ElScrollbar class={css(cs.flex, cs.fd_c, cs.hei_100)}>
           <div class={box}>
-            {capEvents.value.map((evt) => {
-              const actions = findBinding(evt.value)?.actions || [];
-              const inMulti = !!multiMode[evt.value];
-              const count = selectedCount(evt.value);
-              const all = isAllChecked(evt.value, actions);
+            {capEvents.value.map((event) => {
+              const actions = findBinding(event.value)?.actions || [];
+              const inMulti = !!multiMode[event.value];
+              const count = selectedCount(event.value);
+              const all = isAllChecked(event.value, actions);
               return (
-                <div key={evt.value} class={card}>
+                <div key={event.value} class={card}>
                   <div class={titleRow}>
-                    <div class={cardTitle}>{evt.name}</div>
+                    <div class={cardTitle}>{event.name}</div>
                     <div class={spacer} />
                     {inMulti ? (
                       <>
                         <ElCheckbox
                           modelValue={all}
                           indeterminate={count > 0 && !all}
-                          onUpdate:modelValue={(v: CheckboxValueType) => toggleAll(evt.value, actions, v === true)}
+                          onUpdate:modelValue={(value: CheckboxValueType) =>
+                            toggleAll(event.value, actions, value === true)
+                          }
                         >
                           全选
                         </ElCheckbox>
                         <span class={label}>已选 {count}</span>
                       </>
                     ) : actions.length ? (
-                      <ElButton size="small" text type="primary" onClick={() => toggleMulti(evt.value)}>
+                      <ElButton size="small" text type="primary" onClick={() => toggleMulti(event.value)}>
                         多选
                       </ElButton>
                     ) : null}
                   </div>
 
                   {actions.length === 0 ? <div class={emptyHint}>暂无动作</div> : null}
-                  {actions.map((a, j) => (
+                  {actions.map((action, index) => (
                     <SortableRow
                       type="EVENT_ACTION"
-                      key={j}
-                      index={j}
+                      key={index}
+                      index={index}
                       draggable={!inMulti}
-                      onReorder={(from: number, to: number) => handleActionReorder(evt.value, from, to)}
+                      onReorder={(from: number, to: number) => handleActionReorder(event.value, from, to)}
                     >
-                      {({ drag }: { drag: (el: any) => void }) => (
+                      {({ drag }: { drag: (element: any) => void }) => (
                         <div
                           class={inMulti ? `${actionRow} ${checkRow}` : actionRow}
-                          onClick={inMulti ? () => toggleCheck(evt.value, j) : undefined}
+                          onClick={inMulti ? () => toggleCheck(event.value, index) : undefined}
                         >
                           {!inMulti ? <DragHandle drag={drag} /> : null}
                           {inMulti ? (
                             // pointer-events:none 让点击穿透到行（行 onClick 负责勾选），避免 checkbox 自带事件与行事件双触发
-                            <ElCheckbox modelValue={isChecked(evt.value, j)} style={{ pointerEvents: 'none' }} />
+                            <ElCheckbox modelValue={isChecked(event.value, index)} style={{ pointerEvents: 'none' }} />
                           ) : null}
                           <ElTooltip
-                            content={actionSummary(a)}
+                            content={actionSummary(action)}
                             placement="top"
                             show-after={300}
                             // effect 固定 dark：popper 背景用 var(--el-popper-bg-color-dark)、文字用 var(--el-bg-color)，
@@ -291,10 +293,10 @@ export default defineComponent({
                             effect="dark"
                             style={{ flex: '1', minWidth: '0' }}
                           >
-                            <div class={summary}>{actionSummary(a)}</div>
+                            <div class={summary}>{actionSummary(action)}</div>
                           </ElTooltip>
                           {!inMulti ? (
-                            <ElButton size="small" onClick={() => openEdit(evt, j)}>
+                            <ElButton size="small" onClick={() => openEdit(event, index)}>
                               编辑
                             </ElButton>
                           ) : null}
@@ -305,18 +307,18 @@ export default defineComponent({
 
                   {inMulti ? (
                     <div class={opRow}>
-                      <ElButton size="small" type="danger" disabled={count === 0} onClick={() => removeSelected(evt)}>
+                      <ElButton size="small" type="danger" disabled={count === 0} onClick={() => removeSelected(event)}>
                         删除选中
                       </ElButton>
-                      <ElButton size="small" onClick={() => cancelMulti(evt.value)}>
+                      <ElButton size="small" onClick={() => cancelMulti(event.value)}>
                         取消
                       </ElButton>
                     </div>
                   ) : (
                     <div style={{ display: 'flex', gap: '8px' }}>
-                      <ElButton onClick={() => addAction(evt)}>添加动作</ElButton>
+                      <ElButton onClick={() => addAction(event)}>添加动作</ElButton>
                       {actions.length > 0 && (
-                        <ElButton type="primary" plain onClick={() => openFlowEditor(evt)}>
+                        <ElButton type="primary" plain onClick={() => openFlowEditor(event)}>
                           🌊 可视化
                         </ElButton>
                       )}
@@ -325,7 +327,7 @@ export default defineComponent({
 
                   <div class={label}>结构</div>
                   <div style={{ height: '200px' }}>
-                    <JsonViewer value={findBinding(evt.value)} expandDepth={1} boxed />
+                    <JsonViewer value={findBinding(event.value)} expandDepth={1} boxed />
                   </div>
                 </div>
               );
@@ -333,18 +335,18 @@ export default defineComponent({
 
             <EventActionDialog
               modelValue={!!editState.value}
-              eventName={editState.value?.evt.name || ''}
+              eventName={editState.value?.event.name || ''}
               action={currentAction.value}
-              onUpdate:modelValue={(v: boolean) => {
-                if (!v) closeEdit();
+              onUpdate:modelValue={(value: boolean) => {
+                if (!value) closeEdit();
               }}
               onSaved={onSaved}
             />
 
             <FlowEditorDialog
               modelValue={flowVisible.value}
-              onUpdate:modelValue={(v: boolean) => {
-                flowVisible.value = v;
+              onUpdate:modelValue={(value: boolean) => {
+                flowVisible.value = value;
               }}
               mode="event-chain"
               sourceData={flowSource.value}

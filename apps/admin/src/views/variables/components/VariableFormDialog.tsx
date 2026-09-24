@@ -31,9 +31,10 @@ const coerceValue = (raw: string, type: ModuleVariableType): any => {
   }
 };
 
-const initValueText = (v: ModuleVariable): string => {
-  const raw = v.value;
-  if (raw == null || raw === '') return v.valueType === 'boolean' ? 'false' : v.valueType === 'object' ? '{}' : '';
+const initValueText = (variable: ModuleVariable): string => {
+  const raw = variable.value;
+  if (raw == null || raw === '')
+    return variable.valueType === 'boolean' ? 'false' : variable.valueType === 'object' ? '{}' : '';
   if (typeof raw === 'object') return JSON.stringify(raw, null, 2);
   return String(raw);
 };
@@ -63,17 +64,17 @@ export default defineComponent({
 
     watch(
       () => props.modelValue,
-      (v) => {
-        if (!v) return;
+      (visible) => {
+        if (!visible) return;
         if (props.variable) {
-          const d = props.variable;
-          form.code = d.code;
-          form.name = d.name;
-          form.moduleId = d.moduleId;
-          form.valueType = d.valueType || 'string';
-          form.valueText = initValueText(d);
-          form.description = d.description || '';
-          form.status = d.status || 'enabled';
+          const variable = props.variable;
+          form.code = variable.code;
+          form.name = variable.name;
+          form.moduleId = variable.moduleId;
+          form.valueType = variable.valueType || 'string';
+          form.valueText = initValueText(variable);
+          form.description = variable.description || '';
+          form.status = variable.status || 'enabled';
         } else {
           form.code = '';
           form.name = '';
@@ -86,9 +87,9 @@ export default defineComponent({
       },
     );
 
-    const onTypeChange = (val: any) => {
-      form.valueType = val as ModuleVariableType;
-      form.valueText = val === 'boolean' ? 'false' : val === 'object' ? '{}' : '';
+    const onTypeChange = (valueType: any) => {
+      form.valueType = valueType as ModuleVariableType;
+      form.valueText = valueType === 'boolean' ? 'false' : valueType === 'object' ? '{}' : '';
     };
 
     const schema = computed<FormSchema>(() => [
@@ -100,7 +101,7 @@ export default defineComponent({
         type: 'select',
         required: true,
         props: { filterable: true, placeholder: '选择模块' },
-        options: props.modules.map((m) => ({ label: `${m.name}（${m.code}）`, value: m.id })),
+        options: props.modules.map((module) => ({ label: `${module.name}（${module.code}）`, value: module.id })),
       },
       {
         value: 'valueType',
@@ -145,16 +146,16 @@ export default defineComponent({
       submitting.value = true;
       try {
         if (isEdit()) {
-          const res = await updateVariable(props.variable!.id, payload);
-          if (res.code !== 0) {
-            ElMessage.error(res.message);
+          const response = await updateVariable(props.variable!.id, payload);
+          if (response.code !== 0) {
+            ElMessage.error(response.message);
             return;
           }
           ElMessage.success('已保存');
         } else {
-          const res = await createVariable(payload);
-          if (res.code !== 0) {
-            ElMessage.error(res.message);
+          const response = await createVariable(payload);
+          if (response.code !== 0) {
+            ElMessage.error(response.message);
             return;
           }
           ElMessage.success('变量创建成功');
@@ -171,7 +172,7 @@ export default defineComponent({
         modelValue={props.modelValue}
         title={isEdit() ? '编辑模块变量' : '新建模块变量'}
         width="520px"
-        onUpdate:modelValue={(v: boolean) => emit('update:modelValue', v)}
+        onUpdate:modelValue={(value: boolean) => emit('update:modelValue', value)}
       >
         {{
           default: () => (
@@ -181,7 +182,7 @@ export default defineComponent({
                   form.valueType === 'number' ? (
                     <ElInputNumber
                       modelValue={Number(form.valueText)}
-                      onUpdate:modelValue={(n: number | undefined) => (form.valueText = String(n ?? ''))}
+                      onUpdate:modelValue={(value: number | undefined) => (form.valueText = String(value ?? ''))}
                       style={{ width: '100%' }}
                     />
                   ) : form.valueType === 'boolean' ? (

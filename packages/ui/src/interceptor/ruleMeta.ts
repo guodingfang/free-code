@@ -108,8 +108,8 @@ export const OP_META: Record<string, OpMeta> = {
   },
 };
 
-export const BEFORE_OPS: string[] = Object.keys(OP_META).filter((k) => OP_META[k].phase === 'before');
-export const AFTER_OPS: string[] = Object.keys(OP_META).filter((k) => OP_META[k].phase === 'after');
+export const BEFORE_OPS: string[] = Object.keys(OP_META).filter((op) => OP_META[op].phase === 'before');
+export const AFTER_OPS: string[] = Object.keys(OP_META).filter((op) => OP_META[op].phase === 'after');
 
 /** 字段缺省 label */
 export const FIELD_LABEL: Record<RuleField, string> = {
@@ -165,38 +165,38 @@ export const emptyRow = (phase: Phase): EditableRow => ({
 });
 
 /** 值文本解析：JSON 字面量按字面量，{{ }} 表达式 / 其余按字符串常量（与运行时一致） */
-export function parseValueText(s: string): unknown {
-  const t = (s ?? '').trim();
-  if (!t) return undefined;
+export function parseValueText(text: string): unknown {
+  const trimmed = (text ?? '').trim();
+  if (!trimmed) return undefined;
   try {
-    return JSON.parse(t);
+    return JSON.parse(trimmed);
   } catch {
-    return t;
+    return trimmed;
   }
 }
 
-export function stringifyValue(v: unknown): string {
-  if (v === undefined || v === null) return '';
-  if (typeof v === 'string') return v;
+export function stringifyValue(value: unknown): string {
+  if (value === undefined || value === null) return '';
+  if (typeof value === 'string') return value;
   try {
-    return JSON.stringify(v);
+    return JSON.stringify(value);
   } catch {
-    return String(v);
+    return String(value);
   }
 }
 
 /** 规则对象 → 扁平可编辑行（op 不属于该 phase 时回退到该 phase 默认 op） */
-export function rowFromRule(phase: Phase, r: any): EditableRow {
-  const meta = OP_META[r?.op];
+export function rowFromRule(phase: Phase, rule: any): EditableRow {
+  const meta = OP_META[rule?.op];
   return {
-    enabled: r?.enabled !== false,
-    op: meta && meta.phase === phase ? r.op : phase === 'before' ? 'setHeader' : 'pick',
-    key: r?.key ?? '',
-    path: r?.path ?? '',
-    field: r?.field ?? '',
-    value: stringifyValue(r?.value),
-    message: r?.message ?? '',
-    when: r?.when ?? '',
+    enabled: rule?.enabled !== false,
+    op: meta && meta.phase === phase ? rule.op : phase === 'before' ? 'setHeader' : 'pick',
+    key: rule?.key ?? '',
+    path: rule?.path ?? '',
+    field: rule?.field ?? '',
+    value: stringifyValue(rule?.value),
+    message: rule?.message ?? '',
+    when: rule?.when ?? '',
   };
 }
 
@@ -245,33 +245,40 @@ export function buildRule(row: EditableRow): Record<string, unknown> | undefined
 }
 
 /** 某层拦截器的「启用」规则数（enabled !== false 才算，与运行时一致） */
-export function countEnabled(ic?: RequestInterceptors | null, only: 'before' | 'after' | 'all' = 'all'): number {
-  if (!ic) return 0;
-  const b = (only === 'after' ? [] : ic.before || []).filter((r) => r && r.enabled !== false).length;
-  const a = (only === 'before' ? [] : ic.after || []).filter((r) => r && r.enabled !== false).length;
-  return b + a;
+export function countEnabled(
+  interceptors?: RequestInterceptors | null,
+  only: 'before' | 'after' | 'all' = 'all',
+): number {
+  if (!interceptors) return 0;
+  const beforeCount = (only === 'after' ? [] : interceptors.before || []).filter(
+    (rule) => rule && rule.enabled !== false,
+  ).length;
+  const afterCount = (only === 'before' ? [] : interceptors.after || []).filter(
+    (rule) => rule && rule.enabled !== false,
+  ).length;
+  return beforeCount + afterCount;
 }
 
 /** 某层拦截器全部规则数（含停用；仅用于「已停用」兜底展示） */
-export function countAll(ic?: RequestInterceptors | null, only: 'before' | 'after' | 'all' = 'all'): number {
-  if (!ic) return 0;
-  const b = only === 'after' ? [] : ic.before || [];
-  const a = only === 'before' ? [] : ic.after || [];
-  return b.length + a.length;
+export function countAll(interceptors?: RequestInterceptors | null, only: 'before' | 'after' | 'all' = 'all'): number {
+  if (!interceptors) return 0;
+  const beforeRules = only === 'after' ? [] : interceptors.before || [];
+  const afterRules = only === 'before' ? [] : interceptors.after || [];
+  return beforeRules.length + afterRules.length;
 }
 
 /** 行摘要（列表行展示；截断省略号） */
 export function rowSummary(row: EditableRow): string {
   const meta = OP_META[row.op];
   const parts: string[] = [meta?.label ?? row.op];
-  const kv: string[] = [];
-  if (row.key) kv.push(row.key);
-  if (row.field) kv.push(`${row.field}=`);
-  if (kv.length) parts.push(kv.join(' '));
-  const val = row.value || row.message;
-  if (val) {
-    const v = val.length > 24 ? val.slice(0, 23) + '…' : val;
-    parts.push(v);
+  const keyValues: string[] = [];
+  if (row.key) keyValues.push(row.key);
+  if (row.field) keyValues.push(`${row.field}=`);
+  if (keyValues.length) parts.push(keyValues.join(' '));
+  const value = row.value || row.message;
+  if (value) {
+    const truncated = value.length > 24 ? value.slice(0, 23) + '…' : value;
+    parts.push(truncated);
   }
   return parts.join('  ');
 }
@@ -282,14 +289,14 @@ export function normalizeInterceptors(
   after: EditableRow[],
   only: 'before' | 'after' | 'all',
 ): RequestInterceptors | null {
-  const out: RequestInterceptors = {};
+  const result: RequestInterceptors = {};
   if (only !== 'after') {
-    const b = before.map((r) => buildRule(r)).filter(Boolean) as unknown as BeforeRequestRule[];
-    if (b.length) out.before = b;
+    const beforeRules = before.map((rule) => buildRule(rule)).filter(Boolean) as unknown as BeforeRequestRule[];
+    if (beforeRules.length) result.before = beforeRules;
   }
   if (only !== 'before') {
-    const a = after.map((r) => buildRule(r)).filter(Boolean) as unknown as AfterRequestRule[];
-    if (a.length) out.after = a;
+    const afterRules = after.map((rule) => buildRule(rule)).filter(Boolean) as unknown as AfterRequestRule[];
+    if (afterRules.length) result.after = afterRules;
   }
-  return Object.keys(out).length ? out : null;
+  return Object.keys(result).length ? result : null;
 }

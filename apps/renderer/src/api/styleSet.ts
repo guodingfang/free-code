@@ -9,8 +9,8 @@ import { post } from './request';
 export async function getStyleSets(ids: string[]): Promise<ApiResponse<StyleSet[]>> {
   const data: StyleSet[] = [];
   for (const id of ids) {
-    const res = await post<StyleSet | null>('/styleSets/detail', { id });
-    if (res.code === 0 && res.data) data.push(res.data);
+    const response = await post<StyleSet | null>('/styleSets/detail', { id });
+    if (response.code === 0 && response.data) data.push(response.data);
   }
   return { code: 0, data, message: '' };
 }

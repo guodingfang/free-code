@@ -9,8 +9,8 @@ export default defineEventHandler(async (event): Promise<ApiResponse<MenuItem>> 
   const body = (await readBody(event)) as Omit<MenuItem, 'id' | 'createdAt' | 'updatedAt'>;
   if (!body.code || !body.label) return fail('缺少 code 或 label');
   const menus = await readTable<MenuItem>('menus');
-  if (menus.some((m) => m.code === body.code)) return fail('菜单编码已存在');
-  const t = now();
+  if (menus.some((menu) => menu.code === body.code)) return fail('菜单编码已存在');
+  const timestamp = now();
   const menu: MenuItem = {
     id: genId('m'),
     parentId: body.parentId || null,
@@ -20,8 +20,8 @@ export default defineEventHandler(async (event): Promise<ApiResponse<MenuItem>> 
     path: body.path,
     sort: body.sort ?? 0,
     visible: body.visible ?? true,
-    createdAt: t,
-    updatedAt: t,
+    createdAt: timestamp,
+    updatedAt: timestamp,
   };
   menus.push(menu);
   await writeTable('menus', menus);

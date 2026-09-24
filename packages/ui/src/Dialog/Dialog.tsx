@@ -76,15 +76,15 @@ export const Dialog = defineComponent({
   },
   emits: ['update:modelValue'],
   setup(props, { emit, attrs, slots }) {
-    const { class: cls, ...restAttrs } = attrs;
+    const { class: customClass, ...restAttrs } = attrs;
 
     return () => (
       <ElDialog
         {...restAttrs}
         modelValue={props.modelValue}
-        onUpdate:modelValue={(v: boolean) => emit('update:modelValue', v)}
+        onUpdate:modelValue={(value: boolean) => emit('update:modelValue', value)}
         title={props.title}
-        class={[dialogClass, cls]}
+        class={[dialogClass, customClass]}
         closeOnClickModal={false}
         v-slots={{
           header: slots.header

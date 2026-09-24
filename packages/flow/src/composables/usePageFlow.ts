@@ -16,11 +16,11 @@ export function usePageFlow() {
     const GAP_Y = 120;
 
     // 顶部：全局数据源
-    apis.forEach((api: any, i: number) => {
+    apis.forEach((api: any, index: number) => {
       nodes.push({
-        id: `api-${api.id || i}`,
+        id: `api-${api.id || index}`,
         type: 'dataSourceNode',
-        position: { x: 50, y: 50 + i * GAP_Y },
+        position: { x: 50, y: 50 + index * GAP_Y },
         data: {
           label: api.name || api.sourceUrl || api.id,
           nodeType: 'dataSource',
@@ -31,35 +31,35 @@ export function usePageFlow() {
     });
 
     // 组件节点（收集有 apiRefs 的组件）
-    const compEntries = Object.entries(elementsMap).filter(([_, comp]: [string, any]) => {
-      const refs = comp?.config?.apiRefs;
-      return refs && refs.length > 0;
+    const compEntries = Object.entries(elementsMap).filter(([_, component]: [string, any]) => {
+      const apiRefs = component?.config?.apiRefs;
+      return apiRefs && apiRefs.length > 0;
     });
 
-    compEntries.forEach(([id, comp]: [string, any], i: number) => {
-      const compNodeId = `comp-${id}`;
+    compEntries.forEach(([id, component]: [string, any], index: number) => {
+      const componentNodeId = `comp-${id}`;
       nodes.push({
-        id: compNodeId,
+        id: componentNodeId,
         type: 'componentNode',
-        position: { x: 600, y: 50 + i * GAP_Y },
+        position: { x: 600, y: 50 + index * GAP_Y },
         data: {
-          label: (comp as any).type || id,
+          label: (component as any).type || id,
           nodeType: 'component',
           icon: '🧩',
           config: { id },
         },
       });
 
-      ((comp as any).config.apiRefs || []).forEach((ref: any) => {
-        const srcId = `api-${ref.apiId}`;
-        if (nodes.find((n) => n.id === srcId)) {
+      ((component as any).config.apiRefs || []).forEach((apiRef: any) => {
+        const sourceNodeId = `api-${apiRef.apiId}`;
+        if (nodes.find((node) => node.id === sourceNodeId)) {
           edges.push({
-            id: `e-${srcId}-${compNodeId}`,
-            source: srcId,
-            target: compNodeId,
+            id: `e-${sourceNodeId}-${componentNodeId}`,
+            source: sourceNodeId,
+            target: componentNodeId,
             type: 'default',
             animated: true,
-            label: ref.sourceField || undefined,
+            label: apiRef.sourceField || undefined,
           });
         }
       });

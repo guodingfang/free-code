@@ -16,14 +16,14 @@ import { post } from './request';
  * 后端若给 tinyint 1/0、字符串或干脆缺字段都会命中这条路径；缺字段/null 按仓库既有约定
  * 视为可见（对齐 mock `createMenu` 的 `visible: body.visible ?? true`）。
  */
-function normalizeMenu(m: MenuItem): MenuItem {
-  const raw: unknown = (m as { visible?: unknown }).visible;
-  return { ...m, visible: raw == null ? true : raw === true || raw === 1 || raw === '1' || raw === 'true' };
+function normalizeMenu(menu: MenuItem): MenuItem {
+  const raw: unknown = (menu as { visible?: unknown }).visible;
+  return { ...menu, visible: raw == null ? true : raw === true || raw === 1 || raw === '1' || raw === 'true' };
 }
 
 export async function getMenuList(): Promise<ApiResponse<MenuItem[]>> {
-  const res = await post<MenuItem[]>('/menus/list', {});
-  return Array.isArray(res.data) ? { ...res, data: res.data.map(normalizeMenu) } : res;
+  const response = await post<MenuItem[]>('/menus/list', {});
+  return Array.isArray(response.data) ? { ...response, data: response.data.map(normalizeMenu) } : response;
 }
 
 export async function createMenu(data: Omit<MenuItem, 'id' | 'createdAt' | 'updatedAt'>): Promise<ApiResponse<MenuItem>> {

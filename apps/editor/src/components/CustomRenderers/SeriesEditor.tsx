@@ -44,7 +44,7 @@ export default ({ formData }: { formData: any }) => {
     <div>
       {series.map((item: any, index: number) => (
         <SortableRow key={index} type="CHART_SERIES" index={index} draggable onReorder={handleReorder}>
-          {({ drag }: { drag: (el: any) => void }) => (
+          {({ drag }: { drag: (element: any) => void }) => (
             <div class={seriesCard}>
               <div class={seriesHeader}>
                 <DragHandle drag={drag} />
@@ -57,20 +57,20 @@ export default ({ formData }: { formData: any }) => {
                 <ElInput
                   modelValue={item.field || ''}
                   placeholder="API 记录字段，如 sales（空则用下方静态数据）"
-                  onUpdate:modelValue={(v: string) => handleChange(index, 'field', v)}
+                  onUpdate:modelValue={(value: string) => handleChange(index, 'field', value)}
                 />
               </ElFormItem>
               <ElFormItem class={FormItemStyle} label="名称">
                 <ElInput
                   modelValue={item.name || ''}
                   placeholder="系列名称"
-                  onUpdate:modelValue={(v: string) => handleChange(index, 'name', v)}
+                  onUpdate:modelValue={(value: string) => handleChange(index, 'name', value)}
                 />
               </ElFormItem>
               <ElFormItem class={FormItemStyle} label="类型">
                 <ElSelect
                   modelValue={item.type || 'bar'}
-                  onUpdate:modelValue={(v: any) => handleChange(index, 'type', v)}
+                  onUpdate:modelValue={(value: any) => handleChange(index, 'type', value)}
                   options={[
                     { label: '柱状', value: 'bar' },
                     { label: '折线', value: 'line' },
@@ -80,7 +80,7 @@ export default ({ formData }: { formData: any }) => {
               <ElFormItem class={FormItemStyle} label="Y轴">
                 <ElSelect
                   modelValue={item.yAxis || 'left'}
-                  onUpdate:modelValue={(v: any) => handleChange(index, 'yAxis', v)}
+                  onUpdate:modelValue={(value: any) => handleChange(index, 'yAxis', value)}
                   options={[
                     { label: '左轴', value: 'left' },
                     { label: '右轴', value: 'right' },
@@ -91,7 +91,7 @@ export default ({ formData }: { formData: any }) => {
                 <ElInput
                   modelValue={item.stack || ''}
                   placeholder="同组名堆叠"
-                  onUpdate:modelValue={(v: string) => handleChange(index, 'stack', v)}
+                  onUpdate:modelValue={(value: string) => handleChange(index, 'stack', value)}
                 />
               </ElFormItem>
 
@@ -99,14 +99,14 @@ export default ({ formData }: { formData: any }) => {
                 <ElInput
                   modelValue={(item.data || []).join(', ')}
                   placeholder="10, 20, 30, 40"
-                  onUpdate:modelValue={(v: string) =>
+                  onUpdate:modelValue={(value: string) =>
                     handleChange(
                       index,
                       'data',
-                      v
+                      value
                         .split(',')
-                        .map((n: string) => Number(n.trim()))
-                        .filter((n: number) => !isNaN(n)),
+                        .map((part: string) => Number(part.trim()))
+                        .filter((numericPart: number) => !isNaN(numericPart)),
                     )
                   }
                 />
@@ -114,7 +114,7 @@ export default ({ formData }: { formData: any }) => {
               <ElFormItem class={FormItemStyle} label="颜色">
                 <ElColorPicker
                   modelValue={item.color || ''}
-                  onUpdate:modelValue={(v: any) => handleChange(index, 'color', v || undefined)}
+                  onUpdate:modelValue={(value: any) => handleChange(index, 'color', value || undefined)}
                 />
               </ElFormItem>
             </div>

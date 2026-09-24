@@ -8,7 +8,7 @@ export default defineEventHandler(async (event): Promise<ApiResponse<unknown>> =
   const method = event.method;
   const id = getRouterParam(event, 'id') || '';
   const users = await readTable<UserItem>('users');
-  const user = users.find((u) => u.id === id);
+  const user = users.find((user) => user.id === id);
   if (!user) return fail('用户不存在');
 
   // PUT /api/users/:id 更新
@@ -22,7 +22,7 @@ export default defineEventHandler(async (event): Promise<ApiResponse<unknown>> =
 
   // DELETE /api/users/:id 删除
   if (method === 'DELETE') {
-    await writeTable('users', users.filter((u) => u.id !== id));
+    await writeTable('users', users.filter((user) => user.id !== id));
     await writeLog({ operator: user.username, action: 'DELETE_USER', actionLabel: '删除用户', targetType: 'user', targetId: id });
     return ok<null>(null);
   }

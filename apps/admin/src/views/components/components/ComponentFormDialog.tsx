@@ -34,14 +34,14 @@ export default defineComponent({
     // 每次打开按 component 初始化表单
     watch(
       () => props.modelValue,
-      (v) => {
-        if (!v) return;
-        const c = props.component;
-        form.code = c?.code || '';
-        form.name = c?.name || '';
-        form.moduleId = c?.moduleId || '';
-        form.visibility = c?.visibility || 'module';
-        form.description = c?.description || '';
+      (value) => {
+        if (!value) return;
+        const component = props.component;
+        form.code = component?.code || '';
+        form.name = component?.name || '';
+        form.moduleId = component?.moduleId || '';
+        form.visibility = component?.visibility || 'module';
+        form.description = component?.description || '';
       },
     );
 
@@ -59,15 +59,15 @@ export default defineComponent({
       }
       submitting.value = true;
       try {
-        const res = await updateComponent(props.component.id, {
+        const response = await updateComponent(props.component.id, {
           code: form.code.trim(),
           name: form.name.trim(),
           moduleId: form.moduleId,
           visibility: form.visibility,
           description: form.description.trim(),
         });
-        if (res.code !== 0) {
-          ElMessage.error(res.message);
+        if (response.code !== 0) {
+          ElMessage.error(response.message);
           return;
         }
         ElMessage.success('已保存');
@@ -81,7 +81,7 @@ export default defineComponent({
     return () => (
       <Dialog
         modelValue={props.modelValue}
-        onUpdate:modelValue={(v: boolean) => emit('update:modelValue', v)}
+        onUpdate:modelValue={(value: boolean) => emit('update:modelValue', value)}
         title={props.component ? `编辑组合组件「${props.component.name}」` : '组合组件'}
         width="520px"
         align-center
@@ -105,15 +105,15 @@ export default defineComponent({
           </ElFormItem>
           <ElFormItem label="归属模块">
             <ElSelect v-model={form.moduleId} placeholder="选择模块" style={{ width: '100%' }}>
-              {props.modules.map((m) => (
-                <ElOption key={m.id} value={m.id} label={`${m.name}（${m.code}）`} />
+              {props.modules.map((module) => (
+                <ElOption key={module.id} value={module.id} label={`${module.name}（${module.code}）`} />
               ))}
             </ElSelect>
           </ElFormItem>
           <ElFormItem label="可见性">
             <ElSelect v-model={form.visibility} style={{ width: '100%' }}>
-              {VISIBILITY_OPTIONS.map((o) => (
-                <ElOption key={o.value} value={o.value} label={o.label} />
+              {VISIBILITY_OPTIONS.map((option) => (
+                <ElOption key={option.value} value={option.value} label={option.label} />
               ))}
             </ElSelect>
           </ElFormItem>

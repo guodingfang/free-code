@@ -36,13 +36,13 @@ export default defineEventHandler(async (event): Promise<ApiResponse<unknown>> =
     const all = await readTable<PageMeta>('pages');
     let list = all;
     const deleted = query.deleted === 'true' || query.deleted === '1';
-    list = list.filter((p) => (deleted ? !!p.deletedAt : !p.deletedAt));
+    list = list.filter((page) => (deleted ? !!page.deletedAt : !page.deletedAt));
     if (query.keyword) {
-      const kw = query.keyword.trim();
-      list = list.filter((p) => p.name.includes(kw) || (p.description || '').includes(kw));
+      const keyword = query.keyword.trim();
+      list = list.filter((page) => page.name.includes(keyword) || (page.description || '').includes(keyword));
     }
-    if (query.status) list = list.filter((p) => p.status === query.status as PageStatus);
-    list = list.slice().sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    if (query.status) list = list.filter((page) => page.status === query.status as PageStatus);
+    list = list.slice().sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
     const total = list.length;
     const page = Number(query.page || 1);
     const pageSize = Number(query.pageSize || 10);
@@ -54,7 +54,7 @@ export default defineEventHandler(async (event): Promise<ApiResponse<unknown>> =
   if (method === 'POST') {
     const body = (await readBody(event)) as { name: string; description?: string; author: string };
     const pages = await readTable<PageMeta>('pages');
-    const t = now();
+    const timestamp = now();
     const pageId = genId('pg');
     const meta: PageMeta = {
       id: pageId,
@@ -64,8 +64,8 @@ export default defineEventHandler(async (event): Promise<ApiResponse<unknown>> =
       version: 1,
       author: body.author,
       preview_img: '',
-      createdAt: t,
-      updatedAt: t,
+      createdAt: timestamp,
+      updatedAt: timestamp,
       deletedAt: null,
     };
     pages.push(meta);

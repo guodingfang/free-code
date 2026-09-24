@@ -44,9 +44,9 @@ const LAYER_STYLE: Record<SourceKey, { color: string; bg: string; tag: string }>
   overlay: { color: '#8a4bd6', bg: 'rgba(144,103,240,.14)', tag: '本页追加' },
 };
 
-const isEnabled = (r: any) => r?.enabled !== false;
-const isConditional = (r: any) => typeof r?.when === 'string' && r.when.trim().length > 0;
-const clone = <T,>(v: T): T => (v == null ? v : JSON.parse(JSON.stringify(v)));
+const isEnabled = (rule: any) => rule?.enabled !== false;
+const isConditional = (rule: any) => typeof rule?.when === 'string' && rule.when.trim().length > 0;
+const clone = <T,>(value: T): T => (value == null ? value : JSON.parse(JSON.stringify(value)));
 
 /** 规则单行摘要（值截断） */
 function summarize(raw: any): string {
@@ -55,18 +55,18 @@ function summarize(raw: any): string {
   const partsKV: string[] = [];
   if (raw.key) partsKV.push(raw.key);
   if (raw.field) partsKV.push(`${raw.field}=`);
-  let val: string | undefined;
+  let value: string | undefined;
   if (raw.value !== undefined && raw.value !== null) {
-    val = typeof raw.value === 'string' ? raw.value : JSON.stringify(raw.value);
+    value = typeof raw.value === 'string' ? raw.value : JSON.stringify(raw.value);
   } else if (raw.message) {
-    val = raw.message;
+    value = raw.message;
   }
   if (partsKV.length) parts.push(partsKV.join(' '));
-  if (val !== undefined) {
-    const v = val.length > 30 ? val.slice(0, 29) + '…' : val;
-    if (val.includes('{{') && val.length > 30) parts.push(`{{…${val.length - 2}}}`);
-    else if (val.includes('{{')) parts.push(val);
-    else parts.push(v);
+  if (value !== undefined) {
+    const truncated = value.length > 30 ? value.slice(0, 29) + '…' : value;
+    if (value.includes('{{') && value.length > 30) parts.push(`{{…${value.length - 2}}}`);
+    else if (value.includes('{{')) parts.push(value);
+    else parts.push(truncated);
   }
   return parts.join('  ');
 }
@@ -78,34 +78,34 @@ function isDeductible(raw: any): raw is BeforeRequestRule {
 
 /** 前置同 key 静态推演：输入按生效顺序（L1→L2→L3）的层规则，返回各规则 struck 标注 */
 function deduceBefore(layers: LayerDef[]): Map<string, { raw: any; struck?: string }> {
-  const out = new Map<string, { raw: any; struck?: string }>();
+  const result = new Map<string, { raw: any; struck?: string }>();
   const headerOwner = new Map<string, string>();
   const paramOwner = new Map<string, string>();
   const markStruck = (id: string, note: string) => {
-    const v = out.get(id);
-    if (v && !v.struck) v.struck = note;
+    const entry = result.get(id);
+    if (entry && !entry.struck) entry.struck = note;
   };
   layers.forEach((layer) => {
     const rules = (layer.value?.before || []).filter(isDeductible);
-    rules.forEach((rule, idx) => {
-      const id = `${layer.key}-${idx}`;
-      out.set(id, { raw: rule });
+    rules.forEach((rule, index) => {
+      const id = `${layer.key}-${index}`;
+      result.set(id, { raw: rule });
       const key = (rule as any).key;
       if (!key) return;
       if (rule.op === 'setHeader' || rule.op === 'setParam') {
         const map = rule.op === 'setHeader' ? headerOwner : paramOwner;
-        const prev = map.get(key);
-        if (prev && prev !== id) markStruck(prev, `被${layer.name}覆盖`);
+        const previous = map.get(key);
+        if (previous && previous !== id) markStruck(previous, `被${layer.name}覆盖`);
         map.set(key, id);
       } else if (rule.op === 'delHeader' || rule.op === 'delParam') {
         const map = rule.op === 'delHeader' ? headerOwner : paramOwner;
-        const prev = map.get(key);
-        if (prev && prev !== id) markStruck(prev, `被${layer.name}删除`);
+        const previous = map.get(key);
+        if (previous && previous !== id) markStruck(previous, `被${layer.name}删除`);
         map.delete(key);
       }
     });
   });
-  return out;
+  return result;
 }
 
 const colCss = css({ flex: '0 0 auto', padding: '0 8px' });
@@ -187,7 +187,7 @@ export default defineComponent({
     ifaceName: { type: String, default: '本接口' },
   },
   setup(props) {
-    const defs = computed<LayerDef[]>(() => {
+    const layerDefs = computed<LayerDef[]>(() => {
       const list: LayerDef[] = [];
       if (props.moduleL1 != null)
         list.push({
@@ -211,12 +211,12 @@ export default defineComponent({
     });
 
     /** before 侧列（外→内 L1→L2→L3） */
-    const beforeLayers = computed(() => defs.value.filter((d) => d.beforePhase));
+    const beforeLayers = computed(() => layerDefs.value.filter((layerDef) => layerDef.beforePhase));
     /** after 侧列（内→外 L3 → overlay → L2 → L1） */
     const afterLayers = computed(() => {
-      const iface = defs.value.find((d) => d.key === 'iface');
-      const page = defs.value.find((d) => d.key === 'page');
-      const module_ = defs.value.find((d) => d.key === 'module');
+      const iface = layerDefs.value.find((layerDef) => layerDef.key === 'iface');
+      const page = layerDefs.value.find((layerDef) => layerDef.key === 'page');
+      const module_ = layerDefs.value.find((layerDef) => layerDef.key === 'module');
       const list: LayerDef[] = [];
       if (iface) list.push({ ...iface });
       if (props.overlay != null) {
@@ -234,14 +234,14 @@ export default defineComponent({
 
     const deduced = computed(() => {
       const map = new Map<string, { raw: any; struck?: string }>();
-      beforeLayers.value.forEach((l, li) => {
-        (l.value?.before || []).forEach((r, ri) => map.set(`${l.key}-${ri}`, { raw: r }));
+      beforeLayers.value.forEach((layer, layerIndex) => {
+        (layer.value?.before || []).forEach((rule, ruleIndex) => map.set(`${layer.key}-${ruleIndex}`, { raw: rule }));
       });
-      const d = deduceBefore(beforeLayers.value);
-      d.forEach((v, id) => {
-        if (v.struck) {
-          const cur = map.get(id);
-          if (cur) cur.struck = v.struck;
+      const deductions = deduceBefore(beforeLayers.value);
+      deductions.forEach((entry, id) => {
+        if (entry.struck) {
+          const current = map.get(id);
+          if (current) current.struck = entry.struck;
         }
       });
       return map;
@@ -254,15 +254,15 @@ export default defineComponent({
       if (isEmpty(rules)) {
         return <div class={emptyCss}>未配置</div>;
       }
-      return rules.map((raw, ri) => {
-        const id = `${layer.key}-${ri}`;
+      return rules.map((raw, ruleIndex) => {
+        const id = `${layer.key}-${ruleIndex}`;
         const meta = phase === 'before' ? deduced.value.get(id) : undefined;
         const struck = meta?.struck;
         const disabled = !isEnabled(raw);
-        const cond = isConditional(raw);
+        const conditional = isConditional(raw);
         const full = [
           summarize(raw),
-          cond ? '（含条件，运行期判定）' : '',
+          conditional ? '（含条件，运行期判定）' : '',
           disabled ? '（已停用）' : '',
           struck ? `【${struck}】` : '',
         ]
@@ -283,7 +283,7 @@ export default defineComponent({
                 {summarize(raw)}
               </span>
             </ElTooltip>
-            {cond && (
+            {conditional && (
               <span class={condCss} title={full}>
                 条件
               </span>
@@ -295,10 +295,10 @@ export default defineComponent({
     };
 
     const layerCol = (layer: LayerDef, phase: 'before' | 'after') => {
-      const st = LAYER_STYLE[layer.key];
+      const layerStyle = LAYER_STYLE[layer.key];
       const count = (phase === 'before' ? layer.value?.before : layer.value?.after || [])?.length || 0;
       const isModule = layer.key === 'module';
-      const name = layer.key === 'iface' ? props.ifaceName : st.tag;
+      const name = layer.key === 'iface' ? props.ifaceName : layerStyle.tag;
       return (
         <div class={colCss}>
           <div
@@ -310,8 +310,8 @@ export default defineComponent({
                 lineHeight: '18px',
                 borderRadius: '3px',
                 padding: '0 5px',
-                color: st.color,
-                background: st.bg,
+                color: layerStyle.color,
+                background: layerStyle.bg,
                 whiteSpace: 'nowrap',
               })}
             >
@@ -324,9 +324,9 @@ export default defineComponent({
       );
     };
 
-    const arrow = (dir: 'l' | 'r') => (
+    const arrow = (direction: 'l' | 'r') => (
       <div class={arrowColCss}>
-        <span>{dir === 'r' ? '→' : '←'}</span>
+        <span>{direction === 'r' ? '→' : '←'}</span>
       </div>
     );
 
@@ -334,8 +334,8 @@ export default defineComponent({
       const before = beforeLayers.value;
       const after = afterLayers.value;
       const totalActive =
-        before.reduce((n, l) => n + (l.value?.before || []).length, 0) +
-        after.reduce((n, l) => n + (l.value?.after || []).length, 0);
+        before.reduce((count, layer) => count + (layer.value?.before || []).length, 0) +
+        after.reduce((count, layer) => count + (layer.value?.after || []).length, 0);
       return (
         <div
           class={css({
@@ -350,17 +350,17 @@ export default defineComponent({
           ) : (
             <ElScrollbar>
               <div class={css({ display: 'flex', alignItems: 'flex-start', paddingBottom: '4px' })}>
-                {before.map((l, i) => (
+                {before.map((layer, index) => (
                   <>
-                    {i > 0 && arrow('l')}
-                    {layerCol(l, 'before')}
+                    {index > 0 && arrow('l')}
+                    {layerCol(layer, 'before')}
                   </>
                 ))}
                 <div class={centerCss}>请求</div>
-                {after.map((l, i) => (
+                {after.map((layer, index) => (
                   <>
-                    {layerCol(l, 'after')}
-                    {i < after.length - 1 && arrow('r')}
+                    {layerCol(layer, 'after')}
+                    {index < after.length - 1 && arrow('r')}
                   </>
                 ))}
               </div>

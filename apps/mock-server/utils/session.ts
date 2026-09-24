@@ -75,9 +75,9 @@ async function readStore(): Promise<SessionStore> {
 /** 清掉已过绝对上限的记录与过期吊销标记（旋转产生的旧记录要留到上限，否则复用检测认不出来） */
 function prune(store: SessionStore): void {
   const nowMs = Date.now();
-  store.records = store.records.filter((r) => r.expireAt > nowMs);
-  for (const [familyId, at] of Object.entries(store.revokedFamilies)) {
-    if (nowMs - at > REFRESH_TTL * 1000) delete store.revokedFamilies[familyId];
+  store.records = store.records.filter((record) => record.expireAt > nowMs);
+  for (const [familyId, revokedAt] of Object.entries(store.revokedFamilies)) {
+    if (nowMs - revokedAt > REFRESH_TTL * 1000) delete store.revokedFamilies[familyId];
   }
 }
 
@@ -131,12 +131,12 @@ export async function issueSession(
 }
 
 /** 登出用：凭 RT 定位用户；不存在/已过期/已被吊销 family 返回 null（避免"拿乱串就能踢人下线"） */
-export async function resolveRefreshOwner(rt: string): Promise<{ userId: string; username: string } | null> {
-  if (!rt) return null;
+export async function resolveRefreshOwner(refreshToken: string): Promise<{ userId: string; username: string } | null> {
+  if (!refreshToken) return null;
   const store = await readStore();
-  const rec = store.records.find((r) => r.rt === rt && r.expireAt > Date.now());
-  if (!rec || store.revokedFamilies[rec.familyId]) return null;
-  return { userId: rec.userId, username: rec.username };
+  const record = store.records.find((record) => record.rt === refreshToken && record.expireAt > Date.now());
+  if (!record || store.revokedFamilies[record.familyId]) return null;
+  return { userId: record.userId, username: record.username };
 }
 
 export type RotateResult =
@@ -149,31 +149,34 @@ export type RotateResult =
  * ② 宽限窗口内再次出现旧 RT → 幂等返回同一对（跨标签页并发的兜底）；
  * ③ 超过宽限再出现 → 判复用，吊销整条 family（**不踢该用户其它会话**）。
  */
-export async function rotateRefresh(rt: string): Promise<RotateResult> {
-  if (!rt) return { ok: false, reason: 'invalid' };
+export async function rotateRefresh(refreshToken: string): Promise<RotateResult> {
+  if (!refreshToken) return { ok: false, reason: 'invalid' };
   return serial(async () => {
     const store = await readStore();
     prune(store);
-    const rec = store.records.find((r) => r.rt === rt);
-    if (!rec) return { ok: false, reason: 'invalid' };
-    if (store.revokedFamilies[rec.familyId]) return { ok: false, reason: 'invalid' };
-    if (rec.epoch !== (store.epochs[rec.userId] || 0)) return { ok: false, reason: 'invalid' };
+    const record = store.records.find((record) => record.rt === refreshToken);
+    if (!record) return { ok: false, reason: 'invalid' };
+    if (store.revokedFamilies[record.familyId]) return { ok: false, reason: 'invalid' };
+    if (record.epoch !== (store.epochs[record.userId] || 0)) return { ok: false, reason: 'invalid' };
 
-    if (rec.status === 'rotated') {
-      const withinGrace = GRACE_MS > 0 && rec.rotatedAt != null && Date.now() - rec.rotatedAt <= GRACE_MS;
-      const successor = withinGrace && rec.successor ? store.records.find((r) => r.rt === rec.successor) : undefined;
+    if (record.status === 'rotated') {
+      const withinGrace = GRACE_MS > 0 && record.rotatedAt != null && Date.now() - record.rotatedAt <= GRACE_MS;
+      const successor =
+        withinGrace && record.successor
+          ? store.records.find((successorRecord) => successorRecord.rt === record.successor)
+          : undefined;
       if (successor && successor.status === 'active') {
         return { ok: true, refreshToken: successor.rt, record: successor, grace: true };
       }
-      store.revokedFamilies[rec.familyId] = Date.now();
+      store.revokedFamilies[record.familyId] = Date.now();
       await writeObject('refresh', store);
       return { ok: false, reason: 'reuse' };
     }
 
-    const next: RefreshRecord = { ...rec, rt: newRt(), issuedAt: Date.now(), status: 'active' };
-    rec.status = 'rotated';
-    rec.rotatedAt = Date.now();
-    rec.successor = next.rt;
+    const next: RefreshRecord = { ...record, rt: newRt(), issuedAt: Date.now(), status: 'active' };
+    record.status = 'rotated';
+    record.rotatedAt = Date.now();
+    record.successor = next.rt;
     store.records.push(next);
     await writeObject('refresh', store);
     return { ok: true, refreshToken: next.rt, record: next, grace: false };

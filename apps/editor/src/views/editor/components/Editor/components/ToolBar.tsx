@@ -18,7 +18,7 @@ import { FlowEditorDialog, extractMappingEntries, diffMappingEntries, applyMappi
 import SaveCompositeDialog from './SaveCompositeDialog';
 import OpenApiExportDialog from './OpenApiExportDialog';
 
-const AiChat = defineAsyncComponent(() => import('@free-code/ai').then((m) => m.AiChat));
+const AiChat = defineAsyncComponent(() => import('@free-code/ai').then((module) => module.AiChat));
 
 export interface HistoryItem {
   label: string;
@@ -82,7 +82,7 @@ export default defineComponent({
     const openFlowOverview = () => {
       const pageStore = usePageStore();
       const dataStore = useDataStore();
-      const clone = (v: any) => (v == null ? undefined : JSON.parse(JSON.stringify(v)));
+      const clone = (value: any) => (value == null ? undefined : JSON.parse(JSON.stringify(value)));
       flowSource.value = {
         elements: clone(pageStore.elements),
         elementsMap: clone(pageStore.elementsMap),
@@ -96,8 +96,8 @@ export default defineComponent({
 
     // 「存为组合组件」：选中非 Page/根容器元素时可用（根级选中保存整页无意义）
     const canSaveComposite = computed(() => {
-      const sel = editorStore.selectedElement;
-      return !!sel && sel.type !== 'Page' && sel.type !== 'PageContainer';
+      const selectedElement = editorStore.selectedElement;
+      return !!selectedElement && selectedElement.type !== 'Page' && selectedElement.type !== 'PageContainer';
     });
 
     /**
@@ -108,9 +108,9 @@ export default defineComponent({
     const handleDataMappingSave = (payload: { mode: string; nodes: any[]; edges: any[]; baseline: any[] }) => {
       const pageStore = usePageStore();
       const current = extractMappingEntries(payload.edges || []);
-      const ops = diffMappingEntries(payload.baseline || [], current);
-      if (ops.length) {
-        applyMappingOps(pageStore.elementsMap as Record<string, any>, ops);
+      const mappingOperations = diffMappingEntries(payload.baseline || [], current);
+      if (mappingOperations.length) {
+        applyMappingOps(pageStore.elementsMap as Record<string, any>, mappingOperations);
         editorStore.isUpdateToolbar = !editorStore.isUpdateToolbar;
       }
       flowVisible.value = false;
@@ -298,14 +298,14 @@ export default defineComponent({
           <SaveCompositeDialog v-model={saveCompositeVisible.value} selected={editorStore.selectedElement} />
           <OpenApiExportDialog
             modelValue={exportVisible.value}
-            onUpdate:modelValue={(v: boolean) => {
-              exportVisible.value = v;
+            onUpdate:modelValue={(value: boolean) => {
+              exportVisible.value = value;
             }}
           />
           <FlowEditorDialog
             modelValue={flowVisible.value}
-            onUpdate:modelValue={(v: boolean) => {
-              flowVisible.value = v;
+            onUpdate:modelValue={(value: boolean) => {
+              flowVisible.value = value;
             }}
             mode="data-mapping"
             flowId="page-data-mapping"

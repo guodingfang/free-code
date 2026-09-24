@@ -29,18 +29,18 @@ export default defineComponent({
     const load = async () => {
       loading.value = true;
       try {
-        const res = await getPageList({
+        const response = await getPageList({
           ...searchForm,
           deleted: true,
           page: pagination.page,
           pageSize: pagination.pageSize,
         });
-        if (res.code !== 0) {
-          ElMessage.error(res.message);
+        if (response.code !== 0) {
+          ElMessage.error(response.message);
           return;
         }
-        list.value = res.data.list;
-        pagination.total = res.data.total;
+        list.value = response.data.list;
+        pagination.total = response.data.total;
       } finally {
         loading.value = false;
       }
@@ -61,17 +61,17 @@ export default defineComponent({
         props: {
           clearable: true,
           placeholder: '搜索页面名称',
-          onKeydown: (e: KeyboardEvent) => {
-            if (e.key === 'Enter') onSearch();
+          onKeydown: (event: KeyboardEvent) => {
+            if (event.key === 'Enter') onSearch();
           },
         },
       },
     ]);
 
     const handleRestore = async (row: PageMeta) => {
-      const res = await restorePage(row.id, userStore.name);
-      if (res.code !== 0) {
-        ElMessage.error(res.message);
+      const response = await restorePage(row.id, userStore.name);
+      if (response.code !== 0) {
+        ElMessage.error(response.message);
         return;
       }
       ElMessage.success('已恢复');
@@ -87,9 +87,9 @@ export default defineComponent({
       } catch {
         return;
       }
-      const res = await hardDeletePage(row.id, userStore.name);
-      if (res.code !== 0) {
-        ElMessage.error(res.message);
+      const response = await hardDeletePage(row.id, userStore.name);
+      if (response.code !== 0) {
+        ElMessage.error(response.message);
         return;
       }
       ElMessage.success('已彻底删除');

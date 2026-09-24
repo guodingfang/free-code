@@ -8,9 +8,11 @@ import { writeLog } from '../../utils/log';
 export default defineEventHandler(async (event): Promise<ApiResponse<null>> => {
   const body = (await readBody(event)) as { id: string };
   const menus = await readTable<MenuItem>('menus');
-  const menu = menus.find((m) => m.id === body.id);
+  const menu = menus.find((menu) => menu.id === body.id);
   if (!menu) return fail('菜单不存在');
-  if (menus.some((m) => m.parentId === body.id && !(m as MenuItem & { deletedAt?: string }).deletedAt)) return fail('请先删除子菜单');
+  if (menus.some((menu) => menu.parentId === body.id && !(menu as MenuItem & { deletedAt?: string }).deletedAt)) {
+    return fail('请先删除子菜单');
+  }
   (menu as MenuItem & { deletedAt?: string | null }).deletedAt = now();
   menu.updatedAt = now();
   await writeTable('menus', menus);

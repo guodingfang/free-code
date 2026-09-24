@@ -15,7 +15,7 @@ const container = css({
   cursor: 'grab',
   userSelect: 'none',
 });
-const sub = css({ fontSize: '11px', opacity: 0.85, marginTop: '2px' });
+const subText = css({ fontSize: '11px', opacity: 0.85, marginTop: '2px' });
 
 export default defineComponent({
   name: 'TransformNode',
@@ -25,7 +25,7 @@ export default defineComponent({
       <div class={container}>
         <Handle type="target" position={Position.Left} style={{ width: '10px', height: '10px', background: '#fff', border: '2px solid #e67e22' }} />
         <div>{props.data.icon || '🔄'} {props.data.label}</div>
-        {props.data.config?.transformType ? <div class={sub}>{props.data.config.transformType}</div> : null}
+        {props.data.config?.transformType ? <div class={subText}>{props.data.config.transformType}</div> : null}
         <Handle type="source" position={Position.Right} style={{ width: '10px', height: '10px', background: '#fff', border: '2px solid #e67e22' }} />
       </div>
     );

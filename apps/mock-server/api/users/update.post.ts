@@ -8,7 +8,7 @@ import { writeLog } from '../../utils/log';
 export default defineEventHandler(async (event): Promise<ApiResponse<UserItem>> => {
   const body = (await readBody(event)) as { id: string; nickname?: string; roleIds?: string[]; status?: 1 | 0 };
   const users = await readTable<UserItem>('users');
-  const user = users.find((u) => u.id === body.id && !u.deletedAt);
+  const user = users.find((user) => user.id === body.id && !user.deletedAt);
   if (!user) return fail('用户不存在');
   if (body.nickname !== undefined) user.nickname = body.nickname;
   if (body.roleIds !== undefined) user.roleIds = body.roleIds;

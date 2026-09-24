@@ -49,8 +49,8 @@ export default defineComponent({
     const load = async () => {
       loading.value = true;
       try {
-        const res = await getSettings();
-        if (res.code === 0) Object.assign(form, res.data);
+        const response = await getSettings();
+        if (response.code === 0) Object.assign(form, response.data);
       } finally {
         loading.value = false;
       }
@@ -59,12 +59,12 @@ export default defineComponent({
     const handleSave = async () => {
       saving.value = true;
       try {
-        const res = await saveSettings({ ...form });
-        if (res.code !== 0) {
-          ElMessage.error(res.message);
+        const response = await saveSettings({ ...form });
+        if (response.code !== 0) {
+          ElMessage.error(response.message);
           return;
         }
-        Object.assign(form, res.data);
+        Object.assign(form, response.data);
         ElMessage.success('设置已保存');
       } finally {
         saving.value = false;

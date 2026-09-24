@@ -15,7 +15,7 @@ import { css } from '@emotion/css';
  */
 
 /** 卡片容器（左侧 3px 色条颜色由 style.borderLeftColor 注入） */
-export const nCard = css({
+export const nodeCard = css({
   background: 'var(--el-bg-color-overlay)',
   borderRadius: '8px',
   boxShadow: '0 1px 4px rgba(0, 0, 0, 0.12)',
@@ -29,7 +29,7 @@ export const nCard = css({
 });
 
 /** 头行：图标块 + 标题 */
-export const nHead = css({
+export const nodeHead = css({
   display: 'flex',
   alignItems: 'center',
   gap: '6px',
@@ -37,7 +37,7 @@ export const nHead = css({
 });
 
 /** 20px 圆角图标块（白字），背景色 = 节点语义色，由内联 background 注入 */
-export const nIconChip = css({
+export const nodeIconChip = css({
   width: '20px',
   height: '20px',
   flexShrink: '0',
@@ -49,7 +49,7 @@ export const nIconChip = css({
 });
 
 /** 卡片标题（单行省略） */
-export const nName = css({
+export const nodeName = css({
   flex: '1',
   minWidth: '0',
   fontWeight: 600,
@@ -60,7 +60,7 @@ export const nName = css({
 });
 
 /** meta 行：小标签 / 状态，允许换行 */
-export const nMeta = css({
+export const nodeMeta = css({
   display: 'flex',
   alignItems: 'center',
   gap: '4px',
@@ -70,7 +70,7 @@ export const nMeta = css({
 });
 
 /** meta 行里的次级信息行（单行省略的小字） */
-export const nSub = css({
+export const nodeSubText = css({
   fontSize: '10px',
   color: 'var(--el-text-color-secondary)',
   lineHeight: '16px',
@@ -80,7 +80,7 @@ export const nSub = css({
 });
 
 /** 中性小标签（组件类型等） */
-export const nTag = css({
+export const nodeTag = css({
   fontSize: '10px',
   color: 'var(--el-text-color-secondary)',
   background: 'var(--el-fill-color)',
@@ -90,7 +90,7 @@ export const nTag = css({
 });
 
 /** 事件小标签（琥珀色，与触发连线 #e6a23c 呼应） */
-export const nEvtTag = css({
+export const nodeEventTag = css({
   fontSize: '10px',
   color: '#b88230',
   background: 'rgba(230, 162, 60, 0.16)',

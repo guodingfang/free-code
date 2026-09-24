@@ -55,14 +55,14 @@ export interface PageOverviewResult {
 const PAD_TOP = 70; // 顶部留白
 const X_SLOT = 210; // 组件树叶横槽位（相邻叶的最小水平间距）
 const Y_STEP = 120; // 组件树深度纵向步长
-const COMP_H = 64; // 组件节点估高
-const COMP_W = 196; // 组件节点估宽（锚点/树右缘用）
-const DATA_H = 64; // 数据节点估高
+const COMPONENT_HEIGHT = 64; // 组件节点估高
+const COMPONENT_WIDTH = 196; // 组件节点估宽（锚点/树右缘用）
+const DATA_NODE_HEIGHT = 64; // 数据节点估高
 const DATA_OUT_OFFSET = 0.3; // 数据节点 data-out 端口沿高度 30% 处（对齐空带用）
 const LEFT_X0 = 24; // 最左泳道起点
 const LEFT_LANE_GAP = 64; // 左侧两泳道净空
-const CORRIDOR_L = 120; // 左泳道 → 组件树净空
-const CORRIDOR_R = 140; // 组件树 → 右接口列净空
+const CORRIDOR_LEFT = 120; // 左泳道 → 组件树净空
+const CORRIDOR_RIGHT = 140; // 组件树 → 右接口列净空
 const UNDER_STEP = 72; // 底空带内不同数据线的纵向步长（= 节点高差，保证节点框不重叠）
 const TOP_GAP_BASE = 8; // 行间空隙内线距上行的起始间距
 const BOX_GAP = 8; // 数据节点框最小纵向间隔
@@ -101,30 +101,30 @@ interface BindInfo {
 }
 
 /** 兼容 modern ApiRef(config.api: {apiId/sourceField/transforms/dictType}) 与旧 config.api/api 的 {id/sourceType/source/sourceField} */
-function readBind(comp: any): BindInfo | null {
-  const cfgApi = comp?.config?.api;
-  if (cfgApi && typeof cfgApi === 'object') {
-    if (typeof cfgApi.apiId === 'string' && cfgApi.apiId) {
-      return { apiId: cfgApi.apiId, sourceField: cfgApi.sourceField || '', transforms: cfgApi.transforms };
+function readBind(component: any): BindInfo | null {
+  const apiConfig = component?.config?.api;
+  if (apiConfig && typeof apiConfig === 'object') {
+    if (typeof apiConfig.apiId === 'string' && apiConfig.apiId) {
+      return { apiId: apiConfig.apiId, sourceField: apiConfig.sourceField || '', transforms: apiConfig.transforms };
     }
-    if (typeof cfgApi.dictType === 'string' && cfgApi.dictType) return { dictType: cfgApi.dictType };
-    if (typeof cfgApi.id === 'string' && cfgApi.id) {
-      return { apiId: cfgApi.id, sourceField: cfgApi.sourceField || cfgApi.source || '' };
+    if (typeof apiConfig.dictType === 'string' && apiConfig.dictType) return { dictType: apiConfig.dictType };
+    if (typeof apiConfig.id === 'string' && apiConfig.id) {
+      return { apiId: apiConfig.id, sourceField: apiConfig.sourceField || apiConfig.source || '' };
     }
   }
-  const topApi = comp?.api;
-  if (topApi && typeof topApi === 'object' && typeof topApi.id === 'string' && topApi.id) {
-    return { apiId: topApi.id, sourceField: topApi.sourceField || '' };
+  const topLevelApi = component?.api;
+  if (topLevelApi && typeof topLevelApi === 'object' && typeof topLevelApi.id === 'string' && topLevelApi.id) {
+    return { apiId: topLevelApi.id, sourceField: topLevelApi.sourceField || '' };
   }
   return null;
 }
 
 /** 递归收集字符串，用于表达式引用扫描 */
-function collectText(o: any): string {
-  if (o == null) return '';
-  if (typeof o === 'string') return o;
+function collectText(value: any): string {
+  if (value == null) return '';
+  if (typeof value === 'string') return value;
   try {
-    return JSON.stringify(o);
+    return JSON.stringify(value);
   } catch {
     return '';
   }
@@ -140,8 +140,8 @@ export function buildPageOverview(source: PageOverviewSource = {}): PageOverview
   const dictStates = source.dictStates || {};
 
   const apiKeys = new Set(Object.keys(apis));
-  const dictKeys = new Set(dicts.map((d) => d.dictType).filter(Boolean) as string[]);
-  const varNames = new Set(variables.map((v) => v.name).filter(Boolean) as string[]);
+  const dictKeys = new Set(dicts.map((dict) => dict.dictType).filter(Boolean) as string[]);
+  const varNames = new Set(variables.map((variable) => variable.name).filter(Boolean) as string[]);
 
   // ---- 1) 组件树：children + 父子插槽关系 ----
   const childList: Record<string, Array<{ id: string; slot: string | null }>> = {};
@@ -149,19 +149,19 @@ export function buildPageOverview(source: PageOverviewSource = {}): PageOverview
   const registerNode = (item: any) => {
     if (!item || typeof item.id !== 'string' || childList[item.id]) return;
     const kids: Array<{ id: string; slot: string | null }> = [];
-    (Array.isArray(item.elements) ? item.elements : []).forEach((c: any) => {
-      if (c && typeof c.id === 'string') kids.push({ id: c.id, slot: null });
+    (Array.isArray(item.elements) ? item.elements : []).forEach((child: any) => {
+      if (child && typeof child.id === 'string') kids.push({ id: child.id, slot: null });
     });
-    (Array.isArray(item.slots) ? item.slots : []).forEach((s: any) => {
-      if (!s || !Array.isArray(s.elements)) return;
-      const slotName = typeof s.name === 'string' ? s.name : null;
-      s.elements.forEach((c: any) => {
-        if (c && typeof c.id === 'string') kids.push({ id: c.id, slot: slotName });
+    (Array.isArray(item.slots) ? item.slots : []).forEach((slot: any) => {
+      if (!slot || !Array.isArray(slot.elements)) return;
+      const slotName = typeof slot.name === 'string' ? slot.name : null;
+      slot.elements.forEach((child: any) => {
+        if (child && typeof child.id === 'string') kids.push({ id: child.id, slot: slotName });
       });
     });
     childList[item.id] = kids;
-    kids.forEach((k) => {
-      childSlotOf[k.id] = { parent: item.id, slot: k.slot };
+    kids.forEach((kid) => {
+      childSlotOf[kid.id] = { parent: item.id, slot: kid.slot };
     });
   };
   Object.values(map).forEach(registerNode);
@@ -170,12 +170,12 @@ export function buildPageOverview(source: PageOverviewSource = {}): PageOverview
   const hasEl = (id: string) => !!map[id];
 
   const roots: string[] = [];
-  (source.elements || []).forEach((e) => {
-    if (hasEl(e.id) && !roots.includes(e.id)) roots.push(e.id);
+  (source.elements || []).forEach((element) => {
+    if (hasEl(element.id) && !roots.includes(element.id)) roots.push(element.id);
   });
   if (!roots.length) {
     const childRefs = new Set<string>();
-    Object.keys(childList).forEach((p) => childList[p].forEach((c) => childRefs.add(c.id)));
+    Object.keys(childList).forEach((parentId) => childList[parentId].forEach((child) => childRefs.add(child.id)));
     Object.keys(map).forEach((id) => {
       if (!childRefs.has(id)) roots.push(id);
     });
@@ -186,81 +186,81 @@ export function buildPageOverview(source: PageOverviewSource = {}): PageOverview
   let laneCursor = LEFT_X0;
   if (variables.length) {
     laneXs.variable = laneCursor;
-    laneCursor += COMP_W + LEFT_LANE_GAP;
+    laneCursor += COMPONENT_WIDTH + LEFT_LANE_GAP;
   }
   if (dicts.length) {
     laneXs.dict = laneCursor;
-    laneCursor += COMP_W + LEFT_LANE_GAP;
+    laneCursor += COMPONENT_WIDTH + LEFT_LANE_GAP;
   }
   const hasLeftLane = variables.length > 0 || dicts.length > 0;
-  const TREE_X0 = hasLeftLane ? laneCursor + (CORRIDOR_L - LEFT_LANE_GAP) : 48;
+  const TREE_X0 = hasLeftLane ? laneCursor + (CORRIDOR_LEFT - LEFT_LANE_GAP) : 48;
 
   // ---- 2) 竖向 tidy 布局 ----
-  const compPos: Record<string, { x: number; y: number }> = {};
+  const componentPositions: Record<string, { x: number; y: number }> = {};
   const hasChildren: Record<string, boolean> = {};
   const reachable = new Set<string>();
   let leafCursor = 0;
   const place = (id: string, depth: number): { lo: number; hi: number } => {
     reachable.add(id);
-    const kids = (childList[id] || []).map((k) => k.id).filter(hasEl);
+    const kids = (childList[id] || []).map((kid) => kid.id).filter(hasEl);
     hasChildren[id] = kids.length > 0;
     if (!kids.length) {
       const slot = leafCursor;
       leafCursor += 1;
-      compPos[id] = { x: TREE_X0 + slot * X_SLOT, y: PAD_TOP + depth * Y_STEP };
+      componentPositions[id] = { x: TREE_X0 + slot * X_SLOT, y: PAD_TOP + depth * Y_STEP };
       return { lo: slot, hi: slot };
     }
-    let lo = Infinity;
-    let hi = -Infinity;
-    kids.forEach((k) => {
-      const r = place(k, depth + 1);
-      if (r.lo < lo) lo = r.lo;
-      if (r.hi > hi) hi = r.hi;
+    let low = Infinity;
+    let high = -Infinity;
+    kids.forEach((kid) => {
+      const childSpan = place(kid, depth + 1);
+      if (childSpan.lo < low) low = childSpan.lo;
+      if (childSpan.hi > high) high = childSpan.hi;
     });
-    compPos[id] = { x: TREE_X0 + ((lo + hi) / 2) * X_SLOT, y: PAD_TOP + depth * Y_STEP };
-    return { lo, hi };
+    componentPositions[id] = { x: TREE_X0 + ((low + high) / 2) * X_SLOT, y: PAD_TOP + depth * Y_STEP };
+    return { lo: low, hi: high };
   };
-  roots.forEach((r) => place(r, 0));
-  const compIds = Array.from(reachable);
-  const compCenter = (id: string) => (compPos[id]?.y ?? PAD_TOP) + COMP_H / 2;
+  roots.forEach((rootId) => place(rootId, 0));
+  const componentIds = Array.from(reachable);
+  const componentCenter = (id: string) => (componentPositions[id]?.y ?? PAD_TOP) + COMPONENT_HEIGHT / 2;
 
   // ---- 3) 行关系：判断「同排最左/最右」与「最底行叶子」→ 决定端口 ----
   const rowYOf = new Map<number, string[]>();
-  compIds.forEach((id) => {
-    const y = compPos[id]?.y ?? PAD_TOP;
-    const arr = rowYOf.get(y) || [];
-    arr.push(id);
-    rowYOf.set(y, arr);
+  componentIds.forEach((id) => {
+    const rowY = componentPositions[id]?.y ?? PAD_TOP;
+    const rowIds = rowYOf.get(rowY) || [];
+    rowIds.push(id);
+    rowYOf.set(rowY, rowIds);
   });
   const rowTops = Array.from(rowYOf.keys());
   const maxRowTop = Math.max(...rowTops);
   const isLeftmostOfRow: Record<string, boolean> = {};
   const isRightmostOfRow: Record<string, boolean> = {};
   rowYOf.forEach((ids) => {
-    const sorted = [...ids].sort((a, b) => compPos[a].x - compPos[b].x);
-    sorted.forEach((id, i) => {
-      isLeftmostOfRow[id] = i === 0;
-      isRightmostOfRow[id] = i === sorted.length - 1;
+    const sorted = [...ids].sort((leftId, rightId) => componentPositions[leftId].x - componentPositions[rightId].x);
+    sorted.forEach((id, index) => {
+      isLeftmostOfRow[id] = index === 0;
+      isRightmostOfRow[id] = index === sorted.length - 1;
     });
   });
-  const rowAboveBottom = (ry: number): number | null => {
-    let m = -Infinity;
-    rowTops.forEach((r) => {
-      if (r < ry) m = Math.max(m, r + COMP_H);
+  const rowAboveBottom = (rowY: number): number | null => {
+    let aboveBottom = -Infinity;
+    rowTops.forEach((rowTop) => {
+      if (rowTop < rowY) aboveBottom = Math.max(aboveBottom, rowTop + COMPONENT_HEIGHT);
     });
-    return m === -Infinity ? null : m;
+    return aboveBottom === -Infinity ? null : aboveBottom;
   };
 
   // 空带分配器
   const underCount = { n: 0 };
-  const underRailY = () => maxRowTop + COMP_H + 12 + underCount.n++ * UNDER_STEP;
+  const underRailY = () => maxRowTop + COMPONENT_HEIGHT + 12 + underCount.n++ * UNDER_STEP;
   const topGapCounts = new Map<number, number>();
-  const topGapRailY = (ry: number): number => {
-    const above = rowAboveBottom(ry);
-    const i = topGapCounts.get(ry) || 0;
-    topGapCounts.set(ry, i + 1);
-    const base = above === null ? ry - 40 : above;
-    return Math.min(base + TOP_GAP_BASE + i * 16, ry - 6);
+  const topGapRailY = (rowY: number): number => {
+    const above = rowAboveBottom(rowY);
+    const count = topGapCounts.get(rowY) || 0;
+    topGapCounts.set(rowY, count + 1);
+    const base = above === null ? rowY - 40 : above;
+    return Math.min(base + TOP_GAP_BASE + count * 16, rowY - 6);
   };
 
   // ---- 4) 扫描组件关系（绑定 / 触发 / 表达式引用） ----
@@ -270,8 +270,8 @@ export function buildPageOverview(source: PageOverviewSource = {}): PageOverview
     label: string;
     kind: 'call' | 'refresh';
   }
-  const bindDescs: Array<{ comp: string; apiId?: string; dictType?: string; sourceField: string }> = [];
-  const triggerDescs: TriggerDesc[] = [];
+  const bindings: Array<{ comp: string; apiId?: string; dictType?: string; sourceField: string }> = [];
+  const triggers: TriggerDesc[] = [];
   const triggerLabels: Record<string, string[]> = {};
   const apiRel: Record<string, { consumers: Set<string>; triggers: Set<string>; readers: Set<string> }> = {};
   const dictRel: Record<string, Set<string>> = {};
@@ -280,37 +280,41 @@ export function buildPageOverview(source: PageOverviewSource = {}): PageOverview
   const relApi = (apiId: string) =>
     (apiRel[apiId] = apiRel[apiId] || { consumers: new Set(), triggers: new Set(), readers: new Set() });
 
-  compIds.forEach((id) => {
-    const m = map[id];
-    if (!m) return;
+  componentIds.forEach((id) => {
+    const element = map[id];
+    if (!element) return;
 
-    const bi = readBind(m);
-    if (bi?.apiId && apiKeys.has(bi.apiId)) {
-      relApi(bi.apiId).consumers.add(id);
-      bindDescs.push({ comp: id, apiId: bi.apiId, sourceField: bi.sourceField || '' });
-    } else if (bi?.dictType && dictKeys.has(bi.dictType)) {
-      (dictRel[bi.dictType] = dictRel[bi.dictType] || new Set()).add(id);
-      bindDescs.push({ comp: id, dictType: bi.dictType, sourceField: '' });
+    const bindInfo = readBind(element);
+    if (bindInfo?.apiId && apiKeys.has(bindInfo.apiId)) {
+      relApi(bindInfo.apiId).consumers.add(id);
+      bindings.push({ comp: id, apiId: bindInfo.apiId, sourceField: bindInfo.sourceField || '' });
+    } else if (bindInfo?.dictType && dictKeys.has(bindInfo.dictType)) {
+      (dictRel[bindInfo.dictType] = dictRel[bindInfo.dictType] || new Set()).add(id);
+      bindings.push({ comp: id, dictType: bindInfo.dictType, sourceField: '' });
     }
 
-    const events = Array.isArray(m?.config?.events) ? m.config.events : [];
-    events.forEach((evt: any) => {
-      const evtLabel = evt?.nickName || evt?.eventName || '事件';
-      (Array.isArray(evt?.actions) ? evt.actions : []).forEach((a: any) => {
-        const apiId = a?.params?.apiId;
+    const events = Array.isArray(element?.config?.events) ? element.config.events : [];
+    events.forEach((event: any) => {
+      const eventLabel = event?.nickName || event?.eventName || '事件';
+      (Array.isArray(event?.actions) ? event.actions : []).forEach((action: any) => {
+        const apiId = action?.params?.apiId;
         if (!apiId || !apiKeys.has(apiId)) return;
-        if (a?.type === 'callApi' || a?.type === 'refresh') {
+        if (action?.type === 'callApi' || action?.type === 'refresh') {
           relApi(apiId).triggers.add(id);
-          triggerDescs.push({ comp: id, apiId, label: evtLabel, kind: a.type === 'refresh' ? 'refresh' : 'call' });
+          triggers.push({ comp: id, apiId, label: eventLabel, kind: action.type === 'refresh' ? 'refresh' : 'call' });
           if (!triggerLabels[id]) triggerLabels[id] = [];
-          if (!triggerLabels[id].includes(evtLabel)) triggerLabels[id].push(evtLabel);
+          if (!triggerLabels[id].includes(eventLabel)) triggerLabels[id].push(eventLabel);
         }
       });
     });
 
-    const parts = [m?.config?.props, m?.config?.events, m?.config?.api, m?.config?.source, m?.api].filter(
-      (x) => x !== undefined && x !== null,
-    );
+    const parts = [
+      element?.config?.props,
+      element?.config?.events,
+      element?.config?.api,
+      element?.config?.source,
+      element?.api,
+    ].filter((part) => part !== undefined && part !== null);
     const text = parts.map(collectText).join('|');
 
     // 变量引用扫描 —— 运行时/作者侧存在三种互不等价的写法，这里全部收录：
@@ -322,16 +326,16 @@ export function buildPageOverview(source: PageOverviewSource = {}): PageOverview
       if (name && varNames.has(name)) (varRel[name] = varRel[name] || new Set()).add(id);
     };
     // 纯 ASCII 名用点号，其余（中文/空格等）作者侧生成括号下标，两种形态都匹配
-    for (const vm of text.matchAll(/vars\.([A-Za-z0-9_$]+)|vars\s*\[\s*(['"])(.*?)\2\s*\]/g)) {
-      collectVarRef(vm[1] || vm[3]);
+    for (const varMatch of text.matchAll(/vars\.([A-Za-z0-9_$]+)|vars\s*\[\s*(['"])(.*?)\2\s*\]/g)) {
+      collectVarRef(varMatch[1] || varMatch[3]);
     }
-    const fieldName = m?.config?.props?.formItem?.name;
+    const fieldName = element?.config?.props?.formItem?.name;
     if (typeof fieldName === 'string') collectVarRef(fieldName);
 
-    for (const am of text.matchAll(/apis\.([A-Za-z0-9_$-]+)|apis\s*\[\s*(['"])(.*?)\2\s*\]/g)) {
-      const apiId = am[1] || am[3];
+    for (const apiMatch of text.matchAll(/apis\.([A-Za-z0-9_$-]+)|apis\s*\[\s*(['"])(.*?)\2\s*\]/g)) {
+      const apiId = apiMatch[1] || apiMatch[3];
       if (!apiKeys.has(apiId)) continue;
-      if (!bindDescs.some((b) => b.comp === id && b.apiId === apiId)) relApi(apiId).readers.add(id);
+      if (!bindings.some((bind) => bind.comp === id && bind.apiId === apiId)) relApi(apiId).readers.add(id);
     }
 
     // PropBinding 描述符（props 内 { __bind: 'var'|'dict'|'api' }，可嵌套如 formWrap.options）：
@@ -340,21 +344,21 @@ export function buildPageOverview(source: PageOverviewSource = {}): PageOverview
       if (isPropBinding(value)) {
         if (value.__bind === 'var') collectVarRef(value.varKey);
         else if (value.__bind === 'dict' && typeof value.dictType === 'string' && dictKeys.has(value.dictType)) {
-          const dt = value.dictType;
-          if (!bindDescs.some((b) => b.comp === id && b.dictType === dt)) {
-            (dictRel[dt] = dictRel[dt] || new Set()).add(id);
-            bindDescs.push({ comp: id, dictType: dt, sourceField: '' });
+          const dictType = value.dictType;
+          if (!bindings.some((bind) => bind.comp === id && bind.dictType === dictType)) {
+            (dictRel[dictType] = dictRel[dictType] || new Set()).add(id);
+            bindings.push({ comp: id, dictType, sourceField: '' });
           }
         } else if (value.__bind === 'api' && typeof value.apiId === 'string' && apiKeys.has(value.apiId)) {
-          const aid = value.apiId;
-          if (!bindDescs.some((b) => b.comp === id && b.apiId === aid)) relApi(aid).readers.add(id);
+          const apiId = value.apiId;
+          if (!bindings.some((bind) => bind.comp === id && bind.apiId === apiId)) relApi(apiId).readers.add(id);
         }
         return;
       }
       if (Array.isArray(value)) value.forEach(walkPropBinding);
       else if (value && typeof value === 'object') Object.values(value).forEach(walkPropBinding);
     };
-    if (m?.config?.props) walkPropBinding(m.config.props);
+    if (element?.config?.props) walkPropBinding(element.config.props);
   });
 
   // ---- 5) 为每条数据进入边定「端口 + 空带」 ----
@@ -367,28 +371,29 @@ export function buildPageOverview(source: PageOverviewSource = {}): PageOverview
   //       与右侧接口的树底横穿线互相截断）；
   //   - 其余组件 → 所在行上方空隙横穿，`data-in-t` 顶边扎入。
   const providerTarget = (compId: string, fromSide: 'left' | 'right') => {
-    const isDeepestLeaf = !hasChildren[compId] && (compPos[compId]?.y ?? 0) === maxRowTop;
+    const isDeepestLeaf = !hasChildren[compId] && (componentPositions[compId]?.y ?? 0) === maxRowTop;
     const outsideFree = fromSide === 'left' ? isLeftmostOfRow[compId] || false : isRightmostOfRow[compId] || false;
     if (outsideFree) {
       return { handle: fromSide === 'left' ? 'data-in' : 'data-in-r', rail: null };
     }
     if (isDeepestLeaf) {
       if (fromSide === 'right') return { handle: 'data-in-b', rail: underRailY() };
-      return { handle: 'data-in-t', rail: topGapRailY(compPos[compId].y) };
+      return { handle: 'data-in-t', rail: topGapRailY(componentPositions[compId].y) };
     }
-    return { handle: 'data-in-t', rail: topGapRailY(compPos[compId].y) };
+    return { handle: 'data-in-t', rail: topGapRailY(componentPositions[compId].y) };
   };
 
-  const compNodeIds: Record<string, string> = {};
-  compIds.forEach((id) => {
-    compNodeIds[id] = `comp-${id}`;
+  const componentNodeIds: Record<string, string> = {};
+  componentIds.forEach((id) => {
+    componentNodeIds[id] = `comp-${id}`;
   });
-  const compHandles: Record<string, Set<string>> = {};
-  const handleOf = (cid: string) => (compHandles[cid] = compHandles[cid] || new Set());
-  compIds.forEach((id) => {
-    const cid = compNodeIds[id];
-    if (childSlotOf[id]) handleOf(cid).add('tree-in');
-    if (hasChildren[id]) handleOf(cid).add('tree-out');
+  const componentHandles: Record<string, Set<string>> = {};
+  const handleOf = (componentNodeId: string) =>
+    (componentHandles[componentNodeId] = componentHandles[componentNodeId] || new Set());
+  componentIds.forEach((id) => {
+    const componentNodeId = componentNodeIds[id];
+    if (childSlotOf[id]) handleOf(componentNodeId).add('tree-in');
+    if (hasChildren[id]) handleOf(componentNodeId).add('tree-out');
   });
 
   const nodeById: Record<string, FlowNode> = {}; // 数据源节点（var/dict/api）池，声明靠前以便构建边时查源节点存在性
@@ -413,64 +418,64 @@ export function buildPageOverview(source: PageOverviewSource = {}): PageOverview
 
   // 数据绑定边（dict 从左泳道 / api 从右接口列）；源节点仅当键在 apiKeys/dictKeys 内才产生关系，
   // 而对应 var/dict/api 数据节点在第 6 节统一创建，故这里不做 nodeById 存在性检查（此时尚未填充）。
-  bindDescs.forEach((b, i) => {
-    const source = b.apiId ? `api-${b.apiId}` : b.dictType ? `dict-${b.dictType}` : '';
+  bindings.forEach((bind, index) => {
+    const source = bind.apiId ? `api-${bind.apiId}` : bind.dictType ? `dict-${bind.dictType}` : '';
     if (!source) return;
-    const cid = compNodeIds[b.comp];
-    if (!cid) return;
-    if (b.dictType) {
-      const t = providerTarget(b.comp, 'left');
-      const used = handleOf(cid);
+    const componentNodeId = componentNodeIds[bind.comp];
+    if (!componentNodeId) return;
+    if (bind.dictType) {
+      const port = providerTarget(bind.comp, 'left');
+      const used = handleOf(componentNodeId);
       // 同排最左组件可左侧直连；data-in 已用（如还读了变量）则走 data-in2
-      const targetHandle = t.rail === null && used.has('data-in') ? 'data-in2' : t.handle;
-      handleOf(cid).add(targetHandle);
+      const targetHandle = port.rail === null && used.has('data-in') ? 'data-in2' : port.handle;
+      handleOf(componentNodeId).add(targetHandle);
       edgeSpecs.push({
-        id: `bind-${source}-${cid}-${i}`,
+        id: `bind-${source}-${componentNodeId}-${index}`,
         source,
-        target: cid,
+        target: componentNodeId,
         sourceHandle: 'data-out',
         targetHandle,
-        label: b.sourceField || '',
+        label: bind.sourceField || '',
         marker: 'url(#arrow-data)',
         color: '#409eff',
         width: 1.6,
-        railY: t.rail,
+        railY: port.rail,
       });
-    } else if (b.apiId) {
-      const key = `data:${cid}:${source}`;
+    } else if (bind.apiId) {
+      const key = `data:${componentNodeId}:${source}`;
       if (usedPair.has(key)) return;
       usedPair.add(key);
-      const t = providerTarget(b.comp, 'right');
-      handleOf(cid).add(t.handle);
+      const port = providerTarget(bind.comp, 'right');
+      handleOf(componentNodeId).add(port.handle);
       edgeSpecs.push({
-        id: `bind-${source}-${cid}-${i}`,
+        id: `bind-${source}-${componentNodeId}-${index}`,
         source,
-        target: cid,
+        target: componentNodeId,
         sourceHandle: 'data-out',
-        targetHandle: t.handle,
-        label: b.sourceField || '',
+        targetHandle: port.handle,
+        label: bind.sourceField || '',
         marker: 'url(#arrow-data)',
         color: '#409eff',
         width: 1.6,
-        railY: t.rail,
+        railY: port.rail,
       });
     }
   });
 
   // 表达式引用变量 → 组件（变量在左泳道）
-  Object.entries(varRel).forEach(([name, comps]) => {
+  Object.entries(varRel).forEach(([name, consumers]) => {
     const source = `var-${name}`;
-    comps.forEach((c) => {
-      const cid = compNodeIds[c];
-      if (!cid) return;
-      const t = providerTarget(c, 'left');
-      const used = handleOf(cid);
-      const targetHandle = t.rail === null && used.has('data-in') ? 'data-in2' : t.handle;
-      handleOf(cid).add(targetHandle);
+    consumers.forEach((compId) => {
+      const componentNodeId = componentNodeIds[compId];
+      if (!componentNodeId) return;
+      const port = providerTarget(compId, 'left');
+      const used = handleOf(componentNodeId);
+      const targetHandle = port.rail === null && used.has('data-in') ? 'data-in2' : port.handle;
+      handleOf(componentNodeId).add(targetHandle);
       edgeSpecs.push({
-        id: `varref-${source}-${cid}`,
+        id: `varref-${source}-${componentNodeId}`,
         source,
-        target: cid,
+        target: componentNodeId,
         sourceHandle: 'data-out',
         targetHandle,
         label: '',
@@ -478,57 +483,57 @@ export function buildPageOverview(source: PageOverviewSource = {}): PageOverview
         color: '#13c2c2',
         dash: '5 4',
         opacity: 0.85,
-        railY: t.rail,
+        railY: port.rail,
       });
     });
   });
 
   // 表达式上下文读取接口（未显式绑定的组件）
-  Object.entries(apiRel).forEach(([apiId, rel]) => {
+  Object.entries(apiRel).forEach(([apiId, relation]) => {
     const source = `api-${apiId}`;
-    rel.readers.forEach((c) => {
-      const cid = compNodeIds[c];
-      if (!cid) return;
-      const key = `data:${cid}:${source}`;
+    relation.readers.forEach((compId) => {
+      const componentNodeId = componentNodeIds[compId];
+      if (!componentNodeId) return;
+      const key = `data:${componentNodeId}:${source}`;
       if (usedPair.has(key)) return;
       usedPair.add(key);
-      const t = providerTarget(c, 'right');
-      handleOf(cid).add(t.handle);
+      const port = providerTarget(compId, 'right');
+      handleOf(componentNodeId).add(port.handle);
       edgeSpecs.push({
-        id: `apiref-${source}-${cid}`,
+        id: `apiref-${source}-${componentNodeId}`,
         source,
-        target: cid,
+        target: componentNodeId,
         sourceHandle: 'data-out',
-        targetHandle: t.handle,
+        targetHandle: port.handle,
         label: '',
         marker: 'url(#arrow-ref)',
         color: '#9b59b6',
         dash: '5 4',
         opacity: 0.8,
-        railY: t.rail,
+        railY: port.rail,
       });
     });
   });
 
   // 事件触发（组件 → 右侧接口）：同排最右 → 右侧 trigger-out，否则走顶空隙
-  triggerDescs.forEach((t, i) => {
-    const cid = compNodeIds[t.comp];
-    const target = `api-${t.apiId}`;
-    if (!cid) return;
-    const used = handleOf(cid);
-    const sourceHandle = isRightmostOfRow[t.comp]
+  triggers.forEach((trigger, index) => {
+    const componentNodeId = componentNodeIds[trigger.comp];
+    const target = `api-${trigger.apiId}`;
+    if (!componentNodeId) return;
+    const used = handleOf(componentNodeId);
+    const sourceHandle = isRightmostOfRow[trigger.comp]
       ? used.has('trigger-out')
         ? 'trigger-out2'
         : 'trigger-out'
       : 'trigger-out-t';
-    handleOf(cid).add(sourceHandle);
+    handleOf(componentNodeId).add(sourceHandle);
     edgeSpecs.push({
-      id: `trigger-${cid}-${target}-${i}`,
-      source: cid,
+      id: `trigger-${componentNodeId}-${target}-${index}`,
+      source: componentNodeId,
       target,
       sourceHandle,
       targetHandle: 'trigger-in',
-      label: `${t.kind === 'refresh' ? '刷新' : '调用'} · ${t.label}`,
+      label: `${trigger.kind === 'refresh' ? '刷新' : '调用'} · ${trigger.label}`,
       marker: 'url(#arrow-trigger)',
       color: '#e6a23c',
       width: 1.6,
@@ -541,34 +546,38 @@ export function buildPageOverview(source: PageOverviewSource = {}): PageOverview
   const dataRailY: Record<string, number> = {};
   const dataAnchor: Record<string, number[]> = {}; // 各数据节点的「就近锚点」候选（消费/触发组件中心）
   const recordAnchor = (dataId: string, compId: string) => {
-    (dataAnchor[dataId] = dataAnchor[dataId] || []).push(compCenter(compId));
+    (dataAnchor[dataId] = dataAnchor[dataId] || []).push(componentCenter(compId));
   };
 
   // 变量/字典（左泳道）与接口（右列）的关系成员 → 锚点
-  Object.entries(varRel).forEach(([name, comps]) => comps.forEach((c) => recordAnchor(`var-${name}`, c)));
-  Object.entries(dictRel).forEach(([dt, comps]) => comps.forEach((c) => recordAnchor(`dict-${dt}`, c)));
-  Object.entries(apiRel).forEach(([apiId, rel]) => {
-    [...(rel.consumers || []), ...(rel.triggers || []), ...(rel.readers || [])].forEach((c) =>
-      recordAnchor(`api-${apiId}`, c),
+  Object.entries(varRel).forEach(([name, consumers]) =>
+    consumers.forEach((compId) => recordAnchor(`var-${name}`, compId)),
+  );
+  Object.entries(dictRel).forEach(([dictType, consumers]) =>
+    consumers.forEach((compId) => recordAnchor(`dict-${dictType}`, compId)),
+  );
+  Object.entries(apiRel).forEach(([apiId, relation]) => {
+    [...(relation.consumers || []), ...(relation.triggers || []), ...(relation.readers || [])].forEach((compId) =>
+      recordAnchor(`api-${apiId}`, compId),
     );
   });
 
-  edgeSpecs.forEach((sp) => {
-    if (sp.railY != null && dataRailY[sp.source] === undefined) dataRailY[sp.source] = sp.railY;
+  edgeSpecs.forEach((spec) => {
+    if (spec.railY != null && dataRailY[spec.source] === undefined) dataRailY[spec.source] = spec.railY;
   });
 
   // 变量泳道节点
-  variables.forEach((v) => {
-    const name = v.name as string;
+  variables.forEach((variable) => {
+    const name = variable.name as string;
     if (!name) return;
     const id = `var-${name}`;
     const railY = dataRailY[id];
     const anchors = dataAnchor[id];
     const y =
       railY != null
-        ? railY - DATA_H * DATA_OUT_OFFSET
+        ? railY - DATA_NODE_HEIGHT * DATA_OUT_OFFSET
         : anchors && anchors.length
-          ? anchors.reduce((a, b) => a + b, 0) / anchors.length - DATA_H / 2
+          ? anchors.reduce((sum, centerY) => sum + centerY, 0) / anchors.length - DATA_NODE_HEIGHT / 2
           : PAD_TOP;
     nodeById[id] = {
       id,
@@ -583,8 +592,8 @@ export function buildPageOverview(source: PageOverviewSource = {}): PageOverview
           side: 'left',
           varKey: name,
           kindLabel: SOURCE_LABELS.variable,
-          defaultValue: v.defaultValue,
-          type: v.type,
+          defaultValue: variable.defaultValue,
+          type: variable.type,
           sourceUrl: `变量 · ${name}`,
         },
       },
@@ -592,27 +601,27 @@ export function buildPageOverview(source: PageOverviewSource = {}): PageOverview
   });
 
   // 字典泳道节点
-  dicts.forEach((d) => {
-    const dictType = d.dictType as string;
+  dicts.forEach((dict) => {
+    const dictType = dict.dictType as string;
     if (!dictType) return;
     const id = `dict-${dictType}`;
     let status: 'success' | 'loading' | 'error' | 'idle' | undefined;
-    const st = dictStates[dictType];
-    if (st) status = st.error ? 'error' : st.loading ? 'loading' : 'idle';
+    const state = dictStates[dictType];
+    if (state) status = state.error ? 'error' : state.loading ? 'loading' : 'idle';
     const railY = dataRailY[id];
     const anchors = dataAnchor[id];
     const y =
       railY != null
-        ? railY - DATA_H * DATA_OUT_OFFSET
+        ? railY - DATA_NODE_HEIGHT * DATA_OUT_OFFSET
         : anchors && anchors.length
-          ? anchors.reduce((a, b) => a + b, 0) / anchors.length - DATA_H / 2
+          ? anchors.reduce((sum, centerY) => sum + centerY, 0) / anchors.length - DATA_NODE_HEIGHT / 2
           : PAD_TOP;
     nodeById[id] = {
       id,
       type: 'dataSourceNode',
       position: { x: laneXs.dict ?? LEFT_X0, y },
       data: {
-        label: d.dictTypeName || dictType,
+        label: dict.dictTypeName || dictType,
         nodeType: 'dataSource',
         sourceType: 'dict',
         status,
@@ -630,37 +639,40 @@ export function buildPageOverview(source: PageOverviewSource = {}): PageOverview
   // 接口列节点
   const apiIds = Object.keys(apis);
   if (apiIds.length) {
-    const treeRight = compIds.reduce((m, id) => Math.max(m, (compPos[id]?.x ?? 0) + COMP_W), 0);
-    const API_X = treeRight + CORRIDOR_R;
+    const treeRight = componentIds.reduce(
+      (maxRight, id) => Math.max(maxRight, (componentPositions[id]?.x ?? 0) + COMPONENT_WIDTH),
+      0,
+    );
+    const API_X = treeRight + CORRIDOR_RIGHT;
     apiIds.forEach((apiId) => {
-      const def = apis[apiId];
-      const sourceType = def?.sourceType || 'api';
-      const urlLine = def?.url
-        ? `${def?.method ? String(def.method).toUpperCase() : 'GET'} ${def.url}`
+      const apiDefinition = apis[apiId];
+      const sourceType = apiDefinition?.sourceType || 'api';
+      const urlLine = apiDefinition?.url
+        ? `${apiDefinition?.method ? String(apiDefinition.method).toUpperCase() : 'GET'} ${apiDefinition.url}`
         : sourceType === 'static'
           ? '内置静态数据'
           : '';
       let status: 'success' | 'loading' | 'error' | 'idle' | undefined;
-      const st = apiStates[apiId];
-      if (st) {
-        status = st.error ? 'error' : st.loading ? 'loading' : st.data !== undefined ? 'success' : 'idle';
+      const state = apiStates[apiId];
+      if (state) {
+        status = state.error ? 'error' : state.loading ? 'loading' : state.data !== undefined ? 'success' : 'idle';
       }
-      const rel = apiRel[apiId];
+      const relation = apiRel[apiId];
       const id = `api-${apiId}`;
       const railY = dataRailY[id];
       const anchors = dataAnchor[id];
       const y =
         railY != null
-          ? railY - DATA_H * DATA_OUT_OFFSET
+          ? railY - DATA_NODE_HEIGHT * DATA_OUT_OFFSET
           : anchors && anchors.length
-            ? anchors.reduce((a, b) => a + b, 0) / anchors.length - DATA_H / 2
+            ? anchors.reduce((sum, centerY) => sum + centerY, 0) / anchors.length - DATA_NODE_HEIGHT / 2
             : PAD_TOP;
       nodeById[id] = {
         id,
         type: 'dataSourceNode',
         position: { x: API_X, y },
         data: {
-          label: def?.name || apiId,
+          label: apiDefinition?.name || apiId,
           nodeType: 'dataSource',
           sourceType,
           status,
@@ -668,14 +680,14 @@ export function buildPageOverview(source: PageOverviewSource = {}): PageOverview
           config: {
             side: 'right',
             apiId,
-            name: def?.name,
+            name: apiDefinition?.name,
             sourceType,
             kindLabel: SOURCE_LABELS[sourceType] || sourceType,
             urlLine,
-            sourceUrl: def?.url || urlLine,
-            autoLoad: !!def?.autoLoad,
-            method: def?.method,
-            needTriggerIn: !!rel?.triggers?.size,
+            sourceUrl: apiDefinition?.url || urlLine,
+            autoLoad: !!apiDefinition?.autoLoad,
+            method: apiDefinition?.method,
+            needTriggerIn: !!relation?.triggers?.size,
           },
         },
       };
@@ -684,41 +696,41 @@ export function buildPageOverview(source: PageOverviewSource = {}): PageOverview
 
   // 同列数据节点最终保距（rail 之间已步进；此项兜底防贴边）
   const columns = new Map<number, string[]>();
-  Object.values(nodeById).forEach((n) => {
-    const arr = columns.get(Math.round(n.position.x)) || [];
-    arr.push(n.id);
-    columns.set(Math.round(n.position.x), arr);
+  Object.values(nodeById).forEach((node) => {
+    const columnIds = columns.get(Math.round(node.position.x)) || [];
+    columnIds.push(node.id);
+    columns.set(Math.round(node.position.x), columnIds);
   });
-  columns.forEach((ids, x) => {
-    ids.sort((a, b) => nodeById[a].position.y - nodeById[b].position.y);
-    let prevBottom = -Infinity;
+  columns.forEach((ids, columnX) => {
+    ids.sort((leftId, rightId) => nodeById[leftId].position.y - nodeById[rightId].position.y);
+    let previousBottom = -Infinity;
     ids.forEach((id) => {
-      const top = Math.max(nodeById[id].position.y, prevBottom + BOX_GAP);
+      const top = Math.max(nodeById[id].position.y, previousBottom + BOX_GAP);
       nodeById[id].position.y = top;
-      prevBottom = top + DATA_H;
+      previousBottom = top + DATA_NODE_HEIGHT;
     });
   });
 
   // ---- 7) 组件节点 ----
-  const compNodeObjs = compIds.map((id) => {
-    const m = map[id];
-    const cid = compNodeIds[id];
+  const componentNodeObjects = componentIds.map((id) => {
+    const element = map[id];
+    const componentNodeId = componentNodeIds[id];
     const parent = childSlotOf[id];
     return {
-      id: cid,
+      id: componentNodeId,
       type: 'componentNode' as const,
-      position: { ...compPos[id] },
+      position: { ...componentPositions[id] },
       data: {
-        label: m?.name || m?.type || id,
+        label: element?.name || element?.type || id,
         nodeType: 'component' as const,
-        icon: componentIconMap[m?.type as string] || COMP_FALLBACK_ICON,
+        icon: componentIconMap[element?.type as string] || COMP_FALLBACK_ICON,
         accent: hasChildren[id] ? CONTAINER_ACCENT : LEAF_ACCENT,
-        handles: Array.from(compHandles[cid] || []),
+        handles: Array.from(componentHandles[componentNodeId] || []),
         config: {
           id,
-          type: m?.type,
-          name: m?.name,
-          parentId: m?.parentId,
+          type: element?.type,
+          name: element?.name,
+          parentId: element?.parentId,
           parentName: parent ? map[parent.parent]?.name || map[parent.parent]?.type || '' : '',
           slot: parent?.slot || '',
           triggers: triggerLabels[id] || [],
@@ -732,27 +744,27 @@ export function buildPageOverview(source: PageOverviewSource = {}): PageOverview
   const edgeSeen = new Set<string>();
   const labelStyle = { fontSize: '11px', fill: 'var(--el-text-color-primary)' } as any;
 
-  const addEdge = (e: FlowEdge) => {
-    const key = `${e.source}->${e.target}:${e.sourceHandle || ''}:${e.targetHandle || ''}`;
+  const addEdge = (edge: FlowEdge) => {
+    const key = `${edge.source}->${edge.target}:${edge.sourceHandle || ''}:${edge.targetHandle || ''}`;
     if (edgeSeen.has(key)) return;
     edgeSeen.add(key);
-    edges.push(e);
+    edges.push(edge);
   };
 
   // 组件树（父→子，父底 → 子顶）
-  compIds.forEach((parentId) => {
-    const cid = compNodeIds[parentId];
-    (childList[parentId] || []).forEach((k) => {
-      const childCid = compNodeIds[k.id];
-      if (!childCid) return;
+  componentIds.forEach((parentId) => {
+    const componentNodeId = componentNodeIds[parentId];
+    (childList[parentId] || []).forEach((kid) => {
+      const childComponentNodeId = componentNodeIds[kid.id];
+      if (!childComponentNodeId) return;
       addEdge({
-        id: `tree-${cid}-${childCid}`,
-        source: cid,
-        target: childCid,
+        id: `tree-${componentNodeId}-${childComponentNodeId}`,
+        source: componentNodeId,
+        target: childComponentNodeId,
         sourceHandle: 'tree-out',
         targetHandle: 'tree-in',
         type: 'smoothstep',
-        label: k.slot && k.slot !== 'default' ? `slot:${k.slot}` : '',
+        label: kid.slot && kid.slot !== 'default' ? `slot:${kid.slot}` : '',
         labelStyle,
         labelShowBg: true,
         labelBgPadding: [3, 5] as any,
@@ -762,35 +774,35 @@ export function buildPageOverview(source: PageOverviewSource = {}): PageOverview
     });
   });
 
-  const allNodeIds = new Set<string>([...Object.keys(nodeById), ...compNodeObjs.map((n) => n.id)]);
-  edgeSpecs.forEach((sp) => {
+  const allNodeIds = new Set<string>([...Object.keys(nodeById), ...componentNodeObjects.map((node) => node.id)]);
+  edgeSpecs.forEach((spec) => {
     // 源/目标可能是数据节点(api/var/dict)也可能是组件节点（trigger 边的源是组件）
-    if (!allNodeIds.has(sp.source) || !allNodeIds.has(sp.target)) return;
+    if (!allNodeIds.has(spec.source) || !allNodeIds.has(spec.target)) return;
     addEdge({
-      id: sp.id,
-      source: sp.source,
-      target: sp.target,
-      sourceHandle: sp.sourceHandle,
-      targetHandle: sp.targetHandle,
+      id: spec.id,
+      source: spec.source,
+      target: spec.target,
+      sourceHandle: spec.sourceHandle,
+      targetHandle: spec.targetHandle,
       type: 'smoothstep',
-      ...(sp.label
+      ...(spec.label
         ? {
-            label: sp.label,
+            label: spec.label,
             labelStyle,
             labelShowBg: true,
             labelBgPadding: [3, 5] as any,
             labelBgBorderRadius: 3,
           }
         : {}),
-      markerEnd: sp.marker,
+      markerEnd: spec.marker,
       style: {
-        stroke: sp.color,
-        strokeWidth: sp.width ?? 1.4,
-        ...(sp.dash ? { strokeDasharray: sp.dash } : {}),
-        ...(sp.opacity ? { opacity: sp.opacity } : {}),
+        stroke: spec.color,
+        strokeWidth: spec.width ?? 1.4,
+        ...(spec.dash ? { strokeDasharray: spec.dash } : {}),
+        ...(spec.opacity ? { opacity: spec.opacity } : {}),
       },
     });
   });
 
-  return { nodes: [...Object.values(nodeById), ...compNodeObjs], edges };
+  return { nodes: [...Object.values(nodeById), ...componentNodeObjects], edges };
 }

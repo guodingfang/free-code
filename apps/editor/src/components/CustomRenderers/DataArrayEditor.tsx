@@ -5,27 +5,31 @@ import { css } from '@emotion/css';
 const FormItemStyle = css(cs.pl_x4, cs.pr_x4, cs.mb_x2);
 
 export default ({ formData }: { formData: any }) => {
-  const arr = (formData.data as any[]) || [];
+  const values = (formData.data as any[]) || [];
 
   const handleChange = (index: number, value: number) => {
-    arr[index] = value;
+    values[index] = value;
   };
 
   const handleAdd = () => {
-    arr.push(0);
+    values.push(0);
   };
 
   const handleRemove = (index: number) => {
-    arr.splice(index, 1);
+    values.splice(index, 1);
   };
 
   return (
     <div>
       <div class={css({ display: 'grid', gridTemplateColumns: '1fr 40px', gap: '4px', alignItems: 'center' })}>
-        {arr.map((item: number, index: number) => (
+        {values.map((item: number, index: number) => (
           <>
             <ElFormItem class={FormItemStyle} label={`值 ${index + 1}`} key={index}>
-              <ElInputNumber modelValue={item} onUpdate:modelValue={(v: number | undefined) => handleChange(index, v || 0)} controls-position="right" />
+              <ElInputNumber
+                modelValue={item}
+                onUpdate:modelValue={(value: number | undefined) => handleChange(index, value || 0)}
+                controls-position="right"
+              />
             </ElFormItem>
             <ElButton size="small" type="danger" onClick={() => handleRemove(index)}>×</ElButton>
           </>

@@ -84,8 +84,8 @@ export default defineComponent({
             <ElCard header="事件日志">
               <div class={css({ height: '300px', overflow: 'auto' })}>
                 {log.value.length ? (
-                  log.value.map((line, i) => (
-                    <div key={i} class={css({ fontSize: '12px', color: '#606266', padding: '2px 0' })}>
+                  log.value.map((line, index) => (
+                    <div key={index} class={css({ fontSize: '12px', color: '#606266', padding: '2px 0' })}>
                       {line}
                     </div>
                   ))

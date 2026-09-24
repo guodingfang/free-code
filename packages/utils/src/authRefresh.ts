@@ -110,12 +110,12 @@ function notifyRefreshed(): void {
 
 if (typeof window !== 'undefined') {
   // storage 事件是跨标签页的主力：别的标签页写入 token/refresh_token 时本页收到
-  window.addEventListener('storage', (e) => {
-    if (e.key === ACCESS_TOKEN_KEY || e.key === REFRESH_TOKEN_KEY) notifyLocal();
+  window.addEventListener('storage', (event) => {
+    if (event.key === ACCESS_TOKEN_KEY || event.key === REFRESH_TOKEN_KEY) notifyLocal();
   });
   if (channel) {
-    channel.onmessage = (e) => {
-      if ((e.data as { type?: string } | null)?.type === 'refreshed') notifyLocal();
+    channel.onmessage = (event) => {
+      if ((event.data as { type?: string } | null)?.type === 'refreshed') notifyLocal();
     };
   }
 }
@@ -129,11 +129,11 @@ let refreshPromise: Promise<string> | null = null;
  * `depth` 只用于"请求在途期间别的标签页刚换过牌"的一次重试，避免无界递归。
  */
 async function doRefresh(bare: AxiosInstance, depth = 0): Promise<string> {
-  const rtSeen = getRefreshToken();
+  const refreshTokenSeen = getRefreshToken();
 
   // 存量用户（F-1 之前拿到 token 的用户、或手工删过 refresh_token）：不发请求，直接按未登录处理。
   // 否则会出现"守卫反复拉 /auth/user，废 token 一直留在本地"。
-  if (!rtSeen) {
+  if (!refreshTokenSeen) {
     clearTokens();
     onExpired();
     throw new Error('未登录');
@@ -141,14 +141,14 @@ async function doRefresh(bare: AxiosInstance, depth = 0): Promise<string> {
 
   let body: ApiResponse<RefreshResult> | undefined;
   try {
-    const res = await bare.post<ApiResponse<RefreshResult>>(REFRESH_URL, { refreshToken: rtSeen });
-    body = res.data;
-  } catch (e) {
-    const status = axios.isAxiosError(e) ? e.response?.status : undefined;
+    const response = await bare.post<ApiResponse<RefreshResult>>(REFRESH_URL, { refreshToken: refreshTokenSeen });
+    body = response.data;
+  } catch (error) {
+    const status = axios.isAxiosError(error) ? error.response?.status : undefined;
     // 是否"服务端明确否定了这次刷新"：4xx 是（429 限流除外——那是"稍后再来"，不是"你凭据不行"）。
     // 网络错误（无 status）与 5xx 一律**不清凭据**，否则一次断网就把用户登出。
     const rejected = status !== undefined && status >= 400 && status < 500 && status !== 429;
-    if (!rejected) throw e;
+    if (!rejected) throw error;
     clearTokens();
     onExpired();
     throw new Error('登录已失效');
@@ -159,8 +159,8 @@ async function doRefresh(bare: AxiosInstance, depth = 0): Promise<string> {
   if (!data?.token) {
     // 唯一"看起来失败、其实不该失败"的情形：请求在途期间别的标签页刚换过牌，
     // 我带的 RT 已经作废。此时用最新的 RT 重试一次（跨标签页竞态，不是泄露）。
-    const rtNow = getRefreshToken();
-    if (depth === 0 && rtNow && rtNow !== rtSeen) return doRefresh(bare, depth + 1);
+    const refreshTokenNow = getRefreshToken();
+    if (depth === 0 && refreshTokenNow && refreshTokenNow !== refreshTokenSeen) return doRefresh(bare, depth + 1);
     // 不存在 / 已过期 / 已复用 / 已被登出广播 → 服务端一句话"登录已失效"，本地清干净
     clearTokens();
     onExpired();

@@ -24,24 +24,26 @@ const TRANSITION_LOG: Record<string, [string, string]> = {
 export default defineEventHandler(async (event): Promise<ApiResponse<unknown>> => {
   const { id } = getRouterParams(event);
   const components = await readTable<ComponentAsset>('components');
-  const idx = components.findIndex((c) => c.id === id);
-  if (idx === -1) return fail('组合组件不存在', 404);
-  const cur = components[idx];
+  const index = components.findIndex((component) => component.id === id);
+  if (index === -1) return fail('组合组件不存在', 404);
+  const current = components[index];
 
   const method = event.method;
 
   // GET /api/components/:id 详情（含 content）
   if (method === 'GET') {
-    return ok<ComponentAsset>(cur);
+    return ok<ComponentAsset>(current);
   }
 
   // PUT /api/components/:id 更新元数据 / content / 状态（状态机校验，publish 时 version+1）
   if (method === 'PUT') {
     const body = (await readBody(event)) as Partial<ComponentAsset> & { operator?: string };
     const operator = body.operator || 'admin';
-    if (body.code && body.code !== cur.code && components.some((c) => c.code === body.code)) return fail('组件编码已存在');
+    if (body.code && body.code !== current.code && components.some((component) => component.code === body.code)) {
+      return fail('组件编码已存在');
+    }
 
-    const updated: ComponentAsset = { ...cur };
+    const updated: ComponentAsset = { ...current };
     if (body.code) updated.code = body.code;
     if (body.name) updated.name = body.name;
     if (body.description !== undefined) updated.description = body.description;
@@ -49,23 +51,23 @@ export default defineEventHandler(async (event): Promise<ApiResponse<unknown>> =
     if (body.content) updated.content = body.content;
 
     let statusChanged = false;
-    if (body.status && body.status !== cur.status) {
-      if (!TRANSITIONS[cur.status].includes(body.status)) {
-        return fail(`不允许从 ${cur.status} 迁移到 ${body.status}`);
+    if (body.status && body.status !== current.status) {
+      if (!TRANSITIONS[current.status].includes(body.status)) {
+        return fail(`不允许从 ${current.status} 迁移到 ${body.status}`);
       }
       updated.status = body.status;
       statusChanged = true;
-      if (body.status === 'published') updated.version = (cur.version || 1) + 1;
+      if (body.status === 'published') updated.version = (current.version || 1) + 1;
     }
 
     updated.updatedAt = now();
-    components[idx] = updated;
+    components[index] = updated;
     await writeTable('components', components);
 
     let action = 'UPDATE_COMPONENT';
     let actionLabel = '更新组合组件';
     if (statusChanged) {
-      const pair = TRANSITION_LOG[`${cur.status}→${updated.status}`];
+      const pair = TRANSITION_LOG[`${current.status}→${updated.status}`];
       if (pair) {
         [action, actionLabel] = pair;
       }
@@ -76,9 +78,9 @@ export default defineEventHandler(async (event): Promise<ApiResponse<unknown>> =
 
   // DELETE /api/components/:id（published 拒绝删除，须先下线）
   if (method === 'DELETE') {
-    if (cur.status === 'published') return fail('已发布组件不可删除，请先下线');
+    if (current.status === 'published') return fail('已发布组件不可删除，请先下线');
     const body = (await readBody(event).catch(() => ({}))) as { operator?: string };
-    const [removed] = components.splice(idx, 1);
+    const [removed] = components.splice(index, 1);
     await writeTable('components', components);
     await writeLog({
       operator: body.operator || 'admin',

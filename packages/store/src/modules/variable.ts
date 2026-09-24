@@ -21,10 +21,10 @@ export const useVariableStore = defineStore('variable', {
   }),
   actions: {
     /** 页面数据加载/变量定义变更后调用：同步定义，并把缺失的变量值补为 defaultValue（幂等） */
-    syncVariables(defs: PageVariable[] | undefined) {
-      this.definitions = defs || [];
-      (this.definitions || []).forEach((d) => {
-        if (this.values[d.name] === undefined) this.values[d.name] = d.defaultValue;
+    syncVariables(definitions: PageVariable[] | undefined) {
+      this.definitions = definitions || [];
+      (this.definitions || []).forEach((definition) => {
+        if (this.values[definition.name] === undefined) this.values[definition.name] = definition.defaultValue;
       });
     },
 
@@ -36,10 +36,10 @@ export const useVariableStore = defineStore('variable', {
     /** 重置变量为默认值（不传 name 则全部重置） */
     reset(name?: string) {
       if (name) {
-        const d = this.definitions.find((x) => x.name === name);
-        this.values[name] = d?.defaultValue;
+        const definition = this.definitions.find((variableItem) => variableItem.name === name);
+        this.values[name] = definition?.defaultValue;
       } else {
-        this.definitions.forEach((d) => (this.values[d.name] = d.defaultValue));
+        this.definitions.forEach((definition) => (this.values[definition.name] = definition.defaultValue));
       }
     },
 

@@ -17,14 +17,14 @@ import type {
   UserItem,
 } from '@free-code/types';
 import pageData from './mockPageData';
-import { genId, now, writeObject, writeTable } from './db';
+import { dateOf, genId, now, writeObject, writeTable } from './db';
 
 /**
  * mock 种子数据：从 mockPageData 派生 2 个页面 + 1 个模板，另预置用户/角色/访问统计/系统设置。
  * 与改造前 localStorage 版 seed.ts 内容保持一致，仅把 localStorage.setItem 换成 writeTable。
  */
 export async function seedData(): Promise<void> {
-  const t = now();
+  const timestamp = now();
 
   // ===== 角色 =====
   const roles: RoleItem[] = [
@@ -34,8 +34,8 @@ export async function seedData(): Promise<void> {
       name: '超级管理员',
       description: '拥有全部权限',
       menuCodes: ['*'],
-      createdAt: t,
-      updatedAt: t,
+      createdAt: timestamp,
+      updatedAt: timestamp,
     },
     {
       id: 'r_user',
@@ -43,8 +43,8 @@ export async function seedData(): Promise<void> {
       name: '普通用户',
       description: '可查看页面/模板/看板/设置',
       menuCodes: ['dashboard', 'pages', 'templates', 'settings'],
-      createdAt: t,
-      updatedAt: t,
+      createdAt: timestamp,
+      updatedAt: timestamp,
     },
   ];
 
@@ -57,8 +57,8 @@ export async function seedData(): Promise<void> {
       nickname: '超级管理员',
       roleIds: ['r_admin'],
       status: 1,
-      createdAt: t,
-      updatedAt: t,
+      createdAt: timestamp,
+      updatedAt: timestamp,
     },
     {
       id: 'u_user',
@@ -67,8 +67,8 @@ export async function seedData(): Promise<void> {
       nickname: '普通用户',
       roleIds: ['r_user'],
       status: 1,
-      createdAt: t,
-      updatedAt: t,
+      createdAt: timestamp,
+      updatedAt: timestamp,
     },
   ];
 
@@ -86,8 +86,8 @@ export async function seedData(): Promise<void> {
       path: '/admin/dashboard',
       sort: 0,
       visible: true,
-      createdAt: t,
-      updatedAt: t,
+      createdAt: timestamp,
+      updatedAt: timestamp,
     },
     {
       id: 'm_pages',
@@ -98,8 +98,8 @@ export async function seedData(): Promise<void> {
       path: '/admin/pages',
       sort: 1,
       visible: true,
-      createdAt: t,
-      updatedAt: t,
+      createdAt: timestamp,
+      updatedAt: timestamp,
     },
     {
       id: 'm_pages_trash',
@@ -110,8 +110,8 @@ export async function seedData(): Promise<void> {
       path: '/admin/pages/trash',
       sort: 0,
       visible: false,
-      createdAt: t,
-      updatedAt: t,
+      createdAt: timestamp,
+      updatedAt: timestamp,
     },
     {
       id: 'm_modules',
@@ -122,8 +122,8 @@ export async function seedData(): Promise<void> {
       path: '/admin/modules',
       sort: 2,
       visible: true,
-      createdAt: t,
-      updatedAt: t,
+      createdAt: timestamp,
+      updatedAt: timestamp,
     },
     {
       id: 'm_templates',
@@ -134,8 +134,8 @@ export async function seedData(): Promise<void> {
       path: '/admin/templates',
       sort: 3,
       visible: true,
-      createdAt: t,
-      updatedAt: t,
+      createdAt: timestamp,
+      updatedAt: timestamp,
     },
     {
       id: 'm_assets',
@@ -145,8 +145,8 @@ export async function seedData(): Promise<void> {
       icon: 'ep/briefcase',
       sort: 4,
       visible: true,
-      createdAt: t,
-      updatedAt: t,
+      createdAt: timestamp,
+      updatedAt: timestamp,
     },
     {
       id: 'm_dicts',
@@ -157,8 +157,8 @@ export async function seedData(): Promise<void> {
       path: '/admin/assets/dicts',
       sort: 0,
       visible: true,
-      createdAt: t,
-      updatedAt: t,
+      createdAt: timestamp,
+      updatedAt: timestamp,
     },
     {
       id: 'm_stylesets',
@@ -169,8 +169,8 @@ export async function seedData(): Promise<void> {
       path: '/admin/assets/stylesets',
       sort: 1,
       visible: true,
-      createdAt: t,
-      updatedAt: t,
+      createdAt: timestamp,
+      updatedAt: timestamp,
     },
     {
       id: 'm_datasources',
@@ -181,8 +181,8 @@ export async function seedData(): Promise<void> {
       path: '/admin/assets/datasources',
       sort: 2,
       visible: true,
-      createdAt: t,
-      updatedAt: t,
+      createdAt: timestamp,
+      updatedAt: timestamp,
     },
     {
       id: 'm_variables',
@@ -193,8 +193,8 @@ export async function seedData(): Promise<void> {
       path: '/admin/assets/variables',
       sort: 3,
       visible: true,
-      createdAt: t,
-      updatedAt: t,
+      createdAt: timestamp,
+      updatedAt: timestamp,
     },
     {
       id: 'm_components',
@@ -205,8 +205,8 @@ export async function seedData(): Promise<void> {
       path: '/admin/assets/components',
       sort: 4,
       visible: true,
-      createdAt: t,
-      updatedAt: t,
+      createdAt: timestamp,
+      updatedAt: timestamp,
     },
     {
       id: 'm_system',
@@ -216,8 +216,8 @@ export async function seedData(): Promise<void> {
       icon: 'ep/setting',
       sort: 5,
       visible: true,
-      createdAt: t,
-      updatedAt: t,
+      createdAt: timestamp,
+      updatedAt: timestamp,
     },
     {
       id: 'm_users',
@@ -228,8 +228,8 @@ export async function seedData(): Promise<void> {
       path: '/admin/system/users',
       sort: 0,
       visible: true,
-      createdAt: t,
-      updatedAt: t,
+      createdAt: timestamp,
+      updatedAt: timestamp,
     },
     {
       id: 'm_roles',
@@ -240,8 +240,8 @@ export async function seedData(): Promise<void> {
       path: '/admin/system/roles',
       sort: 1,
       visible: true,
-      createdAt: t,
-      updatedAt: t,
+      createdAt: timestamp,
+      updatedAt: timestamp,
     },
     {
       id: 'm_menus',
@@ -252,8 +252,8 @@ export async function seedData(): Promise<void> {
       path: '/admin/system/menus',
       sort: 2,
       visible: true,
-      createdAt: t,
-      updatedAt: t,
+      createdAt: timestamp,
+      updatedAt: timestamp,
     },
     {
       id: 'm_logs',
@@ -264,8 +264,8 @@ export async function seedData(): Promise<void> {
       path: '/admin/system/logs',
       sort: 3,
       visible: true,
-      createdAt: t,
-      updatedAt: t,
+      createdAt: timestamp,
+      updatedAt: timestamp,
     },
     {
       id: 'm_settings',
@@ -276,14 +276,14 @@ export async function seedData(): Promise<void> {
       path: '/admin/system/settings',
       sort: 4,
       visible: true,
-      createdAt: t,
-      updatedAt: t,
+      createdAt: timestamp,
+      updatedAt: timestamp,
     },
   ];
   await writeTable('menus', menus);
 
   // ===== 页面（从 mockPageData 派生：1 已发布 + 1 草稿）=====
-  const clone = <T>(src: T): T => JSON.parse(JSON.stringify(src)) as T;
+  const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
   const mainSchema = clone<PageSchema>(pageData as unknown as PageSchema);
   const draftSchema = clone<PageSchema>(pageData as unknown as PageSchema);
   draftSchema.pageId = 'pg_draft_001';
@@ -312,8 +312,8 @@ export async function seedData(): Promise<void> {
       author: 'admin',
       preview_img: mainSchema.preview_img || '',
       moduleId: mainSchema.moduleId || null,
-      createdAt: t,
-      updatedAt: t,
+      createdAt: timestamp,
+      updatedAt: timestamp,
       deletedAt: null,
     },
     {
@@ -325,8 +325,8 @@ export async function seedData(): Promise<void> {
       author: 'admin',
       preview_img: draftSchema.preview_img || '',
       moduleId: draftSchema.moduleId || null,
-      createdAt: t,
-      updatedAt: t,
+      createdAt: timestamp,
+      updatedAt: timestamp,
       deletedAt: null,
     },
   ];
@@ -344,7 +344,7 @@ export async function seedData(): Promise<void> {
       version: 1,
       operator: 'admin',
       remark: '首次发布',
-      createdAt: t,
+      createdAt: timestamp,
       schema: mainSchema,
     },
   ];
@@ -361,8 +361,8 @@ export async function seedData(): Promise<void> {
       description: '基于现货交易页面的示例模板',
       preview_img: '',
       author: 'admin',
-      createdAt: t,
-      updatedAt: t,
+      createdAt: timestamp,
+      updatedAt: timestamp,
       schema: templateSchema,
     },
   ];
@@ -384,8 +384,8 @@ export async function seedData(): Promise<void> {
       },
       styleSetIds: ['style_shanxi_green', 'style_corporate_blue', 'style_dark'],
       defaultDictScopes: [],
-      createdAt: t,
-      updatedAt: t,
+      createdAt: timestamp,
+      updatedAt: timestamp,
     },
     {
       id: 'mod_shaanxi',
@@ -401,8 +401,8 @@ export async function seedData(): Promise<void> {
       },
       styleSetIds: ['style_shaanxi_orange', 'style_tech_purple', 'style_dark'],
       defaultDictScopes: [],
-      createdAt: t,
-      updatedAt: t,
+      createdAt: timestamp,
+      updatedAt: timestamp,
     },
   ];
   await writeTable('modules', modules);
@@ -429,8 +429,8 @@ export async function seedData(): Promise<void> {
         '--border-color': '#dce1e8',
         '--border-radius': '6px',
       },
-      createdAt: t,
-      updatedAt: t,
+      createdAt: timestamp,
+      updatedAt: timestamp,
     },
     {
       id: 'style_shaanxi_orange',
@@ -452,8 +452,8 @@ export async function seedData(): Promise<void> {
         '--border-color': '#ecd5b3',
         '--border-radius': '8px',
       },
-      createdAt: t,
-      updatedAt: t,
+      createdAt: timestamp,
+      updatedAt: timestamp,
     },
     {
       id: 'style_corporate_blue',
@@ -476,8 +476,8 @@ export async function seedData(): Promise<void> {
         '--border-color': '#d9d9d9',
         '--border-radius': '6px',
       },
-      createdAt: t,
-      updatedAt: t,
+      createdAt: timestamp,
+      updatedAt: timestamp,
     },
     {
       id: 'style_tech_purple',
@@ -500,8 +500,8 @@ export async function seedData(): Promise<void> {
         '--border-color': '#d3bfe8',
         '--border-radius': '10px',
       },
-      createdAt: t,
-      updatedAt: t,
+      createdAt: timestamp,
+      updatedAt: timestamp,
     },
     {
       id: 'style_dark',
@@ -525,8 +525,8 @@ export async function seedData(): Promise<void> {
         '--border-color': '#3a3a3a',
         '--border-radius': '6px',
       },
-      createdAt: t,
-      updatedAt: t,
+      createdAt: timestamp,
+      updatedAt: timestamp,
     },
   ];
   await writeTable('styleSets', styleSets);
@@ -562,8 +562,8 @@ export async function seedData(): Promise<void> {
           total: 2,
         },
       },
-      createdAt: t,
-      updatedAt: t,
+      createdAt: timestamp,
+      updatedAt: timestamp,
     },
     {
       id: 'ds_sales_static',
@@ -579,8 +579,8 @@ export async function seedData(): Promise<void> {
         { month: '2月', sales: 1500 },
         { month: '3月', sales: 1300 },
       ],
-      createdAt: t,
-      updatedAt: t,
+      createdAt: timestamp,
+      updatedAt: timestamp,
     },
   ];
   await writeTable('dataSources', dataSources);
@@ -596,8 +596,8 @@ export async function seedData(): Promise<void> {
       value: '山西新能源',
       description: '全站统一站点名称',
       status: 'enabled',
-      createdAt: t,
-      updatedAt: t,
+      createdAt: timestamp,
+      updatedAt: timestamp,
     },
     {
       id: 'var_page_size',
@@ -608,8 +608,8 @@ export async function seedData(): Promise<void> {
       value: 20,
       description: '列表默认每页条数',
       status: 'enabled',
-      createdAt: t,
-      updatedAt: t,
+      createdAt: timestamp,
+      updatedAt: timestamp,
     },
     {
       id: 'var_show_online',
@@ -620,8 +620,8 @@ export async function seedData(): Promise<void> {
       value: true,
       description: '控制设备列表是否展示在线列',
       status: 'enabled',
-      createdAt: t,
-      updatedAt: t,
+      createdAt: timestamp,
+      updatedAt: timestamp,
     },
   ];
   await writeTable('variables', variables);
@@ -672,8 +672,8 @@ export async function seedData(): Promise<void> {
       visibility: 'module',
       version: 1,
       author: 'admin',
-      createdAt: t,
-      updatedAt: t,
+      createdAt: timestamp,
+      updatedAt: timestamp,
       content: {
         elements: [
           {
@@ -719,8 +719,8 @@ export async function seedData(): Promise<void> {
         { code: 'fault', label: '故障', sort: 3 },
       ],
       remark: '全局字典：设备运行状态',
-      createdAt: t,
-      updatedAt: t,
+      createdAt: timestamp,
+      updatedAt: timestamp,
     },
     {
       id: 'dict_energy_type',
@@ -733,17 +733,16 @@ export async function seedData(): Promise<void> {
         { code: 'storage', label: '储能', sort: 3 },
       ],
       remark: '山西新能源模块级字典',
-      createdAt: t,
-      updatedAt: t,
+      createdAt: timestamp,
+      updatedAt: timestamp,
     },
   ];
   await writeTable('dicts', dicts);
 
   // ===== 访问统计（近 30 天）=====
   const visits: { date: string; visits: number }[] = [];
-  for (let i = 29; i >= 0; i--) {
-    const d = new Date(Date.now() - i * 86400000);
-    const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  for (let index = 29; index >= 0; index--) {
+    const date = dateOf(new Date(Date.now() - index * 86400000));
     visits.push({ date, visits: 40 + Math.floor(Math.random() * 160) });
   }
   await writeTable('visits', visits);

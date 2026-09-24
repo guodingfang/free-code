@@ -21,8 +21,8 @@ function getSchemaSlots(type: string): Array<{ name: string; label: string }> {
   const config = configRegistry[type];
   if (!config?.slots) return [];
   return (config.slots as Array<{ name: string; label?: string; virtual?: boolean }>)
-    .filter((s) => !s.virtual)
-    .map((s) => ({ name: s.name, label: s.label || s.name }));
+    .filter((slot) => !slot.virtual)
+    .map((slot) => ({ name: slot.name, label: slot.label || slot.name }));
 }
 
 /** 插槽限制编辑弹窗 */
@@ -54,15 +54,15 @@ export default defineComponent({
 
     /** Schema 中尚未添加到 entries 的插槽（用于下拉选择新增） */
     const unusedSchemaSlots = computed(() => {
-      const used = new Set(entries.value.map((e) => e.slot));
-      return schemaSlots.value.filter((s) => !used.has(s.name));
+      const used = new Set(entries.value.map((entry) => entry.slot));
+      return schemaSlots.value.filter((slot) => !used.has(slot.name));
     });
 
     /** 加载全量组件类型列表 */
     const loadTypes = async () => {
-      const res = await getComponentConfigList();
-      if (res.code === 0 && res.data) {
-        allTypes.value = res.data.map((c) => c.type);
+      const response = await getComponentConfigList();
+      if (response.code === 0 && response.data) {
+        allTypes.value = response.data.map((configItem) => configItem.type);
       }
     };
 
@@ -80,17 +80,17 @@ export default defineComponent({
 
     watch(
       () => props.modelValue,
-      async (val) => {
-        visible.value = val;
-        if (val) {
+      async (value) => {
+        visible.value = value;
+        if (value) {
           await loadTypes();
           syncFromItem();
         }
       },
     );
 
-    watch(visible, (val) => {
-      emit('update:modelValue', val);
+    watch(visible, (value) => {
+      emit('update:modelValue', value);
     });
 
     /** 从 Schema 插槽列表中选择添加 */
@@ -106,7 +106,7 @@ export default defineComponent({
         ElMessage.warning('请输入插槽名称');
         return;
       }
-      const used = new Set(entries.value.map((e) => e.slot));
+      const used = new Set(entries.value.map((entry) => entry.slot));
       if (used.has(name)) {
         ElMessage.warning('该插槽已存在');
         return;
@@ -139,9 +139,9 @@ export default defineComponent({
 
       saving.value = true;
       try {
-        const res = await updateComponentConfig(props.item.id, { childTypes });
-        if (res.code !== 0) {
-          ElMessage.error(res.message);
+        const response = await updateComponentConfig(props.item.id, { childTypes });
+        if (response.code !== 0) {
+          ElMessage.error(response.message);
           return;
         }
         ElMessage.success('保存成功');
@@ -154,7 +154,7 @@ export default defineComponent({
     return () => (
       <ElDialog
         modelValue={visible.value}
-        onUpdate:modelValue={(v: boolean) => (visible.value = v)}
+        onUpdate:modelValue={(value: boolean) => (visible.value = value)}
         title={`编辑子组件限制 — ${props.item?.name || props.item?.type || ''}`}
         width={640}
         closeOnClickModal={false}
@@ -177,7 +177,7 @@ export default defineComponent({
         {entries.value.length === 0 && <ElEmpty description="暂无限制配置" imageSize={80} />}
 
         {entries.value.map((entry, index) => {
-          const slotLabel = schemaSlots.value.find((s) => s.name === entry.slot)?.label;
+          const slotLabel = schemaSlots.value.find((slot) => slot.name === entry.slot)?.label;
           return (
             <div
               key={entry.slot}
@@ -199,7 +199,7 @@ export default defineComponent({
               <div class={css({ flex: 1 })}>
                 <ElSelect
                   modelValue={entry.types}
-                  onUpdate:modelValue={(val: string[]) => (entry.types = val)}
+                  onUpdate:modelValue={(types: string[]) => (entry.types = types)}
                   multiple
                   filterable
                   collapseTags
@@ -207,8 +207,8 @@ export default defineComponent({
                   placeholder="选择允许的子组件"
                   class={css({ width: '100%' })}
                 >
-                  {allTypes.value.map((t) => (
-                    <ElOption key={t} label={t} value={t} />
+                  {allTypes.value.map((type) => (
+                    <ElOption key={type} label={type} value={type} />
                   ))}
                 </ElSelect>
               </div>
@@ -226,23 +226,27 @@ export default defineComponent({
           {unusedSchemaSlots.value.length > 0 && (
             <ElSelect
               modelValue=""
-              onUpdate:modelValue={(val: string) => handleAddSlot(val)}
+              onUpdate:modelValue={(slotName: string) => handleAddSlot(slotName)}
               placeholder="从组件插槽添加"
               style={{ width: '200px' }}
             >
-              {unusedSchemaSlots.value.map((s) => (
-                <ElOption key={s.name} label={s.label ? `${s.name}（${s.label}）` : s.name} value={s.name} />
+              {unusedSchemaSlots.value.map((slot) => (
+                <ElOption
+                  key={slot.name}
+                  label={slot.label ? `${slot.name}（${slot.label}）` : slot.name}
+                  value={slot.name}
+                />
               ))}
             </ElSelect>
           )}
           <ElSpace>
             <ElInput
               modelValue={customSlotName.value}
-              onUpdate:modelValue={(v: string) => (customSlotName.value = v)}
+              onUpdate:modelValue={(value: string) => (customSlotName.value = value)}
               placeholder="手动输入插槽名"
               style={{ width: '180px' }}
-              onKeydown={(e: KeyboardEvent) => {
-                if (e.key === 'Enter') handleAddCustomSlot();
+              onKeydown={(event: KeyboardEvent) => {
+                if (event.key === 'Enter') handleAddCustomSlot();
               }}
             />
             <ElButton onClick={handleAddCustomSlot}>手动添加</ElButton>

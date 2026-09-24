@@ -11,151 +11,151 @@ interface Token {
   value: any;
 }
 
-const isIdentStart = (c: string) => /[A-Za-z_$]/.test(c);
-const isIdentPart = (c: string) => /[A-Za-z0-9_$]/.test(c);
-const isDigit = (c: string) => /[0-9]/.test(c);
+const isIdentStart = (char: string) => /[A-Za-z_$]/.test(char);
+const isIdentPart = (char: string) => /[A-Za-z0-9_$]/.test(char);
+const isDigit = (char: string) => /[0-9]/.test(char);
 
-function tokenize(src: string): Token[] {
+function tokenize(source: string): Token[] {
   const tokens: Token[] = [];
-  let i = 0;
-  const n = src.length;
+  let position = 0;
+  const textLength = source.length;
 
-  while (i < n) {
-    const c = src[i];
-    if (c === ' ' || c === '\t' || c === '\n' || c === '\r') {
-      i++;
+  while (position < textLength) {
+    const char = source[position];
+    if (char === ' ' || char === '\t' || char === '\n' || char === '\r') {
+      position++;
       continue;
     }
 
     // 字符串
-    if (c === '"' || c === "'") {
-      const quote = c;
-      let j = i + 1;
+    if (char === '"' || char === "'") {
+      const quote = char;
+      let cursor = position + 1;
       let out = '';
-      while (j < n && src[j] !== quote) {
-        if (src[j] === '\\' && j + 1 < n) {
-          j++;
-          out += src[j];
-          j++;
+      while (cursor < textLength && source[cursor] !== quote) {
+        if (source[cursor] === '\\' && cursor + 1 < textLength) {
+          cursor++;
+          out += source[cursor];
+          cursor++;
         } else {
-          out += src[j];
-          j++;
+          out += source[cursor];
+          cursor++;
         }
       }
-      i = j + 1;
+      position = cursor + 1;
       tokens.push({ type: 'str', value: out });
       continue;
     }
 
     // 数字（含 0.5 / .5 形式的小数）
-    if (isDigit(c)) {
-      let j = i;
-      while (j < n && (isDigit(src[j]) || src[j] === '.')) j++;
-      tokens.push({ type: 'num', value: parseFloat(src.slice(i, j)) });
-      i = j;
+    if (isDigit(char)) {
+      let cursor = position;
+      while (cursor < textLength && (isDigit(source[cursor]) || source[cursor] === '.')) cursor++;
+      tokens.push({ type: 'num', value: parseFloat(source.slice(position, cursor)) });
+      position = cursor;
       continue;
     }
 
     // 以小数点开头的小数（.5 → 0.5）；但紧跟标识符字符/右括号时视为属性访问（vars.2 → vars . 2，避免被吞成 0.2）
-    if (c === '.' && isDigit(src[i + 1] || '')) {
-      const prev = i > 0 ? src[i - 1] : '';
-      if (!/[A-Za-z0-9_$\])"']/.test(prev)) {
-        let j = i;
-        while (j < n && (isDigit(src[j]) || src[j] === '.')) j++;
-        tokens.push({ type: 'num', value: parseFloat(src.slice(i, j)) });
-        i = j;
+    if (char === '.' && isDigit(source[position + 1] || '')) {
+      const previous = position > 0 ? source[position - 1] : '';
+      if (!/[A-Za-z0-9_$\])"']/.test(previous)) {
+        let cursor = position;
+        while (cursor < textLength && (isDigit(source[cursor]) || source[cursor] === '.')) cursor++;
+        tokens.push({ type: 'num', value: parseFloat(source.slice(position, cursor)) });
+        position = cursor;
         continue;
       }
     }
 
     // 标识符 / 关键字
-    if (isIdentStart(c)) {
-      let j = i;
-      while (j < n && isIdentPart(src[j])) j++;
-      const word = src.slice(i, j);
+    if (isIdentStart(char)) {
+      let cursor = position;
+      while (cursor < textLength && isIdentPart(source[cursor])) cursor++;
+      const word = source.slice(position, cursor);
       if (word === 'true') tokens.push({ type: 'num', value: true });
       else if (word === 'false') tokens.push({ type: 'num', value: false });
       else if (word === 'null') tokens.push({ type: 'num', value: null });
       else if (word === 'undefined') tokens.push({ type: 'num', value: undefined });
       else tokens.push({ type: 'ident', value: word });
-      i = j;
+      position = cursor;
       continue;
     }
 
     // 双字符运算符
-    const two = src.slice(i, i + 2);
+    const two = source.slice(position, position + 2);
     if (['===', '!==', '==', '!=', '<=', '>=', '&&', '||'].includes(two)) {
       tokens.push({ type: 'op', value: two });
-      i += 2;
+      position += 2;
       continue;
     }
 
     // 单字符运算符
-    if ('+-*/%<>!?'.includes(c)) {
-      tokens.push({ type: 'op', value: c });
-      i++;
+    if ('+-*/%<>!?'.includes(char)) {
+      tokens.push({ type: 'op', value: char });
+      position++;
       continue;
     }
 
     // 标点
-    if ('()[].,:{}'.includes(c)) {
-      tokens.push({ type: 'punct', value: c });
-      i++;
+    if ('()[].,:{}'.includes(char)) {
+      tokens.push({ type: 'punct', value: char });
+      position++;
       continue;
     }
 
-    throw new Error(`表达式包含不支持的字符: "${c}"`);
+    throw new Error(`表达式包含不支持的字符: "${char}"`);
   }
 
   return tokens;
 }
 
-function getMember(obj: any, key: any): any {
-  if (obj == null) return undefined;
-  return obj[key];
+function getMember(target: any, key: any): any {
+  if (target == null) return undefined;
+  return target[key];
 }
 
-function callFunction(fn: any, args: any[]): any {
-  if (typeof fn !== 'function') throw new Error('尝试调用非函数值');
-  return fn(...args);
+function callFunction(callback: any, args: any[]): any {
+  if (typeof callback !== 'function') throw new Error('尝试调用非函数值');
+  return callback(...args);
 }
 
-function applyBinary(op: string, l: any, r: any): any {
-  switch (op) {
+function applyBinary(operator: string, left: any, right: any): any {
+  switch (operator) {
     case '+':
-      return l + r;
+      return left + right;
     case '-':
-      return l - r;
+      return left - right;
     case '*':
-      return l * r;
+      return left * right;
     case '/':
-      return l / r;
+      return left / right;
     case '%':
-      return l % r;
+      return left % right;
     case '<':
-      return l < r;
+      return left < right;
     case '<=':
-      return l <= r;
+      return left <= right;
     case '>':
-      return l > r;
+      return left > right;
     case '>=':
-      return l >= r;
+      return left >= right;
     case '==':
-      return l == r; // eslint-disable-line eqeqeq
+      return left == right; // eslint-disable-line eqeqeq
     case '!=':
-      return l != r; // eslint-disable-line eqeqeq
+      return left != right; // eslint-disable-line eqeqeq
     case '===':
-      return l === r;
+      return left === right;
     case '!==':
-      return l !== r;
+      return left !== right;
     default:
-      throw new Error(`不支持的运算符: ${op}`);
+      throw new Error(`不支持的运算符: ${operator}`);
   }
 }
 
 class Parser {
   private tokens: Token[];
-  private pos = 0;
+  private position = 0;
   private context: Record<string, any>;
 
   constructor(tokens: Token[], context: Record<string, any>) {
@@ -164,40 +164,40 @@ class Parser {
   }
 
   private peek(): Token | undefined {
-    return this.tokens[this.pos];
+    return this.tokens[this.position];
   }
 
   private next(): Token | undefined {
-    return this.tokens[this.pos++];
+    return this.tokens[this.position++];
   }
 
-  private expectPunct(v: string): void {
-    const t = this.next();
-    if (!t || t.type !== 'punct' || t.value !== v) throw new Error(`期望 "${v}"`);
+  private expectPunct(punct: string): void {
+    const token = this.next();
+    if (!token || token.type !== 'punct' || token.value !== punct) throw new Error(`期望 "${punct}"`);
   }
 
   parse(): any {
-    const v = this.parseTernary();
-    if (this.pos < this.tokens.length) throw new Error('表达式存在多余内容');
-    return v;
+    const value = this.parseTernary();
+    if (this.position < this.tokens.length) throw new Error('表达式存在多余内容');
+    return value;
   }
 
   private parseTernary(): any {
-    const cond = this.parseOr();
-    const t = this.peek();
-    if (t && t.type === 'op' && t.value === '?') {
+    const condition = this.parseOr();
+    const token = this.peek();
+    if (token && token.type === 'op' && token.value === '?') {
       this.next();
-      const a = this.parseTernary();
+      const whenTrue = this.parseTernary();
       this.expectPunct(':');
-      const b = this.parseTernary();
-      return cond ? a : b;
+      const whenFalse = this.parseTernary();
+      return condition ? whenTrue : whenFalse;
     }
-    return cond;
+    return condition;
   }
 
   private parseOr(): any {
     let left = this.parseAnd();
-    while (this.isOp('||')) {
+    while (this.isOperator('||')) {
       this.next();
       const right = this.parseAnd();
       left = left || right;
@@ -207,7 +207,7 @@ class Parser {
 
   private parseAnd(): any {
     let left = this.parseEquality();
-    while (this.isOp('&&')) {
+    while (this.isOperator('&&')) {
       this.next();
       const right = this.parseEquality();
       left = left && right;
@@ -218,9 +218,9 @@ class Parser {
   private parseEquality(): any {
     let left = this.parseComparison();
     while (this.peek()?.type === 'op' && ['==', '!=', '===', '!=='].includes(this.peek()!.value)) {
-      const op = this.next()!.value;
+      const operator = this.next()!.value;
       const right = this.parseComparison();
-      left = applyBinary(op, left, right);
+      left = applyBinary(operator, left, right);
     }
     return left;
   }
@@ -228,9 +228,9 @@ class Parser {
   private parseComparison(): any {
     let left = this.parseAdditive();
     while (this.peek()?.type === 'op' && ['<', '<=', '>', '>='].includes(this.peek()!.value)) {
-      const op = this.next()!.value;
+      const operator = this.next()!.value;
       const right = this.parseAdditive();
-      left = applyBinary(op, left, right);
+      left = applyBinary(operator, left, right);
     }
     return left;
   }
@@ -238,9 +238,9 @@ class Parser {
   private parseAdditive(): any {
     let left = this.parseMultiplicative();
     while (this.peek()?.type === 'op' && ['+', '-'].includes(this.peek()!.value)) {
-      const op = this.next()!.value;
+      const operator = this.next()!.value;
       const right = this.parseMultiplicative();
-      left = applyBinary(op, left, right);
+      left = applyBinary(operator, left, right);
     }
     return left;
   }
@@ -248,21 +248,21 @@ class Parser {
   private parseMultiplicative(): any {
     let left = this.parseUnary();
     while (this.peek()?.type === 'op' && ['*', '/', '%'].includes(this.peek()!.value)) {
-      const op = this.next()!.value;
+      const operator = this.next()!.value;
       const right = this.parseUnary();
-      left = applyBinary(op, left, right);
+      left = applyBinary(operator, left, right);
     }
     return left;
   }
 
   private parseUnary(): any {
-    const t = this.peek();
-    if (t && t.type === 'op' && ['!', '-', '+'].includes(t.value)) {
+    const token = this.peek();
+    if (token && token.type === 'op' && ['!', '-', '+'].includes(token.value)) {
       this.next();
-      const v = this.parseUnary();
-      if (t.value === '!') return !v;
-      if (t.value === '-') return -v;
-      return +v;
+      const operand = this.parseUnary();
+      if (token.value === '!') return !operand;
+      if (token.value === '-') return -operand;
+      return +operand;
     }
     return this.parsePostfix();
   }
@@ -270,19 +270,19 @@ class Parser {
   private parsePostfix(): any {
     let node = this.parsePrimary();
     for (;;) {
-      const t = this.peek();
-      if (!t) break;
-      if (t.type === 'punct' && t.value === '.') {
+      const token = this.peek();
+      if (!token) break;
+      if (token.type === 'punct' && token.value === '.') {
         this.next();
-        const keyTok = this.next();
-        if (!keyTok || (keyTok.type !== 'ident' && keyTok.type !== 'num')) throw new Error('期望属性名');
-        node = getMember(node, keyTok.value);
-      } else if (t.type === 'punct' && t.value === '[') {
+        const keyToken = this.next();
+        if (!keyToken || (keyToken.type !== 'ident' && keyToken.type !== 'num')) throw new Error('期望属性名');
+        node = getMember(node, keyToken.value);
+      } else if (token.type === 'punct' && token.value === '[') {
         this.next();
         const key = this.parseTernary();
         this.expectPunct(']');
         node = getMember(node, key);
-      } else if (t.type === 'punct' && t.value === '(') {
+      } else if (token.type === 'punct' && token.value === '(') {
         this.next();
         const args: any[] = [];
         if (!(this.peek()?.type === 'punct' && this.peek()?.value === ')')) {
@@ -302,44 +302,44 @@ class Parser {
   }
 
   private parsePrimary(): any {
-    const t = this.next();
-    if (!t) throw new Error('表达式意外结束');
-    if (t.type === 'num') return t.value;
-    if (t.type === 'str') return t.value;
-    if (t.type === 'ident') return getMember(this.context, t.value);
+    const token = this.next();
+    if (!token) throw new Error('表达式意外结束');
+    if (token.type === 'num') return token.value;
+    if (token.type === 'str') return token.value;
+    if (token.type === 'ident') return getMember(this.context, token.value);
 
-    if (t.type === 'punct' && t.value === '(') {
-      const v = this.parseTernary();
+    if (token.type === 'punct' && token.value === '(') {
+      const value = this.parseTernary();
       this.expectPunct(')');
-      return v;
+      return value;
     }
 
-    if (t.type === 'punct' && t.value === '[') {
-      const arr: any[] = [];
+    if (token.type === 'punct' && token.value === '[') {
+      const array: any[] = [];
       if (!(this.peek()?.type === 'punct' && this.peek()?.value === ']')) {
-        arr.push(this.parseTernary());
+        array.push(this.parseTernary());
         while (this.peek()?.type === 'punct' && this.peek()?.value === ',') {
           this.next();
-          arr.push(this.parseTernary());
+          array.push(this.parseTernary());
         }
       }
       this.expectPunct(']');
-      return arr;
+      return array;
     }
 
-    if (t.type === 'punct' && t.value === '{') {
-      const obj: Record<string, any> = {};
+    if (token.type === 'punct' && token.value === '{') {
+      const record: Record<string, any> = {};
       if (this.peek()?.type === 'punct' && this.peek()?.value === '}') {
         this.next();
-        return obj;
+        return record;
       }
       for (;;) {
-        const keyTok = this.next();
+        const keyToken = this.next();
         let key: string;
-        if (keyTok && (keyTok.type === 'ident' || keyTok.type === 'str')) key = keyTok.value;
+        if (keyToken && (keyToken.type === 'ident' || keyToken.type === 'str')) key = keyToken.value;
         else throw new Error('对象键需为标识符或字符串');
         this.expectPunct(':');
-        obj[key] = this.parseTernary();
+        record[key] = this.parseTernary();
         if (this.peek()?.type === 'punct' && this.peek()?.value === ',') {
           this.next();
           continue;
@@ -347,26 +347,26 @@ class Parser {
         break;
       }
       this.expectPunct('}');
-      return obj;
+      return record;
     }
 
-    throw new Error(`意外的 token: ${JSON.stringify(t.value)}`);
+    throw new Error(`意外的 token: ${JSON.stringify(token.value)}`);
   }
 
-  private isOp(v: string): boolean {
-    const t = this.peek();
-    return !!t && t.type === 'op' && t.value === v;
+  private isOperator(operator: string): boolean {
+    const token = this.peek();
+    return !!token && token.type === 'op' && token.value === operator;
   }
 }
 
 /** 字符串是否含 "{{ … }}" 表达式 */
-export function hasExpression(v: unknown): boolean {
-  return typeof v === 'string' && v.includes('{{');
+export function hasExpression(value: unknown): boolean {
+  return typeof value === 'string' && value.includes('{{');
 }
 
 /** 求值单条表达式（不含 {{ }} 包裹） */
-export function evaluateExpression(expr: string, context: Record<string, any>): any {
-  const tokens = tokenize(expr);
+export function evaluateExpression(expression: string, context: Record<string, any>): any {
+  const tokens = tokenize(expression);
   if (tokens.length === 0) return undefined;
   return new Parser(tokens, context).parse();
 }
@@ -384,9 +384,9 @@ export function resolveExpressions<T>(value: T, context: Record<string, any>): T
     if (!value.includes('{{')) return value;
     const full = value.match(FULL_EXPR_RE);
     if (full) return evaluateExpression(full[1], context);
-    return value.replace(/\{\{\s*([\s\S]+?)\s*\}\}/g, (_m, expr: string) => {
-      const v = evaluateExpression(expr, context);
-      return v == null ? '' : String(v);
+    return value.replace(/\{\{\s*([\s\S]+?)\s*\}\}/g, (_match, expression: string) => {
+      const resolved = evaluateExpression(expression, context);
+      return resolved == null ? '' : String(resolved);
     }) as unknown as T;
   }
   if (Array.isArray(value)) {

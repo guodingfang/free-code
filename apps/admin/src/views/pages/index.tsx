@@ -43,13 +43,13 @@ export default defineComponent({
     const load = async () => {
       loading.value = true;
       try {
-        const res = await getPageList({ ...searchForm, page: pagination.page, pageSize: pagination.pageSize });
-        if (res.code !== 0) {
-          ElMessage.error(res.message);
+        const response = await getPageList({ ...searchForm, page: pagination.page, pageSize: pagination.pageSize });
+        if (response.code !== 0) {
+          ElMessage.error(response.message);
           return;
         }
-        list.value = res.data.list;
-        pagination.total = res.data.total;
+        list.value = response.data.list;
+        pagination.total = response.data.total;
       } finally {
         loading.value = false;
       }
@@ -61,10 +61,10 @@ export default defineComponent({
     };
 
     const loadModules = async () => {
-      const res = await getModuleList({ page: 1, pageSize: 100 });
-      if (res.code === 0) modules.value = res.data.list;
+      const response = await getModuleList({ page: 1, pageSize: 100 });
+      if (response.code === 0) modules.value = response.data.list;
     };
-    const moduleName = (id?: string | null) => modules.value.find((m) => m.id === id)?.name || '—';
+    const moduleName = (id?: string | null) => modules.value.find((module) => module.id === id)?.name || '—';
 
     const searchProps = reactive<FormSchemaItem[]>([
       {
@@ -76,8 +76,8 @@ export default defineComponent({
         props: {
           clearable: true,
           placeholder: '搜索页面名称',
-          onKeydown: (e: KeyboardEvent) => {
-            if (e.key === 'Enter') onSearch();
+          onKeydown: (event: KeyboardEvent) => {
+            if (event.key === 'Enter') onSearch();
           },
         },
       },
@@ -109,29 +109,29 @@ export default defineComponent({
     };
 
     const handleCopy = async (row: PageMeta) => {
-      const res = await copyPage(row.id, userStore.name);
-      if (res.code !== 0) {
-        ElMessage.error(res.message);
+      const response = await copyPage(row.id, userStore.name);
+      if (response.code !== 0) {
+        ElMessage.error(response.message);
         return;
       }
-      ElMessage.success(`已复制为「${res.data.name}」`);
+      ElMessage.success(`已复制为「${response.data.name}」`);
       load();
     };
 
     const handlePublish = async (row: PageMeta) => {
-      const res = await publishPage(row.id, userStore.name);
-      if (res.code !== 0) {
-        ElMessage.error(res.message);
+      const response = await publishPage(row.id, userStore.name);
+      if (response.code !== 0) {
+        ElMessage.error(response.message);
         return;
       }
-      ElMessage.success('发布成功，版本 v' + res.data.version);
+      ElMessage.success('发布成功，版本 v' + response.data.version);
       load();
     };
 
     const handleOffline = async (row: PageMeta) => {
-      const res = await offlinePage(row.id, userStore.name);
-      if (res.code !== 0) {
-        ElMessage.error(res.message);
+      const response = await offlinePage(row.id, userStore.name);
+      if (response.code !== 0) {
+        ElMessage.error(response.message);
         return;
       }
       ElMessage.success('已下线');
@@ -146,9 +146,9 @@ export default defineComponent({
       } catch {
         return;
       }
-      const res = await softDeletePage(row.id, userStore.name);
-      if (res.code !== 0) {
-        ElMessage.error(res.message);
+      const response = await softDeletePage(row.id, userStore.name);
+      if (response.code !== 0) {
+        ElMessage.error(response.message);
         return;
       }
       ElMessage.success('已移入回收站');
@@ -156,12 +156,12 @@ export default defineComponent({
     };
 
     const handleSaveAsTemplate = async (row: PageMeta) => {
-      const res = await saveAsTemplate(row.id, userStore.name);
-      if (res.code !== 0) {
-        ElMessage.error(res.message);
+      const response = await saveAsTemplate(row.id, userStore.name);
+      if (response.code !== 0) {
+        ElMessage.error(response.message);
         return;
       }
-      ElMessage.success(`已另存为模板「${res.data.name}」`);
+      ElMessage.success(`已另存为模板「${response.data.name}」`);
     };
 
     const openVersions = (row: PageMeta) => {

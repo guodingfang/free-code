@@ -630,8 +630,8 @@ export interface PropBinding {
 }
 
 /** 判断一个 prop 值是否为绑定描述符 */
-export function isPropBinding(v: any): v is PropBinding {
-  return !!v && typeof v === 'object' && '__bind' in v;
+export function isPropBinding(value: any): value is PropBinding {
+  return !!value && typeof value === 'object' && '__bind' in value;
 }
 
 // ==================== 管理端 / Mock 服务类型 ====================

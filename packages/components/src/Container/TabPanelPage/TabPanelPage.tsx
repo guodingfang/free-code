@@ -4,11 +4,11 @@ import { BaseComponent } from '../../Abstract';
 import { css } from '@emotion/css';
 import { ElScrollbar } from 'element-plus';
 
-function debounce(fn: () => void, delay: number) {
+function debounce(callback: () => void, delay: number) {
   let timer: ReturnType<typeof setTimeout> | null = null;
   return () => {
     if (timer) clearTimeout(timer);
-    timer = setTimeout(fn, delay);
+    timer = setTimeout(callback, delay);
   };
 }
 

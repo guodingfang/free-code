@@ -10,9 +10,9 @@ export function useECharts(getOption: () => EChartsOption) {
   const chartRef = shallowRef<ReturnType<typeof echarts.init> | null>(null);
   let options: EChartsOption = {};
 
-  const renderChart = async (opt: EChartsOption) => {
+  const renderChart = async (nextOption: EChartsOption) => {
     if (!containerRef.value) return;
-    options = opt;
+    options = nextOption;
     if (chartRef.value) {
       chartRef.value.setOption(options, true);
     } else {
@@ -31,8 +31,8 @@ export function useECharts(getOption: () => EChartsOption) {
   });
 
   // option 变化
-  watch(getOption, (opt) => {
-    renderChart(opt);
+  watch(getOption, (nextOption) => {
+    renderChart(nextOption);
   }, { deep: true });
 
   // 自适应尺寸

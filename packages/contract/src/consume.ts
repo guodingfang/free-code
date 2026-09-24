@@ -12,26 +12,26 @@ import type { ConsumedPoint } from './types';
  */
 
 /** 组件 config.props 是否为特定类型（防御性：props 可能缺失/为空） */
-function propsOf(el: any, type: string): Record<string, any> | null {
-  if (!el || typeof el !== 'object') return null;
-  if (el.type !== type) return null;
-  const props = el?.config?.props;
+function propsOf(element: any, type: string): Record<string, any> | null {
+  if (!element || typeof element !== 'object') return null;
+  if (element.type !== type) return null;
+  const props = element?.config?.props;
   return props && typeof props === 'object' ? props : null;
 }
 
 function tablePoints(props: Record<string, any>): ConsumedPoint[] {
   const out: ConsumedPoint[] = [];
   const columns = Array.isArray(props.columns) ? props.columns : [];
-  columns.forEach((col, i) => {
-    if (!col || typeof col !== 'object') return;
-    const field = typeof col.field === 'string' ? col.field : '';
+  columns.forEach((column, index) => {
+    if (!column || typeof column !== 'object') return;
+    const field = typeof column.field === 'string' ? column.field : '';
     if (!field) return;
-    const title = typeof col.title === 'string' && col.title ? col.title : '';
+    const title = typeof column.title === 'string' && column.title ? column.title : '';
     out.push({
       field,
-      slotKey: `columns:${i}:field`,
-      slotLabel: `列·${title || `第 ${i + 1} 列`}`,
-      propPath: ['columns', i, 'field'],
+      slotKey: `columns:${index}:field`,
+      slotLabel: `列·${title || `第 ${index + 1} 列`}`,
+      propPath: ['columns', index, 'field'],
       desc: title || undefined,
     });
   });
@@ -61,20 +61,20 @@ function chartPoints(props: Record<string, any>): ConsumedPoint[] {
     });
   }
   const grids = Array.isArray(props.grids) ? props.grids : [];
-  grids.forEach((grid, j) => {
+  grids.forEach((grid, gridIndex) => {
     if (!grid || typeof grid !== 'object') return;
     const series: any[] = Array.isArray(grid.series) ? grid.series : [];
     const gridTitle = typeof grid.title === 'string' && grid.title ? grid.title : '';
-    series.forEach((s, k) => {
-      if (!s || typeof s !== 'object') return;
-      const field = typeof s.field === 'string' ? s.field : '';
+    series.forEach((seriesItem, seriesIndex) => {
+      if (!seriesItem || typeof seriesItem !== 'object') return;
+      const field = typeof seriesItem.field === 'string' ? seriesItem.field : '';
       if (!field) return;
-      const name = typeof s.name === 'string' && s.name ? s.name : '';
+      const name = typeof seriesItem.name === 'string' && seriesItem.name ? seriesItem.name : '';
       out.push({
         field,
-        slotKey: `grids:${j}:series:${k}:field`,
-        slotLabel: `${gridTitle || `组 ${j + 1}`}·${name || field}`,
-        propPath: ['grids', j, 'series', k, 'field'],
+        slotKey: `grids:${gridIndex}:series:${seriesIndex}:field`,
+        slotLabel: `${gridTitle || `组 ${gridIndex + 1}`}·${name || field}`,
+        propPath: ['grids', gridIndex, 'series', seriesIndex, 'field'],
         desc: name || undefined,
       });
     });
@@ -86,13 +86,13 @@ function chartPoints(props: Record<string, any>): ConsumedPoint[] {
  * 扫描一个组件元素的全部结构化消费点。
  * 未知类型 → []。
  */
-export function scanConsumedPoints(el: any): ConsumedPoint[] {
-  if (!el || typeof el !== 'object') return [];
-  if (el.type === 'TablePro') {
-    const props = propsOf(el, 'TablePro');
+export function scanConsumedPoints(element: any): ConsumedPoint[] {
+  if (!element || typeof element !== 'object') return [];
+  if (element.type === 'TablePro') {
+    const props = propsOf(element, 'TablePro');
     if (props) return tablePoints(props);
-  } else if (el.type === 'ChartPro') {
-    const props = propsOf(el, 'ChartPro');
+  } else if (element.type === 'ChartPro') {
+    const props = propsOf(element, 'ChartPro');
     if (props) return chartPoints(props);
   }
   return [];
@@ -107,14 +107,14 @@ export function scanConsumedPoints(el: any): ConsumedPoint[] {
 export function scanConsumedOfApi(elementsMap: Record<string, any> | undefined, apiId: string): ConsumedPoint[] {
   if (!elementsMap || typeof elementsMap !== 'object') return [];
   const byField = new Map<string, ConsumedPoint>();
-  Object.values(elementsMap).forEach((el: any) => {
-    if (!el || typeof el !== 'object') return;
-    const apiRef = el?.config?.api;
+  Object.values(elementsMap).forEach((element: any) => {
+    if (!element || typeof element !== 'object') return;
+    const apiRef = element?.config?.api;
     if (!apiRef || apiRef.apiId !== apiId) return;
-    scanConsumedPoints(el).forEach((p) => {
-      const prev = byField.get(p.field);
-      if (!prev) byField.set(p.field, p);
-      else if (!prev.desc && p.desc) byField.set(p.field, { ...prev, desc: p.desc });
+    scanConsumedPoints(element).forEach((point) => {
+      const prev = byField.get(point.field);
+      if (!prev) byField.set(point.field, point);
+      else if (!prev.desc && point.desc) byField.set(point.field, { ...prev, desc: point.desc });
     });
   });
   return Array.from(byField.values());

@@ -26,12 +26,12 @@ export default defineComponent({
     const load = async () => {
       loading.value = true;
       try {
-        const res = await getRoleList();
-        if (res.code !== 0) {
-          ElMessage.error(res.message);
+        const response = await getRoleList();
+        if (response.code !== 0) {
+          ElMessage.error(response.message);
           return;
         }
-        list.value = res.data;
+        list.value = response.data;
       } finally {
         loading.value = false;
       }
@@ -58,9 +58,9 @@ export default defineComponent({
       } catch {
         return;
       }
-      const res = await deleteRole(row.id);
-      if (res.code !== 0) {
-        ElMessage.error(res.message);
+      const response = await deleteRole(row.id);
+      if (response.code !== 0) {
+        ElMessage.error(response.message);
         return;
       }
       ElMessage.success('已删除');

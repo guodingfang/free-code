@@ -4,17 +4,17 @@ import { useResizeObserver } from '@vueuse/core';
 import { css } from '@emotion/css';
 import type { ITableColumn } from './types';
 
-function debounce(fn: () => void, delay: number) {
+function debounce(callback: () => void, delay: number) {
   let timer: ReturnType<typeof setTimeout> | null = null;
   return () => {
     if (timer) clearTimeout(timer);
-    timer = setTimeout(fn, delay);
+    timer = setTimeout(callback, delay);
   };
 }
 
-function omit<T extends Record<string, any>, K extends string>(obj: T, keys: K[]): Omit<T, K> {
-  const result = { ...obj };
-  keys.forEach((k) => delete result[k]);
+function omit<T extends Record<string, any>, K extends string>(source: T, keys: K[]): Omit<T, K> {
+  const result = { ...source };
+  keys.forEach((key) => delete result[key]);
   return result as Omit<T, K>;
 }
 
@@ -122,23 +122,23 @@ export default defineComponent({
         return columns
           .filter((item) => !toValue(item.hidden))
           .map((item) => {
-            const col = { ...item } as any;
-            col.align = col.align || 'center';
-            col.showOverflow = true;
+            const column = { ...item } as any;
+            column.align = column.align || 'center';
+            column.showOverflow = true;
 
             if (item.enum) {
               return {
-                ...omit(col, ['enum', 'dict']),
+                ...omit(column, ['enum', 'dict']),
                 type: 'html',
                 children: item.children ? renderColumns(toRaw(item.children)) : undefined,
                 formatter: ({ cellValue }: { cellValue: any }) => {
-                  const cur = item.dict?.find((d) => d.value === cellValue);
-                  return `<span class="${cur?.className || ''}">${cur?.label || ''}</span>`;
+                  const current = item.dict?.find((entry) => entry.value === cellValue);
+                  return `<span class="${current?.className || ''}">${current?.label || ''}</span>`;
                 },
               };
             } else {
               return {
-                ...col,
+                ...column,
                 children: item.children ? renderColumns(toRaw(item.children)) : undefined,
               };
             }

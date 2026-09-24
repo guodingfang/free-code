@@ -8,7 +8,7 @@ export default defineEventHandler(async (event): Promise<ApiResponse<Omit<UserIt
   const query = getQuery(event) as { id?: string };
   const id = query.id || '';
   const users = await readTable<UserItem>('users');
-  const user = users.find((u) => u.id === id && !u.deletedAt);
+  const user = users.find((user) => user.id === id && !user.deletedAt);
   if (!user) return fail('用户不存在');
   const { password: _pw, ...rest } = user;
   return ok<Omit<UserItem, 'password'>>(rest);

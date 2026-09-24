@@ -28,17 +28,17 @@ const groupClass = css({
 });
 
 /** 根据配置项生成校验规则（required + 自定义 rules） */
-const getRules = (val: FormSchemaItem): any[] => {
+const getRules = (item: FormSchemaItem): any[] => {
   let rules: any[] = [];
-  if (val.required) {
+  if (item.required) {
     rules.push({
       required: true,
-      message: `${['input', 'textarea', 'number'].includes(val.type || '') ? '请输入' : '请选择'}${val.label}`,
-      trigger: ['input', 'textarea', 'number'].includes(val.type || '') ? 'blur' : 'change',
+      message: `${['input', 'textarea', 'number'].includes(item.type || '') ? '请输入' : '请选择'}${item.label}`,
+      trigger: ['input', 'textarea', 'number'].includes(item.type || '') ? 'blur' : 'change',
     });
   }
-  if (Array.isArray(val.rules)) {
-    rules = [...rules, ...val.rules];
+  if (Array.isArray(item.rules)) {
+    rules = [...rules, ...item.rules];
   }
   return rules;
 };

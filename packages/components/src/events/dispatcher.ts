@@ -11,25 +11,25 @@ export interface EventContext {
 }
 
 /** 动作执行器：type → 执行函数（params 已做表达式求值） */
-const executors: Record<string, (p: any, ctx: EventContext) => void | Promise<void>> = {
+const executors: Record<string, (payload: any, context: EventContext) => void | Promise<void>> = {
   // 调用数据源（强制加载并传参），共享 states 更新会驱动绑定同一 apiId 的组件重渲染
-  callApi: (p) => {
-    useDataStore().load(p.apiId, p.args, p.argModes);
+  callApi: (payload) => {
+    useDataStore().load(payload.apiId, payload.args, payload.argModes);
   },
   // callApi 简写（无参刷新）
-  refresh: (p) => {
-    useDataStore().load(p.apiId);
+  refresh: (payload) => {
+    useDataStore().load(payload.apiId);
   },
   // 消息提示
-  message: (p) => {
-    const fn = (ElMessage as any)[p.type || 'success'];
-    if (typeof fn === 'function') fn(p.content);
-    else ElMessage(p.content);
+  message: (payload) => {
+    const handler = (ElMessage as any)[payload.type || 'success'];
+    if (typeof handler === 'function') handler(payload.content);
+    else ElMessage(payload.content);
   },
 };
 
 /** 顺序执行动作链；默认异常中断，continueOnError 可继续 */
-export async function runActions(actions: Action[], ctx: EventContext): Promise<void> {
+export async function runActions(actions: Action[], context: EventContext): Promise<void> {
   for (const action of actions || []) {
     try {
       const executor = executors[action.type];
@@ -37,9 +37,9 @@ export async function runActions(actions: Action[], ctx: EventContext): Promise<
         console.warn(`[ActionDispatcher] 未实现的动作类型: ${action.type}`);
         continue;
       }
-      await executor(resolveExpressions(action.params, ctx), ctx);
-    } catch (e) {
-      console.error(`[ActionDispatcher] 动作 ${action.type} 执行失败:`, e);
+      await executor(resolveExpressions(action.params, context), context);
+    } catch (error) {
+      console.error(`[ActionDispatcher] 动作 ${action.type} 执行失败:`, error);
       if (!action.continueOnError) break;
     }
   }
@@ -54,11 +54,11 @@ export function buildEventHandlers(
   dataStore: ReturnType<typeof useDataStore>,
 ): Record<string, (payload?: any) => Promise<void>> {
   const handlers: Record<string, (payload?: any) => Promise<void>> = {};
-  (events || []).forEach((evt) => {
-    handlers[evt.eventName] = (payload?: any) => {
+  (events || []).forEach((event) => {
+    handlers[event.eventName] = (payload?: any) => {
       const { apis, vars } = buildExpressionContext(dataStore.states);
-      const ctx: EventContext = { $event: payload, apis, vars };
-      return runActions(evt.actions, ctx);
+      const context: EventContext = { $event: payload, apis, vars };
+      return runActions(event.actions, context);
     };
   });
   return handlers;

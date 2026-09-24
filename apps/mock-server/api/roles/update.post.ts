@@ -8,10 +8,10 @@ import { writeLog } from '../../utils/log';
 export default defineEventHandler(async (event): Promise<ApiResponse<RoleItem>> => {
   const body = (await readBody(event)) as { id: string; code?: string; name?: string; description?: string; menuCodes?: string[] };
   const roles = await readTable<RoleItem>('roles');
-  const role = roles.find((r) => r.id === body.id && !(r as RoleItem & { deletedAt?: string }).deletedAt);
+  const role = roles.find((role) => role.id === body.id && !(role as RoleItem & { deletedAt?: string }).deletedAt);
   if (!role) return fail('角色不存在');
   if (body.code !== undefined && body.code !== role.code) {
-    if (roles.some((r) => r.code === body.code)) return fail('角色编码已存在');
+    if (roles.some((role) => role.code === body.code)) return fail('角色编码已存在');
     role.code = body.code;
   }
   if (body.name !== undefined) role.name = body.name;

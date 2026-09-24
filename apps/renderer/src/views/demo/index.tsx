@@ -25,13 +25,13 @@ export default defineComponent({
     const themeMode = computed<'light' | 'dark'>(() => (isDark.value ? 'dark' : 'light'));
 
     const loadStyleSets = async (moduleId: string) => {
-      const mod = await getModule(moduleId);
-      if (mod.code !== 0 || !mod.data) return;
-      const ids = mod.data.styleSetIds || [];
-      if (!ids.length) return;
-      const res = await getStyleSets(ids);
-      if (res.code !== 0 || !res.data.length) return;
-      mergedTokens.value = Object.assign({}, ...res.data.map((s) => s.tokens));
+      const moduleData = await getModule(moduleId);
+      if (moduleData.code !== 0 || !moduleData.data) return;
+      const styleSetIds = moduleData.data.styleSetIds || [];
+      if (!styleSetIds.length) return;
+      const response = await getStyleSets(styleSetIds);
+      if (response.code !== 0 || !response.data.length) return;
+      mergedTokens.value = Object.assign({}, ...response.data.map((styleSet) => styleSet.tokens));
     };
 
     onMounted(async () => {
@@ -40,9 +40,9 @@ export default defineComponent({
       const queryModuleId = route.query.moduleId as string | undefined;
       let loaded: any = null;
       if (pageId) {
-        const res = await pageApi.getPage(pageId);
-        if (res.code === 0 && res.data) {
-          loaded = res.data;
+        const response = await pageApi.getPage(pageId);
+        if (response.code === 0 && response.data) {
+          loaded = response.data;
           page.value = loaded;
           // 预览访问计入看板统计（mock server 内自增）
           pageApi.trackVisit().catch(() => undefined);
@@ -61,12 +61,18 @@ export default defineComponent({
     });
 
     return () => {
-      const p = page.value;
-      if (!p) {
+      const currentPage = page.value;
+      if (!currentPage) {
         return <div class={css(cs.wid_100, cs.hei_100)} />;
       }
       const content = (
-        <RendererRoot elements={p.elements} elementsMap={p.elementsMap} apis={p.apis} variables={p.variables} config={p.config} />
+        <RendererRoot
+          elements={currentPage.elements}
+          elementsMap={currentPage.elementsMap}
+          apis={currentPage.apis}
+          variables={currentPage.variables}
+          config={currentPage.config}
+        />
       );
       const overrides = themeOverrides.value;
       if (!overrides) {

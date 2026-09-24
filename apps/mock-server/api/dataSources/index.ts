@@ -19,12 +19,17 @@ export default defineEventHandler(async (event): Promise<ApiResponse<unknown>> =
     let list = await readTable<DataSource>('dataSources');
 
     if (query.keyword) {
-      const kw = query.keyword.trim();
-      list = list.filter((d) => d.name.includes(kw) || d.code.includes(kw) || (d.description || '').includes(kw));
+      const keyword = query.keyword.trim();
+      list = list.filter(
+        (dataSource) =>
+          dataSource.name.includes(keyword) ||
+          dataSource.code.includes(keyword) ||
+          (dataSource.description || '').includes(keyword),
+      );
     }
-    if (query.moduleId) list = list.filter((d) => d.moduleId === query.moduleId);
-    if (query.status) list = list.filter((d) => d.status === (query.status as DataSourceStatus));
-    list = list.slice().sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    if (query.moduleId) list = list.filter((dataSource) => dataSource.moduleId === query.moduleId);
+    if (query.status) list = list.filter((dataSource) => dataSource.status === (query.status as DataSourceStatus));
+    list = list.slice().sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
     const total = list.length;
     const page = Number(query.page || 1);
     const pageSize = Number(query.pageSize || 10);
@@ -37,9 +42,9 @@ export default defineEventHandler(async (event): Promise<ApiResponse<unknown>> =
     const body = (await readBody(event)) as Partial<DataSource> & { operator?: string };
     if (!body.code || !body.name || !body.moduleId) return fail('缺少 code、name 或 moduleId');
     const dataSources = await readTable<DataSource>('dataSources');
-    if (dataSources.some((d) => d.code === body.code)) return fail('数据源编码已存在');
+    if (dataSources.some((dataSource) => dataSource.code === body.code)) return fail('数据源编码已存在');
     const { operator, ...rest } = body;
-    const t = now();
+    const timestamp = now();
     const dataSource: DataSource = {
       id: genId('ds'),
       ...rest,
@@ -50,8 +55,8 @@ export default defineEventHandler(async (event): Promise<ApiResponse<unknown>> =
       autoLoad: rest.autoLoad ?? false,
       status: rest.status || 'enabled',
       description: rest.description || '',
-      createdAt: t,
-      updatedAt: t,
+      createdAt: timestamp,
+      updatedAt: timestamp,
     };
     dataSources.push(dataSource);
     await writeTable('dataSources', dataSources);

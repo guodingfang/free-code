@@ -17,7 +17,7 @@ const entryCss = css({
 });
 const captionCss = css({ fontSize: '13px', fontWeight: 600, color: 'var(--el-text-color-regular)', flexShrink: 0 });
 const growCss = css({ flex: '1', display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0 });
-const phaseBadge = (color: string, bg: string) =>
+const phaseBadge = (color: string, backgroundColor: string) =>
   css({
     flexShrink: 0,
     fontSize: '12px',
@@ -25,7 +25,7 @@ const phaseBadge = (color: string, bg: string) =>
     borderRadius: '4px',
     padding: '0 8px',
     color,
-    background: bg,
+    background: backgroundColor,
   });
 const emptyCss = css({ fontSize: '12px', color: 'var(--el-text-color-placeholder)' });
 const disabledBadgeCss = css({
@@ -59,19 +59,19 @@ export default defineComponent({
 
     const enabledBefore = computed(() => {
       if (props.only === 'after') return 0;
-      return (props.modelValue?.before || []).filter((r) => r && r.enabled !== false).length;
+      return (props.modelValue?.before || []).filter((rule) => rule && rule.enabled !== false).length;
     });
     const enabledAfter = computed(() => {
       if (props.only === 'before') return 0;
-      return (props.modelValue?.after || []).filter((r) => r && r.enabled !== false).length;
+      return (props.modelValue?.after || []).filter((rule) => rule && rule.enabled !== false).length;
     });
     const total = computed(() => countAll(props.modelValue, props.only));
 
     const summaryText = computed(() => {
-      const segs: string[] = [];
-      if (enabledBefore.value) segs.push(`前置 ${enabledBefore.value}`);
-      if (enabledAfter.value) segs.push(`后置 ${enabledAfter.value}`);
-      if (segs.length) return segs.join(' · ');
+      const segments: string[] = [];
+      if (enabledBefore.value) segments.push(`前置 ${enabledBefore.value}`);
+      if (enabledAfter.value) segments.push(`后置 ${enabledAfter.value}`);
+      if (segments.length) return segments.join(' · ');
       return total.value > 0 ? `共 ${total.value} 条（已停用）` : '';
     });
 
@@ -81,7 +81,7 @@ export default defineComponent({
       return total.value > 0 ? '编辑配置' : '配置拦截器';
     });
 
-    const onSave = (v: RequestInterceptors | null) => emit('update:modelValue', v);
+    const onSave = (value: RequestInterceptors | null) => emit('update:modelValue', value);
 
     return () => (
       <>
@@ -121,7 +121,7 @@ export default defineComponent({
           only={props.only}
           readonly={props.readonly}
           title={props.dialogTitle || props.caption}
-          onUpdate:modelValue={(v: boolean) => (dialogVisible.value = v)}
+          onUpdate:modelValue={(visible: boolean) => (dialogVisible.value = visible)}
           onSave={onSave}
         />
       </>

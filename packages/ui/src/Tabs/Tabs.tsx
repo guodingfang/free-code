@@ -57,8 +57,8 @@ export default defineComponent<Props>({
         {...omit(props, ['options'])}
         {...attrs}
         class={TabsCss(props.tabPosition)}
-        onUpdate:modelValue={(val) => {
-          emit('update:modelValue', val);
+        onUpdate:modelValue={(value) => {
+          emit('update:modelValue', value);
         }}
       >
         {map(props.options, (item: TabPaneProps) => (

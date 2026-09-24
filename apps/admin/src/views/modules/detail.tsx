@@ -54,7 +54,7 @@ interface EnvForm {
   interceptors: RequestInterceptors | null;
 }
 
-const clone = <T,>(v: T): T => (v == null ? v : JSON.parse(JSON.stringify(v)));
+const clone = <T,>(value: T): T => (value == null ? value : JSON.parse(JSON.stringify(value)));
 const emptyEnv = (): EnvForm => ({
   apiPrefix: '',
   baseUrl: '',
@@ -111,34 +111,34 @@ export default defineComponent({
     const variableLoading = ref(false);
 
     const load = async () => {
-      const res = await getModuleDetail(moduleId);
-      if (res.code !== 0) {
-        ElMessage.error(res.message);
+      const response = await getModuleDetail(moduleId);
+      if (response.code !== 0) {
+        ElMessage.error(response.message);
         return;
       }
-      const m = res.data;
-      detail.value = m;
-      basicForm.name = m.name;
-      basicForm.status = m.status;
-      basicForm.description = m.description || '';
-      basicForm.leader = m.leader || '';
-      basicForm.icon = m.icon || '';
-      checkedStyleSetIds.value = m.styleSetIds || [];
-      ENV_KEYS.forEach((k) => {
-        const e = m.envs?.[k];
-        envForm[k].apiPrefix = e?.apiPrefix || '';
-        envForm[k].baseUrl = e?.baseUrl || '';
-        envForm[k].timeout = e?.timeout;
-        envForm[k].headerRows = Object.entries(e?.headers || {}).map(([key, value]) => ({ key, value }));
-        envForm[k].interceptors = e?.interceptors ? clone(e.interceptors) : null;
+      const module = response.data;
+      detail.value = module;
+      basicForm.name = module.name;
+      basicForm.status = module.status;
+      basicForm.description = module.description || '';
+      basicForm.leader = module.leader || '';
+      basicForm.icon = module.icon || '';
+      checkedStyleSetIds.value = module.styleSetIds || [];
+      ENV_KEYS.forEach((envKey) => {
+        const env = module.envs?.[envKey];
+        envForm[envKey].apiPrefix = env?.apiPrefix || '';
+        envForm[envKey].baseUrl = env?.baseUrl || '';
+        envForm[envKey].timeout = env?.timeout;
+        envForm[envKey].headerRows = Object.entries(env?.headers || {}).map(([key, value]) => ({ key, value }));
+        envForm[envKey].interceptors = env?.interceptors ? clone(env.interceptors) : null;
       });
     };
 
     const loadDicts = async () => {
       dictLoading.value = true;
       try {
-        const res = await getDictList({ moduleId, page: 1, pageSize: 100 });
-        if (res.code === 0) dictList.value = res.data.list.filter((d) => d.moduleId === moduleId);
+        const response = await getDictList({ moduleId, page: 1, pageSize: 100 });
+        if (response.code === 0) dictList.value = response.data.list.filter((dict) => dict.moduleId === moduleId);
       } finally {
         dictLoading.value = false;
       }
@@ -147,8 +147,8 @@ export default defineComponent({
     const loadStyleSets = async () => {
       styleSetLoading.value = true;
       try {
-        const res = await getStyleSetList({ page: 1, pageSize: 100 });
-        if (res.code === 0) styleSets.value = res.data.list;
+        const response = await getStyleSetList({ page: 1, pageSize: 100 });
+        if (response.code === 0) styleSets.value = response.data.list;
       } finally {
         styleSetLoading.value = false;
       }
@@ -157,8 +157,8 @@ export default defineComponent({
     const loadDataSources = async () => {
       dataSourceLoading.value = true;
       try {
-        const res = await getDataSourceList({ moduleId, page: 1, pageSize: 100 });
-        if (res.code === 0) dataSources.value = res.data.list;
+        const response = await getDataSourceList({ moduleId, page: 1, pageSize: 100 });
+        if (response.code === 0) dataSources.value = response.data.list;
       } finally {
         dataSourceLoading.value = false;
       }
@@ -167,8 +167,8 @@ export default defineComponent({
     const loadComponents = async () => {
       componentLoading.value = true;
       try {
-        const res = await getComponentList({ moduleId, page: 1, pageSize: 100 });
-        if (res.code === 0) components.value = res.data.list;
+        const response = await getComponentList({ moduleId, page: 1, pageSize: 100 });
+        if (response.code === 0) components.value = response.data.list;
       } finally {
         componentLoading.value = false;
       }
@@ -177,8 +177,8 @@ export default defineComponent({
     const loadVariables = async () => {
       variableLoading.value = true;
       try {
-        const res = await getVariableList({ moduleId, page: 1, pageSize: 100 });
-        if (res.code === 0) variables.value = res.data.list;
+        const response = await getVariableList({ moduleId, page: 1, pageSize: 100 });
+        if (response.code === 0) variables.value = response.data.list;
       } finally {
         variableLoading.value = false;
       }
@@ -187,13 +187,13 @@ export default defineComponent({
     const saveStyleSets = async () => {
       styleSetSaving.value = true;
       try {
-        const res = await updateModule(moduleId, { styleSetIds: checkedStyleSetIds.value });
-        if (res.code !== 0) {
-          ElMessage.error(res.message);
+        const response = await updateModule(moduleId, { styleSetIds: checkedStyleSetIds.value });
+        if (response.code !== 0) {
+          ElMessage.error(response.message);
           return;
         }
         ElMessage.success('关联样式已保存');
-        detail.value = { ...detail.value!, ...res.data };
+        detail.value = { ...detail.value!, ...response.data };
       } finally {
         styleSetSaving.value = false;
       }
@@ -206,19 +206,19 @@ export default defineComponent({
       }
       basicSaving.value = true;
       try {
-        const res = await updateModule(moduleId, {
+        const response = await updateModule(moduleId, {
           name: basicForm.name.trim(),
           status: basicForm.status,
           description: basicForm.description.trim(),
           leader: basicForm.leader.trim() || undefined,
           icon: basicForm.icon.trim() || undefined,
         });
-        if (res.code !== 0) {
-          ElMessage.error(res.message);
+        if (response.code !== 0) {
+          ElMessage.error(response.message);
           return;
         }
         ElMessage.success('基本信息已保存');
-        detail.value = { ...detail.value!, ...res.data };
+        detail.value = { ...detail.value!, ...response.data };
       } finally {
         basicSaving.value = false;
       }
@@ -228,29 +228,29 @@ export default defineComponent({
       envSaving.value = true;
       try {
         const envs: ModuleItem['envs'] = {};
-        ENV_KEYS.forEach((k) => {
-          const f = envForm[k];
+        ENV_KEYS.forEach((envKey) => {
+          const env = envForm[envKey];
           const headers: Record<string, string> = {};
-          f.headerRows.forEach((r) => {
-            if (r.key.trim()) headers[r.key.trim()] = r.value;
+          env.headerRows.forEach((headerRow) => {
+            if (headerRow.key.trim()) headers[headerRow.key.trim()] = headerRow.value;
           });
           const block: ModuleItem['envs'][EnvKey] = {
-            apiPrefix: f.apiPrefix.trim(),
-            baseUrl: f.baseUrl.trim(),
-            timeout: f.timeout ?? undefined,
+            apiPrefix: env.apiPrefix.trim(),
+            baseUrl: env.baseUrl.trim(),
+            timeout: env.timeout ?? undefined,
             headers,
           };
           // 拦截器清空则不带（避免残留旧值覆盖运行时）
-          if (f.interceptors) block.interceptors = f.interceptors;
-          envs[k] = block;
+          if (env.interceptors) block.interceptors = env.interceptors;
+          envs[envKey] = block;
         });
-        const res = await updateModule(moduleId, { envs });
-        if (res.code !== 0) {
-          ElMessage.error(res.message);
+        const response = await updateModule(moduleId, { envs });
+        if (response.code !== 0) {
+          ElMessage.error(response.message);
           return;
         }
         ElMessage.success('环境配置已保存');
-        detail.value = { ...detail.value!, ...res.data };
+        detail.value = { ...detail.value!, ...response.data };
       } finally {
         envSaving.value = false;
       }
@@ -385,38 +385,50 @@ export default defineComponent({
 
             <ElTabPane label="环境配置" name="env">
               <ElTabs v-model={activeEnv.value} type="card">
-                {ENV_KEYS.map((k) => (
-                  <ElTabPane label={ENV_LABEL[k]} name={k}>
+                {ENV_KEYS.map((envKey) => (
+                  <ElTabPane label={ENV_LABEL[envKey]} name={envKey}>
                     <ElForm labelWidth="100px" class={css({ maxWidth: '680px' })}>
                       <ElFormItem label="API 前缀">
-                        <ElInput v-model={envForm[k].apiPrefix} placeholder="/api" maxlength={100} />
+                        <ElInput v-model={envForm[envKey].apiPrefix} placeholder="/api" maxlength={100} />
                       </ElFormItem>
                       <ElFormItem label="Base URL">
-                        <ElInput v-model={envForm[k].baseUrl} placeholder="https://api.example.com" maxlength={200} />
+                        <ElInput
+                          v-model={envForm[envKey].baseUrl}
+                          placeholder="https://api.example.com"
+                          maxlength={200}
+                        />
                       </ElFormItem>
                       <ElFormItem label="超时(ms)">
-                        <ElInputNumber v-model={envForm[k].timeout} min={0} step={1000} style={{ width: '100%' }} />
+                        <ElInputNumber
+                          v-model={envForm[envKey].timeout}
+                          min={0}
+                          step={1000}
+                          style={{ width: '100%' }}
+                        />
                       </ElFormItem>
                       <ElFormItem label="请求头">
                         <div style={{ width: '100%' }}>
-                          {envForm[k].headerRows.map((r, i) => (
-                            <div key={i} style={{ display: 'flex', gap: '8px', marginBottom: '8px' }}>
-                              <ElInput v-model={r.key} placeholder="Header 名" style={{ width: '40%' }} />
-                              <ElInput v-model={r.value} placeholder="值" style={{ flex: 1 }} />
-                              <ElButton icon={Delete} onClick={() => envForm[k].headerRows.splice(i, 1)} />
+                          {envForm[envKey].headerRows.map((headerRow, index) => (
+                            <div key={index} style={{ display: 'flex', gap: '8px', marginBottom: '8px' }}>
+                              <ElInput v-model={headerRow.key} placeholder="Header 名" style={{ width: '40%' }} />
+                              <ElInput v-model={headerRow.value} placeholder="值" style={{ flex: 1 }} />
+                              <ElButton icon={Delete} onClick={() => envForm[envKey].headerRows.splice(index, 1)} />
                             </div>
                           ))}
-                          <ElButton size="small" onClick={() => envForm[k].headerRows.push({ key: '', value: '' })}>
+                          <ElButton
+                            size="small"
+                            onClick={() => envForm[envKey].headerRows.push({ key: '', value: '' })}
+                          >
                             + 添加请求头
                           </ElButton>
                         </div>
                       </ElFormItem>
                       <ElFormItem label="请求拦截器">
                         <InterceptorConfigEntry
-                          caption={`L1 模块级（${ENV_LABEL[k]}）`}
-                          modelValue={envForm[k].interceptors}
-                          onUpdate:modelValue={(v: RequestInterceptors | null) => {
-                            envForm[k].interceptors = v;
+                          caption={`L1 模块级（${ENV_LABEL[envKey]}）`}
+                          modelValue={envForm[envKey].interceptors}
+                          onUpdate:modelValue={(value: RequestInterceptors | null) => {
+                            envForm[envKey].interceptors = value;
                           }}
                         />
                       </ElFormItem>
@@ -449,9 +461,9 @@ export default defineComponent({
             <ElTabPane label={`关联样式（${checkedStyleSetIds.value.length}）`} name="stylesets">
               <div class={css({ maxWidth: '560px' })}>
                 <ElCheckboxGroup v-model={checkedStyleSetIds.value}>
-                  {styleSets.value.map((s) => (
+                  {styleSets.value.map((styleSet) => (
                     <div
-                      key={s.id}
+                      key={styleSet.id}
                       class={css({
                         display: 'flex',
                         alignItems: 'center',
@@ -462,16 +474,16 @@ export default defineComponent({
                         borderRadius: '4px',
                       })}
                     >
-                      <ElCheckbox value={s.id}>
-                        <span class={css({ fontWeight: 500 })}>{s.name}</span>
+                      <ElCheckbox value={styleSet.id}>
+                        <span class={css({ fontWeight: 500 })}>{styleSet.name}</span>
                         <span
                           class={css({ color: 'var(--el-text-color-secondary)', fontSize: '13px', marginLeft: '8px' })}
                         >
-                          {s.code}
+                          {styleSet.code}
                         </span>
                       </ElCheckbox>
                       <span class={css({ color: 'var(--el-text-color-secondary)', fontSize: '12px' })}>
-                        {s.description || ''}
+                        {styleSet.description || ''}
                       </span>
                     </div>
                   ))}

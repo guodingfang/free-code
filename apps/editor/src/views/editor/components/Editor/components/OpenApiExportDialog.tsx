@@ -42,21 +42,23 @@ export default defineComponent({
       },
     );
 
-    const doc = computed(() => {
-      const s = docSource.value;
-      if (!s) return null;
-      return buildOpenApi3(s.apis, { title: s.title, apiPrefix: s.apiPrefix, env: s.env as any });
+    const openApiDocument = computed(() => {
+      const source = docSource.value;
+      if (!source) return null;
+      return buildOpenApi3(source.apis, { title: source.title, apiPrefix: source.apiPrefix, env: source.env as any });
     });
 
-    const jsonText = computed(() => (doc.value ? JSON.stringify(doc.value, null, 2) : '[]'));
+    const jsonText = computed(() => (openApiDocument.value ? JSON.stringify(openApiDocument.value, null, 2) : '[]'));
 
     const summary = computed(() => {
       const apis = docSource.value?.apis ?? {};
-      const apiEntries = Object.values(apis).filter((a) => a.sourceType === 'api' && a.url);
-      let ops = 0;
-      Object.values(doc.value?.paths ?? {}).forEach((methods: any) => (ops += Object.keys(methods).length));
-      const contracted = apiEntries.filter((a) => a.contract);
-      return `接口 ${apiEntries.length} 个 · operation ${ops} · 其中标注契约 ${contracted.length} 个`;
+      const apiEntries = Object.values(apis).filter((api) => api.sourceType === 'api' && api.url);
+      let operationCount = 0;
+      Object.values(openApiDocument.value?.paths ?? {}).forEach(
+        (methods: any) => (operationCount += Object.keys(methods).length),
+      );
+      const contracted = apiEntries.filter((api) => api.contract);
+      return `接口 ${apiEntries.length} 个 · operation ${operationCount} · 其中标注契约 ${contracted.length} 个`;
     });
 
     const handleClose = () => emit('update:modelValue', false);
@@ -73,12 +75,12 @@ export default defineComponent({
     const handleDownload = () => {
       const blob = new Blob([jsonText.value], { type: 'application/json;charset=utf-8' });
       const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `openapi_${pageStore.pageName || 'page'}.json`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = `openapi_${pageStore.pageName || 'page'}.json`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      document.body.removeChild(anchor);
       URL.revokeObjectURL(url);
       ElMessage.success('已下载 OpenAPI JSON');
     };
@@ -86,7 +88,7 @@ export default defineComponent({
     return () => (
       <Dialog
         modelValue={props.modelValue}
-        onUpdate:modelValue={(v: boolean) => emit('update:modelValue', v)}
+        onUpdate:modelValue={(value: boolean) => emit('update:modelValue', value)}
         title="导出 OpenAPI 契约"
         width="760px"
         align-center
@@ -94,10 +96,10 @@ export default defineComponent({
           footer: () => (
             <div class={css(cs.flex, cs.jc_fe, cs.gap_x2)}>
               <ElButton onClick={handleClose}>关闭</ElButton>
-              <ElButton onClick={handleCopy} disabled={!doc.value}>
+              <ElButton onClick={handleCopy} disabled={!openApiDocument.value}>
                 复制 JSON
               </ElButton>
-              <ElButton type="primary" onClick={handleDownload} disabled={!doc.value}>
+              <ElButton type="primary" onClick={handleDownload} disabled={!openApiDocument.value}>
                 下载 .json
               </ElButton>
             </div>

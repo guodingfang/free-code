@@ -37,7 +37,7 @@ export const usePermissionStore = defineStore("pure-permission", {
       let cacheLength = this.cachePageList.length;
       const nameList = getKeyList(useMultiTagsStoreHook().multiTags, "name");
       while (cacheLength > 0) {
-        nameList.findIndex(v => v === this.cachePageList[cacheLength - 1]) ===
+        nameList.findIndex(name => name === this.cachePageList[cacheLength - 1]) ===
           -1 &&
           this.cachePageList.splice(
             this.cachePageList.indexOf(this.cachePageList[cacheLength - 1]),
@@ -47,10 +47,10 @@ export const usePermissionStore = defineStore("pure-permission", {
       }
     },
     cacheOperate({ mode, name }: cacheType) {
-      const delIndex = this.cachePageList.findIndex(v => v === name);
+      const delIndex = this.cachePageList.findIndex(cachedName => cachedName === name);
       switch (mode) {
         case "refresh":
-          this.cachePageList = this.cachePageList.filter(v => v !== name);
+          this.cachePageList = this.cachePageList.filter(cachedName => cachedName !== name);
           this.clearCache();
           break;
         case "add":

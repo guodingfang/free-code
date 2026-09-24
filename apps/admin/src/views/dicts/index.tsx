@@ -28,19 +28,19 @@ export default defineComponent({
 
     const moduleName = (id?: string | null): string => {
       if (!id) return '全局';
-      return modules.value.find((m) => m.id === id)?.name || id;
+      return modules.value.find((module) => module.id === id)?.name || id;
     };
 
     const load = async () => {
       loading.value = true;
       try {
-        const res = await getDictList({ ...searchForm, page: pagination.page, pageSize: pagination.pageSize });
-        if (res.code !== 0) {
-          ElMessage.error(res.message);
+        const response = await getDictList({ ...searchForm, page: pagination.page, pageSize: pagination.pageSize });
+        if (response.code !== 0) {
+          ElMessage.error(response.message);
           return;
         }
-        list.value = res.data.list;
-        pagination.total = res.data.total;
+        list.value = response.data.list;
+        pagination.total = response.data.total;
       } finally {
         loading.value = false;
       }
@@ -67,9 +67,9 @@ export default defineComponent({
       } catch {
         return;
       }
-      const res = await deleteDict(row.id);
-      if (res.code !== 0) {
-        ElMessage.error(res.message);
+      const response = await deleteDict(row.id);
+      if (response.code !== 0) {
+        ElMessage.error(response.message);
         return;
       }
       ElMessage.success('已删除');
@@ -86,8 +86,8 @@ export default defineComponent({
         props: {
           clearable: true,
           placeholder: '搜索字典类型/名称',
-          onKeydown: (e: KeyboardEvent) => {
-            if (e.key === 'Enter') onSearch();
+          onKeydown: (event: KeyboardEvent) => {
+            if (event.key === 'Enter') onSearch();
           },
         },
       },
@@ -97,7 +97,10 @@ export default defineComponent({
         default: searchForm.moduleId,
         type: 'select',
         width: '180px',
-        options: [{ label: '全部', value: 'all' }, ...modules.value.map((m) => ({ label: m.name, value: m.id }))],
+        options: [
+          { label: '全部', value: 'all' },
+          ...modules.value.map((module) => ({ label: module.name, value: module.id })),
+        ],
         props: {
           clearable: true,
           filterable: true,
@@ -119,8 +122,8 @@ export default defineComponent({
 
     onMounted(async () => {
       load();
-      const res = await getModuleList({ page: 1, pageSize: 100 });
-      if (res.code === 0) modules.value = res.data.list;
+      const response = await getModuleList({ page: 1, pageSize: 100 });
+      if (response.code === 0) modules.value = response.data.list;
     });
 
     return () => (

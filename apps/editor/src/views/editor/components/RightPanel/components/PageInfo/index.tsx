@@ -90,9 +90,9 @@ export default defineComponent({
     /** 切换样式集 */
     const onStyleSetChange = (id: string) => {
       activeStyleSetId.value = id;
-      const set = styleSets.value.find((s) => s.id === id);
-      if (set?.tokens) {
-        applyTokens(set.tokens);
+      const selectedStyleSet = styleSets.value.find((styleSet) => styleSet.id === id);
+      if (selectedStyleSet?.tokens) {
+        applyTokens(selectedStyleSet.tokens);
       } else {
         clearTokens();
       }
@@ -100,17 +100,17 @@ export default defineComponent({
 
     onMounted(async () => {
       try {
-        const res = await getSettings();
-        if (res.code === 0) systemSettings.value = res.data;
+        const response = await getSettings();
+        if (response.code === 0) systemSettings.value = response.data;
       } catch {}
 
       if (pageStore.moduleId) {
         try {
-          const res = await getStyleSetsByModule(pageStore.moduleId);
-          if (res.code === 0) {
-            styleSets.value = res.data;
-            if (res.data.length > 0) {
-              activeStyleSetId.value = res.data[0].id;
+          const response = await getStyleSetsByModule(pageStore.moduleId);
+          if (response.code === 0) {
+            styleSets.value = response.data;
+            if (response.data.length > 0) {
+              activeStyleSetId.value = response.data[0].id;
             }
           }
         } catch {}
@@ -155,8 +155,8 @@ export default defineComponent({
                   size="small"
                   style={{ width: '100%' }}
                 >
-                  {styleSets.value.map((s) => (
-                    <ElOption key={s.id} label={s.name} value={s.id} />
+                  {styleSets.value.map((styleSet) => (
+                    <ElOption key={styleSet.id} label={styleSet.name} value={styleSet.id} />
                   ))}
                 </ElSelect>
               ) : (

@@ -3,7 +3,7 @@ import type { FlowNode, FlowEdge } from '../types';
 import { getActionTypeIcon } from '../types';
 
 let _idCounter = 0;
-const genId = (prefix: string) => `${prefix}_${++_idCounter}`;
+const generateId = (prefix: string) => `${prefix}_${++_idCounter}`;
 
 /** EventType → flow nodes/edges (事件动作链) */
 export function eventToFlow(event: EventType): { nodes: FlowNode[]; edges: FlowEdge[] } {
@@ -12,13 +12,13 @@ export function eventToFlow(event: EventType): { nodes: FlowNode[]; edges: FlowE
   const edges: FlowEdge[] = [];
   const GAP_X = 220;
   const START_X = 50;
-  const Y = 100;
+  const START_Y = 100;
 
-  const triggerId = genId('trigger');
+  const triggerId = generateId('trigger');
   nodes.push({
     id: triggerId,
     type: 'triggerNode',
-    position: { x: START_X, y: Y },
+    position: { x: START_X, y: START_Y },
     data: {
       label: event.eventName,
       nodeType: 'trigger',
@@ -27,15 +27,15 @@ export function eventToFlow(event: EventType): { nodes: FlowNode[]; edges: FlowE
     },
   });
 
-  let prevId = triggerId;
+  let previousId = triggerId;
 
-  event.actions.forEach((action: Action, i: number) => {
-    const actionId = genId('action');
-    const label = action.params?.title || action.params?.content || action.params?.apiId || `动作 ${i + 1}`;
+  event.actions.forEach((action: Action, index: number) => {
+    const actionId = generateId('action');
+    const label = action.params?.title || action.params?.content || action.params?.apiId || `动作 ${index + 1}`;
     nodes.push({
       id: actionId,
       type: 'actionNode',
-      position: { x: START_X + GAP_X * (i + 1), y: Y },
+      position: { x: START_X + GAP_X * (index + 1), y: START_Y },
       data: {
         label,
         nodeType: 'action',
@@ -46,13 +46,13 @@ export function eventToFlow(event: EventType): { nodes: FlowNode[]; edges: FlowE
     });
 
     edges.push({
-      id: `e-${prevId}-${actionId}`,
-      source: prevId,
+      id: `e-${previousId}-${actionId}`,
+      source: previousId,
       target: actionId,
       type: 'default',
     });
 
-    prevId = actionId;
+    previousId = actionId;
   });
 
   return { nodes, edges };
@@ -60,16 +60,16 @@ export function eventToFlow(event: EventType): { nodes: FlowNode[]; edges: FlowE
 
 /** flow nodes/edges → EventType (反向转换) */
 export function flowToEvent(nodes: FlowNode[], edges: FlowEdge[], originalEvent: EventType): EventType {
-  const trigger = nodes.find((n) => n.data?.nodeType === 'trigger');
+  const trigger = nodes.find((node) => node.data?.nodeType === 'trigger');
   if (!trigger) return originalEvent;
 
   const actions: Action[] = [];
   let currentId = trigger.id;
 
   while (true) {
-    const outEdge = edges.find((e) => e.source === currentId);
+    const outEdge = edges.find((edge) => edge.source === currentId);
     if (!outEdge) break;
-    const nextNode = nodes.find((n) => n.id === outEdge.target);
+    const nextNode = nodes.find((node) => node.id === outEdge.target);
     if (!nextNode || nextNode.data?.nodeType !== 'action') break;
     if (nextNode.data?.config) {
       actions.push({ type: nextNode.data.config.type, params: nextNode.data.config.params } as Action);

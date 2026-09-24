@@ -7,30 +7,32 @@ import { writeLog } from '../../utils/log';
 export default defineEventHandler(async (event): Promise<ApiResponse<unknown>> => {
   const { id } = getRouterParams(event);
   const dataSources = await readTable<DataSource>('dataSources');
-  const idx = dataSources.findIndex((d) => d.id === id);
-  if (idx === -1) return fail('数据源不存在', 404);
+  const index = dataSources.findIndex((dataSource) => dataSource.id === id);
+  if (index === -1) return fail('数据源不存在', 404);
 
   const method = event.method;
 
   // GET /api/dataSources/:id 详情
   if (method === 'GET') {
-    return ok<DataSource>(dataSources[idx]);
+    return ok<DataSource>(dataSources[index]);
   }
 
   // PUT /api/dataSources/:id 更新
   if (method === 'PUT') {
     const body = (await readBody(event)) as Partial<DataSource> & { operator?: string };
-    const cur = dataSources[idx];
-    if (body.code && body.code !== cur.code && dataSources.some((d) => d.code === body.code)) return fail('数据源编码已存在');
+    const current = dataSources[index];
+    if (body.code && body.code !== current.code && dataSources.some((dataSource) => dataSource.code === body.code)) {
+      return fail('数据源编码已存在');
+    }
     const updated: DataSource = {
-      ...cur,
+      ...current,
       ...body,
-      id: cur.id,
-      code: body.code || cur.code,
-      moduleId: body.moduleId || cur.moduleId,
+      id: current.id,
+      code: body.code || current.code,
+      moduleId: body.moduleId || current.moduleId,
       updatedAt: now(),
     };
-    dataSources[idx] = updated;
+    dataSources[index] = updated;
     await writeTable('dataSources', dataSources);
     await writeLog({
       operator: body.operator || 'admin',
@@ -45,7 +47,7 @@ export default defineEventHandler(async (event): Promise<ApiResponse<unknown>> =
 
   // DELETE /api/dataSources/:id 删除
   if (method === 'DELETE') {
-    const [removed] = dataSources.splice(idx, 1);
+    const [removed] = dataSources.splice(index, 1);
     await writeTable('dataSources', dataSources);
     await writeLog({
       operator: 'admin',

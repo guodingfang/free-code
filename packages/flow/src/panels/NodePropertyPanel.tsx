@@ -48,8 +48,8 @@ export default defineComponent({
       { immediate: true },
     );
 
-    const updateField = (key: string, val: any) => {
-      localConfig.value[key] = val;
+    const updateField = (key: string, value: any) => {
+      localConfig.value[key] = value;
       emit('update', { ...localConfig.value });
     };
 
@@ -91,7 +91,7 @@ export default defineComponent({
               <ElFormItem label="显示名称">
                 <ElInput
                   modelValue={localConfig.value.nickName}
-                  onUpdate:modelValue={(v: string) => updateField('nickName', v)}
+                  onUpdate:modelValue={(value: string) => updateField('nickName', value)}
                 />
               </ElFormItem>
             </ElForm>
@@ -103,10 +103,10 @@ export default defineComponent({
               <ElFormItem label="动作类型">
                 <ElSelect
                   modelValue={localConfig.value.type}
-                  onUpdate:modelValue={(v: string) => updateField('type', v)}
+                  onUpdate:modelValue={(value: string) => updateField('type', value)}
                 >
-                  {Object.entries(ACTION_TYPE_LABELS).map(([val, label]) => (
-                    <ElOption key={val} value={val} label={label} />
+                  {Object.entries(ACTION_TYPE_LABELS).map(([value, label]) => (
+                    <ElOption key={value} value={value} label={label} />
                   ))}
                 </ElSelect>
               </ElFormItem>
@@ -114,8 +114,8 @@ export default defineComponent({
                 <ElFormItem label="数据源 ID">
                   <ElInput
                     modelValue={localConfig.value.params?.apiId}
-                    onUpdate:modelValue={(v: string) =>
-                      updateField('params', { ...localConfig.value.params, apiId: v })
+                    onUpdate:modelValue={(value: string) =>
+                      updateField('params', { ...localConfig.value.params, apiId: value })
                     }
                   />
                 </ElFormItem>
@@ -124,8 +124,8 @@ export default defineComponent({
                 <ElFormItem label="消息内容">
                   <ElInput
                     modelValue={localConfig.value.params?.content}
-                    onUpdate:modelValue={(v: string) =>
-                      updateField('params', { ...localConfig.value.params, content: v })
+                    onUpdate:modelValue={(value: string) =>
+                      updateField('params', { ...localConfig.value.params, content: value })
                     }
                   />
                 </ElFormItem>
@@ -134,7 +134,9 @@ export default defineComponent({
                 <ElFormItem label="跳转路径">
                   <ElInput
                     modelValue={localConfig.value.params?.url}
-                    onUpdate:modelValue={(v: string) => updateField('params', { ...localConfig.value.params, url: v })}
+                    onUpdate:modelValue={(value: string) =>
+                      updateField('params', { ...localConfig.value.params, url: value })
+                    }
                   />
                 </ElFormItem>
               )}
@@ -143,9 +145,9 @@ export default defineComponent({
                 <CodeEditor
                   height="180px"
                   modelValue={JSON.stringify(localConfig.value.params ?? {}, null, 2)}
-                  onUpdate:modelValue={(v: string) => {
+                  onUpdate:modelValue={(value: string) => {
                     try {
-                      updateField('params', JSON.parse(v));
+                      updateField('params', JSON.parse(value));
                     } catch {
                       /* 非法 JSON 暂不提交（编辑中途保持现状，可点右下角展开弹窗整段编辑） */
                     }
@@ -178,7 +180,7 @@ export default defineComponent({
               <ElFormItem label="转换类型">
                 <ElSelect
                   modelValue={localConfig.value.transformType}
-                  onUpdate:modelValue={(v: string) => updateField('transformType', v)}
+                  onUpdate:modelValue={(value: string) => updateField('transformType', value)}
                 >
                   <ElOption value="mapping" label="字段映射" />
                   <ElOption value="filter" label="数据过滤" />

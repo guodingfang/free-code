@@ -7,25 +7,25 @@ import type { ComItemType, ComponentAssetContent, ComponentType } from '@free-co
 
 /**
  * 组合组件定义 → 页面可插入的 { tree[], component }。
- * - 对 def.elements 每个 root 调 cloneElementTree（ID 全量重映射，含 slots）；
+ * - 对 asset.elements 每个 root 调 cloneElementTree（ID 全量重映射，含 slots）；
  * - 组装一个 Composite wrapper（config 读 configRegistry['Composite'].config 深拷贝）；
  * - 返回的 tree 通常只含 1 个轻量 wrapper，component 为完整 wrapper（elements=克隆子树）。
  */
 export function materializeComposite(
-  def: ComponentAssetContent,
+  asset: ComponentAssetContent,
   name: string,
 ): { tree: ComItemType[]; component: ComponentType } {
   const wrapperId = createId('Composite');
   const wrapperConfig = cloneDeep(configRegistry['Composite']?.config || {});
 
   const roots: ComItemType[] = [];
-  const comps: ComponentType[] = [];
-  (def.elements || []).forEach((root) => {
-    const { tree, component } = cloneElementTree(root, def.elementsMap);
+  const components: ComponentType[] = [];
+  (asset.elements || []).forEach((root) => {
+    const { tree, component } = cloneElementTree(root, asset.elementsMap);
     tree.parentId = wrapperId;
     component.parentId = wrapperId;
     roots.push(tree);
-    comps.push(component);
+    components.push(component);
   });
 
   const component: ComponentType = {
@@ -36,19 +36,19 @@ export function materializeComposite(
     events: [],
     methods: [],
     api: {},
-    elements: comps,
+    elements: components,
   };
   const tree: ComItemType = { id: wrapperId, type: 'Composite', name, elements: roots };
   return { tree: [tree], component };
 }
 
 /** 由完整 ComponentType 递归生成轻量树节点（与 elements 树同构） */
-const lightOf = (c: ComponentType): ComItemType => ({
-  id: c.id,
-  type: c.type,
-  name: c.name,
-  elements: (c.elements || []).map(lightOf),
-  slots: c.slots?.map((s) => ({ name: s.name, elements: s.elements.map(lightOf) })),
+const lightOf = (component: ComponentType): ComItemType => ({
+  id: component.id,
+  type: component.type,
+  name: component.name,
+  elements: (component.elements || []).map(lightOf),
+  slots: component.slots?.map((slot) => ({ name: slot.name, elements: slot.elements.map(lightOf) })),
 });
 
 /**

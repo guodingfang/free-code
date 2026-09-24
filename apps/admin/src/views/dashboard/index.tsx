@@ -36,7 +36,7 @@ export default defineComponent({
     const { containerRef: trendRef } = useECharts(() => ({
       tooltip: { trigger: 'axis' },
       grid: { left: 48, right: 24, top: 40, bottom: 32 },
-      xAxis: { type: 'category', boundaryGap: false, data: trend.value.map((d) => d.date) },
+      xAxis: { type: 'category', boundaryGap: false, data: trend.value.map((point) => point.date) },
       yAxis: { type: 'value' },
       series: [
         {
@@ -45,7 +45,7 @@ export default defineComponent({
           smooth: true,
           showSymbol: false,
           areaStyle: { opacity: 0.15 },
-          data: trend.value.map((d) => d.visits),
+          data: trend.value.map((point) => point.visits),
         },
       ],
     }));
@@ -91,19 +91,19 @@ export default defineComponent({
       <Page class={css({ height: '100%' })} v-loading={loading.value}>
         {/* 统计卡片 */}
         <div class={css({ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px' })}>
-          {CARD_DEFS.map((c) => (
+          {CARD_DEFS.map((card) => (
             <div
               class={css({
                 background: 'var(--el-bg-color)',
                 borderRadius: '8px',
                 padding: '20px',
                 boxShadow: '0 2px 8px rgba(0,0,0,.06)',
-                borderLeft: `4px solid ${c.color}`,
+                borderLeft: `4px solid ${card.color}`,
               })}
             >
-              <div class={css({ fontSize: '13px', color: 'var(--el-text-color-secondary)' })}>{c.label}</div>
-              <div class={css({ fontSize: '28px', fontWeight: 600, marginTop: '8px', color: c.color })}>
-                {stats.value[c.key]}
+              <div class={css({ fontSize: '13px', color: 'var(--el-text-color-secondary)' })}>{card.label}</div>
+              <div class={css({ fontSize: '28px', fontWeight: 600, marginTop: '8px', color: card.color })}>
+                {stats.value[card.key]}
               </div>
             </div>
           ))}

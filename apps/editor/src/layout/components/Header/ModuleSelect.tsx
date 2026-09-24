@@ -41,7 +41,7 @@ export default defineComponent({
             size="small"
             v-model={moduleSelect.selectModule}
             placeholder="选择模块"
-            options={moduleSelect.moduleList.map((m) => ({ label: m.label, value: m.value }))}
+            options={moduleSelect.moduleList.map((module) => ({ label: module.label, value: module.value }))}
           />
         </div>
 
@@ -52,7 +52,7 @@ export default defineComponent({
             size="small"
             v-model={moduleSelect.selectPage}
             placeholder="选择页面"
-            options={moduleSelect.pageList.map((m) => ({ label: m.label, value: m.value }))}
+            options={moduleSelect.pageList.map((page) => ({ label: page.label, value: page.value }))}
           />
         </div>
 

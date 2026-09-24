@@ -8,18 +8,18 @@ export default defineComponent<ComponentType & { componentRef: any }>({
   props: { ...BaseComponent.props },
   setup(props) {
     const { containerRef: chartRef } = useECharts(() => {
-      const p = props.config?.props || {};
-      const color = p.color || '#409eff';
+      const configProps = props.config?.props || {};
+      const color = configProps.color || '#409eff';
       return {
         grid: { top: 0, right: 0, bottom: 0, left: 0 },
         xAxis: { show: false, type: 'category' },
         yAxis: { show: false, type: 'value' },
         series: [{
-          type: 'line', smooth: p.smooth !== false,
-          data: parseData(p.data),
+          type: 'line', smooth: configProps.smooth !== false,
+          data: parseData(configProps.data),
           lineStyle: { color },
           itemStyle: { color },
-          ...(p.areaFill ? { areaStyle: { color: `${color}20` } } : {}),
+          ...(configProps.areaFill ? { areaStyle: { color: `${color}20` } } : {}),
         }],
       };
     });

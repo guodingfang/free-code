@@ -44,7 +44,7 @@ export default ({ formData }: { formData: any }) => {
                     <ElInput
                       modelValue={grid.title || ''}
                       placeholder="图表标题"
-                      onUpdate:modelValue={(v: string) => handleChange(index, 'title', v)}
+                      onUpdate:modelValue={(value: string) => handleChange(index, 'title', value)}
                     />
                   </ElFormItem>
                   <div class={css(cs.flex, cs.rg_x2)}>
@@ -52,9 +52,9 @@ export default ({ formData }: { formData: any }) => {
                       <ElInput
                         modelValue={grid.unit?.[0] || ''}
                         placeholder="如: 万元"
-                        onUpdate:modelValue={(v: string) => {
+                        onUpdate:modelValue={(value: string) => {
                           if (!grid.unit) grid.unit = ['', ''];
-                          grid.unit[0] = v;
+                          grid.unit[0] = value;
                         }}
                       />
                     </ElFormItem>
@@ -62,9 +62,9 @@ export default ({ formData }: { formData: any }) => {
                       <ElInput
                         modelValue={grid.unit?.[1] || ''}
                         placeholder="如: %"
-                        onUpdate:modelValue={(v: string) => {
+                        onUpdate:modelValue={(value: string) => {
                           if (!grid.unit) grid.unit = ['', ''];
-                          grid.unit[1] = v;
+                          grid.unit[1] = value;
                         }}
                       />
                     </ElFormItem>

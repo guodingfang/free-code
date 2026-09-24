@@ -21,8 +21,8 @@ export default defineEventHandler(async (event): Promise<ApiResponse<unknown>> =
     const all = await readTable<UserItem>('users');
     let list = all;
     if (query.keyword) {
-      const kw = query.keyword.trim();
-      list = list.filter((u) => u.username.includes(kw) || u.nickname.includes(kw));
+      const keyword = query.keyword.trim();
+      list = list.filter((user) => user.username.includes(keyword) || user.nickname.includes(keyword));
     }
     const total = list.length;
     const page = Number(query.page || 1);
@@ -50,9 +50,9 @@ export default defineEventHandler(async (event): Promise<ApiResponse<unknown>> =
   if (method === 'POST') {
     const body = (await readBody(event)) as UserCreateInput;
     const users = await readTable<UserItem>('users');
-    if (users.some((u) => u.username === body.username)) return fail('用户名已存在');
-    const t = now();
-    const user: UserItem = { id: genId('u'), ...body, createdAt: t, updatedAt: t };
+    if (users.some((user) => user.username === body.username)) return fail('用户名已存在');
+    const timestamp = now();
+    const user: UserItem = { id: genId('u'), ...body, createdAt: timestamp, updatedAt: timestamp };
     users.push(user);
     await writeTable('users', users);
     await writeLog({ operator: body.username, action: 'CREATE_USER', actionLabel: '创建用户', targetType: 'user', targetId: user.id, detail: body.username });

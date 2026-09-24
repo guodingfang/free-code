@@ -13,7 +13,7 @@ export const useComponentStore = defineStore('component', () => {
   /** type → config 的快速查找 Map */
   const configMap = computed<Record<string, ComponentConfigItem>>(() => {
     const map: Record<string, ComponentConfigItem> = {};
-    for (const c of configs.value) map[c.type] = c;
+    for (const configItem of configs.value) map[configItem.type] = configItem;
     return map;
   });
 
@@ -46,15 +46,15 @@ export const useComponentStore = defineStore('component', () => {
     if (loading.value) return;
     loading.value = true;
     try {
-      const res = await HttpClient.post('/component-configs/list', {});
-      // res.data 是 ApiResponse 包装层，res.data.data 才是真正的数组
-      const list = res.data?.data ?? res.data;
+      const response = await HttpClient.post('/component-configs/list', {});
+      // response.data 是 ApiResponse 包装层，response.data.data 才是真正的数组
+      const list = response.data?.data ?? response.data;
       if (Array.isArray(list)) {
         configs.value = list;
         loaded.value = true;
       }
-    } catch (e) {
-      console.warn('[ComponentConfigStore] fetchConfigs failed:', e);
+    } catch (error) {
+      console.warn('[ComponentConfigStore] fetchConfigs failed:', error);
     } finally {
       loading.value = false;
     }
@@ -62,12 +62,12 @@ export const useComponentStore = defineStore('component', () => {
 
   /** 单条更新（PATCH） */
   async function updateConfig(id: string, patch: Partial<ComponentConfigItem>) {
-    const res = await HttpClient.post('/component-configs/update', { id, ...patch });
-    if (res.data) {
-      const idx = configs.value.findIndex((c) => c.id === id);
-      if (idx !== -1) configs.value[idx] = res.data;
+    const response = await HttpClient.post('/component-configs/update', { id, ...patch });
+    if (response.data) {
+      const index = configs.value.findIndex((configItem) => configItem.id === id);
+      if (index !== -1) configs.value[index] = response.data;
     }
-    return res.data;
+    return response.data;
   }
 
   return {

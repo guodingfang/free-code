@@ -74,8 +74,8 @@ export default defineComponent({
         <ElForm model={componentStyle.formData} labelWidth={'auto'}>
           <StyleRender
             scopeCss={componentStyle.scopeCss}
-            onUpdateScopeCss={(val: string) => {
-              componentStyle.scopeCss = val;
+            onUpdateScopeCss={(value: string) => {
+              componentStyle.scopeCss = value;
             }}
             formData={componentStyle.formData}
           />

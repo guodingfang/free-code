@@ -59,10 +59,13 @@ const SystemTab = defineComponent({
 
     const filteredList = computed(() => {
       let list = allList.value;
-      if (searchForm.groupName) list = list.filter((c) => c.groupName === searchForm.groupName);
+      if (searchForm.groupName) list = list.filter((configItem) => configItem.groupName === searchForm.groupName);
       if (searchForm.keyword) {
-        const kw = searchForm.keyword.trim().toLowerCase();
-        list = list.filter((c) => c.type.toLowerCase().includes(kw) || (c.name || '').toLowerCase().includes(kw));
+        const keyword = searchForm.keyword.trim().toLowerCase();
+        list = list.filter(
+          (configItem) =>
+            configItem.type.toLowerCase().includes(keyword) || (configItem.name || '').toLowerCase().includes(keyword),
+        );
       }
       return list;
     });
@@ -70,17 +73,17 @@ const SystemTab = defineComponent({
     const load = async () => {
       loading.value = true;
       try {
-        const res = await getComponentConfigList({ source: 'system' });
-        if (res.code !== 0) { ElMessage.error(res.message); return; }
-        allList.value = res.data || [];
+        const response = await getComponentConfigList({ source: 'system' });
+        if (response.code !== 0) { ElMessage.error(response.message); return; }
+        allList.value = response.data || [];
       } finally { loading.value = false; }
     };
 
     const onSearch = () => {};
 
     const handleToggleDisabled = async (row: ComponentConfigItem) => {
-      const res = await updateComponentConfig(row.id, { disabled: !row.disabled });
-      if (res.code !== 0) { ElMessage.error(res.message); return; }
+      const response = await updateComponentConfig(row.id, { disabled: !row.disabled });
+      if (response.code !== 0) { ElMessage.error(response.message); return; }
       row.disabled = !row.disabled;
       ElMessage.success(row.disabled ? '已禁用' : '已启用');
     };
@@ -90,9 +93,9 @@ const SystemTab = defineComponent({
       childTypesVisible.value = true;
     };
 
-    const childTypesSummary = (ct: Record<string, string[]> | null): string => {
-      if (!ct) return '不限制';
-      const entries = Object.entries(ct);
+    const childTypesSummary = (childTypes: Record<string, string[]> | null): string => {
+      if (!childTypes) return '不限制';
+      const entries = Object.entries(childTypes);
       if (entries.length === 0) return '不限制';
       return entries.map(([slot, types]) => `${slot}: ${types.length}个`).join('；');
     };
@@ -105,7 +108,13 @@ const SystemTab = defineComponent({
       },
       {
         label: '编码/名称', value: 'keyword', default: searchForm.keyword, type: 'input', width: '200px',
-        props: { clearable: true, placeholder: '搜索 type 或名称', onKeydown: (e: KeyboardEvent) => { if (e.key === 'Enter') onSearch(); } },
+        props: {
+          clearable: true,
+          placeholder: '搜索 type 或名称',
+          onKeydown: (event: KeyboardEvent) => {
+            if (event.key === 'Enter') onSearch();
+          },
+        },
       },
     ];
 
@@ -181,16 +190,20 @@ const CustomTab = defineComponent({
 
     const moduleName = (id?: string | null): string => {
       if (!id) return '—';
-      return modules.value.find((m) => m.id === id)?.name || id;
+      return modules.value.find((module) => module.id === id)?.name || id;
     };
 
     const load = async () => {
       loading.value = true;
       try {
-        const res = await getComponentList({ ...searchForm, page: pagination.page, pageSize: pagination.pageSize });
-        if (res.code !== 0) { ElMessage.error(res.message); return; }
-        list.value = res.data.list;
-        pagination.total = res.data.total;
+        const response = await getComponentList({
+          ...searchForm,
+          page: pagination.page,
+          pageSize: pagination.pageSize,
+        });
+        if (response.code !== 0) { ElMessage.error(response.message); return; }
+        list.value = response.data.list;
+        pagination.total = response.data.total;
       } finally { loading.value = false; }
     };
 
@@ -217,16 +230,16 @@ const CustomTab = defineComponent({
 
     const onStatus = async (row: ComponentAsset, status: ComponentStatus, confirmText: string) => {
       try { await ElMessageBox.confirm(confirmText, '状态变更确认', { type: 'warning' }); } catch { return; }
-      const res = await updateComponentStatus(row.id, status);
-      if (res.code !== 0) { ElMessage.error(res.message); return; }
+      const response = await updateComponentStatus(row.id, status);
+      if (response.code !== 0) { ElMessage.error(response.message); return; }
       ElMessage.success('操作成功');
       load();
     };
 
     const handleDelete = async (row: ComponentAsset) => {
       try { await ElMessageBox.confirm(`确定删除组合组件「${row.name}」吗？`, '删除确认', { type: 'warning' }); } catch { return; }
-      const res = await deleteComponent(row.id);
-      if (res.code !== 0) { ElMessage.error(res.message); return; }
+      const response = await deleteComponent(row.id);
+      if (response.code !== 0) { ElMessage.error(response.message); return; }
       ElMessage.success('已删除');
       load();
     };
@@ -234,11 +247,20 @@ const CustomTab = defineComponent({
     const searchProps: FormSchemaItem[] = [
       {
         label: '编码/名称', value: 'keyword', default: searchForm.keyword, type: 'input', width: '220px',
-        props: { clearable: true, placeholder: '搜索组件编码/名称', onKeydown: (e: KeyboardEvent) => { if (e.key === 'Enter') onSearch(); } },
+        props: {
+          clearable: true,
+          placeholder: '搜索组件编码/名称',
+          onKeydown: (event: KeyboardEvent) => {
+            if (event.key === 'Enter') onSearch();
+          },
+        },
       },
       {
         label: '所属模块', value: 'moduleId', default: searchForm.moduleId, type: 'select', width: '180px',
-        options: [{ label: '全部', value: 'all' }, ...modules.value.map((m) => ({ label: m.name, value: m.id }))],
+        options: [
+          { label: '全部', value: 'all' },
+          ...modules.value.map((module) => ({ label: module.name, value: module.id })),
+        ],
         props: { clearable: true, filterable: true, placeholder: '全部' }, change: onSearch,
       },
       {
@@ -264,8 +286,8 @@ const CustomTab = defineComponent({
 
     onMounted(async () => {
       load();
-      const res = await getModuleList({ page: 1, pageSize: 100 });
-      if (res.code === 0) modules.value = res.data.list;
+      const response = await getModuleList({ page: 1, pageSize: 100 });
+      if (response.code === 0) modules.value = response.data.list;
     });
 
     return () => (

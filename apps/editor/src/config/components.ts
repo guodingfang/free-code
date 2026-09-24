@@ -25,6 +25,31 @@ const components = [
     ],
   },
   {
+    type: 'Functional',
+    title: '功能组件',
+    data: [
+      { icon: getIcon('Tabs'), name: '标签页', type: 'Tabs' },
+      { icon: getIcon('Button'), name: '按钮', type: 'Button' },
+      { icon: getIcon('Modal'), name: '弹框', type: 'Modal', disabled: true },
+      { icon: getIcon('FileUpload'), name: '文件上传', type: 'FileUpload', disabled: true },
+      { icon: getIcon('List'), name: 'List组件', type: 'List', disabled: true },
+      { icon: getIcon('Descriptions'), name: '描述列表', type: 'Descriptions', disabled: true },
+      { icon: getIcon('Empty'), name: '空状态', type: 'Empty', disabled: true },
+      { icon: getIcon('Steps'), name: '步骤条', type: 'Steps', disabled: true },
+    ],
+  },
+  {
+    type: 'BasicComp',
+    title: '基础组件',
+    data: [
+      { icon: getIcon('Image'), name: '图片', type: 'Image' },
+      { icon: getIcon('Title'), name: '标题', type: 'Title' },
+      { icon: getIcon('Text'), name: '文本', type: 'Text' },
+      { icon: getIcon('Link'), name: '超链接', type: 'Link' },
+      { icon: getIcon('Tag'), name: '标签', type: 'Tag' },
+    ],
+  },
+  {
     type: 'Layouts',
     title: '容器组件',
     data: [
@@ -60,16 +85,6 @@ const components = [
     ],
   },
   {
-    type: 'LayoutComp',
-    title: '布局组件',
-    data: [
-      { icon: getIcon('Space'), name: '间距', type: 'Space' },
-      { icon: getIcon('Divider'), name: '分割线', type: 'Divider' },
-      { icon: getIcon('Row'), name: '行组件', type: 'Row' },
-      { icon: getIcon('Col'), name: '列组件', type: 'Col' },
-    ],
-  },
-  {
     type: 'Charts',
     title: '图表组件',
     data: [
@@ -84,28 +99,13 @@ const components = [
     ],
   },
   {
-    type: 'Functional',
-    title: '功能组件',
+    type: 'LayoutComp',
+    title: '布局组件',
     data: [
-      { icon: getIcon('Tabs'), name: '标签页', type: 'Tabs' },
-      { icon: getIcon('Button'), name: '按钮', type: 'Button' },
-      { icon: getIcon('Modal'), name: '弹框', type: 'Modal', disabled: true },
-      { icon: getIcon('FileUpload'), name: '文件上传', type: 'FileUpload', disabled: true },
-      { icon: getIcon('List'), name: 'List组件', type: 'List', disabled: true },
-      { icon: getIcon('Descriptions'), name: '描述列表', type: 'Descriptions', disabled: true },
-      { icon: getIcon('Empty'), name: '空状态', type: 'Empty', disabled: true },
-      { icon: getIcon('Steps'), name: '步骤条', type: 'Steps', disabled: true },
-    ],
-  },
-  {
-    type: 'BasicComp',
-    title: '基础组件',
-    data: [
-      { icon: getIcon('Image'), name: '图片', type: 'Image' },
-      { icon: getIcon('Title'), name: '标题', type: 'Title' },
-      { icon: getIcon('Text'), name: '文本', type: 'Text' },
-      { icon: getIcon('Link'), name: '超链接', type: 'Link' },
-      { icon: getIcon('Tag'), name: '标签', type: 'Tag' },
+      { icon: getIcon('Space'), name: '间距', type: 'Space' },
+      { icon: getIcon('Divider'), name: '分割线', type: 'Divider' },
+      { icon: getIcon('Row'), name: '行组件', type: 'Row' },
+      { icon: getIcon('Col'), name: '列组件', type: 'Col' },
     ],
   },
   {

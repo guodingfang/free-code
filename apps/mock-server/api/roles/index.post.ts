@@ -9,16 +9,16 @@ export default defineEventHandler(async (event): Promise<ApiResponse<RoleItem>> 
   const body = (await readBody(event)) as { code: string; name: string; description?: string; menuCodes: string[] };
   if (!body.code || !body.name) return fail('缺少 code 或 name');
   const roles = await readTable<RoleItem>('roles');
-  if (roles.some((r) => r.code === body.code)) return fail('角色编码已存在');
-  const t = now();
+  if (roles.some((role) => role.code === body.code)) return fail('角色编码已存在');
+  const timestamp = now();
   const role: RoleItem = {
     id: genId('r'),
     code: body.code,
     name: body.name,
     description: body.description || '',
     menuCodes: body.menuCodes || [],
-    createdAt: t,
-    updatedAt: t,
+    createdAt: timestamp,
+    updatedAt: timestamp,
   };
   roles.push(role);
   await writeTable('roles', roles);

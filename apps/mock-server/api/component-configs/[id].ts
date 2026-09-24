@@ -7,7 +7,7 @@ import { writeLog } from '../../utils/log';
 export default defineEventHandler(async (event) => {
   const id = getRouterParam(event, 'id')!;
   const list = await readTable<ComponentConfigItem>('componentConfigs');
-  const index = list.findIndex((c) => c.id === id);
+  const index = list.findIndex((componentConfig) => componentConfig.id === id);
 
   if (index === -1) return fail('组件配置不存在');
   const oldItem = { ...list[index] };

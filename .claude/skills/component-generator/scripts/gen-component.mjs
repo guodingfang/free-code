@@ -354,33 +354,33 @@ const ALWAYS_SKIP = new Set([
 
 // ───────────────────────── 工具 ─────────────────────────
 
-const readText = (p) => fs.readFile(p, 'utf8');
-const exists = (p) => existsSync(p);
+const readText = (filePath) => fs.readFile(filePath, 'utf8');
+const exists = (filePath) => existsSync(filePath);
 /** kebab-case → camelCase（EP 的 web-types 用 kebab，Vue props 用 camel） */
-const camel = (s) => s.replace(/-([a-z0-9])/g, (_, c) => c.toUpperCase());
+const camel = (text) => text.replace(/-([a-z0-9])/g, (_, char) => char.toUpperCase());
 /** 相对仓库根的展示路径 */
-const rel = (abs) => relative(ROOT, abs).replace(/\\/g, '/');
+const toRelativePath = (absolutePath) => relative(ROOT, absolutePath).replace(/\\/g, '/');
 
-function die(msg) {
-  console.error(`\n✗ ${msg}\n`);
+function die(message) {
+  console.error(`\n✗ ${message}\n`);
   process.exit(2);
 }
 
 // ───────────────────────── 读取 element-plus 的 web-types ─────────────────────────
 
 async function loadWebTypes() {
-  const req = createRequire(join(PKG_COMPONENTS, 'package.json'));
-  let pkgJson;
+  const componentRequire = createRequire(join(PKG_COMPONENTS, 'package.json'));
+  let packageJsonPath;
   try {
-    pkgJson = req.resolve('element-plus/package.json');
+    packageJsonPath = componentRequire.resolve('element-plus/package.json');
   } catch {
     die('找不到 element-plus，请先在仓库根执行 pnpm install');
   }
-  const wt = join(dirname(pkgJson), 'web-types.json');
-  if (!exists(wt)) {
+  const webTypesPath = join(dirname(packageJsonPath), 'web-types.json');
+  if (!exists(webTypesPath)) {
     die(`element-plus 未提供 web-types.json —— 该版本无法自动生成，请手工编写组件`);
   }
-  const json = JSON.parse(await readText(wt));
+  const json = JSON.parse(await readText(webTypesPath));
   const list = json?.contributions?.html?.['vue-components'];
   if (!Array.isArray(list) || !list.length) die('web-types.json 结构异常：contributions.html["vue-components"] 为空');
   return list;
@@ -393,78 +393,81 @@ async function loadWebTypes() {
  * 只认 StaticControl 里真实存在的几种；返回 null 表示面板配不了（数组/对象/函数/组件）。
  */
 function classify(prop) {
-  const types = (prop.type || []).map((t) => (typeof t === 'string' ? t : t?.name)).filter(Boolean);
+  const types = (prop.type || []).map((type) => (typeof type === 'string' ? type : type?.name)).filter(Boolean);
   if (!types.length) return null;
   if (types.length === 1 && types[0] === 'boolean') return { control: 'Switch', options: null };
   // 单一字符串字面量联合：'top' | 'bottom' → Select
   if (types.length === 1 && types[0].includes("'")) {
-    const options = [...types[0].matchAll(/'([^']*)'/g)].map((m) => m[1]);
+    const options = [...types[0].matchAll(/'([^']*)'/g)].map((match) => match[1]);
     if (options.length >= 2) return { control: 'Select', options };
     return { control: 'Input', options: null };
   }
   if (types.length === 1 && types[0] === 'string') return { control: 'Input', options: null };
   if (types.length === 1 && types[0] === 'number') return { control: 'InputNumber', options: null };
-  if (types.every((t) => t === 'string' || t === 'number')) return { control: 'Input', options: null };
+  if (types.every((type) => type === 'string' || type === 'number')) return { control: 'Input', options: null };
   return null;
 }
 
 /** web-types 的 default 是字符串，按控件类型还原成 TS 字面量文本 */
 function defaultText(prop, kind) {
-  const d = prop.default;
-  const missing = d === undefined || d === null || d === '' || d === 'undefined';
-  if (kind.control === 'Switch') return missing ? 'false' : String(d === 'true');
+  const defaultValue = prop.default;
+  const missing =
+    defaultValue === undefined || defaultValue === null || defaultValue === '' || defaultValue === 'undefined';
+  if (kind.control === 'Switch') return missing ? 'false' : String(defaultValue === 'true');
   if (kind.control === 'InputNumber') {
     if (missing) return 'undefined';
-    const n = Number(d);
-    return Number.isFinite(n) ? String(n) : 'undefined';
+    const numericValue = Number(defaultValue);
+    return Number.isFinite(numericValue) ? String(numericValue) : 'undefined';
   }
   if (kind.control === 'Select') {
-    if (!missing && kind.options.includes(d)) return `'${d}'`;
+    if (!missing && kind.options.includes(defaultValue)) return `'${defaultValue}'`;
     // 没有默认值（或默认值不在选项里）时用空串 —— 对应用例里「不改就用组件自身默认」的那个选项
     // （对齐既有的 FormItems/Input/Schema.ts：size 的选项里带一条 { label: '默认', value: '' }）
     return "''";
   }
   // Input：EP 的 default 有时是组件名之类的标识符（CircleClose），不是字符串字面量，这种留空
   if (missing) return "''";
-  return /^[A-Za-z_$][\w$]*$/.test(d) && d !== d.toLowerCase() ? "''" : `'${d.replace(/'/g, "\\'")}'`;
+  return /^[A-Za-z_$][\w$]*$/.test(defaultValue) && defaultValue !== defaultValue.toLowerCase()
+    ? "''"
+    : `'${defaultValue.replace(/'/g, "\\'")}'`;
 }
 
 /** 中文标签：先查 LABELS，查不到回落英文说明 */
 function labelFor(camelName, prop) {
   if (LABELS[camelName]) return { label: LABELS[camelName], translated: true };
-  const desc = (prop.description || '').split(/[.,;]/)[0].trim();
-  return { label: desc || camelName, translated: false };
+  const description = (prop.description || '').split(/[.,;]/)[0].trim();
+  return { label: description || camelName, translated: false };
 }
 
 /** 挑选要暴露到面板的属性。hasDefaultSlot 时额外加一条「内容」—— 见 tsxSource 的默认插槽 */
 function pickProps(entry, isForm) {
   const exposed = [];
   const skipped = [];
-  for (const p of entry.props || []) {
-    const camelName = camel(p.name.startsWith('[') ? p.name.slice(1, -1) : p.name);
+  for (const prop of entry.props || []) {
+    const camelName = camel(prop.name.startsWith('[') ? prop.name.slice(1, -1) : prop.name);
     if (ALWAYS_SKIP.has(camelName)) {
       skipped.push({ name: camelName, why: '按约定排除（绑定值 / 内部实现）' });
       continue;
     }
-    const kind = classify(p);
+    const kind = classify(prop);
     if (!kind) {
-      const t = (p.type || []).map((x) => (typeof x === 'string' ? x : x?.name)).join(' | ');
-      skipped.push({ name: camelName, why: `面板配不了的类型：${t}` });
+      const typeList = (prop.type || []).map((type) => (typeof type === 'string' ? type : type?.name)).join(' | ');
+      skipped.push({ name: camelName, why: `面板配不了的类型：${typeList}` });
       continue;
     }
-    const { label, translated } = labelFor(camelName, p);
+    const { label, translated } = labelFor(camelName, prop);
     exposed.push({
       name: camelName,
       label,
       translated,
       ...kind,
-      defaultText: defaultText(p, kind),
-      desc: p.description || '',
+      defaultText: defaultText(prop, kind),
+      description: prop.description || '',
     });
   }
   // 有默认插槽的组件（el-tag / el-alert / el-empty…）光有属性渲染出来是空的，
   // 补一条「内容」，由 tsxSource 填进默认插槽。表单类不走这里 —— 它们的默认插槽就是控件本身。
-  const hasDefaultSlot = !isForm && (entry.slots || []).some((s) => s.name === 'default');
+  const hasDefaultSlot = !isForm && (entry.slots || []).some((slot) => slot.name === 'default');
   if (hasDefaultSlot) {
     exposed.push({
       name: 'content',
@@ -473,7 +476,7 @@ function pickProps(entry, isForm) {
       control: 'TextArea',
       options: null,
       defaultText: "''",
-      desc: '组件默认插槽里的文本内容',
+      description: '组件默认插槽里的文本内容',
     });
   }
   return { exposed, skipped, hasDefaultSlot };
@@ -481,58 +484,62 @@ function pickProps(entry, isForm) {
 
 // ───────────────────────── 文本插入原语 ─────────────────────────
 
-const EOL_OF = (t) => (t.includes('\r\n') ? '\r\n' : '\n');
+const EOL_OF = (text) => (text.includes('\r\n') ? '\r\n' : '\n');
 
-function indentAt(srcText, pos) {
-  const ls = srcText.lastIndexOf('\n', pos - 1) + 1;
-  const m = /^[ \t]*/.exec(srcText.slice(ls, pos));
-  return m ? m[0] : '';
+function indentAt(srcText, position) {
+  const lineStart = srcText.lastIndexOf('\n', position - 1) + 1;
+  const match = /^[ \t]*/.exec(srcText.slice(lineStart, position));
+  return match ? match[0] : '';
 }
 
 /** 在数组字面量末尾追加一个元素（itemText 自带结尾逗号） */
 function appendToArray(srcText, arrNode, itemText) {
-  const eol = EOL_OF(srcText);
-  const els = arrNode.elements;
-  if (!els.length) {
+  const lineEnding = EOL_OF(srcText);
+  const elements = arrNode.elements;
+  if (!elements.length) {
     const open = arrNode.getStart() + 1;
-    const ind = indentAt(srcText, arrNode.getStart());
-    return { start: open, end: open, text: `${eol}${ind}  ${itemText}${eol}${ind}` };
+    const indentation = indentAt(srcText, arrNode.getStart());
+    return { start: open, end: open, text: `${lineEnding}${indentation}  ${itemText}${lineEnding}${indentation}` };
   }
-  const last = els[els.length - 1];
+  const last = elements[elements.length - 1];
   let after = last.getEnd();
   while (after < srcText.length && /\s/.test(srcText[after])) after++;
-  const ind = indentAt(srcText, last.getStart());
-  if (srcText[after] === ',') return { start: after + 1, end: after + 1, text: `${eol}${ind}${itemText}` };
-  return { start: last.getEnd(), end: last.getEnd(), text: `,${eol}${ind}${itemText}` };
+  const indentation = indentAt(srcText, last.getStart());
+  if (srcText[after] === ',') {
+    return { start: after + 1, end: after + 1, text: `${lineEnding}${indentation}${itemText}` };
+  }
+  return { start: last.getEnd(), end: last.getEnd(), text: `,${lineEnding}${indentation}${itemText}` };
 }
 
 /** 在对象字面量中，anchor 属性之后插入一行（anchor 为 null 取最后一个属性） */
 function insertAfterProp(srcText, objNode, anchor, propText) {
-  const eol = EOL_OF(srcText);
-  const props = objNode.properties;
-  const last = anchor || (props.length ? props[props.length - 1] : null);
+  const lineEnding = EOL_OF(srcText);
+  const properties = objNode.properties;
+  const last = anchor || (properties.length ? properties[properties.length - 1] : null);
   if (!last) {
     const open = objNode.getStart() + 1;
-    const ind = indentAt(srcText, objNode.getStart());
-    return { start: open, end: open, text: `${eol}${ind}  ${propText}${eol}${ind}` };
+    const indentation = indentAt(srcText, objNode.getStart());
+    return { start: open, end: open, text: `${lineEnding}${indentation}  ${propText}${lineEnding}${indentation}` };
   }
   let after = last.getEnd();
   while (after < srcText.length && /\s/.test(srcText[after])) after++;
-  const ind = indentAt(srcText, last.getStart());
-  if (srcText[after] === ',') return { start: after + 1, end: after + 1, text: `${eol}${ind}${propText}` };
-  return { start: last.getEnd(), end: last.getEnd(), text: `,${eol}${ind}${propText}` };
+  const indentation = indentAt(srcText, last.getStart());
+  if (srcText[after] === ',') {
+    return { start: after + 1, end: after + 1, text: `${lineEnding}${indentation}${propText}` };
+  }
+  return { start: last.getEnd(), end: last.getEnd(), text: `,${lineEnding}${indentation}${propText}` };
 }
 
 /**
  * 批量应用编辑：按偏移量倒序（保证前面的偏移量不失效）。
  * 同一偏移量上多个插入时，先应用到文本里的会排在后面 —— 所以要倒序应用，
- * 声明靠前的组件（seq 小）才落在文件里更靠前的位置。
+ * 声明靠前的组件（sequence 小）才落在文件里更靠前的位置。
  */
 function applyGroupedEdits(srcText, edits) {
-  const sorted = [...edits].sort((a, b) => b.start - a.start || b.seq - a.seq);
-  let out = srcText;
-  for (const e of sorted) out = out.slice(0, e.start) + e.text + out.slice(e.end);
-  return out;
+  const sorted = [...edits].sort((left, right) => right.start - left.start || right.sequence - left.sequence);
+  let result = srcText;
+  for (const edit of sorted) result = result.slice(0, edit.start) + edit.text + result.slice(edit.end);
+  return result;
 }
 
 // ───────────────────────── 生成三件套 ─────────────────────────
@@ -610,15 +617,15 @@ ${body}
 }
 
 function schemaSource(cnName, exposed, isForm) {
-  const L = [];
+  const lines = [];
   if (isForm) {
-    L.push(`import { formItemNameAttr } from '../formItemName';`, '');
+    lines.push(`import { formItemNameAttr } from '../formItemName';`, '');
   }
-  L.push('export default {');
-  L.push('  // 组件属性配置JSON');
-  L.push('  attrs: [');
+  lines.push('export default {');
+  lines.push('  // 组件属性配置JSON');
+  lines.push('  attrs: [');
   if (isForm) {
-    L.push(
+    lines.push(
       '    {',
       "      type: 'Title',",
       "      label: '标签配置',",
@@ -635,32 +642,39 @@ function schemaSource(cnName, exposed, isForm) {
       '    formItemNameAttr(),'
     );
   }
-  L.push('    {', "      type: 'Title',", "      label: '基础配置',", "      key: 'basic',", '    },');
-  for (const p of exposed) {
-    const path = isForm ? `['formWrap', '${p.name}']` : `'${p.name}'`;
-    L.push('    {', `      type: '${p.control}',`, `      label: '${p.label.replace(/'/g, "\\'")}',`, `      name: ${path},`);
-    if (p.control === 'Select' && p.options) {
-      L.push('      props: {', '        options: [');
+  lines.push('    {', "      type: 'Title',", "      label: '基础配置',", "      key: 'basic',", '    },');
+  for (const prop of exposed) {
+    const path = isForm ? `['formWrap', '${prop.name}']` : `'${prop.name}'`;
+    lines.push(
+      '    {',
+      `      type: '${prop.control}',`,
+      `      label: '${prop.label.replace(/'/g, "\\'")}',`,
+      `      name: ${path},`
+    );
+    if (prop.control === 'Select' && prop.options) {
+      lines.push('      props: {', '        options: [');
       // 默认值是空串时补一条「默认」选项，否则面板上会显示成空白
-      if (p.defaultText === "''") L.push("          { label: '默认', value: '' },");
-      for (const o of p.options) L.push(`          { label: '${o || '默认'}', value: '${o}' },`);
-      L.push('        ],', '      },');
-    } else if ((p.control === 'Input' || p.control === 'TextArea') && p.desc) {
-      L.push(`      props: { placeholder: '${p.desc.replace(/'/g, "\\'").slice(0, 40)}' },`);
+      if (prop.defaultText === "''") lines.push("          { label: '默认', value: '' },");
+      for (const option of prop.options) {
+        lines.push(`          { label: '${option || '默认'}', value: '${option}' },`);
+      }
+      lines.push('        ],', '      },');
+    } else if ((prop.control === 'Input' || prop.control === 'TextArea') && prop.description) {
+      lines.push(`      props: { placeholder: '${prop.description.replace(/'/g, "\\'").slice(0, 40)}' },`);
     }
-    L.push('    },');
+    lines.push('    },');
   }
-  L.push('  ],', '  config: {', '    props: {');
+  lines.push('  ],', '  config: {', '    props: {');
   if (isForm) {
-    L.push('      formItem: {', `        label: '${cnName}',`, '      },', '      formWrap: {');
+    lines.push('      formItem: {', `        label: '${cnName}',`, '      },', '      formWrap: {');
   }
-  const ind = isForm ? '        ' : '      ';
-  for (const p of exposed) L.push(`${ind}${p.name}: ${p.defaultText},`);
-  if (isForm) L.push('      },');
-  L.push('    },', '    style: {');
-  L.push(isForm ? "      width: '250px'," : "      backgroundColor: 'var(--background-color)',");
-  L.push('    },', '  },', '};');
-  return L.join('\n') + '\n';
+  const indentation = isForm ? '        ' : '      ';
+  for (const prop of exposed) lines.push(`${indentation}${prop.name}: ${prop.defaultText},`);
+  if (isForm) lines.push('      },');
+  lines.push('    },', '    style: {');
+  lines.push(isForm ? "      width: '250px'," : "      backgroundColor: 'var(--background-color)',");
+  lines.push('    },', '  },', '};');
+  return lines.join('\n') + '\n';
 }
 
 function indexSource(type) {
@@ -673,39 +687,43 @@ function indexSource(type) {
  * 四个接线文件读一次并解析一次。批量生成时所有组件的编辑都基于同一份快照计算偏移量，
  * 最后按偏移量倒序一次性应用 —— 否则后一个组件会拿着旧文本覆盖前一个的改动。
  */
-async function loadSnapshots(ts) {
-  const parse = async (p, kind) => {
-    const text = await readText(p);
-    return { path: p, text, sf: ts.createSourceFile(p, text, ts.ScriptTarget.Latest, true, kind) };
-  };
-  const registry = await parse(join(SRC, 'FreeRender/registry.ts'), ts.ScriptKind.TS);
-  const editor = await parse(join(ROOT, 'apps/editor/src/config/components.ts'), ts.ScriptKind.TS);
-  const icons = await parse(join(ROOT, 'packages/icons/src/componentIconMap.ts'), ts.ScriptKind.TS);
-
-  const findObj = (snap, varName) => {
-    let hit = null;
-    const walk = (n) => {
-      if (
-        ts.isVariableDeclaration(n) &&
-        n.name.getText(snap.sf) === varName &&
-        n.initializer &&
-        ts.isObjectLiteralExpression(n.initializer)
-      ) {
-        hit = n.initializer;
-      }
-      ts.forEachChild(n, walk);
+async function loadSnapshots(typescript) {
+  const parse = async (filePath, kind) => {
+    const text = await readText(filePath);
+    return {
+      path: filePath,
+      text,
+      sourceFile: typescript.createSourceFile(filePath, text, typescript.ScriptTarget.Latest, true, kind),
     };
-    walk(snap.sf);
-    return hit;
   };
-  const findArrayProp = (snap, objNode, propName) => {
-    for (const pr of objNode.properties) {
+  const registry = await parse(join(SRC, 'FreeRender/registry.ts'), typescript.ScriptKind.TS);
+  const editor = await parse(join(ROOT, 'apps/editor/src/config/components.ts'), typescript.ScriptKind.TS);
+  const icons = await parse(join(ROOT, 'packages/icons/src/componentIconMap.ts'), typescript.ScriptKind.TS);
+
+  const findObj = (snapshot, varName) => {
+    let found = null;
+    const walk = (node) => {
       if (
-        ts.isPropertyAssignment(pr) &&
-        pr.name.getText(snap.sf) === propName &&
-        ts.isArrayLiteralExpression(pr.initializer)
+        typescript.isVariableDeclaration(node) &&
+        node.name.getText(snapshot.sourceFile) === varName &&
+        node.initializer &&
+        typescript.isObjectLiteralExpression(node.initializer)
       ) {
-        return pr.initializer;
+        found = node.initializer;
+      }
+      typescript.forEachChild(node, walk);
+    };
+    walk(snapshot.sourceFile);
+    return found;
+  };
+  const findArrayProp = (snapshot, objNode, propName) => {
+    for (const property of objNode.properties) {
+      if (
+        typescript.isPropertyAssignment(property) &&
+        property.name.getText(snapshot.sourceFile) === propName &&
+        typescript.isArrayLiteralExpression(property.initializer)
+      ) {
+        return property.initializer;
       }
     }
     return null;
@@ -718,55 +736,72 @@ async function loadSnapshots(ts) {
 
   // configRegistry 的条目是 `X: XConfig,`，没有 import 路径可认组；
   // 先从 componentRegistry 收集「组目录 → 该组 type 集合」，再用它给 configRegistry 认组。
-  const typeRe = /import\('\.\.\/([^/']+)\//;
+  const importPathRegex = /import\('\.\.\/([^/']+)\//;
   const typesByDir = new Map();
-  for (const pr of componentRegistry.properties) {
-    if (!ts.isPropertyAssignment(pr)) continue;
-    const m = typeRe.exec(pr.initializer.getText());
-    if (!m) continue;
-    if (!typesByDir.has(m[1])) typesByDir.set(m[1], new Set());
-    typesByDir.get(m[1]).add(pr.name.getText());
+  for (const property of componentRegistry.properties) {
+    if (!typescript.isPropertyAssignment(property)) continue;
+    const match = importPathRegex.exec(property.initializer.getText());
+    if (!match) continue;
+    if (!typesByDir.has(match[1])) typesByDir.set(match[1], new Set());
+    typesByDir.get(match[1]).add(property.name.getText());
   }
 
-  return { ts, registry, editor, icons, componentRegistry, configRegistry, typesByDir, findObj, findArrayProp };
+  return {
+    typescript,
+    registry,
+    editor,
+    icons,
+    componentRegistry,
+    configRegistry,
+    typesByDir,
+    findObj,
+    findArrayProp,
+  };
 }
 
 /** 找「同组最后一个条目」作锚点，让新条目落在自己的分组里而不是文件末尾 */
-function groupAnchor(ts, objNode, names) {
+function groupAnchor(typescript, objNode, names) {
   let anchor = null;
-  for (const pr of objNode.properties) {
-    if (ts.isPropertyAssignment(pr) && names.has(pr.name.getText())) anchor = pr;
+  for (const property of objNode.properties) {
+    if (typescript.isPropertyAssignment(property) && names.has(property.name.getText())) anchor = property;
   }
   return anchor;
 }
 
 /** componentIconMap.ts 用 `// 表单组件` 这类注释分带，按分带定位插入点 */
-function iconBandAnchor(ts, objNode, srcText, band) {
-  let current = null;
+function iconBandAnchor(typescript, objNode, srcText, band) {
+  let bandName = null;
   let anchor = null;
-  let prevEnd = objNode.getStart();
-  for (const pr of objNode.properties) {
-    const m = /\/\/\s*(\S+)/.exec(srcText.slice(prevEnd, pr.getStart()));
-    if (m) current = m[1];
-    if (current === band && ts.isPropertyAssignment(pr)) anchor = pr;
-    prevEnd = pr.getEnd();
+  let previousEnd = objNode.getStart();
+  for (const property of objNode.properties) {
+    const match = /\/\/\s*(\S+)/.exec(srcText.slice(previousEnd, property.getStart()));
+    if (match) bandName = match[1];
+    if (bandName === band && typescript.isPropertyAssignment(property)) anchor = property;
+    previousEnd = property.getEnd();
   }
   return anchor;
 }
 
 /** 算出某个组件要落的所有编辑（keyed by 文件路径），不落盘 */
-function planWiring(ts, snaps, spec) {
+function planWiring(typescript, snaps, spec) {
   const { type, group, groupDir, icon, cnName } = spec;
-  const out = [];
-  const push = (abs, edit) => out.push({ file: rel(abs), abs, ...edit });
+  const edits = [];
+  const push = (absolutePath, edit) => edits.push({ file: toRelativePath(absolutePath), absolutePath, ...edit });
 
   // 1) 组 index.ts —— 追加一行导出（整文件末尾）
   {
-    const p = join(SRC, groupDir, 'index.ts');
+    const indexPath = join(SRC, groupDir, 'index.ts');
     const text = snaps.groupIndex.get(groupDir);
-    const tail = text.split(/\r?\n/).filter((l) => l.trim()).slice(-1)[0];
-    const at = text.lastIndexOf(tail) + tail.length;
-    push(p, { start: at, end: at, text: `${EOL_OF(text)}export { ${type}, ${type}Config } from './${type}';` });
+    const tail = text
+      .split(/\r?\n/)
+      .filter((line) => line.trim())
+      .slice(-1)[0];
+    const insertAt = text.lastIndexOf(tail) + tail.length;
+    push(indexPath, {
+      start: insertAt,
+      end: insertAt,
+      text: `${EOL_OF(text)}export { ${type}, ${type}Config } from './${type}';`,
+    });
   }
 
   // 2) componentRegistry 条目
@@ -774,7 +809,7 @@ function planWiring(ts, snaps, spec) {
     ...insertAfterProp(
       snaps.registry.text,
       snaps.componentRegistry,
-      groupAnchor(ts, snaps.componentRegistry, snaps.typesByDir.get(groupDir) || new Set()),
+      groupAnchor(typescript, snaps.componentRegistry, snaps.typesByDir.get(groupDir) || new Set()),
       `${type}: () => import('../${groupDir}/${type}').then((m) => m.${type}),`
     ),
   });
@@ -784,7 +819,7 @@ function planWiring(ts, snaps, spec) {
     ...insertAfterProp(
       snaps.registry.text,
       snaps.configRegistry,
-      groupAnchor(ts, snaps.configRegistry, snaps.typesByDir.get(groupDir) || new Set()),
+      groupAnchor(typescript, snaps.configRegistry, snaps.typesByDir.get(groupDir) || new Set()),
       `${type}: ${type}Config,`
     ),
   });
@@ -792,64 +827,72 @@ function planWiring(ts, snaps, spec) {
   // 4) configRegistry 的 import —— 同类 import 语法上必须靠 import 区，按同组最后一条定位
   {
     const text = snaps.registry.text;
-    const imps = [...text.matchAll(/^import (\w+Config) from '\.\.\/([^/]+)\/([^']+)';$/gm)];
-    const same = imps.filter((m) => m[2] === groupDir);
-    const last = (same.length ? same : imps).slice(-1)[0];
-    if (!last) die('registry.ts 里找不到 import XConfig 形式的语句');
-    const at = last.index + last[0].length;
+    const configImports = [...text.matchAll(/^import (\w+Config) from '\.\.\/([^/]+)\/([^']+)';$/gm)];
+    const sameGroupImports = configImports.filter((match) => match[2] === groupDir);
+    const lastImport = (sameGroupImports.length ? sameGroupImports : configImports).slice(-1)[0];
+    if (!lastImport) die('registry.ts 里找不到 import XConfig 形式的语句');
+    const insertAt = lastImport.index + lastImport[0].length;
     push(snaps.registry.path, {
-      start: at,
-      end: at,
+      start: insertAt,
+      end: insertAt,
       text: `${EOL_OF(text)}import ${type}Config from '../${groupDir}/${type}/Schema';`,
     });
   }
 
   // 5) 编辑器组件库分组条目
   {
-    const snap = snaps.editor;
+    const snapshot = snaps.editor;
     let groupNode = null;
-    const isStrProp = (n, name, value) =>
-      n.properties.some(
-        (pr) =>
-          ts.isPropertyAssignment(pr) &&
-          pr.name.getText(snap.sf) === name &&
-          ts.isStringLiteral(pr.initializer) &&
-          pr.initializer.text === value
+    const isStrProp = (node, name, value) =>
+      node.properties.some(
+        (property) =>
+          typescript.isPropertyAssignment(property) &&
+          property.name.getText(snapshot.sourceFile) === name &&
+          typescript.isStringLiteral(property.initializer) &&
+          property.initializer.text === value
       );
-    const walk = (n) => {
+    const walk = (node) => {
       // 分组对象长这样：{ type: 'Form', title: '表单组件', data: [...] }
       // 必须同时要求 title 与 data —— 光看 type 会误命中同名的 data 条目
       // （Layouts 组里就有一条 { name: 'Form容器', type: 'Form' }）。
       if (
-        ts.isObjectLiteralExpression(n) &&
-        isStrProp(n, 'type', group) &&
-        n.properties.some((pr) => ts.isPropertyAssignment(pr) && pr.name.getText(snap.sf) === 'title') &&
-        snaps.findArrayProp(snap, n, 'data')
+        typescript.isObjectLiteralExpression(node) &&
+        isStrProp(node, 'type', group) &&
+        node.properties.some(
+          (property) =>
+            typescript.isPropertyAssignment(property) && property.name.getText(snapshot.sourceFile) === 'title',
+        ) &&
+        snaps.findArrayProp(snapshot, node, 'data')
       ) {
-        groupNode = n;
+        groupNode = node;
       }
-      ts.forEachChild(n, walk);
+      typescript.forEachChild(node, walk);
     };
-    walk(snap.sf);
+    walk(snapshot.sourceFile);
     if (!groupNode) die(`apps/editor/src/config/components.ts 里找不到分组 '${group}'`);
-    const dataArr = snaps.findArrayProp(snap, groupNode, 'data');
-    if (!dataArr) die(`分组 '${group}' 里找不到 data 数组`);
-    push(snap.path, {
-      ...appendToArray(snap.text, dataArr, `{ icon: getIcon('${type}'), name: '${cnName}', type: '${type}' },`),
+    const dataArray = snaps.findArrayProp(snapshot, groupNode, 'data');
+    if (!dataArray) die(`分组 '${group}' 里找不到 data 数组`);
+    push(snapshot.path, {
+      ...appendToArray(snapshot.text, dataArray, `{ icon: getIcon('${type}'), name: '${cnName}', type: '${type}' },`),
     });
   }
 
   // 6) 图标（按注释分带归位）
   {
-    const snap = snaps.icons;
-    const obj = snaps.findObj(snap, 'componentIconMap');
-    if (!obj) die('componentIconMap.ts 里找不到 componentIconMap 对象');
-    push(snap.path, {
-      ...insertAfterProp(snap.text, obj, iconBandAnchor(ts, obj, snap.text, GROUPS[group].band), `${type}: '${icon}',`),
+    const snapshot = snaps.icons;
+    const iconMapNode = snaps.findObj(snapshot, 'componentIconMap');
+    if (!iconMapNode) die('componentIconMap.ts 里找不到 componentIconMap 对象');
+    push(snapshot.path, {
+      ...insertAfterProp(
+        snapshot.text,
+        iconMapNode,
+        iconBandAnchor(typescript, iconMapNode, snapshot.text, GROUPS[group].band),
+        `${type}: '${icon}',`
+      ),
     });
   }
 
-  return out;
+  return edits;
 }
 
 // ───────────────────────── 主编排 ─────────────────────────
@@ -866,15 +909,15 @@ async function main() {
     console.log(HELP);
     process.exit(args.help ? 0 : 2);
   }
-  const ts = (await import('typescript')).default;
+  const typescript = (await import('typescript')).default;
 
   const webTypes = await loadWebTypes();
-  const byKebab = new Map(webTypes.map((e) => [e.name, e]));
+  const byKebab = new Map(webTypes.map((entry) => [entry.name, entry]));
   // EP 的真实导出名：web-types 的 source.symbol（ElAutocomplete / ElInputOtp…）。
   // 不能拿「El + 组件库 type」凑 —— AutoComplete 对应的导出是 ElAutocomplete，不是 ElAutoComplete。
   const epSymbolOf = (kebab) => byKebab.get(kebab)?.source?.symbol || `El${camel(kebab.replace(/^el-/, ''))}`;
   // 反查表：导出名（忽略大小写）→ kebab。用于 --ep 容忍 ElAutoComplete / ElAutocomplete 两种写法
-  const bySymbol = new Map(webTypes.map((e) => [(e.source?.symbol || '').toLowerCase(), e.name]));
+  const bySymbol = new Map(webTypes.map((entry) => [(entry.source?.symbol || '').toLowerCase(), entry.name]));
 
   // ── 决定这次要处理哪些组件
   const specs = [];
@@ -891,9 +934,9 @@ async function main() {
         report.unknown.push(`${kebab}（分类表里有，但当前 element-plus 版本没有这个组件）`);
         continue;
       }
-      const dir = join(SRC, GROUPS[group].dir, type);
+      const componentDir = join(SRC, GROUPS[group].dir, type);
       // 目录在但没接线 = 上次生成残留（比如手工删过注册表），这种情况要重建，不能跳过
-      if (!args.force && exists(dir) && (await isWired(type))) {
+      if (!args.force && exists(componentDir) && (await isWired(type))) {
         report.skippedExisting.push(`${kebab} → 已有 ${type}`);
         continue;
       }
@@ -909,7 +952,7 @@ async function main() {
       });
     }
     for (const kebab of CHILD_ONLY) report.skippedChild.push(kebab);
-    for (const kebab of webTypes.map((e) => e.name)) {
+    for (const kebab of webTypes.map((entry) => entry.name)) {
       if (!EP_CATALOG[kebab] && !CHILD_ONLY.has(kebab) && !ALREADY_WIRED[kebab]) report.unknown.push(kebab);
     }
   } else {
@@ -920,7 +963,7 @@ async function main() {
     if (!byKebab.has(kebab)) kebab = bySymbol.get(epTag.toLowerCase()) || kebab;
     if (!byKebab.has(kebab)) {
       const stem = kebab.slice(3, 8);
-      const near = [...byKebab.keys()].filter((n) => n.includes(stem)).slice(0, 6);
+      const near = [...byKebab.keys()].filter((name) => name.includes(stem)).slice(0, 6);
       die(`element-plus 里没有组件 '${kebab}'${near.length ? `，你是不是想找：${near.join(', ')}` : ''}`);
     }
     const type = args.type || epTag.replace(/^El/, '');
@@ -948,81 +991,90 @@ async function main() {
   }
 
   // ── 组 index.ts 的快照（每个组可能都要改）
-  const snaps = await loadSnapshots(ts);
+  const snaps = await loadSnapshots(typescript);
   snaps.groupIndex = new Map();
 
-  for (const s of specs) {
-    if (snaps.groupIndex.has(s.groupDir)) continue;
-    const p = join(SRC, s.groupDir, 'index.ts');
-    if (!exists(p)) die(`找不到 ${rel(p)}`);
-    snaps.groupIndex.set(s.groupDir, await readText(p));
-
+  for (const spec of specs) {
+    if (snaps.groupIndex.has(spec.groupDir)) continue;
+    const indexPath = join(SRC, spec.groupDir, 'index.ts');
+    if (!exists(indexPath)) die(`找不到 ${toRelativePath(indexPath)}`);
+    snaps.groupIndex.set(spec.groupDir, await readText(indexPath));
   }
 
   // ── 逐组件算出文件内容与接线编辑
   const editsByFile = new Map();
   const newFiles = [];
-  let seq = 0;
+  let sequence = 0;
   const warnings = [];
 
   for (const spec of specs) {
     const entry = byKebab.get(spec.kebab);
     const { exposed, hasDefaultSlot } = pickProps(entry, spec.form);
 
-    const dir = join(SRC, spec.groupDir, spec.type);
+    const componentDir = join(SRC, spec.groupDir, spec.type);
     newFiles.push(
-      { path: join(dir, `${spec.type}.tsx`), content: tsxSource(spec.epSymbol, spec.form, hasDefaultSlot) },
-      { path: join(dir, 'Schema.ts'), content: schemaSource(spec.cnName, exposed, spec.form) },
-      { path: join(dir, 'index.ts'), content: indexSource(spec.type) }
+      { path: join(componentDir, `${spec.type}.tsx`), content: tsxSource(spec.epSymbol, spec.form, hasDefaultSlot) },
+      { path: join(componentDir, 'Schema.ts'), content: schemaSource(spec.cnName, exposed, spec.form) },
+      { path: join(componentDir, 'index.ts'), content: indexSource(spec.type) }
     );
-    for (const p of exposed) {
-      if (!p.translated) {
+    for (const prop of exposed) {
+      if (!prop.translated) {
         if (!report.untranslated.has(spec.type)) report.untranslated.set(spec.type, []);
-        report.untranslated.get(spec.type).push(p.name);
+        report.untranslated.get(spec.type).push(prop.name);
       }
     }
     if (NEEDS_MANUAL[spec.kebab]) warnings.push(`${spec.type}（${spec.cnName}）—— ${NEEDS_MANUAL[spec.kebab]}`);
 
-    for (const e of planWiring(ts, snaps, spec)) {
-      if (!editsByFile.has(e.file)) editsByFile.set(e.file, []);
-      editsByFile.get(e.file).push({ ...e, seq: seq++ });
+    for (const edit of planWiring(typescript, snaps, spec)) {
+      if (!editsByFile.has(edit.file)) editsByFile.set(edit.file, []);
+      editsByFile.get(edit.file).push({ ...edit, sequence: sequence++ });
     }
     spec.exposedCount = exposed.length;
   }
 
   if (args.dryRun) {
     console.log(`\n【--dry-run】将生成 ${specs.length} 个组件，新建 ${newFiles.length} 个文件`);
-    for (const s of specs) console.log(`  · ${s.type.padEnd(16)} ${s.cnName.padEnd(8)} ${s.groupDir}  (${s.exposedCount} 属性)`);
+    for (const spec of specs) {
+      console.log(`  · ${spec.type.padEnd(16)} ${spec.cnName.padEnd(8)} ${spec.groupDir}  (${spec.exposedCount} 属性)`);
+    }
     console.log(`\n将接线：\n  ${[...editsByFile.keys()].join('\n  ')}`);
     printReport(report);
     return;
   }
 
   // ── 落盘：新文件直接写
-  for (const f of newFiles) {
-    await fs.mkdir(dirname(f.path), { recursive: true });
-    await fs.writeFile(f.path, f.content);
+  for (const file of newFiles) {
+    await fs.mkdir(dirname(file.path), { recursive: true });
+    await fs.writeFile(file.path, file.content);
   }
 
-  // ── 落盘：接线文件按偏移量倒序应用（同位置时按 seq 正序，保证分组内顺序与声明一致）
+  // ── 落盘：接线文件按偏移量倒序应用（同位置时按 sequence 正序，保证分组内顺序与声明一致）
   for (const [file, edits] of editsByFile) {
-    const abs = join(ROOT, file);
-    const src = await readText(abs);
-    const next = applyGroupedEdits(src, edits);
-    const chk = ts.createSourceFile(abs, next, ts.ScriptTarget.Latest, true, abs.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
-    if (chk.parseDiagnostics && chk.parseDiagnostics.length) {
-      console.error(`\n✗ ${file} 应用接线后语法错误，已跳过：${chk.parseDiagnostics[0].messageText}`);
+    const absolutePath = join(ROOT, file);
+    const sourceText = await readText(absolutePath);
+    const nextText = applyGroupedEdits(sourceText, edits);
+    const parsedCheck = typescript.createSourceFile(
+      absolutePath,
+      nextText,
+      typescript.ScriptTarget.Latest,
+      true,
+      absolutePath.endsWith('.tsx') ? typescript.ScriptKind.TSX : typescript.ScriptKind.TS
+    );
+    if (parsedCheck.parseDiagnostics && parsedCheck.parseDiagnostics.length) {
+      console.error(`\n✗ ${file} 应用接线后语法错误，已跳过：${parsedCheck.parseDiagnostics[0].messageText}`);
       continue;
     }
-    await fs.writeFile(abs, next);
+    await fs.writeFile(absolutePath, nextText);
   }
 
   console.log(`\n已生成 ${specs.length} 个组件 / ${newFiles.length} 个文件：`);
-  for (const s of specs) console.log(`  · ${s.type.padEnd(16)} ${s.cnName.padEnd(8)} ${s.groupDir}  (${s.exposedCount} 属性)`);
+  for (const spec of specs) {
+    console.log(`  · ${spec.type.padEnd(16)} ${spec.cnName.padEnd(8)} ${spec.groupDir}  (${spec.exposedCount} 属性)`);
+  }
   console.log(`\n已接线：\n  ${[...editsByFile.keys()].join('\n  ')}`);
   if (warnings.length) {
     console.log(`\n⚠ 需要手工补插槽 / 数据的组件（${warnings.length} 个）：`);
-    for (const w of warnings) console.log(`  · ${w}`);
+    for (const warning of warnings) console.log(`  · ${warning}`);
   }
   printReport(report, true);
   console.log(`\n下一步（必做）：`);
@@ -1034,7 +1086,7 @@ function printReport(report, full) {
   if (report.skippedExisting?.length) {
     const head = report.skippedExisting.slice(0, full ? 99 : 8);
     console.log(`\n已存在、跳过（${report.skippedExisting.length} 个）：`);
-    for (const s of head) console.log(`  · ${s}`);
+    for (const item of head) console.log(`  · ${item}`);
     if (report.skippedExisting.length > head.length) console.log(`  … 另有 ${report.skippedExisting.length - head.length} 个`);
   }
   if (report.skippedChild?.length) {
@@ -1047,10 +1099,10 @@ function printReport(report, full) {
     console.log(`  ${report.unknown.join(' ')}`);
   }
   if (report.untranslated?.size) {
-    const all = [...report.untranslated.entries()];
-    console.log(`\n英文标签待补中文（${all.length} 个组件）—— 补进本脚本的 LABELS：`);
-    for (const [type, names] of all.slice(0, 10)) console.log(`  · ${type}: ${names.join(', ')}`);
-    if (all.length > 10) console.log(`  … 另有 ${all.length - 10} 个组件`);
+    const allEntries = [...report.untranslated.entries()];
+    console.log(`\n英文标签待补中文（${allEntries.length} 个组件）—— 补进本脚本的 LABELS：`);
+    for (const [type, names] of allEntries.slice(0, 10)) console.log(`  · ${type}: ${names.join(', ')}`);
+    if (allEntries.length > 10) console.log(`  … 另有 ${allEntries.length - 10} 个组件`);
   }
 }
 
@@ -1073,23 +1125,23 @@ Element Plus 组件生成器
 `;
 
 function parseArgs(argv) {
-  const a = { all: false, group: 'Form', dryRun: false, force: false };
-  for (let i = 0; i < argv.length; i++) {
-    const k = argv[i];
-    if (k === '--all') a.all = true;
-    else if (k === '--ep') a.ep = argv[++i];
-    else if (k === '--type') a.type = argv[++i];
-    else if (k === '--group') a.group = argv[++i];
-    else if (k === '--name') a.name = argv[++i];
-    else if (k === '--icon') a.icon = argv[++i];
-    else if (k === '--dry-run') a.dryRun = true;
-    else if (k === '--force') a.force = true;
-    else if (k === '--help' || k === '-h') a.help = true;
+  const parsed = { all: false, group: 'Form', dryRun: false, force: false };
+  for (let index = 0; index < argv.length; index++) {
+    const arg = argv[index];
+    if (arg === '--all') parsed.all = true;
+    else if (arg === '--ep') parsed.ep = argv[++index];
+    else if (arg === '--type') parsed.type = argv[++index];
+    else if (arg === '--group') parsed.group = argv[++index];
+    else if (arg === '--name') parsed.name = argv[++index];
+    else if (arg === '--icon') parsed.icon = argv[++index];
+    else if (arg === '--dry-run') parsed.dryRun = true;
+    else if (arg === '--force') parsed.force = true;
+    else if (arg === '--help' || arg === '-h') parsed.help = true;
   }
-  return a;
+  return parsed;
 }
 
-main().catch((e) => {
-  console.error(e);
+main().catch((error) => {
+  console.error(error);
   process.exit(2);
 });

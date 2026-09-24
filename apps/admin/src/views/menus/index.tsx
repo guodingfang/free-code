@@ -11,11 +11,11 @@ import MenuFormDialog from './components/MenuFormDialog';
 function buildTree(list: MenuItem[]): MenuItem[] {
   const map = new Map<string, MenuItem & { children?: MenuItem[] }>();
   const roots: (MenuItem & { children?: MenuItem[] })[] = [];
-  list.forEach((m) => map.set(m.id, { ...m, children: [] }));
-  list.forEach((m) => {
-    const node = map.get(m.id)!;
-    if (m.parentId && map.has(m.parentId)) {
-      map.get(m.parentId)!.children!.push(node);
+  list.forEach((menu) => map.set(menu.id, { ...menu, children: [] }));
+  list.forEach((menu) => {
+    const node = map.get(menu.id)!;
+    if (menu.parentId && map.has(menu.parentId)) {
+      map.get(menu.parentId)!.children!.push(node);
     } else {
       roots.push(node);
     }
@@ -37,12 +37,12 @@ export default defineComponent({
     const load = async () => {
       loading.value = true;
       try {
-        const res = await getMenuList();
-        if (res.code !== 0) {
-          ElMessage.error(res.message);
+        const response = await getMenuList();
+        if (response.code !== 0) {
+          ElMessage.error(response.message);
           return;
         }
-        flatList.value = res.data || [];
+        flatList.value = response.data || [];
       } finally {
         loading.value = false;
       }
@@ -64,9 +64,9 @@ export default defineComponent({
       } catch {
         return;
       }
-      const res = await deleteMenu(row.id);
-      if (res.code !== 0) {
-        ElMessage.error(res.message);
+      const response = await deleteMenu(row.id);
+      if (response.code !== 0) {
+        ElMessage.error(response.message);
         return;
       }
       ElMessage.success('已删除');
@@ -79,9 +79,9 @@ export default defineComponent({
      * 所以 visible 必须在数据入口归一化成布尔（见 api/menu.ts 的 normalizeMenu），别在这里兜底。
      */
     const toggleVisible = async (row: MenuItem) => {
-      const res = await updateMenu(row.id, { visible: !row.visible });
-      if (res.code !== 0) {
-        ElMessage.error(res.message);
+      const response = await updateMenu(row.id, { visible: !row.visible });
+      if (response.code !== 0) {
+        ElMessage.error(response.message);
         return;
       }
       load();

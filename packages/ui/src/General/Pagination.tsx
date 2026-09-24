@@ -84,15 +84,15 @@ export const Pagination = defineComponent({
   },
   emits: ['change'],
   setup(props, { emit }) {
-    const handleSizeChange = (val: number) => {
+    const handleSizeChange = (size: number) => {
       if (props.isChangeSizeResetPage) {
         props.modelValue.page = 1;
       }
-      emit('change', props.modelValue.page, val);
+      emit('change', props.modelValue.page, size);
     };
 
-    const handleCurrentChange = (val: number) => {
-      emit('change', val, props.modelValue.pageSize);
+    const handleCurrentChange = (page: number) => {
+      emit('change', page, props.modelValue.pageSize);
     };
 
     return () => (

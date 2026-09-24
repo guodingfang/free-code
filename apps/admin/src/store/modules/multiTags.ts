@@ -26,7 +26,7 @@ export const useMultiTagsStore = defineStore("pure-multiTags", {
       : ([
           ...routerArrays,
           ...usePermissionStoreHook().flatteningRoutes.filter(
-            v => v?.meta?.fixedTag
+            route => route?.meta?.fixedTag
           )
         ] as any),
     multiTagsCache: storageLocal().getItem<StorageConfigs>(
@@ -94,7 +94,7 @@ export const useMultiTagsStore = defineStore("pure-multiTags", {
             const dynamicLevel = tagVal?.meta?.dynamicLevel ?? -1;
             if (dynamicLevel > 0) {
               if (
-                this.multiTags.filter(e => e?.path === tagPath).length >=
+                this.multiTags.filter(tag => tag?.path === tagPath).length >=
                 dynamicLevel
               ) {
                 // 如果当前已打开的动态路由数大于dynamicLevel，替换第一个动态路由标签
@@ -118,7 +118,7 @@ export const useMultiTagsStore = defineStore("pure-multiTags", {
           break;
         case "splice":
           if (!position) {
-            const index = this.multiTags.findIndex(v => v.path === value);
+            const index = this.multiTags.findIndex(tag => tag.path === value);
             if (index === -1) return;
             this.multiTags.splice(index, 1);
           } else {

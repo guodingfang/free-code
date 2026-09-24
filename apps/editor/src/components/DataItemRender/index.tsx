@@ -92,7 +92,7 @@ export default defineComponent({
     multiMode: { type: Boolean, default: false },
     checked: { type: Boolean, default: false },
     onToggleCheck: { type: Function as PropType<() => void> },
-    onNameClick: { type: Function as PropType<(e: MouseEvent) => void> },
+    onNameClick: { type: Function as PropType<(event: MouseEvent) => void> },
     onEdit: { type: Function as PropType<() => void>, required: true },
     /** 名称后的附加标签（徽标） */
     extraTags: { type: Array as PropType<DataItemBadge[]>, default: () => [] },
@@ -106,7 +106,7 @@ export default defineComponent({
         draggable={props.draggable}
         onReorder={props.onReorder}
       >
-        {({ drag }: { drag: (el: any) => void }) => (
+        {({ drag }: { drag: (element: any) => void }) => (
           <div
             class={`${row}${props.multiMode ? ` ${checkRow}` : ''}`}
             onClick={props.multiMode ? props.onToggleCheck : undefined}
@@ -126,9 +126,9 @@ export default defineComponent({
                     class={nameText}
                     onClick={
                       props.onNameClick
-                        ? (e: MouseEvent) => {
-                            e.stopPropagation();
-                            props.onNameClick!(e);
+                        ? (event: MouseEvent) => {
+                            event.stopPropagation();
+                            props.onNameClick!(event);
                           }
                         : undefined
                     }
@@ -146,20 +146,26 @@ export default defineComponent({
                     引用
                   </ElTag>
                 ) : null}
-                {props.extraTags.map((t) => (
-                  <ElTooltip key={t.label} content={t.title || t.label} effect="dark" placement="top" show-after={200}>
+                {props.extraTags.map((badge) => (
+                  <ElTooltip
+                    key={badge.label}
+                    content={badge.title || badge.label}
+                    effect="dark"
+                    placement="top"
+                    show-after={200}
+                  >
                     <ElTag
                       size="small"
                       class={badgeCss}
-                      style={t.color ? { color: t.color, background: t.bg || 'transparent' } : undefined}
-                      onClick={(e: MouseEvent) => {
-                        if (t.onClick) {
-                          e.stopPropagation();
-                          t.onClick();
+                      style={badge.color ? { color: badge.color, background: badge.bg || 'transparent' } : undefined}
+                      onClick={(event: MouseEvent) => {
+                        if (badge.onClick) {
+                          event.stopPropagation();
+                          badge.onClick();
                         }
                       }}
                     >
-                      {t.label}
+                      {badge.label}
                     </ElTag>
                   </ElTooltip>
                 ))}

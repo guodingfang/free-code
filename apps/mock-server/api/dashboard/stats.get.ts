@@ -13,17 +13,17 @@ export default defineEventHandler(async (event): Promise<ApiResponse<DashboardSt
     readTable<{ date: string; visits: number }>('visits'),
   ]);
   const days = Number(query.days || 7);
-  const startIdx = Math.max(0, visits.length - days);
-  const recentVisits = visits.slice(startIdx);
+  const startIndex = Math.max(0, visits.length - days);
+  const recentVisits = visits.slice(startIndex);
   const today = visits[visits.length - 1]?.visits || 0;
   const stats: DashboardStats = {
-    totalPages: pages.filter((p) => !p.deletedAt).length,
-    publishedPages: pages.filter((p) => p.status === 'published' && !p.deletedAt).length,
-    offlinePages: pages.filter((p) => p.status === 'offline' && !p.deletedAt).length,
-    draftPages: pages.filter((p) => p.status === 'draft' && !p.deletedAt).length,
+    totalPages: pages.filter((page) => !page.deletedAt).length,
+    publishedPages: pages.filter((page) => page.status === 'published' && !page.deletedAt).length,
+    offlinePages: pages.filter((page) => page.status === 'offline' && !page.deletedAt).length,
+    draftPages: pages.filter((page) => page.status === 'draft' && !page.deletedAt).length,
     totalUsers: users.length,
     totalTemplates: templates.length,
-    totalVisits: recentVisits.reduce((s, v) => s + v.visits, 0),
+    totalVisits: recentVisits.reduce((sum, visit) => sum + visit.visits, 0),
     todayVisits: today,
   };
   return ok<DashboardStats>(stats);

@@ -25,8 +25,8 @@ export default defineComponent({
 
     watch(
       () => props.modelValue,
-      (v) => {
-        if (v) {
+      (visible) => {
+        if (visible) {
           form.name = '';
           form.description = '';
         }
@@ -42,18 +42,18 @@ export default defineComponent({
       }
       submitting.value = true;
       try {
-        const res = await createPage({
+        const response = await createPage({
           name: form.name.trim(),
           description: form.description.trim() || undefined,
           author: userStore.name,
         });
-        if (res.code !== 0) {
-          ElMessage.error(res.message);
+        if (response.code !== 0) {
+          ElMessage.error(response.message);
           return;
         }
         ElMessage.success('页面创建成功');
         emit('update:modelValue', false);
-        emit('created', res.data.id);
+        emit('created', response.data.id);
       } finally {
         submitting.value = false;
       }
@@ -64,7 +64,7 @@ export default defineComponent({
         modelValue={props.modelValue}
         title="新建页面"
         width="480px"
-        onUpdate:modelValue={(v: boolean) => emit('update:modelValue', v)}
+        onUpdate:modelValue={(value: boolean) => emit('update:modelValue', value)}
       >
         {{
           default: () => <FormList schema={schema} modelValue={form} labelWidth="80px" />,

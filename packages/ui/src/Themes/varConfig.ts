@@ -88,18 +88,18 @@ export const darkTokens: CoreTokens = {
 
 export type ThemeVars = Record<string, string>;
 
-export function adaptElementPlus(t: CoreTokens): ThemeVars {
-  const primary = t['--primary-color'];
+export function adaptElementPlus(tokens: CoreTokens): ThemeVars {
+  const primary = tokens['--primary-color'];
   // 使用背景色作为 mixer：浅色模式 bg=#fff（等价于 getLightColor），深色模式 bg=暗色则产生暗色调变体
   // 与 Element Plus 暗色主题行为一致（dark/var.scss 行 70-74）
-  const bgColor = t['--background-color'];
+  const bgColor = tokens['--background-color'];
   const light3 = mixColor(primary, bgColor, 0.3);
   const light5 = mixColor(primary, bgColor, 0.5);
   const light7 = mixColor(primary, bgColor, 0.7);
   const light8 = mixColor(primary, bgColor, 0.8);
   const light9 = mixColor(primary, bgColor, 0.9);
   // 暗色模式下 dark-2 混合前景色（亮色）以变亮，浅色模式下混合黑色以变暗
-  const dark2 = mixColor(primary, t['--foreground-color-emphasis'], 0.2);
+  const dark2 = mixColor(primary, tokens['--foreground-color-emphasis'], 0.2);
 
   return {
     // 品牌色及其色阶（补全 light-3/5/7/8/9, dark-2，不再依赖 Themes.tsx 运行时注入）
@@ -112,31 +112,31 @@ export function adaptElementPlus(t: CoreTokens): ThemeVars {
     ...(dark2 ? { '--el-color-primary-dark-2': dark2 } : {}),
 
     // 文本
-    '--el-text-color-primary': t['--foreground-color-emphasis'],
-    '--el-text-color-regular': t['--foreground-color'],
-    '--el-text-color-secondary': t['--foreground-color-secondary'],
-    '--el-text-color-placeholder': t['--foreground-color-secondary'],
+    '--el-text-color-primary': tokens['--foreground-color-emphasis'],
+    '--el-text-color-regular': tokens['--foreground-color'],
+    '--el-text-color-secondary': tokens['--foreground-color-secondary'],
+    '--el-text-color-placeholder': tokens['--foreground-color-secondary'],
 
     // 背景
-    '--el-bg-color': t['--background-color'],
-    '--el-bg-color-page': t['--background-color'],
-    '--el-bg-color-overlay': t['--background-color'],
+    '--el-bg-color': tokens['--background-color'],
+    '--el-bg-color-page': tokens['--background-color'],
+    '--el-bg-color-overlay': tokens['--background-color'],
 
     // 填充
-    '--el-fill-color': t['--background-color-subtle'],
-    '--el-fill-color-light': t['--background-color-subtle'],
-    '--el-fill-color-lighter': t['--background-color'],
-    '--el-fill-color-blank': t['--background-color'],
+    '--el-fill-color': tokens['--background-color-subtle'],
+    '--el-fill-color-light': tokens['--background-color-subtle'],
+    '--el-fill-color-lighter': tokens['--background-color'],
+    '--el-fill-color-blank': tokens['--background-color'],
 
     // 边框
-    '--el-border-color': t['--border-color'],
-    '--el-border-color-light': t['--border-color'],
-    '--el-border-color-lighter': t['--border-color'],
-    '--el-border-color-extra-light': t['--border-color'],
-    '--el-border-radius': t['--border-radius'],
+    '--el-border-color': tokens['--border-color'],
+    '--el-border-color-light': tokens['--border-color'],
+    '--el-border-color-lighter': tokens['--border-color'],
+    '--el-border-color-extra-light': tokens['--border-color'],
+    '--el-border-radius': tokens['--border-radius'],
 
     // 其他
-    '--el-overlay-color-lighter': t['--overlay-color'],
+    '--el-overlay-color-lighter': tokens['--overlay-color'],
   };
 }
 
@@ -144,16 +144,16 @@ export function adaptElementPlus(t: CoreTokens): ThemeVars {
 // Layer 3: VXE Table 适配器
 // ============================================================
 
-export function adaptVxe(t: CoreTokens): ThemeVars {
+export function adaptVxe(tokens: CoreTokens): ThemeVars {
   return {
-    '--vxe-ui-font-color': t['--foreground-color-emphasis'],
-    '--vxe-ui-font-primary-color': t['--primary-color'],
-    '--vxe-ui-layout-background-color': t['--background-color'],
-    '--vxe-ui-table-header-background-color': t['--background-color-emphasis'],
-    '--vxe-ui-table-row-striped-background-color': t['--background-color'],
-    '--vxe-ui-table-border-color': t['--border-color'],
-    '--vxe-ui-loading-background-color': t['--background-color-glass'],
-    '--vxe-ui-table-row-hover-background-color': t['--background-color-emphasis'],
+    '--vxe-ui-font-color': tokens['--foreground-color-emphasis'],
+    '--vxe-ui-font-primary-color': tokens['--primary-color'],
+    '--vxe-ui-layout-background-color': tokens['--background-color'],
+    '--vxe-ui-table-header-background-color': tokens['--background-color-emphasis'],
+    '--vxe-ui-table-row-striped-background-color': tokens['--background-color'],
+    '--vxe-ui-table-border-color': tokens['--border-color'],
+    '--vxe-ui-loading-background-color': tokens['--background-color-glass'],
+    '--vxe-ui-table-row-hover-background-color': tokens['--background-color-emphasis'],
   };
 }
 

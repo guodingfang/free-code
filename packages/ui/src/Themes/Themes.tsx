@@ -24,27 +24,27 @@ export default defineComponent({
   },
   setup(props: ThemesProps, { slots, expose }) {
     const updateTheme = () => {
-      const el = props?.elementRef?.value || document.documentElement;
+      const element = props?.elementRef?.value || document.documentElement;
 
       // 读取目标元素上的背景色 CSS 变量，作为 light-* 混合目标
       // 浅色模式 ≈ #fff → 等价于 getLightColor；深色模式 ≈ 暗色 → 产生暗色调变体
-      const bgColor = getComputedStyle(el).getPropertyValue('--background-color').trim() || '#ffffff';
+      const bgColor = getComputedStyle(element).getPropertyValue('--background-color').trim() || '#ffffff';
       // 前景强调色：浅色=黑/深色=白，用于 dark-2 的混合目标
-      const fgColor = getComputedStyle(el).getPropertyValue('--foreground-color-emphasis').trim() || '#000000';
+      const fgColor = getComputedStyle(element).getPropertyValue('--foreground-color-emphasis').trim() || '#000000';
 
-      el?.style.setProperty(`--el-color-${props.type}`, props?.color);
+      element?.style.setProperty(`--el-color-${props.type}`, props?.color);
 
-      for (let i = 1; i <= 9; i++) {
-        const level = i / 10;
+      for (let index = 1; index <= 9; index++) {
+        const level = index / 10;
         const lightColor = mixColor(props.color, bgColor, level);
         if (lightColor) {
-          el?.style.setProperty(`--el-color-${props.type}-light-${i}`, lightColor);
+          element?.style.setProperty(`--el-color-${props.type}-light-${index}`, lightColor);
         }
       }
 
       const dark2 = mixColor(props.color, fgColor, 0.2);
       if (dark2) {
-        el?.style.setProperty(`--el-color-${props.type}-dark-2`, dark2);
+        element?.style.setProperty(`--el-color-${props.type}-dark-2`, dark2);
       }
     };
 

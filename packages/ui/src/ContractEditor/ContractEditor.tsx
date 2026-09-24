@@ -24,13 +24,13 @@ const ORIGIN_META: Record<string, { label: string; color: string; bg: string }> 
   header: { label: 'header', color: '#909399', bg: 'rgba(144,147,153,.14)' },
 };
 
-const clone = <T,>(v: T): T => (v == null ? v : JSON.parse(JSON.stringify(v)));
-const isObjectType = (t: ContractField['type']) => t === 'object';
+const clone = <T,>(value: T): T => (value == null ? value : JSON.parse(JSON.stringify(value)));
+const isObjectType = (type: ContractField['type']) => type === 'object';
 
 /** 可编辑子字段列表（object→properties；array(items=object)→items.properties；其余 null） */
-function childListOf(f: ContractField): ContractField[] | null {
-  if (isObjectType(f.type)) return f.properties ?? null;
-  if (f.type === 'array' && f.items?.type === 'object') return f.items.properties ?? null;
+function childListOf(field: ContractField): ContractField[] | null {
+  if (isObjectType(field.type)) return field.properties ?? null;
+  if (field.type === 'array' && field.items?.type === 'object') return field.items.properties ?? null;
   return null;
 }
 
@@ -94,25 +94,25 @@ export default defineComponent({
     const blankParam = (): ContractParam => ({ name: '', in: 'query', type: 'string', required: false });
 
     /** body 根为 object 时顶层字段在 properties；为 array（元素对象）时在 items.properties */
-    const bodyRootList = (b: ContractField): ContractField[] => {
-      if (b.type === 'array') {
-        if (!b.items || b.items.type !== 'object') {
-          b.items = { name: '', type: 'object', origin: 'manual', properties: [] };
+    const bodyRootList = (rootField: ContractField): ContractField[] => {
+      if (rootField.type === 'array') {
+        if (!rootField.items || rootField.items.type !== 'object') {
+          rootField.items = { name: '', type: 'object', origin: 'manual', properties: [] };
         }
-        return (b.items.properties ??= []);
+        return (rootField.items.properties ??= []);
       }
-      return (b.properties ??= []);
+      return (rootField.properties ??= []);
     };
 
     const hasContent = computed(() => fields.value.length > 0 || params.value.length > 0 || !!body.value);
 
-    const load = (m: ApiContract | null | undefined) => {
-      fields.value = clone<ContractField[]>((m?.responseData as ContractField[]) ?? []) as ContractField[];
-      params.value = clone<ContractParam[]>((m?.requestParams as ContractParam[]) ?? []) as ContractParam[];
-      body.value = m?.requestBody ? clone<ContractField>(m.requestBody) : null;
+    const load = (contract: ApiContract | null | undefined) => {
+      fields.value = clone<ContractField[]>((contract?.responseData as ContractField[]) ?? []) as ContractField[];
+      params.value = clone<ContractParam[]>((contract?.requestParams as ContractParam[]) ?? []) as ContractParam[];
+      body.value = contract?.requestBody ? clone<ContractField>(contract.requestBody) : null;
       bodyIsArray.value = !!body.value && body.value.type === 'array';
-      isArray.value = !!m?.responseIsArray;
-      pagination.value = m?.pagination ? clone(m.pagination) : undefined;
+      isArray.value = !!contract?.responseIsArray;
+      pagination.value = contract?.pagination ? clone(contract.pagination) : undefined;
       expanded.value = new Set();
     };
     /**
@@ -123,10 +123,10 @@ export default defineComponent({
     let lastEmit: unknown = undefined;
     watch(
       () => props.modelValue,
-      (m) => {
-        if (m === lastEmit) return;
-        load(m);
-        lastEmit = m;
+      (contract) => {
+        if (contract === lastEmit) return;
+        load(contract);
+        lastEmit = contract;
       },
       { immediate: true },
     );
@@ -154,53 +154,53 @@ export default defineComponent({
     };
 
     // ===== 树操作 =====
-    const toggle = (k: string) => {
-      const s = new Set(expanded.value);
-      if (s.has(k)) s.delete(k);
-      else s.add(k);
-      expanded.value = s;
+    const toggle = (key: string) => {
+      const nextExpanded = new Set(expanded.value);
+      if (nextExpanded.has(key)) nextExpanded.delete(key);
+      else nextExpanded.add(key);
+      expanded.value = nextExpanded;
     };
 
-    const toggleType = (f: ContractField, type: ContractField['type']) => {
-      f.type = type;
+    const toggleType = (field: ContractField, type: ContractField['type']) => {
+      field.type = type;
       if (isObjectType(type)) {
-        if (!f.properties) f.properties = [];
-        f.items = undefined;
+        if (!field.properties) field.properties = [];
+        field.items = undefined;
       } else if (type === 'array') {
-        f.properties = undefined;
-        f.items = { name: '', type: 'object', origin: 'manual', properties: f.items?.properties ?? [] };
+        field.properties = undefined;
+        field.items = { name: '', type: 'object', origin: 'manual', properties: field.items?.properties ?? [] };
       } else {
-        f.properties = undefined;
-        f.items = undefined;
+        field.properties = undefined;
+        field.items = undefined;
       }
       commit();
     };
 
-    const setMeta = (f: ContractField, patch: Partial<ContractField>) => {
-      Object.assign(f, clone(patch));
+    const setMeta = (field: ContractField, patch: Partial<ContractField>) => {
+      Object.assign(field, clone(patch));
       commit();
     };
 
-    const removeAt = (list: ContractField[], i: number) => {
-      list.splice(i, 1);
+    const removeAt = (list: ContractField[], index: number) => {
+      list.splice(index, 1);
       commit();
     };
-    const move = (list: ContractField[], i: number, dir: -1 | 1) => {
-      const j = i + dir;
-      if (j < 0 || j >= list.length) return;
-      const arr = list.splice(i, 1);
-      list.splice(j, 0, arr[0]);
+    const move = (list: ContractField[], index: number, direction: -1 | 1) => {
+      const targetIndex = index + direction;
+      if (targetIndex < 0 || targetIndex >= list.length) return;
+      const removed = list.splice(index, 1);
+      list.splice(targetIndex, 0, removed[0]);
       commit();
     };
-    const addChild = (list: ContractField[], f?: ContractField) => {
-      if (f && isObjectType(f.type)) {
-        if (!f.properties) f.properties = [];
-        f.properties.push(blankField());
-      } else if (f && f.type === 'array') {
+    const addChild = (list: ContractField[], field?: ContractField) => {
+      if (field && isObjectType(field.type)) {
+        if (!field.properties) field.properties = [];
+        field.properties.push(blankField());
+      } else if (field && field.type === 'array') {
         const items =
-          f.items?.type === 'object'
-            ? f.items
-            : (f.items = { name: '', type: 'object', origin: 'manual', properties: [] });
+          field.items?.type === 'object'
+            ? field.items
+            : (field.items = { name: '', type: 'object', origin: 'manual', properties: [] });
         (items.properties ??= []).push(blankField());
       } else {
         list.push(blankField());
@@ -209,11 +209,11 @@ export default defineComponent({
     };
 
     // ===== 参数表操作 =====
-    const moveParam = (i: number, dir: -1 | 1) => {
-      const j = i + dir;
-      if (j < 0 || j >= params.value.length) return;
-      const arr = params.value.splice(i, 1);
-      params.value.splice(j, 0, arr[0]);
+    const moveParam = (index: number, direction: -1 | 1) => {
+      const targetIndex = index + direction;
+      if (targetIndex < 0 || targetIndex >= params.value.length) return;
+      const removed = params.value.splice(index, 1);
+      params.value.splice(targetIndex, 0, removed[0]);
       commit();
     };
 
@@ -229,22 +229,22 @@ export default defineComponent({
     };
 
     /** 「请求体顶层即数组」切换：object ↔ array(元素对象)，迁移顶层字段列表 */
-    const toggleBodyArray = (v: boolean | string | number) => {
-      const on = !!v;
-      const b = body.value;
-      if (b) {
-        const list = bodyRootList(b);
+    const toggleBodyArray = (value: boolean | string | number) => {
+      const on = !!value;
+      const rootField = body.value;
+      if (rootField) {
+        const list = bodyRootList(rootField);
         body.value =
-          on === (b.type === 'array')
-            ? b
+          on === (rootField.type === 'array')
+            ? rootField
             : on
               ? {
                   name: '',
                   type: 'array',
-                  origin: b.origin,
+                  origin: rootField.origin,
                   items: { name: '', type: 'object', origin: 'manual', properties: list },
                 }
-              : { name: '', type: 'object', origin: b.origin, properties: list };
+              : { name: '', type: 'object', origin: rootField.origin, properties: list };
         bodyIsArray.value = on;
         commit();
       }
@@ -254,13 +254,13 @@ export default defineComponent({
     const bodyList = (): ContractField[] => (body.value ? bodyRootList(body.value) : []);
 
     return () => {
-      const ro = props.readonly;
+      const isReadonly = props.readonly;
 
       /** 字段树递归渲染（每层是独立的字段列表） */
       const renderList = (list: ContractField[], prefix: string) => (
         <div>
-          {list.map((f, i) => renderRow(f, i, list, `${prefix}/${i}`))}
-          {!ro ? (
+          {list.map((field, index) => renderRow(field, index, list, `${prefix}/${index}`))}
+          {!isReadonly ? (
             <div class={cx(rowClass, addRowClass)}>
               <ElIcon size="12" class={css({ marginLeft: '22px' })}>
                 <Plus />
@@ -271,13 +271,13 @@ export default defineComponent({
         </div>
       );
 
-      const renderRow = (f: ContractField, i: number, list: ContractField[], key: string) => {
-        const children = childListOf(f);
+      const renderRow = (field: ContractField, index: number, list: ContractField[], key: string) => {
+        const children = childListOf(field);
         const open = expanded.value.has(key);
-        const scalarHint = f.type === 'array' && f.items && f.items.type !== 'object';
+        const scalarHint = field.type === 'array' && field.items && field.items.type !== 'object';
         return (
           <div>
-            <div class={cx(rowClass, f.origin === 'stale' ? staleRowClass : undefined)}>
+            <div class={cx(rowClass, field.origin === 'stale' ? staleRowClass : undefined)}>
               {children ? (
                 <ElButton link class={opBtn} onClick={() => toggle(key)}>
                   <ElIcon size="12">{open ? <CaretBottom /> : <CaretRight />}</ElIcon>
@@ -286,53 +286,53 @@ export default defineComponent({
                 <span class={css({ width: '16px', flexShrink: 0 })} />
               )}
               <span
-                class={badgeClass(f.origin)}
-                title={f.origin === 'stale' ? '页面已不使用此字段（保留供参考）' : `来源：${f.origin}`}
+                class={badgeClass(field.origin)}
+                title={field.origin === 'stale' ? '页面已不使用此字段（保留供参考）' : `来源：${field.origin}`}
               >
-                {ORIGIN_META[f.origin]?.label ?? f.origin}
+                {ORIGIN_META[field.origin]?.label ?? field.origin}
               </span>
               <ElInput
                 class={css({ width: '140px', flexShrink: 0 })}
-                modelValue={f.name}
-                disabled={ro}
+                modelValue={field.name}
+                disabled={isReadonly}
                 placeholder="字段名"
-                onUpdate:modelValue={(v: string) => {
-                  f.name = v;
+                onUpdate:modelValue={(value: string) => {
+                  field.name = value;
                   commit();
                 }}
               />
               <ElSelect
                 class={css({ width: '120px', flexShrink: 0 })}
-                modelValue={f.type}
-                disabled={ro}
-                onChange={(v: ContractField['type']) => toggleType(f, v)}
+                modelValue={field.type}
+                disabled={isReadonly}
+                onChange={(value: ContractField['type']) => toggleType(field, value)}
               >
-                {FIELD_TYPES.map((t) => (
-                  <ElOption key={t} label={t} value={t} />
+                {FIELD_TYPES.map((type) => (
+                  <ElOption key={type} label={type} value={type} />
                 ))}
               </ElSelect>
-              {f.origin !== 'stale' ? (
+              {field.origin !== 'stale' ? (
                 <ElCheckbox
                   class={css({ flexShrink: 0, marginRight: '0' })}
-                  modelValue={!!f.required}
-                  disabled={ro}
-                  onChange={(v: boolean | string | number) => {
-                    f.required = !!v;
+                  modelValue={!!field.required}
+                  disabled={isReadonly}
+                  onChange={(value: boolean | string | number) => {
+                    field.required = !!value;
                     commit();
                   }}
                   label="必填"
                 />
               ) : null}
               {scalarHint ? (
-                <span class={cx(ghost, css({ fontSize: '12px', flexShrink: 0 }))}>元素:{f.items?.type}</span>
+                <span class={cx(ghost, css({ fontSize: '12px', flexShrink: 0 }))}>元素:{field.items?.type}</span>
               ) : null}
-              {!ro ? (
+              {!isReadonly ? (
                 <>
                   <ElPopover trigger="click" width="260">
                     {{
                       reference: () => (
                         <ElButton link class={opBtn}>
-                          <span title="描述/示例/格式/enum">{f.description ? '🛈' : '·'}</span>
+                          <span title="描述/示例/格式/enum">{field.description ? '🛈' : '·'}</span>
                         </ElButton>
                       ),
                       default: () => (
@@ -348,9 +348,9 @@ export default defineComponent({
                               描述
                             </div>
                             <ElInput
-                              modelValue={f.description}
+                              modelValue={field.description}
                               placeholder="给后端看的字段说明"
-                              onUpdate:modelValue={(v: string) => setMeta(f, { description: v })}
+                              onUpdate:modelValue={(value: string) => setMeta(field, { description: value })}
                             />
                           </div>
                           <div>
@@ -364,9 +364,9 @@ export default defineComponent({
                               示例
                             </div>
                             <ElInput
-                              modelValue={f.example == null ? '' : String(f.example)}
+                              modelValue={field.example == null ? '' : String(field.example)}
                               placeholder="示例值"
-                              onUpdate:modelValue={(v: string) => setMeta(f, { example: v })}
+                              onUpdate:modelValue={(value: string) => setMeta(field, { example: value })}
                             />
                           </div>
                           <div>
@@ -380,9 +380,9 @@ export default defineComponent({
                               format（可选）
                             </div>
                             <ElInput
-                              modelValue={f.format}
+                              modelValue={field.format}
                               placeholder="如 date-time / email / int64"
-                              onUpdate:modelValue={(v: string) => setMeta(f, { format: v })}
+                              onUpdate:modelValue={(value: string) => setMeta(field, { format: value })}
                             />
                           </div>
                           <div>
@@ -398,19 +398,22 @@ export default defineComponent({
                             <ElInput
                               type="textarea"
                               rows={3}
-                              modelValue={(f.enum ?? []).map((e) => String(e)).join('\n')}
-                              onUpdate:modelValue={(v: string) =>
-                                setMeta(f, {
-                                  enum: v
+                              modelValue={(field.enum ?? []).map((entry) => String(entry)).join('\n')}
+                              onUpdate:modelValue={(value: string) =>
+                                setMeta(field, {
+                                  enum: value
                                     .split('\n')
-                                    .map((s) => s.trim())
+                                    .map((entry) => entry.trim())
                                     .filter(Boolean),
                                 })
                               }
                             />
                           </div>
                           {children ? (
-                            <ElButton disabled={!f.properties && f.type !== 'array'} onClick={() => addChild(list, f)}>
+                            <ElButton
+                              disabled={!field.properties && field.type !== 'array'}
+                              onClick={() => addChild(list, field)}
+                            >
                               + 添加子字段
                             </ElButton>
                           ) : null}
@@ -418,17 +421,22 @@ export default defineComponent({
                       ),
                     }}
                   </ElPopover>
-                  <ElButton link class={opBtn} disabled={i === 0} onClick={() => move(list, i, -1)}>
+                  <ElButton link class={opBtn} disabled={index === 0} onClick={() => move(list, index, -1)}>
                     <ElIcon size="12">
                       <ArrowUp />
                     </ElIcon>
                   </ElButton>
-                  <ElButton link class={opBtn} disabled={i === list.length - 1} onClick={() => move(list, i, 1)}>
+                  <ElButton
+                    link
+                    class={opBtn}
+                    disabled={index === list.length - 1}
+                    onClick={() => move(list, index, 1)}
+                  >
                     <ElIcon size="12">
                       <ArrowDown />
                     </ElIcon>
                   </ElButton>
-                  <ElButton link class={opBtn} type="danger" onClick={() => removeAt(list, i)}>
+                  <ElButton link class={opBtn} type="danger" onClick={() => removeAt(list, index)}>
                     <ElIcon size="12">
                       <Delete />
                     </ElIcon>
@@ -444,79 +452,79 @@ export default defineComponent({
       const renderParams = () => (
         <div>
           <div class={headCss}>请求参数（DTO：query/path/header）</div>
-          {params.value.map((p, i) => (
-            <div class={rowClass} key={i}>
-              <span class={badgeClass(p.in)}>{p.in}</span>
+          {params.value.map((param, index) => (
+            <div class={rowClass} key={index}>
+              <span class={badgeClass(param.in)}>{param.in}</span>
               <ElInput
                 class={css({ width: '130px', flexShrink: 0 })}
-                modelValue={p.name}
-                disabled={ro}
+                modelValue={param.name}
+                disabled={isReadonly}
                 placeholder="参数名"
-                onUpdate:modelValue={(v: string) => {
-                  p.name = v;
+                onUpdate:modelValue={(value: string) => {
+                  param.name = value;
                   commit();
                 }}
               />
               <ElSelect
                 class={css({ width: '90px', flexShrink: 0 })}
-                modelValue={p.in}
-                disabled={ro}
-                onChange={(v: ContractParam['in']) => {
-                  p.in = v;
+                modelValue={param.in}
+                disabled={isReadonly}
+                onChange={(value: ContractParam['in']) => {
+                  param.in = value;
                   commit();
                 }}
               >
-                {PARAM_INS.map((t) => (
-                  <ElOption key={t} label={t} value={t} />
+                {PARAM_INS.map((type) => (
+                  <ElOption key={type} label={type} value={type} />
                 ))}
               </ElSelect>
               <ElSelect
                 class={css({ width: '120px', flexShrink: 0 })}
-                modelValue={p.type}
-                disabled={ro}
-                onChange={(v: ContractParam['type']) => {
-                  p.type = v;
+                modelValue={param.type}
+                disabled={isReadonly}
+                onChange={(value: ContractParam['type']) => {
+                  param.type = value;
                   commit();
                 }}
               >
-                {PARAM_TYPES.map((t) => (
-                  <ElOption key={t} label={t} value={t} />
+                {PARAM_TYPES.map((type) => (
+                  <ElOption key={type} label={type} value={type} />
                 ))}
               </ElSelect>
               <ElCheckbox
                 class={css({ flexShrink: 0, marginRight: '0' })}
-                modelValue={!!p.required}
-                disabled={ro}
-                onChange={(v: boolean | string | number) => {
-                  p.required = !!v;
+                modelValue={!!param.required}
+                disabled={isReadonly}
+                onChange={(value: boolean | string | number) => {
+                  param.required = !!value;
                   commit();
                 }}
                 label="必填"
               />
-              {!ro ? (
+              {!isReadonly ? (
                 <>
                   <ElPopover trigger="click" width="240">
                     {{
                       reference: () => (
                         <ElButton link class={opBtn}>
-                          <span title="描述/示例">{p.description ? '🛈' : '·'}</span>
+                          <span title="描述/示例">{param.description ? '🛈' : '·'}</span>
                         </ElButton>
                       ),
                       default: () => (
                         <div class={css({ display: 'flex', flexDirection: 'column', gap: '8px' })}>
                           <ElInput
-                            modelValue={p.description}
+                            modelValue={param.description}
                             placeholder="说明"
-                            onUpdate:modelValue={(v: string) => {
-                              p.description = v;
+                            onUpdate:modelValue={(value: string) => {
+                              param.description = value;
                               commit();
                             }}
                           />
                           <ElInput
-                            modelValue={p.example == null ? '' : String(p.example)}
+                            modelValue={param.example == null ? '' : String(param.example)}
                             placeholder="示例值"
-                            onUpdate:modelValue={(v: string) => {
-                              p.example = v;
+                            onUpdate:modelValue={(value: string) => {
+                              param.example = value;
                               commit();
                             }}
                           />
@@ -524,12 +532,17 @@ export default defineComponent({
                       ),
                     }}
                   </ElPopover>
-                  <ElButton link class={opBtn} disabled={i === 0} onClick={() => moveParam(i, -1)}>
+                  <ElButton link class={opBtn} disabled={index === 0} onClick={() => moveParam(index, -1)}>
                     <ElIcon size="12">
                       <ArrowUp />
                     </ElIcon>
                   </ElButton>
-                  <ElButton link class={opBtn} disabled={i === params.value.length - 1} onClick={() => moveParam(i, 1)}>
+                  <ElButton
+                    link
+                    class={opBtn}
+                    disabled={index === params.value.length - 1}
+                    onClick={() => moveParam(index, 1)}
+                  >
                     <ElIcon size="12">
                       <ArrowDown />
                     </ElIcon>
@@ -539,7 +552,7 @@ export default defineComponent({
                     class={opBtn}
                     type="danger"
                     onClick={() => {
-                      params.value.splice(i, 1);
+                      params.value.splice(index, 1);
                       commit();
                     }}
                   >
@@ -551,7 +564,7 @@ export default defineComponent({
               ) : null}
             </div>
           ))}
-          {!ro ? (
+          {!isReadonly ? (
             <div class={cx(rowClass, addRowClass)}>
               <ElIcon size="12" class={css({ marginLeft: '22px' })}>
                 <Plus />
@@ -576,12 +589,12 @@ export default defineComponent({
             <span class={cx(ghost, css({ marginLeft: '8px', flex: '1' }))}>
               作用在信封 {`{code, data, msg}`} 解包后的那一层
             </span>
-            {!ro ? (
+            {!isReadonly ? (
               <span class={csTog}>
                 <ElSwitch
                   modelValue={isArray.value}
-                  onChange={(v: boolean | string | number) => {
-                    isArray.value = !!v;
+                  onChange={(value: boolean | string | number) => {
+                    isArray.value = !!value;
                     commit();
                   }}
                 />
@@ -595,17 +608,17 @@ export default defineComponent({
               分页：行列表 {pagination.value.listField}，总数 {pagination.value.totalField || '（未标）'}
             </div>
           ) : null}
-          {props.showBody && (body.value || !ro) ? (
+          {props.showBody && (body.value || !isReadonly) ? (
             <div>
               <div class={cx(rowClass, css({ marginTop: '8px' }))}>
                 <span class={css({ fontWeight: 600 })}>请求体字段（Body DTO）</span>
                 <span class={cx(ghost, css({ marginLeft: '8px', flex: '1' }))}>POST/PUT/DELETE 请求体 JSON 结构</span>
-                {!ro && body.value ? (
+                {!isReadonly && body.value ? (
                   <span class={csTog}>
                     <ElSwitch
                       modelValue={bodyIsArray.value}
-                      onChange={(v: boolean | string | number) => {
-                        toggleBodyArray(v);
+                      onChange={(value: boolean | string | number) => {
+                        toggleBodyArray(value);
                       }}
                     />
                     <span class={css({ marginLeft: '6px' })}>请求体顶层即数组</span>
@@ -624,7 +637,7 @@ export default defineComponent({
               )}
             </div>
           ) : null}
-          {params.value.length || !ro ? renderParams() : null}
+          {params.value.length || !isReadonly ? renderParams() : null}
         </div>
       );
     };

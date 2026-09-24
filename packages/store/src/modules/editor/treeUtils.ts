@@ -36,7 +36,7 @@ export function removeNodeFromTree(list: ComItemType[], id: string): ComItemType
         }
       });
       // 清理空 entry
-      item.slots = item.slots.filter((s) => s.elements.length > 0);
+      item.slots = item.slots.filter((slot) => slot.elements.length > 0);
       if (item.slots.length === 0) delete item.slots;
     }
     return true;
@@ -49,15 +49,15 @@ export function insertAfter(
   sourceId: string,
   newNode: ComItemType,
 ): boolean {
-  for (let i = 0; i < list.length; i++) {
-    if (list[i].id === sourceId) {
-      list.splice(i + 1, 0, newNode);
+  for (let index = 0; index < list.length; index++) {
+    if (list[index].id === sourceId) {
+      list.splice(index + 1, 0, newNode);
       return true;
     }
-    if (list[i].elements?.length && insertAfter(list[i].elements, sourceId, newNode)) {
+    if (list[index].elements?.length && insertAfter(list[index].elements, sourceId, newNode)) {
       return true;
     }
-    const slots = list[i].slots;
+    const slots = list[index].slots;
     if (slots) {
       for (const slot of slots) {
         if (slot.elements?.length && insertAfter(slot.elements, sourceId, newNode)) {
@@ -71,18 +71,18 @@ export function insertAfter(
 
 /** 在 elements + slots 树中按 direction 上移(-1)/下移(1) 指定节点，返回是否成功 */
 export function swapSibling(list: ComItemType[], id: string, direction: -1 | 1): boolean {
-  for (let i = 0; i < list.length; i++) {
-    if (list[i].id === id) {
-      const swapIndex = i + direction;
+  for (let index = 0; index < list.length; index++) {
+    if (list[index].id === id) {
+      const swapIndex = index + direction;
       if (swapIndex < 0 || swapIndex >= list.length) return false;
-      const item = list.splice(i, 1)[0];
+      const item = list.splice(index, 1)[0];
       list.splice(swapIndex, 0, item);
       return true;
     }
-    if (list[i].elements?.length && swapSibling(list[i].elements, id, direction)) {
+    if (list[index].elements?.length && swapSibling(list[index].elements, id, direction)) {
       return true;
     }
-    const slots = list[i].slots;
+    const slots = list[index].slots;
     if (slots) {
       for (const slot of slots) {
         if (slot.elements?.length && swapSibling(slot.elements, id, direction)) {

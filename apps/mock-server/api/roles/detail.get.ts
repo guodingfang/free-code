@@ -7,7 +7,7 @@ import { ok, fail } from '../../utils/response';
 export default defineEventHandler(async (event): Promise<ApiResponse<RoleItem>> => {
   const query = getQuery(event) as { id?: string };
   const roles = await readTable<RoleItem>('roles');
-  const role = roles.find((r) => r.id === query.id && !(r as RoleItem & { deletedAt?: string }).deletedAt);
+  const role = roles.find((role) => role.id === query.id && !(role as RoleItem & { deletedAt?: string }).deletedAt);
   if (!role) return fail('角色不存在');
   return ok<RoleItem>(role);
 });

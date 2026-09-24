@@ -2,7 +2,17 @@ import { defineComponent } from 'vue';
 import { Handle, Position } from '@vue-flow/core';
 import { RenderIcon } from '@free-code/icons';
 import { COMP_PORT_DEFS } from '../utils/ports';
-import { nCard, nHead, nIconChip, nMeta, nName, nTag, nEvtTag, nodeHandleStyle, handleOffsetStyle } from './card';
+import {
+  nodeCard,
+  nodeHead,
+  nodeIconChip,
+  nodeMeta,
+  nodeName,
+  nodeTag,
+  nodeEventTag,
+  nodeHandleStyle,
+  handleOffsetStyle,
+} from './card';
 
 const POS_BY_SIDE = {
   top: Position.Top,
@@ -25,46 +35,46 @@ export default defineComponent({
       const handleSpots: Array<{ id: string; side: 'top' | 'bottom' | 'left' | 'right'; offsetPct: string; color: string }> =
         Array.isArray(props.data.handleSpots) ? props.data.handleSpots : [];
       return (
-        <div class={nCard} style={{ borderLeftColor: accent, minWidth: '128px', maxWidth: '190px' }}>
-          {handleIds.map((hid) => {
-            const def = COMP_PORT_DEFS[hid];
-            if (!def) return null;
+        <div class={nodeCard} style={{ borderLeftColor: accent, minWidth: '128px', maxWidth: '190px' }}>
+          {handleIds.map((handleId) => {
+            const portDef = COMP_PORT_DEFS[handleId];
+            if (!portDef) return null;
             return (
               <Handle
-                key={hid}
-                id={hid}
-                type={def.type}
-                position={POS_BY_SIDE[def.side]}
+                key={handleId}
+                id={handleId}
+                type={portDef.type}
+                position={POS_BY_SIDE[portDef.side]}
                 style={{
-                  ...nodeHandleStyle(def.color),
-                  ...handleOffsetStyle(def.side, def.offset),
+                  ...nodeHandleStyle(portDef.color),
+                  ...handleOffsetStyle(portDef.side, portDef.offset),
                 }}
               />
             );
           })}
-          {handleSpots.map((s) => (
+          {handleSpots.map((spot) => (
             <Handle
-              key={s.id}
-              id={s.id}
+              key={spot.id}
+              id={spot.id}
               type="target"
-              position={POS_BY_SIDE[s.side]}
+              position={POS_BY_SIDE[spot.side]}
               style={{
-                ...nodeHandleStyle(s.color),
-                ...handleOffsetStyle(s.side, s.offsetPct),
+                ...nodeHandleStyle(spot.color),
+                ...handleOffsetStyle(spot.side, spot.offsetPct),
               }}
             />
           ))}
-          <div class={nHead}>
-            <span class={nIconChip} style={{ background: accent }}>
+          <div class={nodeHead}>
+            <span class={nodeIconChip} style={{ background: accent }}>
               <RenderIcon icon={icon} size={12} />
             </span>
-            <span class={nName}>{props.data.label}</span>
+            <span class={nodeName}>{props.data.label}</span>
           </div>
-          <div class={nMeta}>
-            {props.data.config?.type ? <span class={nTag}>{props.data.config.type}</span> : null}
-            {triggers.slice(0, 2).map((t) => (
-              <span class={nEvtTag} key={t}>
-                ⚡ {t}
+          <div class={nodeMeta}>
+            {props.data.config?.type ? <span class={nodeTag}>{props.data.config.type}</span> : null}
+            {triggers.slice(0, 2).map((trigger) => (
+              <span class={nodeEventTag} key={trigger}>
+                ⚡ {trigger}
               </span>
             ))}
           </div>

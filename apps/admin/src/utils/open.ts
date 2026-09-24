@@ -17,8 +17,8 @@ const rendererUrl = (import.meta.env.VITE_RENDERER_URL as string) || 'http://192
  * 注意票据只用于审计与受众标记，不是访问控制（F1 §3.5）。
  */
 async function ticketFor(target: TicketTarget): Promise<string | null> {
-  const res = await requestTicket(target);
-  return res.code === 0 ? res.data.ticket : null;
+  const response = await requestTicket(target);
+  return response.code === 0 ? response.data.ticket : null;
 }
 
 /**

@@ -26,51 +26,51 @@ export type MappingWriteOp =
 /** 抽取画布上一组字段级映射的稳定条目（供基线比对） */
 export function extractMappingEntries(edges: Array<{ data?: { mapping?: FieldMapping } }>): MappingEntry[] {
   const out: MappingEntry[] = [];
-  edges.forEach((e) => {
-    const m = e.data?.mapping;
-    if (!m) return;
+  edges.forEach((edge) => {
+    const mapping = edge.data?.mapping;
+    if (!mapping) return;
     out.push({
-      compId: m.compId,
-      slotKey: m.slotKey,
-      field: m.field,
-      propPath: m.target.kind === 'literalKey' ? m.target.propPath : undefined,
+      compId: mapping.compId,
+      slotKey: mapping.slotKey,
+      field: mapping.field,
+      propPath: mapping.target.kind === 'literalKey' ? mapping.target.propPath : undefined,
     });
   });
   return out;
 }
 
 /** 无 lodash 依赖的按路径写入（数字段 → 数组下标） */
-export function setByPath(obj: any, path: Array<string | number>, value: unknown): void {
-  if (!obj || !path.length) return;
-  let cur = obj;
-  for (let i = 0; i < path.length - 1; i++) {
-    const seg = path[i];
-    const next = cur[seg];
-    cur[seg] = next !== undefined && next !== null ? next : {};
-    cur = cur[seg];
+export function setByPath(target: any, path: Array<string | number>, value: unknown): void {
+  if (!target || !path.length) return;
+  let current = target;
+  for (let index = 0; index < path.length - 1; index++) {
+    const segment = path[index];
+    const next = current[segment];
+    current[segment] = next !== undefined && next !== null ? next : {};
+    current = current[segment];
   }
-  cur[path[path.length - 1]] = value;
+  current[path[path.length - 1]] = value;
 }
 
 /** 基线 → 当前 的差异写回操作（无变化则空数组） */
 export function diffMappingEntries(baseline: MappingEntry[], current: MappingEntry[]): MappingWriteOp[] {
-  const baseMap = new Map<string, MappingEntry>();
-  baseline.forEach((b) => baseMap.set(`${b.compId}:${b.slotKey}`, b));
-  const curMap = new Map<string, MappingEntry>();
-  current.forEach((c) => curMap.set(`${c.compId}:${c.slotKey}`, c));
+  const baselineMap = new Map<string, MappingEntry>();
+  baseline.forEach((entry) => baselineMap.set(`${entry.compId}:${entry.slotKey}`, entry));
+  const currentMap = new Map<string, MappingEntry>();
+  current.forEach((entry) => currentMap.set(`${entry.compId}:${entry.slotKey}`, entry));
 
   const ops: MappingWriteOp[] = [];
-  curMap.forEach((c, k) => {
-    const b = baseMap.get(k);
-    if (!b) return; // 新增映射（本阶段无入口），跳过
-    if (b.field !== c.field && c.propPath) {
-      ops.push({ op: 'setLiteral', compId: c.compId, propPath: c.propPath, value: c.field });
+  currentMap.forEach((entry, key) => {
+    const baselineEntry = baselineMap.get(key);
+    if (!baselineEntry) return; // 新增映射（本阶段无入口），跳过
+    if (baselineEntry.field !== entry.field && entry.propPath) {
+      ops.push({ op: 'setLiteral', compId: entry.compId, propPath: entry.propPath, value: entry.field });
     }
   });
-  baseMap.forEach((b, k) => {
-    if (!curMap.has(k)) {
+  baselineMap.forEach((entry, key) => {
+    if (!currentMap.has(key)) {
       // 解绑：清空该槽位字面量
-      if (b.propPath) ops.push({ op: 'setLiteral', compId: b.compId, propPath: b.propPath, value: '' });
+      if (entry.propPath) ops.push({ op: 'setLiteral', compId: entry.compId, propPath: entry.propPath, value: '' });
     }
   });
   return ops;
@@ -79,13 +79,13 @@ export function diffMappingEntries(baseline: MappingEntry[], current: MappingEnt
 /** 把写回操作落库到 elementsMap（就地 mutate config.props），返回受影响组件 id */
 export function applyMappingOps(elementsMap: Record<string, any>, ops: MappingWriteOp[]): string[] {
   const touched = new Set<string>();
-  ops.forEach((op) => {
-    if (op.op === 'setLiteral') {
-      const el = elementsMap[op.compId];
-      const props = el?.config?.props;
+  ops.forEach((operation) => {
+    if (operation.op === 'setLiteral') {
+      const element = elementsMap[operation.compId];
+      const props = element?.config?.props;
       if (!props) return;
-      setByPath(props, op.propPath, op.value);
-      touched.add(op.compId);
+      setByPath(props, operation.propPath, operation.value);
+      touched.add(operation.compId);
     }
   });
   return Array.from(touched);

@@ -31,13 +31,13 @@ interface UserState {
  * login → { token, user }（不含 permissions）；GET /auth/user → { user, permissions }。
  */
 async function loginRequest(username: string, password: string): Promise<ApiResponse<LoginResult>> {
-  const res = await HttpClient.post<ApiResponse<LoginResult>>('/auth/login', { username, password });
-  return res.data;
+  const response = await HttpClient.post<ApiResponse<LoginResult>>('/auth/login', { username, password });
+  return response.data;
 }
 
 async function currentUserRequest(): Promise<ApiResponse<AuthUserResult>> {
-  const res = await HttpClient.get<ApiResponse<AuthUserResult>>('/auth/user');
-  return res.data;
+  const response = await HttpClient.get<ApiResponse<AuthUserResult>>('/auth/user');
+  return response.data;
 }
 
 /**
@@ -45,8 +45,8 @@ async function currentUserRequest(): Promise<ApiResponse<AuthUserResult>> {
  * access token 过期时由 axios 拦截器先刷新再重放这次请求（`/auth/ticket` 不在排除名单里）。
  */
 async function requestTicketRequest(target: TicketTarget): Promise<ApiResponse<TicketResult>> {
-  const res = await HttpClient.post<ApiResponse<TicketResult>>('/auth/ticket', { target });
-  return res.data;
+  const response = await HttpClient.post<ApiResponse<TicketResult>>('/auth/ticket', { target });
+  return response.data;
 }
 
 /**
@@ -58,12 +58,12 @@ const EXCHANGE_TIMEOUT_MS = 5000;
 
 /** 用票据换一对令牌。白名单接口，响应与 login 同形（它的 1002 表示"别刷新，照常启动"） */
 async function exchangeTicketRequest(ticket: string): Promise<ApiResponse<ExchangeResult>> {
-  const res = await HttpClient.post<ApiResponse<ExchangeResult>>(
+  const response = await HttpClient.post<ApiResponse<ExchangeResult>>(
     '/auth/exchange',
     { ticket },
     { timeout: EXCHANGE_TIMEOUT_MS },
   );
-  return res.data;
+  return response.data;
 }
 
 export const useUserStore = defineStore('user', {
@@ -81,23 +81,23 @@ export const useUserStore = defineStore('user', {
   actions: {
     /** 登录成功即写 token 到 localStorage；随后拉 /auth/user 取得 permissions（login 不返回权限） */
     async login(username: string, password: string) {
-      const res = await loginRequest(username, password);
-      if (res.code !== 0) throw new Error(res.message);
-      this.token = res.data.token;
-      this.userInfo = res.data.user;
+      const response = await loginRequest(username, password);
+      if (response.code !== 0) throw new Error(response.message);
+      this.token = response.data.token;
+      this.userInfo = response.data.user;
       this.permissions = [];
       localStorage.setItem(ACCESS_TOKEN_KEY, this.token);
       // refresh token 与 access token 并列落 localStorage（F-3 决策：不用 HttpOnly Cookie）
-      localStorage.setItem(REFRESH_TOKEN_KEY, res.data.refreshToken);
+      localStorage.setItem(REFRESH_TOKEN_KEY, response.data.refreshToken);
       try {
         const profile = await currentUserRequest();
         if (profile.code !== 0) throw new Error(profile.message);
         this.userInfo = profile.data.user;
         this.permissions = profile.data.permissions;
-      } catch (e) {
+      } catch (error) {
         // 登录成功但取权限失败 → 视为登录失败，避免空权限重建出空菜单
         this.logout();
-        throw e instanceof Error ? e : new Error('获取用户权限失败');
+        throw error instanceof Error ? error : new Error('获取用户权限失败');
       }
       return { token: this.token, userInfo: this.userInfo, permissions: this.permissions };
     },
@@ -108,8 +108,8 @@ export const useUserStore = defineStore('user', {
      */
     async requestTicket(target: TicketTarget): Promise<string | null> {
       try {
-        const res = await requestTicketRequest(target);
-        return res.code === 0 && res.data?.ticket ? res.data.ticket : null;
+        const response = await requestTicketRequest(target);
+        return response.code === 0 && response.data?.ticket ? response.data.ticket : null;
       } catch {
         return null;
       }
@@ -127,16 +127,16 @@ export const useUserStore = defineStore('user', {
      */
     async exchangeTicket(ticket: string): Promise<boolean> {
       try {
-        const res = await exchangeTicketRequest(ticket);
-        if (res.code !== 0 || !res.data?.token) return false;
-        this.token = res.data.token;
-        this.userInfo = res.data.user;
+        const response = await exchangeTicketRequest(ticket);
+        if (response.code !== 0 || !response.data?.token) return false;
+        this.token = response.data.token;
+        this.userInfo = response.data.user;
         this.permissions = [];
         localStorage.setItem(ACCESS_TOKEN_KEY, this.token);
         // 契约 §5.3 要求兑换响应必带 refreshToken（「与 login 同形」现在是四件套）。
         // 真缺了就别写 —— `setItem(k, undefined)` 存进 localStorage 的是字符串 "undefined"，
         // 之后带着它去刷新会得到一个看不出根因的失败。
-        if (res.data.refreshToken) localStorage.setItem(REFRESH_TOKEN_KEY, res.data.refreshToken);
+        if (response.data.refreshToken) localStorage.setItem(REFRESH_TOKEN_KEY, response.data.refreshToken);
         else console.warn('[F-1] /auth/exchange 未返回 refreshToken，本次会话没有续期能力');
         try {
           const profile = await currentUserRequest();
@@ -156,14 +156,14 @@ export const useUserStore = defineStore('user', {
     /** 刷新页面后按 token 反查用户信息；失效则登出 */
     async fetchUserInfo() {
       if (!this.token) return null;
-      const res = await currentUserRequest();
-      if (res.code !== 0) {
+      const response = await currentUserRequest();
+      if (response.code !== 0) {
         this.logout();
-        throw new Error(res.message);
+        throw new Error(response.message);
       }
-      this.userInfo = res.data.user;
-      this.permissions = res.data.permissions;
-      return res.data;
+      this.userInfo = response.data.user;
+      this.permissions = response.data.permissions;
+      return response.data;
     },
 
     logout() {
@@ -190,7 +190,7 @@ export const useUserStore = defineStore('user', {
     hasPermission(code?: string) {
       if (!code) return true;
       if (this.permissions.includes('*')) return true;
-      return this.permissions.some((p) => p === code || code.startsWith(p + '.'));
+      return this.permissions.some((permission) => permission === code || code.startsWith(permission + '.'));
     },
   },
 });

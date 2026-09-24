@@ -4,10 +4,10 @@ import { roundByMagnitude } from './utils';
 import { formatter as defaultFormatter } from './utils';
 import type { YAXisOption } from 'echarts/types/dist/shared';
 
-const omit = (obj: Record<string, any>, keys: string[]) => {
+const omit = (source: Record<string, any>, keys: string[]) => {
   const result: Record<string, any> = {};
-  for (const key of Object.keys(obj)) {
-    if (!keys.includes(key)) result[key] = obj[key];
+  for (const key of Object.keys(source)) {
+    if (!keys.includes(key)) result[key] = source[key];
   }
   return result;
 };
@@ -35,7 +35,7 @@ export function useOptions() {
     };
 
     const defaultLegend = {
-      data: item.series.map((s) => s.name),
+      data: item.series.map((seriesItem) => seriesItem.name),
       top: total === 1 ? (item.title ? '11%' : '6%') : `${topRatio * 90 + defaultLegendTop}%`,
       left: 'center',
     };
@@ -49,9 +49,9 @@ export function useOptions() {
       legend: {
         ...legend,
         selected: item.series.reduce(
-          (prev, cur) => {
-            prev[cur.name] = !cur.hidden;
-            return prev;
+          (accumulator, current) => {
+            accumulator[current.name] = !current.hidden;
+            return accumulator;
           },
           {} as Record<string, boolean>,
         ),
@@ -99,8 +99,8 @@ export function useOptions() {
     }));
   };
 
-  const renderOptions = (opts: ChartOptions): MultipleEChartsOption => {
-    const { config, data } = opts;
+  const renderOptions = (chartOptions: ChartOptions): MultipleEChartsOption => {
+    const { config, data } = chartOptions;
     const {
       showZoom = true,
       showTooltip = true,
@@ -126,10 +126,10 @@ export function useOptions() {
         formatter: ((params: Record<string, any>[]) => {
           if (showFormatterUnit) {
             params.forEach((item: Record<string, any>) => {
-              const curGrid = data?.[item.axisIndex];
+              const currentGrid = data?.[item.axisIndex];
               const yAxis =
-                curGrid.series.find((s) => s.name === item.seriesName)?.yAxis || 'left';
-              item.unit = yAxis === 'right' ? curGrid?.formatterUnit?.[1] : curGrid?.formatterUnit?.[0];
+                currentGrid.series.find((seriesItem) => seriesItem.name === item.seriesName)?.yAxis || 'left';
+              item.unit = yAxis === 'right' ? currentGrid?.formatterUnit?.[1] : currentGrid?.formatterUnit?.[0];
             });
           }
           return tooltipFormatter(params);
@@ -138,16 +138,16 @@ export function useOptions() {
       axisPointer: { link: [{ xAxisIndex: 'all' }] },
       dataZoom: showZoom
         ? [
-            { type: 'inside', xAxisIndex: opts.data.map((_, i) => i) },
-            { type: 'slider', xAxisIndex: opts.data.map((_, i) => i) },
+            { type: 'inside', xAxisIndex: chartOptions.data.map((_, index) => index) },
+            { type: 'slider', xAxisIndex: chartOptions.data.map((_, index) => index) },
           ]
         : [{ show: false }, { show: false }],
       color: [],
       series: [],
     };
 
-    const total = opts.data.length;
-    opts.data.forEach((item, index) => {
+    const total = chartOptions.data.length;
+    chartOptions.data.forEach((item, index) => {
       const { adapterYAxis = null } = item;
       const { gird, title, legend } = getPosition(item, index, total);
 
@@ -156,9 +156,9 @@ export function useOptions() {
       showLegend && options.legend.push(legend);
 
       options.xAxis.push({
-        data: opts.xAxis || [],
+        data: chartOptions.xAxis || [],
         gridIndex: index,
-        axisLabel: { show: index === opts.data.length - 1 },
+        axisLabel: { show: index === chartOptions.data.length - 1 },
         ...config?.xAxis,
       });
 
@@ -181,16 +181,16 @@ export function useOptions() {
       };
 
       if (adapterYAxis) {
-        if (adapterYAxis.some((a) => [AdapterYAxisEnum.Left, AdapterYAxisEnum.LeftMax].includes(a))) {
+        if (adapterYAxis.some((adapter) => [AdapterYAxisEnum.Left, AdapterYAxisEnum.LeftMax].includes(adapter))) {
           leftYAxis.max = ({ max }) => roundByMagnitude(max, 'max');
         }
-        if (adapterYAxis.some((a) => [AdapterYAxisEnum.Left, AdapterYAxisEnum.LeftMin].includes(a))) {
+        if (adapterYAxis.some((adapter) => [AdapterYAxisEnum.Left, AdapterYAxisEnum.LeftMin].includes(adapter))) {
           leftYAxis.min = ({ min }) => roundByMagnitude(min, 'min');
         }
-        if (adapterYAxis.some((a) => [AdapterYAxisEnum.Right, AdapterYAxisEnum.RightMax].includes(a))) {
+        if (adapterYAxis.some((adapter) => [AdapterYAxisEnum.Right, AdapterYAxisEnum.RightMax].includes(adapter))) {
           rightYAxis.max = ({ max }) => roundByMagnitude(max, 'max');
         }
-        if (adapterYAxis.some((a) => [AdapterYAxisEnum.Right, AdapterYAxisEnum.RightMin].includes(a))) {
+        if (adapterYAxis.some((adapter) => [AdapterYAxisEnum.Right, AdapterYAxisEnum.RightMin].includes(adapter))) {
           rightYAxis.min = ({ min }) => roundByMagnitude(min, 'min');
         }
       }

@@ -82,16 +82,16 @@ export default defineComponent({
 
     watch(
       () => props.modelValue,
-      (v) => {
-        if (!v) return;
-        const s = props.styleSet;
-        form.code = s?.code || '';
-        form.name = s?.name || '';
-        form.status = s?.status || 'enabled';
-        form.description = s?.description || '';
+      (visible) => {
+        if (!visible) return;
+        const styleSet = props.styleSet;
+        form.code = styleSet?.code || '';
+        form.name = styleSet?.name || '';
+        form.status = styleSet?.status || 'enabled';
+        form.description = styleSet?.description || '';
         // 初始化 token 字段
-        tokenFields.forEach((f) => {
-          form[f.key] = s?.tokens?.[f.key as keyof CoreTokens] || '';
+        tokenFields.forEach((tokenField) => {
+          form[tokenField.key] = styleSet?.tokens?.[tokenField.key as keyof CoreTokens] || '';
         });
       },
     );
@@ -131,18 +131,18 @@ export default defineComponent({
     ]);
 
     const tokenSchema = computed<FormSchema>(() =>
-      tokenFields.map((f) => ({
-        value: f.key,
-        label: f.label,
-        type: f.type,
-        props: f.type === 'color' ? { 'show-alpha': true, 'color-format': 'rgb' } : { placeholder: '如 8px' },
+      tokenFields.map((tokenField) => ({
+        value: tokenField.key,
+        label: tokenField.label,
+        type: tokenField.type,
+        props: tokenField.type === 'color' ? { 'show-alpha': true, 'color-format': 'rgb' } : { placeholder: '如 8px' },
       })),
     );
 
     const restoreDefault = () => {
-      tokenFields.forEach((f) => {
-        const key = f.key as keyof CoreTokens;
-        form[f.key] = lightTokens[key] || '';
+      tokenFields.forEach((tokenField) => {
+        const key = tokenField.key as keyof CoreTokens;
+        form[tokenField.key] = lightTokens[key] || '';
       });
     };
 
@@ -155,8 +155,8 @@ export default defineComponent({
       }
       // 收集 token
       const tokens: Record<string, string> = {};
-      tokenFields.forEach((f) => {
-        if (form[f.key]) tokens[f.key] = form[f.key];
+      tokenFields.forEach((tokenField) => {
+        if (form[tokenField.key]) tokens[tokenField.key] = form[tokenField.key];
       });
       const payload = {
         code: form.code.trim(),
@@ -168,16 +168,16 @@ export default defineComponent({
       submitting.value = true;
       try {
         if (isEdit()) {
-          const res = await updateStyleSet(props.styleSet!.id, payload);
-          if (res.code !== 0) {
-            ElMessage.error(res.message);
+          const response = await updateStyleSet(props.styleSet!.id, payload);
+          if (response.code !== 0) {
+            ElMessage.error(response.message);
             return;
           }
           ElMessage.success('已保存');
         } else {
-          const res = await createStyleSet(payload);
-          if (res.code !== 0) {
-            ElMessage.error(res.message);
+          const response = await createStyleSet(payload);
+          if (response.code !== 0) {
+            ElMessage.error(response.message);
             return;
           }
           ElMessage.success('样式集创建成功');
@@ -194,7 +194,7 @@ export default defineComponent({
         modelValue={props.modelValue}
         title={isEdit() ? '编辑样式集' : '新建样式集'}
         width="640px"
-        onUpdate:modelValue={(v: boolean) => emit('update:modelValue', v)}
+        onUpdate:modelValue={(value: boolean) => emit('update:modelValue', value)}
       >
         {{
           default: () => (

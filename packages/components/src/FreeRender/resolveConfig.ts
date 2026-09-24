@@ -23,61 +23,61 @@ interface DataStoreLike {
  */
 export function resolveConfig(mapItem: ComponentType | undefined, dataStore: DataStoreLike): ConfigType {
   if (!mapItem?.config) return {} as ConfigType;
-  const cfg = cloneDeep(mapItem.config) as ConfigType;
-  const apiRef = (cfg.api || {}) as ApiRef;
+  const config = cloneDeep(mapItem.config) as ConfigType;
+  const apiRef = (config.api || {}) as ApiRef;
   // 表达式 context（含 apis / vars）供转换管道与 props 表达式求值共享
-  const baseCtx = buildExpressionContext(dataStore.states);
+  const baseContext = buildExpressionContext(dataStore.states);
   // 字典运行时 store（与 buildExpressionContext 内部拉 useVariableStore 同款写法，需在激活 pinia 内调用）
   const dictStore = useDictStore();
 
   // —— 声明式数据注入（apiId 优先，dictType 兜底）——
   if (apiRef.apiId) {
-    const st = dataStore.states[apiRef.apiId];
-    if (st) {
-      const resolved = apiRef.sourceField ? get(st.data, apiRef.sourceField) : st.data;
+    const state = dataStore.states[apiRef.apiId];
+    if (state) {
+      const resolved = apiRef.sourceField ? get(state.data, apiRef.sourceField) : state.data;
       // 数据转换管道：按声明顺序作用于 sourceField 提取后的数据，不改动 dataStore 原始数据
-      cfg.props.data =
+      config.props.data =
         Array.isArray(apiRef.transforms) && apiRef.transforms.length
-          ? applyTransforms(resolved, apiRef.transforms, baseCtx)
+          ? applyTransforms(resolved, apiRef.transforms, baseContext)
           : resolved;
-      cfg.props.loading = st.loading;
-      cfg.props.error = st.error;
+      config.props.loading = state.loading;
+      config.props.error = state.error;
     }
   } else if (apiRef.dictType) {
     // 字典数据源：从 dictStore 加载并转为 [{label, value}] 注入
     const dictState = dictStore.dicts?.[apiRef.dictType];
     if (dictState) {
       const items: DictEntry[] = dictState.items || [];
-      cfg.props.data = items.map((item) => ({ label: item.label, value: item.code }));
-      cfg.props.loading = dictState.loading;
-      cfg.props.error = dictState.error;
+      config.props.data = items.map((item) => ({ label: item.label, value: item.code }));
+      config.props.loading = dictState.loading;
+      config.props.error = dictState.error;
     }
   }
 
   // —— 表达式求值（在声明式注入之后，避免覆盖已注入的 data/loading/error）——
-  cfg.props = resolveExpressions(cfg.props, baseCtx) as any;
+  config.props = resolveExpressions(config.props, baseContext) as any;
 
   // —— 属性绑定解析（在表达式之后：描述符无 {{ }} 不受表达式遍历影响，解析结果不再二次求值）——
-  cfg.props = resolveBindingsDeep(cfg.props, baseCtx, dictStore);
+  config.props = resolveBindingsDeep(config.props, baseContext, dictStore);
 
-  return cfg;
+  return config;
 }
 
 /**
  * 解析单个绑定描述符为实际值：
- * - var：ctx.vars[varKey]（页面变量 name 即 varKey，与 {{ vars.xxx }} 一致）
- * - api：get(ctx.apis[apiId].data, path)，未加载/不存在 → undefined（加载完成后 computed 重算）
+ * - var：context.vars[varKey]（页面变量 name 即 varKey，与 {{ vars.xxx }} 一致）
+ * - api：get(context.apis[apiId].data, path)，未加载/不存在 → undefined（加载完成后 computed 重算）
  * - dict：dictStore.dicts[dictType].items → options([{label,value}]) 或 map({[code]:label})
  */
-export function resolveBindingValue(binding: PropBinding, ctx: Record<string, any>, dictStore: any): any {
+export function resolveBindingValue(binding: PropBinding, context: Record<string, any>, dictStore: any): any {
   if (binding.__bind === 'var') {
-    return ctx.vars?.[binding.varKey ?? ''];
+    return context.vars?.[binding.varKey ?? ''];
   }
   if (binding.__bind === 'api') {
     if (!binding.apiId) return undefined;
-    const st = ctx.apis?.[binding.apiId];
-    if (!st) return undefined;
-    return binding.path ? get(st.data, binding.path) : st.data;
+    const state = context.apis?.[binding.apiId];
+    if (!state) return undefined;
+    return binding.path ? get(state.data, binding.path) : state.data;
   }
   if (binding.__bind === 'dict') {
     const state = dictStore.dicts?.[binding.dictType ?? ''];
@@ -95,13 +95,13 @@ export function resolveBindingValue(binding: PropBinding, ctx: Record<string, an
 }
 
 /** 深遍历解析 props 中所有 PropBinding 描述符（覆盖嵌套，如 formWrap.options） */
-export function resolveBindingsDeep(value: any, ctx: Record<string, any>, dictStore: any): any {
-  if (isPropBinding(value)) return resolveBindingValue(value, ctx, dictStore);
-  if (Array.isArray(value)) return value.map((item) => resolveBindingsDeep(item, ctx, dictStore));
+export function resolveBindingsDeep(value: any, context: Record<string, any>, dictStore: any): any {
+  if (isPropBinding(value)) return resolveBindingValue(value, context, dictStore);
+  if (Array.isArray(value)) return value.map((item) => resolveBindingsDeep(item, context, dictStore));
   if (value && typeof value === 'object') {
-    const out: Record<string, any> = {};
-    Object.entries(value).forEach(([k, v]) => (out[k] = resolveBindingsDeep(v, ctx, dictStore)));
-    return out;
+    const result: Record<string, any> = {};
+    Object.entries(value).forEach(([key, item]) => (result[key] = resolveBindingsDeep(item, context, dictStore)));
+    return result;
   }
   return value;
 }
@@ -110,11 +110,11 @@ export function resolveBindingsDeep(value: any, ctx: Record<string, any>, dictSt
 export function collectApiIds(elements: any[], elementsMap: Record<string, ComponentType>): Set<string> {
   const ids = new Set<string>();
   const walk = (list: any[]) => {
-    list.forEach((el) => {
-      const apiId = elementsMap[el.id]?.config?.api?.apiId;
+    list.forEach((element) => {
+      const apiId = elementsMap[element.id]?.config?.api?.apiId;
       if (apiId) ids.add(apiId);
-      if (el.elements?.length) walk(el.elements);
-      el.slots?.forEach((s: any) => s.elements?.length && walk(s.elements));
+      if (element.elements?.length) walk(element.elements);
+      element.slots?.forEach((slot: any) => slot.elements?.length && walk(slot.elements));
     });
   };
   walk(elements);
@@ -140,13 +140,13 @@ export function collectDictTypesFromProps(props: any): string[] {
 export function collectDictTypes(elements: any[], elementsMap: Record<string, ComponentType>): Set<string> {
   const ids = new Set<string>();
   const walk = (list: any[]) => {
-    list.forEach((el) => {
-      const cfg = elementsMap[el.id]?.config;
-      collectDictTypesFromProps(cfg?.props).forEach((t) => ids.add(t));
+    list.forEach((element) => {
+      const config = elementsMap[element.id]?.config;
+      collectDictTypesFromProps(config?.props).forEach((dictType) => ids.add(dictType));
       // config.api.dictType 绑定
-      if (cfg?.api?.dictType) ids.add(cfg.api.dictType);
-      if (el.elements?.length) walk(el.elements);
-      el.slots?.forEach((s: any) => s.elements?.length && walk(s.elements));
+      if (config?.api?.dictType) ids.add(config.api.dictType);
+      if (element.elements?.length) walk(element.elements);
+      element.slots?.forEach((slot: any) => slot.elements?.length && walk(slot.elements));
     });
   };
   walk(elements);

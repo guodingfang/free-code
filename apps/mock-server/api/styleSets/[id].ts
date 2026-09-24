@@ -9,7 +9,7 @@ export default defineEventHandler(async (event): Promise<ApiResponse<unknown>> =
   const id = getRouterParam(event, 'id')!;
 
   const list = await readTable<StyleSet>('styleSets');
-  const index = list.findIndex((s) => s.id === id);
+  const index = list.findIndex((styleSet) => styleSet.id === id);
 
   // GET /api/stylesets/:id 样式集详情
   if (method === 'GET') {
@@ -23,7 +23,11 @@ export default defineEventHandler(async (event): Promise<ApiResponse<unknown>> =
     const body = (await readBody(event)) as Partial<StyleSet>;
     const old = list[index];
     // code 唯一性（排除自身）
-    if (body.code?.trim() && body.code.trim() !== old.code && list.some((s) => s.code === body.code!.trim())) {
+    if (
+      body.code?.trim() &&
+      body.code.trim() !== old.code &&
+      list.some((styleSet) => styleSet.code === body.code!.trim())
+    ) {
       return fail('样式集编码已存在');
     }
     const updated: StyleSet = {

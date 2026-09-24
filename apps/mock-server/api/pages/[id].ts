@@ -8,13 +8,13 @@ export default defineEventHandler(async (event): Promise<ApiResponse<unknown>> =
   const method = event.method;
   const id = getRouterParam(event, 'id') || '';
   const pages = await readTable<PageMeta>('pages');
-  const page = pages.find((p) => p.id === id);
+  const page = pages.find((page) => page.id === id);
   if (!page) return fail('页面不存在');
 
   // GET /api/pages/:id 取工作副本 schema
   if (method === 'GET') {
     const schemas = await readTable<{ pageId: string; schema: PageSchema }>('page_schemas');
-    const row = schemas.find((s) => s.pageId === id);
+    const row = schemas.find((row) => row.pageId === id);
     if (!row) return fail('页面数据不存在');
     return ok<PageSchema>(row.schema);
   }
@@ -24,7 +24,7 @@ export default defineEventHandler(async (event): Promise<ApiResponse<unknown>> =
     const body = (await readBody(event)) as { schema: PageSchema; operator?: string };
     if (!body.schema) return fail('缺少 schema');
     const schemas = await readTable<{ pageId: string; schema: PageSchema }>('page_schemas');
-    const row = schemas.find((s) => s.pageId === id);
+    const row = schemas.find((row) => row.pageId === id);
     if (!row) return fail('页面数据不存在');
     row.schema = body.schema;
     await writeTable('page_schemas', schemas);
@@ -42,9 +42,15 @@ export default defineEventHandler(async (event): Promise<ApiResponse<unknown>> =
     const operator = body.operator || page.author;
     const permanent = query.permanent === 'true' || query.permanent === '1';
     if (permanent) {
-      await writeTable('pages', pages.filter((p) => p.id !== id));
-      await writeTable('page_schemas', (await readTable<{ pageId: string; schema: PageSchema }>('page_schemas')).filter((s) => s.pageId !== id));
-      await writeTable('page_versions', (await readTable<PageVersionRecord>('page_versions')).filter((v) => v.pageId !== id));
+      await writeTable('pages', pages.filter((page) => page.id !== id));
+      await writeTable(
+        'page_schemas',
+        (await readTable<{ pageId: string; schema: PageSchema }>('page_schemas')).filter((row) => row.pageId !== id),
+      );
+      await writeTable(
+        'page_versions',
+        (await readTable<PageVersionRecord>('page_versions')).filter((version) => version.pageId !== id),
+      );
       await writeLog({ operator, action: 'HARD_DELETE_PAGE', actionLabel: '彻底删除页面', targetType: 'page', targetId: id, detail: page.name });
     } else {
       page.deletedAt = now();

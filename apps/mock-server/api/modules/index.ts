@@ -12,11 +12,16 @@ export default defineEventHandler(async (event): Promise<ApiResponse<unknown>> =
     const query = getQuery(event) as { page?: string; pageSize?: string; keyword?: string; status?: string };
     let list = await readTable<ModuleItem>('modules');
     if (query.keyword) {
-      const kw = query.keyword.trim();
-      list = list.filter((m) => m.name.includes(kw) || m.code.includes(kw) || (m.description || '').includes(kw));
+      const keyword = query.keyword.trim();
+      list = list.filter(
+        (module) =>
+          module.name.includes(keyword) ||
+          module.code.includes(keyword) ||
+          (module.description || '').includes(keyword),
+      );
     }
-    if (query.status) list = list.filter((m) => m.status === (query.status as ModuleStatus));
-    list = list.slice().sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    if (query.status) list = list.filter((module) => module.status === (query.status as ModuleStatus));
+    list = list.slice().sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
     const total = list.length;
     const page = Number(query.page || 1);
     const pageSize = Number(query.pageSize || 10);
@@ -29,8 +34,8 @@ export default defineEventHandler(async (event): Promise<ApiResponse<unknown>> =
     const body = (await readBody(event)) as Partial<ModuleItem> & { operator?: string };
     if (!body.code || !body.name) return fail('缺少 code 或 name');
     const modules = await readTable<ModuleItem>('modules');
-    if (modules.some((m) => m.code === body.code)) return fail('模块编码已存在');
-    const t = now();
+    if (modules.some((module) => module.code === body.code)) return fail('模块编码已存在');
+    const timestamp = now();
     const module: ModuleItem = {
       id: genId('mod'),
       code: body.code,
@@ -42,8 +47,8 @@ export default defineEventHandler(async (event): Promise<ApiResponse<unknown>> =
       envs: body.envs || {},
       styleSetIds: body.styleSetIds || [],
       defaultDictScopes: body.defaultDictScopes || [],
-      createdAt: t,
-      updatedAt: t,
+      createdAt: timestamp,
+      updatedAt: timestamp,
     };
     modules.push(module);
     await writeTable('modules', modules);

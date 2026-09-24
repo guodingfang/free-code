@@ -18,8 +18,8 @@ export default defineComponent({
     // 每次打开清空密码输入
     watch(
       () => props.modelValue,
-      (v) => {
-        if (v) password.value = '';
+      (visible) => {
+        if (visible) password.value = '';
       },
     );
 
@@ -33,9 +33,9 @@ export default defineComponent({
       }
       submitting.value = true;
       try {
-        const res = await resetUserPassword(props.user.id, password.value);
-        if (res.code !== 0) {
-          ElMessage.error(res.message);
+        const response = await resetUserPassword(props.user.id, password.value);
+        if (response.code !== 0) {
+          ElMessage.error(response.message);
           return;
         }
         ElMessage.success('密码已重置');
@@ -51,7 +51,7 @@ export default defineComponent({
         modelValue={props.modelValue}
         title={`重置密码 · ${props.user?.name || ''}`}
         width="420px"
-        onUpdate:modelValue={(v: boolean) => emit('update:modelValue', v)}
+        onUpdate:modelValue={(value: boolean) => emit('update:modelValue', value)}
       >
         {{
           default: () => (
@@ -62,7 +62,9 @@ export default defineComponent({
                   type="password"
                   placeholder="请输入新密码"
                   show-password
-                  onKeydown={(e: Event | KeyboardEvent) => (e as KeyboardEvent).key === 'Enter' && handleReset()}
+                  onKeydown={(event: Event | KeyboardEvent) =>
+                    (event as KeyboardEvent).key === 'Enter' && handleReset()
+                  }
                 />
               </ElFormItem>
             </ElForm>

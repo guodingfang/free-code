@@ -38,8 +38,8 @@ export default defineComponent({
         form.description = '';
         form.moduleId = pageStore.moduleId || '';
         if (!modules.value.length) {
-          const res = await getModules();
-          if (res.code === 0) modules.value = res.data?.list || [];
+          const response = await getModules();
+          if (response.code === 0) modules.value = response.data?.list || [];
         }
         if (!form.moduleId) form.moduleId = modules.value[0]?.id || '';
       },
@@ -60,7 +60,7 @@ export default defineComponent({
       }
       saving.value = true;
       try {
-        const res = await createComponent({
+        const response = await createComponent({
           code: form.code.trim(),
           name: form.name.trim(),
           moduleId: form.moduleId,
@@ -68,11 +68,11 @@ export default defineComponent({
           content,
           operator: userStore.userInfo?.username || 'admin',
         });
-        if (res.code === 0) {
-          ElMessage.success(`已保存为组合组件「${res.data.name}」`);
+        if (response.code === 0) {
+          ElMessage.success(`已保存为组合组件「${response.data.name}」`);
           handleClose();
         } else {
-          ElMessage.error(res.message || '保存失败');
+          ElMessage.error(response.message || '保存失败');
         }
       } finally {
         saving.value = false;
@@ -82,7 +82,7 @@ export default defineComponent({
     return () => (
       <Dialog
         modelValue={props.modelValue}
-        onUpdate:modelValue={(v: boolean) => emit('update:modelValue', v)}
+        onUpdate:modelValue={(value: boolean) => emit('update:modelValue', value)}
         title="存为组合组件"
         width="520px"
         align-center
@@ -106,8 +106,8 @@ export default defineComponent({
           </ElFormItem>
           <ElFormItem label="归属模块">
             <ElSelect v-model={form.moduleId} placeholder="选择模块" style={{ width: '100%' }}>
-              {modules.value.map((m) => (
-                <ElOption key={m.id} value={m.id} label={`${m.name}（${m.code}）`} />
+              {modules.value.map((module) => (
+                <ElOption key={module.id} value={module.id} label={`${module.name}（${module.code}）`} />
               ))}
             </ElSelect>
           </ElFormItem>

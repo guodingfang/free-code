@@ -7,5 +7,7 @@ import { ok } from '../../../utils/response';
 export default defineEventHandler(async (event): Promise<ApiResponse<PageVersionRecord[]>> => {
   const id = getRouterParam(event, 'id') || '';
   const versions = await readTable<PageVersionRecord>('page_versions');
-  return ok<PageVersionRecord[]>(versions.filter((v) => v.pageId === id).sort((a, b) => b.version - a.version));
+  return ok<PageVersionRecord[]>(
+    versions.filter((version) => version.pageId === id).sort((left, right) => right.version - left.version),
+  );
 });

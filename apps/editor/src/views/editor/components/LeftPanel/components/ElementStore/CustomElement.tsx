@@ -75,8 +75,8 @@ export default defineComponent({
     onMounted(async () => {
       loading.value = true;
       try {
-        const res = await getPublishedComponents();
-        if (res.code === 0) list.value = res.data?.list || [];
+        const response = await getPublishedComponents();
+        if (response.code === 0) list.value = response.data?.list || [];
       } finally {
         loading.value = false;
       }

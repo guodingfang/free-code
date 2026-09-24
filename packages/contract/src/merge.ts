@@ -25,18 +25,18 @@ export interface MergeContext {
 }
 
 export function ctxOf(consumed: ConsumedPoint[] | undefined): MergeContext {
-  const pts = (consumed ?? []).filter((p) => !!p.field);
+  const points = (consumed ?? []).filter((point) => !!point.field);
   return {
-    consumed: new Set(pts.map((p) => p.field)),
-    labels: new Map(pts.filter((p) => p.desc).map((p) => [p.field, p.desc as string])),
+    consumed: new Set(points.map((point) => point.field)),
+    labels: new Map(points.filter((point) => point.desc).map((point) => [point.field, point.desc as string])),
   };
 }
 
 /** 新字段带入 origin 标注（consumed 命中才改；避免改到样例字段对象本身） */
-function withOrigin(F: ContractField, ctx: MergeContext): ContractField {
-  if (!ctx.consumed.has(F.name)) return F;
-  const desc = ctx.labels.get(F.name);
-  return desc ? { ...F, origin: 'consumed', description: desc } : { ...F, origin: 'consumed' };
+function withOrigin(freshField: ContractField, ctx: MergeContext): ContractField {
+  if (!ctx.consumed.has(freshField.name)) return freshField;
+  const desc = ctx.labels.get(freshField.name);
+  return desc ? { ...freshField, origin: 'consumed', description: desc } : { ...freshField, origin: 'consumed' };
 }
 
 function mergeFieldList(
@@ -44,45 +44,50 @@ function mergeFieldList(
   fresh: ContractField[] | undefined,
   ctx: MergeContext,
 ): ContractField[] {
-  const byName = new Map<string, ContractField>((existing ?? []).map((f) => [f.name, f]));
+  const byName = new Map<string, ContractField>((existing ?? []).map((field) => [field.name, field]));
   const out: ContractField[] = [];
   const seen = new Set<string>();
 
-  (fresh ?? []).forEach((F) => {
-    seen.add(F.name);
-    const E = byName.get(F.name);
-    if (!E) {
-      out.push(withOrigin(F, ctx));
+  (fresh ?? []).forEach((freshField) => {
+    seen.add(freshField.name);
+    const existingField = byName.get(freshField.name);
+    if (!existingField) {
+      out.push(withOrigin(freshField, ctx));
       return;
     }
-    if (E.origin === 'manual') {
+    if (existingField.origin === 'manual') {
       // 人工字段整体保留（含子树与示例），样例变化不覆盖
-      out.push(E);
+      out.push(existingField);
       return;
     }
     // 非人工：origin 跟随「当前是否仍被消费」刷新；描述优先组件语义
-    const origin: ContractField['origin'] = ctx.consumed.has(F.name) ? 'consumed' : 'sample';
-    const desc = ctx.labels.get(F.name);
+    const origin: ContractField['origin'] = ctx.consumed.has(freshField.name) ? 'consumed' : 'sample';
+    const desc = ctx.labels.get(freshField.name);
     const base: ContractField = {
-      ...E,
+      ...existingField,
       origin,
-      description: desc ?? E.description ?? F.description,
+      description: desc ?? existingField.description ?? freshField.description,
     };
-    if (F.type === 'object' && E.type === 'object') {
+    if (freshField.type === 'object' && existingField.type === 'object') {
       out.push({
         ...base,
-        properties: mergeFieldList(E.properties, F.properties, ctx),
+        properties: mergeFieldList(existingField.properties, freshField.properties, ctx),
       });
       return;
     }
-    if (F.type === 'array' && E.type === 'array' && F.items?.type === 'object' && E.items) {
+    if (
+      freshField.type === 'array' &&
+      existingField.type === 'array' &&
+      freshField.items?.type === 'object' &&
+      existingField.items
+    ) {
       out.push({
         ...base,
         items: {
-          ...E.items,
-          name: E.items.name ?? F.items.name,
+          ...existingField.items,
+          name: existingField.items.name ?? freshField.items.name,
           type: 'object',
-          properties: mergeFieldList(E.items.properties, F.items.properties, ctx),
+          properties: mergeFieldList(existingField.items.properties, freshField.items.properties, ctx),
         },
       });
       return;
@@ -90,23 +95,23 @@ function mergeFieldList(
     // 标量 / 形态变化：刷新类型与示例，保留人工录入过的元信息
     out.push({
       ...base,
-      type: F.type,
-      items: F.items,
-      properties: F.properties,
-      required: E.required ?? F.required,
-      format: E.format ?? F.format,
-      enum: E.enum ?? F.enum,
-      example: F.example ?? E.example,
+      type: freshField.type,
+      items: freshField.items,
+      properties: freshField.properties,
+      required: existingField.required ?? freshField.required,
+      format: existingField.format ?? freshField.format,
+      enum: existingField.enum ?? freshField.enum,
+      example: freshField.example ?? existingField.example,
     });
   });
 
   // 不在新样例里的既有字段：人工保留；consumed 且仍在消费保留，否则 stale；其余保留原状
-  (existing ?? []).forEach((E) => {
-    if (seen.has(E.name)) return;
-    if (E.origin === 'manual') out.push(E);
-    else if (E.origin === 'consumed') {
-      out.push(ctx.consumed.has(E.name) ? E : { ...E, origin: 'stale' });
-    } else out.push(E);
+  (existing ?? []).forEach((existingField) => {
+    if (seen.has(existingField.name)) return;
+    if (existingField.origin === 'manual') out.push(existingField);
+    else if (existingField.origin === 'consumed') {
+      out.push(ctx.consumed.has(existingField.name) ? existingField : { ...existingField, origin: 'stale' });
+    } else out.push(existingField);
   });
   return out;
 }
@@ -117,59 +122,64 @@ function ensureConsumedFields(fields: ContractField[], ctx: MergeContext, isArra
   const base = fields.slice();
   const container = findRowContainer(base);
   const scope = isArray ? base : container ? (container.items?.properties ?? []) : base;
-  const names = new Set(scope.map((f) => f.name));
-  const missing = [...ctx.consumed].filter((n) => !names.has(n));
+  const names = new Set(scope.map((field) => field.name));
+  const missing = [...ctx.consumed].filter((fieldName) => !names.has(fieldName));
   if (!missing.length) return base;
-  const add: ContractField[] = missing.map((n) => ({
-    name: n,
+  const add: ContractField[] = missing.map((fieldName) => ({
+    name: fieldName,
     type: 'string',
     origin: 'consumed',
-    description: ctx.labels.get(n),
+    description: ctx.labels.get(fieldName),
   }));
   if (container) {
-    return base.map((f) =>
-      f === container
+    return base.map((field) =>
+      field === container
         ? {
-            ...f,
-            items: { ...(f.items as ContractField), properties: [...(container.items?.properties ?? []), ...add] },
+            ...field,
+            items: { ...(field.items as ContractField), properties: [...(container.items?.properties ?? []), ...add] },
           }
-        : f,
+        : field,
     );
   }
   return [...base, ...add];
 }
 
-/** 请求参数：def.params 键 → ContractParam（query；类型/示例取自当前值，人工 description 不覆盖） */
-export function inferRequestParams(def?: ApiDefinition): ContractParam[] {
-  const params = def?.params;
+/** 请求参数：definition.params 键 → ContractParam（query；类型/示例取自当前值，人工 description 不覆盖） */
+export function inferRequestParams(definition?: ApiDefinition): ContractParam[] {
+  const params = definition?.params;
   if (!params || typeof params !== 'object' || Array.isArray(params)) return [];
   const out: ContractParam[] = [];
   Object.keys(params).forEach((name) => {
-    const v = params[name];
-    const scalar = v === null || typeof v !== 'object';
-    const p: ContractParam = { name, in: 'query', type: scalar ? scalarTypeOf(v) : 'string', required: false };
-    if (scalar && v !== '' && v !== null && v !== undefined) p.example = v;
-    out.push(p);
+    const value = params[name];
+    const scalar = value === null || typeof value !== 'object';
+    const param: ContractParam = { name, in: 'query', type: scalar ? scalarTypeOf(value) : 'string', required: false };
+    if (scalar && value !== '' && value !== null && value !== undefined) param.example = value;
+    out.push(param);
   });
   return out;
 }
 
 function mergeParams(existing: ContractParam[] | undefined, fresh: ContractParam[]): ContractParam[] {
-  const byName = new Map<string, ContractParam>((existing ?? []).map((p) => [p.name, p]));
+  const byName = new Map<string, ContractParam>((existing ?? []).map((param) => [param.name, param]));
   const out: ContractParam[] = [];
   const seen = new Set<string>();
-  fresh.forEach((p) => {
-    seen.add(p.name);
-    const e = byName.get(p.name);
-    if (!e) {
-      out.push(p);
+  fresh.forEach((param) => {
+    seen.add(param.name);
+    const existingParam = byName.get(param.name);
+    if (!existingParam) {
+      out.push(param);
       return;
     }
     // 更新类型/示例（描述等人工信息保留）
-    out.push({ ...e, type: p.type, example: p.example ?? e.example, required: e.required ?? p.required });
+    out.push({
+      ...existingParam,
+      type: param.type,
+      example: param.example ?? existingParam.example,
+      required: existingParam.required ?? param.required,
+    });
   });
-  existing?.forEach((e) => {
-    if (!seen.has(e.name)) out.push(e);
+  existing?.forEach((existingParam) => {
+    if (!seen.has(existingParam.name)) out.push(existingParam);
   });
   return out;
 }
@@ -200,9 +210,9 @@ function mergeRequestBody(
 export interface MergeContractInput {
   /** 既有契约（可能 undefined） */
   prev?: ApiContract;
-  /** 接口定义（def.params 推断请求参数；信封解包用 payloadOfApi 完成后再传 payload） */
-  def?: ApiDefinition;
-  /** 样例载荷（result.data 解包后），由 payloadOfApi(def, liveData) 提供 */
+  /** 接口定义（definition.params 推断请求参数；信封解包用 payloadOfApi 完成后再传 payload） */
+  definition?: ApiDefinition;
+  /** 样例载荷（result.data 解包后），由 payloadOfApi(definition, liveData) 提供 */
   payload?: unknown;
   /** 当前页面消费该接口的字段点 */
   consumed?: ConsumedPoint[];
@@ -216,9 +226,9 @@ export interface MergeContractResult {
 }
 
 /** 无实质内容比较（忽略 updatedAt） */
-function normOf(c: ApiContract | undefined): string {
-  if (!c) return '{}';
-  const { updatedAt: _u, ...rest } = c;
+function normOf(contract: ApiContract | undefined): string {
+  if (!contract) return '{}';
+  const { updatedAt: _updatedAt, ...rest } = contract;
   return JSON.stringify(rest);
 }
 
@@ -227,7 +237,7 @@ function normOf(c: ApiContract | undefined): string {
  * 约定：出参作用在 result.data 解包后的那一层；行字段位于「行容器（对象数组）」内。
  */
 export function mergeContract(input: MergeContractInput): MergeContractResult {
-  const { prev, def, payload, consumed } = input;
+  const { prev, definition, payload, consumed } = input;
   const ctx = ctxOf(consumed);
   const fresh: SampleResponseShape = inferSampleResponse(payload);
   const prevHas = !!prev?.responseData?.length;
@@ -237,16 +247,18 @@ export function mergeContract(input: MergeContractInput): MergeContractResult {
   let merged = mergeFieldList(prev?.responseData, fresh.fields, ctx);
   if (ctx.consumed.size) merged = ensureConsumedFields(merged, ctx, effectiveIsArray);
 
-  const body = mergeRequestBody(prev?.requestBody, inferBodySample(def?.body));
+  const body = mergeRequestBody(prev?.requestBody, inferBodySample(definition?.body));
 
-  const empty = merged.length === 0 && !ctx.consumed.size && !body && !inferRequestParams(def).length;
+  const empty = merged.length === 0 && !ctx.consumed.size && !body && !inferRequestParams(definition).length;
   if (!prev && empty) return { contract: undefined, changed: false };
 
   const container = findRowContainer(merged, prev?.pagination?.listField);
   const totalName = container
     ? merged.find(
-        (f) =>
-          f !== container && f.type !== 'array' && /^(total|totalCount|totalCounts|pageTotal|count)$/i.test(f.name),
+        (field) =>
+          field !== container &&
+          field.type !== 'array' &&
+          /^(total|totalCount|totalCounts|pageTotal|count)$/i.test(field.name),
       )?.name
     : undefined;
   const pagination =
@@ -257,7 +269,7 @@ export function mergeContract(input: MergeContractInput): MergeContractResult {
         }
       : undefined;
 
-  const params = mergeParams(prev?.requestParams, inferRequestParams(def));
+  const params = mergeParams(prev?.requestParams, inferRequestParams(definition));
   const next: ApiContract = {
     ...(params.length ? { requestParams: params } : {}),
     ...(body ? { requestBody: body } : {}),

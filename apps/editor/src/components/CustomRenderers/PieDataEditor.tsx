@@ -28,10 +28,18 @@ export default ({ formData }: { formData: any }) => {
             <ElButton size="small" type="danger" onClick={() => handleRemove(index)}>删除</ElButton>
           </div>
           <ElFormItem class={FormItemStyle} label="名称">
-            <ElInput modelValue={item.name || ''} placeholder="名称" onUpdate:modelValue={(v: string) => handleChange(index, 'name', v)} />
+            <ElInput
+              modelValue={item.name || ''}
+              placeholder="名称"
+              onUpdate:modelValue={(value: string) => handleChange(index, 'name', value)}
+            />
           </ElFormItem>
           <ElFormItem class={FormItemStyle} label="数值">
-            <ElInputNumber modelValue={item.value || 0} controls-position="right" onUpdate:modelValue={(v: number | undefined) => handleChange(index, 'value', v || 0)} />
+            <ElInputNumber
+              modelValue={item.value || 0}
+              controls-position="right"
+              onUpdate:modelValue={(value: number | undefined) => handleChange(index, 'value', value || 0)}
+            />
           </ElFormItem>
         </div>
       ))}

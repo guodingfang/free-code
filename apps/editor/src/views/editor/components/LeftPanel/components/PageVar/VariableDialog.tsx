@@ -39,9 +39,9 @@ const coerceDefault = (raw: string, type: string): any => {
 };
 
 /** 编辑时把已有 defaultValue 转为与类型匹配的文本形式（boolean → 'false'，object → 缩进 JSON 字符串） */
-const initDefault = (d: PageVariable): string => {
-  const raw = d.defaultValue;
-  if (raw == null || raw === '') return d.type === 'boolean' ? 'false' : d.type === 'object' ? '{}' : '';
+const initDefault = (variable: PageVariable): string => {
+  const raw = variable.defaultValue;
+  if (raw == null || raw === '') return variable.type === 'boolean' ? 'false' : variable.type === 'object' ? '{}' : '';
   if (typeof raw === 'object') return JSON.stringify(raw, null, 2);
   return String(raw);
 };
@@ -67,9 +67,9 @@ export default defineComponent({
     const editingName = ref<string | null>(null); // 正在编辑的原变量名（新建为 null）
 
     // 切换变量类型时重置默认值，保证与控件类型匹配
-    const onTypeChange = (val: any) => {
-      draft.type = val;
-      draft.defaultValue = val === 'boolean' ? 'false' : val === 'object' ? '{}' : '';
+    const onTypeChange = (value: any) => {
+      draft.type = value;
+      draft.defaultValue = value === 'boolean' ? 'false' : value === 'object' ? '{}' : '';
     };
 
     /** 默认值控件随类型切换：string/number 用输入框，boolean 用下拉，object 用 CodeEditor 插槽渲染 */
@@ -159,7 +159,7 @@ export default defineComponent({
     return () => (
       <Dialog
         modelValue={props.modelValue}
-        onUpdate:modelValue={(v: boolean) => emit('update:modelValue', v)}
+        onUpdate:modelValue={(value: boolean) => emit('update:modelValue', value)}
         title={title.value}
         width="460px"
         align-center

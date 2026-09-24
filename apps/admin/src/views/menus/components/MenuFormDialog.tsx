@@ -42,7 +42,7 @@ export default defineComponent({
     const isEdit = ref(false);
 
     const parentTree = computed(() => {
-      return props.parentOptions.filter((m) => !m.path && m.id !== props.menu?.id);
+      return props.parentOptions.filter((menu) => !menu.path && menu.id !== props.menu?.id);
     });
 
     watch(
@@ -73,7 +73,7 @@ export default defineComponent({
         label: '父级菜单',
         type: 'select',
         props: { clearable: true, placeholder: '无（顶级菜单）' },
-        options: parentTree.value.map((m) => ({ label: m.label, value: m.id })),
+        options: parentTree.value.map((menu) => ({ label: menu.label, value: menu.id })),
       },
       { value: 'code', label: '菜单编码', type: 'input', required: true, props: { placeholder: '如 pages、pages.trash' } },
       { value: 'label', label: '显示名称', type: 'input', required: true, props: { placeholder: '如 页面管理' } },
@@ -101,9 +101,9 @@ export default defineComponent({
           sort: form.sort,
           visible: form.visible,
         };
-        const res = isEdit.value && props.menu ? await updateMenu(props.menu.id, data) : await createMenu(data);
-        if (res.code !== 0) {
-          ElMessage.error(res.message);
+        const response = isEdit.value && props.menu ? await updateMenu(props.menu.id, data) : await createMenu(data);
+        if (response.code !== 0) {
+          ElMessage.error(response.message);
           return;
         }
         ElMessage.success(isEdit.value ? '已更新' : '已创建');
@@ -117,7 +117,7 @@ export default defineComponent({
     return () => (
       <Dialog
         modelValue={props.modelValue}
-        onUpdate:modelValue={(v: boolean) => emit('update:modelValue', v)}
+        onUpdate:modelValue={(value: boolean) => emit('update:modelValue', value)}
         title={isEdit.value ? '编辑菜单' : '新增菜单'}
         width="500px"
       >

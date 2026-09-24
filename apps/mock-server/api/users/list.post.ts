@@ -4,8 +4,8 @@ import { readTable } from '../../utils/db';
 import { ok } from '../../utils/response';
 
 /** 列表返回剔除已删与 password；保留 extra 列配置（供 TablePro dataField/configField 映射测试） */
-function sanitize(u: UserItem) {
-  const { password: _pw, deletedAt: _del, ...rest } = u as UserItem & { deletedAt?: string | null };
+function sanitize(user: UserItem) {
+  const { password: _pw, deletedAt: _del, ...rest } = user as UserItem & { deletedAt?: string | null };
   return rest;
 }
 
@@ -20,15 +20,15 @@ export default defineEventHandler(async (event): Promise<ApiResponse<{ rows: Ret
   };
   const page = Number(body.page || 1);
   const pageSize = Number(body.pageSize || 10);
-  let list = (await readTable<UserItem>('users')).filter((u) => !u.deletedAt);
+  let list = (await readTable<UserItem>('users')).filter((user) => !user.deletedAt);
   if (body.keyword) {
-    const kw = String(body.keyword).trim();
-    list = list.filter((u) => u.username.includes(kw) || u.nickname.includes(kw));
+    const keyword = String(body.keyword).trim();
+    list = list.filter((user) => user.username.includes(keyword) || user.nickname.includes(keyword));
   }
   if (body.status !== undefined && body.status !== '') {
-    list = list.filter((u) => String(u.status) === String(body.status));
+    list = list.filter((user) => String(user.status) === String(body.status));
   }
-  if (body.roleId) list = list.filter((u) => u.roleIds?.includes(body.roleId));
+  if (body.roleId) list = list.filter((user) => user.roleIds?.includes(body.roleId));
   const total = list.length;
   const start = (page - 1) * pageSize;
   const rows = list.slice(start, start + pageSize).map(sanitize);

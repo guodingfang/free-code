@@ -32,8 +32,8 @@ export default defineComponent<Props>({
         <ElRadioGroup
           {...omit(props, ['radioList'])}
           modelValue={props.modelValue}
-          onUpdate:modelValue={(val) => {
-            emit('update:modelValue', val);
+          onUpdate:modelValue={(value) => {
+            emit('update:modelValue', value);
           }}
         >
           {map(props.radioList, (item: RadioItem) => (

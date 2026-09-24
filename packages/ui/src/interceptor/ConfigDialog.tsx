@@ -107,26 +107,26 @@ export default defineComponent({
 
     watch(
       () => props.modelValue,
-      (v) => {
-        if (!v) return;
-        beforeRows.value = (props.value?.before || []).map((r: any) => rowFromRule('before', r));
-        afterRows.value = (props.value?.after || []).map((r: any) => rowFromRule('after', r));
+      (visible) => {
+        if (!visible) return;
+        beforeRows.value = (props.value?.before || []).map((rule: any) => rowFromRule('before', rule));
+        afterRows.value = (props.value?.after || []).map((rule: any) => rowFromRule('after', rule));
       },
       { immediate: true },
     );
 
     const rowsOf = (phase: Phase): EditableRow[] => (phase === 'before' ? beforeRows.value : afterRows.value);
-    const setEnabled = (phase: Phase, i: number, v: boolean) => {
-      rowsOf(phase)[i].enabled = v;
+    const setEnabled = (phase: Phase, index: number, value: boolean) => {
+      rowsOf(phase)[index].enabled = value;
     };
-    const move = (phase: Phase, i: number, dir: -1 | 1) => {
+    const move = (phase: Phase, index: number, direction: -1 | 1) => {
       const rows = rowsOf(phase);
-      const t = i + dir;
-      if (t < 0 || t >= rows.length) return;
-      const [r] = rows.splice(i, 1);
-      rows.splice(t, 0, r);
+      const targetIndex = index + direction;
+      if (targetIndex < 0 || targetIndex >= rows.length) return;
+      const [row] = rows.splice(index, 1);
+      rows.splice(targetIndex, 0, row);
     };
-    const removeRow = (phase: Phase, i: number) => rowsOf(phase).splice(i, 1);
+    const removeRow = (phase: Phase, index: number) => rowsOf(phase).splice(index, 1);
 
     // —— 单条规则表单弹窗（新增 index=-1；编辑 index=i；readonly 时同样可点开查看）——
     const formVisible = ref(false);
@@ -137,9 +137,9 @@ export default defineComponent({
       if (formIndex.value < 0) return null;
       return rowsOf(formPhase.value)[formIndex.value] ?? null;
     });
-    const openForm = (phase: Phase, idx: number) => {
+    const openForm = (phase: Phase, index: number) => {
       formPhase.value = phase;
-      formIndex.value = idx;
+      formIndex.value = index;
       formVisible.value = true;
     };
     const onFormSubmit = (row: EditableRow) => {
@@ -154,10 +154,10 @@ export default defineComponent({
       close();
     };
 
-    const renderRow = (phase: Phase, i: number) => {
-      const row = rowsOf(phase)[i];
+    const renderRow = (phase: Phase, index: number) => {
+      const row = rowsOf(phase)[index];
       const meta = OP_META[row.op];
-      const ro = props.readonly;
+      const isReadonly = props.readonly;
       const rows = rowsOf(phase);
       const isDisabled = !row.enabled;
       const tooltip = [
@@ -172,12 +172,12 @@ export default defineComponent({
           <ElSwitch
             size="small"
             modelValue={row.enabled}
-            disabled={ro}
-            onChange={(v: string | number | boolean) => setEnabled(phase, i, Boolean(v))}
+            disabled={isReadonly}
+            onChange={(value: string | number | boolean) => setEnabled(phase, index, Boolean(value))}
           />
           <span class={chipCss}>{meta?.label ?? row.op}</span>
           <ElTooltip content={tooltip} placement="top">
-            <span class={cx(sumCss, isDisabled && disabledCss)} onClick={() => openForm(phase, i)}>
+            <span class={cx(sumCss, isDisabled && disabledCss)} onClick={() => openForm(phase, index)}>
               {rowSummary(row)}
             </span>
           </ElTooltip>
@@ -187,14 +187,20 @@ export default defineComponent({
             </span>
           ) : null}
           <div class={opGroupCss}>
-            <ElButton text size="small" class={opBtnCss} onClick={() => openForm(phase, i)}>
+            <ElButton text size="small" class={opBtnCss} onClick={() => openForm(phase, index)}>
               <ElIcon size={13}>
                 <EditPen />
               </ElIcon>
             </ElButton>
-            {ro ? null : (
+            {isReadonly ? null : (
               <>
-                <ElButton text size="small" class={opBtnCss} disabled={i === 0} onClick={() => move(phase, i, -1)}>
+                <ElButton
+                  text
+                  size="small"
+                  class={opBtnCss}
+                  disabled={index === 0}
+                  onClick={() => move(phase, index, -1)}
+                >
                   <ElIcon size={13}>
                     <ArrowUp />
                   </ElIcon>
@@ -203,14 +209,14 @@ export default defineComponent({
                   text
                   size="small"
                   class={opBtnCss}
-                  disabled={i === rows.length - 1}
-                  onClick={() => move(phase, i, 1)}
+                  disabled={index === rows.length - 1}
+                  onClick={() => move(phase, index, 1)}
                 >
                   <ElIcon size={13}>
                     <ArrowDown />
                   </ElIcon>
                 </ElButton>
-                <ElPopconfirm title="删除该规则？" width="160px" onConfirm={() => removeRow(phase, i)}>
+                <ElPopconfirm title="删除该规则？" width="160px" onConfirm={() => removeRow(phase, index)}>
                   <ElButton text size="small" type="danger" class={opBtnCss}>
                     <ElIcon size={13}>
                       <Delete />
@@ -241,7 +247,7 @@ export default defineComponent({
           {rows.length === 0 ? (
             <div class={emptyCss}>未配置{phase === 'before' ? '前置' : '后置'}拦截规则</div>
           ) : (
-            rows.map((_, i) => <div key={i}>{renderRow(phase, i)}</div>)
+            rows.map((_, index) => <div key={index}>{renderRow(phase, index)}</div>)
           )}
           {props.readonly ? null : (
             <div class={addCss} onClick={() => openForm(phase, -1)}>
@@ -261,7 +267,7 @@ export default defineComponent({
         title={props.title}
         width="760px"
         appendToBody
-        onUpdate:modelValue={(v: boolean) => emit('update:modelValue', v)}
+        onUpdate:modelValue={(visible: boolean) => emit('update:modelValue', visible)}
       >
         {{
           default: () => (
@@ -294,7 +300,7 @@ export default defineComponent({
         row={formRow.value}
         title={formTitle.value}
         readonly={props.readonly}
-        onUpdate:modelValue={(v: boolean) => (formVisible.value = v)}
+        onUpdate:modelValue={(visible: boolean) => (formVisible.value = visible)}
         onSubmit={onFormSubmit}
       />,
     ];

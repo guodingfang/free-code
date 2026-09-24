@@ -10,11 +10,11 @@ export function useFlowEditor() {
   const _historyPast = ref<string[]>([]);
   const _historyFuture = ref<string[]>([]);
 
-  const selectedNode = computed(() => nodes.value.find((n) => n.id === selectedNodeId.value) || null);
+  const selectedNode = computed(() => nodes.value.find((node) => node.id === selectedNodeId.value) || null);
 
   function snapshot() {
-    const snap = JSON.stringify({ nodes: nodes.value, edges: edges.value });
-    _historyPast.value.push(snap);
+    const snapshotData = JSON.stringify({ nodes: nodes.value, edges: edges.value });
+    _historyPast.value.push(snapshotData);
     if (_historyPast.value.length > 30) _historyPast.value.shift();
     _historyFuture.value = [];
   }
@@ -23,9 +23,9 @@ export function useFlowEditor() {
     if (!_historyPast.value.length) return;
     const current = JSON.stringify({ nodes: nodes.value, edges: edges.value });
     _historyFuture.value.push(current);
-    const prev = JSON.parse(_historyPast.value.pop()!);
-    nodes.value = prev.nodes;
-    edges.value = prev.edges;
+    const previous = JSON.parse(_historyPast.value.pop()!);
+    nodes.value = previous.nodes;
+    edges.value = previous.edges;
   }
 
   function redo() {
@@ -44,15 +44,15 @@ export function useFlowEditor() {
 
   function removeNode(id: string) {
     snapshot();
-    nodes.value = nodes.value.filter((n) => n.id !== id);
-    edges.value = edges.value.filter((e: any) => e.source !== id && e.target !== id);
+    nodes.value = nodes.value.filter((node) => node.id !== id);
+    edges.value = edges.value.filter((edge: any) => edge.source !== id && edge.target !== id);
     if (selectedNodeId.value === id) selectedNodeId.value = null;
   }
 
   function updateNodeData(id: string, data: Partial<FlowNodeData>) {
-    nodes.value = nodes.value.map((n) => {
-      if (n.id !== id) return n;
-      return { ...n, data: { ...n.data, ...data } };
+    nodes.value = nodes.value.map((node) => {
+      if (node.id !== id) return node;
+      return { ...node, data: { ...node.data, ...data } };
     });
   }
 
@@ -63,7 +63,7 @@ export function useFlowEditor() {
 
   function removeEdge(id: string) {
     snapshot();
-    edges.value = edges.value.filter((e: any) => e.id !== id);
+    edges.value = edges.value.filter((edge: any) => edge.id !== id);
   }
 
   function selectNode(id: string | null) {

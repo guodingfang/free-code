@@ -7,7 +7,7 @@
  */
 export function getValue(formData: any, name: string | (string | number)[]): any {
   const path = Array.isArray(name) ? name : [name];
-  return path.reduce((obj: any, key) => obj?.[key], formData);
+  return path.reduce((current: any, key) => current?.[key], formData);
 }
 
 /**
@@ -17,17 +17,17 @@ export function getValue(formData: any, name: string | (string | number)[]): any
  * setValue(formData, 'vertical', false)              // → formData.vertical = false
  * setValue(formData, ['formItem', 'label'], '名称')   // → formData.formItem.label = '名称'
  */
-export function setValue(formData: any, name: string | (string | number)[], val: any): void {
+export function setValue(formData: any, name: string | (string | number)[], value: any): void {
   const path = Array.isArray(name) ? name : [name];
   const keys = [...path];
   const last = keys.pop()!;
-  const target = keys.reduce((obj, key) => {
-    if (!(key in obj) || typeof obj[key] !== 'object' || obj[key] === null) {
-      obj[key] = {};
+  const target = keys.reduce((current, key) => {
+    if (!(key in current) || typeof current[key] !== 'object' || current[key] === null) {
+      current[key] = {};
     }
-    return obj[key];
+    return current[key];
   }, formData);
-  target[last] = val;
+  target[last] = value;
 }
 
 /**

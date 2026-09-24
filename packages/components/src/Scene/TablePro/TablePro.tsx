@@ -7,8 +7,8 @@ import { VxeGridWrap, TableGrid } from '@free-code/plugins/vxe-grid';
 const extractList = (apiData: any, dataField?: string): any[] | undefined => {
   if (Array.isArray(apiData)) return apiData;
   if (dataField && apiData && typeof apiData === 'object') {
-    const val = apiData[dataField];
-    if (Array.isArray(val)) return val;
+    const value = apiData[dataField];
+    if (Array.isArray(value)) return value;
   }
   return undefined;
 };
@@ -26,20 +26,20 @@ export default defineComponent<ComponentType & { componentRef: any }>({
     // 数据源：resolveConfig 将 API 数据注入到 config.props.data（非 config.source）
     // dataField 从该对象中提取数组字段，留空时若本身就是数组则直接使用
     const tableData = computed(() => {
-      const src = tableProps.value.data;
+      const source = tableProps.value.data;
       const dataField = (tableProps.value.dataField || '') as string;
-      const list = extractList(src, dataField || undefined);
+      const list = extractList(source, dataField || undefined);
       if (Array.isArray(list)) return list;
-      if (Array.isArray(src)) return src;
+      if (Array.isArray(source)) return source;
       return [];
     });
 
     // configField：从 API 响应对象中提取列配置/显隐控制（可选）
     const configFieldData = computed(() => {
-      const src = tableProps.value.data;
+      const source = tableProps.value.data;
       const configField = (tableProps.value.configField || '') as string;
-      if (configField && src && typeof src === 'object' && !Array.isArray(src)) {
-        return src[configField];
+      if (configField && source && typeof source === 'object' && !Array.isArray(source)) {
+        return source[configField];
       }
       return undefined;
     });
@@ -47,20 +47,20 @@ export default defineComponent<ComponentType & { componentRef: any }>({
     // 原始列配置：visible: false 映射为 hidden: true（VxeGridWrap 按 hidden 过滤）
     // configField 返回对象时，按 { [field]: { visible?: boolean } } 控制显隐
     const rawColumns = computed(() => {
-      const cols = tableProps.value.columns ?? [];
-      const cfg = configFieldData.value;
-      return cols.map((col: any) => {
-        const vis = cfg && typeof cfg === 'object' ? cfg[col.field] : undefined;
+      const columns = tableProps.value.columns ?? [];
+      const config = configFieldData.value;
+      return columns.map((column: any) => {
+        const columnConfig = config && typeof config === 'object' ? config[column.field] : undefined;
         return {
-          field: col.field,
-          title: col.title,
-          width: col.width || undefined,
-          minWidth: col.minWidth || undefined,
-          align: col.align || 'left',
-          sortable: col.sortable || false,
-          fixed: col.fixed || undefined,
-          type: col.type || undefined,
-          hidden: vis?.visible === false || col.visible === false,
+          field: column.field,
+          title: column.title,
+          width: column.width || undefined,
+          minWidth: column.minWidth || undefined,
+          align: column.align || 'left',
+          sortable: column.sortable || false,
+          fixed: column.fixed || undefined,
+          type: column.type || undefined,
+          hidden: columnConfig?.visible === false || column.visible === false,
         };
       });
     });

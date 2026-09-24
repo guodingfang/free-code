@@ -80,7 +80,7 @@ export async function issueTicket(
       epoch,
       expireAt: nowMs + TICKET_TTL * 1000,
     };
-    store.records = store.records.filter((r) => r.expireAt > nowMs);
+    store.records = store.records.filter((record) => record.expireAt > nowMs);
     store.records.push(record);
     await writeObject('ticket', store);
     return { ticket: record.ticket, expiresIn: TICKET_TTL };
@@ -100,10 +100,10 @@ export async function takeTicket(ticket: string): Promise<TicketRecord | null> {
     const store = await readStore();
     const nowMs = Date.now();
     const before = store.records.length;
-    const idx = store.records.findIndex((r) => r.ticket === ticket);
-    const record = idx >= 0 ? store.records.splice(idx, 1)[0] : null;
+    const index = store.records.findIndex((record) => record.ticket === ticket);
+    const record = index >= 0 ? store.records.splice(index, 1)[0] : null;
     // 顺手清过期记录（票据是短命凭据，不值得为它们单独做清理任务）
-    store.records = store.records.filter((r) => r.expireAt > nowMs);
+    store.records = store.records.filter((record) => record.expireAt > nowMs);
     if (record || store.records.length !== before) await writeObject('ticket', store);
     if (!record || record.expireAt <= nowMs) return null;
     // 签发之后用户登出（epoch 提升）→ 未兑换的票据立即失效（真后端靠 jti 黑名单，§3.2）

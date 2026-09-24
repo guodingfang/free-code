@@ -8,21 +8,21 @@ export default defineComponent<ComponentType & { componentRef: any }>({
   props: { ...BaseComponent.props },
   setup(props) {
     const { containerRef: chartRef } = useECharts(() => {
-      const p = props.config?.props || {};
+      const configProps = props.config?.props || {};
       const legend: any = { show: true };
-      if (p.legendPosition === 'none') legend.show = false;
-      else legend[p.legendPosition || 'top'] = 0;
+      if (configProps.legendPosition === 'none') legend.show = false;
+      else legend[configProps.legendPosition || 'top'] = 0;
 
       return {
-        title: { text: p.title },
+        title: { text: configProps.title },
         tooltip: { trigger: 'axis' },
         legend,
         grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
-        xAxis: { type: 'category', data: parseAxis(p.xAxis), boundaryGap: false },
+        xAxis: { type: 'category', data: parseAxis(configProps.xAxis), boundaryGap: false },
         yAxis: { type: 'value' },
-        series: (p.series || []).map((s: any) => ({
-          ...s, type: 'line', smooth: p.smooth,
-          ...(p.areaFill ? { areaStyle: {} } : {}),
+        series: (configProps.series || []).map((series: any) => ({
+          ...series, type: 'line', smooth: configProps.smooth,
+          ...(configProps.areaFill ? { areaStyle: {} } : {}),
         })),
       };
     });

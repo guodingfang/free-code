@@ -10,15 +10,15 @@ export default defineEventHandler(async (event): Promise<ApiResponse<PageMeta>> 
   const body = (await readBody(event)) || ({} as { operator?: string });
 
   const pages = await readTable<PageMeta>('pages');
-  const page = pages.find((p) => p.id === id);
+  const page = pages.find((page) => page.id === id);
   if (!page) return fail('页面不存在');
 
   const schemas = await readTable<{ pageId: string; schema: PageSchema }>('page_schemas');
-  const row = schemas.find((s) => s.pageId === id);
+  const row = schemas.find((row) => row.pageId === id);
   if (!row) return fail('页面数据不存在');
 
   const newId = genId('pg');
-  const t = now();
+  const timestamp = now();
   const copy: PageMeta = {
     ...JSON.parse(JSON.stringify(page)) as PageMeta,
     id: newId,
@@ -27,8 +27,8 @@ export default defineEventHandler(async (event): Promise<ApiResponse<PageMeta>> 
     status: 'draft',
     version: 1,
     author: body.operator || page.author,
-    createdAt: t,
-    updatedAt: t,
+    createdAt: timestamp,
+    updatedAt: timestamp,
     deletedAt: null,
   };
   pages.push(copy);

@@ -32,13 +32,13 @@ export default defineComponent({
 
     watch(
       () => props.modelValue,
-      (v) => {
-        if (!v) return;
-        const r = props.role;
-        form.id = r?.id;
-        form.code = r?.code || '';
-        form.name = r?.name || '';
-        form.description = r?.description || '';
+      (visible) => {
+        if (!visible) return;
+        const role = props.role;
+        form.id = role?.id;
+        form.code = role?.code || '';
+        form.name = role?.name || '';
+        form.description = role?.description || '';
       },
     );
 
@@ -52,25 +52,25 @@ export default defineComponent({
       submitting.value = true;
       try {
         if (form.id) {
-          const res = await updateRole(form.id, {
+          const response = await updateRole(form.id, {
             code: form.code.trim(),
             name: form.name.trim(),
             description: form.description.trim() || undefined,
           });
-          if (res.code !== 0) {
-            ElMessage.error(res.message);
+          if (response.code !== 0) {
+            ElMessage.error(response.message);
             return;
           }
           ElMessage.success('已保存');
         } else {
-          const res = await createRole({
+          const response = await createRole({
             code: form.code.trim(),
             name: form.name.trim(),
             description: form.description.trim() || undefined,
             menuCodes: [],
           });
-          if (res.code !== 0) {
-            ElMessage.error(res.message);
+          if (response.code !== 0) {
+            ElMessage.error(response.message);
             return;
           }
           ElMessage.success('角色创建成功');
@@ -87,7 +87,7 @@ export default defineComponent({
         modelValue={props.modelValue}
         title={form.id ? '编辑角色' : '新建角色'}
         width="480px"
-        onUpdate:modelValue={(v: boolean) => emit('update:modelValue', v)}
+        onUpdate:modelValue={(value: boolean) => emit('update:modelValue', value)}
       >
         {{
           default: () => <FormList schema={schema} modelValue={form} labelWidth="90px" />,

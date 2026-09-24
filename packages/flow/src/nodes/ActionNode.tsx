@@ -2,7 +2,7 @@ import { defineComponent } from 'vue';
 import { Handle, Position } from '@vue-flow/core';
 import { RenderIcon } from '@free-code/icons';
 import { ACTION_TYPE_COLORS, ACTION_TYPE_LABELS, getActionTypeIcon } from '../types';
-import { nCard, nHead, nIconChip, nMeta, nName, nTag, nodeHandleStyle } from './card';
+import { nodeCard, nodeHead, nodeIconChip, nodeMeta, nodeName, nodeTag, nodeHandleStyle } from './card';
 
 export default defineComponent({
   name: 'ActionNode',
@@ -14,17 +14,17 @@ export default defineComponent({
       const typeName: string = ACTION_TYPE_LABELS[actionType] || actionType;
       const icon: string = getActionTypeIcon(actionType);
       return (
-        <div class={nCard} style={{ borderLeftColor: accent, minWidth: '140px' }}>
+        <div class={nodeCard} style={{ borderLeftColor: accent, minWidth: '140px' }}>
           <Handle type="target" position={Position.Left} style={nodeHandleStyle(accent)} />
           <Handle type="source" position={Position.Right} style={nodeHandleStyle(accent)} />
-          <div class={nHead}>
-            <span class={nIconChip} style={{ background: accent }}>
+          <div class={nodeHead}>
+            <span class={nodeIconChip} style={{ background: accent }}>
               <RenderIcon icon={icon} size={12} />
             </span>
-            <span class={nName}>{props.data.label}</span>
+            <span class={nodeName}>{props.data.label}</span>
           </div>
-          <div class={nMeta}>
-            <span class={nTag}>{typeName}</span>
+          <div class={nodeMeta}>
+            <span class={nodeTag}>{typeName}</span>
           </div>
         </div>
       );

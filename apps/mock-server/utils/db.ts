@@ -18,11 +18,18 @@ export function genId(prefix = 'id'): string {
   );
 }
 
+/** 补零到两位 */
+const pad = (value: number) => String(value).padStart(2, '0');
+
+/** 格式化为 'YYYY-MM-DD'（日期键，可排序） */
+export function dateOf(date: Date): string {
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
 /** 格式化为 'YYYY-MM-DD HH:mm:ss'（可排序） */
 export function now(): string {
-  const d = new Date();
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  const date = new Date();
+  return `${dateOf(date)} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
 }
 
 async function file(table: string) {

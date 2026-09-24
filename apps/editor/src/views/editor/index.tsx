@@ -29,9 +29,9 @@ export default defineComponent({
       const pageId = route.query.pageId as string | undefined;
       if (pageId) {
         // 管理端跳转编辑：加载该页面工作副本
-        const res = await pageApi.getPage(pageId);
-        if (res.code === 0 && res.data) {
-          pageStore.setPageData(res.data as any);
+        const response = await pageApi.getPage(pageId);
+        if (response.code === 0 && response.data) {
+          pageStore.setPageData(response.data as any);
           return;
         }
         ElMessage.warning('页面加载失败，使用演示数据');

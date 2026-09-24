@@ -8,20 +8,20 @@ export default defineComponent<ComponentType & { componentRef: any }>({
   props: { ...BaseComponent.props },
   setup(props) {
     const { containerRef: chartRef } = useECharts(() => {
-      const p = props.config?.props || {};
+      const configProps = props.config?.props || {};
       const legend: any = { show: true };
-      if (p.legendPosition === 'none') legend.show = false;
-      else legend[p.legendPosition || 'top'] = 0;
+      if (configProps.legendPosition === 'none') legend.show = false;
+      else legend[configProps.legendPosition || 'top'] = 0;
 
       return {
-        title: { text: p.title, left: 'center' },
+        title: { text: configProps.title, left: 'center' },
         tooltip: { trigger: 'item' },
         legend,
         series: [{
           type: 'pie',
-          radius: p.innerRadius ? [`${p.innerRadius}%`, '70%'] : '60%',
-          data: parseData(p.data),
-          label: { show: p.showLabel !== false },
+          radius: configProps.innerRadius ? [`${configProps.innerRadius}%`, '70%'] : '60%',
+          data: parseData(configProps.data),
+          label: { show: configProps.showLabel !== false },
         }],
       };
     });

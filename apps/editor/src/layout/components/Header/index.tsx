@@ -24,17 +24,17 @@ export default defineComponent({
     const handleSave = async () => {
       if (!pageId) return;
       const schema = JSON.parse(JSON.stringify(toRaw(pageStore.$state)));
-      const res = await pageApi.savePageSchema({ pageId, schema, operator: userStore.name });
-      if (res.code === 0) ElMessage.success('已保存');
-      else ElMessage.error(res.message || '保存失败');
+      const response = await pageApi.savePageSchema({ pageId, schema, operator: userStore.name });
+      if (response.code === 0) ElMessage.success('已保存');
+      else ElMessage.error(response.message || '保存失败');
     };
 
     /** 发布：版本 +1 + 快照 */
     const handlePublish = async () => {
       if (!pageId) return;
-      const res = await pageApi.publishPage(pageId, userStore.name);
-      if (res.code === 0) ElMessage.success(`已发布 v${res.data.version}`);
-      else ElMessage.error(res.message || '发布失败');
+      const response = await pageApi.publishPage(pageId, userStore.name);
+      if (response.code === 0) ElMessage.success(`已发布 v${response.data.version}`);
+      else ElMessage.error(response.message || '发布失败');
     };
 
     /**

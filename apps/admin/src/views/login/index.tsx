@@ -28,8 +28,8 @@ export default defineComponent({
         usePermissionStoreHook().handleWholeMenus([]);
         const redirect = (route.query.redirect as string) || '/admin/dashboard';
         router.push(redirect);
-      } catch (e: any) {
-        ElMessage.error(e.message || '登录失败');
+      } catch (error: any) {
+        ElMessage.error(error.message || '登录失败');
       } finally {
         loading.value = false;
       }
@@ -75,7 +75,7 @@ export default defineComponent({
                 type="password"
                 placeholder="请输入密码"
                 show-password
-                onKeydown={(e: Event | KeyboardEvent) => (e as KeyboardEvent).key === 'Enter' && handleLogin()}
+                onKeydown={(event: Event | KeyboardEvent) => (event as KeyboardEvent).key === 'Enter' && handleLogin()}
                 v-slots={{ prefix: () => <Lock /> }}
               />
             </ElFormItem>

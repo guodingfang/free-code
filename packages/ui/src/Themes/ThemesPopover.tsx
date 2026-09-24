@@ -26,7 +26,7 @@ export default defineComponent({
 
     const selectColor = computed({
       get: () => (isDark.value ? dark : light)['--primary-color'],
-      set: (v: string) => setToken('--primary-color', v),
+      set: (value: string) => setToken('--primary-color', value),
     });
 
     const toggleDark = () => {

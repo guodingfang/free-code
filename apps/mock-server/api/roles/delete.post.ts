@@ -8,10 +8,10 @@ import { writeLog } from '../../utils/log';
 export default defineEventHandler(async (event): Promise<ApiResponse<null>> => {
   const body = (await readBody(event)) as { id: string };
   const roles = await readTable<RoleItem>('roles');
-  const role = roles.find((r) => r.id === body.id);
+  const role = roles.find((role) => role.id === body.id);
   if (!role) return fail('角色不存在');
   const users = await readTable<UserItem>('users');
-  if (users.some((u) => !u.deletedAt && u.roleIds?.includes(body.id))) return fail('该角色仍被用户引用，无法删除');
+  if (users.some((user) => !user.deletedAt && user.roleIds?.includes(body.id))) return fail('该角色仍被用户引用，无法删除');
   (role as RoleItem & { deletedAt?: string | null }).deletedAt = now();
   role.updatedAt = now();
   await writeTable('roles', roles);

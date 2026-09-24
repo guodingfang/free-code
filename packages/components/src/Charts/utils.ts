@@ -10,6 +10,6 @@ export function parseData(raw: any): any[] {
 /** 解析坐标轴数据，兼容逗号字符串和数组 */
 export function parseAxis(raw: any): any[] {
   if (!raw) return [];
-  if (typeof raw === 'string') return raw.split(',').map((s) => s.trim()).filter(Boolean);
+  if (typeof raw === 'string') return raw.split(',').map((segment) => segment.trim()).filter(Boolean);
   return raw;
 }

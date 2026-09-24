@@ -10,11 +10,11 @@ export default defineEventHandler(async (event): Promise<ApiResponse<PageMeta>> 
   const body = (await readBody(event)) as { name?: string; description?: string; author?: string };
 
   const templates = await readTable<TemplateItem>('templates');
-  const template = templates.find((t) => t.id === id);
+  const template = templates.find((template) => template.id === id);
   if (!template) return fail('模板不存在');
 
   const newId = genId('pg');
-  const t = now();
+  const timestamp = now();
   const name = body.name || template.name;
   const meta: PageMeta = {
     id: newId,
@@ -24,8 +24,8 @@ export default defineEventHandler(async (event): Promise<ApiResponse<PageMeta>> 
     version: 1,
     author: body.author || template.author,
     preview_img: template.preview_img || '',
-    createdAt: t,
-    updatedAt: t,
+    createdAt: timestamp,
+    updatedAt: timestamp,
     deletedAt: null,
   };
   const pages = await readTable<PageMeta>('pages');

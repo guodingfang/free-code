@@ -9,32 +9,34 @@ const VALUE_TYPES: ModuleVariableType[] = ['string', 'number', 'boolean', 'objec
 export default defineEventHandler(async (event): Promise<ApiResponse<unknown>> => {
   const { id } = getRouterParams(event);
   const variables = await readTable<ModuleVariable>('variables');
-  const idx = variables.findIndex((v) => v.id === id);
-  if (idx === -1) return fail('变量不存在', 404);
+  const index = variables.findIndex((variable) => variable.id === id);
+  if (index === -1) return fail('变量不存在', 404);
 
   const method = event.method;
 
   // GET /api/variables/:id 详情
   if (method === 'GET') {
-    return ok<ModuleVariable>(variables[idx]);
+    return ok<ModuleVariable>(variables[index]);
   }
 
   // PUT /api/variables/:id 更新
   if (method === 'PUT') {
     const body = (await readBody(event)) as Partial<ModuleVariable> & { operator?: string };
-    const cur = variables[idx];
-    if (body.code && body.code !== cur.code && variables.some((v) => v.code === body.code)) return fail('变量编码已存在');
+    const current = variables[index];
+    if (body.code && body.code !== current.code && variables.some((variable) => variable.code === body.code)) {
+      return fail('变量编码已存在');
+    }
     // value/valueType 可能为 falsy（0/false/null），必须保留显式赋值
     const updated: ModuleVariable = {
-      ...cur,
+      ...current,
       ...body,
-      id: cur.id,
-      code: body.code || cur.code,
-      moduleId: body.moduleId || cur.moduleId,
-      valueType: body.valueType && VALUE_TYPES.includes(body.valueType) ? body.valueType : cur.valueType,
+      id: current.id,
+      code: body.code || current.code,
+      moduleId: body.moduleId || current.moduleId,
+      valueType: body.valueType && VALUE_TYPES.includes(body.valueType) ? body.valueType : current.valueType,
       updatedAt: now(),
     };
-    variables[idx] = updated;
+    variables[index] = updated;
     await writeTable('variables', variables);
     await writeLog({
       operator: body.operator || 'admin',
@@ -49,7 +51,7 @@ export default defineEventHandler(async (event): Promise<ApiResponse<unknown>> =
 
   // DELETE /api/variables/:id 删除
   if (method === 'DELETE') {
-    const [removed] = variables.splice(idx, 1);
+    const [removed] = variables.splice(index, 1);
     await writeTable('variables', variables);
     await writeLog({
       operator: 'admin',

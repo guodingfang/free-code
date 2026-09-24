@@ -78,12 +78,12 @@ export default defineComponent({
 
     // 映射为 BubbleList 需要的列表项（placement 决定气泡左右）
     const list = computed(() =>
-      messages.value.map((m) => ({
-        id: m.id,
-        content: m.content,
-        placement: (m.role === 'user' ? 'end' : 'start') as 'start' | 'end',
-        avatar: m.avatar,
-        loading: m.loading,
+      messages.value.map((message) => ({
+        id: message.id,
+        content: message.content,
+        placement: (message.role === 'user' ? 'end' : 'start') as 'start' | 'end',
+        avatar: message.avatar,
+        loading: message.loading,
       })),
     );
 
@@ -116,10 +116,10 @@ export default defineComponent({
             abortController.signal,
           );
         }
-      } catch (err) {
-        if ((err as Error)?.name !== 'AbortError') {
+      } catch (error) {
+        if ((error as Error)?.name !== 'AbortError') {
           assistant.loading = false;
-          assistant.content = assistant.content || `请求失败：${(err as Error)?.message || '未知错误'}`;
+          assistant.content = assistant.content || `请求失败：${(error as Error)?.message || '未知错误'}`;
         }
       } finally {
         assistant.loading = false;

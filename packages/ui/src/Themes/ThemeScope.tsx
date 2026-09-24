@@ -25,19 +25,19 @@ export default defineComponent({
   setup(props: ThemeScopeProps, { expose }) {
     const currentMode = ref(props.mode || 'light');
 
-    const applyVars = (vars: ThemeVars, el: HTMLElement) => {
+    const applyVars = (vars: ThemeVars, element: HTMLElement) => {
       Object.entries(vars).forEach(([key, value]) => {
-        el.style.setProperty(key, value);
+        element.style.setProperty(key, value);
       });
     };
 
-    const removeVars = (vars: ThemeVars, el: HTMLElement) => {
+    const removeVars = (vars: ThemeVars, element: HTMLElement) => {
       Object.keys(vars).forEach((key) => {
-        el.style.removeProperty(key);
+        element.style.removeProperty(key);
       });
     };
 
-    const updateTheme = (el: HTMLElement, mode: 'light' | 'dark') => {
+    const updateTheme = (element: HTMLElement, mode: 'light' | 'dark') => {
       const baseTokens = mode === 'dark' ? darkTokens : lightTokens;
       const resolved = resolveTheme(baseTokens);
 
@@ -46,37 +46,37 @@ export default defineComponent({
         ...Object.keys(resolveTheme(lightTokens)),
         ...Object.keys(resolveTheme(darkTokens)),
       ]);
-      allKeys.forEach((key) => el.style.removeProperty(key));
+      allKeys.forEach((key) => element.style.removeProperty(key));
 
-      applyVars(resolved, el);
+      applyVars(resolved, element);
 
       if (props?.overrides) {
-        applyVars(props.overrides, el);
+        applyVars(props.overrides, element);
       }
     };
 
     const setMode = (mode: 'light' | 'dark') => {
       currentMode.value = mode;
-      const el = props?.elementRef?.value;
-      if (el) nextTick(() => updateTheme(el, mode));
+      const element = props?.elementRef?.value;
+      if (element) nextTick(() => updateTheme(element, mode));
     };
 
     // 自动响应 elementRef 就绪 + mode 变化，统一处理
     watchEffect(() => {
-      const el = props?.elementRef?.value;
+      const element = props?.elementRef?.value;
       const mode = props.mode || 'light';
-      if (el) {
+      if (element) {
         currentMode.value = mode;
-        updateTheme(el, mode);
+        updateTheme(element, mode);
       }
     });
 
     // 监听 overrides 变化
     watchEffect(() => {
-      const el = props?.elementRef?.value;
+      const element = props?.elementRef?.value;
       const overrides = props?.overrides;
-      if (el && overrides) {
-        applyVars(overrides, el);
+      if (element && overrides) {
+        applyVars(overrides, element);
       }
     });
 

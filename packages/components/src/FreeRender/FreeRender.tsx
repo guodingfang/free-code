@@ -49,7 +49,7 @@ export default defineComponent({
     // 收集组件引用的 apiId / dictType 并触发幂等加载
     watchEffect(() => {
       collectApiIds(props.elements, props.elementsMap).forEach((id) => dataStore.ensureLoaded(id));
-      collectDictTypes(props.elements, props.elementsMap).forEach((t) => dictStore.ensureLoaded(t));
+      collectDictTypes(props.elements, props.elementsMap).forEach((dictType) => dictStore.ensureLoaded(dictType));
     });
 
     // id → 解析后的 config（声明式数据注入，响应式）
@@ -61,30 +61,30 @@ export default defineComponent({
       return result;
     });
 
-    const renderElement = (el: ComItemType): VNode | null => {
+    const renderElement = (element: ComItemType): VNode | null => {
       // 与旧实现 `const Component: any = Components[...]` 保持一致：JSX 需要 call signature，
       // Vue 的 Component 联合类型在 TSX 下无法直接作元素，显式放宽。
-      const Component: any = resolveComponent(el.type);
+      const Component: any = resolveComponent(element.type);
       if (!Component) {
         // 未注册 type：行为与现状一致（空渲染），但给出告警便于排查漏注册
-        if (!warnedTypes.has(el.type)) {
-          warnedTypes.add(el.type);
-          console.warn(`[FreeRender] 未注册的组件类型: ${el.type}`);
+        if (!warnedTypes.has(element.type)) {
+          warnedTypes.add(element.type);
+          console.warn(`[FreeRender] 未注册的组件类型: ${element.type}`);
         }
         return null;
       }
-      const ComponentConfig = resolveComponentConfig(el.type);
+      const ComponentConfig = resolveComponentConfig(element.type);
 
       // 组件声明的插槽列表（含 default），过滤掉 virtual 条目
       const supportedSlots: ComponentSlotDef[] = [
         { name: 'default', label: '内容', required: true },
-        ...((ComponentConfig?.slots || []) as ComponentSlotDef[]).filter((s) => !s.virtual),
+        ...((ComponentConfig?.slots || []) as ComponentSlotDef[]).filter((slotDef) => !slotDef.virtual),
       ];
 
       // 获取某个插槽的子组件数组：default 用 elements，具名插槽用 slots
       const getSlotElements = (slotName: string): ComItemType[] => {
-        if (slotName === 'default') return el.elements || [];
-        return el.slots?.find((s) => s.name === slotName)?.elements || [];
+        if (slotName === 'default') return element.elements || [];
+        return element.slots?.find((slot) => slot.name === slotName)?.elements || [];
       };
 
       // 构建 v-slots：每个插槽递归渲染其子组件
@@ -98,17 +98,17 @@ export default defineComponent({
 
       return (
         <Component
-          key={el.id}
-          {...omit(el, ['elements', 'slots'])}
-          {...buildEventHandlers(resolvedConfigs.value[el.id]?.events, dataStore)}
-          config={resolvedConfigs.value[el.id]}
+          key={element.id}
+          {...omit(element, ['elements', 'slots'])}
+          {...buildEventHandlers(resolvedConfigs.value[element.id]?.events, dataStore)}
+          config={resolvedConfigs.value[element.id]}
           v-slots={buildSlots()}
         />
       );
     };
 
     const renderChildren = (elements: ComItemType[]): VNode[] =>
-      elements.map((el) => renderElement(el)).filter((v): v is VNode => v !== null);
+      elements.map((element) => renderElement(element)).filter((vNode): vNode is VNode => vNode !== null);
 
     return () => <>{renderChildren(props.elements)}</>;
   },

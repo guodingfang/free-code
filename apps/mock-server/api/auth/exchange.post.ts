@@ -26,7 +26,7 @@ export default defineEventHandler(async (event): Promise<ApiResponse<ExchangeRes
   if (!record) return fail('票据无效或已过期', 1002);
 
   const users = await readTable<UserItem>('users');
-  const user = users.find((u) => u.id === record.userId);
+  const user = users.find((user) => user.id === record.userId);
   if (!user) return fail('票据无效或已过期', 1002);
   if (user.status === 0) return fail('账号已被禁用');
 

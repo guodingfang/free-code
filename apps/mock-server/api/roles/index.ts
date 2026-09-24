@@ -16,9 +16,15 @@ export default defineEventHandler(async (event): Promise<ApiResponse<unknown>> =
   if (method === 'POST') {
     const body = (await readBody(event)) as { code: string; name: string; description?: string; menuCodes: string[] };
     const roles = await readTable<RoleItem>('roles');
-    if (roles.some((r) => r.code === body.code)) return fail('角色编码已存在');
-    const t = now();
-    const role: RoleItem = { id: genId('r'), ...body, menuCodes: body.menuCodes || [], createdAt: t, updatedAt: t };
+    if (roles.some((role) => role.code === body.code)) return fail('角色编码已存在');
+    const timestamp = now();
+    const role: RoleItem = {
+      id: genId('r'),
+      ...body,
+      menuCodes: body.menuCodes || [],
+      createdAt: timestamp,
+      updatedAt: timestamp,
+    };
     roles.push(role);
     await writeTable('roles', roles);
     await writeLog({ operator: body.code, action: 'CREATE_ROLE', actionLabel: '创建角色', targetType: 'role', targetId: role.id, detail: body.name });

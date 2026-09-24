@@ -4,18 +4,18 @@ import type { App } from "vue";
 let config: object = {};
 const { VITE_PUBLIC_PATH } = import.meta.env;
 
-const setConfig = (cfg?: unknown) => {
-  config = Object.assign(config, cfg);
+const setConfig = (nextConfig?: unknown) => {
+  config = Object.assign(config, nextConfig);
 };
 
 const getConfig = (key?: string): PlatformConfigs => {
   if (typeof key === "string") {
-    const arr = key.split(".");
-    if (arr && arr.length) {
+    const keyPath = key.split(".");
+    if (keyPath && keyPath.length) {
       let data = config;
-      arr.forEach(v => {
-        if (data && typeof data[v] !== "undefined") {
-          data = data[v];
+      keyPath.forEach(segment => {
+        if (data && typeof data[segment] !== "undefined") {
+          data = data[segment];
         } else {
           data = null;
         }

@@ -116,7 +116,7 @@ export const usePageStore = defineStore('page', {
       const [id] = ids.splice(from, 1);
       ids.splice(to, 0, id);
       const next: Record<string, ApiDefinition> = {};
-      ids.forEach((k) => (next[k] = this.apis![k]));
+      ids.forEach((key) => (next[key] = this.apis![key]));
       this.apis = next;
       useDataStore().syncApis(this.apis);
     },
@@ -128,14 +128,14 @@ export const usePageStore = defineStore('page', {
 
     upsertVariable(variable: PageVariable) {
       if (!this.variables) this.variables = [];
-      const idx = this.variables.findIndex((v) => v.name === variable.name);
-      if (idx >= 0) this.variables[idx] = variable;
+      const index = this.variables.findIndex((variableItem) => variableItem.name === variable.name);
+      if (index >= 0) this.variables[index] = variable;
       else this.variables.push(variable);
       useVariableStore().syncVariables(this.variables);
     },
 
     removeVariable(name: string) {
-      if (this.variables) this.variables = this.variables.filter((v) => v.name !== name);
+      if (this.variables) this.variables = this.variables.filter((variableItem) => variableItem.name !== name);
       useVariableStore().syncVariables(this.variables);
     },
 
@@ -149,13 +149,13 @@ export const usePageStore = defineStore('page', {
 
     upsertDict(dict: PageDictRef) {
       if (!this.dicts) this.dicts = [];
-      const idx = this.dicts.findIndex((d) => d.dictType === dict.dictType);
-      if (idx >= 0) this.dicts[idx] = dict;
+      const index = this.dicts.findIndex((dictItem) => dictItem.dictType === dict.dictType);
+      if (index >= 0) this.dicts[index] = dict;
       else this.dicts.push(dict);
     },
 
     removeDict(dictType: string) {
-      if (this.dicts) this.dicts = this.dicts.filter((d) => d.dictType !== dictType);
+      if (this.dicts) this.dicts = this.dicts.filter((dictItem) => dictItem.dictType !== dictType);
     },
 
     reorderDict(from: number, to: number) {
@@ -169,71 +169,71 @@ export const usePageStore = defineStore('page', {
      * 从模块 API 拉取最新数据覆盖页面快照。异步执行，不阻塞渲染。
      */
     async _resolveReferences() {
-      const isRef = (s?: ImportSource) => s?.mode === 'reference' && s?.moduleId;
+      const isReference = (source?: ImportSource) => source?.mode === 'reference' && source?.moduleId;
 
       // —— 字典引用：按 moduleId 分组拉取，写入 dictStore ——
-      const refDicts = (this.dicts || []).filter((d) => isRef(d.source));
-      if (refDicts.length) {
+      const referencedDicts = (this.dicts || []).filter((dictItem) => isReference(dictItem.source));
+      if (referencedDicts.length) {
         const dictStore = useDictStore();
         const byModule = new Map<string, PageDictRef[]>();
-        refDicts.forEach((d) => {
-          const mid = d.source!.moduleId;
-          if (!byModule.has(mid)) byModule.set(mid, []);
-          byModule.get(mid)!.push(d);
+        referencedDicts.forEach((dictItem) => {
+          const sourceModuleId = dictItem.source!.moduleId;
+          if (!byModule.has(sourceModuleId)) byModule.set(sourceModuleId, []);
+          byModule.get(sourceModuleId)!.push(dictItem);
         });
         for (const [moduleId, dicts] of byModule) {
           try {
-            const res: any = await HttpClient.post('/dicts/list', { moduleId, page: 1, pageSize: 200 });
-            const body = res?.data ?? res;
+            const response: any = await HttpClient.post('/dicts/list', { moduleId, page: 1, pageSize: 200 });
+            const body = response?.data ?? response;
             const list: any[] = body?.data?.list || [];
-            dicts.forEach((d) => {
-              const remote = list.find((r: any) => r.dictType === d.dictType);
+            dicts.forEach((dictItem) => {
+              const remote = list.find((record: any) => record.dictType === dictItem.dictType);
               if (remote?.items) {
                 // 强制覆盖（引用模式以模块为准）
-                const st = dictStore.dicts[d.dictType];
-                if (st) {
-                  st.items = remote.items;
+                const dictState = dictStore.dicts[dictItem.dictType];
+                if (dictState) {
+                  dictState.items = remote.items;
                 } else {
-                  dictStore.dicts[d.dictType] = { items: remote.items, loading: false, error: undefined } as any;
+                  dictStore.dicts[dictItem.dictType] = { items: remote.items, loading: false, error: undefined } as any;
                 }
               }
             });
-          } catch (e) {
-            console.error(`[PageStore] 字典引用解析失败 (module=${moduleId}):`, e);
+          } catch (error) {
+            console.error(`[PageStore] 字典引用解析失败 (module=${moduleId}):`, error);
           }
         }
       }
 
       // —— 变量引用：按 moduleId 分组拉取，更新 defaultValue 并重同步 ——
-      const refVars = (this.variables || []).filter((v) => isRef(v.source));
-      if (refVars.length) {
+      const referencedVariables = (this.variables || []).filter((variableItem) => isReference(variableItem.source));
+      if (referencedVariables.length) {
         const variableStore = useVariableStore();
         const byModule = new Map<string, PageVariable[]>();
-        refVars.forEach((v) => {
-          const mid = v.source!.moduleId;
-          if (!byModule.has(mid)) byModule.set(mid, []);
-          byModule.get(mid)!.push(v);
+        referencedVariables.forEach((variableItem) => {
+          const sourceModuleId = variableItem.source!.moduleId;
+          if (!byModule.has(sourceModuleId)) byModule.set(sourceModuleId, []);
+          byModule.get(sourceModuleId)!.push(variableItem);
         });
-        for (const [moduleId, vars] of byModule) {
+        for (const [moduleId, variables] of byModule) {
           try {
-            const res: any = await HttpClient.post('/variables/list', {
+            const response: any = await HttpClient.post('/variables/list', {
               moduleId,
               status: 'enabled',
               page: 1,
               pageSize: 100,
             });
-            const body = res?.data ?? res;
+            const body = response?.data ?? response;
             const list: any[] = body?.data?.list || [];
-            vars.forEach((v) => {
-              const remote = list.find((r: any) => r.code === v.name);
+            variables.forEach((variableItem) => {
+              const remote = list.find((record: any) => record.code === variableItem.name);
               if (remote) {
-                v.defaultValue = remote.value;
-                v.type = remote.valueType;
-                v.description = remote.description || '';
+                variableItem.defaultValue = remote.value;
+                variableItem.type = remote.valueType;
+                variableItem.description = remote.description || '';
               }
             });
-          } catch (e) {
-            console.error(`[PageStore] 变量引用解析失败 (module=${moduleId}):`, e);
+          } catch (error) {
+            console.error(`[PageStore] 变量引用解析失败 (module=${moduleId}):`, error);
           }
         }
         // 重同步变量 store（更新 defaultValue 后刷新运行时值）
@@ -241,55 +241,55 @@ export const usePageStore = defineStore('page', {
       }
 
       // —— 数据源引用：按 moduleId 分组拉取，更新 apis 定义并重同步 ——
-      const refApis = Object.values(this.apis || {}).filter((a) => isRef(a.source));
-      if (refApis.length) {
+      const referencedApis = Object.values(this.apis || {}).filter((apiItem) => isReference(apiItem.source));
+      if (referencedApis.length) {
         const dataStore = useDataStore();
         const byModule = new Map<string, ApiDefinition[]>();
-        refApis.forEach((a) => {
-          const mid = a.source!.moduleId;
-          if (!byModule.has(mid)) byModule.set(mid, []);
-          byModule.get(mid)!.push(a);
+        referencedApis.forEach((apiItem) => {
+          const sourceModuleId = apiItem.source!.moduleId;
+          if (!byModule.has(sourceModuleId)) byModule.set(sourceModuleId, []);
+          byModule.get(sourceModuleId)!.push(apiItem);
         });
         for (const [moduleId, apis] of byModule) {
           try {
             // 模块 L1：拉取模块详情，按当前 env 取 env 块 interceptors → dataStore（data.ts 按 moduleId 查找）。
             // 失败仅 warn 不阻塞：无 L1 拦截器时行为与过去一致。
             try {
-              const modRes: any = await HttpClient.get('/modules/detail', { params: { id: moduleId } });
-              const modBody = modRes?.data ?? modRes;
-              const mod = modBody?.data ?? modBody;
+              const moduleResponse: any = await HttpClient.get('/modules/detail', { params: { id: moduleId } });
+              const moduleBody = moduleResponse?.data ?? moduleResponse;
+              const moduleDetail = moduleBody?.data ?? moduleBody;
               const activeEnv = this.config?.props?.env || (import.meta as any)?.env?.VITE_ENV || 'dev';
-              dataStore.setModuleInterceptors(moduleId, mod?.envs?.[activeEnv]?.interceptors);
-            } catch (e) {
-              console.warn(`[PageStore] 模块拦截器解析失败 (module=${moduleId}):`, e);
+              dataStore.setModuleInterceptors(moduleId, moduleDetail?.envs?.[activeEnv]?.interceptors);
+            } catch (error) {
+              console.warn(`[PageStore] 模块拦截器解析失败 (module=${moduleId}):`, error);
             }
 
-            const res: any = await HttpClient.post('/dataSources/list', {
+            const response: any = await HttpClient.post('/dataSources/list', {
               moduleId,
               status: 'enabled',
               page: 1,
               pageSize: 100,
             });
-            const body = res?.data ?? res;
+            const body = response?.data ?? response;
             const list: any[] = body?.data?.list || [];
-            apis.forEach((a) => {
-              const remote = list.find((r: any) => r.id === a.id);
+            apis.forEach((apiItem) => {
+              const remote = list.find((record: any) => record.id === apiItem.id);
               if (remote) {
                 // 引用模式字段归属：入参/出参等 wire 字段跟随模块最新覆盖（UI 对应只读）；
                 // 但契约（VO/DTO）与本页追加后置（interceptorAfter）是页面本地维护——reference
                 // 放开契约/叠加后置编辑后，保存的内容不能随每次解析被模块快照冲掉，故与 source 一起保留。
-                const savedSource = a.source;
-                const savedContract = a.contract;
-                const savedAfter = a.interceptorAfter;
-                Object.assign(a, remote, {
+                const savedSource = apiItem.source;
+                const savedContract = apiItem.contract;
+                const savedAfter = apiItem.interceptorAfter;
+                Object.assign(apiItem, remote, {
                   source: savedSource,
                   contract: savedContract,
                   interceptorAfter: savedAfter,
                 });
               }
             });
-          } catch (e) {
-            console.error(`[PageStore] 数据源引用解析失败 (module=${moduleId}):`, e);
+          } catch (error) {
+            console.error(`[PageStore] 数据源引用解析失败 (module=${moduleId}):`, error);
           }
         }
         // 重同步 dataStore（定义更新后重新加载）

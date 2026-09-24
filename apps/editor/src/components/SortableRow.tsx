@@ -42,7 +42,7 @@ export const SortableRow = defineComponent({
         }
       },
     }));
-    const attachDrop = (el: any) => drop(el);
+    const attachDrop = (element: any) => drop(element);
     return () => (
       <div ref={attachDrop} style={{ opacity: collect.value.isDragging ? 0.4 : 1 }}>
         {slots.default?.({ drag })}
@@ -52,8 +52,8 @@ export const SortableRow = defineComponent({
 });
 
 /** 拖拽把手：仅普通模式显示（多选模式下由父级隐藏），配合 SortableRow 使用 */
-export const DragHandle = (props: { drag: (el: any) => void }) => (
-  <span ref={(el: any) => el && props.drag(el)} class={dragHandle}>
+export const DragHandle = (props: { drag: (element: any) => void }) => (
+  <span ref={(element: any) => element && props.drag(element)} class={dragHandle}>
     ⠿
   </span>
 );

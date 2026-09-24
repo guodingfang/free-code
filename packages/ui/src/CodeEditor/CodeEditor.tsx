@@ -112,16 +112,16 @@ export default defineComponent({
     });
     watch(
       () => props.modelValue,
-      (newVal) => {
-        if (editor && newVal !== editor.getValue()) {
-          editor.setValue(newVal);
+      (newValue) => {
+        if (editor && newValue !== editor.getValue()) {
+          editor.setValue(newValue);
         }
       },
     );
     watch(
       () => props.readOnly,
-      (ro) => {
-        editor?.updateOptions({ readOnly: ro, formatOnType: !ro, formatOnPaste: !ro });
+      (isReadOnly) => {
+        editor?.updateOptions({ readOnly: isReadOnly, formatOnType: !isReadOnly, formatOnPaste: !isReadOnly });
       },
     );
     watch(isDark, () => {
@@ -159,7 +159,7 @@ export default defineComponent({
                 value={props.modelValue}
                 language={props.language}
                 readOnly={props.readOnly}
-                onEditorChange={(val: any) => emit('update:modelValue', val)}
+                onEditorChange={(value: any) => emit('update:modelValue', value)}
               />
             </>
           ) : null}

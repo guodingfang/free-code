@@ -24,12 +24,12 @@ export default defineComponent({
       if (!props.pageId) return;
       loading.value = true;
       try {
-        const res = await getPageVersions(props.pageId);
-        if (res.code !== 0) {
-          ElMessage.error(res.message);
+        const response = await getPageVersions(props.pageId);
+        if (response.code !== 0) {
+          ElMessage.error(response.message);
           return;
         }
-        versions.value = res.data;
+        versions.value = response.data;
       } finally {
         loading.value = false;
       }
@@ -37,8 +37,8 @@ export default defineComponent({
 
     watch(
       () => props.modelValue,
-      (v) => {
-        if (v) {
+      (visible) => {
+        if (visible) {
           viewSchema.value = null;
           load();
         }
@@ -55,9 +55,9 @@ export default defineComponent({
       } catch {
         return; // 取消
       }
-      const res = await rollbackPage(props.pageId, row.version, userStore.name);
-      if (res.code !== 0) {
-        ElMessage.error(res.message);
+      const response = await rollbackPage(props.pageId, row.version, userStore.name);
+      if (response.code !== 0) {
+        ElMessage.error(response.message);
         return;
       }
       ElMessage.success('已回滚到 v' + row.version);
@@ -73,7 +73,7 @@ export default defineComponent({
             modelValue={props.modelValue}
             title="版本历史"
             width="760px"
-            onUpdate:modelValue={(v: boolean) => emit('update:modelValue', v)}
+            onUpdate:modelValue={(value: boolean) => emit('update:modelValue', value)}
           >
             {{
               default: () => (
@@ -119,8 +119,8 @@ export default defineComponent({
                 modelValue={true}
                 title={`v${current.version} 页面结构`}
                 width="640px"
-                onUpdate:modelValue={(v: boolean) => {
-                  if (!v) viewSchema.value = null;
+                onUpdate:modelValue={(value: boolean) => {
+                  if (!value) viewSchema.value = null;
                 }}
               >
                 {{

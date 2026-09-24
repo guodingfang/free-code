@@ -6,22 +6,22 @@ import { candidateKeysOfApi, findRowContainer } from './sample';
  * - 有 contract.responseData → 出参行字段（行容器 items）+ 顶层标量（total 等）作为候选；
  * - 无契约 → 退回样例推断（与第一阶段行为一致）。
  */
-export function contractCandidatesOf(def: ApiDefinition | undefined, liveData?: unknown): string[] {
-  const c = def?.contract;
-  if (c && Array.isArray(c.responseData) && c.responseData.length) {
-    if (c.responseIsArray) {
-      return c.responseData.map((f) => f.name).filter(Boolean);
+export function contractCandidatesOf(definition: ApiDefinition | undefined, liveData?: unknown): string[] {
+  const contract = definition?.contract;
+  if (contract && Array.isArray(contract.responseData) && contract.responseData.length) {
+    if (contract.responseIsArray) {
+      return contract.responseData.map((field) => field.name).filter(Boolean);
     }
-    const container = findRowContainer(c.responseData, c.pagination?.listField);
+    const container = findRowContainer(contract.responseData, contract.pagination?.listField);
     if (container?.items?.properties) {
-      const rowNames = container.items.properties.map((p) => p.name).filter(Boolean);
-      const scalars = c.responseData
-        .filter((f) => f !== container && f.type !== 'array')
-        .map((f) => f.name)
+      const rowNames = container.items.properties.map((property) => property.name).filter(Boolean);
+      const scalars = contract.responseData
+        .filter((field) => field !== container && field.type !== 'array')
+        .map((field) => field.name)
         .filter(Boolean);
       return Array.from(new Set([...rowNames, ...scalars]));
     }
-    return c.responseData.map((f) => f.name).filter(Boolean);
+    return contract.responseData.map((field) => field.name).filter(Boolean);
   }
-  return candidateKeysOfApi(def, liveData);
+  return candidateKeysOfApi(definition, liveData);
 }

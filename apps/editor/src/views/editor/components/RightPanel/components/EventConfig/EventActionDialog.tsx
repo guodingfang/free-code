@@ -40,42 +40,42 @@ interface BindingCandidate {
 }
 
 /** 参数值字符串 → JS 值（数字/布尔/null/JSON 对象/数组自动转换，{{ }} 表达式原样保留） */
-const parseArgValue = (s: string): any => {
-  const t = (s || '').trim();
-  if (!t) return '';
-  if (t.includes('{{')) return s;
-  if (t === 'true') return true;
-  if (t === 'false') return false;
-  if (t === 'null') return null;
-  if (t !== '' && !Number.isNaN(Number(t))) return Number(t);
-  if ((t.startsWith('{') && t.endsWith('}')) || (t.startsWith('[') && t.endsWith(']'))) {
+const parseArgValue = (value: string): any => {
+  const trimmed = (value || '').trim();
+  if (!trimmed) return '';
+  if (trimmed.includes('{{')) return value;
+  if (trimmed === 'true') return true;
+  if (trimmed === 'false') return false;
+  if (trimmed === 'null') return null;
+  if (trimmed !== '' && !Number.isNaN(Number(trimmed))) return Number(trimmed);
+  if ((trimmed.startsWith('{') && trimmed.endsWith('}')) || (trimmed.startsWith('[') && trimmed.endsWith(']'))) {
     try {
-      return JSON.parse(t);
+      return JSON.parse(trimmed);
     } catch {
-      return s;
+      return value;
     }
   }
-  return s;
+  return value;
 };
 
 /** JS 值 → 参数值字符串（供编辑回显） */
-const stringifyArg = (v: any): string => {
-  if (typeof v === 'string') return v;
-  if (v === null || v === undefined) return '';
-  if (typeof v === 'object') return JSON.stringify(v);
-  return String(v);
+const stringifyArg = (value: any): string => {
+  if (typeof value === 'string') return value;
+  if (value === null || value === undefined) return '';
+  if (typeof value === 'object') return JSON.stringify(value);
+  return String(value);
 };
 
 /** 取文本中最后一个出现的绑定表达式（用于「选择变量」下拉回显），无则返回空串 */
 const findPickedExpr = (text: string, candidates: BindingCandidate[]): string => {
-  const t = text || '';
+  const searchText = text || '';
   let picked = '';
-  let bestIdx = -1;
-  candidates.forEach((c) => {
-    const idx = t.indexOf(c.expr);
-    if (idx >= 0 && idx > bestIdx) {
-      bestIdx = idx;
-      picked = c.expr;
+  let bestIndex = -1;
+  candidates.forEach((candidate) => {
+    const index = searchText.indexOf(candidate.expr);
+    if (index >= 0 && index > bestIndex) {
+      bestIndex = index;
+      picked = candidate.expr;
     }
   });
   return picked;
@@ -89,11 +89,11 @@ const varExpr = (name: string) =>
 const collectFormFields = (elements: any[], elementsMap: Record<string, any>): Set<string> => {
   const names = new Set<string>();
   const walk = (list: any[]) => {
-    list.forEach((el) => {
-      const name = elementsMap[el.id]?.config?.props?.formItem?.name;
+    list.forEach((element) => {
+      const name = elementsMap[element.id]?.config?.props?.formItem?.name;
       if (name) names.add(name);
-      if (el.elements?.length) walk(el.elements);
-      el.slots?.forEach((s: any) => s.elements?.length && walk(s.elements));
+      if (element.elements?.length) walk(element.elements);
+      element.slots?.forEach((slot: any) => slot.elements?.length && walk(slot.elements));
     });
   };
   walk(elements);
@@ -123,9 +123,9 @@ export default defineComponent({
     const bindingCandidates = computed<BindingCandidate[]>(() => {
       const list: BindingCandidate[] = [];
       const varNames = new Set<string>();
-      (pageStore.variables || []).forEach((v) => {
-        varNames.add(v.name);
-        list.push({ label: v.name, expr: varExpr(v.name), group: '全局变量' });
+      (pageStore.variables || []).forEach((variable) => {
+        varNames.add(variable.name);
+        list.push({ label: variable.name, expr: varExpr(variable.name), group: '全局变量' });
       });
       collectFormFields(pageStore.elements, pageStore.elementsMap).forEach((name) => {
         if (varNames.has(name)) return;
@@ -162,7 +162,7 @@ export default defineComponent({
     const checked = reactive<Record<number, boolean>>({});
 
     const clearChecked = () => {
-      Object.keys(checked).forEach((k) => delete checked[Number(k)]);
+      Object.keys(checked).forEach((key) => delete checked[Number(key)]);
     };
     const toggleMulti = () => {
       multiMode.value = !multiMode.value;
@@ -172,12 +172,12 @@ export default defineComponent({
       multiMode.value = false;
       clearChecked();
     };
-    const isChecked = (i: number) => !!checked[i];
-    const toggleCheck = (i: number) => (checked[i] = !checked[i]);
+    const isChecked = (index: number) => !!checked[index];
+    const toggleCheck = (index: number) => (checked[index] = !checked[index]);
     const selectedCount = () => Object.values(checked).filter(Boolean).length;
-    const isAllChecked = () => argsRows.length > 0 && argsRows.every((_, i) => !!checked[i]);
-    const toggleAll = (v: boolean) => {
-      argsRows.forEach((_, i) => (checked[i] = v));
+    const isAllChecked = () => argsRows.length > 0 && argsRows.every((_, index) => !!checked[index]);
+    const toggleAll = (value: boolean) => {
+      argsRows.forEach((_, index) => (checked[index] = value));
     };
     /** 批量删除勾选参数（带二次确认），删除后退出多选 */
     const removeSelectedArgs = async () => {
@@ -185,8 +185,8 @@ export default defineComponent({
       if (!count) return;
       const ok = await confirmDelete(`确定删除选中的 ${count} 条请求参数吗？删除后不可恢复。`);
       if (!ok) return;
-      for (let i = argsRows.length - 1; i >= 0; i--) {
-        if (checked[i]) argsRows.splice(i, 1);
+      for (let index = argsRows.length - 1; index >= 0; index--) {
+        if (checked[index]) argsRows.splice(index, 1);
       }
       cancelMulti();
     };
@@ -194,16 +194,20 @@ export default defineComponent({
     /** 打开/切换动作时，从 action.params 回填本地草稿 */
     const initForm = () => {
       cancelMulti(); // 打开时重置多选态，避免上次残留的勾选错位
-      const a = props.action;
-      const p = a?.params || {};
-      form.type = a?.type || 'callApi';
-      form.apiId = p.apiId || '';
-      form.content = p.content || '';
-      form.msgType = p.type || 'success';
-      const modes: Record<string, string> = p.argModes || {};
+      const action = props.action;
+      const params = action?.params || {};
+      form.type = action?.type || 'callApi';
+      form.apiId = params.apiId || '';
+      form.content = params.content || '';
+      form.msgType = params.type || 'success';
+      const modes: Record<string, string> = params.argModes || {};
       argsRows.length = 0;
-      Object.entries(p.args || {}).forEach(([k, v]) => {
-        argsRows.push({ key: k, value: stringifyArg(v), mode: (modes[k] as 'query' | 'body') || defaultMode(p.apiId) });
+      Object.entries(params.args || {}).forEach(([key, value]) => {
+        argsRows.push({
+          key,
+          value: stringifyArg(value),
+          mode: (modes[key] as 'query' | 'body') || defaultMode(params.apiId),
+        });
       });
     };
 
@@ -239,7 +243,7 @@ export default defineComponent({
             value: 'msgType',
             label: '提示类型',
             type: 'select',
-            options: MSG_TYPES.map((t) => ({ value: t, label: t })),
+            options: MSG_TYPES.map((type) => ({ value: type, label: type })),
           },
           { value: 'content', label: '提示内容', type: 'input' },
         );
@@ -248,8 +252,8 @@ export default defineComponent({
     });
 
     const addArg = () => argsRows.push({ key: '', value: '', mode: defaultMode(form.apiId) });
-    const setArgMode = (ri: number, mode: string) => {
-      argsRows[ri].mode = mode as 'query' | 'body';
+    const setArgMode = (rowIndex: number, mode: string) => {
+      argsRows[rowIndex].mode = mode as 'query' | 'body';
     };
 
     const handleSave = () => {
@@ -261,10 +265,10 @@ export default defineComponent({
         if (form.type === 'callApi') {
           const args: Record<string, any> = {};
           const argModes: Record<string, 'query' | 'body'> = {};
-          argsRows.forEach((r) => {
-            if (!r.key.trim()) return;
-            args[r.key.trim()] = parseArgValue(r.value);
-            argModes[r.key.trim()] = r.mode || defaultMode(form.apiId);
+          argsRows.forEach((argRow) => {
+            if (!argRow.key.trim()) return;
+            args[argRow.key.trim()] = parseArgValue(argRow.value);
+            argModes[argRow.key.trim()] = argRow.mode || defaultMode(form.apiId);
           });
           params.args = args;
           params.argModes = argModes;
@@ -279,14 +283,14 @@ export default defineComponent({
       const candidates = bindingCandidates.value;
       const picked = findPickedExpr(text, candidates);
       const groups: Record<string, BindingCandidate[]> = {};
-      candidates.forEach((c) => {
-        (groups[c.group] = groups[c.group] || []).push(c);
+      candidates.forEach((candidate) => {
+        (groups[candidate.group] = groups[candidate.group] || []).push(candidate);
       });
       return (
         <ElSelect
           modelValue={picked}
-          onUpdate:modelValue={(v: string) => {
-            if (v) onPick(v);
+          onUpdate:modelValue={(value: string) => {
+            if (value) onPick(value);
           }}
           placeholder="选择变量"
           clearable
@@ -295,8 +299,8 @@ export default defineComponent({
         >
           {Object.entries(groups).map(([group, items]) => (
             <ElOptionGroup key={group} label={group}>
-              {items.map((c) => (
-                <ElOption key={c.expr} label={c.label} value={c.expr} />
+              {items.map((candidate) => (
+                <ElOption key={candidate.expr} label={candidate.label} value={candidate.expr} />
               ))}
             </ElOptionGroup>
           ))}
@@ -315,7 +319,7 @@ export default defineComponent({
                 <ElCheckbox
                   modelValue={isAllChecked()}
                   indeterminate={selectedCount() > 0 && !isAllChecked()}
-                  onUpdate:modelValue={(v: CheckboxValueType) => toggleAll(v === true)}
+                  onUpdate:modelValue={(value: CheckboxValueType) => toggleAll(value === true)}
                 >
                   全选
                 </ElCheckbox>
@@ -334,41 +338,41 @@ export default defineComponent({
             )
           ) : null}
         </div>
-        {argsRows.map((r, ri) => (
+        {argsRows.map((argRow, rowIndex) => (
           <div
-            key={ri}
+            key={rowIndex}
             class={multiMode.value ? `${row} ${checkRow}` : row}
-            onClick={multiMode.value ? () => toggleCheck(ri) : undefined}
+            onClick={multiMode.value ? () => toggleCheck(rowIndex) : undefined}
           >
             {multiMode.value ? (
               // pointer-events:none 让点击穿透到行（行 onClick 负责勾选），避免 checkbox 自带事件与行事件双触发
-              <ElCheckbox modelValue={isChecked(ri)} style={{ pointerEvents: 'none' }} />
+              <ElCheckbox modelValue={isChecked(rowIndex)} style={{ pointerEvents: 'none' }} />
             ) : null}
             <ElInput
-              modelValue={r.key}
-              onUpdate:modelValue={(v: string) => (r.key = v)}
+              modelValue={argRow.key}
+              onUpdate:modelValue={(value: string) => (argRow.key = value)}
               placeholder="参数名"
               disabled={multiMode.value}
               style={{ flex: '1', minWidth: '80px' }}
             />
             {renderBindingSelect(
-              r.value,
+              argRow.value,
               (expr) => {
-                r.value = expr;
+                argRow.value = expr;
               },
               multiMode.value,
             )}
             <ElInput
-              modelValue={r.value}
-              onUpdate:modelValue={(v: string) => (r.value = v)}
+              modelValue={argRow.value}
+              onUpdate:modelValue={(value: string) => (argRow.value = value)}
               placeholder="值（可填 {{ vars.xxx }}）"
               disabled={multiMode.value}
               style={{ flex: '2', minWidth: '120px' }}
             />
             {isNonGetApi(form.apiId) && (
               <ElSelect
-                modelValue={r.mode || 'body'}
-                onUpdate:modelValue={(v: string) => setArgMode(ri, v)}
+                modelValue={argRow.mode || 'body'}
+                onUpdate:modelValue={(value: string) => setArgMode(rowIndex, value)}
                 disabled={multiMode.value}
                 style={{ flexShrink: '0', width: '86px' }}
               >
@@ -384,7 +388,7 @@ export default defineComponent({
     return () => (
       <Dialog
         modelValue={props.modelValue}
-        onUpdate:modelValue={(v: boolean) => emit('update:modelValue', v)}
+        onUpdate:modelValue={(value: boolean) => emit('update:modelValue', value)}
         title={props.eventName ? `编辑动作 · ${props.eventName}` : '编辑动作'}
         width="640px"
         align-center

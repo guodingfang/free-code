@@ -58,12 +58,12 @@ export default defineComponent({
     // 扁平化所有列，包括子列
     const flatColumns = computed(() => {
       const result: VxeGridPropTypes.Column[] = [];
-      const flatten = (cols: VxeGridPropTypes.Column[]) => {
-        cols.forEach((col) => {
-          if (col.children && col.children.length > 0) {
-            flatten(col.children);
+      const flatten = (columns: VxeGridPropTypes.Column[]) => {
+        columns.forEach((column) => {
+          if (column.children && column.children.length > 0) {
+            flatten(column.children);
           } else {
-            result.push(col);
+            result.push(column);
           }
         });
       };
@@ -74,12 +74,12 @@ export default defineComponent({
     // 构建动态列插槽，转发父组件传入的列渲染器
     const columnSlots = computed(() => {
       return flatColumns.value.reduce(
-        (acc, col) => {
-          const field = col.field;
+        (accumulator, column) => {
+          const field = column.field;
           if (field && slots[field]) {
-            acc[field] = (slotProps: any) => slots[field]!(slotProps);
+            accumulator[field] = (slotProps: any) => slots[field]!(slotProps);
           }
-          return acc;
+          return accumulator;
         },
         {} as Record<string, (...args: any[]) => any>,
       );

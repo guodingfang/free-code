@@ -17,8 +17,8 @@ export default defineEventHandler(async (event): Promise<ApiResponse<UserItem>> 
   const body = (await readBody(event)) as UserCreateInput;
   if (!body.username || !body.nickname || !body.password) return fail('缺少 username / nickname / password');
   const users = await readTable<UserItem>('users');
-  if (users.some((u) => u.username === body.username)) return fail('用户名已存在');
-  const t = now();
+  if (users.some((user) => user.username === body.username)) return fail('用户名已存在');
+  const timestamp = now();
   const user: UserItem = {
     id: genId('u'),
     username: body.username,
@@ -26,8 +26,8 @@ export default defineEventHandler(async (event): Promise<ApiResponse<UserItem>> 
     password: body.password,
     roleIds: body.roleIds || [],
     status: body.status ?? 1,
-    createdAt: t,
-    updatedAt: t,
+    createdAt: timestamp,
+    updatedAt: timestamp,
   };
   users.push(user);
   await writeTable('users', users);

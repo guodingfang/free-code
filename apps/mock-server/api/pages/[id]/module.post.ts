@@ -10,7 +10,7 @@ export default defineEventHandler(async (event): Promise<ApiResponse<unknown>> =
   const body = (await readBody(event)) as { moduleId?: string | null; operator?: string };
 
   const pages = await readTable<PageMeta>('pages');
-  const page = pages.find((p) => p.id === id);
+  const page = pages.find((page) => page.id === id);
   if (!page) return fail('页面不存在');
 
   const moduleId = body.moduleId ?? null;
@@ -19,7 +19,7 @@ export default defineEventHandler(async (event): Promise<ApiResponse<unknown>> =
   await writeTable('pages', pages);
 
   const schemas = await readTable<{ pageId: string; schema: PageSchema }>('page_schemas');
-  const row = schemas.find((s) => s.pageId === id);
+  const row = schemas.find((row) => row.pageId === id);
   if (row) {
     row.schema.moduleId = moduleId;
     await writeTable('page_schemas', schemas);

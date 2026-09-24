@@ -14,8 +14,9 @@ import { confirmDelete } from '@/utils/confirm';
 
 /** 启用规则计数（enabled !== false 才算） */
 const countRules = (rules?: Array<{ enabled?: boolean }> | null) =>
-  (rules || []).filter((r) => r && r.enabled !== false).length;
-const icRules = (ic?: RequestInterceptors | null) => countRules(ic?.before) + countRules(ic?.after);
+  (rules || []).filter((rule) => rule && rule.enabled !== false).length;
+const countInterceptorRules = (interceptors?: RequestInterceptors | null) =>
+  countRules(interceptors?.before) + countRules(interceptors?.after);
 
 const titleRow = css({ display: 'flex', alignItems: 'center', gap: '8px', height: '32px' });
 const grow = css({ flex: '1' });
@@ -63,17 +64,17 @@ export default defineComponent({
      * 任一启用规则即显示；点击直接打开拦截器 Tab 洋葱。moduleL1 仅 reference 参与（自建无模块层）。
      */
     const badgeOf = (api: ApiDefinition): DataItemBadge | undefined => {
-      const isRef = api.source?.mode === 'reference';
-      const modIc = isRef ? dataStore.moduleInterceptors[api.source!.moduleId!] : undefined;
-      const pageIc = pageStore.config?.props?.interceptors;
-      const m = icRules(modIc);
-      const p = icRules(pageIc);
-      const o = icRules(api.interceptors);
-      const ov = countRules(api.interceptorAfter);
-      const total = m + p + o + ov;
+      const isReference = api.source?.mode === 'reference';
+      const moduleInterceptors = isReference ? dataStore.moduleInterceptors[api.source!.moduleId!] : undefined;
+      const pageInterceptors = pageStore.config?.props?.interceptors;
+      const moduleRules = countInterceptorRules(moduleInterceptors);
+      const pageRules = countInterceptorRules(pageInterceptors);
+      const apiRules = countInterceptorRules(api.interceptors);
+      const appendedRules = countRules(api.interceptorAfter);
+      const total = moduleRules + pageRules + apiRules + appendedRules;
       if (!total) return undefined;
-      const parts = [`模块 ${m}`, `页面 ${p}`, `本接口 ${o}`];
-      if (isRef) parts.push(`页面追加 ${ov}`);
+      const parts = [`模块 ${moduleRules}`, `页面 ${pageRules}`, `本接口 ${apiRules}`];
+      if (isReference) parts.push(`页面追加 ${appendedRules}`);
       return {
         label: `拦截器 · ${total}`,
         title: `生效链：${parts.join(' · ')}；点击查看该接口「拦截器」Tab 洋葱视图`,
@@ -88,7 +89,7 @@ export default defineComponent({
     const checked = reactive<Record<number, boolean>>({});
 
     const clearChecked = () => {
-      Object.keys(checked).forEach((k) => delete checked[Number(k)]);
+      Object.keys(checked).forEach((key) => delete checked[Number(key)]);
     };
     const toggleMulti = () => {
       multiMode.value = !multiMode.value;
@@ -98,12 +99,12 @@ export default defineComponent({
       multiMode.value = false;
       clearChecked();
     };
-    const isChecked = (i: number) => !!checked[i];
-    const toggleCheck = (i: number) => (checked[i] = !checked[i]);
+    const isChecked = (index: number) => !!checked[index];
+    const toggleCheck = (index: number) => (checked[index] = !checked[index]);
     const selectedCount = () => Object.values(checked).filter(Boolean).length;
-    const isAllChecked = () => list.value.length > 0 && list.value.every((_, i) => !!checked[i]);
-    const toggleAll = (v: boolean) => {
-      list.value.forEach((_, i) => (checked[i] = v));
+    const isAllChecked = () => list.value.length > 0 && list.value.every((_, index) => !!checked[index]);
+    const toggleAll = (value: boolean) => {
+      list.value.forEach((_, index) => (checked[index] = value));
     };
     /** 批量删除勾选数据源（带二次确认），删除后退出多选 */
     const removeSelected = async () => {
@@ -111,7 +112,7 @@ export default defineComponent({
       if (!count) return;
       const ok = await confirmDelete(`确定删除选中的 ${count} 个数据源吗？删除后不可恢复。`);
       if (!ok) return;
-      list.value.filter((_, i) => checked[i]).forEach((api) => pageStore.removeApi(api.id));
+      list.value.filter((_, index) => checked[index]).forEach((api) => pageStore.removeApi(api.id));
       cancelMulti();
     };
 
@@ -137,7 +138,7 @@ export default defineComponent({
                 <ElCheckbox
                   modelValue={isAllChecked()}
                   indeterminate={selectedCount() > 0 && !isAllChecked()}
-                  onUpdate:modelValue={(v: CheckboxValueType) => toggleAll(v === true)}
+                  onUpdate:modelValue={(value: CheckboxValueType) => toggleAll(value === true)}
                 >
                   全选
                 </ElCheckbox>
@@ -154,13 +155,13 @@ export default defineComponent({
         {list.value.length === 0 ? (
           <div class={css(cs.fs_12, cs.co_Grey2)}>暂无数据源，点击上方按钮新增</div>
         ) : (
-          list.value.map((api, i) => {
+          list.value.map((api, index) => {
             const badge = multiMode.value ? undefined : badgeOf(api);
             return (
               <DataItemRender
                 key={api.id}
                 sortType="PAGE_API"
-                index={i}
+                index={index}
                 draggable={!multiMode.value}
                 onReorder={handleReorder}
                 name={api.name}
@@ -168,8 +169,8 @@ export default defineComponent({
                 description={api.description}
                 isReference={api.source?.mode === 'reference'}
                 multiMode={multiMode.value}
-                checked={isChecked(i)}
-                onToggleCheck={() => toggleCheck(i)}
+                checked={isChecked(index)}
+                onToggleCheck={() => toggleCheck(index)}
                 onEdit={() => startEdit(api)}
                 extraTags={badge ? [badge] : []}
               />

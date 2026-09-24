@@ -36,15 +36,15 @@ export default defineComponent({
 
     watch(
       () => props.modelValue,
-      (v) => {
-        if (!v) return;
-        const u = props.user;
-        form.id = u?.id;
-        form.username = u?.username || '';
-        form.nickname = u?.nickname || '';
+      (visible) => {
+        if (!visible) return;
+        const user = props.user;
+        form.id = user?.id;
+        form.username = user?.username || '';
+        form.nickname = user?.nickname || '';
         form.password = '';
-        form.roleIds = u ? [...u.roleIds] : [];
-        form.status = u ? u.status : 1;
+        form.roleIds = user ? [...user.roleIds] : [];
+        form.status = user ? user.status : 1;
       },
     );
 
@@ -57,7 +57,7 @@ export default defineComponent({
         label: '角色',
         type: 'select',
         props: { multiple: true, placeholder: '选择角色' },
-        options: props.roles.map((r) => ({ label: r.name, value: r.id })),
+        options: props.roles.map((role) => ({ label: role.name, value: role.id })),
       },
       {
         value: 'status',
@@ -84,26 +84,26 @@ export default defineComponent({
       submitting.value = true;
       try {
         if (form.id) {
-          const res = await updateUser(form.id, {
+          const response = await updateUser(form.id, {
             nickname: form.nickname.trim(),
             roleIds: form.roleIds,
             status: form.status,
           });
-          if (res.code !== 0) {
-            ElMessage.error(res.message);
+          if (response.code !== 0) {
+            ElMessage.error(response.message);
             return;
           }
           ElMessage.success('已保存');
         } else {
-          const res = await createUser({
+          const response = await createUser({
             username: form.username.trim(),
             nickname: form.nickname.trim(),
             password: form.password,
             roleIds: form.roleIds,
             status: form.status,
           });
-          if (res.code !== 0) {
-            ElMessage.error(res.message);
+          if (response.code !== 0) {
+            ElMessage.error(response.message);
             return;
           }
           ElMessage.success('用户创建成功');
@@ -120,7 +120,7 @@ export default defineComponent({
         modelValue={props.modelValue}
         title={form.id ? '编辑用户' : '新建用户'}
         width="480px"
-        onUpdate:modelValue={(v: boolean) => emit('update:modelValue', v)}
+        onUpdate:modelValue={(value: boolean) => emit('update:modelValue', value)}
       >
         {{
           default: () => <FormList schema={schema.value} modelValue={form} labelWidth="90px" />,

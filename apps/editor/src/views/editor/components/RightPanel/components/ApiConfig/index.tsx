@@ -61,7 +61,7 @@ export default defineComponent({
 
     // 预加载页面字典到 dictStore
     onMounted(() => {
-      pageDicts.value.forEach((d) => dictStore.ensureLoaded(d.dictType));
+      pageDicts.value.forEach((dict) => dictStore.ensureLoaded(dict.dictType));
     });
 
     // 当前选中类型
@@ -78,22 +78,22 @@ export default defineComponent({
       return '';
     });
 
-    const onSelectSource = (val: string) => {
-      if (!val) {
+    const onSelectSource = (value: string) => {
+      if (!value) {
         // 清除
         editorStore.editElementApi({ apiId: null, sourceField: '', transforms: undefined, dictType: undefined });
         return;
       }
-      if (val.startsWith('api:')) {
-        const id = val.slice(4);
+      if (value.startsWith('api:')) {
+        const id = value.slice(4);
         editorStore.editElementApi({
           apiId: id,
           sourceField: apiRef.value.sourceField || '',
           transforms: apiRef.value.transforms,
           dictType: undefined,
         });
-      } else if (val.startsWith('dict:')) {
-        const dictType = val.slice(5);
+      } else if (value.startsWith('dict:')) {
+        const dictType = value.slice(5);
         editorStore.editElementApi({
           apiId: null,
           sourceField: '',
@@ -103,13 +103,13 @@ export default defineComponent({
       }
     };
 
-    const onSourceField = (val: string) => {
+    const onSourceField = (value: string) => {
       const item = selected.value;
       if (!item?.config) return;
       if (!item.config.api || typeof item.config.api !== 'object') {
         item.config.api = { apiId: null, sourceField: '' };
       }
-      item.config.api.sourceField = val;
+      item.config.api.sourceField = value;
       editorStore.isUpdateToolbar = !editorStore.isUpdateToolbar;
     };
 
@@ -121,8 +121,8 @@ export default defineComponent({
 
     // 字典运行时状态
     const dictState = computed(() => {
-      const dt = apiRef.value.dictType;
-      return dt ? dictStore.dicts?.[dt] : null;
+      const dictType = apiRef.value.dictType;
+      return dictType ? dictStore.dicts?.[dictType] : null;
     });
 
     const transforms = computed<ApiTransform[]>(() => apiRef.value.transforms || []);
@@ -133,16 +133,16 @@ export default defineComponent({
         const resolved = apiRef.value.sourceField
           ? get(apiState.value.data, apiRef.value.sourceField)
           : apiState.value.data;
-        const ctx = buildExpressionContext(dataStore.states);
+        const context = buildExpressionContext(dataStore.states);
         const transformed =
           Array.isArray(apiRef.value.transforms) && apiRef.value.transforms.length
-            ? applyTransforms(resolved, apiRef.value.transforms, ctx)
+            ? applyTransforms(resolved, apiRef.value.transforms, context)
             : resolved;
-        return resolveExpressions(transformed, ctx);
+        return resolveExpressions(transformed, context);
       }
       if (sourceKind.value === 'dict' && dictState.value) {
         const items = dictState.value.items || [];
-        return items.map((it: any) => ({ label: it.label, value: it.code }));
+        return items.map((item: any) => ({ label: item.label, value: item.code }));
       }
       return null;
     });
@@ -179,8 +179,8 @@ export default defineComponent({
       editingRule.value = null;
       ruleDialog.value = true;
     };
-    const openEditRule = (t: ApiTransform) => {
-      editingRule.value = t;
+    const openEditRule = (rule: ApiTransform) => {
+      editingRule.value = rule;
       ruleDialog.value = true;
     };
 
@@ -189,21 +189,21 @@ export default defineComponent({
       if (!api) return;
       const list = api.transforms || (api.transforms = []);
       if (editingRule.value) {
-        const idx = list.indexOf(editingRule.value);
-        if (idx >= 0) list[idx] = rule;
+        const index = list.indexOf(editingRule.value);
+        if (index >= 0) list[index] = rule;
       } else {
         list.push(rule);
       }
       commit();
     };
 
-    const removeRule = async (t: ApiTransform) => {
+    const removeRule = async (rule: ApiTransform) => {
       const ok = await confirmDelete('确定删除该转换规则吗？删除后不可恢复。');
       if (!ok) return;
       const list = selected.value?.config?.api?.transforms;
       if (!list) return;
-      const idx = list.indexOf(t);
-      if (idx >= 0) list.splice(idx, 1);
+      const index = list.indexOf(rule);
+      if (index >= 0) list.splice(index, 1);
       commit();
     };
 
@@ -215,18 +215,18 @@ export default defineComponent({
       commit();
     };
 
-    const getRuleSummary = (t: ApiTransform): string => {
-      const prefix = t.path ? `[${t.path}] ` : '';
-      if (t.type === 'rename') return `${prefix}重命名 ${t.from} → ${t.to}`;
-      if (t.type === 'setValue') return `${prefix}${t.field} = ${t.value}`;
-      if (t.type === 'mapTo') {
-        const entries = Object.entries(t.mapping);
+    const getRuleSummary = (rule: ApiTransform): string => {
+      const prefix = rule.path ? `[${rule.path}] ` : '';
+      if (rule.type === 'rename') return `${prefix}重命名 ${rule.from} → ${rule.to}`;
+      if (rule.type === 'setValue') return `${prefix}${rule.field} = ${rule.value}`;
+      if (rule.type === 'mapTo') {
+        const entries = Object.entries(rule.mapping);
         if (!entries.length) return `${prefix}字段投影（空）`;
         return `${prefix}投影 ${entries.map(([target, source]) => `${target}←${source}`).join('、')}`;
       }
-      return t.valueField
-        ? `${prefix}键值字典 ${t.keyField} → ${t.valueField}`
-        : `${prefix}键值字典 ${t.keyField} → 整行`;
+      return rule.valueField
+        ? `${prefix}键值字典 ${rule.keyField} → ${rule.valueField}`
+        : `${prefix}键值字典 ${rule.keyField} → 整行`;
     };
 
     const activePreview = ref<string[]>(['rendered']);
@@ -261,8 +261,8 @@ export default defineComponent({
               ) : null}
               {pageDicts.value.length > 0 ? (
                 <ElOptionGroup label="字典">
-                  {pageDicts.value.map((d) => (
-                    <ElOption key={`dict:${d.dictType}`} value={`dict:${d.dictType}`} label={d.dictTypeName} />
+                  {pageDicts.value.map((dict) => (
+                    <ElOption key={`dict:${dict.dictType}`} value={`dict:${dict.dictType}`} label={dict.dictTypeName} />
                   ))}
                 </ElOptionGroup>
               ) : null}
@@ -274,8 +274,8 @@ export default defineComponent({
             <div class={box}>
               <ElCollapse
                 modelValue={activeRaw.value}
-                onUpdate:modelValue={(v) => {
-                  activeRaw.value = Array.isArray(v) ? (v as string[]) : v != null ? [String(v)] : [];
+                onUpdate:modelValue={(value) => {
+                  activeRaw.value = Array.isArray(value) ? (value as string[]) : value != null ? [String(value)] : [];
                 }}
               >
                 <ElCollapseItem
@@ -307,31 +307,31 @@ export default defineComponent({
             <div class={box}>
               <div class={label}>数据处理（按顺序执行，不改动原始数据源）</div>
               {transforms.value.length === 0 ? <div class={emptyHint}>暂无转换规则</div> : null}
-              {transforms.value.map((t, i) => (
+              {transforms.value.map((rule, index) => (
                 <SortableRow
                   type="API_TRANSFORM"
-                  key={i}
-                  index={i}
+                  key={index}
+                  index={index}
                   draggable
                   onReorder={(from: number, to: number) => reorderRule(from, to)}
                 >
-                  {({ drag }: { drag: (el: any) => void }) => (
+                  {({ drag }: { drag: (element: any) => void }) => (
                     <div class={ruleRow}>
                       <DragHandle drag={drag} />
                       <ElTooltip
-                        content={getRuleSummary(t)}
+                        content={getRuleSummary(rule)}
                         effect="dark"
                         placement="top"
                         show-after={300}
                         style={{ flex: '1', minWidth: '0' }}
                       >
-                        <div class={ruleSummary}>{getRuleSummary(t)}</div>
+                        <div class={ruleSummary}>{getRuleSummary(rule)}</div>
                       </ElTooltip>
                       <div>
-                        <ElButton size="small" onClick={() => openEditRule(t)}>
+                        <ElButton size="small" onClick={() => openEditRule(rule)}>
                           编辑
                         </ElButton>
-                        <ElButton size="small" type="danger" onClick={() => removeRule(t)}>
+                        <ElButton size="small" type="danger" onClick={() => removeRule(rule)}>
                           删除
                         </ElButton>
                       </div>
@@ -348,8 +348,12 @@ export default defineComponent({
             <div class={box}>
               <ElCollapse
                 modelValue={activePreview.value}
-                onUpdate:modelValue={(v) => {
-                  activePreview.value = Array.isArray(v) ? (v as string[]) : v != null ? [String(v)] : [];
+                onUpdate:modelValue={(value) => {
+                  activePreview.value = Array.isArray(value)
+                    ? (value as string[])
+                    : value != null
+                      ? [String(value)]
+                      : [];
                 }}
               >
                 <ElCollapseItem
@@ -373,8 +377,8 @@ export default defineComponent({
           <TransformRuleDialog
             modelValue={ruleDialog.value}
             rule={editingRule.value}
-            onUpdate:modelValue={(v: boolean) => {
-              ruleDialog.value = v;
+            onUpdate:modelValue={(value: boolean) => {
+              ruleDialog.value = value;
             }}
             onSaved={onRuleSaved}
           />

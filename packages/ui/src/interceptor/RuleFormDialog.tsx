@@ -75,8 +75,8 @@ export default defineComponent({
 
     watch(
       () => props.modelValue,
-      (v) => {
-        if (!v) return;
+      (visible) => {
+        if (!visible) return;
         // 每次打开用入参重建草稿（row 为 null → 空新增；非 null → 拷贝编辑，避免改到宿主行）
         draft.value = props.row ? { ...props.row } : emptyRow(props.phase);
       },
@@ -84,8 +84,8 @@ export default defineComponent({
 
     const meta = () => OP_META[draft.value.op] || OP_META[props.phase === 'before' ? 'setHeader' : 'pick'];
 
-    const set = (field: RuleField, val: string) => {
-      (draft.value as any)[field] = val;
+    const set = (field: RuleField, value: string) => {
+      (draft.value as any)[field] = value;
     };
     /** 切换操作：清空内容字段，保留启用/条件（防止上一 op 的残留值误带） */
     const onOpChange = (op: string) => {
@@ -94,9 +94,9 @@ export default defineComponent({
 
     const close = () => emit('update:modelValue', false);
     const submit = () => {
-      const err = validateRow(draft.value);
-      if (err) {
-        ElMessage.warning(err);
+      const error = validateRow(draft.value);
+      if (error) {
+        ElMessage.warning(error);
         return;
       }
       emit('submit', { ...draft.value });
@@ -123,7 +123,7 @@ export default defineComponent({
               height="120px"
               expandable
               readOnly={props.readonly}
-              onUpdate:modelValue={(v: string) => set(field, v)}
+              onUpdate:modelValue={(value: string) => set(field, value)}
             />
           </div>
         );
@@ -134,7 +134,7 @@ export default defineComponent({
           modelValue={draft.value[field]}
           placeholder={fieldPlaceholder(op, field)}
           disabled={props.readonly}
-          onUpdate:modelValue={(v: string) => set(field, v)}
+          onUpdate:modelValue={(value: string) => set(field, value)}
         />
       );
     };
@@ -145,34 +145,34 @@ export default defineComponent({
     // 每次弹窗打开时根据 when 值重算初始状态
     watch(
       () => props.modelValue,
-      (v) => {
-        if (!v) return;
-        const w = draft.value.when;
-        whenCustom.value = !!w && !WHEN_PRESETS.some((p) => p.value === w);
+      (visible) => {
+        if (!visible) return;
+        const whenExpr = draft.value.when;
+        whenCustom.value = !!whenExpr && !WHEN_PRESETS.some((preset) => preset.value === whenExpr);
       },
       { immediate: true },
     );
     const whenPreset = computed({
       get: () => {
         if (whenCustom.value) return WHEN_CUSTOM;
-        const w = draft.value.when;
-        if (!w) return '';
-        const hit = WHEN_PRESETS.find((p) => p.value === w);
+        const whenExpr = draft.value.when;
+        if (!whenExpr) return '';
+        const hit = WHEN_PRESETS.find((preset) => preset.value === whenExpr);
         return hit ? hit.value : WHEN_CUSTOM;
       },
-      set: (v: string) => {
-        if (v === WHEN_CUSTOM) {
+      set: (value: string) => {
+        if (value === WHEN_CUSTOM) {
           whenCustom.value = true;
           return; // 切到自定义时不改 when，保留原值供编辑
         }
         whenCustom.value = false;
-        set('when', v);
+        set('when', value);
       },
     });
     const showCustomWhen = computed(() => whenCustom.value);
 
     return () => {
-      const m = meta();
+      const opMeta = meta();
       const ops = props.phase === 'before' ? BEFORE_OPS : AFTER_OPS;
       return (
         <Dialog
@@ -180,7 +180,7 @@ export default defineComponent({
           title={props.title || (props.row ? '编辑规则' : '新增规则')}
           width="520px"
           appendToBody
-          onUpdate:modelValue={(v: boolean) => emit('update:modelValue', v)}
+          onUpdate:modelValue={(visible: boolean) => emit('update:modelValue', visible)}
         >
           {{
             default: () => (
@@ -190,42 +190,42 @@ export default defineComponent({
                     modelValue={draft.value.op}
                     class={inputCss}
                     disabled={props.readonly}
-                    onChange={(v: string) => onOpChange(v)}
+                    onChange={(value: string) => onOpChange(value)}
                   >
                     {ops.map((op) => (
                       <ElOption key={op} value={op} label={OP_META[op].label} />
                     ))}
                   </ElSelect>
-                  {m.hint ? <div class={hintCss}>{m.hint}</div> : null}
+                  {opMeta.hint ? <div class={hintCss}>{opMeta.hint}</div> : null}
                 </ElFormItem>
 
-                {m.fields
-                  .filter((f) => f !== 'when')
-                  .map((f) => (
+                {opMeta.fields
+                  .filter((field) => field !== 'when')
+                  .map((field) => (
                     <ElFormItem
-                      key={f}
-                      label={fieldLabel(draft.value.op, f)}
-                      required={isFieldRequired(draft.value.op, f)}
+                      key={field}
+                      label={fieldLabel(draft.value.op, field)}
+                      required={isFieldRequired(draft.value.op, field)}
                       class={formItemCss}
                     >
-                      {fieldInput(f)}
+                      {fieldInput(field)}
                       <div class={fieldHintCss} style={{ marginTop: '2px' }}>
-                        {f === 'value' ? '支持 JSON 字面量 / {{ }} 表达式 / 普通字符串' : ''}
+                        {field === 'value' ? '支持 JSON 字面量 / {{ }} 表达式 / 普通字符串' : ''}
                       </div>
                     </ElFormItem>
                   ))}
 
-                {m.fields.includes('when') ? (
+                {opMeta.fields.includes('when') ? (
                   <ElFormItem label="生效条件" class={formItemCss}>
                     <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '8px' }}>
                       <ElSelect
                         modelValue={whenPreset.value}
                         class={inputCss}
                         disabled={props.readonly}
-                        onChange={(v: string) => (whenPreset.value = v)}
+                        onChange={(value: string) => (whenPreset.value = value)}
                       >
-                        {WHEN_PRESETS.map((p) => (
-                          <ElOption key={p.value || '__always__'} value={p.value} label={p.label} />
+                        {WHEN_PRESETS.map((preset) => (
+                          <ElOption key={preset.value || '__always__'} value={preset.value} label={preset.label} />
                         ))}
                         <ElOption key={WHEN_CUSTOM} value={WHEN_CUSTOM} label="自定义表达式…" />
                       </ElSelect>
@@ -235,7 +235,7 @@ export default defineComponent({
                           modelValue={draft.value.when}
                           placeholder="如 {{env === 'dev' && vars.debug}}"
                           disabled={props.readonly}
-                          onUpdate:modelValue={(v: string) => set('when', v)}
+                          onUpdate:modelValue={(value: string) => set('when', value)}
                         />
                       )}
                     </div>
@@ -249,7 +249,7 @@ export default defineComponent({
                   <ElSwitch
                     modelValue={draft.value.enabled}
                     disabled={props.readonly}
-                    onChange={(v: string | number | boolean) => (draft.value.enabled = Boolean(v))}
+                    onChange={(value: string | number | boolean) => (draft.value.enabled = Boolean(value))}
                   />
                   <span class={fieldHintCss} style={{ marginLeft: '8px' }}>
                     关闭则该规则停用（不进生效链）

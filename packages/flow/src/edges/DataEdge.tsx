@@ -23,10 +23,10 @@ export default defineComponent({
         sourcePosition: props.sourcePosition as any,
         targetPosition: props.targetPosition as any,
       });
-      const [d] = path;
+      const [pathData] = path;
       return (
         <path
-          d={d}
+          d={pathData}
           fill="none"
           stroke="#409eff"
           stroke-width="2"

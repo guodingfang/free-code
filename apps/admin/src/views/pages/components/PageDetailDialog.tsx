@@ -28,8 +28,8 @@ export default defineComponent({
     // 每次打开按 page.moduleId 初始化归属模块
     watch(
       () => props.modelValue,
-      (v) => {
-        if (v) moduleId.value = props.page?.moduleId || '';
+      (visible) => {
+        if (visible) moduleId.value = props.page?.moduleId || '';
       },
     );
 
@@ -51,9 +51,9 @@ export default defineComponent({
       if (!props.page) return;
       saving.value = true;
       try {
-        const res = await setPageModule(props.page.id, moduleId.value || null);
-        if (res.code !== 0) {
-          ElMessage.error(res.message);
+        const response = await setPageModule(props.page.id, moduleId.value || null);
+        if (response.code !== 0) {
+          ElMessage.error(response.message);
           return;
         }
         ElMessage.success('归属模块已保存');
@@ -70,7 +70,7 @@ export default defineComponent({
           modelValue={props.modelValue}
           title="页面详情"
           width="480px"
-          onUpdate:modelValue={(v: boolean) => emit('update:modelValue', v)}
+          onUpdate:modelValue={(value: boolean) => emit('update:modelValue', value)}
           v-slots={{
             default: () =>
               page ? (
@@ -104,8 +104,8 @@ export default defineComponent({
                       clearable
                       style={{ width: '210px' }}
                     >
-                      {props.modules.map((m) => (
-                        <ElOption key={m.id} label={m.name} value={m.id} />
+                      {props.modules.map((module) => (
+                        <ElOption key={module.id} label={module.name} value={module.id} />
                       ))}
                     </ElSelect>
                     <ElButton

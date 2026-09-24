@@ -10,7 +10,7 @@ export default defineEventHandler(async (event): Promise<ApiResponse<PageMeta>> 
   const body = (await readBody(event)) || ({} as { operator?: string });
 
   const pages = await readTable<PageMeta>('pages');
-  const page = pages.find((p) => p.id === id);
+  const page = pages.find((page) => page.id === id);
   if (!page) return fail('页面不存在');
 
   page.deletedAt = null;

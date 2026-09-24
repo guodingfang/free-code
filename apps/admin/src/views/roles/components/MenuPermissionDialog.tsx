@@ -10,18 +10,20 @@ import { Dialog } from '@free-code/ui';
 function toTreeData(list: MenuItem[]) {
   const map = new Map<string, any>();
   const roots: any[] = [];
-  list.forEach((m) => map.set(m.id, { id: m.code, label: m.label, children: [] }));
-  list.forEach((m) => {
-    const node = map.get(m.id)!;
-    if (m.parentId && map.has(m.parentId)) {
-      map.get(m.parentId).children.push(node);
+  list.forEach((menu) => map.set(menu.id, { id: menu.code, label: menu.label, children: [] }));
+  list.forEach((menu) => {
+    const node = map.get(menu.id)!;
+    if (menu.parentId && map.has(menu.parentId)) {
+      map.get(menu.parentId).children.push(node);
     } else {
       roots.push(node);
     }
   });
   // 过滤空 children
   const clean = (nodes: any[]): any[] =>
-    nodes.map((n) => (n.children.length ? { ...n, children: clean(n.children) } : { id: n.id, label: n.label }));
+    nodes.map((node) =>
+      node.children.length ? { ...node, children: clean(node.children) } : { id: node.id, label: node.label },
+    );
   return clean(roots);
 }
 
@@ -43,9 +45,9 @@ export default defineComponent({
     const loadMenus = async () => {
       loading.value = true;
       try {
-        const res = await getMenuList();
-        if (res.code === 0 && res.data) {
-          treeData.value = toTreeData(res.data);
+        const response = await getMenuList();
+        if (response.code === 0 && response.data) {
+          treeData.value = toTreeData(response.data);
         }
       } finally {
         loading.value = false;
@@ -55,9 +57,9 @@ export default defineComponent({
     // 收集所有节点 ID
     const allIds: string[] = [];
     const collectIds = (nodes: any[]) => {
-      nodes.forEach((n) => {
-        allIds.push(n.id);
-        if (n.children) collectIds(n.children);
+      nodes.forEach((node) => {
+        allIds.push(node.id);
+        if (node.children) collectIds(node.children);
       });
     };
 
@@ -65,8 +67,8 @@ export default defineComponent({
 
     watch(
       () => props.modelValue,
-      async (v) => {
-        if (!v || !props.role) return;
+      async (visible) => {
+        if (!visible || !props.role) return;
         // 确保菜单已加载
         if (treeData.value.length === 0) await loadMenus();
         // 收集所有 ID（延迟计算，因为 treeData 可能刚加载）
@@ -84,9 +86,9 @@ export default defineComponent({
       const checked = (treeRef.value?.getCheckedKeys() as string[]) || [];
       saving.value = true;
       try {
-        const res = await updateRole(props.role.id, { menuCodes: checked });
-        if (res.code !== 0) {
-          ElMessage.error(res.message);
+        const response = await updateRole(props.role.id, { menuCodes: checked });
+        if (response.code !== 0) {
+          ElMessage.error(response.message);
           return;
         }
         ElMessage.success('权限已保存');
@@ -102,7 +104,7 @@ export default defineComponent({
         modelValue={props.modelValue}
         title={`菜单权限 · ${props.role?.name || ''}`}
         width="420px"
-        onUpdate:modelValue={(v: boolean) => emit('update:modelValue', v)}
+        onUpdate:modelValue={(value: boolean) => emit('update:modelValue', value)}
       >
         {{
           default: () => (

@@ -18,7 +18,7 @@ import type {
   RequestInterceptors,
 } from '@free-code/types';
 
-const clone = <T,>(v: T): T => (v == null ? v : JSON.parse(JSON.stringify(v)));
+const clone = <T,>(value: T): T => (value == null ? value : JSON.parse(JSON.stringify(value)));
 
 const SOURCE_TYPES: { value: ApiSourceType; label: string }[] = [
   { value: 'api', label: '接口 (api)' },
@@ -110,19 +110,19 @@ export default defineComponent({
     const overlayAfterDraft = ref<AfterRequestRule[] | null>(null);
 
     /** reference：wire 字段（含 interceptors）归属模块，页面只读；仅契约 + 追加后置按页面维护 */
-    const isRef = computed(() => props.data?.source?.mode === 'reference' && !!props.data?.source?.moduleId);
+    const isReference = computed(() => props.data?.source?.mode === 'reference' && !!props.data?.source?.moduleId);
     /** 当前请求环境（页面 config.props.env 优先，否则构建环境，兜底 dev）——与 page.ts 模块解析同源 */
     const activeEnv = computed(() => pageStore.config?.props?.env || (import.meta as any)?.env?.VITE_ENV || 'dev');
     /** L1 模块拦截器：dataStore 已按 env 取块（pageStore 引用解析带入）；未加载显示为空列「未配置」 */
-    const moduleIc = computed<RequestInterceptors | null>(() => {
-      if (!isRef.value) return null;
+    const moduleInterceptors = computed<RequestInterceptors | null>(() => {
+      if (!isReference.value) return null;
       return dataStore.moduleInterceptors[(props.data!.source as any).moduleId] ?? {};
     });
     /** L2 页面全局拦截器（始终有槽位，可能为空） */
-    const pageIc = computed<RequestInterceptors | null>(() => pageStore.config?.props?.interceptors ?? {});
+    const pageInterceptors = computed<RequestInterceptors | null>(() => pageStore.config?.props?.interceptors ?? {});
     /** L3 接口拦截器（reference 时=模块快照只读；非 reference=编辑草稿实时） */
-    const defL3 = computed<RequestInterceptors | null>(() =>
-      isRef.value ? (props.data?.interceptors ?? {}) : (interceptorsDraft.value ?? {}),
+    const interfaceInterceptors = computed<RequestInterceptors | null>(() =>
+      isReference.value ? (props.data?.interceptors ?? {}) : (interceptorsDraft.value ?? {}),
     );
 
     /** 契约可编辑：仅 api 类型放开（static/expression/database 无契约概念，reference 仍是纯查看） */
@@ -138,7 +138,7 @@ export default defineComponent({
 
     /** 公共识别字段（始终显示在 Tab 上方，跨类型可见） */
     const commonSchema = computed<FormSchemaItem[]>(() => {
-      const ro = props.readonly;
+      const isReadonly = props.readonly;
       return [
         {
           value: 'name',
@@ -146,14 +146,14 @@ export default defineComponent({
           type: 'input',
           required: true,
           placeholder: '数据源名称',
-          props: { disabled: ro },
+          props: { disabled: isReadonly },
         },
         {
           value: 'description',
           label: '备注',
           type: 'input',
           placeholder: '备注信息（可选）',
-          props: { disabled: ro },
+          props: { disabled: isReadonly },
         },
         {
           value: 'sourceType',
@@ -161,7 +161,7 @@ export default defineComponent({
           type: 'select',
           required: true,
           options: SOURCE_TYPES,
-          props: { disabled: ro },
+          props: { disabled: isReadonly },
         },
         {
           value: 'autoLoad',
@@ -171,7 +171,7 @@ export default defineComponent({
             { value: true, label: '是' },
             { value: false, label: '否' },
           ],
-          props: { disabled: ro },
+          props: { disabled: isReadonly },
         },
       ];
     });
@@ -181,7 +181,7 @@ export default defineComponent({
 
     /** Tab① 入参：实际请求怎么发（params 永远是 query；body 仅 body 型方法展示） */
     const apiRequestSchema = computed<FormSchemaItem[]>(() => {
-      const ro = props.readonly;
+      const isReadonly = props.readonly;
       const items: FormSchemaItem[] = [
         {
           value: 'url',
@@ -189,14 +189,14 @@ export default defineComponent({
           type: 'input',
           required: true,
           placeholder: '接口地址 url',
-          props: { disabled: ro },
+          props: { disabled: isReadonly },
         },
         {
           value: 'method',
           label: '请求方式',
           type: 'select',
-          options: METHODS.map((m) => ({ value: m, label: m })),
-          props: { disabled: ro },
+          options: METHODS.map((method) => ({ value: method, label: method })),
+          props: { disabled: isReadonly },
         },
       ];
       if (isBodyMethod()) {
@@ -212,18 +212,18 @@ export default defineComponent({
 
     /** Tab② 出参：信封字段怎么解析 */
     const apiResponseSchema = computed<FormSchemaItem[]>(() => {
-      const ro = props.readonly;
+      const isReadonly = props.readonly;
       return [
-        { value: 'resultCode', label: '状态码字段 code', type: 'input', props: { disabled: ro } },
-        { value: 'resultCodeValue', label: '成功值 codeValue', type: 'input', props: { disabled: ro } },
-        { value: 'resultData', label: '数据字段 data', type: 'input', props: { disabled: ro } },
-        { value: 'resultMsg', label: '错误信息字段 msg', type: 'input', props: { disabled: ro } },
+        { value: 'resultCode', label: '状态码字段 code', type: 'input', props: { disabled: isReadonly } },
+        { value: 'resultCodeValue', label: '成功值 codeValue', type: 'input', props: { disabled: isReadonly } },
+        { value: 'resultData', label: '数据字段 data', type: 'input', props: { disabled: isReadonly } },
+        { value: 'resultMsg', label: '错误信息字段 msg', type: 'input', props: { disabled: isReadonly } },
       ];
     });
 
     /** 非 api 类型的追加字段段（static / expression / database） */
     const extraSchema = computed<FormSchemaItem[]>(() => {
-      const ro = props.readonly;
+      const isReadonly = props.readonly;
       switch (form.sourceType) {
         case 'static':
           return [{ value: 'data', label: '静态数据', placeholder: '静态数据（JSON）' }];
@@ -236,7 +236,7 @@ export default defineComponent({
               label: '数据源连接',
               type: 'input',
               placeholder: '数据源连接名 connection',
-              props: { disabled: ro },
+              props: { disabled: isReadonly },
             },
             { value: 'sql', label: '查询语句', placeholder: '查询语句 sql' },
           ];
@@ -245,12 +245,12 @@ export default defineComponent({
       }
     });
 
-    const parseJson = (s: string): any => {
-      if (!s.trim()) return undefined;
+    const parseJson = (text: string): any => {
+      if (!text.trim()) return undefined;
       try {
-        return JSON.parse(s);
+        return JSON.parse(text);
       } catch {
-        return s;
+        return text;
       }
     };
 
@@ -301,7 +301,7 @@ export default defineComponent({
 
     /** 由表单草稿构造 ApiDefinition（不含契约；契约由 contractDraft 独立带出） */
     const toDef = (): ApiDefinition => {
-      const def: ApiDefinition = {
+      const definition: ApiDefinition = {
         id: form.id,
         name: form.name || form.id,
         description: form.description?.trim() || undefined,
@@ -309,38 +309,38 @@ export default defineComponent({
         autoLoad: form.autoLoad,
       };
       if (form.sourceType === 'api') {
-        def.url = form.url;
-        def.method = form.method;
-        def.params = parseJson(form.params);
+        definition.url = form.url;
+        definition.method = form.method;
+        definition.params = parseJson(form.params);
         // body 只在 body 型方法下携带（与运行时 isBodyMethod 一致；GET 无 body 概念）
-        if (isBodyMethod() && form.body.trim()) def.body = parseJson(form.body);
-        def.result = {
+        if (isBodyMethod() && form.body.trim()) definition.body = parseJson(form.body);
+        definition.result = {
           code: form.resultCode || 'code',
           codeValue: Number(form.resultCodeValue) || 0,
           data: form.resultData || 'data',
           msg: form.resultMsg || 'msg',
         };
         // 编辑时保留表单未承载的既有字段（mockData 是样例推断的来源之一，不能丢）
-        if (props.data?.mockData !== undefined) def.mockData = props.data.mockData;
+        if (props.data?.mockData !== undefined) definition.mockData = props.data.mockData;
       } else if (form.sourceType === 'static') {
-        def.data = parseJson(form.data);
+        definition.data = parseJson(form.data);
       } else if (form.sourceType === 'expression') {
-        def.expression = form.expression;
+        definition.expression = form.expression;
       } else if (form.sourceType === 'database') {
-        def.connection = form.connection;
-        def.sql = form.sql;
+        definition.connection = form.connection;
+        definition.sql = form.sql;
       }
-      return def;
+      return definition;
     };
 
     /** 契约推断按钮共同入口：三通道合并后回填草稿 */
     const applyMerge = (payload: unknown) => {
-      const def = toDef();
-      if (def.sourceType !== 'api') return;
-      const consumed = scanConsumedOfApi(pageStore.elementsMap, def.id);
+      const definition = toDef();
+      if (definition.sourceType !== 'api') return;
+      const consumed = scanConsumedOfApi(pageStore.elementsMap, definition.id);
       const { contract } = mergeContract({
         prev: contractDraft.value ?? undefined,
-        def,
+        definition,
         payload,
         consumed,
       });
@@ -349,10 +349,10 @@ export default defineComponent({
 
     /** 从样例推断：mockData / 运行时已加载数据解信封后生成出参树 */
     const inferSample = () => {
-      const def = toDef();
-      if (def.sourceType !== 'api') return;
-      const live = dataStore.states?.[def.id]?.data;
-      applyMerge(payloadOfApi(def, live));
+      const definition = toDef();
+      if (definition.sourceType !== 'api') return;
+      const live = dataStore.states?.[definition.id]?.data;
+      applyMerge(payloadOfApi(definition, live));
     };
 
     /** 从组件消费反推：扫描当前画布引用本接口的字段点，合并/标注 consumed */
@@ -367,32 +367,37 @@ export default defineComponent({
 
     /** 契约草稿落库前规范化：空契约移除；非 body 型方法（GET）剥掉 requestBody（同 toDef 语义） */
     const resolveContract = (): ApiContract | undefined => {
-      const c = contractDraft.value;
-      if (!c) return undefined;
-      const hasContent = !!(c.responseData?.length || c.requestParams?.length || c.responseIsArray || c.requestBody);
+      const contract = contractDraft.value;
+      if (!contract) return undefined;
+      const hasContent = !!(
+        contract.responseData?.length ||
+        contract.requestParams?.length ||
+        contract.responseIsArray ||
+        contract.requestBody
+      );
       if (!hasContent) return undefined;
-      if (!isBodyMethod() && c.requestBody) {
-        const stripped = clone(c);
+      if (!isBodyMethod() && contract.requestBody) {
+        const stripped = clone(contract);
         delete stripped.requestBody;
         return stripped;
       }
-      return c;
+      return contract;
     };
 
     /** 本页追加后置：编辑器按 { after } 绑定；转存回纯 after 数组草稿 */
     const overlayModel = computed<RequestInterceptors | null>(() =>
       overlayAfterDraft.value?.length ? { after: overlayAfterDraft.value } : null,
     );
-    const setOverlay = (v: RequestInterceptors | null) => {
-      overlayAfterDraft.value = v?.after?.length ? clone(v.after) : null;
+    const setOverlay = (value: RequestInterceptors | null) => {
+      overlayAfterDraft.value = value?.after?.length ? clone(value.after) : null;
     };
 
     const handleSave = async () => {
       // 校验不通过时展示错误并停留在弹框。api 分支分三段校验：
       // 入参/出参段失败时自动切到对应 Tab 把红字露出；公共段始终在 Tab 上方，无需切换。
-      const validate = async (r?: { validate: () => Promise<any> }, failTab?: string) => {
+      const validate = async (formRef?: { validate: () => Promise<any> }, failTab?: string) => {
         try {
-          await r?.validate();
+          await formRef?.validate();
         } catch {
           if (failTab) activeTab.value = failTab;
           throw new Error('invalid');
@@ -410,30 +415,30 @@ export default defineComponent({
         return;
       }
       const contract = resolveContract();
-      let def: ApiDefinition;
+      let definition: ApiDefinition;
       if (form.sourceType === 'api' && props.data?.source?.mode === 'reference') {
         // reference：入参/出参（wire）跟随模块，表单只读不可漂移——保存只回写页面契约 + 本页追加后置。
         // 以模块解析快照为底仅覆盖上述两项，避免重建丢 source 引用标记与模块 wire 扩展键
         //（env 地址 / headers / mockData 等），也避免误删模块侧刚更新的字段。
-        def = { ...clone(props.data), contract };
+        definition = { ...clone(props.data), contract };
         // overlay：页面本地「追加后置」；清空则移除旧键（overlay 被 _resolveReferences 保留、不走模块）
-        if (overlayAfterDraft.value?.length) def.interceptorAfter = clone(overlayAfterDraft.value);
-        else delete def.interceptorAfter;
+        if (overlayAfterDraft.value?.length) definition.interceptorAfter = clone(overlayAfterDraft.value);
+        else delete definition.interceptorAfter;
       } else {
-        def = toDef();
-        // 关键：handleSave 重建 def，契约/拦截器必须显式带出（保存弹窗丢键修复）
-        if (contract) def.contract = contract;
-        if (interceptorsDraft.value) def.interceptors = interceptorsDraft.value;
-        else delete def.interceptors;
+        definition = toDef();
+        // 关键：handleSave 重建 definition，契约/拦截器必须显式带出（保存弹窗丢键修复）
+        if (contract) definition.contract = contract;
+        if (interceptorsDraft.value) definition.interceptors = interceptorsDraft.value;
+        else delete definition.interceptors;
       }
-      pageStore.upsertApi(def);
+      pageStore.upsertApi(definition);
       handleClose();
     };
 
     return () => (
       <Dialog
         modelValue={props.modelValue}
-        onUpdate:modelValue={(v: boolean) => emit('update:modelValue', v)}
+        onUpdate:modelValue={(value: boolean) => emit('update:modelValue', value)}
         title={title.value}
         width="620px"
         align-center
@@ -489,21 +494,21 @@ export default defineComponent({
                 <div class={css({ overflowX: 'auto', display: 'flex', flexDirection: 'column', gap: '12px' })}>
                   <InterceptorOnion
                     env={activeEnv.value}
-                    moduleL1={moduleIc.value}
-                    pageL2={pageIc.value}
-                    defL3={defL3.value}
-                    overlay={isRef.value ? overlayAfterDraft.value : null}
-                    ifaceName={isRef.value ? '接口(模块源)' : '本接口'}
+                    moduleL1={moduleInterceptors.value}
+                    pageL2={pageInterceptors.value}
+                    defL3={interfaceInterceptors.value}
+                    overlay={isReference.value ? overlayAfterDraft.value : null}
+                    ifaceName={isReference.value ? '接口(模块源)' : '本接口'}
                   />
                   <InterceptorConfigEntry
-                    caption={isRef.value ? '模块数据源拦截器（只读）' : '本接口拦截器'}
-                    modelValue={defL3.value}
-                    readonly={isRef.value || viewOnly.value}
-                    onUpdate:modelValue={(v: RequestInterceptors | null) => {
-                      if (!isRef.value) interceptorsDraft.value = v;
+                    caption={isReference.value ? '模块数据源拦截器（只读）' : '本接口拦截器'}
+                    modelValue={interfaceInterceptors.value}
+                    readonly={isReference.value || viewOnly.value}
+                    onUpdate:modelValue={(value: RequestInterceptors | null) => {
+                      if (!isReference.value) interceptorsDraft.value = value;
                     }}
                   />
-                  {isRef.value && (
+                  {isReference.value && (
                     <InterceptorConfigEntry
                       caption="本页追加后置（仅本页）"
                       only="after"
@@ -553,8 +558,8 @@ export default defineComponent({
                     modelValue={contractDraft.value}
                     readonly={contractReadonly.value}
                     showBody={isBodyMethod()}
-                    onUpdate:modelValue={(v: ApiContract | null) => {
-                      contractDraft.value = v;
+                    onUpdate:modelValue={(value: ApiContract | null) => {
+                      contractDraft.value = value;
                     }}
                   />
                 </div>

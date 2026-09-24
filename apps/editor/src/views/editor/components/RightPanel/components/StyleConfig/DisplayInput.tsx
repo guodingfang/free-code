@@ -14,7 +14,7 @@ export default ({ formData }: { formData: CSSProperties }) => {
       <ElFormItem class={FormItemStyle} label={'显示'}>
         <ElSelect
           modelValue={display}
-          onUpdate:modelValue={(val: any) => (formData['display'] = val)}
+          onUpdate:modelValue={(value: any) => (formData['display'] = value)}
           options={DISPLAY_OPTIONS}
         />
       </ElFormItem>
@@ -23,28 +23,28 @@ export default ({ formData }: { formData: CSSProperties }) => {
           <ElFormItem class={FormItemStyle} label={'主轴方向'}>
             <ElSelect
               modelValue={(formData['flexDirection'] as string) || 'row'}
-              onUpdate:modelValue={(val: any) => (formData['flexDirection'] = val)}
+              onUpdate:modelValue={(value: any) => (formData['flexDirection'] = value)}
               options={FLEX_DIRECTION_OPTIONS}
             />
           </ElFormItem>
           <ElFormItem class={FormItemStyle} label={'主轴对齐'}>
             <ElSelect
               modelValue={(formData['justifyContent'] as string) || 'flex-start'}
-              onUpdate:modelValue={(val: any) => (formData['justifyContent'] = val)}
+              onUpdate:modelValue={(value: any) => (formData['justifyContent'] = value)}
               options={JUSTIFY_OPTIONS}
             />
           </ElFormItem>
           <ElFormItem class={FormItemStyle} label={'交叉轴对齐'}>
             <ElSelect
               modelValue={(formData['alignItems'] as string) || 'stretch'}
-              onUpdate:modelValue={(val: any) => (formData['alignItems'] = val)}
+              onUpdate:modelValue={(value: any) => (formData['alignItems'] = value)}
               options={ALIGN_OPTIONS}
             />
           </ElFormItem>
           <ElFormItem class={FormItemStyle} label={'换行'}>
             <ElSelect
               modelValue={(formData['flexWrap'] as string) || 'nowrap'}
-              onUpdate:modelValue={(val: any) => (formData['flexWrap'] = val)}
+              onUpdate:modelValue={(value: any) => (formData['flexWrap'] = value)}
               options={FLEX_WRAP_OPTIONS}
             />
           </ElFormItem>
@@ -59,14 +59,14 @@ export default ({ formData }: { formData: CSSProperties }) => {
             <ElInput
               modelValue={(formData['gridTemplateColumns'] as string) || ''}
               placeholder="1fr 1fr 1fr"
-              onUpdate:modelValue={(val: any) => (formData['gridTemplateColumns'] = val)}
+              onUpdate:modelValue={(value: any) => (formData['gridTemplateColumns'] = value)}
             />
           </ElFormItem>
           <ElFormItem class={FormItemStyle} label={'行模板'}>
             <ElInput
               modelValue={(formData['gridTemplateRows'] as string) || ''}
               placeholder="auto"
-              onUpdate:modelValue={(val: any) => (formData['gridTemplateRows'] = val)}
+              onUpdate:modelValue={(value: any) => (formData['gridTemplateRows'] = value)}
             />
           </ElFormItem>
           <ElFormItem class={FormItemStyle} label={'间距'}>

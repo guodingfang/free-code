@@ -31,18 +31,20 @@ const DropElement = defineComponent({
     watchEffect(() => {
       const apiId = elementMap.value?.config?.api?.apiId;
       if (apiId) dataStore.ensureLoaded(apiId);
-      Components.collectDictTypesFromProps(elementMap.value?.config?.props).forEach((t) => dictStore.ensureLoaded(t));
+      Components.collectDictTypesFromProps(elementMap.value?.config?.props).forEach((dictType) =>
+        dictStore.ensureLoaded(dictType),
+      );
     });
 
     /** 当前组件支持的插槽列表（包含 default），过滤掉 virtual 条目 */
     const supportedSlots = computed((): ComponentSlotDef[] => {
       const configSlots: ComponentSlotDef[] = ComponentConfig?.slots || [];
-      return [{ name: 'default', label: '内容', required: true }, ...configSlots.filter((s) => !s.virtual)];
+      return [{ name: 'default', label: '内容', required: true }, ...configSlots.filter((slot) => !slot.virtual)];
     });
 
     const getDropZoneStyle = (isCompact: boolean = false): Record<string, any> => {
       const slots: ComponentSlotDef[] = ComponentConfig?.slots || [];
-      const dropZone = slots.find((s) => s.virtual && s.name === '__dropZone__');
+      const dropZone = slots.find((slot) => slot.virtual && slot.name === '__dropZone__');
       const minHeight = dropZone?.props?.minHeight || '56px';
       const maxHeight = dropZone?.props?.maxHeight || '200px';
       const isInline = dropZone?.props?.display === 'inline';
@@ -59,7 +61,7 @@ const DropElement = defineComponent({
       if (slotName === 'default') {
         return props.element.elements || [];
       }
-      return props.element.slots?.find((s) => s.name === slotName)?.elements || [];
+      return props.element.slots?.find((slot) => slot.name === slotName)?.elements || [];
     };
 
     // ========== 在 setup 中预创建所有 drop refs（稳定引用，避免重复创建） ==========
@@ -181,7 +183,7 @@ const DropElement = defineComponent({
 
       // 非 default 插槽：子组件 + 末尾拖入区域
       supportedSlots.value
-        .filter((s) => s.name !== 'default')
+        .filter((slot) => slot.name !== 'default')
         .forEach((slotDef) => {
           const slotName = slotDef.name;
           const slotLabel = `${parentLabel}${slotDef.label}`;
@@ -286,7 +288,7 @@ export default defineComponent({
     const editorStore = useEditorStore();
     return () => {
       if (props.elements.length) {
-        return props.elements.map((el) => <DropElement key={el.id} element={el} />);
+        return props.elements.map((element) => <DropElement key={element.id} element={element} />);
       }
       if (editorStore.isPreview) {
         return null;

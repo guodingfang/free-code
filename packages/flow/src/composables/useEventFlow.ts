@@ -16,7 +16,7 @@ export function useUseEventFlow() {
   function addActionNode(actionType: string, label: string) {
     const lastAction = [...editor.nodes.value]
       .reverse()
-      .find((n) => n.data?.nodeType === 'action' || n.data?.nodeType === 'trigger');
+      .find((node) => node.data?.nodeType === 'action' || node.data?.nodeType === 'trigger');
     if (!lastAction) return;
 
     const GAP_X = 220;

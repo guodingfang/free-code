@@ -8,32 +8,32 @@ import type { ApiDefinition, ContractField } from '@free-code/types';
  */
 
 /** 判定一个对象是否是「纯数据对象」 */
-export function isPlainObject(v: unknown): v is Record<string, any> {
-  return !!v && typeof v === 'object' && !Array.isArray(v);
+export function isPlainObject(value: unknown): value is Record<string, any> {
+  return !!value && typeof value === 'object' && !Array.isArray(value);
 }
 
 /** JS 标量值 → 契约类型（integer 单独区分；非标量统一 string 兜底） */
 export type ScalarContractType = 'string' | 'number' | 'integer' | 'boolean';
-export function scalarTypeOf(v: unknown): ScalarContractType {
-  if (typeof v === 'number') return Number.isInteger(v) ? 'integer' : 'number';
-  if (typeof v === 'boolean') return 'boolean';
+export function scalarTypeOf(value: unknown): ScalarContractType {
+  if (typeof value === 'number') return Number.isInteger(value) ? 'integer' : 'number';
+  if (typeof value === 'boolean') return 'boolean';
   return 'string';
 }
 
 /**
  * 解出接口响应的数据载荷：
- * - sourceType='static' → def.data 即载荷；
+ * - sourceType='static' → definition.data 即载荷；
  * - sourceType='api' → 优先 mockData；若带 result.data 且 mockData 是信封（含该路径）则解包络；
  *   否则退回原始值。
  * 运行时数据由调用方经 liveData 传入并优先（编辑态下接口可能已真实加载）。
  */
-export function payloadOfApi(def: ApiDefinition | undefined, liveData?: unknown): unknown {
+export function payloadOfApi(definition: ApiDefinition | undefined, liveData?: unknown): unknown {
   if (liveData !== undefined) return liveData;
-  if (!def) return undefined;
-  if (def.sourceType === 'static') return def.data;
-  if (def.mockData !== undefined) {
-    const raw: unknown = def.mockData;
-    const dataPath = def.result?.data;
+  if (!definition) return undefined;
+  if (definition.sourceType === 'static') return definition.data;
+  if (definition.mockData !== undefined) {
+    const raw: unknown = definition.mockData;
+    const dataPath = definition.result?.data;
     if (dataPath && isPlainObject(raw)) {
       const unwrapped = raw[dataPath];
       if (unwrapped !== undefined) return unwrapped;
@@ -46,10 +46,10 @@ export function payloadOfApi(def: ApiDefinition | undefined, liveData?: unknown)
 /** 取「一行」对象键：数据行的可消费字段。数组元素或数组项对象，均取第一层对象键。 */
 function rowKeysOfOne(row: unknown): string[] {
   if (!isPlainObject(row)) return [];
-  return Object.keys(row).filter((k) => {
-    const v = row[k];
+  return Object.keys(row).filter((key) => {
+    const value = row[key];
     // 嵌套对象/数组不作为行级标量字段（对象里还能继续下钻，此处不展开）
-    return v === null || typeof v !== 'object';
+    return value === null || typeof value !== 'object';
   });
 }
 
@@ -63,77 +63,77 @@ export function candidateRowKeys(payload: unknown): string[] {
   if (!payload) return [];
   const keys = new Set<string>();
   if (Array.isArray(payload)) {
-    rowKeysOfOne(payload[0]).forEach((k) => keys.add(k));
+    rowKeysOfOne(payload[0]).forEach((key) => keys.add(key));
     return Array.from(keys);
   }
   if (isPlainObject(payload)) {
-    Object.keys(payload).forEach((k) => {
-      const v = payload[k];
-      if (Array.isArray(v)) {
-        rowKeysOfOne(v[0]).forEach((rk) => keys.add(rk));
-      } else if (v === null || typeof v !== 'object') {
-        keys.add(k);
+    Object.keys(payload).forEach((key) => {
+      const value = payload[key];
+      if (Array.isArray(value)) {
+        rowKeysOfOne(value[0]).forEach((rowKey) => keys.add(rowKey));
+      } else if (value === null || typeof value !== 'object') {
+        keys.add(key);
       }
     });
   }
   return Array.from(keys);
 }
 
-/** 便捷组合：给定 def 与运行时数据，返回候选字段数组（可能为空）。 */
-export function candidateKeysOfApi(def: ApiDefinition | undefined, liveData?: unknown): string[] {
-  return candidateRowKeys(payloadOfApi(def, liveData));
+/** 便捷组合：给定 definition 与运行时数据，返回候选字段数组（可能为空）。 */
+export function candidateKeysOfApi(definition: ApiDefinition | undefined, liveData?: unknown): string[] {
+  return candidateRowKeys(payloadOfApi(definition, liveData));
 }
 
 // ===== 契约出参样例结构推断（origin='sample'）=====
 
 /** 样例是否「可展示为示例值」（跳过 null / 空串等噪音） */
-const hasExample = (v: unknown): boolean => v !== null && v !== undefined && v !== '';
+const hasExample = (value: unknown): boolean => value !== null && value !== undefined && value !== '';
 
 /** 行对象 → 样例行字段（仅标量键，与 candidateRowKeys 口径一致） */
 function sampleRowFields(row: unknown): ContractField[] {
   if (!isPlainObject(row)) return [];
   return Object.keys(row)
-    .filter((k) => {
-      const v = row[k];
-      return v === null || typeof v !== 'object';
+    .filter((key) => {
+      const value = row[key];
+      return value === null || typeof value !== 'object';
     })
     .map((name) => {
-      const v = row[name];
-      const f: ContractField = { name, type: scalarTypeOf(v), origin: 'sample' };
-      if (hasExample(v)) f.example = v;
-      return f;
+      const value = row[name];
+      const field: ContractField = { name, type: scalarTypeOf(value), origin: 'sample' };
+      if (hasExample(value)) field.example = value;
+      return field;
     });
 }
 
 /** 对象 → 样例对象字段树（递归，depth 防深爆；嵌套数组走「对象数组→array」与「标量数组→array」两类） */
-function sampleObjectFields(obj: Record<string, any>, depth: number): ContractField[] {
-  return Object.keys(obj).map((name) => {
-    const v = obj[name];
-    if (Array.isArray(v)) {
-      if (v[0] && isPlainObject(v[0])) {
+function sampleObjectFields(object: Record<string, any>, depth: number): ContractField[] {
+  return Object.keys(object).map((name) => {
+    const value = object[name];
+    if (Array.isArray(value)) {
+      if (value[0] && isPlainObject(value[0])) {
         return {
           name,
           type: 'array',
-          items: { name: '', type: 'object', origin: 'sample', properties: sampleRowFields(v[0]) },
+          items: { name: '', type: 'object', origin: 'sample', properties: sampleRowFields(value[0]) },
           origin: 'sample',
         };
       }
-      if (depth > 0 && v.length && (v[0] === null || typeof v[0] !== 'object')) {
-        const f: ContractField = { name, type: 'array', origin: 'sample' };
-        const first = v.find((x) => x !== null && x !== undefined);
-        if (first !== undefined) f.items = { name: '', type: scalarTypeOf(first), origin: 'sample' };
-        if (v.length && hasExample(v[0])) f.example = v[0];
-        return f;
+      if (depth > 0 && value.length && (value[0] === null || typeof value[0] !== 'object')) {
+        const field: ContractField = { name, type: 'array', origin: 'sample' };
+        const first = value.find((item) => item !== null && item !== undefined);
+        if (first !== undefined) field.items = { name: '', type: scalarTypeOf(first), origin: 'sample' };
+        if (value.length && hasExample(value[0])) field.example = value[0];
+        return field;
       }
       return { name, type: 'array', origin: 'sample' };
     }
-    if (v && typeof v === 'object') {
+    if (value && typeof value === 'object') {
       if (depth <= 0) return { name, type: 'object', origin: 'sample' };
-      return { name, type: 'object', origin: 'sample', properties: sampleObjectFields(v, depth - 1) };
+      return { name, type: 'object', origin: 'sample', properties: sampleObjectFields(value, depth - 1) };
     }
-    const f: ContractField = { name, type: scalarTypeOf(v), origin: 'sample' };
-    if (hasExample(v)) f.example = v;
-    return f;
+    const field: ContractField = { name, type: scalarTypeOf(value), origin: 'sample' };
+    if (hasExample(value)) field.example = value;
+    return field;
   });
 }
 
@@ -157,14 +157,14 @@ export function inferSampleResponse(payload: unknown): SampleResponseShape {
   }
   if (isPlainObject(payload)) {
     const fields = sampleObjectFields(payload, 3);
-    const objArrayKeys = fields.filter(
-      (f) => f.type === 'array' && f.items?.type === 'object' && f.items.properties?.length,
+    const objectArrayKeys = fields.filter(
+      (field) => field.type === 'array' && field.items?.type === 'object' && field.items.properties?.length,
     );
     let containerName: string | undefined;
-    if (objArrayKeys.length === 1) containerName = objArrayKeys[0].name;
-    else if (objArrayKeys.length > 1) {
-      const named = objArrayKeys.find((f) => /^(list|rows|items|records)$/i.test(f.name));
-      containerName = named?.name ?? objArrayKeys[0].name;
+    if (objectArrayKeys.length === 1) containerName = objectArrayKeys[0].name;
+    else if (objectArrayKeys.length > 1) {
+      const named = objectArrayKeys.find((field) => /^(list|rows|items|records)$/i.test(field.name));
+      containerName = named?.name ?? objectArrayKeys[0].name;
     }
     return { fields, isArray: false, containerName };
   }
@@ -175,10 +175,12 @@ export function inferSampleResponse(payload: unknown): SampleResponseShape {
 export function findRowContainer(fields: ContractField[] | undefined, listField?: string): ContractField | null {
   if (!fields?.length) return null;
   if (listField) {
-    const byName = fields.find((f) => f.name === listField && f.type === 'array' && f.items?.type === 'object');
+    const byName = fields.find(
+      (field) => field.name === listField && field.type === 'array' && field.items?.type === 'object',
+    );
     if (byName) return byName;
   }
-  return fields.find((f) => f.type === 'array' && f.items?.type === 'object') ?? null;
+  return fields.find((field) => field.type === 'array' && field.items?.type === 'object') ?? null;
 }
 
 /** 请求体样例 → 契约请求体根字段（origin='sample'）。对象体/对象数组体可推断；其余（标量/空）交手工。 */

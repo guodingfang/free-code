@@ -15,9 +15,9 @@ export default defineEventHandler(async (event): Promise<ApiResponse<unknown>> =
     if (moduleId) {
       // 通过模块的 styleSetIds 过滤（editor 端用，返回数组）
       const modules = await readTable<any>('modules');
-      const mod = modules.find((m) => m.id === moduleId);
-      if (mod?.styleSetIds?.length) {
-        list = list.filter((s) => mod.styleSetIds.includes(s.id));
+      const module = modules.find((module) => module.id === moduleId);
+      if (module?.styleSetIds?.length) {
+        list = list.filter((styleSet) => module.styleSetIds.includes(styleSet.id));
       } else {
         list = [];
       }
@@ -34,10 +34,10 @@ export default defineEventHandler(async (event): Promise<ApiResponse<unknown>> =
       return fail('样式集编码和名称为必填');
     }
     const list = await readTable<StyleSet>('styleSets');
-    if (list.some((s) => s.code === body.code!.trim())) {
+    if (list.some((styleSet) => styleSet.code === body.code!.trim())) {
       return fail('样式集编码已存在');
     }
-    const t = now();
+    const timestamp = now();
     const item: StyleSet = {
       id: genId('style'),
       code: body.code!.trim(),
@@ -45,8 +45,8 @@ export default defineEventHandler(async (event): Promise<ApiResponse<unknown>> =
       description: body.description?.trim() || '',
       status: body.status || 'enabled',
       tokens: body.tokens || {},
-      createdAt: t,
-      updatedAt: t,
+      createdAt: timestamp,
+      updatedAt: timestamp,
     };
     list.push(item);
     await writeTable('styleSets', list);

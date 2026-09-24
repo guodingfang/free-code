@@ -25,19 +25,19 @@ function sleep(ms: number): Promise<void> {
  */
 export const mockRequest: AiChatRequest = (content, signal) => {
   const reply = buildMockReply(content);
-  const chars = Array.from(reply);
+  const characters = Array.from(reply);
 
   return new ReadableStream<Uint8Array>({
     async start(controller) {
-      let i = 0;
-      while (i < chars.length) {
+      let position = 0;
+      while (position < characters.length) {
         if (signal.aborted) {
           controller.close();
           return;
         }
         // 每次吐出 2 个字符，模拟逐字流式输出
-        controller.enqueue(encoder.encode(chars.slice(i, i + 2).join('')));
-        i += 2;
+        controller.enqueue(encoder.encode(characters.slice(position, position + 2).join('')));
+        position += 2;
         await sleep(24);
       }
       controller.close();

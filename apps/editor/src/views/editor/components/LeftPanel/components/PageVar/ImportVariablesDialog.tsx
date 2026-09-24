@@ -64,29 +64,29 @@ export default defineComponent({
     const checked = reactive<Record<string, boolean>>({});
     const itemModes = reactive<Record<string, 'reference' | 'snapshot'>>({});
 
-    const loadVariables = async (mid: string) => {
-      Object.keys(checked).forEach((k) => delete checked[k]);
-      Object.keys(itemModes).forEach((k) => delete itemModes[k]);
-      if (!mid) { varList.value = []; return; }
+    const loadVariables = async (sourceModuleId: string) => {
+      Object.keys(checked).forEach((key) => delete checked[key]);
+      Object.keys(itemModes).forEach((key) => delete itemModes[key]);
+      if (!sourceModuleId) { varList.value = []; return; }
       loading.value = true;
       try {
-        const res = await getModuleVariables(mid);
-        if (res.code === 0) varList.value = res.data?.list || [];
+        const response = await getModuleVariables(sourceModuleId);
+        if (response.code === 0) varList.value = response.data?.list || [];
       } finally {
         loading.value = false;
       }
     };
 
-    const onModuleChange = (val: string) => {
-      moduleId.value = val;
-      loadVariables(val);
+    const onModuleChange = (selectedModuleId: string) => {
+      moduleId.value = selectedModuleId;
+      loadVariables(selectedModuleId);
     };
 
     watch(() => props.modelValue, async (visible) => {
       if (!visible) return;
-      const res = await getModules();
-      if (res.code === 0) modules.value = res.data?.list || [];
-      const preset = pageStore.moduleId && modules.value.some((m) => m.id === pageStore.moduleId)
+      const response = await getModules();
+      if (response.code === 0) modules.value = response.data?.list || [];
+      const preset = pageStore.moduleId && modules.value.some((module) => module.id === pageStore.moduleId)
         ? pageStore.moduleId
         : modules.value[0]?.id || '';
       if (preset) onModuleChange(preset);
@@ -95,8 +95,8 @@ export default defineComponent({
     /** 已导入为引用模式的变量 code 集合 */
     const referencedSet = computed(() => {
       const set = new Set<string>();
-      (pageStore.variables || []).forEach((v) => {
-        if (v.source?.mode === 'reference') set.add(v.name);
+      (pageStore.variables || []).forEach((variable) => {
+        if (variable.source?.mode === 'reference') set.add(variable.name);
       });
       return set;
     });
@@ -105,26 +105,26 @@ export default defineComponent({
     const getMode = (id: string) => itemModes[id] || 'reference';
     const setMode = (id: string, mode: 'reference' | 'snapshot') => { itemModes[id] = mode; };
 
-    const selectableList = computed(() => varList.value.filter((v) => !isReferenced(v.code)));
-    const selectedCount = computed(() => selectableList.value.filter((v) => checked[v.id]).length);
+    const selectableList = computed(() => varList.value.filter((variable) => !isReferenced(variable.code)));
+    const selectedCount = computed(() => selectableList.value.filter((variable) => checked[variable.id]).length);
     const allChecked = computed(() => selectableList.value.length > 0 && selectedCount.value === selectableList.value.length);
-    const toggleAll = (v: boolean) => selectableList.value.forEach((x) => (checked[x.id] = v));
+    const toggleAll = (value: boolean) => selectableList.value.forEach((variable) => (checked[variable.id] = value));
 
     const handleClose = () => emit('update:modelValue', false);
 
     const handleImport = () => {
-      const list = varList.value.filter((v) => checked[v.id] && !isReferenced(v.code));
+      const list = varList.value.filter((variable) => checked[variable.id] && !isReferenced(variable.code));
       if (!list.length) return;
-      const mod = modules.value.find((m) => m.id === moduleId.value);
+      const module = modules.value.find((item) => item.id === moduleId.value);
       let overlapped = 0;
-      list.forEach((v) => {
-        if (pageStore.variables?.some((pv) => pv.name === v.code)) overlapped += 1;
+      list.forEach((variable) => {
+        if (pageStore.variables?.some((pageVariable) => pageVariable.name === variable.code)) overlapped += 1;
         pageStore.upsertVariable({
-          name: v.code,
-          type: v.valueType,
-          defaultValue: v.value,
-          description: v.description || '',
-          source: { mode: getMode(v.id), moduleId: moduleId.value, moduleCode: mod?.code },
+          name: variable.code,
+          type: variable.valueType,
+          defaultValue: variable.value,
+          description: variable.description || '',
+          source: { mode: getMode(variable.id), moduleId: moduleId.value, moduleCode: module?.code },
         });
       });
       ElMessage.success(`已导入 ${list.length} 条变量${overlapped ? `，覆盖 ${overlapped} 条` : ''}`);
@@ -134,7 +134,7 @@ export default defineComponent({
     return () => (
       <Dialog
         modelValue={props.modelValue}
-        onUpdate:modelValue={(v: boolean) => emit('update:modelValue', v)}
+        onUpdate:modelValue={(value: boolean) => emit('update:modelValue', value)}
         title="从模块导入变量"
         width="560px"
         align-center
@@ -152,12 +152,12 @@ export default defineComponent({
         <div class={css(cs.fd_c, cs.gap_x2)}>
           <ElSelect
             modelValue={moduleId.value}
-            onUpdate:modelValue={(v: string) => onModuleChange(v)}
+            onUpdate:modelValue={(value: string) => onModuleChange(value)}
             placeholder="选择模块"
             style={{ width: '100%' }}
           >
-            {modules.value.map((m) => (
-              <ElOption key={m.id} value={m.id} label={`${m.name}（${m.code}）`} />
+            {modules.value.map((module) => (
+              <ElOption key={module.id} value={module.id} label={`${module.name}（${module.code}）`} />
             ))}
           </ElSelect>
 
@@ -166,7 +166,7 @@ export default defineComponent({
               <ElCheckbox
                 modelValue={allChecked.value}
                 indeterminate={selectedCount.value > 0 && !allChecked.value}
-                onUpdate:modelValue={(v: CheckboxValueType) => toggleAll(v === true)}
+                onUpdate:modelValue={(value: CheckboxValueType) => toggleAll(value === true)}
               >
                 全选
               </ElCheckbox>
@@ -179,22 +179,30 @@ export default defineComponent({
           {!loading.value && varList.value.length === 0 ? (
             <div class={emptyHint}>该模块暂无已启用的变量</div>
           ) : (
-            varList.value.map((v) => {
-              const ref = isReferenced(v.code);
+            varList.value.map((variable) => {
+              const referenced = isReferenced(variable.code);
               return (
-                <div key={v.id} class={ref ? `${row} ${rowDisabled}` : row} onClick={ref ? undefined : () => (checked[v.id] = !checked[v.id])}>
-                  <ElCheckbox modelValue={ref ? false : !!checked[v.id]} disabled={ref} style={{ pointerEvents: 'none' }} />
+                <div
+                  key={variable.id}
+                  class={referenced ? `${row} ${rowDisabled}` : row}
+                  onClick={referenced ? undefined : () => (checked[variable.id] = !checked[variable.id])}
+                >
+                  <ElCheckbox
+                    modelValue={referenced ? false : !!checked[variable.id]}
+                    disabled={referenced}
+                    style={{ pointerEvents: 'none' }}
+                  />
                   <div class={content}>
-                    <span class={nameText}>{v.name}</span>
-                    <span class={codeText}>{v.code}</span>
-                    <ElTag size="small" type="info">{VALUE_TYPE_LABEL[v.valueType] || v.valueType}</ElTag>
-                    {ref ? <ElTag size="small" type="warning">已引用</ElTag> : null}
+                    <span class={nameText}>{variable.name}</span>
+                    <span class={codeText}>{variable.code}</span>
+                    <ElTag size="small" type="info">{VALUE_TYPE_LABEL[variable.valueType] || variable.valueType}</ElTag>
+                    {referenced ? <ElTag size="small" type="warning">已引用</ElTag> : null}
                   </div>
-                  {!ref ? (
-                    <div onClick={(e: Event) => e.stopPropagation()}>
+                  {!referenced ? (
+                    <div onClick={(event: Event) => event.stopPropagation()}>
                     <ElSelect
-                      modelValue={getMode(v.id)}
-                      onUpdate:modelValue={(val: any) => setMode(v.id, val)}
+                      modelValue={getMode(variable.id)}
+                      onUpdate:modelValue={(value: any) => setMode(variable.id, value)}
                       size="small"
                       style={{ width: '100px' }}
                     >

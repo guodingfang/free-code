@@ -6,7 +6,7 @@ import type { ChartOptions } from '@free-code/plugins/echarts';
 
 /** 解析 xAxis：兼容字符串（逗号分隔）与数组 */
 const parseXAxis = (xAxis: unknown): string[] => {
-  if (typeof xAxis === 'string') return xAxis.split(',').map((s: string) => s.trim());
+  if (typeof xAxis === 'string') return xAxis.split(',').map((segment: string) => segment.trim());
   return (xAxis as string[]) || [];
 };
 
@@ -17,10 +17,12 @@ const parseXAxis = (xAxis: unknown): string[] => {
  */
 const fillSeriesFromData = (grids: any[], list: any[]): any[] => {
   const hasData = Array.isArray(list);
-  return grids.map((g: any) => ({
-    ...g,
-    series: (g.series || []).map((s: any) =>
-      s.field ? { ...s, data: hasData ? list.map((row: any) => Number(row?.[s.field] ?? 0)) : [] } : s,
+  return grids.map((grid: any) => ({
+    ...grid,
+    series: (grid.series || []).map((series: any) =>
+      series.field
+        ? { ...series, data: hasData ? list.map((row: any) => Number(row?.[series.field] ?? 0)) : [] }
+        : series,
     ),
   }));
 };
@@ -38,14 +40,14 @@ export default defineComponent<ComponentType & { componentRef: any }>({
     const { renderOptions } = useOptions();
 
     const buildOptions = () => {
-      const p = props.config?.props || {};
+      const configProps = props.config?.props || {};
       const hasApi = !!props.config?.api?.apiId;
-      const apiData = hasApi ? p.data : undefined;
-      const xField = (p.xField || '') as string;
-      const dataField = (p.dataField || '') as string;
+      const apiData = hasApi ? configProps.data : undefined;
+      const xField = (configProps.xField || '') as string;
+      const dataField = (configProps.dataField || '') as string;
 
-      let xAxis = parseXAxis(p.xAxis);
-      let grids = p.grids || [];
+      let xAxis = parseXAxis(configProps.xAxis);
+      let grids = configProps.grids || [];
       const list = extractList(apiData, dataField);
 
       if (hasApi) {
@@ -53,36 +55,36 @@ export default defineComponent<ComponentType & { componentRef: any }>({
         grids = fillSeriesFromData(grids, list || []);
         // X 轴：绑定数据源且配置 xField → 取 API 记录字段；否则沿用配置 xAxis
         if (Array.isArray(list) && xField) {
-          xAxis = list.map((row: any) => row?.[xField]).filter((v: any) => v !== undefined && v !== null);
+          xAxis = list.map((row: any) => row?.[xField]).filter((value: any) => value !== undefined && value !== null);
         }
         // 系列动态显隐：从 API 数据中读取 configField 指定的字段，过滤 visible: false 的系列
-        const configField = (p.configField || '') as string;
+        const configField = (configProps.configField || '') as string;
         const configData =
           configField && apiData && typeof apiData === 'object' && !Array.isArray(apiData)
             ? apiData[configField]
             : undefined;
         if (configData && typeof configData === 'object') {
-          grids = grids.map((g: any) => ({
-            ...g,
-            series: (g.series || []).filter((s: any) => {
-              const cfg = configData[s.field];
-              return !cfg || cfg.visible !== false;
+          grids = grids.map((grid: any) => ({
+            ...grid,
+            series: (grid.series || []).filter((series: any) => {
+              const seriesConfig = configData[series.field];
+              return !seriesConfig || seriesConfig.visible !== false;
             }),
           }));
         }
       }
 
-      const chartData = (grids || []).map((g: any) => ({
-        title: g.title || undefined,
-        unit: g.unit?.filter(Boolean).length ? g.unit : undefined,
-        series: (g.series || []).map((s: any) => ({
-          type: s.type || 'bar',
-          name: s.name,
-          data: s.data || [],
-          yAxis: s.yAxis || 'left',
-          stack: s.stack || undefined,
-          ...(p.showMark ? { markPoint: ['min', 'max'] as const, markLine: ['average'] as const } : {}),
-          ...(s.color ? { itemStyle: { color: s.color }, lineStyle: { color: s.color } } : {}),
+      const chartData = (grids || []).map((grid: any) => ({
+        title: grid.title || undefined,
+        unit: grid.unit?.filter(Boolean).length ? grid.unit : undefined,
+        series: (grid.series || []).map((series: any) => ({
+          type: series.type || 'bar',
+          name: series.name,
+          data: series.data || [],
+          yAxis: series.yAxis || 'left',
+          stack: series.stack || undefined,
+          ...(configProps.showMark ? { markPoint: ['min', 'max'] as const, markLine: ['average'] as const } : {}),
+          ...(series.color ? { itemStyle: { color: series.color }, lineStyle: { color: series.color } } : {}),
         })),
       }));
 
@@ -90,10 +92,10 @@ export default defineComponent<ComponentType & { componentRef: any }>({
         xAxis,
         data: chartData,
         config: {
-          showZoom: p.showZoom !== false,
-          showTooltip: p.showTooltip !== false,
-          showTitle: chartData.some((d: any) => d.title),
-          showLegend: chartData.some((d: any) => d.series?.length > 1),
+          showZoom: configProps.showZoom !== false,
+          showTooltip: configProps.showTooltip !== false,
+          showTitle: chartData.some((group: any) => group.title),
+          showLegend: chartData.some((group: any) => group.series?.length > 1),
         },
       } as ChartOptions);
     };
@@ -111,20 +113,20 @@ export default defineComponent<ComponentType & { componentRef: any }>({
 
     return () => {
       const { id, type, componentRef, config } = props;
-      const st = apiState.value;
+      const state = apiState.value;
 
       return (
         <div ref={componentRef} style={config?.style} data-id={id} data-type={type}>
           <div style={{ position: 'relative', height: '100%' }}>
             <div ref={chartRef} style={{ height: '100%' }} />
-            {st?.loading ? (
+            {state?.loading ? (
               <div style={overlayStyle}>
                 <span>图表数据加载中…</span>
               </div>
             ) : null}
-            {st?.error ? (
+            {state?.error ? (
               <div style={overlayStyle}>
-                <span style={{ color: '#f56c6c' }}>数据加载失败：{st.error?.message || String(st.error)}</span>
+                <span style={{ color: '#f56c6c' }}>数据加载失败：{state.error?.message || String(state.error)}</span>
               </div>
             ) : null}
           </div>

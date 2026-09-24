@@ -15,7 +15,9 @@ import {
 } from './constants';
 import ThemeColorInput from './ThemeColorInput';
 
-const CodeEditor = defineAsyncComponent(() => import('@free-code/ui/src/CodeEditor').then((m) => m.CodeEditor));
+const CodeEditor = defineAsyncComponent(() =>
+  import('@free-code/ui/src/CodeEditor').then((module) => module.CodeEditor),
+);
 
 const FormItemStyle = css(cs.pl_x4, cs.pr_x4, cs.mb_x2);
 
@@ -25,7 +27,7 @@ export default ({
   formData,
 }: {
   scopeCss: string;
-  onUpdateScopeCss: (val: string) => void;
+  onUpdateScopeCss: (value: string) => void;
   formData: CSSProperties;
 }) => {
   return (
@@ -49,14 +51,14 @@ export default ({
       <ElFormItem class={FormItemStyle} label={'定位'}>
         <ElSelect
           modelValue={(formData['position'] as string) || 'static'}
-          onUpdate:modelValue={(val: any) => (formData['position'] = val)}
+          onUpdate:modelValue={(value: any) => (formData['position'] = value)}
           options={POSITION_OPTIONS}
         />
       </ElFormItem>
       <ElFormItem class={FormItemStyle} label={'溢出'}>
         <ElSelect
           modelValue={(formData['overflow'] as string) || 'visible'}
-          onUpdate:modelValue={(val: any) => (formData['overflow'] = val)}
+          onUpdate:modelValue={(value: any) => (formData['overflow'] = value)}
           options={OVERFLOW_OPTIONS}
         />
       </ElFormItem>
@@ -65,7 +67,7 @@ export default ({
       <ElFormItem class={FormItemStyle} label={'背景色'}>
         <ThemeColorInput
           modelValue={(formData['backgroundColor'] as string) || ''}
-          onUpdateModelValue={(val: string) => (formData['backgroundColor'] = val)}
+          onUpdateModelValue={(value: string) => (formData['backgroundColor'] = value)}
           options={BACKGROUND_COLOR_OPTIONS}
         />
       </ElFormItem>
@@ -78,14 +80,14 @@ export default ({
       <ElFormItem class={FormItemStyle} label={'边框样式'}>
         <ElSelect
           modelValue={(formData['borderStyle'] as string) || 'none'}
-          onUpdate:modelValue={(val: any) => (formData['borderStyle'] = val)}
+          onUpdate:modelValue={(value: any) => (formData['borderStyle'] = value)}
           options={BORDER_STYLE_OPTIONS}
         />
       </ElFormItem>
       <ElFormItem class={FormItemStyle} label={'边框颜色'}>
         <ThemeColorInput
           modelValue={(formData['borderColor'] as string) || ''}
-          onUpdateModelValue={(val: string) => (formData['borderColor'] = val)}
+          onUpdateModelValue={(value: string) => (formData['borderColor'] = value)}
           options={BORDER_COLOR_OPTIONS}
         />
       </ElFormItem>
@@ -93,7 +95,7 @@ export default ({
         <ElInput
           modelValue={(formData['boxShadow'] as string) || ''}
           placeholder="2px 2px 4px rgba(0,0,0,.2)"
-          onUpdate:modelValue={(val: any) => (formData['boxShadow'] = val)}
+          onUpdate:modelValue={(value: any) => (formData['boxShadow'] = value)}
         />
       </ElFormItem>
     </div>

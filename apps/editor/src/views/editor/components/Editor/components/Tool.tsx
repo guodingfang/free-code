@@ -7,7 +7,7 @@ import { ElSpace, ElTooltip } from 'element-plus';
 import { RenderIcon } from '@free-code/icons';
 import { ArrowUp, ArrowDown, Copy, Trash2 } from '@free-code/icons';
 
-const Item = ({ tips, icon, handleClick }: { tips: string; icon: any; handleClick: (e: MouseEvent) => void }) => (
+const Item = ({ tips, icon, handleClick }: { tips: string; icon: any; handleClick: (event: MouseEvent) => void }) => (
   <ElTooltip content={tips}>
     <div class="tool-icon" onClick={handleClick}>
       <RenderIcon icon={icon} size={14} />

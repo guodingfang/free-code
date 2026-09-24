@@ -40,7 +40,7 @@ export default defineComponent({
     // 预加载页面字典（引用模式：dictStore 按 dictType 从 API 拉取）
     if (props.dicts.length) {
       const dictStore = useDictStore();
-      props.dicts.forEach((d) => dictStore.ensureLoaded(d.dictType));
+      props.dicts.forEach((dict) => dictStore.ensureLoaded(dict.dictType));
     }
 
     return () => (

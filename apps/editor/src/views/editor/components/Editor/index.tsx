@@ -43,14 +43,14 @@ export default defineComponent({
     };
 
     // 键盘快捷键
-    const handleKeydown = (e: KeyboardEvent) => {
-      if (!e.ctrlKey && !e.metaKey) return;
-      if (e.key === 'z' && !e.shiftKey) {
-        e.preventDefault();
+    const handleKeydown = (event: KeyboardEvent) => {
+      if (!event.ctrlKey && !event.metaKey) return;
+      if (event.key === 'z' && !event.shiftKey) {
+        event.preventDefault();
         editorStore.undo();
       }
-      if (e.key === 'z' && e.shiftKey) {
-        e.preventDefault();
+      if (event.key === 'z' && event.shiftKey) {
+        event.preventDefault();
         editorStore.redo();
       }
     };

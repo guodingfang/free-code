@@ -9,11 +9,11 @@ import type { ApiResponse } from '@free-code/types';
  */
 
 export async function get<T>(url: string, params?: Record<string, any>): Promise<ApiResponse<T>> {
-  const res = await HttpClient.get<ApiResponse<T>>(url, { params });
-  return res.data;
+  const response = await HttpClient.get<ApiResponse<T>>(url, { params });
+  return response.data;
 }
 
 export async function post<T>(url: string, data?: unknown): Promise<ApiResponse<T>> {
-  const res = await HttpClient.post<ApiResponse<T>>(url, data);
-  return res.data;
+  const response = await HttpClient.post<ApiResponse<T>>(url, data);
+  return response.data;
 }

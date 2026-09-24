@@ -12,10 +12,12 @@ export default defineEventHandler(async (event): Promise<ApiResponse<unknown>> =
     const query = getQuery(event) as { page?: string; pageSize?: string; keyword?: string };
     let list = await readTable<TemplateItem>('templates');
     if (query.keyword) {
-      const kw = query.keyword.trim();
-      list = list.filter((t) => t.name.includes(kw) || (t.description || '').includes(kw));
+      const keyword = query.keyword.trim();
+      list = list.filter(
+        (template) => template.name.includes(keyword) || (template.description || '').includes(keyword),
+      );
     }
-    list = list.slice().sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    list = list.slice().sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
     const total = list.length;
     const page = Number(query.page || 1);
     const pageSize = Number(query.pageSize || 10);
