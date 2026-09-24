@@ -3,8 +3,7 @@ import { ElDescriptions, ElDescriptionsItem, ElOption, ElSelect, ElTag } from 'e
 import { css } from '@emotion/css';
 import { usePageStore } from '@free-code/store';
 import type { SystemSettings, StyleSet } from '@free-code/types';
-import { getSettings } from '@/api/system';
-import { getStyleSetsByModule } from '@/api/styleSet';
+import { getSettingsApi, getStyleSetsByModuleApi } from '@/api';
 
 const descClass = css`
   .el-descriptions__label {
@@ -100,18 +99,15 @@ export default defineComponent({
 
     onMounted(async () => {
       try {
-        const response = await getSettings();
-        if (response.code === 0) systemSettings.value = response.data;
+        systemSettings.value = await getSettingsApi();
       } catch {}
 
       if (pageStore.moduleId) {
         try {
-          const response = await getStyleSetsByModule(pageStore.moduleId);
-          if (response.code === 0) {
-            styleSets.value = response.data;
-            if (response.data.length > 0) {
-              activeStyleSetId.value = response.data[0].id;
-            }
+          const moduleStyleSets = await getStyleSetsByModuleApi(pageStore.moduleId);
+          styleSets.value = moduleStyleSets;
+          if (moduleStyleSets.length > 0) {
+            activeStyleSetId.value = moduleStyleSets[0].id;
           }
         } catch {}
       }
@@ -165,8 +161,8 @@ export default defineComponent({
             </ElDescriptionsItem>
             <ElDescriptionsItem label="主题色">
               <div class={colorSwatch}>
-                <div class={swatchBox} style={{ background: config.value.theme || '#0051fc' }} />
-                <span style={{ fontSize: '12px' }}>{config.value.theme || '#0051fc'}</span>
+                <div class={swatchBox} style={{ background: config.value?.theme || '#0051fc' }} />
+                <span style={{ fontSize: '12px' }}>{config.value?.theme || '#0051fc'}</span>
               </div>
             </ElDescriptionsItem>
             <ElDescriptionsItem label="文字颜色">

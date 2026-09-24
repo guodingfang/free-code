@@ -1,4 +1,4 @@
-import type { ApiSourceType, DataSource, DataSourceListResult } from '@free-code/types';
+import type { DataSource, DataSourceListResult } from '@free-code/types';
 import { requestClient } from '@/api/request';
 import type { WirePage } from '../normalize';
 import { toEnabledStatus, toEnabledStatusCode, toStringId, withTotal } from '../normalize';
@@ -8,9 +8,12 @@ export namespace DataSourceApi {
    * 后端 PgDataSource（快照 #/components/schemas/PgDataSource）。四处要点：
    *
    *  1. `id` / `moduleId` 是 **integer**，前端是 string；
-   *  2. `status` 是 integer（1 启用 / 0 停用），前端是 `'enabled' | 'disabled'`；
-   *  3. `sourceType` 只有 **`api` / `static` / `expression`** 三种 —— **没有 `database`**
-   *     （域类型 `ApiSourceType` 有四态，入口收窄，缺省按 `api`）；
+   *  2. `status` 快照写的是 **integer**，但 mock 落库/返回的是 `'enabled'` 字符串 —— 两种都收
+   *     （域类型是 `'enabled' | 'disabled'`，入口用 `toEnabledStatus` 归一）；
+   *  3. `sourceType` 在快照里是**裸 `string`、没有任何 enum**，mock 也原样存 —— 也就是说
+   *     后端认哪些值**没核实过**。所以这里**原样透传**（不再收窄成 api/static/expression：
+   *     凭空猜一个白名单会把 `database` 静默改成 `api`，那是编数据）。
+   *     ⚠️ 待确认：表单里能选「SQL 数据库」（`database`），后端是否支持需实测；
    *  4. 后端**没有** `autoLoad` / `baseApi` / `stgApi` / `preApi` / `prdApi` / `contract` / `timeout` /
    *     `sendOn` / `isCors` 等一长串字段（那些是域类型 ApiDefinition 的丰富字段，P1 已核实后端没有）。
    */
@@ -58,19 +61,16 @@ export namespace DataSourceApi {
   }
 }
 
-/** 规格里 `sourceType` 只有 api / static / expression（没有 database），域类型有四态 → 收窄 */
-function toApiSourceType(raw: unknown): ApiSourceType {
-  return raw === 'static' ? 'static' : raw === 'expression' ? 'expression' : 'api';
-}
-
 /**
  * PgDataSource → 域类型 DataSource，在本文件（数据入口）收敛三处差异：
  *
  *  1. `PgDataSource` 的 id / moduleId 是 integer，前端是 string。跨实体比较
  *     （`modules.find((module) => module.id === moduleId)`）要两侧同型，否则只显示裸 id。
- *  2. `status` 后端是 integer（1 启用 / 0 停用），前端是 `'enabled' | 'disabled'`。
+ *  2. `status` 后端（快照）是 integer、mock 给字符串，统一收成 `'enabled' | 'disabled'`。
  *  3. `autoLoad` 后端没有 —— 显式给 `false`，别让 `undefined` 流进表单里的开关
  *     （ElSwitch 拿到非布尔值会在挂载时自己 emit 一次 change，见 `api/menu.ts` 的注释）。
+ *
+ * `sourceType` **不转**：快照没给白名单（见 `PgDataSource` 第 3 条），域类型的四态直接对上。
  */
 function toDataSourceItem(source: DataSourceApi.PgDataSource): DataSource {
   const rawStatus: unknown = source.status;
@@ -79,7 +79,7 @@ function toDataSourceItem(source: DataSourceApi.PgDataSource): DataSource {
     id: toStringId(source.id),
     moduleId: toStringId(source.moduleId),
     status: toEnabledStatus(rawStatus),
-    sourceType: toApiSourceType(source.sourceType),
+    sourceType: source.sourceType as unknown as DataSource['sourceType'],
     autoLoad: false,
   };
 }

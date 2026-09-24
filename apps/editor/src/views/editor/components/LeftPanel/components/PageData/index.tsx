@@ -4,7 +4,8 @@ import { cs } from '@free-code/utils/style';
 import { ElMessage } from 'element-plus';
 import { useRoute } from 'vue-router';
 import { usePageStore, useDataStore, useUserStore } from '@free-code/store';
-import * as pageApi from '@/api/page';
+import type { PageSchema } from '@free-code/types';
+import { savePageSchemaApi } from '@/api';
 import { PrimaryButton } from '@free-code/ui';
 
 const CodeEditor = defineAsyncComponent(() =>
@@ -20,17 +21,28 @@ export default defineComponent({
     const codeValue = ref(JSON.stringify(toRaw(pageStore.$state), null, 2));
 
     const handleSave = async () => {
+      // JSON.parse 与接口调用分开 try：今天两者共用一个 catch，解析失败和请求失败都会显示
+      // 「JSON 格式错误」（请求失败的提示是错的）。拆开后请求失败走 catch 里的传输层提示。
+      // 编辑器里的 JSON 是人工输入，运行时无从校验 —— 这里按 `PageSchema` 断言，
+      // 与改前把 `any` 直接递给保存接口等价（改前 `JSON.parse` 推出来就是 `any`）。
+      let data: PageSchema;
       try {
-        const data = JSON.parse(codeValue.value);
-        if (!pageId) {
-          ElMessage.warning('演示模式不保存（无 pageId）');
-          return;
-        }
-        const response = await pageApi.savePageSchema({ pageId, schema: data, operator: userStore.name });
-        if (response.code === 0) ElMessage.success('已保存');
-        else ElMessage.error(response.message || '保存失败');
+        data = JSON.parse(codeValue.value);
       } catch {
         ElMessage.warning('JSON 格式错误，无法保存');
+        return;
+      }
+      if (!pageId) {
+        ElMessage.warning('演示模式不保存（无 pageId）');
+        return;
+      }
+      try {
+        const meta = await savePageSchemaApi({ pageId, schema: data, operator: userStore.name });
+        if (meta) ElMessage.success('已保存');
+        // 兜底文案：后端原文要靠 preset-interceptors 的失败判定修好后由 errorMessageResponseInterceptor 弹出
+        else ElMessage.error('保存失败');
+      } catch {
+        // 传输层错误已由 errorMessageResponseInterceptor 提示
       }
     };
 

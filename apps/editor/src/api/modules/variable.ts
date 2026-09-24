@@ -1,6 +1,31 @@
-import type { ApiResponse, ModuleVariable, ModuleVariableListResult } from '@free-code/types';
-import { post } from './request';
-import { toEnabledStatus, toStringId } from './normalize';
+import type { ModuleVariable, ModuleVariableListResult } from '@free-code/types';
+import { requestClient } from '@/api/request';
+import type { WirePage } from '../normalize';
+import { toEnabledStatus, toStringId, withTotal } from '../normalize';
+
+export namespace VariableApi {
+  /**
+   * 后端 PgVariable（快照 #/components/schemas/PgVariable）里编辑器用得到的字段。三处要点：
+   *
+   *  1. `id` / `moduleId` 是 **integer**，前端是 string（跨实体比较要求两侧同型）；
+   *  2. `status` 是 integer，前端是 `'enabled' | 'disabled'`；
+   *  3. `valueType` 是裸 string —— **后端可能多一个 `array`**，而域类型只有四态
+   *     （string / number / boolean / object）且规格没给对应表，所以**不猜**，原样透传
+   *     （与 `api/modules/component.ts` 的 status 同一处理原则：只在规格写明了映射时才转）。
+   */
+  export interface PgVariable {
+    id: number | string;
+    code: string;
+    name: string;
+    moduleId: number | string;
+    valueType: string;
+    value: unknown;
+    description: string;
+    status: number;
+    createdAt: string;
+    updatedAt: string;
+  }
+}
 
 /**
  * 两处规格差异，在入口收敛：
@@ -11,25 +36,30 @@ import { toEnabledStatus, toStringId } from './normalize';
  *  2. `PgVariable` 的 id / moduleId / status 都是 integer，前端类型是 string / `'enabled' | 'disabled'`。
  *     跨实体比较（`modules.some((module) => module.id === moduleId)`）要求两侧同型。
  */
-
-function normalizeVariable(moduleVariable: ModuleVariable): ModuleVariable {
+function toModuleVariable(moduleVariable: VariableApi.PgVariable): ModuleVariable {
   const raw: { status?: unknown; moduleId?: unknown } = moduleVariable;
   return {
     ...moduleVariable,
     id: toStringId(moduleVariable.id),
     moduleId: toStringId(raw.moduleId),
     status: toEnabledStatus(raw.status),
+    valueType: moduleVariable.valueType as unknown as ModuleVariable['valueType'],
   };
 }
 
-/** 指定模块已启用的模块变量（导入后快照为页面变量 name=code） */
-export async function getModuleVariables(moduleId: string): Promise<ApiResponse<ModuleVariableListResult>> {
-  const response = await post<ModuleVariableListResult>('/variables/list', { moduleId, page: 1, pageSize: 100 });
-  if (response.code !== 0 || !response.data || !Array.isArray(response.data.list)) {
-    return { ...response, data: { list: [], total: 0 } };
-  }
-  const list = response.data.list
-    .map(normalizeVariable)
-    .filter((moduleVariable) => moduleVariable.status === 'enabled');
-  return { ...response, data: { list, total: list.length } };
+/**
+ * 指定模块已启用的模块变量（导入后快照为页面变量 name=code）。
+ *
+ * `total` 用筛后的条数（今天就是 `list.length`）。取不到时给空列表
+ * （今天 `code !== 0 → { list: [], total: 0 }` 同款）。
+ */
+export async function getModuleVariablesApi(moduleId: string): Promise<ModuleVariableListResult> {
+  const page = await requestClient.post<WirePage<VariableApi.PgVariable> | null>('/variables/list', {
+    moduleId,
+    page: 1,
+    pageSize: 100,
+  });
+  const { list } = withTotal(page);
+  const enabled = list.map(toModuleVariable).filter((moduleVariable) => moduleVariable.status === 'enabled');
+  return { list: enabled, total: enabled.length };
 }

@@ -413,6 +413,9 @@ importers:
       '@free-code/renderer':
         specifier: workspace:*
         version: link:../../packages/renderer
+      '@free-code/request':
+        specifier: workspace:*
+        version: link:../../packages/request
       '@free-code/store':
         specifier: workspace:*
         version: link:../../packages/store
@@ -514,6 +517,9 @@ importers:
       '@free-code/renderer':
         specifier: workspace:*
         version: link:../../packages/renderer
+      '@free-code/request':
+        specifier: workspace:*
+        version: link:../../packages/request
       '@free-code/store':
         specifier: workspace:*
         version: link:../../packages/store

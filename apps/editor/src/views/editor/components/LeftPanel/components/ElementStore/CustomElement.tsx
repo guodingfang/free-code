@@ -7,7 +7,7 @@ import { useDrag } from 'vue3-dnd';
 import { useEditorStore } from '@free-code/store';
 import { createId } from '@free-code/utils';
 import { RenderIcon } from '@free-code/icons';
-import { getPublishedComponents } from '@/api/component';
+import { getPublishedComponentsApi } from '@/api';
 import { materializeComposite } from '@/utils/composite';
 import type { ComponentAsset } from '@free-code/types';
 
@@ -75,8 +75,10 @@ export default defineComponent({
     onMounted(async () => {
       loading.value = true;
       try {
-        const response = await getPublishedComponents();
-        if (response.code === 0) list.value = response.data?.list || [];
+        const result = await getPublishedComponentsApi();
+        list.value = result.list;
+      } catch {
+        // 传输层错误已由 errorMessageResponseInterceptor 提示，面板退回「暂无已发布的组合组件」
       } finally {
         loading.value = false;
       }

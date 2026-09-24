@@ -95,6 +95,7 @@ export default defineComponent({
                 handleClick={(event: MouseEvent) => {
                   event.stopPropagation();
                   if (editorStore.selectedElement?.id) {
+                    console.log('---');
                     editorStore.removeElement(editorStore.selectedElement.id);
                     editorStore.setSelectedElement(null);
                   }

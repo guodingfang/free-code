@@ -10,23 +10,29 @@ export namespace UserApi {
    *
    * `roleIds` 在 VO 里是 string[]、在 DTO 里是 int64[] —— 两个方向都不用转：
    * Jackson 默认允许 `"3"` → Long（见 `normalize.ts` 的说明）。
+   *
+   * ⚠️ 快照的 UserVO **没有 `avatar`**（域类型 `UserItem` 有）—— 视图没读过它，读也是 undefined。
    */
   export interface UserVO {
     id: string;
     username: string;
     nickname: string;
-    avatar?: string;
     roleIds: string[];
     status: number;
     createdAt: string;
     updatedAt: string;
   }
 
-  /** 后端 UserListDTO */
+  /**
+   * 后端 UserListDTO：`{ page, pageSize, keyword, status, roleId }`。
+   * 用户列表页目前只有关键字搜索，`status` / `roleId` 先按规格留着，要用时直接传即可。
+   */
   export interface ListQuery {
     keyword?: string;
     page: number;
     pageSize: number;
+    status?: number;
+    roleId?: string;
   }
 
   /** 后端 UserCreateDTO（DTO 里 `roleIds` 是 int64[]） */

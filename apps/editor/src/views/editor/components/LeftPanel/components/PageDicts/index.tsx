@@ -5,7 +5,7 @@ import { css } from '@emotion/css';
 import { cs } from '@free-code/utils/style';
 import { usePageStore, useDictStore } from '@free-code/store';
 import type { PageDictRef } from '@free-code/types';
-import { getDictList } from '@/api/dict';
+import { getDictListApi } from '@/api';
 import { PrimaryButton } from '@free-code/ui';
 import DataItemRender from '@/components/DataItemRender';
 import { confirmDelete } from '@/utils/confirm';
@@ -31,14 +31,16 @@ export default defineComponent({
 
     // 加载页面关联模块的字典列表（供预览取 items）
     onMounted(async () => {
-      const response = await getDictList(pageStore.moduleId);
-      if (response.code === 0) {
+      try {
+        const result = await getDictListApi(pageStore.moduleId);
         // 预加载到 dictStore 供预览使用
-        (response.data?.list || []).forEach((dict: any) => {
+        result.list.forEach((dict) => {
           if (!dictStore.dicts[dict.dictType]) {
             dictStore.ensureLoaded(dict.dictType);
           }
         });
+      } catch {
+        // 传输层错误已由 errorMessageResponseInterceptor 提示
       }
     });
 

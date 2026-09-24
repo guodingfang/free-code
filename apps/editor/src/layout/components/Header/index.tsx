@@ -6,7 +6,7 @@ import { cs } from '@free-code/utils/style';
 import { openWithTicket } from '@free-code/utils/authTicket';
 import { ThemesPopover } from '@free-code/ui/src/Themes';
 import { usePageStore, useUserStore } from '@free-code/store';
-import * as pageApi from '@/api/page';
+import { publishPageApi, savePageSchemaApi } from '@/api';
 import ModuleSelect from './ModuleSelect';
 
 /** 预览跳转 renderer（管理端同源路径经 vite proxy；独立启动走环境变量配置的绝对地址） */
@@ -24,17 +24,27 @@ export default defineComponent({
     const handleSave = async () => {
       if (!pageId) return;
       const schema = JSON.parse(JSON.stringify(toRaw(pageStore.$state)));
-      const response = await pageApi.savePageSchema({ pageId, schema, operator: userStore.name });
-      if (response.code === 0) ElMessage.success('已保存');
-      else ElMessage.error(response.message || '保存失败');
+      try {
+        const meta = await savePageSchemaApi({ pageId, schema, operator: userStore.name });
+        if (meta) ElMessage.success('已保存');
+        // 后端原文要靠 preset-interceptors 的失败判定修好后由 errorMessageResponseInterceptor 弹出，
+        // 这里只是兜底文案（今天也是 `response.message || '保存失败'`）
+        else ElMessage.error('保存失败');
+      } catch {
+        // 传输层错误已由 errorMessageResponseInterceptor 提示
+      }
     };
 
     /** 发布：版本 +1 + 快照 */
     const handlePublish = async () => {
       if (!pageId) return;
-      const response = await pageApi.publishPage(pageId, userStore.name);
-      if (response.code === 0) ElMessage.success(`已发布 v${response.data.version}`);
-      else ElMessage.error(response.message || '发布失败');
+      try {
+        const meta = await publishPageApi(pageId, userStore.name);
+        if (meta) ElMessage.success(`已发布 v${meta.version}`);
+        else ElMessage.error('发布失败');
+      } catch {
+        // 传输层错误已由 errorMessageResponseInterceptor 提示
+      }
     };
 
     /**

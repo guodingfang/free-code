@@ -34,12 +34,17 @@ export namespace PageApi {
   /**
    * 列表查询：直接透传域类型 `PageListQuery`（请求体就是它）。
    *
-   * ⚠️ 其中 `deleted` 域类型是 **boolean**，规格里的名字与类型未核实（本次不猜、不转，按原样送）。
+   * 已核对快照 `PageListDTO`：`{ page, pageSize, keyword, status, deleted: boolean }` ——
+   * 五个字段名字与类型**都对得上**，所以这里一个都不转。回收站就是 `deleted: true`。
    */
   export interface ListQuery extends PageListQuery {}
 }
 
-/** PageMetaVO → 域类型 PageMeta：`status` 收窄成三态（未知值按 draft，与后端默认一致） */
+/**
+ * PageMetaVO → 域类型 PageMeta：`status` 收窄成三态。
+ * 快照里 `PageMetaVO.status` 是**裸 string、没有枚举**，这里按前端既有的三态兜底
+ * （未知值落 draft）；该值只会被显示，从不写回后端（发布/下线/回滚都是独立接口）。
+ */
 function toPageMeta(meta: PageApi.PageMetaVO): PageMeta {
   return {
     ...meta,

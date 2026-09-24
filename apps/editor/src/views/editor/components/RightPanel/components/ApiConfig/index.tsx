@@ -18,7 +18,6 @@ import { cs, resolveExpressions } from '@free-code/utils';
 import { applyTransforms } from '@free-code/components';
 import { buildExpressionContext, useDataStore, useDictStore, useEditorStore, usePageStore } from '@free-code/store';
 import type { ApiRef, ApiTransform } from '@free-code/types';
-import { getDictList } from '@/api/dict';
 import { SortableRow, DragHandle } from '@/components/SortableRow';
 import { confirmDelete } from '@/utils/confirm';
 import TransformRuleDialog from './TransformRuleDialog';

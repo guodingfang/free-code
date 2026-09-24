@@ -5,8 +5,7 @@ import { css } from '@emotion/css';
 import { cs } from '@free-code/utils/style';
 import { Dialog } from '@free-code/ui';
 import { usePageStore } from '@free-code/store';
-import { getModules } from '@/api/dataSource';
-import { getDictList } from '@/api/dict';
+import { getDictListApi, getModulesApi } from '@/api';
 import type { ModuleItem, DictItem } from '@free-code/types';
 
 const row = css({
@@ -64,8 +63,10 @@ export default defineComponent({
       if (!sourceModuleId) { dictList.value = []; return; }
       loading.value = true;
       try {
-        const response = await getDictList(sourceModuleId);
-        if (response.code === 0) dictList.value = response.data?.list || [];
+        const result = await getDictListApi(sourceModuleId);
+        dictList.value = result.list;
+      } catch {
+        // 传输层错误已由 errorMessageResponseInterceptor 提示，列表留空
       } finally {
         loading.value = false;
       }
@@ -78,8 +79,12 @@ export default defineComponent({
 
     watch(() => props.modelValue, async (visible) => {
       if (!visible) return;
-      const response = await getModules();
-      if (response.code === 0) modules.value = response.data?.list || [];
+      try {
+        const result = await getModulesApi();
+        modules.value = result.list;
+      } catch {
+        // 传输层错误已由 errorMessageResponseInterceptor 提示：模块列表保持原样，下面的 preset 落空
+      }
       const preset = pageStore.moduleId && modules.value.some((module) => module.id === pageStore.moduleId)
         ? pageStore.moduleId
         : modules.value[0]?.id || '';

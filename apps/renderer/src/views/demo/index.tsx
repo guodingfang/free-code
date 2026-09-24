@@ -3,15 +3,14 @@ import { css } from '@emotion/css';
 import { useRoute } from 'vue-router';
 import { RendererRoot } from '@free-code/renderer';
 import { ThemeScope, darkTokens, lightTokens, resolveTheme, useTheme } from '@free-code/ui';
-import * as pageApi from '@/api/page';
-import { getModule } from '@/api/module';
-import { getStyleSets } from '@/api/styleSet';
+import type { PageSchema } from '@free-code/types';
+import { getDemoPageApi, getModuleApi, getPageApi, getStyleSetsApi, trackVisitApi } from '@/api';
 import { cs } from '@free-code/utils/style';
 
 export default defineComponent({
   setup() {
     const route = useRoute();
-    const page = ref<any>(null);
+    const page = ref<PageSchema | null>(null);
     const scopeEl = ref<HTMLElement>();
 
     // 样式集主题 token 覆盖（module.styleSetIds → 样式集 → 按序合并 tokens）
@@ -25,39 +24,46 @@ export default defineComponent({
     const themeMode = computed<'light' | 'dark'>(() => (isDark.value ? 'dark' : 'light'));
 
     const loadStyleSets = async (moduleId: string) => {
-      const moduleData = await getModule(moduleId);
-      if (moduleData.code !== 0 || !moduleData.data) return;
-      const styleSetIds = moduleData.data.styleSetIds || [];
+      const moduleData = await getModuleApi(moduleId);
+      if (!moduleData) return;
+      const styleSetIds = moduleData.styleSetIds || [];
       if (!styleSetIds.length) return;
-      const response = await getStyleSets(styleSetIds);
-      if (response.code !== 0 || !response.data.length) return;
-      mergedTokens.value = Object.assign({}, ...response.data.map((styleSet) => styleSet.tokens));
+      const styleSets = await getStyleSetsApi(styleSetIds);
+      if (!styleSets.length) return;
+      mergedTokens.value = Object.assign({}, ...styleSets.map((styleSet) => styleSet.tokens));
     };
 
     onMounted(async () => {
       const pageId = route.query.pageId as string | undefined;
       // query 显式指定优先；否则用页面归属的 moduleId（页面关联模块后自动应用该模块勾选的样式集主题）
       const queryModuleId = route.query.moduleId as string | undefined;
-      let loaded: any = null;
+      let loaded: PageSchema | null = null;
       if (pageId) {
-        const response = await pageApi.getPage(pageId);
-        if (response.code === 0 && response.data) {
-          loaded = response.data;
-          page.value = loaded;
-          // 预览访问计入看板统计（mock server 内自增）
-          pageApi.trackVisit().catch(() => undefined);
+        // renderer 嵌在别人的演示页里：请求失败**绝不能让页面白屏**，所以每段 await 都兜住，
+        // 失败即回落演示数据（原来只靠判 code，传输层失败会抛穿 onMounted）
+        try {
+          loaded = await getPageApi(pageId);
+          if (loaded) {
+            page.value = loaded;
+            // 预览访问计入看板统计（mock server 内自增）
+            trackVisitApi().catch(() => undefined);
+          }
+        } catch {
+          // 传输层错误已由 errorMessageResponseInterceptor 提示，这里只管走回落分支
         }
       }
       if (!loaded) {
-        // 无 pageId（演示模式）：从 mock-server 拉演示页面
-        const demo = await pageApi.getDemoPage();
-        if (demo.code === 0 && demo.data) {
-          loaded = demo.data;
-          page.value = loaded;
+        // 无 pageId（演示模式）或加载失败：从 mock-server 拉演示页面
+        try {
+          loaded = await getDemoPageApi();
+          if (loaded) page.value = loaded;
+        } catch {
+          // 演示数据也拿不到就保持 page 为 null：模板会渲染空 div，不白屏、不抛穿 onMounted
         }
       }
       const moduleId = queryModuleId || loaded?.moduleId;
-      if (moduleId) loadStyleSets(moduleId);
+      // fire-and-forget：样式集只是主题叠加，取不到不该影响页面本身（与上面的 trackVisit 同款兜底）
+      if (moduleId) loadStyleSets(moduleId).catch(() => undefined);
     });
 
     return () => {

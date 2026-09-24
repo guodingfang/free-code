@@ -13,8 +13,7 @@ import { css } from '@emotion/css';
 import { usePageStore } from '@free-code/store';
 import type { SystemSettings, StyleSet, RequestInterceptors } from '@free-code/types';
 import { InterceptorConfigEntry } from '@free-code/ui';
-import { getSettings } from '@/api/system';
-import { getStyleSetsByModule } from '@/api/styleSet';
+import { getSettingsApi, getStyleSetsByModuleApi } from '@/api';
 import { cs } from '@free-code/utils';
 
 // 统一 label 宽度样式
@@ -106,21 +105,18 @@ export default defineComponent({
 
     onMounted(async () => {
       try {
-        const response = await getSettings();
-        if (response.code === 0) systemSettings.value = response.data;
+        systemSettings.value = await getSettingsApi();
       } catch {}
 
       // 加载模块关联的样式集
       if (pageStore.moduleId) {
         try {
-          const response = await getStyleSetsByModule(pageStore.moduleId);
-          if (response.code === 0) {
-            styleSets.value = response.data;
-            // 自动应用第一个样式集
-            if (response.data.length > 0) {
-              activeStyleSetId.value = response.data[0].id;
-              // applyTokens(response.data[0].tokens || {});
-            }
+          const moduleStyleSets = await getStyleSetsByModuleApi(pageStore.moduleId);
+          styleSets.value = moduleStyleSets;
+          // 自动应用第一个样式集
+          if (moduleStyleSets.length > 0) {
+            activeStyleSetId.value = moduleStyleSets[0].id;
+            // applyTokens(response.data[0].tokens || {});
           }
         } catch {}
       }

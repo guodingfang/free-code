@@ -10,6 +10,8 @@
  * `styleSetIds.includes(styleSet.id)`），两侧不同型就永远匹配不上。
  */
 
+import type { ListResult } from '@free-code/types';
+
 /** integer / 字符串 / 布尔 → 'enabled' | 'disabled'。缺失或未知值按**启用**（后端默认是启用）。 */
 export function toEnabledStatus(raw: unknown): 'enabled' | 'disabled' {
   return raw === 0 || raw === '0' || raw === false || raw === 'disabled' ? 'disabled' : 'enabled';
@@ -34,4 +36,30 @@ export function toNumber(raw: unknown, fallback = 0): number {
 /** 后端可能给 null 的数组字段 → 数组 */
 export function toStringArray(raw: unknown): string[] {
   return Array.isArray(raw) ? raw.map((item) => String(item)) : [];
+}
+
+/**
+ * 后端分页信封 `{ list, total }`。
+ *
+ * `total` 在规格里是 `integer(int64)`，而快照 README 的已知限制 5 说 Long 会序列化成**字符串**
+ * （id 就是这样）。**未实测**，所以按「字符串或数字」声明，收口一律走 `withTotal`。
+ */
+export interface WirePage<T> {
+  list: T[];
+  total: string | number;
+}
+
+/**
+ * 后端 `{ list, total }` → 前端 `ListResult`。
+ *
+ * `total` 必须收成 number：分页组件拿到 `"12"` 也许还能算，但 `total === 0`、`total > 0`
+ * 这类判断会静默错掉。`list` 缺失（后端给 null 或字段名不对）时给空数组而不是 undefined，
+ * 免得调用方在 `.map` 上炸掉。
+ */
+export function withTotal<T>(wire: WirePage<T> | null | undefined): ListResult<T> {
+  const list = wire?.list;
+  return {
+    list: Array.isArray(list) ? list : [],
+    total: toNumber(wire?.total),
+  };
 }

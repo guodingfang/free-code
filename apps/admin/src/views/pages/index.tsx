@@ -315,7 +315,12 @@ export default defineComponent({
           onRolledBack={load}
         />
 
-        <PageDetailDialog v-model={detailVisible.value} page={detailPage.value} modules={modules.value} onSaved={load} />
+        <PageDetailDialog
+          v-model={detailVisible.value}
+          page={detailPage.value}
+          modules={modules.value}
+          onSaved={load}
+        />
       </Page>
     );
   },

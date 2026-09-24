@@ -5,8 +5,7 @@ import { css } from '@emotion/css';
 import { cs } from '@free-code/utils/style';
 import { Dialog } from '@free-code/ui';
 import { usePageStore, useUserStore } from '@free-code/store';
-import { getModules } from '@/api/dataSource';
-import { createComponent } from '@/api/component';
+import { createComponentApi, getModulesApi } from '@/api';
 import { serializeSelection } from '@/utils/composite';
 import type { ModuleItem } from '@free-code/types';
 
@@ -38,8 +37,12 @@ export default defineComponent({
         form.description = '';
         form.moduleId = pageStore.moduleId || '';
         if (!modules.value.length) {
-          const response = await getModules();
-          if (response.code === 0) modules.value = response.data?.list || [];
+          try {
+            const moduleList = await getModulesApi();
+            modules.value = moduleList.list;
+          } catch {
+            // 传输层错误已由 errorMessageResponseInterceptor 提示，这里退回「无可选模块」
+          }
         }
         if (!form.moduleId) form.moduleId = modules.value[0]?.id || '';
       },
@@ -60,7 +63,7 @@ export default defineComponent({
       }
       saving.value = true;
       try {
-        const response = await createComponent({
+        const component = await createComponentApi({
           code: form.code.trim(),
           name: form.name.trim(),
           moduleId: form.moduleId,
@@ -68,12 +71,15 @@ export default defineComponent({
           content,
           operator: userStore.userInfo?.username || 'admin',
         });
-        if (response.code === 0) {
-          ElMessage.success(`已保存为组合组件「${response.data.name}」`);
+        if (component) {
+          ElMessage.success(`已保存为组合组件「${component.name}」`);
           handleClose();
         } else {
-          ElMessage.error(response.message || '保存失败');
+          // 兜底文案：后端原文要靠 preset-interceptors 的失败判定修好后由 errorMessageResponseInterceptor 弹出
+          ElMessage.error('保存失败');
         }
+      } catch {
+        // 传输层错误已由 errorMessageResponseInterceptor 提示
       } finally {
         saving.value = false;
       }

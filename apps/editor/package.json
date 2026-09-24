@@ -17,6 +17,7 @@
     "@free-code/flow": "workspace:*",
     "@free-code/icons": "workspace:*",
     "@free-code/renderer": "workspace:*",
+    "@free-code/request": "workspace:*",
     "@free-code/store": "workspace:*",
     "@free-code/types": "workspace:*",
     "@free-code/ui": "workspace:*",

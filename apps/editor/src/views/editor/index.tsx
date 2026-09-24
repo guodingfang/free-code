@@ -11,7 +11,7 @@ import LeftPanel from './components/LeftPanel';
 import RightPanel from './components/RightPanel';
 import Editor from './components/Editor';
 import { usePageStore, useComponentStore } from '@free-code/store';
-import * as pageApi from '@/api/page';
+import { getDemoPageApi, getPageApi } from '@/api';
 
 export default defineComponent({
   setup: () => {
@@ -29,16 +29,24 @@ export default defineComponent({
       const pageId = route.query.pageId as string | undefined;
       if (pageId) {
         // 管理端跳转编辑：加载该页面工作副本
-        const response = await pageApi.getPage(pageId);
-        if (response.code === 0 && response.data) {
-          pageStore.setPageData(response.data as any);
-          return;
+        try {
+          const pageData = await getPageApi(pageId);
+          if (pageData) {
+            pageStore.setPageData(pageData);
+            return;
+          }
+        } catch {
+          // 传输层错误已由 errorMessageResponseInterceptor 提示，这里只管走回落分支
         }
         ElMessage.warning('页面加载失败，使用演示数据');
       }
       // 无 pageId（演示模式）或加载失败：从 mock-server 拉演示页面
-      const demo = await pageApi.getDemoPage();
-      if (demo.code === 0 && demo.data) pageStore.setPageData(demo.data as any);
+      try {
+        const demo = await getDemoPageApi();
+        if (demo) pageStore.setPageData(demo);
+      } catch {
+        // 演示数据也拿不到就保持空画布：onMounted 里抛穿没有任何人接，等于静默白屏
+      }
     });
     return () => (
       <div>
