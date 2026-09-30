@@ -4,6 +4,7 @@ import { css, cx } from '@emotion/css';
 import type { RequestInterceptors } from '@free-code/types';
 import ConfigDialog from './ConfigDialog';
 import { countAll } from './ruleMeta';
+import type { ContextCandidate } from './contextCandidates';
 
 const entryCss = css({
   display: 'flex',
@@ -52,6 +53,8 @@ export default defineComponent({
     readonly: { type: Boolean, default: false },
     caption: { type: String, default: '请求拦截器' },
     dialogTitle: { type: String, default: '' },
+    /** 页面级表达式候选（vars / apis），透传给规则表单的「可用变量」面板 */
+    contextCandidates: { type: Array as PropType<ContextCandidate[]>, default: () => [] },
   },
   emits: ['update:modelValue'],
   setup(props, { emit }) {
@@ -121,6 +124,7 @@ export default defineComponent({
           only={props.only}
           readonly={props.readonly}
           title={props.dialogTitle || props.caption}
+          contextCandidates={props.contextCandidates}
           onUpdate:modelValue={(visible: boolean) => (dialogVisible.value = visible)}
           onSave={onSave}
         />

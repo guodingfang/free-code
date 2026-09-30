@@ -6,6 +6,14 @@ dist
 dist-ssr
 *.local
 
+# Nitro output (apps/mock-server): dev bundle + generated types, rebuilt on `pnpm dev:mock`
+.nitro
+.output
+
+# Local one-off debug scripts / probes. Dot-prefix is the convention (`.probe*`);
+# note this deliberately does NOT match `nitro.config.ts`-style real sources.
+.probe*
+
 # Turbo
 .turbo
 

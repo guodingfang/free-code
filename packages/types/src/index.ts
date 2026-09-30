@@ -424,7 +424,10 @@ export interface ApiDefinition {
 
 /** 规则公共位：when 可选条件表达式；enabled 启用开关（默认 true，false=临时停用，运行时跳过） */
 export interface RequestInterceptRuleBase {
-  /** 含 {{ }} 则求值 truthy 生效；空串 / 缺省恒真 */
+  /**
+   * 生效条件：`{{ expr }}` 与裸 `expr` 两种写法都接受，求值 truthy 才应用该规则；空串 / 缺省恒真。
+   * 解析失败时按恒真放行并 console.warn（见 @free-code/utils 的 evaluateCondition）。
+   */
   when?: string;
   /** 启用开关（缺省视为 true） */
   enabled?: boolean;
@@ -433,6 +436,8 @@ export interface RequestInterceptRuleBase {
 /**
  * 前置拦截规则：请求发出前对「已组好的请求」顺序加工；可短路（mock / fail）。
  * value 存 raw JSON：字符串含 {{ }} 经 resolveExpressions 求值，其余按常量；规则命中集合见下。
+ * 表达式 context：{ apis, vars, sessionStorage, localStorage } + env（前/后置通用），
+ * 后置另含 data / raw，计算列行内含 row / index；storage 为只读（无 setItem / removeItem）。
  */
 export type BeforeRequestRule =
   | (RequestInterceptRuleBase & { op: 'setHeader'; key: string; value: unknown })

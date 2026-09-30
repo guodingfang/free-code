@@ -4,6 +4,7 @@ import { ElButton, ElTabPane, ElTabs } from 'element-plus';
 import { css } from '@emotion/css';
 import { cs } from '@free-code/utils/style';
 import { ContractEditor, Dialog, InterceptorOnion, InterceptorConfigEntry } from '@free-code/ui';
+import { varExpr, type ContextCandidate } from '@free-code/ui/interceptor';
 import { FormList } from '@free-code/ui/Form';
 import type { FormSchemaItem } from '@free-code/ui/Form';
 import { CodeEditor } from '@free-code/ui/src/CodeEditor';
@@ -124,6 +125,23 @@ export default defineComponent({
     const interfaceInterceptors = computed<RequestInterceptors | null>(() =>
       isReference.value ? (props.data?.interceptors ?? {}) : (interceptorsDraft.value ?? {}),
     );
+
+    /**
+     * 拦截器规则表单「可用变量」面板的页面级候选（vars / apis）。
+     * 静态候选（env / data / raw / row / index / sessionStorage / localStorage）由 ui 包自带，
+     * 这里只补需要 pageStore 才拿得到的那部分。
+     * 命名规则与 EventActionDialog 的变量选择器一致：中文/特殊字符名走括号下标，避免 vars.2 被当成小数。
+     */
+    const interceptorContextCandidates = computed<ContextCandidate[]>(() => {
+      const list: ContextCandidate[] = [];
+      (pageStore.variables || []).forEach((variable) => {
+        list.push({ label: variable.name, expr: varExpr(variable.name), group: '全局变量' });
+      });
+      Object.keys(pageStore.apis || {}).forEach((apiId) => {
+        list.push({ label: apiId, expr: `{{ apis.${apiId}.data }}`, group: '数据源' });
+      });
+      return list;
+    });
 
     /** 契约可编辑：仅 api 类型放开（static/expression/database 无契约概念，reference 仍是纯查看） */
     const canEditContract = computed(() => props.editableContract && form.sourceType === 'api');
@@ -504,6 +522,7 @@ export default defineComponent({
                     caption={isReference.value ? '模块数据源拦截器（只读）' : '本接口拦截器'}
                     modelValue={interfaceInterceptors.value}
                     readonly={isReference.value || viewOnly.value}
+                    contextCandidates={interceptorContextCandidates.value}
                     onUpdate:modelValue={(value: RequestInterceptors | null) => {
                       if (!isReference.value) interceptorsDraft.value = value;
                     }}
@@ -514,6 +533,7 @@ export default defineComponent({
                       only="after"
                       modelValue={overlayModel.value}
                       readonly={viewOnly.value}
+                      contextCandidates={interceptorContextCandidates.value}
                       onUpdate:modelValue={setOverlay}
                     />
                   )}

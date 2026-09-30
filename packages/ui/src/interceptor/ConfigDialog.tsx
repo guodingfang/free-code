@@ -6,6 +6,7 @@ import type { RequestInterceptors } from '@free-code/types';
 import { Dialog } from '../Dialog';
 import RuleFormDialog from './RuleFormDialog';
 import { OP_META, normalizeInterceptors, rowFromRule, rowSummary, type EditableRow, type Phase } from './ruleMeta';
+import type { ContextCandidate } from './contextCandidates';
 
 const phaseHeadCss = css({
   display: 'flex',
@@ -99,6 +100,8 @@ export default defineComponent({
     only: { type: String as PropType<'before' | 'after' | 'all'>, default: 'all' },
     readonly: { type: Boolean, default: false },
     title: { type: String, default: '拦截器配置' },
+    /** 页面级表达式候选（vars / apis），透传给规则表单的「可用变量」面板 */
+    contextCandidates: { type: Array as PropType<ContextCandidate[]>, default: () => [] },
   },
   emits: ['update:modelValue', 'save'],
   setup(props, { emit }) {
@@ -279,8 +282,8 @@ export default defineComponent({
           footer: () => (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
               <div class={footerHintCss}>
-                规则值 / 生效条件支持 <code>{'{{ }}'}</code> 安全表达式（ctx：apis / vars / env；后置另含 data /
-                raw；计算列行内含 row / index）。
+                值的「表达式」类型与「生效条件」支持 <code>{'{{ }}'}</code> 安全表达式（ctx：apis / vars / env /
+                sessionStorage / localStorage；后置另含 data / raw；计算列行内含 row / index）。
               </div>
               <div style={{ textAlign: 'right' }}>
                 <ElButton onClick={close}>{props.readonly ? '关闭' : '取消'}</ElButton>
@@ -300,6 +303,7 @@ export default defineComponent({
         row={formRow.value}
         title={formTitle.value}
         readonly={props.readonly}
+        contextCandidates={props.contextCandidates}
         onUpdate:modelValue={(visible: boolean) => (formVisible.value = visible)}
         onSubmit={onFormSubmit}
       />,

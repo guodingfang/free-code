@@ -73,7 +73,7 @@ export default defineComponent({
     },
   },
   emits: ['update:modelValue'],
-  setup: (props, { emit }) => {
+  setup: (props, { emit, expose }) => {
     const editorContainer = ref();
     const dialogRef = ref<{ openDialog: () => void }>();
     const isDark = useDark();
@@ -124,6 +124,15 @@ export default defineComponent({
         editor?.updateOptions({ readOnly: isReadOnly, formatOnType: !isReadOnly, formatOnPaste: !isReadOnly });
       },
     );
+    // language 只在 create 时传给 monaco，运行期切换必须显式改 model —— 否则宿主切「常量/表达式」
+    // 时高亮与诊断不会跟着变（仍按 json 报错）。
+    watch(
+      () => props.language,
+      (language) => {
+        const model = editor?.getModel();
+        if (model) monaco.editor.setModelLanguage(model, language);
+      },
+    );
     watch(isDark, () => {
       monaco.editor.setTheme(getTheme());
     });
@@ -138,6 +147,19 @@ export default defineComponent({
     const openDialog = () => {
       dialogRef.value?.openDialog();
     };
+
+    /**
+     * 在光标处插入文本（供「可用变量」面板点击插入用）。
+     * 用 monaco 的 'type' 触发器而非直接改 model：走编辑器自身的输入路径，
+     * 撤销栈、自动闭合括号、onDidChangeModelContent → emit('update:modelValue') 都是自然行为。
+     */
+    const insertAtCursor = (text: string) => {
+      if (!editor || props.readOnly) return;
+      editor.focus();
+      editor.trigger('insert-variable', 'type', { text });
+    };
+
+    expose({ insertAtCursor });
 
     return () => {
       return (

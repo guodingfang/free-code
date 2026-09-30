@@ -10,6 +10,8 @@
     "./apiEnvelope": "./src/apiEnvelope.ts",
     "./authRefresh": "./src/authRefresh.ts",
     "./authTicket": "./src/authTicket.ts",
+    "./expression": "./src/expression.ts",
+    "./storage": "./src/storage.ts",
     "./style": "./src/style/index.ts"
   },
   "scripts": {

@@ -82,9 +82,18 @@ function tokenize(source: string): Token[] {
       continue;
     }
 
+    // 多字符运算符：必须先试三字符再试双字符。`===` / `!==` 若按 slice(pos, pos + 2) 取，
+    // 只会命中 `==` / `!=`，剩下的孤立 `=` 不在任何字符集里 → 抛「表达式包含不支持的字符」。
+    const three = source.slice(position, position + 3);
+    if (three === '===' || three === '!==') {
+      tokens.push({ type: 'op', value: three });
+      position += 3;
+      continue;
+    }
+
     // 双字符运算符
     const two = source.slice(position, position + 2);
-    if (['===', '!==', '==', '!=', '<=', '>=', '&&', '||'].includes(two)) {
+    if (['==', '!=', '<=', '>=', '&&', '||'].includes(two)) {
       tokens.push({ type: 'op', value: two });
       position += 2;
       continue;
@@ -369,6 +378,20 @@ export function evaluateExpression(expression: string, context: Record<string, a
   const tokens = tokenize(expression);
   if (tokens.length === 0) return undefined;
   return new Parser(tokens, context).parse();
+}
+
+/**
+ * 求值「条件」表达式：`{{ expr }}` 与裸 `expr` 两种写法都接受（解析失败会抛）。
+ *
+ * 条件与「值」的差别就在这里：值走 resolveExpressions（本来就认 {{ }}），
+ * 而条件过去被直接交给 evaluateExpression，后者会把 `{` 当对象字面量开始解析，
+ * 遇到第二个 `{` 立刻抛「对象键需为标识符或字符串」—— 所以带括号的条件必然解析失败。
+ *
+ * 运行时（@free-code/store 的 passWhen）与编辑器侧的合法性校验共用此函数，
+ * 保证「UI 说能解析」与「运行时真能解析」是同一口径。
+ */
+export function evaluateCondition(when: string, context: Record<string, any>): any {
+  return when.includes('{{') ? resolveExpressions(when, context) : evaluateExpression(when, context);
 }
 
 const FULL_EXPR_RE = /^\s*\{\{\s*([\s\S]+?)\s*\}\}\s*$/;

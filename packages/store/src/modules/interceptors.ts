@@ -1,5 +1,5 @@
 import type { AfterRequestRule, BeforeRequestRule, RequestInterceptors } from '@free-code/types';
-import { evaluateExpression, resolveExpressions } from '@free-code/utils';
+import { evaluateCondition, resolveExpressions } from '@free-code/utils';
 import { get, set as lodashSet } from 'lodash-es';
 
 /**
@@ -7,7 +7,8 @@ import { get, set as lodashSet } from 'lodash-es';
  *
  * 规则 value 存 raw JSON：字符串含 {{ }} 时经 resolveExpressions 求值（整串可返回任意类型），
  * 其余按常量直通；when 为条件（含 {{ }} 或裸表达式均可由安全引擎解析，空串恒真）。
- * 表达式 context 由调用方构造（标准 { apis, vars }，可追加 env/data/raw/row/index）。
+ * 表达式 context 由调用方构造（标准 { apis, vars, sessionStorage, localStorage }，
+ * 可追加 env / data / raw / row / index）—— 见 data.ts 的 buildExpressionContext / buildRuleContext。
  */
 
 /** 已组好的请求（before 仅加工 headers/params/timeout/data；url/baseURL/method 只读不动） */
@@ -43,9 +44,12 @@ function resolveValue(value: unknown, context: Record<string, any>): any {
 function passWhen(when: string | undefined, context: Record<string, any>): boolean {
   if (!when || !when.trim()) return true;
   try {
-    return Boolean(evaluateExpression(when, context));
-  } catch {
-    // 无法解析（含中文等）按恒真放行，避免误伤
+    // 口径与编辑器侧的合法性校验共用 evaluateCondition（含 {{ }} 与裸表达式两种写法）
+    return Boolean(evaluateCondition(when, context));
+  } catch (error) {
+    // 无法解析（含中文等）按恒真放行，避免误伤存量页面 —— 但不再静默：
+    // 静默恒真会让「条件写错」表现为「条件完全不生效」，极难排查。
+    console.warn('[interceptors] 生效条件解析失败，已按恒真放行：', when, error);
     return true;
   }
 }
