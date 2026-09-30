@@ -921,22 +921,7 @@ const plugins = [
   
 ];
 
-const assets = {
-  "/index.mjs": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"3dad8-nEL1rs/55MWv0pCq/cqjgbNhqMo\"",
-    "mtime": "2026-09-10T03:55:31.040Z",
-    "size": 252632,
-    "path": "index.mjs"
-  },
-  "/index.mjs.map": {
-    "type": "application/json",
-    "etag": "\"ef910-QRhunJkxXgFjeNY54xTvgc7JkKE\"",
-    "mtime": "2026-09-10T03:55:31.040Z",
-    "size": 981264,
-    "path": "index.mjs.map"
-  }
-};
+const assets = {};
 
 function readAsset (id) {
   const serverDir = dirname$1(fileURLToPath(globalThis._importMeta_.url));
@@ -1037,10 +1022,13 @@ let seeding = null;
 function genId(prefix = "id") {
   return prefix + "_" + Number(Math.random().toString().substring(2, 12) + Date.now()).toString(36).slice(0, 10);
 }
+const pad = (value) => String(value).padStart(2, "0");
+function dateOf(date) {
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
 function now() {
-  const d = /* @__PURE__ */ new Date();
-  const pad = (n) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  const date = /* @__PURE__ */ new Date();
+  return `${dateOf(date)} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
 }
 async function file(table) {
   return path.join(DATA_DIR, `${table}.json`);
@@ -1099,9 +1087,9 @@ function accessTtlSeconds() {
 function computePermissions(roleIds, roles) {
   var _a;
   const merged = /* @__PURE__ */ new Set();
-  for (const rid of roleIds) {
-    const role = roles.find((r) => r.id === rid);
-    (_a = role == null ? void 0 : role.menuCodes) == null ? void 0 : _a.forEach((c) => merged.add(c));
+  for (const roleId of roleIds) {
+    const role = roles.find((role2) => role2.id === roleId);
+    (_a = role == null ? void 0 : role.menuCodes) == null ? void 0 : _a.forEach((code) => merged.add(code));
   }
   if (merged.has("*")) return ["*"];
   return Array.from(merged);
@@ -1128,7 +1116,7 @@ async function getUserByToken(token) {
   if (!claims) return null;
   const users = await readTable("users");
   const roles = await readTable("roles");
-  const user = users.find((u) => u.username === claims.username);
+  const user = users.find((user2) => user2.username === claims.username);
   if (!user) return null;
   return {
     user,
@@ -1644,7 +1632,7 @@ const pageData = {
                 {
                   id: "Card_a5n1er90d0",
                   parentId: "TabPanelPage_3t1qzpazm3",
-                  type: "Card",
+                  type: "CardPro",
                   name: "Card\u5BB9\u5668",
                   elements: [
                     {
@@ -1673,7 +1661,7 @@ const pageData = {
                 {
                   id: "Card_5ncjub0cla",
                   parentId: "TabPanelPage_3t1qzpazm3",
-                  type: "Card",
+                  type: "CardPro",
                   name: "Card\u5BB9\u5668",
                   elements: [
                     {
@@ -1817,7 +1805,7 @@ const pageData = {
               api: {},
               elements: [
                 {
-                  type: "Card",
+                  type: "CardPro",
                   name: "Card\u5BB9\u5668",
                   parentId: "TabPanelPage_3t1qzpazm3",
                   id: "Card_a5n1er90d0",
@@ -1970,7 +1958,7 @@ const pageData = {
                   ]
                 },
                 {
-                  type: "Card",
+                  type: "CardPro",
                   name: "Card\u5BB9\u5668",
                   parentId: "TabPanelPage_3t1qzpazm3",
                   id: "Card_5ncjub0cla",
@@ -2324,7 +2312,7 @@ const pageData = {
           api: {},
           elements: [
             {
-              type: "Card",
+              type: "CardPro",
               name: "Card\u5BB9\u5668",
               parentId: "TabPanelPage_3t1qzpazm3",
               id: "Card_a5n1er90d0",
@@ -2477,7 +2465,7 @@ const pageData = {
               ]
             },
             {
-              type: "Card",
+              type: "CardPro",
               name: "Card\u5BB9\u5668",
               parentId: "TabPanelPage_3t1qzpazm3",
               id: "Card_5ncjub0cla",
@@ -2811,7 +2799,7 @@ const pageData = {
       api: {},
       elements: [
         {
-          type: "Card",
+          type: "CardPro",
           name: "Card\u5BB9\u5668",
           parentId: "TabPanelPage_3t1qzpazm3",
           id: "Card_a5n1er90d0",
@@ -2964,7 +2952,7 @@ const pageData = {
           ]
         },
         {
-          type: "Card",
+          type: "CardPro",
           name: "Card\u5BB9\u5668",
           parentId: "TabPanelPage_3t1qzpazm3",
           id: "Card_5ncjub0cla",
@@ -3456,7 +3444,7 @@ const pageData = {
       targetSlot: "default"
     },
     Card_a5n1er90d0: {
-      type: "Card",
+      type: "CardPro",
       name: "Card\u5BB9\u5668",
       parentId: "TabPanelPage_3t1qzpazm3",
       id: "Card_a5n1er90d0",
@@ -3726,7 +3714,7 @@ const pageData = {
       targetSlot: "default"
     },
     Card_5ncjub0cla: {
-      type: "Card",
+      type: "CardPro",
       name: "Card\u5BB9\u5668",
       parentId: "TabPanelPage_3t1qzpazm3",
       id: "Card_5ncjub0cla",
@@ -4002,7 +3990,7 @@ const pageData = {
 };
 
 async function seedData() {
-  const t = now();
+  const timestamp = now();
   const roles = [
     {
       id: "r_admin",
@@ -4010,8 +3998,8 @@ async function seedData() {
       name: "\u8D85\u7EA7\u7BA1\u7406\u5458",
       description: "\u62E5\u6709\u5168\u90E8\u6743\u9650",
       menuCodes: ["*"],
-      createdAt: t,
-      updatedAt: t
+      createdAt: timestamp,
+      updatedAt: timestamp
     },
     {
       id: "r_user",
@@ -4019,8 +4007,8 @@ async function seedData() {
       name: "\u666E\u901A\u7528\u6237",
       description: "\u53EF\u67E5\u770B\u9875\u9762/\u6A21\u677F/\u770B\u677F/\u8BBE\u7F6E",
       menuCodes: ["dashboard", "pages", "templates", "settings"],
-      createdAt: t,
-      updatedAt: t
+      createdAt: timestamp,
+      updatedAt: timestamp
     }
   ];
   const users = [
@@ -4031,8 +4019,8 @@ async function seedData() {
       nickname: "\u8D85\u7EA7\u7BA1\u7406\u5458",
       roleIds: ["r_admin"],
       status: 1,
-      createdAt: t,
-      updatedAt: t
+      createdAt: timestamp,
+      updatedAt: timestamp
     },
     {
       id: "u_user",
@@ -4041,8 +4029,8 @@ async function seedData() {
       nickname: "\u666E\u901A\u7528\u6237",
       roleIds: ["r_user"],
       status: 1,
-      createdAt: t,
-      updatedAt: t
+      createdAt: timestamp,
+      updatedAt: timestamp
     }
   ];
   await writeTable("roles", roles);
@@ -4057,8 +4045,8 @@ async function seedData() {
       path: "/admin/dashboard",
       sort: 0,
       visible: true,
-      createdAt: t,
-      updatedAt: t
+      createdAt: timestamp,
+      updatedAt: timestamp
     },
     {
       id: "m_pages",
@@ -4069,8 +4057,8 @@ async function seedData() {
       path: "/admin/pages",
       sort: 1,
       visible: true,
-      createdAt: t,
-      updatedAt: t
+      createdAt: timestamp,
+      updatedAt: timestamp
     },
     {
       id: "m_pages_trash",
@@ -4081,8 +4069,8 @@ async function seedData() {
       path: "/admin/pages/trash",
       sort: 0,
       visible: false,
-      createdAt: t,
-      updatedAt: t
+      createdAt: timestamp,
+      updatedAt: timestamp
     },
     {
       id: "m_modules",
@@ -4093,8 +4081,8 @@ async function seedData() {
       path: "/admin/modules",
       sort: 2,
       visible: true,
-      createdAt: t,
-      updatedAt: t
+      createdAt: timestamp,
+      updatedAt: timestamp
     },
     {
       id: "m_templates",
@@ -4105,8 +4093,8 @@ async function seedData() {
       path: "/admin/templates",
       sort: 3,
       visible: true,
-      createdAt: t,
-      updatedAt: t
+      createdAt: timestamp,
+      updatedAt: timestamp
     },
     {
       id: "m_assets",
@@ -4116,8 +4104,8 @@ async function seedData() {
       icon: "ep/briefcase",
       sort: 4,
       visible: true,
-      createdAt: t,
-      updatedAt: t
+      createdAt: timestamp,
+      updatedAt: timestamp
     },
     {
       id: "m_dicts",
@@ -4128,8 +4116,8 @@ async function seedData() {
       path: "/admin/assets/dicts",
       sort: 0,
       visible: true,
-      createdAt: t,
-      updatedAt: t
+      createdAt: timestamp,
+      updatedAt: timestamp
     },
     {
       id: "m_stylesets",
@@ -4140,8 +4128,8 @@ async function seedData() {
       path: "/admin/assets/stylesets",
       sort: 1,
       visible: true,
-      createdAt: t,
-      updatedAt: t
+      createdAt: timestamp,
+      updatedAt: timestamp
     },
     {
       id: "m_datasources",
@@ -4152,8 +4140,8 @@ async function seedData() {
       path: "/admin/assets/datasources",
       sort: 2,
       visible: true,
-      createdAt: t,
-      updatedAt: t
+      createdAt: timestamp,
+      updatedAt: timestamp
     },
     {
       id: "m_variables",
@@ -4164,8 +4152,8 @@ async function seedData() {
       path: "/admin/assets/variables",
       sort: 3,
       visible: true,
-      createdAt: t,
-      updatedAt: t
+      createdAt: timestamp,
+      updatedAt: timestamp
     },
     {
       id: "m_components",
@@ -4176,8 +4164,8 @@ async function seedData() {
       path: "/admin/assets/components",
       sort: 4,
       visible: true,
-      createdAt: t,
-      updatedAt: t
+      createdAt: timestamp,
+      updatedAt: timestamp
     },
     {
       id: "m_system",
@@ -4187,8 +4175,8 @@ async function seedData() {
       icon: "ep/setting",
       sort: 5,
       visible: true,
-      createdAt: t,
-      updatedAt: t
+      createdAt: timestamp,
+      updatedAt: timestamp
     },
     {
       id: "m_users",
@@ -4199,8 +4187,8 @@ async function seedData() {
       path: "/admin/system/users",
       sort: 0,
       visible: true,
-      createdAt: t,
-      updatedAt: t
+      createdAt: timestamp,
+      updatedAt: timestamp
     },
     {
       id: "m_roles",
@@ -4211,8 +4199,8 @@ async function seedData() {
       path: "/admin/system/roles",
       sort: 1,
       visible: true,
-      createdAt: t,
-      updatedAt: t
+      createdAt: timestamp,
+      updatedAt: timestamp
     },
     {
       id: "m_menus",
@@ -4223,8 +4211,8 @@ async function seedData() {
       path: "/admin/system/menus",
       sort: 2,
       visible: true,
-      createdAt: t,
-      updatedAt: t
+      createdAt: timestamp,
+      updatedAt: timestamp
     },
     {
       id: "m_logs",
@@ -4235,8 +4223,8 @@ async function seedData() {
       path: "/admin/system/logs",
       sort: 3,
       visible: true,
-      createdAt: t,
-      updatedAt: t
+      createdAt: timestamp,
+      updatedAt: timestamp
     },
     {
       id: "m_settings",
@@ -4247,12 +4235,12 @@ async function seedData() {
       path: "/admin/system/settings",
       sort: 4,
       visible: true,
-      createdAt: t,
-      updatedAt: t
+      createdAt: timestamp,
+      updatedAt: timestamp
     }
   ];
   await writeTable("menus", menus);
-  const clone = (src) => JSON.parse(JSON.stringify(src));
+  const clone = (value) => JSON.parse(JSON.stringify(value));
   const mainSchema = clone(pageData);
   const draftSchema = clone(pageData);
   draftSchema.pageId = "pg_draft_001";
@@ -4268,8 +4256,8 @@ async function seedData() {
       author: "admin",
       preview_img: mainSchema.preview_img || "",
       moduleId: mainSchema.moduleId || null,
-      createdAt: t,
-      updatedAt: t,
+      createdAt: timestamp,
+      updatedAt: timestamp,
       deletedAt: null
     },
     {
@@ -4281,8 +4269,8 @@ async function seedData() {
       author: "admin",
       preview_img: draftSchema.preview_img || "",
       moduleId: draftSchema.moduleId || null,
-      createdAt: t,
-      updatedAt: t,
+      createdAt: timestamp,
+      updatedAt: timestamp,
       deletedAt: null
     }
   ];
@@ -4298,7 +4286,7 @@ async function seedData() {
       version: 1,
       operator: "admin",
       remark: "\u9996\u6B21\u53D1\u5E03",
-      createdAt: t,
+      createdAt: timestamp,
       schema: mainSchema
     }
   ];
@@ -4313,8 +4301,8 @@ async function seedData() {
       description: "\u57FA\u4E8E\u73B0\u8D27\u4EA4\u6613\u9875\u9762\u7684\u793A\u4F8B\u6A21\u677F",
       preview_img: "",
       author: "admin",
-      createdAt: t,
-      updatedAt: t,
+      createdAt: timestamp,
+      updatedAt: timestamp,
       schema: templateSchema
     }
   ];
@@ -4334,8 +4322,8 @@ async function seedData() {
       },
       styleSetIds: ["style_shanxi_green", "style_corporate_blue", "style_dark"],
       defaultDictScopes: [],
-      createdAt: t,
-      updatedAt: t
+      createdAt: timestamp,
+      updatedAt: timestamp
     },
     {
       id: "mod_shaanxi",
@@ -4351,8 +4339,8 @@ async function seedData() {
       },
       styleSetIds: ["style_shaanxi_orange", "style_tech_purple", "style_dark"],
       defaultDictScopes: [],
-      createdAt: t,
-      updatedAt: t
+      createdAt: timestamp,
+      updatedAt: timestamp
     }
   ];
   await writeTable("modules", modules);
@@ -4377,8 +4365,8 @@ async function seedData() {
         "--border-color": "#dce1e8",
         "--border-radius": "6px"
       },
-      createdAt: t,
-      updatedAt: t
+      createdAt: timestamp,
+      updatedAt: timestamp
     },
     {
       id: "style_shaanxi_orange",
@@ -4400,8 +4388,8 @@ async function seedData() {
         "--border-color": "#ecd5b3",
         "--border-radius": "8px"
       },
-      createdAt: t,
-      updatedAt: t
+      createdAt: timestamp,
+      updatedAt: timestamp
     },
     {
       id: "style_corporate_blue",
@@ -4424,8 +4412,8 @@ async function seedData() {
         "--border-color": "#d9d9d9",
         "--border-radius": "6px"
       },
-      createdAt: t,
-      updatedAt: t
+      createdAt: timestamp,
+      updatedAt: timestamp
     },
     {
       id: "style_tech_purple",
@@ -4448,8 +4436,8 @@ async function seedData() {
         "--border-color": "#d3bfe8",
         "--border-radius": "10px"
       },
-      createdAt: t,
-      updatedAt: t
+      createdAt: timestamp,
+      updatedAt: timestamp
     },
     {
       id: "style_dark",
@@ -4473,8 +4461,8 @@ async function seedData() {
         "--border-color": "#3a3a3a",
         "--border-radius": "6px"
       },
-      createdAt: t,
-      updatedAt: t
+      createdAt: timestamp,
+      updatedAt: timestamp
     }
   ];
   await writeTable("styleSets", styleSets);
@@ -4508,8 +4496,8 @@ async function seedData() {
           total: 2
         }
       },
-      createdAt: t,
-      updatedAt: t
+      createdAt: timestamp,
+      updatedAt: timestamp
     },
     {
       id: "ds_sales_static",
@@ -4525,8 +4513,8 @@ async function seedData() {
         { month: "2\u6708", sales: 1500 },
         { month: "3\u6708", sales: 1300 }
       ],
-      createdAt: t,
-      updatedAt: t
+      createdAt: timestamp,
+      updatedAt: timestamp
     }
   ];
   await writeTable("dataSources", dataSources);
@@ -4540,8 +4528,8 @@ async function seedData() {
       value: "\u5C71\u897F\u65B0\u80FD\u6E90",
       description: "\u5168\u7AD9\u7EDF\u4E00\u7AD9\u70B9\u540D\u79F0",
       status: "enabled",
-      createdAt: t,
-      updatedAt: t
+      createdAt: timestamp,
+      updatedAt: timestamp
     },
     {
       id: "var_page_size",
@@ -4552,8 +4540,8 @@ async function seedData() {
       value: 20,
       description: "\u5217\u8868\u9ED8\u8BA4\u6BCF\u9875\u6761\u6570",
       status: "enabled",
-      createdAt: t,
-      updatedAt: t
+      createdAt: timestamp,
+      updatedAt: timestamp
     },
     {
       id: "var_show_online",
@@ -4564,8 +4552,8 @@ async function seedData() {
       value: true,
       description: "\u63A7\u5236\u8BBE\u5907\u5217\u8868\u662F\u5426\u5C55\u793A\u5728\u7EBF\u5217",
       status: "enabled",
-      createdAt: t,
-      updatedAt: t
+      createdAt: timestamp,
+      updatedAt: timestamp
     }
   ];
   await writeTable("variables", variables);
@@ -4589,8 +4577,7 @@ async function seedData() {
       parentId: compCardId,
       config: mkConfig({ text: "2 \u53F0\u8FD0\u884C\u4E2D", level: 4 }),
       methods: [],
-      api: {},
-      elements: []
+      api: {}
     },
     {
       id: compTextId,
@@ -4599,8 +4586,7 @@ async function seedData() {
       parentId: compCardId,
       config: mkConfig({ text: "\u98CE\u673A\u603B\u6570 12 \u53F0\uFF0C\u5728\u7EBF\u7387 96%" }),
       methods: [],
-      api: {},
-      elements: []
+      api: {}
     }
   ];
   const components = [
@@ -4614,13 +4600,13 @@ async function seedData() {
       visibility: "module",
       version: 1,
       author: "admin",
-      createdAt: t,
-      updatedAt: t,
+      createdAt: timestamp,
+      updatedAt: timestamp,
       content: {
         elements: [
           {
             id: compCardId,
-            type: "Card",
+            type: "CardPro",
             name: "\u8BBE\u5907\u72B6\u6001\u5361",
             parentId: void 0,
             elements: [
@@ -4632,13 +4618,12 @@ async function seedData() {
         elementsMap: {
           [compCardId]: {
             id: compCardId,
-            type: "Card",
+            type: "CardPro",
             name: "\u8BBE\u5907\u72B6\u6001\u5361",
             parentId: void 0,
             config: mkConfig({ title: "\u8BBE\u5907\u72B6\u6001\u5361", bordered: true }),
             methods: [],
-            api: {},
-            elements: compChildren
+            api: {}
           },
           [compTitleId]: compChildren[0],
           [compTextId]: compChildren[1]
@@ -4659,8 +4644,8 @@ async function seedData() {
         { code: "fault", label: "\u6545\u969C", sort: 3 }
       ],
       remark: "\u5168\u5C40\u5B57\u5178\uFF1A\u8BBE\u5907\u8FD0\u884C\u72B6\u6001",
-      createdAt: t,
-      updatedAt: t
+      createdAt: timestamp,
+      updatedAt: timestamp
     },
     {
       id: "dict_energy_type",
@@ -4673,15 +4658,14 @@ async function seedData() {
         { code: "storage", label: "\u50A8\u80FD", sort: 3 }
       ],
       remark: "\u5C71\u897F\u65B0\u80FD\u6E90\u6A21\u5757\u7EA7\u5B57\u5178",
-      createdAt: t,
-      updatedAt: t
+      createdAt: timestamp,
+      updatedAt: timestamp
     }
   ];
   await writeTable("dicts", dicts);
   const visits = [];
-  for (let i = 29; i >= 0; i--) {
-    const d = new Date(Date.now() - i * 864e5);
-    const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  for (let index = 29; index >= 0; index--) {
+    const date = dateOf(new Date(Date.now() - index * 864e5));
     visits.push({ date, visits: 40 + Math.floor(Math.random() * 160) });
   }
   await writeTable("visits", visits);
@@ -4737,14 +4721,13 @@ async function seedData() {
       createdAt: t5,
       updatedAt: t5
     },
-    // 容器组件
     {
       id: genId("cc"),
       type: "PageContainer",
       source: "system",
       name: "Page\u5BB9\u5668",
-      groupName: "Layouts",
-      sort: 0,
+      groupName: "Scene",
+      sort: 3,
       disabled: false,
       childTypes: null,
       createdAt: t5,
@@ -4755,8 +4738,8 @@ async function seedData() {
       type: "TabPanelPage",
       source: "system",
       name: "TabPanel\u5BB9\u5668",
-      groupName: "Layouts",
-      sort: 1,
+      groupName: "Scene",
+      sort: 4,
       disabled: false,
       childTypes: null,
       createdAt: t5,
@@ -4764,23 +4747,24 @@ async function seedData() {
     },
     {
       id: genId("cc"),
-      type: "Card",
+      type: "CardPro",
       source: "system",
       name: "Card\u5BB9\u5668",
-      groupName: "Layouts",
-      sort: 2,
+      groupName: "Scene",
+      sort: 5,
       disabled: false,
       childTypes: null,
       createdAt: t5,
       updatedAt: t5
     },
+    // 容器组件
     {
       id: genId("cc"),
       type: "Form",
       source: "system",
       name: "Form\u5BB9\u5668",
       groupName: "Layouts",
-      sort: 3,
+      sort: 0,
       disabled: false,
       childTypes: {
         default: [
@@ -4811,7 +4795,7 @@ async function seedData() {
       source: "system",
       name: "Flex\u5BB9\u5668",
       groupName: "Layouts",
-      sort: 4,
+      sort: 1,
       disabled: false,
       childTypes: null,
       createdAt: t5,
@@ -4823,7 +4807,7 @@ async function seedData() {
       source: "system",
       name: "Grid\u5BB9\u5668",
       groupName: "Layouts",
-      sort: 5,
+      sort: 2,
       disabled: false,
       childTypes: null,
       createdAt: t5,
@@ -4835,7 +4819,7 @@ async function seedData() {
       source: "system",
       name: "Div\u5BB9\u5668",
       groupName: "Layouts",
-      sort: 6,
+      sort: 3,
       disabled: false,
       childTypes: null,
       createdAt: t5,
@@ -5204,9 +5188,9 @@ async function readStore$1() {
 }
 function prune(store) {
   const nowMs = Date.now();
-  store.records = store.records.filter((r) => r.expireAt > nowMs);
-  for (const [familyId, at] of Object.entries(store.revokedFamilies)) {
-    if (nowMs - at > REFRESH_TTL * 1e3) delete store.revokedFamilies[familyId];
+  store.records = store.records.filter((record) => record.expireAt > nowMs);
+  for (const [familyId, revokedAt] of Object.entries(store.revokedFamilies)) {
+    if (nowMs - revokedAt > REFRESH_TTL * 1e3) delete store.revokedFamilies[familyId];
   }
 }
 async function getEpoch(userId) {
@@ -5242,36 +5226,36 @@ async function issueSession(userId, username, jti) {
     return { refreshToken: record.rt, jti: record.jti };
   });
 }
-async function resolveRefreshOwner(rt) {
-  if (!rt) return null;
+async function resolveRefreshOwner(refreshToken) {
+  if (!refreshToken) return null;
   const store = await readStore$1();
-  const rec = store.records.find((r) => r.rt === rt && r.expireAt > Date.now());
-  if (!rec || store.revokedFamilies[rec.familyId]) return null;
-  return { userId: rec.userId, username: rec.username };
+  const record = store.records.find((record2) => record2.rt === refreshToken && record2.expireAt > Date.now());
+  if (!record || store.revokedFamilies[record.familyId]) return null;
+  return { userId: record.userId, username: record.username };
 }
-async function rotateRefresh(rt) {
-  if (!rt) return { ok: false, reason: "invalid" };
+async function rotateRefresh(refreshToken) {
+  if (!refreshToken) return { ok: false, reason: "invalid" };
   return serial$1(async () => {
     const store = await readStore$1();
     prune(store);
-    const rec = store.records.find((r) => r.rt === rt);
-    if (!rec) return { ok: false, reason: "invalid" };
-    if (store.revokedFamilies[rec.familyId]) return { ok: false, reason: "invalid" };
-    if (rec.epoch !== (store.epochs[rec.userId] || 0)) return { ok: false, reason: "invalid" };
-    if (rec.status === "rotated") {
-      const withinGrace = GRACE_MS > 0 && rec.rotatedAt != null && Date.now() - rec.rotatedAt <= GRACE_MS;
-      const successor = withinGrace && rec.successor ? store.records.find((r) => r.rt === rec.successor) : void 0;
+    const record = store.records.find((record2) => record2.rt === refreshToken);
+    if (!record) return { ok: false, reason: "invalid" };
+    if (store.revokedFamilies[record.familyId]) return { ok: false, reason: "invalid" };
+    if (record.epoch !== (store.epochs[record.userId] || 0)) return { ok: false, reason: "invalid" };
+    if (record.status === "rotated") {
+      const withinGrace = GRACE_MS > 0 && record.rotatedAt != null && Date.now() - record.rotatedAt <= GRACE_MS;
+      const successor = withinGrace && record.successor ? store.records.find((successorRecord) => successorRecord.rt === record.successor) : void 0;
       if (successor && successor.status === "active") {
         return { ok: true, refreshToken: successor.rt, record: successor, grace: true };
       }
-      store.revokedFamilies[rec.familyId] = Date.now();
+      store.revokedFamilies[record.familyId] = Date.now();
       await writeObject("refresh", store);
       return { ok: false, reason: "reuse" };
     }
-    const next = { ...rec, rt: newRt(), issuedAt: Date.now(), status: "active" };
-    rec.status = "rotated";
-    rec.rotatedAt = Date.now();
-    rec.successor = next.rt;
+    const next = { ...record, rt: newRt(), issuedAt: Date.now(), status: "active" };
+    record.status = "rotated";
+    record.rotatedAt = Date.now();
+    record.successor = next.rt;
     store.records.push(next);
     await writeObject("refresh", store);
     return { ok: true, refreshToken: next.rt, record: next, grace: false };
@@ -5307,7 +5291,7 @@ async function issueTicket(userId, username, target, jti) {
       epoch,
       expireAt: nowMs + TICKET_TTL * 1e3
     };
-    store.records = store.records.filter((r) => r.expireAt > nowMs);
+    store.records = store.records.filter((record2) => record2.expireAt > nowMs);
     store.records.push(record);
     await writeObject("ticket", store);
     return { ticket: record.ticket, expiresIn: TICKET_TTL };
@@ -5319,9 +5303,9 @@ async function takeTicket(ticket) {
     const store = await readStore();
     const nowMs = Date.now();
     const before = store.records.length;
-    const idx = store.records.findIndex((r) => r.ticket === ticket);
-    const record = idx >= 0 ? store.records.splice(idx, 1)[0] : null;
-    store.records = store.records.filter((r) => r.expireAt > nowMs);
+    const index = store.records.findIndex((record2) => record2.ticket === ticket);
+    const record = index >= 0 ? store.records.splice(index, 1)[0] : null;
+    store.records = store.records.filter((record2) => record2.expireAt > nowMs);
     if (record || store.records.length !== before) await writeObject("ticket", store);
     if (!record || record.expireAt <= nowMs) return null;
     if (record.epoch !== await getEpoch(record.userId)) return null;
@@ -5334,7 +5318,7 @@ const exchange_post = defineEventHandler(async (event) => {
   const record = await takeTicket(String(body.ticket || ""));
   if (!record) return fail("\u7968\u636E\u65E0\u6548\u6216\u5DF2\u8FC7\u671F", 1002);
   const users = await readTable("users");
-  const user = users.find((u) => u.id === record.userId);
+  const user = users.find((user2) => user2.id === record.userId);
   if (!user) return fail("\u7968\u636E\u65E0\u6548\u6216\u5DF2\u8FC7\u671F", 1002);
   if (user.status === 0) return fail("\u8D26\u53F7\u5DF2\u88AB\u7981\u7528");
   const session = await issueSession(user.id, user.username);
@@ -5366,7 +5350,7 @@ const login_post = defineEventHandler(async (event) => {
   const body = await readBody(event) || {};
   const users = await readTable("users");
   await readTable("roles");
-  const user = users.find((u) => u.username === body.username && u.password === body.password);
+  const user = users.find((user2) => user2.username === body.username && user2.password === body.password);
   if (!user) return fail("\u8D26\u53F7\u6216\u5BC6\u7801\u9519\u8BEF");
   if (user.status === 0) return fail("\u8D26\u53F7\u5DF2\u88AB\u7981\u7528");
   const session = await issueSession(user.id, user.username);
@@ -5475,7 +5459,7 @@ const user_get$1 = /*#__PURE__*/Object.freeze({
 const _id_$m = defineEventHandler(async (event) => {
   const id = getRouterParam(event, "id");
   const list = await readTable("componentConfigs");
-  const index = list.findIndex((c) => c.id === id);
+  const index = list.findIndex((componentConfig) => componentConfig.id === id);
   if (index === -1) return fail("\u7EC4\u4EF6\u914D\u7F6E\u4E0D\u5B58\u5728");
   const oldItem = { ...list[index] };
   if (event.method === "GET") {
@@ -5530,13 +5514,13 @@ const index$q = defineEventHandler(async (event) => {
     const groupName = query.groupName;
     const disabled = query.disabled;
     let filtered = list;
-    if (source) filtered = filtered.filter((c) => c.source === source);
-    if (groupName) filtered = filtered.filter((c) => c.groupName === groupName);
-    if (disabled === "true") filtered = filtered.filter((c) => c.disabled);
-    else if (disabled === "false") filtered = filtered.filter((c) => !c.disabled);
-    filtered.sort((a, b) => {
-      if (a.groupName !== b.groupName) return (a.groupName || "").localeCompare(b.groupName || "");
-      return a.sort - b.sort;
+    if (source) filtered = filtered.filter((componentConfig) => componentConfig.source === source);
+    if (groupName) filtered = filtered.filter((componentConfig) => componentConfig.groupName === groupName);
+    if (disabled === "true") filtered = filtered.filter((componentConfig) => componentConfig.disabled);
+    else if (disabled === "false") filtered = filtered.filter((componentConfig) => !componentConfig.disabled);
+    filtered.sort((left, right) => {
+      if (left.groupName !== right.groupName) return (left.groupName || "").localeCompare(right.groupName || "");
+      return left.sort - right.sort;
     });
     return ok(filtered);
   }
@@ -5544,7 +5528,7 @@ const index$q = defineEventHandler(async (event) => {
     const body = await readBody(event);
     if (!body.type) return fail("type \u4E0D\u80FD\u4E3A\u7A7A");
     const list = await readTable("componentConfigs");
-    if (list.some((c) => c.type === body.type)) return fail("\u8BE5 type \u5DF2\u5B58\u5728");
+    if (list.some((componentConfig) => componentConfig.type === body.type)) return fail("\u8BE5 type \u5DF2\u5B58\u5728");
     const item = {
       id: genId("cc"),
       type: body.type,
@@ -5595,39 +5579,41 @@ const TRANSITION_LOG = {
 const _id_$k = defineEventHandler(async (event) => {
   const { id } = getRouterParams(event);
   const components = await readTable("components");
-  const idx = components.findIndex((c) => c.id === id);
-  if (idx === -1) return fail("\u7EC4\u5408\u7EC4\u4EF6\u4E0D\u5B58\u5728", 404);
-  const cur = components[idx];
+  const index = components.findIndex((component) => component.id === id);
+  if (index === -1) return fail("\u7EC4\u5408\u7EC4\u4EF6\u4E0D\u5B58\u5728", 404);
+  const current = components[index];
   const method = event.method;
   if (method === "GET") {
-    return ok(cur);
+    return ok(current);
   }
   if (method === "PUT") {
     const body = await readBody(event);
     const operator = body.operator || "admin";
-    if (body.code && body.code !== cur.code && components.some((c) => c.code === body.code)) return fail("\u7EC4\u4EF6\u7F16\u7801\u5DF2\u5B58\u5728");
-    const updated = { ...cur };
+    if (body.code && body.code !== current.code && components.some((component) => component.code === body.code)) {
+      return fail("\u7EC4\u4EF6\u7F16\u7801\u5DF2\u5B58\u5728");
+    }
+    const updated = { ...current };
     if (body.code) updated.code = body.code;
     if (body.name) updated.name = body.name;
     if (body.description !== void 0) updated.description = body.description;
     if (body.visibility) updated.visibility = body.visibility;
     if (body.content) updated.content = body.content;
     let statusChanged = false;
-    if (body.status && body.status !== cur.status) {
-      if (!TRANSITIONS[cur.status].includes(body.status)) {
-        return fail(`\u4E0D\u5141\u8BB8\u4ECE ${cur.status} \u8FC1\u79FB\u5230 ${body.status}`);
+    if (body.status && body.status !== current.status) {
+      if (!TRANSITIONS[current.status].includes(body.status)) {
+        return fail(`\u4E0D\u5141\u8BB8\u4ECE ${current.status} \u8FC1\u79FB\u5230 ${body.status}`);
       }
       updated.status = body.status;
       statusChanged = true;
-      if (body.status === "published") updated.version = (cur.version || 1) + 1;
+      if (body.status === "published") updated.version = (current.version || 1) + 1;
     }
     updated.updatedAt = now();
-    components[idx] = updated;
+    components[index] = updated;
     await writeTable("components", components);
     let action = "UPDATE_COMPONENT";
     let actionLabel = "\u66F4\u65B0\u7EC4\u5408\u7EC4\u4EF6";
     if (statusChanged) {
-      const pair = TRANSITION_LOG[`${cur.status}\u2192${updated.status}`];
+      const pair = TRANSITION_LOG[`${current.status}\u2192${updated.status}`];
       if (pair) {
         [action, actionLabel] = pair;
       }
@@ -5636,9 +5622,9 @@ const _id_$k = defineEventHandler(async (event) => {
     return ok(updated);
   }
   if (method === "DELETE") {
-    if (cur.status === "published") return fail("\u5DF2\u53D1\u5E03\u7EC4\u4EF6\u4E0D\u53EF\u5220\u9664\uFF0C\u8BF7\u5148\u4E0B\u7EBF");
+    if (current.status === "published") return fail("\u5DF2\u53D1\u5E03\u7EC4\u4EF6\u4E0D\u53EF\u5220\u9664\uFF0C\u8BF7\u5148\u4E0B\u7EBF");
     const body = await readBody(event).catch(() => ({}));
-    const [removed] = components.splice(idx, 1);
+    const [removed] = components.splice(index, 1);
     await writeTable("components", components);
     await writeLog({
       operator: body.operator || "admin",
@@ -5664,21 +5650,21 @@ const index$o = defineEventHandler(async (event) => {
     const query = getQuery$1(event);
     let list = await readTable("components");
     if (query.keyword) {
-      const kw = query.keyword.trim();
+      const keyword = query.keyword.trim();
       list = list.filter(
-        (c) => c.name.includes(kw) || c.code.includes(kw) || (c.description || "").includes(kw)
+        (component) => component.name.includes(keyword) || component.code.includes(keyword) || (component.description || "").includes(keyword)
       );
     }
-    if (query.moduleId) list = list.filter((c) => c.moduleId === query.moduleId);
-    if (query.status) list = list.filter((c) => c.status === query.status);
-    if (query.visibility) list = list.filter((c) => c.visibility === query.visibility);
-    list = list.slice().sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    if (query.moduleId) list = list.filter((component) => component.moduleId === query.moduleId);
+    if (query.status) list = list.filter((component) => component.status === query.status);
+    if (query.visibility) list = list.filter((component) => component.visibility === query.visibility);
+    list = list.slice().sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
     const total = list.length;
     const page = Number(query.page || 1);
     const pageSize = Number(query.pageSize || 10);
     const start = (page - 1) * pageSize;
     const rows = list.slice(start, start + pageSize);
-    if (query.includeContent !== "1") rows.forEach((c) => delete c.content);
+    if (query.includeContent !== "1") rows.forEach((component) => delete component.content);
     return ok({ list: rows, total });
   }
   if (method === "POST") {
@@ -5686,9 +5672,9 @@ const index$o = defineEventHandler(async (event) => {
     if (!body.code || !body.name || !body.moduleId) return fail("\u7F3A\u5C11 code\u3001name \u6216 moduleId");
     if (!body.content) return fail("\u7F3A\u5C11 content\uFF08\u7EC4\u5408\u7EC4\u4EF6\u5185\u5BB9\uFF09");
     const components = await readTable("components");
-    if (components.some((c) => c.code === body.code)) return fail("\u7EC4\u4EF6\u7F16\u7801\u5DF2\u5B58\u5728");
+    if (components.some((component2) => component2.code === body.code)) return fail("\u7EC4\u4EF6\u7F16\u7801\u5DF2\u5B58\u5728");
     const { operator, ...rest } = body;
-    const t = now();
+    const timestamp = now();
     const component = {
       id: genId("comp"),
       ...rest,
@@ -5700,8 +5686,8 @@ const index$o = defineEventHandler(async (event) => {
       version: 1,
       author: operator || "admin",
       description: rest.description || "",
-      createdAt: t,
-      updatedAt: t
+      createdAt: timestamp,
+      updatedAt: timestamp
     };
     components.push(component);
     await writeTable("components", components);
@@ -5733,17 +5719,17 @@ const stats_get = defineEventHandler(async (event) => {
     readTable("visits")
   ]);
   const days = Number(query.days || 7);
-  const startIdx = Math.max(0, visits.length - days);
-  const recentVisits = visits.slice(startIdx);
+  const startIndex = Math.max(0, visits.length - days);
+  const recentVisits = visits.slice(startIndex);
   const today = ((_a = visits[visits.length - 1]) == null ? void 0 : _a.visits) || 0;
   const stats = {
-    totalPages: pages.filter((p) => !p.deletedAt).length,
-    publishedPages: pages.filter((p) => p.status === "published" && !p.deletedAt).length,
-    offlinePages: pages.filter((p) => p.status === "offline" && !p.deletedAt).length,
-    draftPages: pages.filter((p) => p.status === "draft" && !p.deletedAt).length,
+    totalPages: pages.filter((page) => !page.deletedAt).length,
+    publishedPages: pages.filter((page) => page.status === "published" && !page.deletedAt).length,
+    offlinePages: pages.filter((page) => page.status === "offline" && !page.deletedAt).length,
+    draftPages: pages.filter((page) => page.status === "draft" && !page.deletedAt).length,
     totalUsers: users.length,
     totalTemplates: templates.length,
-    totalVisits: recentVisits.reduce((s, v) => s + v.visits, 0),
+    totalVisits: recentVisits.reduce((sum, visit) => sum + visit.visits, 0),
     todayVisits: today
   };
   return ok(stats);
@@ -5768,9 +5754,8 @@ const trend_get$1 = /*#__PURE__*/Object.freeze({
 
 const visit_post = defineEventHandler(async (event) => {
   const visits = await readTable("visits");
-  const d = /* @__PURE__ */ new Date();
-  const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-  const today = visits.find((v) => v.date === date);
+  const date = dateOf(/* @__PURE__ */ new Date());
+  const today = visits.find((visit) => visit.date === date);
   if (today) today.visits += 1;
   else visits.push({ date, visits: 1 });
   await writeTable("visits", visits);
@@ -5785,25 +5770,27 @@ const visit_post$1 = /*#__PURE__*/Object.freeze({
 const _id_$i = defineEventHandler(async (event) => {
   const { id } = getRouterParams(event);
   const dataSources = await readTable("dataSources");
-  const idx = dataSources.findIndex((d) => d.id === id);
-  if (idx === -1) return fail("\u6570\u636E\u6E90\u4E0D\u5B58\u5728", 404);
+  const index = dataSources.findIndex((dataSource) => dataSource.id === id);
+  if (index === -1) return fail("\u6570\u636E\u6E90\u4E0D\u5B58\u5728", 404);
   const method = event.method;
   if (method === "GET") {
-    return ok(dataSources[idx]);
+    return ok(dataSources[index]);
   }
   if (method === "PUT") {
     const body = await readBody(event);
-    const cur = dataSources[idx];
-    if (body.code && body.code !== cur.code && dataSources.some((d) => d.code === body.code)) return fail("\u6570\u636E\u6E90\u7F16\u7801\u5DF2\u5B58\u5728");
+    const current = dataSources[index];
+    if (body.code && body.code !== current.code && dataSources.some((dataSource) => dataSource.code === body.code)) {
+      return fail("\u6570\u636E\u6E90\u7F16\u7801\u5DF2\u5B58\u5728");
+    }
     const updated = {
-      ...cur,
+      ...current,
       ...body,
-      id: cur.id,
-      code: body.code || cur.code,
-      moduleId: body.moduleId || cur.moduleId,
+      id: current.id,
+      code: body.code || current.code,
+      moduleId: body.moduleId || current.moduleId,
       updatedAt: now()
     };
-    dataSources[idx] = updated;
+    dataSources[index] = updated;
     await writeTable("dataSources", dataSources);
     await writeLog({
       operator: body.operator || "admin",
@@ -5816,7 +5803,7 @@ const _id_$i = defineEventHandler(async (event) => {
     return ok(updated);
   }
   if (method === "DELETE") {
-    const [removed] = dataSources.splice(idx, 1);
+    const [removed] = dataSources.splice(index, 1);
     await writeTable("dataSources", dataSources);
     await writeLog({
       operator: "admin",
@@ -5843,12 +5830,14 @@ const index$m = defineEventHandler(async (event) => {
     const query = getQuery$1(event);
     let list = await readTable("dataSources");
     if (query.keyword) {
-      const kw = query.keyword.trim();
-      list = list.filter((d) => d.name.includes(kw) || d.code.includes(kw) || (d.description || "").includes(kw));
+      const keyword = query.keyword.trim();
+      list = list.filter(
+        (dataSource) => dataSource.name.includes(keyword) || dataSource.code.includes(keyword) || (dataSource.description || "").includes(keyword)
+      );
     }
-    if (query.moduleId) list = list.filter((d) => d.moduleId === query.moduleId);
-    if (query.status) list = list.filter((d) => d.status === query.status);
-    list = list.slice().sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    if (query.moduleId) list = list.filter((dataSource) => dataSource.moduleId === query.moduleId);
+    if (query.status) list = list.filter((dataSource) => dataSource.status === query.status);
+    list = list.slice().sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
     const total = list.length;
     const page = Number(query.page || 1);
     const pageSize = Number(query.pageSize || 10);
@@ -5859,9 +5848,9 @@ const index$m = defineEventHandler(async (event) => {
     const body = await readBody(event);
     if (!body.code || !body.name || !body.moduleId) return fail("\u7F3A\u5C11 code\u3001name \u6216 moduleId");
     const dataSources = await readTable("dataSources");
-    if (dataSources.some((d) => d.code === body.code)) return fail("\u6570\u636E\u6E90\u7F16\u7801\u5DF2\u5B58\u5728");
+    if (dataSources.some((dataSource2) => dataSource2.code === body.code)) return fail("\u6570\u636E\u6E90\u7F16\u7801\u5DF2\u5B58\u5728");
     const { operator, ...rest } = body;
-    const t = now();
+    const timestamp = now();
     const dataSource = {
       id: genId("ds"),
       ...rest,
@@ -5872,8 +5861,8 @@ const index$m = defineEventHandler(async (event) => {
       autoLoad: (_a = rest.autoLoad) != null ? _a : false,
       status: rest.status || "enabled",
       description: rest.description || "",
-      createdAt: t,
-      updatedAt: t
+      createdAt: timestamp,
+      updatedAt: timestamp
     };
     dataSources.push(dataSource);
     await writeTable("dataSources", dataSources);
@@ -5907,30 +5896,32 @@ const demo_get$1 = /*#__PURE__*/Object.freeze({
 const _id_$g = defineEventHandler(async (event) => {
   const { id } = getRouterParams(event);
   const dicts = await readTable("dicts");
-  const idx = dicts.findIndex((d) => d.id === id);
-  if (idx === -1) return fail("\u5B57\u5178\u4E0D\u5B58\u5728", 404);
+  const index = dicts.findIndex((dict) => dict.id === id);
+  if (index === -1) return fail("\u5B57\u5178\u4E0D\u5B58\u5728", 404);
   const method = event.method;
   if (method === "GET") {
-    return ok(dicts[idx]);
+    return ok(dicts[index]);
   }
   if (method === "PUT") {
     const body = await readBody(event);
-    const cur = dicts[idx];
-    if (body.dictType && body.dictType !== cur.dictType && dicts.some((d) => d.dictType === body.dictType)) return fail("\u5B57\u5178\u7C7B\u578B\u5DF2\u5B58\u5728");
+    const current = dicts[index];
+    if (body.dictType && body.dictType !== current.dictType && dicts.some((dict) => dict.dictType === body.dictType)) {
+      return fail("\u5B57\u5178\u7C7B\u578B\u5DF2\u5B58\u5728");
+    }
     const updated = {
-      ...cur,
+      ...current,
       ...body,
-      id: cur.id,
-      dictType: body.dictType || cur.dictType,
+      id: current.id,
+      dictType: body.dictType || current.dictType,
       updatedAt: now()
     };
-    dicts[idx] = updated;
+    dicts[index] = updated;
     await writeTable("dicts", dicts);
     await writeLog({ operator: body.operator || "admin", action: "UPDATE_DICT", actionLabel: "\u66F4\u65B0\u5B57\u5178", targetType: "dict", targetId: id, detail: updated.dictTypeName });
     return ok(updated);
   }
   if (method === "DELETE") {
-    const [removed] = dicts.splice(idx, 1);
+    const [removed] = dicts.splice(index, 1);
     await writeTable("dicts", dicts);
     await writeLog({ operator: "admin", action: "DELETE_DICT", actionLabel: "\u5220\u9664\u5B57\u5178", targetType: "dict", targetId: id, detail: removed.dictTypeName });
     return ok(null);
@@ -5950,17 +5941,19 @@ const index$k = defineEventHandler(async (event) => {
     const query = getQuery$1(event);
     let list = await readTable("dicts");
     if (query.dictType) {
-      const dict = list.find((d) => d.dictType === query.dictType);
+      const dict = list.find((item) => item.dictType === query.dictType);
       return ok({ list: dict ? [dict] : [], total: dict ? 1 : 0 });
     }
     if (query.keyword) {
-      const kw = query.keyword.trim();
-      list = list.filter((d) => d.dictType.includes(kw) || d.dictTypeName.includes(kw) || (d.remark || "").includes(kw));
+      const keyword = query.keyword.trim();
+      list = list.filter(
+        (dict) => dict.dictType.includes(keyword) || dict.dictTypeName.includes(keyword) || (dict.remark || "").includes(keyword)
+      );
     }
     if (query.moduleId && query.moduleId !== "all") {
-      list = list.filter((d) => !d.moduleId || d.moduleId === query.moduleId);
+      list = list.filter((dict) => !dict.moduleId || dict.moduleId === query.moduleId);
     }
-    list = list.slice().sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    list = list.slice().sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
     const total = list.length;
     const page = Number(query.page || 1);
     const pageSize = Number(query.pageSize || 10);
@@ -5971,8 +5964,8 @@ const index$k = defineEventHandler(async (event) => {
     const body = await readBody(event);
     if (!body.dictType || !body.dictTypeName) return fail("\u7F3A\u5C11 dictType \u6216 dictTypeName");
     const dicts = await readTable("dicts");
-    if (dicts.some((d) => d.dictType === body.dictType)) return fail("\u5B57\u5178\u7C7B\u578B\u5DF2\u5B58\u5728");
-    const t = now();
+    if (dicts.some((dict2) => dict2.dictType === body.dictType)) return fail("\u5B57\u5178\u7C7B\u578B\u5DF2\u5B58\u5728");
+    const timestamp = now();
     const dict = {
       id: genId("dict"),
       dictType: body.dictType,
@@ -5980,8 +5973,8 @@ const index$k = defineEventHandler(async (event) => {
       moduleId: (_a = body.moduleId) != null ? _a : null,
       items: body.items || [],
       remark: body.remark || "",
-      createdAt: t,
-      updatedAt: t
+      createdAt: timestamp,
+      updatedAt: timestamp
     };
     dicts.push(dict);
     await writeTable("dicts", dicts);
@@ -6000,14 +5993,14 @@ const index$i = defineEventHandler(async (event) => {
   const query = getQuery$1(event);
   let list = await readTable("logs");
   if (query.keyword) {
-    const kw = query.keyword.trim();
-    list = list.filter((l) => {
+    const keyword = query.keyword.trim();
+    list = list.filter((log) => {
       var _a;
-      return l.operator.includes(kw) || ((_a = l.detail) == null ? void 0 : _a.includes(kw)) || l.actionLabel.includes(kw);
+      return log.operator.includes(keyword) || ((_a = log.detail) == null ? void 0 : _a.includes(keyword)) || log.actionLabel.includes(keyword);
     });
   }
-  if (query.action) list = list.filter((l) => l.action === query.action);
-  list = list.slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  if (query.action) list = list.filter((log) => log.action === query.action);
+  list = list.slice().sort((left, right) => right.createdAt.localeCompare(left.createdAt));
   const total = list.length;
   const page = Number(query.page || 1);
   const pageSize = Number(query.pageSize || 10);
@@ -6023,33 +6016,35 @@ const index$j = /*#__PURE__*/Object.freeze({
 const _id_$e = defineEventHandler(async (event) => {
   const { id } = getRouterParams(event);
   const menus = await readTable("menus");
-  const idx = menus.findIndex((m) => m.id === id);
-  if (idx === -1) return fail("\u83DC\u5355\u4E0D\u5B58\u5728", 404);
+  const index = menus.findIndex((menu) => menu.id === id);
+  if (index === -1) return fail("\u83DC\u5355\u4E0D\u5B58\u5728", 404);
   const method = event.method;
   if (method === "GET") {
-    return ok(menus[idx]);
+    return ok(menus[index]);
   }
   if (method === "PUT") {
     const body = await readBody(event);
-    const cur = menus[idx];
-    if (body.code && body.code !== cur.code && menus.some((m) => m.code === body.code)) return fail("\u83DC\u5355\u7F16\u7801\u5DF2\u5B58\u5728");
+    const current = menus[index];
+    if (body.code && body.code !== current.code && menus.some((menu) => menu.code === body.code)) {
+      return fail("\u83DC\u5355\u7F16\u7801\u5DF2\u5B58\u5728");
+    }
     if (body.parentId === id) return fail("\u4E0D\u80FD\u5C06\u83DC\u5355\u8BBE\u4E3A\u81EA\u5DF1\u7684\u5B50\u7EA7");
     const updated = {
-      ...cur,
+      ...current,
       ...body,
-      id: cur.id,
-      createdAt: cur.createdAt,
+      id: current.id,
+      createdAt: current.createdAt,
       updatedAt: now()
     };
-    menus[idx] = updated;
+    menus[index] = updated;
     await writeTable("menus", menus);
     await writeLog({ operator: "admin", action: "UPDATE_MENU", actionLabel: "\u66F4\u65B0\u83DC\u5355", targetType: "menu", targetId: id, detail: updated.label });
     return ok(updated);
   }
   if (method === "DELETE") {
-    const children = menus.filter((m) => m.parentId === id);
+    const children = menus.filter((menu) => menu.parentId === id);
     if (children.length > 0) return fail("\u8BF7\u5148\u5220\u9664\u5B50\u83DC\u5355");
-    const [removed] = menus.splice(idx, 1);
+    const [removed] = menus.splice(index, 1);
     await writeTable("menus", menus);
     await writeLog({ operator: "admin", action: "DELETE_MENU", actionLabel: "\u5220\u9664\u83DC\u5355", targetType: "menu", targetId: id, detail: removed.label });
     return ok(null);
@@ -6065,9 +6060,11 @@ const _id_$f = /*#__PURE__*/Object.freeze({
 const delete_post$4 = defineEventHandler(async (event) => {
   const body = await readBody(event);
   const menus = await readTable("menus");
-  const menu = menus.find((m) => m.id === body.id);
+  const menu = menus.find((menu2) => menu2.id === body.id);
   if (!menu) return fail("\u83DC\u5355\u4E0D\u5B58\u5728");
-  if (menus.some((m) => m.parentId === body.id && !m.deletedAt)) return fail("\u8BF7\u5148\u5220\u9664\u5B50\u83DC\u5355");
+  if (menus.some((menu2) => menu2.parentId === body.id && !menu2.deletedAt)) {
+    return fail("\u8BF7\u5148\u5220\u9664\u5B50\u83DC\u5355");
+  }
   menu.deletedAt = now();
   menu.updatedAt = now();
   await writeTable("menus", menus);
@@ -6083,7 +6080,7 @@ const delete_post$5 = /*#__PURE__*/Object.freeze({
 const detail_get$4 = defineEventHandler(async (event) => {
   const query = getQuery$1(event);
   const menus = await readTable("menus");
-  const menu = menus.find((m) => m.id === query.id && !m.deletedAt);
+  const menu = menus.find((menu2) => menu2.id === query.id && !menu2.deletedAt);
   if (!menu) return fail("\u83DC\u5355\u4E0D\u5B58\u5728");
   return ok(menu);
 });
@@ -6098,8 +6095,8 @@ const index_post$4 = defineEventHandler(async (event) => {
   const body = await readBody(event);
   if (!body.code || !body.label) return fail("\u7F3A\u5C11 code \u6216 label");
   const menus = await readTable("menus");
-  if (menus.some((m) => m.code === body.code)) return fail("\u83DC\u5355\u7F16\u7801\u5DF2\u5B58\u5728");
-  const t = now();
+  if (menus.some((menu2) => menu2.code === body.code)) return fail("\u83DC\u5355\u7F16\u7801\u5DF2\u5B58\u5728");
+  const timestamp = now();
   const menu = {
     id: genId("m"),
     parentId: body.parentId || null,
@@ -6109,8 +6106,8 @@ const index_post$4 = defineEventHandler(async (event) => {
     path: body.path,
     sort: (_a = body.sort) != null ? _a : 0,
     visible: (_b = body.visible) != null ? _b : true,
-    createdAt: t,
-    updatedAt: t
+    createdAt: timestamp,
+    updatedAt: timestamp
   };
   menus.push(menu);
   await writeTable("menus", menus);
@@ -6128,14 +6125,14 @@ const index$g = defineEventHandler(async (event) => {
   const method = event.method;
   if (method === "GET") {
     const menus = await readTable("menus");
-    menus.sort((a, b) => a.sort - b.sort);
+    menus.sort((left, right) => left.sort - right.sort);
     return ok(menus);
   }
   if (method === "POST") {
     const body = await readBody(event);
     const menus = await readTable("menus");
-    if (menus.some((m) => m.code === body.code)) return fail("\u83DC\u5355\u7F16\u7801\u5DF2\u5B58\u5728");
-    const t = now();
+    if (menus.some((menu2) => menu2.code === body.code)) return fail("\u83DC\u5355\u7F16\u7801\u5DF2\u5B58\u5728");
+    const timestamp = now();
     const menu = {
       id: genId("m"),
       parentId: body.parentId || null,
@@ -6145,8 +6142,8 @@ const index$g = defineEventHandler(async (event) => {
       path: body.path,
       sort: (_a = body.sort) != null ? _a : 0,
       visible: (_b = body.visible) != null ? _b : true,
-      createdAt: t,
-      updatedAt: t
+      createdAt: timestamp,
+      updatedAt: timestamp
     };
     menus.push(menu);
     await writeTable("menus", menus);
@@ -6163,8 +6160,10 @@ const index$h = /*#__PURE__*/Object.freeze({
 
 const list_post$4 = defineEventHandler(async (event) => {
   await readBody(event).catch(() => ({}));
-  let menus = (await readTable("menus")).filter((m) => !m.deletedAt);
-  menus = menus.slice().sort((a, b) => a.sort - b.sort);
+  let menus = (await readTable("menus")).filter(
+    (menu) => !menu.deletedAt
+  );
+  menus = menus.slice().sort((left, right) => left.sort - right.sort);
   return ok(menus);
 });
 
@@ -6177,22 +6176,22 @@ const update_post$4 = defineEventHandler(async (event) => {
   var _a, _b;
   const body = await readBody(event);
   const menus = await readTable("menus");
-  const cur = menus.find((m) => m.id === body.id && !m.deletedAt);
-  if (!cur) return fail("\u83DC\u5355\u4E0D\u5B58\u5728");
-  if (body.code && body.code !== cur.code && menus.some((m) => m.code === body.code)) return fail("\u83DC\u5355\u7F16\u7801\u5DF2\u5B58\u5728");
+  const current = menus.find((menu) => menu.id === body.id && !menu.deletedAt);
+  if (!current) return fail("\u83DC\u5355\u4E0D\u5B58\u5728");
+  if (body.code && body.code !== current.code && menus.some((menu) => menu.code === body.code)) return fail("\u83DC\u5355\u7F16\u7801\u5DF2\u5B58\u5728");
   if (body.parentId === body.id) return fail("\u4E0D\u80FD\u5C06\u83DC\u5355\u8BBE\u4E3A\u81EA\u5DF1\u7684\u5B50\u7EA7");
   const updated = {
-    ...cur,
+    ...current,
     ...body,
-    id: cur.id,
-    parentId: body.parentId !== void 0 ? body.parentId : cur.parentId,
-    sort: (_a = body.sort) != null ? _a : cur.sort,
-    visible: (_b = body.visible) != null ? _b : cur.visible,
-    createdAt: cur.createdAt,
+    id: current.id,
+    parentId: body.parentId !== void 0 ? body.parentId : current.parentId,
+    sort: (_a = body.sort) != null ? _a : current.sort,
+    visible: (_b = body.visible) != null ? _b : current.visible,
+    createdAt: current.createdAt,
     updatedAt: now()
   };
-  const idx = menus.findIndex((m) => m.id === body.id);
-  menus[idx] = updated;
+  const index = menus.findIndex((menu) => menu.id === body.id);
+  menus[index] = updated;
   await writeTable("menus", menus);
   await writeLog({ operator: "admin", action: "UPDATE_MENU", actionLabel: "\u66F4\u65B0\u83DC\u5355", targetType: "menu", targetId: body.id, detail: updated.label });
   return ok(updated);
@@ -6206,30 +6205,32 @@ const update_post$5 = /*#__PURE__*/Object.freeze({
 const _id_$c = defineEventHandler(async (event) => {
   const { id } = getRouterParams(event);
   const modules = await readTable("modules");
-  const idx = modules.findIndex((m) => m.id === id);
-  if (idx === -1) return fail("\u6A21\u5757\u4E0D\u5B58\u5728", 404);
+  const index = modules.findIndex((module) => module.id === id);
+  if (index === -1) return fail("\u6A21\u5757\u4E0D\u5B58\u5728", 404);
   const method = event.method;
   if (method === "GET") {
-    return ok(modules[idx]);
+    return ok(modules[index]);
   }
   if (method === "PUT") {
     const body = await readBody(event);
-    const cur = modules[idx];
-    if (body.code && body.code !== cur.code && modules.some((m) => m.code === body.code)) return fail("\u6A21\u5757\u7F16\u7801\u5DF2\u5B58\u5728");
+    const current = modules[index];
+    if (body.code && body.code !== current.code && modules.some((module) => module.code === body.code)) {
+      return fail("\u6A21\u5757\u7F16\u7801\u5DF2\u5B58\u5728");
+    }
     const updated = {
-      ...cur,
+      ...current,
       ...body,
-      id: cur.id,
-      code: body.code || cur.code,
+      id: current.id,
+      code: body.code || current.code,
       updatedAt: now()
     };
-    modules[idx] = updated;
+    modules[index] = updated;
     await writeTable("modules", modules);
     await writeLog({ operator: body.operator || "admin", action: "UPDATE_MODULE", actionLabel: "\u66F4\u65B0\u6A21\u5757", targetType: "module", targetId: id, detail: updated.name });
     return ok(updated);
   }
   if (method === "DELETE") {
-    const [removed] = modules.splice(idx, 1);
+    const [removed] = modules.splice(index, 1);
     await writeTable("modules", modules);
     await writeLog({ operator: "admin", action: "DELETE_MODULE", actionLabel: "\u5220\u9664\u6A21\u5757", targetType: "module", targetId: id, detail: removed.name });
     return ok(null);
@@ -6248,11 +6249,13 @@ const index$e = defineEventHandler(async (event) => {
     const query = getQuery$1(event);
     let list = await readTable("modules");
     if (query.keyword) {
-      const kw = query.keyword.trim();
-      list = list.filter((m) => m.name.includes(kw) || m.code.includes(kw) || (m.description || "").includes(kw));
+      const keyword = query.keyword.trim();
+      list = list.filter(
+        (module) => module.name.includes(keyword) || module.code.includes(keyword) || (module.description || "").includes(keyword)
+      );
     }
-    if (query.status) list = list.filter((m) => m.status === query.status);
-    list = list.slice().sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    if (query.status) list = list.filter((module) => module.status === query.status);
+    list = list.slice().sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
     const total = list.length;
     const page = Number(query.page || 1);
     const pageSize = Number(query.pageSize || 10);
@@ -6263,8 +6266,8 @@ const index$e = defineEventHandler(async (event) => {
     const body = await readBody(event);
     if (!body.code || !body.name) return fail("\u7F3A\u5C11 code \u6216 name");
     const modules = await readTable("modules");
-    if (modules.some((m) => m.code === body.code)) return fail("\u6A21\u5757\u7F16\u7801\u5DF2\u5B58\u5728");
-    const t = now();
+    if (modules.some((module2) => module2.code === body.code)) return fail("\u6A21\u5757\u7F16\u7801\u5DF2\u5B58\u5728");
+    const timestamp = now();
     const module = {
       id: genId("mod"),
       code: body.code,
@@ -6276,8 +6279,8 @@ const index$e = defineEventHandler(async (event) => {
       envs: body.envs || {},
       styleSetIds: body.styleSetIds || [],
       defaultDictScopes: body.defaultDictScopes || [],
-      createdAt: t,
-      updatedAt: t
+      createdAt: timestamp,
+      updatedAt: timestamp
     };
     modules.push(module);
     await writeTable("modules", modules);
@@ -6296,11 +6299,11 @@ const _id_$a = defineEventHandler(async (event) => {
   const method = event.method;
   const id = getRouterParam(event, "id") || "";
   const pages = await readTable("pages");
-  const page = pages.find((p) => p.id === id);
+  const page = pages.find((page2) => page2.id === id);
   if (!page) return fail("\u9875\u9762\u4E0D\u5B58\u5728");
   if (method === "GET") {
     const schemas = await readTable("page_schemas");
-    const row = schemas.find((s) => s.pageId === id);
+    const row = schemas.find((row2) => row2.pageId === id);
     if (!row) return fail("\u9875\u9762\u6570\u636E\u4E0D\u5B58\u5728");
     return ok(row.schema);
   }
@@ -6308,7 +6311,7 @@ const _id_$a = defineEventHandler(async (event) => {
     const body = await readBody(event);
     if (!body.schema) return fail("\u7F3A\u5C11 schema");
     const schemas = await readTable("page_schemas");
-    const row = schemas.find((s) => s.pageId === id);
+    const row = schemas.find((row2) => row2.pageId === id);
     if (!row) return fail("\u9875\u9762\u6570\u636E\u4E0D\u5B58\u5728");
     row.schema = body.schema;
     await writeTable("page_schemas", schemas);
@@ -6324,9 +6327,15 @@ const _id_$a = defineEventHandler(async (event) => {
     const operator = body.operator || page.author;
     const permanent = query.permanent === "true" || query.permanent === "1";
     if (permanent) {
-      await writeTable("pages", pages.filter((p) => p.id !== id));
-      await writeTable("page_schemas", (await readTable("page_schemas")).filter((s) => s.pageId !== id));
-      await writeTable("page_versions", (await readTable("page_versions")).filter((v) => v.pageId !== id));
+      await writeTable("pages", pages.filter((page2) => page2.id !== id));
+      await writeTable(
+        "page_schemas",
+        (await readTable("page_schemas")).filter((row) => row.pageId !== id)
+      );
+      await writeTable(
+        "page_versions",
+        (await readTable("page_versions")).filter((version) => version.pageId !== id)
+      );
       await writeLog({ operator, action: "HARD_DELETE_PAGE", actionLabel: "\u5F7B\u5E95\u5220\u9664\u9875\u9762", targetType: "page", targetId: id, detail: page.name });
     } else {
       page.deletedAt = now();
@@ -6347,13 +6356,13 @@ const copy_post = defineEventHandler(async (event) => {
   const id = getRouterParam(event, "id") || "";
   const body = await readBody(event) || {};
   const pages = await readTable("pages");
-  const page = pages.find((p) => p.id === id);
+  const page = pages.find((page2) => page2.id === id);
   if (!page) return fail("\u9875\u9762\u4E0D\u5B58\u5728");
   const schemas = await readTable("page_schemas");
-  const row = schemas.find((s) => s.pageId === id);
+  const row = schemas.find((row2) => row2.pageId === id);
   if (!row) return fail("\u9875\u9762\u6570\u636E\u4E0D\u5B58\u5728");
   const newId = genId("pg");
-  const t = now();
+  const timestamp = now();
   const copy = {
     ...JSON.parse(JSON.stringify(page)),
     id: newId,
@@ -6362,8 +6371,8 @@ const copy_post = defineEventHandler(async (event) => {
     status: "draft",
     version: 1,
     author: body.operator || page.author,
-    createdAt: t,
-    updatedAt: t,
+    createdAt: timestamp,
+    updatedAt: timestamp,
     deletedAt: null
   };
   pages.push(copy);
@@ -6388,14 +6397,14 @@ const module_post = defineEventHandler(async (event) => {
   const id = getRouterParam(event, "id") || "";
   const body = await readBody(event);
   const pages = await readTable("pages");
-  const page = pages.find((p) => p.id === id);
+  const page = pages.find((page2) => page2.id === id);
   if (!page) return fail("\u9875\u9762\u4E0D\u5B58\u5728");
   const moduleId = (_a = body.moduleId) != null ? _a : null;
   page.moduleId = moduleId;
   page.updatedAt = now();
   await writeTable("pages", pages);
   const schemas = await readTable("page_schemas");
-  const row = schemas.find((s) => s.pageId === id);
+  const row = schemas.find((row2) => row2.pageId === id);
   if (row) {
     row.schema.moduleId = moduleId;
     await writeTable("page_schemas", schemas);
@@ -6420,7 +6429,7 @@ const offline_post = defineEventHandler(async (event) => {
   const id = getRouterParam(event, "id") || "";
   const body = await readBody(event) || {};
   const pages = await readTable("pages");
-  const page = pages.find((p) => p.id === id);
+  const page = pages.find((page2) => page2.id === id);
   if (!page) return fail("\u9875\u9762\u4E0D\u5B58\u5728");
   page.status = "offline";
   page.updatedAt = now();
@@ -6438,10 +6447,10 @@ const publish_post = defineEventHandler(async (event) => {
   const id = getRouterParam(event, "id") || "";
   const body = await readBody(event) || {};
   const pages = await readTable("pages");
-  const page = pages.find((p) => p.id === id);
+  const page = pages.find((page2) => page2.id === id);
   if (!page) return fail("\u9875\u9762\u4E0D\u5B58\u5728");
   const schemas = await readTable("page_schemas");
-  const row = schemas.find((s) => s.pageId === id);
+  const row = schemas.find((row2) => row2.pageId === id);
   if (!row) return fail("\u9875\u9762\u6570\u636E\u4E0D\u5B58\u5728");
   page.version += 1;
   page.status = "published";
@@ -6472,7 +6481,7 @@ const restore_post = defineEventHandler(async (event) => {
   const id = getRouterParam(event, "id") || "";
   const body = await readBody(event) || {};
   const pages = await readTable("pages");
-  const page = pages.find((p) => p.id === id);
+  const page = pages.find((page2) => page2.id === id);
   if (!page) return fail("\u9875\u9762\u4E0D\u5B58\u5728");
   page.deletedAt = null;
   page.updatedAt = now();
@@ -6490,13 +6499,13 @@ const rollback_post = defineEventHandler(async (event) => {
   const id = getRouterParam(event, "id") || "";
   const body = await readBody(event);
   const pages = await readTable("pages");
-  const page = pages.find((p) => p.id === id);
+  const page = pages.find((page2) => page2.id === id);
   if (!page) return fail("\u9875\u9762\u4E0D\u5B58\u5728");
   const versions = await readTable("page_versions");
-  const target = versions.find((v) => v.pageId === id && v.version === Number(body.version));
+  const target = versions.find((version) => version.pageId === id && version.version === Number(body.version));
   if (!target) return fail("\u7248\u672C\u4E0D\u5B58\u5728");
   const schemas = await readTable("page_schemas");
-  const row = schemas.find((s) => s.pageId === id);
+  const row = schemas.find((row2) => row2.pageId === id);
   if (!row) return fail("\u9875\u9762\u6570\u636E\u4E0D\u5B58\u5728");
   row.schema = JSON.parse(JSON.stringify(target.schema));
   await writeTable("page_schemas", schemas);
@@ -6517,7 +6526,7 @@ const template_post = defineEventHandler(async (event) => {
   const id = getRouterParam(event, "id") || "";
   const body = await readBody(event);
   const schemas = await readTable("page_schemas");
-  const row = schemas.find((s) => s.pageId === id);
+  const row = schemas.find((row2) => row2.pageId === id);
   if (!row) return fail("\u9875\u9762\u6570\u636E\u4E0D\u5B58\u5728");
   const templateId = genId("tpl");
   const schema = JSON.parse(JSON.stringify(row.schema));
@@ -6548,7 +6557,9 @@ const template_post$1 = /*#__PURE__*/Object.freeze({
 const versions_get = defineEventHandler(async (event) => {
   const id = getRouterParam(event, "id") || "";
   const versions = await readTable("page_versions");
-  return ok(versions.filter((v) => v.pageId === id).sort((a, b) => b.version - a.version));
+  return ok(
+    versions.filter((version) => version.pageId === id).sort((left, right) => right.version - left.version)
+  );
 });
 
 const versions_get$1 = /*#__PURE__*/Object.freeze({
@@ -6584,13 +6595,13 @@ const index$c = defineEventHandler(async (event) => {
     const all = await readTable("pages");
     let list = all;
     const deleted = query.deleted === "true" || query.deleted === "1";
-    list = list.filter((p) => deleted ? !!p.deletedAt : !p.deletedAt);
+    list = list.filter((page2) => deleted ? !!page2.deletedAt : !page2.deletedAt);
     if (query.keyword) {
-      const kw = query.keyword.trim();
-      list = list.filter((p) => p.name.includes(kw) || (p.description || "").includes(kw));
+      const keyword = query.keyword.trim();
+      list = list.filter((page2) => page2.name.includes(keyword) || (page2.description || "").includes(keyword));
     }
-    if (query.status) list = list.filter((p) => p.status === query.status);
-    list = list.slice().sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    if (query.status) list = list.filter((page2) => page2.status === query.status);
+    list = list.slice().sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
     const total = list.length;
     const page = Number(query.page || 1);
     const pageSize = Number(query.pageSize || 10);
@@ -6600,7 +6611,7 @@ const index$c = defineEventHandler(async (event) => {
   if (method === "POST") {
     const body = await readBody(event);
     const pages = await readTable("pages");
-    const t = now();
+    const timestamp = now();
     const pageId = genId("pg");
     const meta = {
       id: pageId,
@@ -6610,8 +6621,8 @@ const index$c = defineEventHandler(async (event) => {
       version: 1,
       author: body.author,
       preview_img: "",
-      createdAt: t,
-      updatedAt: t,
+      createdAt: timestamp,
+      updatedAt: timestamp,
       deletedAt: null
     };
     pages.push(meta);
@@ -6634,7 +6645,7 @@ const _id_$8 = defineEventHandler(async (event) => {
   const method = event.method;
   const id = getRouterParam(event, "id") || "";
   const roles = await readTable("roles");
-  const role = roles.find((r) => r.id === id);
+  const role = roles.find((role2) => role2.id === id);
   if (!role) return fail("\u89D2\u8272\u4E0D\u5B58\u5728");
   if (method === "PUT") {
     const body = await readBody(event);
@@ -6645,8 +6656,8 @@ const _id_$8 = defineEventHandler(async (event) => {
   }
   if (method === "DELETE") {
     const users = await readTable("users");
-    if (users.some((u) => u.roleIds.includes(id))) return fail("\u8BE5\u89D2\u8272\u4ECD\u88AB\u7528\u6237\u5F15\u7528\uFF0C\u65E0\u6CD5\u5220\u9664");
-    await writeTable("roles", roles.filter((r) => r.id !== id));
+    if (users.some((user) => user.roleIds.includes(id))) return fail("\u8BE5\u89D2\u8272\u4ECD\u88AB\u7528\u6237\u5F15\u7528\uFF0C\u65E0\u6CD5\u5220\u9664");
+    await writeTable("roles", roles.filter((role2) => role2.id !== id));
     await writeLog({ operator: role.code, action: "DELETE_ROLE", actionLabel: "\u5220\u9664\u89D2\u8272", targetType: "role", targetId: id, detail: role.name });
     return ok(null);
   }
@@ -6661,12 +6672,12 @@ const _id_$9 = /*#__PURE__*/Object.freeze({
 const delete_post$2 = defineEventHandler(async (event) => {
   const body = await readBody(event);
   const roles = await readTable("roles");
-  const role = roles.find((r) => r.id === body.id);
+  const role = roles.find((role2) => role2.id === body.id);
   if (!role) return fail("\u89D2\u8272\u4E0D\u5B58\u5728");
   const users = await readTable("users");
-  if (users.some((u) => {
+  if (users.some((user) => {
     var _a;
-    return !u.deletedAt && ((_a = u.roleIds) == null ? void 0 : _a.includes(body.id));
+    return !user.deletedAt && ((_a = user.roleIds) == null ? void 0 : _a.includes(body.id));
   })) return fail("\u8BE5\u89D2\u8272\u4ECD\u88AB\u7528\u6237\u5F15\u7528\uFF0C\u65E0\u6CD5\u5220\u9664");
   role.deletedAt = now();
   role.updatedAt = now();
@@ -6683,7 +6694,7 @@ const delete_post$3 = /*#__PURE__*/Object.freeze({
 const detail_get$2 = defineEventHandler(async (event) => {
   const query = getQuery$1(event);
   const roles = await readTable("roles");
-  const role = roles.find((r) => r.id === query.id && !r.deletedAt);
+  const role = roles.find((role2) => role2.id === query.id && !role2.deletedAt);
   if (!role) return fail("\u89D2\u8272\u4E0D\u5B58\u5728");
   return ok(role);
 });
@@ -6697,16 +6708,16 @@ const index_post$2 = defineEventHandler(async (event) => {
   const body = await readBody(event);
   if (!body.code || !body.name) return fail("\u7F3A\u5C11 code \u6216 name");
   const roles = await readTable("roles");
-  if (roles.some((r) => r.code === body.code)) return fail("\u89D2\u8272\u7F16\u7801\u5DF2\u5B58\u5728");
-  const t = now();
+  if (roles.some((role2) => role2.code === body.code)) return fail("\u89D2\u8272\u7F16\u7801\u5DF2\u5B58\u5728");
+  const timestamp = now();
   const role = {
     id: genId("r"),
     code: body.code,
     name: body.name,
     description: body.description || "",
     menuCodes: body.menuCodes || [],
-    createdAt: t,
-    updatedAt: t
+    createdAt: timestamp,
+    updatedAt: timestamp
   };
   roles.push(role);
   await writeTable("roles", roles);
@@ -6727,9 +6738,15 @@ const index$a = defineEventHandler(async (event) => {
   if (method === "POST") {
     const body = await readBody(event);
     const roles = await readTable("roles");
-    if (roles.some((r) => r.code === body.code)) return fail("\u89D2\u8272\u7F16\u7801\u5DF2\u5B58\u5728");
-    const t = now();
-    const role = { id: genId("r"), ...body, menuCodes: body.menuCodes || [], createdAt: t, updatedAt: t };
+    if (roles.some((role2) => role2.code === body.code)) return fail("\u89D2\u8272\u7F16\u7801\u5DF2\u5B58\u5728");
+    const timestamp = now();
+    const role = {
+      id: genId("r"),
+      ...body,
+      menuCodes: body.menuCodes || [],
+      createdAt: timestamp,
+      updatedAt: timestamp
+    };
     roles.push(role);
     await writeTable("roles", roles);
     await writeLog({ operator: body.code, action: "CREATE_ROLE", actionLabel: "\u521B\u5EFA\u89D2\u8272", targetType: "role", targetId: role.id, detail: body.name });
@@ -6745,10 +6762,12 @@ const index$b = /*#__PURE__*/Object.freeze({
 
 const list_post$2 = defineEventHandler(async (event) => {
   const body = await readBody(event).catch(() => ({}));
-  let list = (await readTable("roles")).filter((r) => !r.deletedAt);
+  let list = (await readTable("roles")).filter(
+    (role) => !role.deletedAt
+  );
   if (body.keyword) {
-    const kw = String(body.keyword).trim();
-    list = list.filter((r) => r.name.includes(kw) || r.code.includes(kw));
+    const keyword = String(body.keyword).trim();
+    list = list.filter((role) => role.name.includes(keyword) || role.code.includes(keyword));
   }
   return ok(list);
 });
@@ -6761,10 +6780,10 @@ const list_post$3 = /*#__PURE__*/Object.freeze({
 const update_post$2 = defineEventHandler(async (event) => {
   const body = await readBody(event);
   const roles = await readTable("roles");
-  const role = roles.find((r) => r.id === body.id && !r.deletedAt);
+  const role = roles.find((role2) => role2.id === body.id && !role2.deletedAt);
   if (!role) return fail("\u89D2\u8272\u4E0D\u5B58\u5728");
   if (body.code !== void 0 && body.code !== role.code) {
-    if (roles.some((r) => r.code === body.code)) return fail("\u89D2\u8272\u7F16\u7801\u5DF2\u5B58\u5728");
+    if (roles.some((role2) => role2.code === body.code)) return fail("\u89D2\u8272\u7F16\u7801\u5DF2\u5B58\u5728");
     role.code = body.code;
   }
   if (body.name !== void 0) role.name = body.name;
@@ -6786,7 +6805,7 @@ const _id_$6 = defineEventHandler(async (event) => {
   const method = event.method;
   const id = getRouterParam(event, "id");
   const list = await readTable("styleSets");
-  const index = list.findIndex((s) => s.id === id);
+  const index = list.findIndex((styleSet) => styleSet.id === id);
   if (method === "GET") {
     if (index === -1) return fail("\u6837\u5F0F\u96C6\u4E0D\u5B58\u5728", 404);
     return ok(list[index]);
@@ -6795,7 +6814,7 @@ const _id_$6 = defineEventHandler(async (event) => {
     if (index === -1) return fail("\u6837\u5F0F\u96C6\u4E0D\u5B58\u5728", 404);
     const body = await readBody(event);
     const old = list[index];
-    if (((_a = body.code) == null ? void 0 : _a.trim()) && body.code.trim() !== old.code && list.some((s) => s.code === body.code.trim())) {
+    if (((_a = body.code) == null ? void 0 : _a.trim()) && body.code.trim() !== old.code && list.some((styleSet) => styleSet.code === body.code.trim())) {
       return fail("\u6837\u5F0F\u96C6\u7F16\u7801\u5DF2\u5B58\u5728");
     }
     const updated = {
@@ -6836,9 +6855,9 @@ const index$8 = defineEventHandler(async (event) => {
     let list = await readTable("styleSets");
     if (moduleId) {
       const modules = await readTable("modules");
-      const mod = modules.find((m) => m.id === moduleId);
-      if ((_a = mod == null ? void 0 : mod.styleSetIds) == null ? void 0 : _a.length) {
-        list = list.filter((s) => mod.styleSetIds.includes(s.id));
+      const module = modules.find((module2) => module2.id === moduleId);
+      if ((_a = module == null ? void 0 : module.styleSetIds) == null ? void 0 : _a.length) {
+        list = list.filter((styleSet) => module.styleSetIds.includes(styleSet.id));
       } else {
         list = [];
       }
@@ -6852,10 +6871,10 @@ const index$8 = defineEventHandler(async (event) => {
       return fail("\u6837\u5F0F\u96C6\u7F16\u7801\u548C\u540D\u79F0\u4E3A\u5FC5\u586B");
     }
     const list = await readTable("styleSets");
-    if (list.some((s) => s.code === body.code.trim())) {
+    if (list.some((styleSet) => styleSet.code === body.code.trim())) {
       return fail("\u6837\u5F0F\u96C6\u7F16\u7801\u5DF2\u5B58\u5728");
     }
-    const t = now();
+    const timestamp = now();
     const item = {
       id: genId("style"),
       code: body.code.trim(),
@@ -6863,8 +6882,8 @@ const index$8 = defineEventHandler(async (event) => {
       description: ((_d = body.description) == null ? void 0 : _d.trim()) || "",
       status: body.status || "enabled",
       tokens: body.tokens || {},
-      createdAt: t,
-      updatedAt: t
+      createdAt: timestamp,
+      updatedAt: timestamp
     };
     list.push(item);
     await writeTable("styleSets", list);
@@ -6903,7 +6922,7 @@ const _id_$4 = defineEventHandler(async (event) => {
   const method = event.method;
   const id = getRouterParam(event, "id") || "";
   const templates = await readTable("templates");
-  const template = templates.find((t) => t.id === id);
+  const template = templates.find((template2) => template2.id === id);
   if (!template) return fail("\u6A21\u677F\u4E0D\u5B58\u5728");
   if (method === "PUT") {
     const body = await readBody(event);
@@ -6913,7 +6932,7 @@ const _id_$4 = defineEventHandler(async (event) => {
     return ok(template);
   }
   if (method === "DELETE") {
-    await writeTable("templates", templates.filter((t) => t.id !== id));
+    await writeTable("templates", templates.filter((template2) => template2.id !== id));
     await writeLog({ operator: template.author, action: "DELETE_TEMPLATE", actionLabel: "\u5220\u9664\u6A21\u677F", targetType: "template", targetId: id, detail: template.name });
     return ok(null);
   }
@@ -6929,10 +6948,10 @@ const createPage_post = defineEventHandler(async (event) => {
   const id = getRouterParam(event, "id") || "";
   const body = await readBody(event);
   const templates = await readTable("templates");
-  const template = templates.find((t2) => t2.id === id);
+  const template = templates.find((template2) => template2.id === id);
   if (!template) return fail("\u6A21\u677F\u4E0D\u5B58\u5728");
   const newId = genId("pg");
-  const t = now();
+  const timestamp = now();
   const name = body.name || template.name;
   const meta = {
     id: newId,
@@ -6942,8 +6961,8 @@ const createPage_post = defineEventHandler(async (event) => {
     version: 1,
     author: body.author || template.author,
     preview_img: template.preview_img || "",
-    createdAt: t,
-    updatedAt: t,
+    createdAt: timestamp,
+    updatedAt: timestamp,
     deletedAt: null
   };
   const pages = await readTable("pages");
@@ -6970,10 +6989,12 @@ const index$4 = defineEventHandler(async (event) => {
     const query = getQuery$1(event);
     let list = await readTable("templates");
     if (query.keyword) {
-      const kw = query.keyword.trim();
-      list = list.filter((t) => t.name.includes(kw) || (t.description || "").includes(kw));
+      const keyword = query.keyword.trim();
+      list = list.filter(
+        (template) => template.name.includes(keyword) || (template.description || "").includes(keyword)
+      );
     }
-    list = list.slice().sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    list = list.slice().sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
     const total = list.length;
     const page = Number(query.page || 1);
     const pageSize = Number(query.pageSize || 10);
@@ -7011,7 +7032,7 @@ const _id_$2 = defineEventHandler(async (event) => {
   const method = event.method;
   const id = getRouterParam(event, "id") || "";
   const users = await readTable("users");
-  const user = users.find((u) => u.id === id);
+  const user = users.find((user2) => user2.id === id);
   if (!user) return fail("\u7528\u6237\u4E0D\u5B58\u5728");
   if (method === "PUT") {
     const body = await readBody(event);
@@ -7021,7 +7042,7 @@ const _id_$2 = defineEventHandler(async (event) => {
     return ok(user);
   }
   if (method === "DELETE") {
-    await writeTable("users", users.filter((u) => u.id !== id));
+    await writeTable("users", users.filter((user2) => user2.id !== id));
     await writeLog({ operator: user.username, action: "DELETE_USER", actionLabel: "\u5220\u9664\u7528\u6237", targetType: "user", targetId: id });
     return ok(null);
   }
@@ -7038,7 +7059,7 @@ const resetPassword_post$2 = defineEventHandler(async (event) => {
   const body = await readBody(event) || {};
   if (!body.password) return fail("\u65B0\u5BC6\u7801\u4E0D\u80FD\u4E3A\u7A7A");
   const users = await readTable("users");
-  const user = users.find((u) => u.id === id);
+  const user = users.find((user2) => user2.id === id);
   if (!user) return fail("\u7528\u6237\u4E0D\u5B58\u5728");
   user.password = body.password;
   user.updatedAt = now();
@@ -7055,7 +7076,7 @@ const resetPassword_post$3 = /*#__PURE__*/Object.freeze({
 const delete_post = defineEventHandler(async (event) => {
   const body = await readBody(event);
   const users = await readTable("users");
-  const user = users.find((u) => u.id === body.id);
+  const user = users.find((user2) => user2.id === body.id);
   if (!user) return fail("\u7528\u6237\u4E0D\u5B58\u5728");
   user.deletedAt = now();
   user.updatedAt = now();
@@ -7073,7 +7094,7 @@ const detail_get = defineEventHandler(async (event) => {
   const query = getQuery$1(event);
   const id = query.id || "";
   const users = await readTable("users");
-  const user = users.find((u) => u.id === id && !u.deletedAt);
+  const user = users.find((user2) => user2.id === id && !user2.deletedAt);
   if (!user) return fail("\u7528\u6237\u4E0D\u5B58\u5728");
   const { password: _pw, ...rest } = user;
   return ok(rest);
@@ -7089,8 +7110,8 @@ const index_post = defineEventHandler(async (event) => {
   const body = await readBody(event);
   if (!body.username || !body.nickname || !body.password) return fail("\u7F3A\u5C11 username / nickname / password");
   const users = await readTable("users");
-  if (users.some((u) => u.username === body.username)) return fail("\u7528\u6237\u540D\u5DF2\u5B58\u5728");
-  const t = now();
+  if (users.some((user2) => user2.username === body.username)) return fail("\u7528\u6237\u540D\u5DF2\u5B58\u5728");
+  const timestamp = now();
   const user = {
     id: genId("u"),
     username: body.username,
@@ -7098,8 +7119,8 @@ const index_post = defineEventHandler(async (event) => {
     password: body.password,
     roleIds: body.roleIds || [],
     status: (_a = body.status) != null ? _a : 1,
-    createdAt: t,
-    updatedAt: t
+    createdAt: timestamp,
+    updatedAt: timestamp
   };
   users.push(user);
   await writeTable("users", users);
@@ -7119,8 +7140,8 @@ const index$2 = defineEventHandler(async (event) => {
     const all = await readTable("users");
     let list = all;
     if (query.keyword) {
-      const kw = query.keyword.trim();
-      list = list.filter((u) => u.username.includes(kw) || u.nickname.includes(kw));
+      const keyword = query.keyword.trim();
+      list = list.filter((user) => user.username.includes(keyword) || user.nickname.includes(keyword));
     }
     const total = list.length;
     const page = Number(query.page || 1);
@@ -7142,9 +7163,9 @@ const index$2 = defineEventHandler(async (event) => {
   if (method === "POST") {
     const body = await readBody(event);
     const users = await readTable("users");
-    if (users.some((u) => u.username === body.username)) return fail("\u7528\u6237\u540D\u5DF2\u5B58\u5728");
-    const t = now();
-    const user = { id: genId("u"), ...body, createdAt: t, updatedAt: t };
+    if (users.some((user2) => user2.username === body.username)) return fail("\u7528\u6237\u540D\u5DF2\u5B58\u5728");
+    const timestamp = now();
+    const user = { id: genId("u"), ...body, createdAt: timestamp, updatedAt: timestamp };
     users.push(user);
     await writeTable("users", users);
     await writeLog({ operator: body.username, action: "CREATE_USER", actionLabel: "\u521B\u5EFA\u7528\u6237", targetType: "user", targetId: user.id, detail: body.username });
@@ -7158,25 +7179,25 @@ const index$3 = /*#__PURE__*/Object.freeze({
   default: index$2
 });
 
-function sanitize(u) {
-  const { password: _pw, deletedAt: _del, ...rest } = u;
+function sanitize(user) {
+  const { password: _pw, deletedAt: _del, ...rest } = user;
   return rest;
 }
 const list_post = defineEventHandler(async (event) => {
   const body = await readBody(event).catch(() => ({}));
   const page = Number(body.page || 1);
   const pageSize = Number(body.pageSize || 10);
-  let list = (await readTable("users")).filter((u) => !u.deletedAt);
+  let list = (await readTable("users")).filter((user) => !user.deletedAt);
   if (body.keyword) {
-    const kw = String(body.keyword).trim();
-    list = list.filter((u) => u.username.includes(kw) || u.nickname.includes(kw));
+    const keyword = String(body.keyword).trim();
+    list = list.filter((user) => user.username.includes(keyword) || user.nickname.includes(keyword));
   }
   if (body.status !== void 0 && body.status !== "") {
-    list = list.filter((u) => String(u.status) === String(body.status));
+    list = list.filter((user) => String(user.status) === String(body.status));
   }
-  if (body.roleId) list = list.filter((u) => {
+  if (body.roleId) list = list.filter((user) => {
     var _a;
-    return (_a = u.roleIds) == null ? void 0 : _a.includes(body.roleId);
+    return (_a = user.roleIds) == null ? void 0 : _a.includes(body.roleId);
   });
   const total = list.length;
   const start = (page - 1) * pageSize;
@@ -7203,7 +7224,7 @@ const resetPassword_post = defineEventHandler(async (event) => {
   const body = await readBody(event);
   if (!body.newPassword) return fail("\u65B0\u5BC6\u7801\u4E0D\u80FD\u4E3A\u7A7A");
   const users = await readTable("users");
-  const user = users.find((u) => u.id === body.id && !u.deletedAt);
+  const user = users.find((user2) => user2.id === body.id && !user2.deletedAt);
   if (!user) return fail("\u7528\u6237\u4E0D\u5B58\u5728");
   user.password = body.newPassword;
   user.updatedAt = now();
@@ -7220,7 +7241,7 @@ const resetPassword_post$1 = /*#__PURE__*/Object.freeze({
 const update_post = defineEventHandler(async (event) => {
   const body = await readBody(event);
   const users = await readTable("users");
-  const user = users.find((u) => u.id === body.id && !u.deletedAt);
+  const user = users.find((user2) => user2.id === body.id && !user2.deletedAt);
   if (!user) return fail("\u7528\u6237\u4E0D\u5B58\u5728");
   if (body.nickname !== void 0) user.nickname = body.nickname;
   if (body.roleIds !== void 0) user.roleIds = body.roleIds;
@@ -7240,26 +7261,28 @@ const VALUE_TYPES$1 = ["string", "number", "boolean", "object"];
 const _id_ = defineEventHandler(async (event) => {
   const { id } = getRouterParams(event);
   const variables = await readTable("variables");
-  const idx = variables.findIndex((v) => v.id === id);
-  if (idx === -1) return fail("\u53D8\u91CF\u4E0D\u5B58\u5728", 404);
+  const index = variables.findIndex((variable) => variable.id === id);
+  if (index === -1) return fail("\u53D8\u91CF\u4E0D\u5B58\u5728", 404);
   const method = event.method;
   if (method === "GET") {
-    return ok(variables[idx]);
+    return ok(variables[index]);
   }
   if (method === "PUT") {
     const body = await readBody(event);
-    const cur = variables[idx];
-    if (body.code && body.code !== cur.code && variables.some((v) => v.code === body.code)) return fail("\u53D8\u91CF\u7F16\u7801\u5DF2\u5B58\u5728");
+    const current = variables[index];
+    if (body.code && body.code !== current.code && variables.some((variable) => variable.code === body.code)) {
+      return fail("\u53D8\u91CF\u7F16\u7801\u5DF2\u5B58\u5728");
+    }
     const updated = {
-      ...cur,
+      ...current,
       ...body,
-      id: cur.id,
-      code: body.code || cur.code,
-      moduleId: body.moduleId || cur.moduleId,
-      valueType: body.valueType && VALUE_TYPES$1.includes(body.valueType) ? body.valueType : cur.valueType,
+      id: current.id,
+      code: body.code || current.code,
+      moduleId: body.moduleId || current.moduleId,
+      valueType: body.valueType && VALUE_TYPES$1.includes(body.valueType) ? body.valueType : current.valueType,
       updatedAt: now()
     };
-    variables[idx] = updated;
+    variables[index] = updated;
     await writeTable("variables", variables);
     await writeLog({
       operator: body.operator || "admin",
@@ -7272,7 +7295,7 @@ const _id_ = defineEventHandler(async (event) => {
     return ok(updated);
   }
   if (method === "DELETE") {
-    const [removed] = variables.splice(idx, 1);
+    const [removed] = variables.splice(index, 1);
     await writeTable("variables", variables);
     await writeLog({
       operator: "admin",
@@ -7299,13 +7322,15 @@ const index = defineEventHandler(async (event) => {
     const query = getQuery$1(event);
     let list = await readTable("variables");
     if (query.keyword) {
-      const kw = query.keyword.trim();
-      list = list.filter((v) => v.name.includes(kw) || v.code.includes(kw) || (v.description || "").includes(kw));
+      const keyword = query.keyword.trim();
+      list = list.filter(
+        (variable) => variable.name.includes(keyword) || variable.code.includes(keyword) || (variable.description || "").includes(keyword)
+      );
     }
-    if (query.moduleId) list = list.filter((v) => v.moduleId === query.moduleId);
-    if (query.valueType) list = list.filter((v) => v.valueType === query.valueType);
-    if (query.status) list = list.filter((v) => v.status === query.status);
-    list = list.slice().sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    if (query.moduleId) list = list.filter((variable) => variable.moduleId === query.moduleId);
+    if (query.valueType) list = list.filter((variable) => variable.valueType === query.valueType);
+    if (query.status) list = list.filter((variable) => variable.status === query.status);
+    list = list.slice().sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
     const total = list.length;
     const page = Number(query.page || 1);
     const pageSize = Number(query.pageSize || 10);
@@ -7316,9 +7341,9 @@ const index = defineEventHandler(async (event) => {
     const body = await readBody(event);
     if (!body.code || !body.name || !body.moduleId) return fail("\u7F3A\u5C11 code\u3001name \u6216 moduleId");
     const variables = await readTable("variables");
-    if (variables.some((v) => v.code === body.code)) return fail("\u53D8\u91CF\u7F16\u7801\u5DF2\u5B58\u5728");
+    if (variables.some((variable2) => variable2.code === body.code)) return fail("\u53D8\u91CF\u7F16\u7801\u5DF2\u5B58\u5728");
     const { operator, ...rest } = body;
-    const t = now();
+    const timestamp = now();
     const variable = {
       id: genId("var"),
       ...rest,
@@ -7329,8 +7354,8 @@ const index = defineEventHandler(async (event) => {
       value: rest.value,
       status: rest.status || "enabled",
       description: rest.description || "",
-      createdAt: t,
-      updatedAt: t
+      createdAt: timestamp,
+      updatedAt: timestamp
     };
     variables.push(variable);
     await writeTable("variables", variables);

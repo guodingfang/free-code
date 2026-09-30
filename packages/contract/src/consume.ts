@@ -110,7 +110,12 @@ export function scanConsumedOfApi(elementsMap: Record<string, any> | undefined, 
   Object.values(elementsMap).forEach((element: any) => {
     if (!element || typeof element !== 'object') return;
     const apiRef = element?.config?.api;
-    if (!apiRef || apiRef.apiId !== apiId) return;
+    if (!apiRef || apiRef.apiId == null || apiId == null) return;
+    // 两侧必须同型再比：`PgDataSource.id` 后端是 integer，而组件绑定里存的 apiId 是 string。
+    // reference 数据源在 `pageStore._resolveReferences` 里被 `Object.assign(apiItem, remote)`
+    // 覆盖后，definition.id 会退回 number —— 直接用 !== 就永远匹配不上，结果「从组件消费反推」
+    // 点了没反应且不报错（同 `packages/store/src/modules/page.ts:279` 的处理）。
+    if (String(apiRef.apiId) !== String(apiId)) return;
     scanConsumedPoints(element).forEach((point) => {
       const prev = byField.get(point.field);
       if (!prev) byField.set(point.field, point);

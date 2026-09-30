@@ -149,23 +149,38 @@ export function buildPageOverview(source: PageOverviewSource = {}): PageOverview
   const registerNode = (item: any) => {
     if (!item || typeof item.id !== 'string' || childList[item.id]) return;
     const kids: Array<{ id: string; slot: string | null }> = [];
+    const childNodes: any[] = [];
     (Array.isArray(item.elements) ? item.elements : []).forEach((child: any) => {
-      if (child && typeof child.id === 'string') kids.push({ id: child.id, slot: null });
+      if (child && typeof child.id === 'string') {
+        kids.push({ id: child.id, slot: null });
+        childNodes.push(child);
+      }
     });
     (Array.isArray(item.slots) ? item.slots : []).forEach((slot: any) => {
       if (!slot || !Array.isArray(slot.elements)) return;
       const slotName = typeof slot.name === 'string' ? slot.name : null;
       slot.elements.forEach((child: any) => {
-        if (child && typeof child.id === 'string') kids.push({ id: child.id, slot: slotName });
+        if (child && typeof child.id === 'string') {
+          kids.push({ id: child.id, slot: slotName });
+          childNodes.push(child);
+        }
       });
     });
     childList[item.id] = kids;
     kids.forEach((kid) => {
       childSlotOf[kid.id] = { parent: item.id, slot: kid.slot };
     });
+    // 递归整棵子树：childList 在上面已落盘，重复 id / 环会撞上入口守卫直接返回，不会死循环。
+    childNodes.forEach(registerNode);
   };
-  // ⚠️ 顺序要紧：registerNode 是「先写先赢」（见 `childList[item.id]` 守卫）。结构以 elements 树
-  // 为唯一来源，必须让树那一趟先跑；map 条目已不含子结构，放在后面只兜底「只在表里、不在树上」的孤儿。
+  // ⚠️ 两处都不可省：
+  // 1) 顺序：registerNode 是「先写先赢」（见 `childList[item.id]` 守卫）。结构以 elements 树为唯一来源，
+  //    必须让树那一趟先跑；map 条目已不含子结构（`normalizeElementsMap` 剥掉了 elements/slots），
+  //    放在后面只兜底「只在表里、不在树上」的孤儿。
+  // 2) 递归：树那一趟必须自己走完全程。map 条目过去内嵌着子树，深层的父子关系一直是由 map 那一趟
+  //    兜出来的；条目变扁平之后没人再兜——只登记顶层的话，深度 ≥2 的组件会被 map 那一趟写成
+  //    `childList[id] = []`（守卫只认「先写先赢」，不看内容），整棵树塌成「根 + 直接子节点」，
+  //    其余全部退化成叶子，画布上就看不到组件树的关系了。
   (source.elements || []).forEach(registerNode);
   Object.values(map).forEach(registerNode);
 
