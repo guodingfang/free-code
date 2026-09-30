@@ -1,1 +1,0 @@
-[{"id":"r_admin","code":"admin","name":"超级管理员","description":"拥有全部权限","menuCodes":["*"],"createdAt":"2026-09-08 09:46:37","updatedAt":"2026-09-08 09:46:37"},{"id":"r_user","code":"user","name":"普通用户","description":"可查看页面/模板/看板/设置","menuCodes":["dashboard","pages","templates","settings"],"createdAt":"2026-09-08 09:46:37","updatedAt":"2026-09-08 09:46:37"}]
