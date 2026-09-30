@@ -131,6 +131,22 @@ export const useDataStore = defineStore('data', {
     },
 
     /**
+     * 重放全部**已加载过**的数据源（页面级请求配置变更后调用）。
+     *
+     * 拦截链是在发请求那一刻现算的（`dispatch` → `effectiveInterceptors`），所以配置改了
+     * 却不重放，就等于「配了但没有任何请求用过」——L2 页面级拦截器踩的就是这个坑
+     * （与接口层那次同源，见 pageStore.upsertApi 的说明）。
+     *
+     * 只挑 `states` 里有键的那些：那是页面真在用、已经发过请求的数据源。没加载过的一律不碰，
+     * 免得「改了一次配置」就凭空发出一堆页面本来不打算发的请求。
+     */
+    reloadLoaded() {
+      Object.keys(this.states).forEach((apiId) => {
+        if (this.definitions[apiId]) this.reload(apiId);
+      });
+    },
+
+    /**
      * 核心加载：sourceType 分发，真实请求优先、失败回退 mock，包络解析，错误记录。
      * mockData 语义：注册中心/样例给前端的兜底数据——仅当 api 源未配置任何端点、
      * 或真实请求失败（后端未连通/未部署/业务失败）时才回退；避免事件/查询触发的
@@ -215,6 +231,17 @@ export const useDataStore = defineStore('data', {
           const pendingRequest = this.assembleRequest(definition, params, argModes);
           const effectiveInterceptors = this.effectiveInterceptors(definition);
           const short = applyBefore(effectiveInterceptors.before, pendingRequest, this.buildRuleContext());
+          // TODO(临时诊断，定位 L3 拦截器不生效后删除)
+          console.error(
+            '[L3诊断] dispatch',
+            definition.id,
+            'own=',
+            JSON.stringify(definition.interceptors),
+            'before=',
+            JSON.stringify(effectiveInterceptors.before),
+            'headers=',
+            JSON.stringify(pendingRequest.headers),
+          );
           if (short) {
             if (short.kind === 'fail') {
               throw new Error(short.message || '接口被前置拦截器中止');

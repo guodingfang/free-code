@@ -1078,7 +1078,7 @@ async function main() {
   }
   printReport(report, true);
   console.log(`\n下一步（必做）：`);
-  console.log(`  pnpm typecheck --filter='!./apps/mock-server'`);
+  console.log(`  pnpm typecheck`);
   console.log(`  npx prettier --check "packages/components/src/**/*.ts*" "apps/editor/src/config/*.ts"`);
 }
 

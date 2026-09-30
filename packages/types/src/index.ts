@@ -743,6 +743,29 @@ export interface PageConfig {
   };
 }
 
+/**
+ * `PageConfig` 的默认值（六字段齐全）。
+ *
+ * 存在的理由：后端把页面 schema 当**不透明 JSON** 原样存取，不保证 `config` 是完整的 ——
+ * 真实网关 `GET /api/demo` 返回的就是 `config: {}`（2026-09-30 实测），后端播种或直接建的
+ * 页面同样可能缺字段。而 `PageConfig` 六个字段都是必填，少一个，
+ * `pageStore.config.props.interceptors` 这类读取就会抛
+ * `Cannot read properties of undefined`，把整块面板的渲染带崩
+ * （编辑器「设置」面板就是这么整块白掉的）。
+ *
+ * 所以默认值只此一份：store 的初始 state 与 api 边界的补齐都用它，免得两处漂移。
+ */
+export function createDefaultPageConfig(): PageConfig {
+  return {
+    props: {},
+    style: {},
+    scopeCss: '',
+    scopeStyle: {},
+    events: [],
+    api: { sourceType: 'json', id: '', source: {}, sourceField: '' },
+  };
+}
+
 /** 页面 Schema（editor 生成/消费的完整页面 JSON） */
 export interface PageSchema {
   pageId: string;

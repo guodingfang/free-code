@@ -7,6 +7,7 @@ import {
   PageVariable,
   PageConfigProps,
   PageDictRef,
+  createDefaultPageConfig,
 } from '@free-code/types';
 import type { ImportSource } from '@free-code/types';
 import { HttpClient } from '@free-code/utils';
@@ -52,19 +53,7 @@ export const usePageStore = defineStore('page', {
       pageId: '',
       pageName: '',
       preview_img: '',
-      config: {
-        props: {},
-        style: {},
-        scopeCss: '',
-        scopeStyle: {},
-        events: [],
-        api: {
-          sourceType: 'json',
-          id: '',
-          source: {},
-          sourceField: '',
-        },
-      },
+      config: createDefaultPageConfig(),
       events: [],
       apis: {},
       variables: [],
@@ -100,10 +89,38 @@ export const usePageStore = defineStore('page', {
       useDataStore().syncApis(this.apis);
     },
 
+    /**
+     * 新增 / 覆盖一个数据源定义（PageInterface 弹窗保存的唯一入口）。
+     *
+     * ⚠️ 存完必须**显式重放一次**，不能只靠 `syncApis`：`syncApis` 对 autoLoad 的数据源走
+     * `ensureLoaded`，而它是幂等的（`if (this.states[apiId]) return`）—— 数据源早就加载过时
+     * 直接跳过，请求不重发。表现就是「改了接口层拦截器（setHeader / setParam 这类前置规则），
+     * 画布上什么都没变」，因为新规则压根没机会跑。
+     *
+     * `PageData` 面板的手工刷新早就踩过同一个坑并自己绕开了（`PageData/index.tsx` 里那句
+     * 「ensureLoaded 对已存在状态幂等跳过，需强制 reload」），这里把它收进 store，
+     * 免得每个调用点各绕一次。
+     *
+     * 重放不带参数：今天 `ensureLoaded` / `reload` 的调用点（FreeRender / EditorFreeRender /
+     * PageData）都不传参，所以不会丢查询条件。将来若有带参加载，得先记住上次的 args 再重放。
+     */
     upsertApi(api: ApiDefinition) {
       if (!this.apis) this.apis = {};
       this.apis[api.id] = api;
-      useDataStore().syncApis(this.apis);
+      const dataStore = useDataStore();
+      dataStore.syncApis(this.apis);
+      // TODO(临时诊断，定位 L3 拦截器不生效后删除)
+      console.warn(
+        '[L3诊断] upsertApi',
+        api.id,
+        '拦截器=',
+        JSON.stringify(api.interceptors),
+        '已有状态=',
+        !!dataStore.states[api.id],
+        '状态keys=',
+        JSON.stringify(Object.keys(dataStore.states)),
+      );
+      if (dataStore.states[api.id]) dataStore.reload(api.id);
     },
 
     removeApi(id: string) {
@@ -307,9 +324,25 @@ export const usePageStore = defineStore('page', {
       this.pageName = name;
     },
 
+    /**
+     * 页面级请求配置（apiPrefix / env / timeout / L2 拦截器）。
+     *
+     * ⚠️ 页面级(L2)拦截器或 env 变了，必须**重放已加载的数据源**：拦截链是发请求时才现算的
+     * （`data.ts` 的 `dispatch` → `effectiveInterceptors`），不重放就不会有请求去用新规则，
+     * 表现与接口层那次一模一样 —— 「规则配好了，画布上什么都没变、header 也没多东西」。
+     *
+     * 不在这里对 `apiPrefix` 做同样的事：它绑的是 input 的 `onInput`，逐字符触发，
+     * 每敲一个键重放一轮请求不可接受（真要支持得先给那个输入加防抖）。`timeout` 则不需要重放，
+     * 它只影响后续请求。
+     */
     setConfigProps(partial: PageConfigProps) {
-      this.config.props = { ...this.config.props, ...partial };
-      useDataStore().setRequestConfig(this.config.props);
+      const previousProps = this.config.props;
+      this.config.props = { ...previousProps, ...partial };
+      const dataStore = useDataStore();
+      dataStore.setRequestConfig(this.config.props);
+      const interceptorsChanged = 'interceptors' in partial && partial.interceptors !== previousProps?.interceptors;
+      const envChanged = 'env' in partial && partial.env !== previousProps?.env;
+      if (interceptorsChanged || envChanged) dataStore.reloadLoaded();
     },
 
     setPageStyle(payload: { scopeCss?: string; scopeStyle?: CSSProperties; style?: CSSProperties }) {

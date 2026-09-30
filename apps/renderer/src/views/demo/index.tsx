@@ -45,7 +45,7 @@ export default defineComponent({
           loaded = await getPageApi(pageId);
           if (loaded) {
             page.value = loaded;
-            // 预览访问计入看板统计（mock server 内自增）
+            // 预览访问计入看板统计
             trackVisitApi().catch(() => undefined);
           }
         } catch {
@@ -53,7 +53,7 @@ export default defineComponent({
         }
       }
       if (!loaded) {
-        // 无 pageId（演示模式）或加载失败：从 mock-server 拉演示页面
+        // 无 pageId（演示模式）或加载失败：从后端拉演示页面
         try {
           loaded = await getDemoPageApi();
           if (loaded) page.value = loaded;

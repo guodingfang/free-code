@@ -1,4 +1,5 @@
-import type { PageMeta, PageSchema } from '@free-code/types';
+import type { PageConfig, PageMeta, PageSchema } from '@free-code/types';
+import { createDefaultPageConfig } from '@free-code/types';
 import { requestClient } from '@/api/request';
 
 export namespace PageApi {
@@ -21,6 +22,50 @@ export namespace PageApi {
     createdAt: string;
     updatedAt: string;
   }
+
+  /**
+   * 页面详情 / 演示页的线上形状。
+   *
+   * 后端把整份 schema 当不透明 JSON 原样存取，**`config` 可能是空对象或整个缺失** ——
+   * 真实网关 `GET /demo` 实测返回 `config: {}`（2026-09-30），后端播种 / 直接建的页面同理。
+   * 而域类型 `PageSchema.config` 六个字段全是必填，所以这里把 `config` 放宽成 `unknown`，
+   * 出参一律过 `toPageSchema` 补齐。
+   */
+  export type PageSchemaWire = Omit<PageSchema, 'config'> & { config?: unknown };
+}
+
+/**
+ * 线上 schema → 域类型 `PageSchema`：把 `config` 补成六字段齐全。
+ *
+ * **不做这一步会炸渲染**：`config: {}` 会被 `pageStore.setPageData()` 原样存进去，此后任何
+ * `pageStore.config.props.xxx` 的读取都是 `Cannot read properties of undefined` ——
+ * 编辑器「设置」面板就是读 `config.props.interceptors` 时整块白掉的
+ * （`LeftPanel/components/PageSetting/index.tsx`）。
+ */
+function toPageSchema(schema: PageApi.PageSchemaWire | null): PageSchema | null {
+  if (!schema) return null;
+  return { ...schema, config: toPageConfig(schema.config) };
+}
+
+/** 缺字段按 `createDefaultPageConfig()` 补；已给的字段一律原样保留 */
+function toPageConfig(raw: unknown): PageConfig {
+  const defaults = createDefaultPageConfig();
+  const source = (raw ?? {}) as Partial<PageConfig>;
+  const api = source.api ?? defaults.api;
+  return {
+    props: source.props ?? defaults.props,
+    style: source.style ?? defaults.style,
+    scopeCss: source.scopeCss ?? defaults.scopeCss,
+    scopeStyle: source.scopeStyle ?? defaults.scopeStyle,
+    events: Array.isArray(source.events) ? source.events : defaults.events,
+    // sourceType 在线上是裸 string（不是枚举），收窄成联合类型
+    api: {
+      sourceType: api.sourceType === 'api' ? 'api' : 'json',
+      id: api.id ?? '',
+      source: api.source ?? {},
+      sourceField: api.sourceField ?? '',
+    },
+  };
 }
 
 /**
@@ -37,7 +82,8 @@ function toPageMeta(meta: PageApi.PageMetaVO): PageMeta {
 
 /** 读取页面工作副本（管理端 /editor?pageId=x 加载） */
 export async function getPageApi(pageId: string): Promise<PageSchema | null> {
-  return requestClient.get<PageSchema | null>('/pages/detail', { params: { id: pageId } });
+  const schema = await requestClient.get<PageApi.PageSchemaWire | null>('/pages/detail', { params: { id: pageId } });
+  return toPageSchema(schema);
 }
 
 /**
@@ -65,7 +111,8 @@ export async function publishPageApi(pageId: string, operator?: string): Promise
   return meta ? toPageMeta(meta) : null;
 }
 
-/** 演示页面（无 pageId 时兜底，数据在 mock-server） */
+/** 演示页面（无 pageId 时兜底，由后端提供） */
 export async function getDemoPageApi(): Promise<PageSchema | null> {
-  return requestClient.get<PageSchema | null>('/demo');
+  const schema = await requestClient.get<PageApi.PageSchemaWire | null>('/demo');
+  return toPageSchema(schema);
 }

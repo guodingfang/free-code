@@ -59,7 +59,7 @@ export const useComponentStore = defineStore('component', () => {
     };
   }
 
-  /** 从 mock-server 拉取全量组件配置 */
+  /** 从后端拉取全量组件配置 */
   async function fetchConfigs() {
     if (loading.value) return;
     loading.value = true;

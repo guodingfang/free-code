@@ -20,7 +20,7 @@ export default defineComponent({
     const route = useRoute();
     const pageId = (route.query.pageId as string) || '';
 
-    /** 保存：序列化画布真值写回工作副本（mock server） */
+    /** 保存：序列化画布真值写回工作副本 */
     const handleSave = async () => {
       if (!pageId) return;
       const schema = JSON.parse(JSON.stringify(toRaw(pageStore.$state)));

@@ -1,6 +1,6 @@
 import { computed, defineComponent, reactive, ref, watch } from 'vue';
 import type { PropType } from 'vue';
-import { ElButton, ElTabPane, ElTabs } from 'element-plus';
+import { ElButton, ElMessage, ElTabPane, ElTabs } from 'element-plus';
 import { css } from '@emotion/css';
 import { cs } from '@free-code/utils/style';
 import { ContractEditor, Dialog, InterceptorOnion, InterceptorConfigEntry } from '@free-code/ui';
@@ -449,7 +449,17 @@ export default defineComponent({
         if (interceptorsDraft.value) definition.interceptors = interceptorsDraft.value;
         else delete definition.interceptors;
       }
+      // TODO(临时诊断，定位 L3 拦截器不生效后删除)
+      const hadState = !!dataStore.states[definition.id];
       pageStore.upsertApi(definition);
+      ElMessage({
+        type: 'warning',
+        duration: 0,
+        showClose: true,
+        message: `[诊断] 草稿=${JSON.stringify(interceptorsDraft.value)} 落库=${JSON.stringify(
+          definition.interceptors,
+        )} 已加载=${hadState} 已加载数据源=[${Object.keys(dataStore.states).join(', ')}]`,
+      });
       handleClose();
     };
 

@@ -10,9 +10,9 @@ import Icons from 'unplugin-icons/vite';
  *   - 只作用 admin，不影响 editor/renderer。
  * svgLoader()：支持 `import XxxIcon from '@/assets/svg/xxx.svg?component'`（pure-admin 布局使用）。
  * Icons()：unplugin-icons，支持 `~icons/ri/*`、`~icons/ep/*` 虚拟导入（pure-admin 布局使用）。
- * /api → mock-server(4000)：数据接口。
+ * /api → 真实网关(192.168.9.147:8080)：数据接口。
  * 编辑/预览跳转用跨源绝对地址（editor 9538 / renderer 9540，见 utils/open.ts），
- * 数据已由 HTTP mock-server 共享，无需单源化代理。
+ * 数据由网关统一提供，无需单源化代理。
  */
 export default createViteConfig({
   dirname: __dirname,
@@ -22,7 +22,7 @@ export default createViteConfig({
     strictPort: true,
     proxy: {
       '/api': {
-        // 正式后端（Spring Cloud 网关）。回切 mock：改回 http://localhost:4000
+        // 正式后端（Spring Cloud 网关）
         target: 'http://192.168.9.147:8080',
         changeOrigin: true,
       },

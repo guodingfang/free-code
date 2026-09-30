@@ -53,7 +53,7 @@ node scripts/gen-component.mjs --ep ElRate --type Rate --group BasicComp --name 
 
 ```bash
 node scripts/audit-components.mjs --only <Type>       # 期望 0 条发现
-pnpm typecheck --filter='!./apps/mock-server'          # mock-server 有既有报错，必须排除
+pnpm typecheck                                         # 全量类型检查
 npx prettier --check "packages/components/src/{组目录}/{Type}/*.ts*"
 ```
 
@@ -66,7 +66,6 @@ EP 的属性名是英文，脚本先用内置词典翻译，**翻不到的回落
 ### 6. 建议实机冒烟
 
 ```bash
-pnpm dev:mock    # 4000
 pnpm dev:editor  # 9538
 ```
 

@@ -40,7 +40,7 @@ export default defineComponent({
         }
         ElMessage.warning('页面加载失败，使用演示数据');
       }
-      // 无 pageId（演示模式）或加载失败：从 mock-server 拉演示页面
+      // 无 pageId（演示模式）或加载失败：从后端拉演示页面
       try {
         const demo = await getDemoPageApi();
         if (demo) pageStore.setPageData(demo);

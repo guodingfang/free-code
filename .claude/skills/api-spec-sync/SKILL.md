@@ -1,6 +1,6 @@
 ---
 name: api-spec-sync
-description: 审计前端调用点与 OpenAPI 规格的一致性——谁在调已经不存在的接口、哪个规格接口没人用、响应形状对不对得上；并能查单个接口的完整契约（入参/请求体/响应 data 展开 + 前端调用方清单）。当用户说「后端接口改了，前端哪里要跟着改」「这个接口文档里怎么定义的」「有没有接口对不上」「核对一下 api 层和接口文档」「某个接口谁在调」「按接口文档改一下 api」时使用。只审计、只报告，不改任何业务代码；不动 mock-server（那是另一件事，见 docs/mock-server补齐方案.md）。
+description: 审计前端调用点与 OpenAPI 规格的一致性——谁在调已经不存在的接口、哪个规格接口没人用、响应形状对不对得上；并能查单个接口的完整契约（入参/请求体/响应 data 展开 + 前端调用方清单）。当用户说「后端接口改了，前端哪里要跟着改」「这个接口文档里怎么定义的」「有没有接口对不上」「核对一下 api 层和接口文档」「某个接口谁在调」「按接口文档改一下 api」时使用。只审计、只报告，不改任何业务代码。
 ---
 
 # 接口契约审计（api-spec-sync）
@@ -90,7 +90,7 @@ node .claude/skills/api-spec-sync/scripts/sync-api-spec.mjs --path modules/list
 
 ```bash
 node .claude/skills/api-spec-sync/scripts/sync-api-spec.mjs --check   # 期望 clientMissingInSpec 为空
-pnpm typecheck --filter='!./apps/mock-server'                          # mock-server 有既有报错，必须排除
+pnpm typecheck                                                         # 全量类型检查
 npx prettier --check <改动文件>                                        # 本仓 ESLint 已坏（v10），用 prettier
 ```
 
@@ -170,8 +170,8 @@ docker exec free-page   curl -s localhost:8080/v3/api-docs > page.json
 ## 边界
 
 - **只审计，不改代码。** 没有 `--fix`，也不会加。给事实和位置，改不改由人判断。
-- **只管前端调用点与规格的一致性。** 不管运行时行为、不管 mock-server、不管响应约定（`code` 判断）
-  的落地 —— 后者见 `packages/utils/src/apiEnvelope.ts` 与 `docs/mock-server补齐方案.md`。
+- **只管前端调用点与规格的一致性。** 不管运行时行为、不管响应约定（`code` 判断）的落地 —— 后者见
+  `packages/utils/src/apiEnvelope.ts`。
 - **不落盘规格。** 规格只从后端实时拉取；本仓不维护任何规格副本，`--markdown` 的输出也只是给 stdout。
 - **扫描范围是硬编码的 5 个根**（`apps/{admin,editor,renderer}/src`、`packages/store/src`、`packages/utils/src`）。
   `packages/store` 必须在列 —— `store/src/modules/*.ts` 绕过各 app 的 `get`/`post` 包装直接用裸 HttpClient。

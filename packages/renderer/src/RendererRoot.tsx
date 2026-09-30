@@ -41,9 +41,13 @@ export default defineComponent({
     // 引导页面运行时：同步数据源/变量/请求配置到 store。
     // syncApis 会对 autoLoad 的数据源立即触发加载；FreeRender 再对引用的 apiId 幂等 ensureLoaded。
     const pageStore = usePageStore();
+    // 顺序有讲究：**先**同步请求配置，**再**同步数据源。
+    // syncApis 会对 autoLoad 的数据源立即发请求，而 assembleRequest 是在那一刻读 requestConfig 的；
+    // 反过来的话，首屏这批请求会拿不到页面配的 apiPrefix / env / timeout。
+    // 另外 setConfigProps 在拦截器变化时会重放已加载数据源，此时 states 还是空的，正好不会重复发一轮。
+    pageStore.setConfigProps(props.config?.props || {});
     if (Object.keys(props.apis).length) pageStore.setApis(props.apis);
     if (props.variables.length) pageStore.setVariables(props.variables);
-    pageStore.setConfigProps(props.config?.props || {});
     // 预加载页面字典（引用模式：dictStore 按 dictType 从 API 拉取）
     if (props.dicts.length) {
       const dictStore = useDictStore();
