@@ -593,7 +593,7 @@ export enum FormType {
   RadioGroup = 'RadioGroup',
   MonacoEditor = 'MonacoEditor',
   DatePicker = 'DatePicker',
-  function = 'function',
+  Function = 'function',
   Slider = 'Slider',
   Variable = 'Variable',
 }

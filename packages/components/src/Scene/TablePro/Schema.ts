@@ -197,37 +197,6 @@ export default {
       label: '显示底部插槽',
       name: 'showSlotFooter',
     },
-    {
-      type: 'Title',
-      label: '分页配置',
-      key: 'pagerConfig',
-    },
-    {
-      type: 'Switch',
-      label: '显示分页',
-      name: 'showPagination',
-    },
-    {
-      type: 'InputNumber',
-      label: '每页条数',
-      name: 'pageSize',
-      props: {
-        min: 1,
-        max: 1000,
-      },
-    },
-    {
-      type: 'Select',
-      label: '分页对齐',
-      name: 'pagerAlign',
-      props: {
-        options: [
-          { value: 'left', label: '左对齐' },
-          { value: 'center', label: '居中' },
-          { value: 'right', label: '右对齐' },
-        ],
-      },
-    },
   ],
   config: {
     props: {
@@ -245,9 +214,6 @@ export default {
       columns: [{ field: 'id', title: 'ID', width: 80, align: 'center', visible: true, sortable: false }],
       showSlotHeader: false,
       showSlotFooter: false,
-      showPagination: false,
-      pageSize: 10,
-      pagerAlign: 'right',
     },
   },
   slots: [

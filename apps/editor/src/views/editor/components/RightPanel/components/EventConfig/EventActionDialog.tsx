@@ -81,9 +81,12 @@ const findPickedExpr = (text: string, candidates: BindingCandidate[]): string =>
   return picked;
 };
 
-/** 变量引用表达式：纯字母数字下划线用点号，其余（中文/空格/特殊字符等）用括号下标，避免 vars.2 被解析成 0.2 */
+/** 变量引用表达式：路径段是标识符用点号（searchParams.name），其余（中文/空格/特殊字符等）用括号下标，避免 vars.2 被解析成 0.2 */
 const varExpr = (name: string) =>
-  /^[A-Za-z0-9_$]+$/.test(name) ? `{{ vars.${name} }}` : `{{ vars[${JSON.stringify(name)}] }}`;
+  `{{ vars${name
+    .split('.')
+    .map((segment) => (/^[A-Za-z_$][\w$]*$/.test(segment) ? `.${segment}` : `[${JSON.stringify(segment)}]`))
+    .join('')} }}`;
 
 /** 遍历元素树（含 slots），收集所有表单项的 formItem.name */
 const collectFormFields = (elements: any[], elementsMap: Record<string, any>): Set<string> => {

@@ -51,6 +51,7 @@ export const componentRegistry: Record<string, ComponentLoader> = {
   Tabs: () => import('../Functional/Tabs').then((module) => module.Tabs),
   Tab: () => import('../Functional/Tab').then((module) => module.Tab),
   Button: () => import('../Functional/Button').then((module) => module.Button),
+  Pagination: () => import('../Functional/Pagination').then((m) => m.Pagination),
 
   // —— Composite（组合组件：editor 拖入时快照子树）——
   Composite: () => import('../Composite').then((module) => module.Composite),
@@ -112,6 +113,7 @@ import UploadConfig from '../FormItems/Upload/Schema';
 import TabsConfig from '../Functional/Tabs/Schema';
 import TabConfig from '../Functional/Tab/Schema';
 import ButtonConfig from '../Functional/Button/Schema';
+import PaginationConfig from '../Functional/Pagination/Schema';
 
 import CompositeConfig from '../Composite/Schema';
 
@@ -168,6 +170,7 @@ export const configRegistry: Record<string, ComponentConfig> = {
   Tabs: TabsConfig,
   Tab: TabConfig,
   Button: ButtonConfig,
+  Pagination: PaginationConfig,
 
   Composite: CompositeConfig,
 

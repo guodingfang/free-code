@@ -39,6 +39,7 @@ const components = [
       { icon: getIcon('Descriptions'), name: '描述列表', type: 'Descriptions', disabled: true },
       { icon: getIcon('Empty'), name: '空状态', type: 'Empty', disabled: true },
       { icon: getIcon('Steps'), name: '步骤条', type: 'Steps', disabled: true },
+      { icon: getIcon('Pagination'), name: '分页', type: 'Pagination' },
     ],
   },
   {

@@ -62,6 +62,7 @@ export const componentIconMap: Record<string, string> = {
   Descriptions: 'lucide:book-open-text',
   Empty: 'lucide:circle-off',
   Steps: 'lucide:footprints',
+  Pagination: 'lucide:list-ordered',
 
   // 基础组件
   Image: 'lucide:image',

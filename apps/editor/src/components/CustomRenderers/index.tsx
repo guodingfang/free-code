@@ -1,4 +1,5 @@
 import type { VNode } from 'vue';
+import type { SchemaType } from '@free-code/types';
 import TabSetting from './TabSetting';
 import TableColumns from './TableColumns';
 import SeriesEditor from './SeriesEditor';
@@ -7,12 +8,13 @@ import PieDataEditor from './PieDataEditor';
 import ChartGridEditor from './ChartGridEditor';
 import FieldNameSelect from './FieldNameSelect';
 
-export const customRenderers: Record<string, (formData: any) => VNode> = {
+/** 自定义渲染器：第二个参数是当前 schema item，需要按属性名读写的控件（如 FieldNameSelect）会用到 */
+export const customRenderers: Record<string, (formData: any, item: SchemaType) => VNode> = {
   TabSetting: (formData: any) => <TabSetting formData={formData} />,
   TableColumns: (formData: any) => <TableColumns v-model={formData.columns} {...formData.props} />,
   SeriesEditor: (formData: any) => <SeriesEditor formData={formData} />,
   DataArrayEditor: (formData: any) => <DataArrayEditor formData={formData} />,
   PieDataEditor: (formData: any) => <PieDataEditor formData={formData} />,
   ChartGridEditor: (formData: any) => <ChartGridEditor formData={formData} />,
-  FieldNameSelect: (formData: any) => <FieldNameSelect formData={formData} />,
+  FieldNameSelect: (formData: any, item: SchemaType) => <FieldNameSelect formData={formData} item={item} />,
 };

@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia';
 import type { PageVariable } from '@free-code/types';
-import { isEqual } from 'lodash-es';
+import { isEqual, set } from 'lodash-es';
 
 interface VariableState {
   /** 全局变量定义（由 pageStore 同步） */
@@ -28,9 +28,13 @@ export const useVariableStore = defineStore('variable', {
       });
     },
 
-    /** 写入变量当前值（表单字段/动作 setVariable 都走这里） */
-    setValue(name: string, value: any) {
-      this.values[name] = value;
+    /**
+     * 写入变量当前值（表单字段/动作 setVariable 都走这里）。
+     * name 为数组时按路径写入对象属性（如 ['searchParams', 'size']），与 `{{ vars.searchParams.size }}` 对应。
+     */
+    setValue(name: string | string[], value: any) {
+      if (Array.isArray(name)) set(this.values, name, value);
+      else this.values[name] = value;
     },
 
     /** 重置变量为默认值（不传 name 则全部重置） */

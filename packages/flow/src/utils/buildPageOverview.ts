@@ -347,7 +347,12 @@ export function buildPageOverview(source: PageOverviewSource = {}): PageOverview
       collectVarRef(varMatch[1] || varMatch[3]);
     }
     const fieldName = element?.config?.props?.formItem?.name;
-    if (typeof fieldName === 'string') collectVarRef(fieldName);
+    if (typeof fieldName === 'string') {
+      collectVarRef(fieldName);
+      // 字段名可能是对象属性路径（如 searchParams.name），归属到根变量
+      const rootName = fieldName.split('.')[0];
+      if (rootName !== fieldName) collectVarRef(rootName);
+    }
 
     for (const apiMatch of text.matchAll(/apis\.([A-Za-z0-9_$-]+)|apis\s*\[\s*(['"])(.*?)\2\s*\]/g)) {
       const apiId = apiMatch[1] || apiMatch[3];

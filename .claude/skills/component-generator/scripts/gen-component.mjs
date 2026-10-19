@@ -220,10 +220,12 @@ const LABELS = {
   allowCreate: '允许创建新项',
   alt: '替代文本',
   animated: '动画效果',
+  appendSizeTo: '附加尺寸挂载目标',
   arrowControl: '箭头选择时间',
   autoUpload: '自动上传',
   autosize: '高度自适应',
   automaticDropdown: '自动弹出下拉',
+  background: '显示背景色',
   badge: '徽标内容',
   border: '显示边框',
   checkOnClickNode: '点击节点选中',
@@ -236,10 +238,13 @@ const LABELS = {
   content: '文本内容',
   controls: '显示增减按钮',
   controlsPosition: '增减按钮位置',
+  currentPage: '当前页',
   data: '数据源',
   debounce: '防抖延迟(ms)',
+  defaultCurrentPage: '默认当前页',
   defaultExpandAll: '默认展开全部',
   defaultFirstOption: '默认高亮第一项',
+  defaultPageSize: '默认每页条数',
   defaultTime: '默认时间',
   direction: '方向',
   disabled: '禁用',
@@ -257,6 +262,7 @@ const LABELS = {
   formatter: '格式化显示',
   headers: '请求头',
   height: '高度',
+  hideOnSinglePage: '单页时隐藏',
   hit: '描边高亮',
   inactiveColor: '关闭时颜色',
   inactiveText: '关闭时文字',
@@ -265,6 +271,7 @@ const LABELS = {
   isRange: '范围选择',
   itemHeight: '选项高度',
   label: '标签',
+  layout: '分页布局',
   lazy: '懒加载',
   limit: '数量限制',
   listType: '列表类型',
@@ -278,17 +285,21 @@ const LABELS = {
   minlength: '最小字数',
   multiple: '多选',
   multipleLimit: '最多可选',
+  nextText: '下一页文字',
   noDataText: '无数据文案',
   noMatchText: '无匹配文案',
   nodeKey: '节点唯一键',
   offset: '偏移量',
   options: '选项数据',
+  pageCount: '总页数',
+  pageSize: '每页条数',
   parser: '解析输入',
   placeholder: '占位符',
   placement: '弹出位置',
   position: '位置',
   precision: '精度(小数位)',
   predefine: '预定义颜色',
+  prevText: '上一页文字',
   props: '字段映射',
   rangeSeparator: '范围分隔符',
   readonly: '只读',
@@ -309,11 +320,13 @@ const LABELS = {
   showTooltip: '显示提示',
   showWordLimit: '显示字数',
   size: '尺寸',
+  small: '小型分页',
   src: '图片地址',
   startPlaceholder: '起始占位符',
   step: '步长',
   stepStrictly: '只能输入步长倍数',
   stretch: '均分宽度',
+  total: '总条数',
   type: '类型',
   valueFormat: '绑定值格式',
   valueKey: '值字段名',
@@ -427,9 +440,13 @@ function defaultText(prop, kind) {
   }
   // Input：EP 的 default 有时是组件名之类的标识符（CircleClose），不是字符串字面量，这种留空
   if (missing) return "''";
-  return /^[A-Za-z_$][\w$]*$/.test(defaultValue) && defaultValue !== defaultValue.toLowerCase()
+  // 有的 default 本身写成带引号的字面量（如 prev-text 的 "''"），先剥一层引号再还原，
+  // 否则会生成 '\'\'' 这种渲染出两个引号的默认值
+  const unwrapped = /^(['"])([\s\S]*)\1$/.test(defaultValue) ? defaultValue.slice(1, -1) : defaultValue;
+  if (unwrapped === '') return "''";
+  return /^[A-Za-z_$][\w$]*$/.test(unwrapped) && unwrapped !== unwrapped.toLowerCase()
     ? "''"
-    : `'${defaultValue.replace(/'/g, "\\'")}'`;
+    : `'${unwrapped.replace(/'/g, "\\'")}'`;
 }
 
 /** 中文标签：先查 LABELS，查不到回落英文说明 */

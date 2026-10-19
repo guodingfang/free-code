@@ -131,7 +131,7 @@ return () => {
 
 **生成的组件拖不进画布** → 六处接线漏了。跑 `node scripts/audit-components.mjs --only <Type>`，A1–A8 会指出具体哪一处。
 
-**属性面板出现空白行** → `attrs` 里用了 `StaticControl` 不支持的控件类型（只支持 `Input` / `TextArea` / `Switch` / `Select` / `InputNumber` / `ColorPicker`）。审计规则 B7 会报。
+**属性面板出现空白行** → `attrs` 里用了 `StaticControl` 不支持的控件类型（只支持 `Input` / `TextArea` / `Switch` / `Select` / `InputNumber` / `ColorPicker`）。审计规则 B7 会报。需要关联页面变量时，统一用 `{ type: 'function', rendererName: 'FieldNameSelect', name: '<属性名>' }`（`props.valueMode: 'expression'` 存 `{{ vars.xxx }}`，默认存变量名）。两种模式下对象变量都会展开到属性级：expression 模式存 `{{ vars.searchParams.size }}`，name 模式存路径 `searchParams.size` 作为表单项字段名（`useFieldValue` 按路径读写）。
 
 **面板改了没反应** → 组件没读 `config.props`，或表单类没接 `useFieldValue`。规则 E1/E2 会报。
 
