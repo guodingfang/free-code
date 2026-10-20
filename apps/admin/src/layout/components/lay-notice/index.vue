@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed } from "vue";
+import { Tabs } from "@free-code/ui";
 import { noticesData } from "./data";
 import NoticeList from "./components/NoticeList.vue";
 import BellIcon from "~icons/ep/bell";
@@ -34,7 +35,7 @@ const getLabel = computed(
     </span>
     <template #dropdown>
       <el-dropdown-menu>
-        <el-tabs
+        <Tabs
           v-model="activeKey"
           :stretch="true"
           class="dropdown-tabs"
@@ -56,7 +57,7 @@ const getLabel = computed(
               </el-tab-pane>
             </template>
           </span>
-        </el-tabs>
+        </Tabs>
       </el-dropdown-menu>
     </template>
   </el-dropdown>

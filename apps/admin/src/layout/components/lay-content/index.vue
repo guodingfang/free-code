@@ -152,7 +152,15 @@ const transitionMain = defineComponent({
   width: 100%;
 }
 
-.main-content {
-  margin: 24px;
+/*
+ * 间距放在外层容器上，而不是路由组件根节点 `.main-content` 上。
+ * 页面根节点普遍带 `height: 100%`，margin 会叠加在这 100% 之外：
+ * 右侧/底部多出的 48px 被 `.app-main-nofixed-header` 的 overflow:hidden 裁掉，
+ * 看过去就像没有间距。padding + border-box 时，子节点的 100% 算的是内边距以内的可用区。
+ */
+.grow {
+  box-sizing: border-box;
+  min-height: 0;
+  padding: 24px;
 }
 </style>

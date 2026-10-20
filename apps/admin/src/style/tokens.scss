@@ -1,0 +1,38 @@
+/**
+ * admin 自己的主题 token。
+ *
+ * `@free-code/ui` 的组件（Card / Dialog / PanelTitle / SearchForm 等）按这套语义变量取色。
+ * editor / renderer 里由运行时主题（Themes 的 resolveTheme）动态注入；admin 不跑那套主题，
+ * 所以在全局样式里给出映射 —— 值全部指向 admin 自己的 Element Plus 变量，
+ * 跟随 pure-admin 的明暗切换与主题色变化，不依赖设计时端的样式。
+ */
+:root {
+  /* 前景色 */
+  --foreground-color: var(--el-text-color-regular);
+  --foreground-color-secondary: var(--el-text-color-secondary);
+  --foreground-color-emphasis: var(--el-text-color-primary);
+  --foreground-color-active: var(--el-color-primary);
+
+  /* 背景色 */
+  --background-color: var(--el-bg-color);
+  --background-color-subtle: var(--el-fill-color-light);
+  --background-color-emphasis: var(--el-fill-color);
+  --background-color-glass: rgb(255 255 255 / 60%);
+  --background-color-white: var(--el-bg-color);
+
+  /* 遮罩 */
+  --overlay-color: var(--el-overlay-color-lighter);
+
+  /* 品牌色 */
+  --primary-color: var(--el-color-primary);
+  --primary-color-foreground: var(--el-color-white);
+
+  /* 边框 & 圆角 */
+  --border-color: var(--el-border-color);
+  --border-radius: var(--el-border-radius-base);
+}
+
+html.dark {
+  /* 毛玻璃没有对应的 Element Plus 变量，暗色单独给值 */
+  --background-color-glass: rgb(0 0 0 / 40%);
+}

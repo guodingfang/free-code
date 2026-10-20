@@ -215,7 +215,7 @@ export default defineComponent({
           ),
         }}
       >
-        <Card class={css({ flex: 1, minHeight: 0 })} padding="20px">
+        <Card class={css({ flex: 1, height: '100%', minHeight: 0 })} padding="20px">
           <VxeGridWrap
             columns={columns}
             data={list.value}

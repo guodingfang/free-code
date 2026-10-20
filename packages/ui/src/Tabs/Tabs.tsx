@@ -14,8 +14,18 @@ export interface TabPaneProps {
   component: any;
 }
 interface Props extends Partial<TabsInstance['$props']> {
-  options: TabPaneProps[];
+  /** 声明式页签；不传时可用默认插槽直接放 ElTabPane */
+  options?: TabPaneProps[];
 }
+
+/**
+ * 容器底色：Tabs 自己承担背景，不依赖父级容器。
+ * editor / renderer / admin 的语义 token 都提供 `--background-color`（admin 见 src/style/tokens.scss），
+ * 所以这里不需要各端再单独补背景；否则放在灰色底（如 admin 的 .main-container #f0f2f5）上会透出灰底。
+ */
+const tabsContainerClass = css({
+  background: 'var(--background-color)',
+});
 
 export const TabsCss = (tabPosition = 'top') => {
   if (tabPosition === 'top') {
@@ -56,7 +66,7 @@ export default defineComponent<Props>({
       <ElTabs
         {...omit(props, ['options'])}
         {...attrs}
-        class={TabsCss(props.tabPosition)}
+        class={[tabsContainerClass, TabsCss(props.tabPosition)]}
         onUpdate:modelValue={(value) => {
           emit('update:modelValue', value);
         }}
@@ -76,6 +86,8 @@ export default defineComponent<Props>({
             }}
           />
         ))}
+        {/* 非 options 场景（如 admin 详情页、通知下拉）：直接用 ElTabPane 作为默认插槽，样式仍由本组件统一 */}
+        {slots.default?.()}
       </ElTabs>
     );
   },

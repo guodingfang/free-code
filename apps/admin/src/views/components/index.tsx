@@ -1,15 +1,5 @@
 import { defineComponent, reactive, ref, onMounted, computed } from 'vue';
-import {
-  ElButton,
-  ElMessage,
-  ElMessageBox,
-  ElSpace,
-  ElTag,
-  ElSwitch,
-  ElTabs,
-  ElTabPane,
-  ElPopconfirm,
-} from 'element-plus';
+import { ElButton, ElMessage, ElMessageBox, ElSpace, ElTag, ElSwitch, ElPopconfirm } from 'element-plus';
 import { css } from '@emotion/css';
 import type {
   ComponentAsset,
@@ -28,7 +18,16 @@ import {
   updateComponentStatusApi,
 } from '@/api';
 import { VxeGridWrap, TableGrid, type ITableColumn } from '@free-code/plugins/vxe-grid';
-import { Card, Page, Pagination, SearchForm, type FormSchemaItem } from '@free-code/ui';
+import {
+  Card,
+  Page,
+  PageTabs,
+  Pagination,
+  SearchForm,
+  TabPanelPage,
+  type FormSchemaItem,
+  type PageTabsItem,
+} from '@free-code/ui';
 import ComponentFormDialog from './components/ComponentFormDialog';
 import ChildTypesDialog from './components/ChildTypesDialog';
 
@@ -67,6 +66,8 @@ const GROUP_OPTIONS = [
   { label: '功能组件', value: 'Functional' },
   { label: '基础组件', value: 'BasicComp' },
 ];
+
+/** 查询卡片紧贴在页签栏下方，下圆角与页签栏上半圆角拼成整体 */
 
 /* ======================== 系统组件 Tab ======================== */
 
@@ -172,42 +173,50 @@ const SystemTab = defineComponent({
     onMounted(() => load());
 
     return () => (
-      <div class={css({ display: 'flex', flexDirection: 'column', gap: '12px', height: '100%' })}>
-        <Card padding="16px">
-          <SearchForm modelValue={searchForm} schema={searchProps} onSearch={onSearch} />
-        </Card>
-        <Card class={css({ flex: 1, minHeight: 0 })} padding="16px">
-          <VxeGridWrap columns={columns} data={filteredList.value} loading={loading.value} autoHeight>
-            {{
-              default: ({ dynamicColumns, dynamicData, dynamicOptions }: any) => (
-                <TableGrid columns={dynamicColumns} tableData={dynamicData} gridOptions={dynamicOptions}>
+      <TabPanelPage>
+        {{
+          header: () => (
+            <Card borderRadius="0 0 10px 10px" padding="16px">
+              <SearchForm modelValue={searchForm} schema={searchProps} onSearch={onSearch} />
+            </Card>
+          ),
+          default: () => (
+            <div class={css({ display: 'flex', flexDirection: 'column', height: '100%' })}>
+              <Card class={css({ flex: 1, minHeight: 0 })} padding="16px">
+                <VxeGridWrap columns={columns} data={filteredList.value} loading={loading.value} autoHeight>
                   {{
-                    childTypes: ({ row }: any) => (
-                      <ElSpace>
-                        <ElTag size="small" type={row.childTypes?.length ? 'warning' : 'info'}>
-                          {childTypesSummary(row.childTypes)}
-                        </ElTag>
-                        <ElButton size="small" link type="primary" onClick={() => openChildTypes(row)}>
-                          查看
-                        </ElButton>
-                      </ElSpace>
-                    ),
-                    disabled: ({ row }: any) => (
-                      <ElSwitch
-                        modelValue={!row.disabled}
-                        onUpdate:modelValue={() => handleToggleDisabled(row)}
-                        size="small"
-                      />
+                    default: ({ dynamicColumns, dynamicData, dynamicOptions }: any) => (
+                      <TableGrid columns={dynamicColumns} tableData={dynamicData} gridOptions={dynamicOptions}>
+                        {{
+                          childTypes: ({ row }: any) => (
+                            <ElSpace>
+                              <ElTag size="small" type={row.childTypes?.length ? 'warning' : 'info'}>
+                                {childTypesSummary(row.childTypes)}
+                              </ElTag>
+                              <ElButton size="small" link type="primary" onClick={() => openChildTypes(row)}>
+                                查看
+                              </ElButton>
+                            </ElSpace>
+                          ),
+                          disabled: ({ row }: any) => (
+                            <ElSwitch
+                              modelValue={!row.disabled}
+                              onUpdate:modelValue={() => handleToggleDisabled(row)}
+                              size="small"
+                            />
+                          ),
+                        }}
+                      </TableGrid>
                     ),
                   }}
-                </TableGrid>
-              ),
-            }}
-          </VxeGridWrap>
-        </Card>
-        {/* 只读弹窗：后端 childTypes 无法表达插槽维度，这里不再有保存动作，也就无需保存后重载 */}
-        <ChildTypesDialog v-model={childTypesVisible.value} item={editingItem.value} />
-      </div>
+                </VxeGridWrap>
+              </Card>
+              {/* 只读弹窗：后端 childTypes 无法表达插槽维度，这里不再有保存动作，也就无需保存后重载 */}
+              <ChildTypesDialog v-model={childTypesVisible.value} item={editingItem.value} />
+            </div>
+          ),
+        }}
+      </TabPanelPage>
     );
   },
 });
@@ -381,73 +390,81 @@ const CustomTab = defineComponent({
     });
 
     return () => (
-      <div class={css({ display: 'flex', flexDirection: 'column', gap: '12px', height: '100%' })}>
-        <Card padding="16px">
-          <SearchForm modelValue={searchForm} schema={searchProps} onSearch={onSearch} />
-        </Card>
-        <Card class={css({ flex: 1, minHeight: 0 })} padding="16px">
-          <VxeGridWrap columns={columns} data={list.value} loading={loading.value} autoHeight>
-            {{
-              'grid-footer': () => (
-                <Pagination
-                  modelValue={pagination}
-                  pageSizes={[10, 20, 50]}
-                  layout="total, sizes, prev, pager, next, jumper"
-                  onChange={(page: number, pageSize: number) => {
-                    pagination.page = page;
-                    pagination.pageSize = pageSize;
-                    load();
-                  }}
-                />
-              ),
-              default: ({ dynamicColumns, dynamicData, dynamicOptions }: any) => (
-                <TableGrid columns={dynamicColumns} tableData={dynamicData} gridOptions={dynamicOptions}>
+      <TabPanelPage>
+        {{
+          header: () => (
+            <Card borderRadius="0 0 10px 10px" padding="16px">
+              <SearchForm modelValue={searchForm} schema={searchProps} onSearch={onSearch} />
+            </Card>
+          ),
+          default: () => (
+            <div class={css({ display: 'flex', flexDirection: 'column', height: '100%' })}>
+              <Card class={css({ flex: 1, minHeight: 0 })} padding="16px">
+                <VxeGridWrap columns={columns} data={list.value} loading={loading.value} autoHeight>
                   {{
-                    moduleId: ({ row }: any) => (
-                      <ElTag size="small" type="primary">
-                        {moduleName(row.moduleId)}
-                      </ElTag>
+                    'grid-footer': () => (
+                      <Pagination
+                        modelValue={pagination}
+                        pageSizes={[10, 20, 50]}
+                        layout="total, sizes, prev, pager, next, jumper"
+                        onChange={(page: number, pageSize: number) => {
+                          pagination.page = page;
+                          pagination.pageSize = pageSize;
+                          load();
+                        }}
+                      />
                     ),
-                    visibility: ({ row }: any) => (
-                      <ElTag size="small" type={VISIBILITY_TAG[row.visibility] || 'info'}>
-                        {VISIBILITY_LABEL[row.visibility] || row.visibility}
-                      </ElTag>
-                    ),
-                    status: ({ row }: any) => (
-                      <ElTag size="small" type={STATUS_TAG[row.status] || 'info'}>
-                        {STATUS_LABEL[row.status] || row.status}
-                      </ElTag>
-                    ),
-                    action: ({ row }: any) => (
-                      <ElSpace>
-                        <ElButton size="small" link type="primary" onClick={() => openEdit(row)}>
-                          编辑
-                        </ElButton>
-                        {statusActions(row).map((item) => (
-                          <ElButton size="small" link type={item.type} onClick={item.action}>
-                            {item.label}
-                          </ElButton>
-                        ))}
-                        {row.status !== 'published' && (
-                          <ElButton size="small" link type="danger" onClick={() => handleDelete(row)}>
-                            删除
-                          </ElButton>
-                        )}
-                      </ElSpace>
+                    default: ({ dynamicColumns, dynamicData, dynamicOptions }: any) => (
+                      <TableGrid columns={dynamicColumns} tableData={dynamicData} gridOptions={dynamicOptions}>
+                        {{
+                          moduleId: ({ row }: any) => (
+                            <ElTag size="small" type="primary">
+                              {moduleName(row.moduleId)}
+                            </ElTag>
+                          ),
+                          visibility: ({ row }: any) => (
+                            <ElTag size="small" type={VISIBILITY_TAG[row.visibility] || 'info'}>
+                              {VISIBILITY_LABEL[row.visibility] || row.visibility}
+                            </ElTag>
+                          ),
+                          status: ({ row }: any) => (
+                            <ElTag size="small" type={STATUS_TAG[row.status] || 'info'}>
+                              {STATUS_LABEL[row.status] || row.status}
+                            </ElTag>
+                          ),
+                          action: ({ row }: any) => (
+                            <ElSpace>
+                              <ElButton size="small" link type="primary" onClick={() => openEdit(row)}>
+                                编辑
+                              </ElButton>
+                              {statusActions(row).map((item) => (
+                                <ElButton size="small" link type={item.type} onClick={item.action}>
+                                  {item.label}
+                                </ElButton>
+                              ))}
+                              {row.status !== 'published' && (
+                                <ElButton size="small" link type="danger" onClick={() => handleDelete(row)}>
+                                  删除
+                                </ElButton>
+                              )}
+                            </ElSpace>
+                          ),
+                        }}
+                      </TableGrid>
                     ),
                   }}
-                </TableGrid>
-              ),
-            }}
-          </VxeGridWrap>
-        </Card>
-        <ComponentFormDialog
-          v-model={dialogVisible.value}
-          component={editing.value}
-          modules={modules.value}
-          onSaved={load}
-        />
-      </div>
+                </VxeGridWrap>
+              </Card>
+              <ComponentFormDialog
+                v-model={dialogVisible.value}
+                component={editing.value}
+                modules={modules.value}
+                onSaved={load}
+              />
+            </div>
+          ),
+        }}
+      </TabPanelPage>
     );
   },
 });
@@ -458,26 +475,14 @@ export default defineComponent({
   name: 'ComponentManage',
   setup() {
     const activeTab = ref('system');
+    const tabList: PageTabsItem[] = [
+      { label: '系统组件', value: 'system', component: SystemTab },
+      { label: '自定义组件', value: 'custom', component: CustomTab },
+    ];
 
     return () => (
-      <Page class={css({ height: '100%', display: 'flex', flexDirection: 'column' })}>
-        <ElTabs
-          v-model={activeTab.value}
-          class={css({
-            flex: 1,
-            display: 'flex',
-            flexDirection: 'column',
-            '& .el-tabs__content': { flex: 1, minHeight: 0 },
-            '& .el-tab-pane': { height: '100%' },
-          })}
-        >
-          <ElTabPane label="系统组件" name="system">
-            <SystemTab />
-          </ElTabPane>
-          <ElTabPane label="自定义组件" name="custom">
-            <CustomTab />
-          </ElTabPane>
-        </ElTabs>
+      <Page>
+        <PageTabs v-model={activeTab.value} pageList={tabList} />
       </Page>
     );
   },

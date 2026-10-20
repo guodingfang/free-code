@@ -12,7 +12,6 @@ import {
   ElOption,
   ElSelect,
   ElTabPane,
-  ElTabs,
   ElTag,
 } from 'element-plus';
 import { ArrowLeft, Delete } from '@element-plus/icons-vue';
@@ -37,7 +36,7 @@ import {
   updateModuleApi,
 } from '@/api';
 import { VxeGridWrap, TableGrid, type ITableColumn } from '@free-code/plugins/vxe-grid';
-import { Card, Page, InterceptorConfigEntry } from '@free-code/ui';
+import { Card, Page, Tabs, InterceptorConfigEntry } from '@free-code/ui';
 
 type EnvKey = 'dev' | 'stg' | 'pre' | 'prd';
 const ENV_KEYS: EnvKey[] = ['dev', 'stg', 'pre', 'prd'];
@@ -349,7 +348,7 @@ export default defineComponent({
         </Card>
 
         <Card class={css({ flex: 1, minHeight: 0 })} padding="20px">
-          <ElTabs v-model={activeTab.value}>
+          <Tabs v-model={activeTab.value}>
             <ElTabPane label="基本信息" name="basic">
               <ElForm labelWidth="90px" class={css({ maxWidth: '520px' })}>
                 <ElFormItem label="模块编码">
@@ -388,7 +387,7 @@ export default defineComponent({
             </ElTabPane>
 
             <ElTabPane label="环境配置" name="env">
-              <ElTabs v-model={activeEnv.value} type="card">
+              <Tabs v-model={activeEnv.value} type="card">
                 {ENV_KEYS.map((envKey) => (
                   <ElTabPane label={ENV_LABEL[envKey]} name={envKey}>
                     <ElForm labelWidth="100px" class={css({ maxWidth: '680px' })}>
@@ -439,7 +438,7 @@ export default defineComponent({
                     </ElForm>
                   </ElTabPane>
                 ))}
-              </ElTabs>
+              </Tabs>
               <div class={css({ marginTop: '16px' })}>
                 <ElButton type="primary" loading={envSaving.value} onClick={saveEnv}>
                   保存环境配置
@@ -619,7 +618,7 @@ export default defineComponent({
                 </div>
               )}
             </ElTabPane>
-          </ElTabs>
+          </Tabs>
         </Card>
       </Page>
     );

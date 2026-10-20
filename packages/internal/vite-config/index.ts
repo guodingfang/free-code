@@ -9,9 +9,21 @@ interface Options {
   port: number;
   server?: Record<string, any>;
   plugins?: any[];
+  /**
+   * 注入到每个 SCSS 编译单元顶部的全局样式。
+   *
+   * 默认注入 `@free-code/ui` 的样式：editor / renderer 的 Element Plus 主题兜底依赖它。
+   * admin 走 pure-admin 自己的一套样式与 Element Plus 主题，传 `false` 关闭注入，
+   * 否则每个 admin 的 `.scss` 都会被塞进设计时端的样式（含 `html.dark` 的 EP 变量与
+   * `body { background: var(--background-color) }`），两套主题会互相打架。
+   */
+  scssAdditionalData?: string | false;
 }
 
-export function createViteConfig({ dirname, port, server, plugins = [] }: Options) {
+export function createViteConfig({ dirname, port, server, plugins = [], scssAdditionalData }: Options) {
+  const globalScss =
+    scssAdditionalData === undefined ? `@use "@free-code/ui/src/styles/index.scss" as *;` : scssAdditionalData;
+
   return defineConfig({
     resolve: {
       alias: {
@@ -24,13 +36,17 @@ export function createViteConfig({ dirname, port, server, plugins = [] }: Option
       port,
       ...server,
     },
-    css: {
-      preprocessorOptions: {
-        scss: {
-          additionalData: `@use "@free-code/ui/src/styles/index.scss" as *;`,
-        },
-      },
-    },
+    ...(globalScss === false
+      ? {}
+      : {
+          css: {
+            preprocessorOptions: {
+              scss: {
+                additionalData: globalScss,
+              },
+            },
+          },
+        }),
     plugins: [vue(), ElementPlus({ useSource: true }), vueJsx({}), ...plugins],
     build: {
       rollupOptions: {

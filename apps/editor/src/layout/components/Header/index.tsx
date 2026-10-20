@@ -10,7 +10,7 @@ import { publishPageApi, savePageSchemaApi } from '@/api';
 import ModuleSelect from './ModuleSelect';
 
 /** 预览跳转 renderer（管理端同源路径经 vite proxy；独立启动走环境变量配置的绝对地址） */
-const rendererBase = (import.meta.env.VITE_RENDERER_URL as string) || 'http://localhost:9540';
+const rendererBase = (import.meta.env.VITE_RENDERER_URL as string) || 'http://192.168.9.123:9540';
 
 export default defineComponent({
   setup() {
