@@ -1,9 +1,20 @@
 import { createApp } from 'vue';
 import { createPinia } from 'pinia';
-import { bootstrapFromTicket } from '@free-code/store';
+import { bootstrapFromTicket, configureUserAuthApi } from '@free-code/store';
+import { currentUserApi, exchangeTicketApi, loginApi, logoutApi, requestTicketApi } from '@/api';
 import App from '@/App';
 import router from '@/router';
 import 'normalize.css';
+
+// `@free-code/store` 不依赖任何一端的 api 层，鉴权 HTTP 由各应用注入（见 store 的 UserAuthApi）。
+// 必须早于 bootstrapFromTicket —— 兑换票据会立刻用到它。
+configureUserAuthApi({
+  login: loginApi,
+  fetchCurrentUser: currentUserApi,
+  requestTicket: requestTicketApi,
+  exchangeTicket: exchangeTicketApi,
+  logout: logoutApi,
+});
 
 /**
  * F-1：票据兑换必须早于首个业务请求（见 docs/F1票据登录态实施方案.md §5.2）。

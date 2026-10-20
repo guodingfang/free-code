@@ -44,6 +44,8 @@ interface ApiForm {
   resultCodeValue: string;
   resultData: string;
   resultMsg: string;
+  writeToVariable: boolean;
+  variableName: string;
   data: string;
   expression: string;
   connection: string;
@@ -64,6 +66,8 @@ const createEmptyForm = (): ApiForm => ({
   resultCodeValue: '0',
   resultData: 'data',
   resultMsg: 'msg',
+  writeToVariable: false,
+  variableName: '',
   data: '',
   expression: '',
   connection: '',
@@ -228,15 +232,37 @@ export default defineComponent({
       return items;
     });
 
-    /** Tab② 出参：信封字段怎么解析 */
+    /** Tab② 出参：信封字段怎么解析 + 返回 data 是否写入页面变量 */
     const apiResponseSchema = computed<FormSchemaItem[]>(() => {
       const isReadonly = props.readonly;
-      return [
+      const items: FormSchemaItem[] = [
         { value: 'resultCode', label: '状态码字段 code', type: 'input', props: { disabled: isReadonly } },
         { value: 'resultCodeValue', label: '成功值 codeValue', type: 'input', props: { disabled: isReadonly } },
         { value: 'resultData', label: '数据字段 data', type: 'input', props: { disabled: isReadonly } },
         { value: 'resultMsg', label: '错误信息字段 msg', type: 'input', props: { disabled: isReadonly } },
+        { value: 'writeToVariable', label: '返回数据写入页面变量', type: 'switch', props: { disabled: isReadonly } },
       ];
+      // 变量名只在开启时出现（FormList 的 hidden 仍会渲染空 label 行，故直接不放进 schema）
+      if (form.writeToVariable) {
+        items.push({
+          value: 'variableName',
+          label: '页面变量名',
+          type: 'select',
+          // readonly 时字段禁用、由模块快照决定，不参与必填校验
+          rules: isReadonly ? [] : [{ required: true, message: '请选择或输入页面变量名', trigger: 'change' }],
+          options: (pageStore.variables || []).map((variable) => ({
+            label: `${variable.name}（${variable.type}）`,
+            value: variable.name,
+          })),
+          props: {
+            disabled: isReadonly,
+            filterable: true,
+            allowCreate: true,
+            placeholder: '选择已有变量，或直接输入新名字（保存时自动创建）',
+          },
+        });
+      }
+      return items;
     });
 
     /** 非 api 类型的追加字段段（static / expression / database） */
@@ -289,6 +315,8 @@ export default defineComponent({
           resultCodeValue: String(props.data.result?.codeValue ?? 0),
           resultData: props.data.result?.data ?? 'data',
           resultMsg: props.data.result?.msg ?? 'msg',
+          writeToVariable: !!props.data.writeToVariable,
+          variableName: props.data.variableName || '',
           data: props.data.data != null ? JSON.stringify(props.data.data, null, 2) : '',
           expression: props.data.expression || '',
           connection: props.data.connection || '',
@@ -410,6 +438,44 @@ export default defineComponent({
       overlayAfterDraft.value = value?.after?.length ? clone(value.after) : null;
     };
 
+    /** 自动创建变量时的类型/默认值种子：只取结构类型，不把真实响应样本写进页面 JSON */
+    const seedOfVariable = (payload: any): { type: string; defaultValue: any } => {
+      if (Array.isArray(payload)) return { type: 'object', defaultValue: [] };
+      if (payload !== null && typeof payload === 'object') return { type: 'object', defaultValue: {} };
+      if (typeof payload === 'number') return { type: 'number', defaultValue: 0 };
+      if (typeof payload === 'boolean') return { type: 'boolean', defaultValue: false };
+      return { type: 'string', defaultValue: '' };
+    };
+
+    /**
+     * 把「返回数据写入页面变量」的配置落到 definition：
+     * - 开启且填了名字：写两个字段；页面里没有该变量则按样例推断类型自动创建（已存在的变量不覆盖）
+     * - 关闭或名字为空：移除这两个字段（reference 分支字段禁用，等价于保留模块快照里的值）
+     */
+    const applyVariableTarget = (definition: ApiDefinition) => {
+      // reference：出参归属模块、字段只读，definition 已由模块快照克隆，原样保留即可（不因表单状态误删）
+      if (props.data?.source?.mode === 'reference') return;
+      const variableName = form.variableName.trim();
+      if (form.writeToVariable && variableName) {
+        definition.writeToVariable = true;
+        definition.variableName = variableName;
+        const exists = (pageStore.variables || []).some((variable) => variable.name === variableName);
+        if (!exists) {
+          const sample = payloadOfApi(definition, dataStore.states?.[definition.id]?.data);
+          const seed = seedOfVariable(sample);
+          pageStore.upsertVariable({
+            name: variableName,
+            type: seed.type,
+            defaultValue: seed.defaultValue,
+            description: `由接口「${definition.name}」返回数据自动创建`,
+          });
+        }
+      } else {
+        delete definition.writeToVariable;
+        delete definition.variableName;
+      }
+    };
+
     const handleSave = async () => {
       // 校验不通过时展示错误并停留在弹框。api 分支分三段校验：
       // 入参/出参段失败时自动切到对应 Tab 把红字露出；公共段始终在 Tab 上方，无需切换。
@@ -449,17 +515,8 @@ export default defineComponent({
         if (interceptorsDraft.value) definition.interceptors = interceptorsDraft.value;
         else delete definition.interceptors;
       }
-      // TODO(临时诊断，定位 L3 拦截器不生效后删除)
-      const hadState = !!dataStore.states[definition.id];
+      applyVariableTarget(definition);
       pageStore.upsertApi(definition);
-      ElMessage({
-        type: 'warning',
-        duration: 0,
-        showClose: true,
-        message: `[诊断] 草稿=${JSON.stringify(interceptorsDraft.value)} 落库=${JSON.stringify(
-          definition.interceptors,
-        )} 已加载=${hadState} 已加载数据源=[${Object.keys(dataStore.states).join(', ')}]`,
-      });
       handleClose();
     };
 

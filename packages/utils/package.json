@@ -20,6 +20,7 @@
     "clean": "rm -rf dist"
   },
   "dependencies": {
+    "@free-code/request": "workspace:*",
     "@free-code/types": "workspace:*",
     "axios": "catalog:",
     "lodash-es": "catalog:",

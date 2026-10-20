@@ -1,5 +1,4 @@
 import { defineStore, type Pinia } from 'pinia';
-import HttpClient from '@free-code/utils/axios';
 import {
   ACCESS_TOKEN_KEY,
   AUTH_REFRESHED_EVENT,
@@ -26,44 +25,41 @@ interface UserState {
 }
 
 /**
- * auth 请求内联在此（store 自包含，不依赖任何业务 api 包）。
- * 契约对齐 docs/SpringCloud后端服务设计文档.md §4.2：
- * login → { token, user }（不含 permissions）；GET /auth/user → { user, permissions }。
+ * 鉴权 HTTP 实现（由各应用入口注入）。
+ *
+ * 为什么是注入而不是在这里直接请求：`@free-code/store` 被 admin / editor / renderer 共用，
+ * 不能 import 任何一端的 api 层；而鉴权必须走**各端自己的 requestClient**（带 authorization
+ * 拦截器、错误提示、令牌刷新）。`@free-code/utils/axios` 是页面数据引擎（组件数据源 /
+ * 页面接口）专用的客户端，不承担平台登录态。
+ *
+ * 返回值约定（与 store 的用法一一对应）：
+ * - login / fetchCurrentUser 返回**完整信封** —— 失败时 store 要用 `message` 提示用户；
+ * - requestTicket / exchangeTicket 返回 `data`，失败即 `null` —— 调用方只关心成败；
+ * - logout 只发请求，结果不重要（store 侧 fire-and-forget）。
  */
-async function loginRequest(username: string, password: string): Promise<ApiResponse<LoginResult>> {
-  const response = await HttpClient.post<ApiResponse<LoginResult>>('/auth/login', { username, password });
-  return response.data;
+export interface UserAuthApi {
+  login(username: string, password: string): Promise<ApiResponse<LoginResult>>;
+  fetchCurrentUser(): Promise<ApiResponse<AuthUserResult>>;
+  requestTicket(target: TicketTarget): Promise<TicketResult | null>;
+  exchangeTicket(ticket: string): Promise<ExchangeResult | null>;
+  logout(payload: { token?: string; refreshToken?: string }): Promise<unknown>;
 }
 
-async function currentUserRequest(): Promise<ApiResponse<AuthUserResult>> {
-  const response = await HttpClient.get<ApiResponse<AuthUserResult>>('/auth/user');
-  return response.data;
-}
+let userAuthApi: UserAuthApi | null = null;
 
 /**
- * 申领一次性票据（F-1，见 docs/F1票据登录态实施方案.md §3.1）。**需登录态**：
- * access token 过期时由 axios 拦截器先刷新再重放这次请求（`/auth/ticket` 不在排除名单里）。
+ * 注册本应用的鉴权实现。**必须早于任何 store 动作**：
+ * editor / renderer 要在 `bootstrapFromTicket()` 之前调用（票据兑换会立刻用到它）。
  */
-async function requestTicketRequest(target: TicketTarget): Promise<ApiResponse<TicketResult>> {
-  const response = await HttpClient.post<ApiResponse<TicketResult>>('/auth/ticket', { target });
-  return response.data;
+export function configureUserAuthApi(api: UserAuthApi): void {
+  userAuthApi = api;
 }
 
-/**
- * 兑换的超时上限（ms）。**不能省**：bootstrapFromTicket 在 `mount()` 之前 await 它，
- * 而 `HttpClient` 没配全局超时——后端挂起（网关黑洞、DNS 卡住）会把挂载永久卡住，
- * 用户看到的是一片白屏，且无从判断发生了什么。超时后按"兑换失败"降级为未登录启动（§7）。
- */
-const EXCHANGE_TIMEOUT_MS = 5000;
-
-/** 用票据换一对令牌。白名单接口，响应与 login 同形（它的 1002 表示"别刷新，照常启动"） */
-async function exchangeTicketRequest(ticket: string): Promise<ApiResponse<ExchangeResult>> {
-  const response = await HttpClient.post<ApiResponse<ExchangeResult>>(
-    '/auth/exchange',
-    { ticket },
-    { timeout: EXCHANGE_TIMEOUT_MS },
-  );
-  return response.data;
+function requireUserAuthApi(): UserAuthApi {
+  if (!userAuthApi) {
+    throw new Error('[UserStore] 未注册鉴权接口：请在应用入口调用 configureUserAuthApi(...)');
+  }
+  return userAuthApi;
 }
 
 export const useUserStore = defineStore('user', {
@@ -81,7 +77,7 @@ export const useUserStore = defineStore('user', {
   actions: {
     /** 登录成功即写 token 到 localStorage；随后拉 /auth/user 取得 permissions（login 不返回权限） */
     async login(username: string, password: string) {
-      const response = await loginRequest(username, password);
+      const response = await requireUserAuthApi().login(username, password);
       if (response.code !== 0) throw new Error(response.message);
       this.token = response.data.token;
       this.userInfo = response.data.user;
@@ -90,7 +86,7 @@ export const useUserStore = defineStore('user', {
       // refresh token 与 access token 并列落 localStorage（F-3 决策：不用 HttpOnly Cookie）
       localStorage.setItem(REFRESH_TOKEN_KEY, response.data.refreshToken);
       try {
-        const profile = await currentUserRequest();
+        const profile = await requireUserAuthApi().fetchCurrentUser();
         if (profile.code !== 0) throw new Error(profile.message);
         this.userInfo = profile.data.user;
         this.permissions = profile.data.permissions;
@@ -108,8 +104,8 @@ export const useUserStore = defineStore('user', {
      */
     async requestTicket(target: TicketTarget): Promise<string | null> {
       try {
-        const response = await requestTicketRequest(target);
-        return response.code === 0 && response.data?.ticket ? response.data.ticket : null;
+        const result = await requireUserAuthApi().requestTicket(target);
+        return result?.ticket ? result.ticket : null;
       } catch {
         return null;
       }
@@ -127,19 +123,19 @@ export const useUserStore = defineStore('user', {
      */
     async exchangeTicket(ticket: string): Promise<boolean> {
       try {
-        const response = await exchangeTicketRequest(ticket);
-        if (response.code !== 0 || !response.data?.token) return false;
-        this.token = response.data.token;
-        this.userInfo = response.data.user;
+        const result = await requireUserAuthApi().exchangeTicket(ticket);
+        if (!result?.token) return false;
+        this.token = result.token;
+        this.userInfo = result.user;
         this.permissions = [];
         localStorage.setItem(ACCESS_TOKEN_KEY, this.token);
         // 契约 §5.3 要求兑换响应必带 refreshToken（「与 login 同形」现在是四件套）。
         // 真缺了就别写 —— `setItem(k, undefined)` 存进 localStorage 的是字符串 "undefined"，
         // 之后带着它去刷新会得到一个看不出根因的失败。
-        if (response.data.refreshToken) localStorage.setItem(REFRESH_TOKEN_KEY, response.data.refreshToken);
+        if (result.refreshToken) localStorage.setItem(REFRESH_TOKEN_KEY, result.refreshToken);
         else console.warn('[F-1] /auth/exchange 未返回 refreshToken，本次会话没有续期能力');
         try {
-          const profile = await currentUserRequest();
+          const profile = await requireUserAuthApi().fetchCurrentUser();
           if (profile.code === 0) {
             this.userInfo = profile.data.user;
             this.permissions = profile.data.permissions;
@@ -156,7 +152,7 @@ export const useUserStore = defineStore('user', {
     /** 刷新页面后按 token 反查用户信息；失效则登出 */
     async fetchUserInfo() {
       if (!this.token) return null;
-      const response = await currentUserRequest();
+      const response = await requireUserAuthApi().fetchCurrentUser();
       if (response.code !== 0) {
         this.logout();
         throw new Error(response.message);
@@ -172,13 +168,10 @@ export const useUserStore = defineStore('user', {
       const refreshToken = getRefreshToken();
       const token = this.token || getAccessToken();
       if (token || refreshToken) {
-        // 显式带 Authorization：请求拦截器在微任务里才执行，那时 localStorage 已被清空，
-        // 它见 token 为空**不会**再补请求头 —— 不加这个头，登出请求会变成匿名的。
-        HttpClient.post(
-          '/auth/logout',
-          { refreshToken },
-          token ? { headers: { authorization: 'Bearer ' + token } } : undefined,
-        ).catch(() => undefined);
+        // token 显式交给实现方：各端 requestClient 的请求拦截器在微任务里才执行，
+        // 等它跑到时这里的 localStorage 已被下面的 clearTokens 清空，见 authRefresh 的说明。
+        // 未注册实现（理论上不该发生）时静默跳过，本地凭据照常清。
+        void userAuthApi?.logout({ token, refreshToken }).catch(() => undefined);
       }
       this.token = '';
       this.userInfo = null;
@@ -195,16 +188,6 @@ export const useUserStore = defineStore('user', {
   },
 });
 
-/**
- * F-1 启动引导：读 URL fragment 里的票据 → 兑换 → 抹掉 hash。
- *
- * editor / renderer 的 `main.ts` 必须在 `app.mount()` **之前** await 它（F1 §5.2）：
- * 首屏请求（editor 的 `getPage` / `fetchConfigs`）必须晚于 token 落盘，否则它们没有凭证。
- *
- * **永不抛错**，且没有票据时是空操作 —— 直连网址、对外分享态、票据过期、兑换接口不可用，
- * 都必须照常启动，不能把用户挡在白屏前（F1 §7）。`pinia` 是给"还没 mount、
- * store 取不到活跃实例"的引导场景用的，普通组件里不必传。
- */
 /**
  * F-1 启动引导：读 URL fragment 里的票据 → 兑换 → 抹掉 hash。
  *

@@ -60,10 +60,22 @@ export default defineComponent({
     };
 
     /**
-     * 接口列表行「拦截器生效链」徽标：按该接口有效链统计模块(L1)/页面(L2)/本接口(L3)/页面追加，
-     * 任一启用规则即显示；点击直接打开拦截器 Tab 洋葱。moduleL1 仅 reference 参与（自建无模块层）。
+     * 接口列表行徽标：
+     * - 变量目标：返回 data 写入页面变量时显示，点击落到「出参」Tab
+     * - 拦截器生效链：按该接口有效链统计模块(L1)/页面(L2)/本接口(L3)/页面追加，
+     *   任一启用规则即显示；点击打开「拦截器」Tab 洋葱。moduleL1 仅 reference 参与（自建无模块层）。
      */
-    const badgeOf = (api: ApiDefinition): DataItemBadge | undefined => {
+    const badgesOf = (api: ApiDefinition): DataItemBadge[] => {
+      const badges: DataItemBadge[] = [];
+      if (api.writeToVariable && api.variableName?.trim()) {
+        badges.push({
+          label: `变量 · ${api.variableName}`,
+          title: `接口返回的 data 写入页面变量「${api.variableName}」，每次加载成功都会更新；点击查看出参配置`,
+          color: '#0e7c66',
+          bg: 'rgba(16,163,127,.12)',
+          onClick: () => openApiTab(api, 'response'),
+        });
+      }
       const isReference = api.source?.mode === 'reference';
       const moduleInterceptors = isReference ? dataStore.moduleInterceptors[api.source!.moduleId!] : undefined;
       const pageInterceptors = pageStore.config?.props?.interceptors;
@@ -72,16 +84,18 @@ export default defineComponent({
       const apiRules = countInterceptorRules(api.interceptors);
       const appendedRules = countRules(api.interceptorAfter);
       const total = moduleRules + pageRules + apiRules + appendedRules;
-      if (!total) return undefined;
-      const parts = [`模块 ${moduleRules}`, `页面 ${pageRules}`, `本接口 ${apiRules}`];
-      if (isReference) parts.push(`页面追加 ${appendedRules}`);
-      return {
-        label: `拦截器 · ${total}`,
-        title: `生效链：${parts.join(' · ')}；点击查看该接口「拦截器」Tab 洋葱视图`,
-        color: '#8a4bd6',
-        bg: 'rgba(144,103,240,.12)',
-        onClick: () => openApiTab(api, 'interceptor'),
-      };
+      if (total) {
+        const parts = [`模块 ${moduleRules}`, `页面 ${pageRules}`, `本接口 ${apiRules}`];
+        if (isReference) parts.push(`页面追加 ${appendedRules}`);
+        badges.push({
+          label: `拦截器 · ${total}`,
+          title: `生效链：${parts.join(' · ')}；点击查看该接口「拦截器」Tab 洋葱视图`,
+          color: '#8a4bd6',
+          bg: 'rgba(144,103,240,.12)',
+          onClick: () => openApiTab(api, 'interceptor'),
+        });
+      }
+      return badges;
     };
 
     // ===== 多选删除（与 EventConfig 同模式：删除按钮平时不显示，列表头部「多选」进入勾选态）=====
@@ -156,7 +170,6 @@ export default defineComponent({
           <div class={css(cs.fs_12, cs.co_Grey2)}>暂无数据源，点击上方按钮新增</div>
         ) : (
           list.value.map((api, index) => {
-            const badge = multiMode.value ? undefined : badgeOf(api);
             return (
               <DataItemRender
                 key={api.id}
@@ -172,7 +185,7 @@ export default defineComponent({
                 checked={isChecked(index)}
                 onToggleCheck={() => toggleCheck(index)}
                 onEdit={() => startEdit(api)}
-                extraTags={badge ? [badge] : []}
+                extraTags={multiMode.value ? [] : badgesOf(api)}
               />
             );
           })

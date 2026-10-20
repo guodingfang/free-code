@@ -6,6 +6,8 @@ import { createApp, type Directive } from "vue";
 import { useElementPlus } from "@/plugins/elementPlus";
 import { injectResponsiveStorage } from "@/utils/responsive";
 import { usePermissionStoreHook } from "@/store/modules/permission";
+import { configureUserAuthApi } from "@free-code/store";
+import { currentUserApi, exchangeTicketApi, loginApi, logoutApi, requestTicketApi } from "@/api";
 
 // 引入重置样式
 import "./style/reset.scss";
@@ -17,6 +19,16 @@ import "element-plus/dist/index.css";
 // 导入字体图标
 import "./assets/iconfont/iconfont.js";
 import "./assets/iconfont/iconfont.css";
+
+// `@free-code/store` 不依赖任何一端的 api 层，鉴权 HTTP 由各应用注入（见 store 的 UserAuthApi）。
+// 放在模块顶层：路由守卫会在首次导航里调用 fetchUserInfo，必须早于那时完成注册。
+configureUserAuthApi({
+  login: loginApi,
+  fetchCurrentUser: currentUserApi,
+  requestTicket: requestTicketApi,
+  exchangeTicket: exchangeTicketApi,
+  logout: logoutApi
+});
 
 const app = createApp(App);
 

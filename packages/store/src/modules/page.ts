@@ -77,9 +77,15 @@ export const usePageStore = defineStore('page', {
       // 存量页面的条目里内嵌着整棵子树（及 targetSlot 过程字段），加载时剥离一次：
       // 结构以 elements 树为唯一来源，首次保存即落库为扁平结构。
       this.elementsMap = normalizeElementsMap(data.elementsMap);
-      useDataStore().syncApis(this.apis);
-      useVariableStore().syncVariables(this.variables);
+      // 顺序有讲究：**先**同步请求配置 / 变量，**再**同步数据源。
+      // syncApis 会对 autoLoad 的数据源立即发请求，而 assembleRequest 与拦截器表达式
+      // 都是在这一刻读 dataStore.requestConfig / variableStore.values 的 —— 反过来的话，
+      // 首屏这批请求会拿不到本页的 apiPrefix / env / timeout / 拦截器（典型表现：页面级
+      // setHeader 配了 token，首屏请求却还是上一个页面的旧值或干脆没有）。
+      // RendererRoot 里也是这个顺序，运行时与编辑器必须一致。
       useDataStore().setRequestConfig(this.config?.props || {});
+      useVariableStore().syncVariables(this.variables);
+      useDataStore().syncApis(this.apis);
       // 引用模式：从模块 API 拉取最新数据覆盖
       this._resolveReferences();
     },
@@ -109,17 +115,6 @@ export const usePageStore = defineStore('page', {
       this.apis[api.id] = api;
       const dataStore = useDataStore();
       dataStore.syncApis(this.apis);
-      // TODO(临时诊断，定位 L3 拦截器不生效后删除)
-      console.warn(
-        '[L3诊断] upsertApi',
-        api.id,
-        '拦截器=',
-        JSON.stringify(api.interceptors),
-        '已有状态=',
-        !!dataStore.states[api.id],
-        '状态keys=',
-        JSON.stringify(Object.keys(dataStore.states)),
-      );
       if (dataStore.states[api.id]) dataStore.reload(api.id);
     },
 

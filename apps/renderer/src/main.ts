@@ -1,10 +1,21 @@
 import { createApp } from 'vue';
 import { createPinia } from 'pinia';
-import { bootstrapFromTicket } from '@free-code/store';
+import { bootstrapFromTicket, configureUserAuthApi } from '@free-code/store';
+import { currentUserApi, exchangeTicketApi, loginApi, logoutApi, requestTicketApi } from '@/api';
 import App from './App';
 import router from './router';
 import { resolveTheme, darkTokens } from '@free-code/ui/src/Themes/varConfig';
 import 'normalize.css';
+
+// `@free-code/store` 不依赖任何一端的 api 层，鉴权 HTTP 由各应用注入（见 store 的 UserAuthApi）。
+// 必须早于 bootstrapFromTicket —— 兑换票据会立刻用到它。
+configureUserAuthApi({
+  login: loginApi,
+  fetchCurrentUser: currentUserApi,
+  requestTicket: requestTicketApi,
+  exchangeTicket: exchangeTicketApi,
+  logout: logoutApi,
+});
 
 // 注入暗色主题 CSS 变量到 :root，供组件（如 Card）通过 var(--el-bg-color) 等引用
 const themeVars = resolveTheme(darkTokens);

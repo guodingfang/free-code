@@ -5,8 +5,8 @@
  * ConfigEntry（一行入口）与 InterceptorOnion（只读摘要）共享，避免三处各自维护 op 表。
  *
  * 值(value)以文本承载，语义与运行时一致（packages/store/modules/interceptors.ts）：
- *   - 内容能被 JSON.parse 的按字面量存（number / boolean / object / array）；
- *   - 含 {{ }} 的表达式原样存字符串；其余按普通字符串常量存。
+ *   - 顶层整数字面量按字符串存（避免 19 位 ID 被 JSON.parse 舍入）；
+ *   - 含 {{ }} 的表达式原样存字符串；其余能被 JSON.parse 的按字面量存（boolean / object / array 等）。
  * when 条件为单行文本（桶导出组件不承载 monaco CodeEditor）。
  * enabled 开关默认 true；关闭时存 enabled:false（运行时跳过该规则）。
  */
@@ -185,12 +185,71 @@ export const emptyRow = (phase: Phase): EditableRow => ({
   when: '',
 });
 
-/** 值文本解析：JSON 字面量按字面量，{{ }} 表达式 / 其余按字符串常量（与运行时一致） */
+const NUMBER_LITERAL_RE = /^-?\d+(\.\d+)?([eE][+-]?\d+)?/;
+
+/**
+ * 把「超出安全整数范围」的整数字面量改写成字符串字面量，供 JSON.parse 使用。
+ *
+ * 19 位的雪花 ID（如 tenantid=1955895446807285762）超出 Number.MAX_SAFE_INTEGER，
+ * JSON.parse 会静默舍入成 1955895446807285800 —— 配在请求头上就是「值填对了，
+ * 发出去是另一个数」，且没有任何报错。这类值在拦截器里只当字符串用（setHeader
+ * 本来就走 String()），保留字面文本才符合用户意图。
+ *
+ * 只扫描字符串之外的部分：字符串内部原样保留，否则会破坏 JSON 结构。
+ */
+function quoteUnsafeIntegers(text: string): string {
+  let result = '';
+  let index = 0;
+  let inString = false;
+  while (index < text.length) {
+    const char = text[index];
+    if (inString) {
+      result += char;
+      if (char === '\\') {
+        result += text[index + 1] ?? '';
+        index += 2;
+        continue;
+      }
+      if (char === '"') inString = false;
+      index += 1;
+      continue;
+    }
+    if (char === '"') {
+      inString = true;
+      result += char;
+      index += 1;
+      continue;
+    }
+    if (char === '-' || (char >= '0' && char <= '9')) {
+      const numberMatch = NUMBER_LITERAL_RE.exec(text.slice(index));
+      if (numberMatch) {
+        const literal = numberMatch[0];
+        // 只处理纯整数：小数 / 科学计数法本来就按浮点语义，不该变成字符串
+        const isInteger = !literal.includes('.') && !/[eE]/.test(literal);
+        result += isInteger && !Number.isSafeInteger(Number(literal)) ? `"${literal}"` : literal;
+        index += literal.length;
+        continue;
+      }
+    }
+    result += char;
+    index += 1;
+  }
+  return result;
+}
+
+/** 顶层纯整数字面量：直接按字符串保存，不参与 JSON 的数字转换 */
+const BARE_INTEGER_RE = /^-?\d+$/;
+
+/** 值文本解析：整数字面量按字符串，JSON 字面量按字面量，{{ }} 表达式 / 其余按字符串常量 */
 export function parseValueText(text: string): unknown {
   const trimmed = (text ?? '').trim();
   if (!trimmed) return undefined;
+  // 顶层整数一律存字符串：19 位雪花 ID 超出 Number.MAX_SAFE_INTEGER，JSON.parse 会静默
+  // 舍入（…5762 → …5800）；而请求头 / query 最终本来就是字符串，当数字用没有任何收益。
+  // 小数与科学计数法仍按数字解析 —— 它们确实是数值，且不存在整数精度问题。
+  if (BARE_INTEGER_RE.test(trimmed)) return trimmed;
   try {
-    return JSON.parse(trimmed);
+    return JSON.parse(quoteUnsafeIntegers(trimmed));
   } catch {
     return trimmed;
   }

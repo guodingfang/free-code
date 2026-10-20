@@ -134,7 +134,7 @@ export default [
         component: () => import("@/views/stylesets"),
         meta: {
           title: "样式集管理",
-          menuCode: "stylesets",
+          menuCode: "styleSets",
           icon: "ep/brush",
           keepAlive: true,
         },
@@ -145,7 +145,7 @@ export default [
         component: () => import("@/views/datasources"),
         meta: {
           title: "数据源管理",
-          menuCode: "datasources",
+          menuCode: "dataSources",
           icon: "ep/connection",
           keepAlive: true,
         },

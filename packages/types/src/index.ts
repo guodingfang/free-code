@@ -169,6 +169,12 @@ export interface CallApiParams {
   args?: Record<string, any>;
   /** 逐参数归置（query/body）；缺省按请求方法默认（GET→query、POST/PUT/DELETE→body） */
   argModes?: Record<string, 'query' | 'body'>;
+  /**
+   * 「展开对象」参数：每项的 value 在运行期求值后须为普通对象，
+   * 其字段按 mode 并入请求参数；与显式 args 同名时显式参数优先。
+   * 编辑器里由「参数名留空」的行产生。
+   */
+  spreadArgs?: Array<{ value: any; mode?: 'query' | 'body' }>;
 }
 
 /**
@@ -398,6 +404,11 @@ export interface ApiDefinition {
   /** 响应包络映射 */
   result?: { code: string; codeValue: number; data: string; msg: string };
   tips?: { success: string; fail: string; isError: boolean };
+
+  /** 接口返回的 data 节点是否写入页面变量（每次加载成功后覆盖） */
+  writeToVariable?: boolean;
+  /** 目标页面变量名（writeToVariable 为 true 时生效；页面中不存在则保存时自动创建） */
+  variableName?: string;
 
   // ===== sourceType === 'static' 专属（原 ApiType.source）=====
   data?: any;

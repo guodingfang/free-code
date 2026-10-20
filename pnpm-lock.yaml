@@ -837,6 +837,9 @@ importers:
 
   packages/utils:
     dependencies:
+      '@free-code/request':
+        specifier: workspace:*
+        version: link:../request
       '@free-code/types':
         specifier: workspace:*
         version: link:../types

@@ -1,4 +1,4 @@
-export { default as HttpClient } from './axios';
+export { default as HttpClient, requestClient } from './axios';
 export { API_ERROR_MESSAGES, NON_ENVELOPE_CODE, ApiError, isApiResponse, unwrap, messageOf } from './apiEnvelope';
 export {
   ACCESS_TOKEN_KEY,

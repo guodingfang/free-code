@@ -200,6 +200,17 @@ export const useDataStore = defineStore('data', {
         }
         apiState.data = finalData;
         apiState.rawData = finalRaw;
+        // 返回数据写入页面变量：与组件消费到的数据同源（解信封 + 后置拦截器加工后）。
+        // 独立 try/catch：变量写入失败不能污染 apiState.error。
+        if (definition.writeToVariable && definition.variableName?.trim()) {
+          try {
+            if (finalData !== undefined) {
+              useVariableStore().setValue(definition.variableName.trim(), finalData);
+            }
+          } catch (error) {
+            console.warn(`[DataEngine] 变量写入失败 (${definition.variableName}):`, error);
+          }
+        }
         // TODO: tips.success 系统提示（避免 store 依赖 UI，后续在面板/动作层接入 ElMessage）
       } catch (error) {
         apiState.error = error;
@@ -231,17 +242,6 @@ export const useDataStore = defineStore('data', {
           const pendingRequest = this.assembleRequest(definition, params, argModes);
           const effectiveInterceptors = this.effectiveInterceptors(definition);
           const short = applyBefore(effectiveInterceptors.before, pendingRequest, this.buildRuleContext());
-          // TODO(临时诊断，定位 L3 拦截器不生效后删除)
-          console.error(
-            '[L3诊断] dispatch',
-            definition.id,
-            'own=',
-            JSON.stringify(definition.interceptors),
-            'before=',
-            JSON.stringify(effectiveInterceptors.before),
-            'headers=',
-            JSON.stringify(pendingRequest.headers),
-          );
           if (short) {
             if (short.kind === 'fail') {
               throw new Error(short.message || '接口被前置拦截器中止');
@@ -313,7 +313,11 @@ export const useDataStore = defineStore('data', {
 
     /** 拦截器表达式基准 context：{ apis, vars, env } */
     buildRuleContext(): Record<string, any> {
-      return { ...buildExpressionContext(this.states), env: this.requestConfig.env || '' };
+      // env 与 resolveEnvUrl / pageStore._resolveReferences 同口径：页面显式选择 > 构建期 VITE_ENV > 'dev'。
+      // 旧实现回落空串，导致编辑器预设「仅开发环境 (env=dev)」恒为 false —— 规则看着配好了却从不生效，
+      // 而且没有任何提示（页面环境下拉里也没有 dev 可选项）。
+      const buildEnv = typeof import.meta !== 'undefined' ? (import.meta as any)?.env?.VITE_ENV : undefined;
+      return { ...buildExpressionContext(this.states), env: this.requestConfig.env || buildEnv || 'dev' };
     },
 
     /** 清理（切页时重置） */

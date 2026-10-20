@@ -16,8 +16,8 @@ export const MENU_TREE = [
     label: '资产管理',
     children: [
       { id: 'dicts', label: '字典管理' },
-      { id: 'stylesets', label: '样式集管理' },
-      { id: 'datasources', label: '数据源管理' },
+      { id: 'styleSets', label: '样式集管理' },
+      { id: 'dataSources', label: '数据源管理' },
       { id: 'variables', label: '变量管理' },
       { id: 'components', label: '组件管理' },
     ],

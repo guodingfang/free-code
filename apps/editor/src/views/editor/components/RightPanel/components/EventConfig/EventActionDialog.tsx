@@ -31,6 +31,8 @@ const row = css({ display: 'flex', alignItems: 'center', gap: '8px' });
 const checkRow = css({ cursor: 'pointer' });
 /** 多选工具栏（全选 / 已选 N / 多选入口） */
 const argsToolbar = css({ display: 'flex', alignItems: 'center', gap: '8px', height: '32px' });
+/** 参数区底部说明（参数名留空 = 展开对象） */
+const argsHint = css({ fontSize: '12px', color: '#909399', lineHeight: 1.6 });
 
 /** 绑定候选：变量/表单字段/数据源，插入生成 {{ ... }} 表达式 */
 interface BindingCandidate {
@@ -128,7 +130,13 @@ export default defineComponent({
       const varNames = new Set<string>();
       (pageStore.variables || []).forEach((variable) => {
         varNames.add(variable.name);
-        list.push({ label: variable.name, expr: varExpr(variable.name), group: '全局变量' });
+        // 对象类型标注出来：这类变量可以「参数名留空」整包展开成多个请求参数
+        const isObjectType = variable.type === 'object';
+        list.push({
+          label: isObjectType ? `${variable.name}（对象）` : variable.name,
+          expr: varExpr(variable.name),
+          group: '全局变量',
+        });
       });
       collectFormFields(pageStore.elements, pageStore.elementsMap).forEach((name) => {
         if (varNames.has(name)) return;
@@ -212,6 +220,14 @@ export default defineComponent({
           mode: (modes[key] as 'query' | 'body') || defaultMode(params.apiId),
         });
       });
+      // 「展开对象」参数回显：key 留空，值保留表达式原文（运行时才求值展开）
+      (params.spreadArgs || []).forEach((spreadArg: any) => {
+        argsRows.push({
+          key: '',
+          value: stringifyArg(spreadArg?.value),
+          mode: (spreadArg?.mode as 'query' | 'body') || defaultMode(params.apiId),
+        });
+      });
     };
 
     watch(
@@ -268,13 +284,21 @@ export default defineComponent({
         if (form.type === 'callApi') {
           const args: Record<string, any> = {};
           const argModes: Record<string, 'query' | 'body'> = {};
+          const spreadArgs: Array<{ value: any; mode?: 'query' | 'body' }> = [];
           argsRows.forEach((argRow) => {
-            if (!argRow.key.trim()) return;
-            args[argRow.key.trim()] = parseArgValue(argRow.value);
-            argModes[argRow.key.trim()] = argRow.mode || defaultMode(form.apiId);
+            const key = argRow.key.trim();
+            // 参数名留空 = 展开对象：值在运行期求值后，每个字段成为一个请求参数
+            if (!key) {
+              if (!argRow.value.trim()) return;
+              spreadArgs.push({ value: parseArgValue(argRow.value), mode: argRow.mode || defaultMode(form.apiId) });
+              return;
+            }
+            args[key] = parseArgValue(argRow.value);
+            argModes[key] = argRow.mode || defaultMode(form.apiId);
           });
           params.args = args;
           params.argModes = argModes;
+          if (spreadArgs.length) params.spreadArgs = spreadArgs;
         }
       }
       emit('saved', { type: form.type, params });
@@ -354,7 +378,7 @@ export default defineComponent({
             <ElInput
               modelValue={argRow.key}
               onUpdate:modelValue={(value: string) => (argRow.key = value)}
-              placeholder="参数名"
+              placeholder="参数名（留空=展开对象）"
               disabled={multiMode.value}
               style={{ flex: '1', minWidth: '80px' }}
             />
@@ -385,6 +409,11 @@ export default defineComponent({
             )}
           </div>
         ))}
+        {argsRows.length ? (
+          <div class={argsHint}>
+            参数名留空 = 把所选对象变量的每个字段展开为请求参数；与显式参数同名时显式参数优先。
+          </div>
+        ) : null}
       </div>
     );
 
