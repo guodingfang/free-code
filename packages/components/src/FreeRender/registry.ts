@@ -26,6 +26,7 @@ export const componentRegistry: Record<string, ComponentLoader> = {
   TablePro: () => import('../Scene/TablePro').then((module) => module.TablePro),
   ChartPro: () => import('../Scene/ChartPro').then((module) => module.ChartPro),
   CardPro: () => import('../Scene/CardPro').then((module) => module.CardPro),
+  DataCard: () => import('../Scene/DataCard').then((module) => module.DataCard),
   PageContainer: () => import('../Scene/PageContainer').then((module) => module.PageContainer),
   TabPanelPage: () => import('../Scene/TabPanelPage').then((module) => module.TabPanelPage),
 
@@ -90,6 +91,7 @@ import SearchFormConfig from '../Scene/SearchForm/Schema';
 import TableProConfig from '../Scene/TablePro/Schema';
 import ChartProConfig from '../Scene/ChartPro/Schema';
 import CardProConfig from '../Scene/CardPro/Schema';
+import DataCardConfig from '../Scene/DataCard/Schema';
 import PageContainerConfig from '../Scene/PageContainer/Schema';
 import TabPanelPageConfig from '../Scene/TabPanelPage/Schema';
 
@@ -149,6 +151,7 @@ export const configRegistry: Record<string, ComponentConfig> = {
   TablePro: TableProConfig,
   ChartPro: ChartProConfig,
   CardPro: CardProConfig,
+  DataCard: DataCardConfig,
 
   Input: InputConfig,
   InputNumber: InputNumberConfig,

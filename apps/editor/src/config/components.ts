@@ -25,6 +25,7 @@ const components = [
       { icon: getIcon('PageContainer'), name: '单页容器', type: 'PageContainer' },
       { icon: getIcon('TabPanelPage'), name: '标签页窗格', type: 'TabPanelPage' },
       { icon: getIcon('CardPro'), name: '业务卡片', type: 'CardPro' },
+      { icon: getIcon('DataCard'), name: '数据卡片', type: 'DataCard' },
     ],
   },
   {

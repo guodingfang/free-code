@@ -10,6 +10,7 @@ export const componentIconMap: Record<string, string> = {
   TablePro: 'lucide:table',
   ChartPro: 'lucide:chart-no-axes-combined',
   CardPro: 'lucide:square-activity',
+  DataCard: 'lucide:id-card',
   PageContainer: 'lucide:layout',
   TabPanelPage: 'lucide:layout-panel-top',
 

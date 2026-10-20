@@ -7,6 +7,7 @@ import DataArrayEditor from './DataArrayEditor';
 import PieDataEditor from './PieDataEditor';
 import ChartGridEditor from './ChartGridEditor';
 import FieldNameSelect from './FieldNameSelect';
+import DataCardItems from './DataCardItems';
 
 /** 自定义渲染器：第二个参数是当前 schema item，需要按属性名读写的控件（如 FieldNameSelect）会用到 */
 export const customRenderers: Record<string, (formData: any, item: SchemaType) => VNode> = {
@@ -17,4 +18,5 @@ export const customRenderers: Record<string, (formData: any, item: SchemaType) =
   PieDataEditor: (formData: any) => <PieDataEditor formData={formData} />,
   ChartGridEditor: (formData: any) => <ChartGridEditor formData={formData} />,
   FieldNameSelect: (formData: any, item: SchemaType) => <FieldNameSelect formData={formData} item={item} />,
+  DataCardItems: (formData: any) => <DataCardItems formData={formData} />,
 };

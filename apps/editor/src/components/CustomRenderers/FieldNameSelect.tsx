@@ -60,6 +60,11 @@ export default defineComponent({
       type: Object as PropType<SchemaType>,
       required: true,
     },
+    /** 去掉 ElFormItem 外壳，供表格行/数组项等自定义渲染器内嵌使用 */
+    inline: {
+      type: Boolean,
+      default: false,
+    },
   },
   setup(props) {
     const pageStore = usePageStore();
@@ -133,8 +138,8 @@ export default defineComponent({
       writeValue(selectedValue);
     };
 
-    return () => (
-      <ElFormItem class={FormItemStyle} label={props.item.label || '字段'}>
+    return () => {
+      const control = (
         <div style={{ display: 'flex', gap: '6px', width: '100%' }}>
           <ElSelect
             modelValue={pickedName.value}
@@ -145,7 +150,7 @@ export default defineComponent({
             allow-create={allowCreate.value}
             clearable
             default-first-option
-            style={allowLiteral.value ? { flex: '0 0 100px' } : { flex: 1 }}
+            style={allowLiteral.value ? { flex: props.inline ? '0 0 130px' : '0 0 100px' } : { flex: 1 }}
           >
             {options.value.map((option) => (
               <ElOption key={option.value} label={option.label} value={option.value} />
@@ -156,11 +161,17 @@ export default defineComponent({
               modelValue={currentText.value}
               onUpdate:modelValue={(value: string) => writeValue(value ?? '')}
               placeholder={props.item.props?.literalPlaceholder}
-              style={{ flex: 1 }}
+              style={{ flex: 1, minWidth: 0 }}
             />
           ) : null}
         </div>
-      </ElFormItem>
-    );
+      );
+      if (props.inline) return control;
+      return (
+        <ElFormItem class={FormItemStyle} label={props.item.label || '字段'}>
+          {control}
+        </ElFormItem>
+      );
+    };
   },
 });
