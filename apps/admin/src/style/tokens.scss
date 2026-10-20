@@ -2,9 +2,10 @@
  * admin 自己的主题 token。
  *
  * `@free-code/ui` 的组件（Card / Dialog / PanelTitle / SearchForm 等）按这套语义变量取色。
- * editor / renderer 里由运行时主题（Themes 的 resolveTheme）动态注入；admin 不跑那套主题，
- * 所以在全局样式里给出映射 —— 值全部指向 admin 自己的 Element Plus 变量，
- * 跟随 pure-admin 的明暗切换与主题色变化，不依赖设计时端的样式。
+ * editor / renderer 里由运行时主题（Themes 的 resolveTheme）动态注入；admin 虽然在模块加载时
+ * 也会触发同一套 themeState 的默认值（内联到 <html>），但那套默认值只是「兜底」，
+ * 深色观感由下面的 `html.dark` 统一接管 —— 内联样式优先级高于普通 CSS 声明，
+ * 所以这里用 `!important` 覆盖，颜色只在这一处定义，Element Plus / vxe / 业务组件都从这里取值。
  */
 :root {
   /* 前景色 */
@@ -32,7 +33,94 @@
   --border-radius: var(--el-border-radius-base);
 }
 
+/**
+ * 深色主题：深空蓝（Obsidian Navy）。
+ *
+ * 层次从深到浅：画布 → 外壳（导航/侧栏/页签）→ 卡片 → 悬浮层。
+ * 边框统一带一点蓝相，配合画布顶部的主题色辉光，形成冷色调的科技感，
+ * 同时避免纯黑 + 纯灰那种「关灯看灰盒子」的廉价感。
+ */
 html.dark {
-  /* 毛玻璃没有对应的 Element Plus 变量，暗色单独给值 */
-  --background-color-glass: rgb(0 0 0 / 40%);
+  /* 调色板：改深色主题只需要动这五个基准色 */
+  --admin-canvas: #050a13;
+  --admin-chrome: #080f1c;
+  --admin-surface: #0c1524;
+  --admin-raised: #101b2e;
+  --admin-hover: #14213a;
+
+  /* ===== 语义 token（@free-code/ui 组件直接消费） ===== */
+  --foreground-color: #b7c6de !important;
+  --foreground-color-secondary: #8294b0 !important;
+  --foreground-color-emphasis: #e9f1ff !important;
+  --foreground-color-active: var(--el-color-primary) !important;
+
+  --background-color: var(--admin-surface) !important;
+  --background-color-subtle: var(--admin-chrome) !important;
+  --background-color-emphasis: var(--admin-raised) !important;
+  --background-color-white: #111d31 !important;
+  --background-color-glass: rgb(8 15 28 / 62%) !important;
+
+  --overlay-color: rgb(3 7 14 / 72%) !important;
+  --primary-color: var(--el-color-primary) !important;
+
+  --border-color: #1d2a42 !important;
+
+  /* ===== Element Plus ===== */
+  --el-bg-color-page: var(--admin-canvas) !important;
+  --el-bg-color: var(--admin-surface) !important;
+  --el-bg-color-overlay: var(--admin-raised) !important;
+
+  --el-fill-color: var(--admin-hover) !important;
+  --el-fill-color-light: #101b2d !important;
+  --el-fill-color-lighter: #0d1727 !important;
+  --el-fill-color-extra-light: #0a1322 !important;
+  --el-fill-color-dark: #192842 !important;
+  --el-fill-color-darker: #213553 !important;
+  --el-fill-color-blank: var(--admin-chrome) !important;
+
+  --el-text-color-primary: #e9f1ff !important;
+  --el-text-color-regular: #b7c6de !important;
+  --el-text-color-secondary: #8294b0 !important;
+  --el-text-color-placeholder: #5f7190 !important;
+  --el-text-color-disabled: #4a5a76 !important;
+
+  --el-border-color: #1d2a42 !important;
+  --el-border-color-light: #243653 !important;
+  --el-border-color-lighter: #192539 !important;
+  --el-border-color-extra-light: #141e30 !important;
+  --el-border-color-dark: #2b4064 !important;
+  --el-border-color-darker: #354d78 !important;
+
+  --el-mask-color: rgb(3 7 14 / 80%) !important;
+  --el-mask-color-extra-light: rgb(3 7 14 / 30%) !important;
+
+  --el-box-shadow: 0 12px 32px 4px rgb(0 0 0 / 40%), 0 8px 20px rgb(0 0 0 / 55%) !important;
+  --el-box-shadow-light: 0 0 14px rgb(0 0 0 / 55%) !important;
+  --el-box-shadow-lighter: 0 0 8px rgb(0 0 0 / 45%) !important;
+  --el-box-shadow-dark: 0 16px 48px 16px rgb(0 0 0 / 55%), 0 12px 32px #000 !important;
+
+  /* ===== vxe-table：表头比卡片再亮一档，边框压低到「若隐若现」 ===== */
+  --vxe-ui-font-color: var(--el-text-color-regular) !important;
+  --vxe-ui-font-lighten-color: var(--el-text-color-secondary) !important;
+  --vxe-ui-font-darken-color: var(--el-text-color-primary) !important;
+  --vxe-ui-font-disabled-color: var(--el-text-color-disabled) !important;
+  --vxe-ui-font-primary-color: var(--el-color-primary) !important;
+  --vxe-ui-font-primary-hover-color: var(--admin-hover) !important;
+  --vxe-ui-font-primary-tinge-color: #13233c !important;
+
+  --vxe-ui-layout-background-color: var(--admin-surface) !important;
+  --vxe-ui-table-header-background-color: #101c31 !important;
+  --vxe-ui-table-header-font-color: var(--el-text-color-primary) !important;
+  --vxe-ui-table-footer-background-color: #0d1727 !important;
+  --vxe-ui-table-border-color: var(--el-border-color-lighter) !important;
+  --vxe-ui-table-row-hover-background-color: #131f36 !important;
+  --vxe-ui-table-row-striped-background-color: #0a1322 !important;
+  --vxe-ui-table-row-hover-striped-background-color: #14213a !important;
+  --vxe-ui-table-row-current-background-color: #12294a !important;
+  --vxe-ui-table-row-hover-current-background-color: #163258 !important;
+  --vxe-ui-table-row-checkbox-checked-background-color: #3a2f17 !important;
+  --vxe-ui-loading-background-color: rgb(5 10 19 / 72%) !important;
+
+  /* 卡片投影：深投影拉开层级，顶部一条极淡的高光模拟环境光 */
+  --card-shadow: inset 0 1px 0 rgb(255 255 255 / 4%), 0 18px 40px -20px rgb(0 0 0 / 75%);
 }

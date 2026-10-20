@@ -59,7 +59,7 @@ export default defineComponent({
           radius: ['45%', '70%'],
           center: ['50%', '44%'],
           avoidLabelOverlap: true,
-          itemStyle: { borderRadius: 6, borderColor: '#fff', borderWidth: 2 },
+          itemStyle: { borderRadius: 6, borderColor: 'transparent', borderWidth: 2 },
           label: { show: false },
           emphasis: { label: { show: true, fontWeight: 'bold' } },
           data: [
@@ -98,10 +98,11 @@ export default defineComponent({
           {CARD_DEFS.map((card) => (
             <div
               class={css({
-                background: 'var(--el-bg-color)',
-                borderRadius: '8px',
+                background: 'var(--background-color)',
+                border: '1px solid var(--border-color)',
+                borderRadius: '10px',
                 padding: '20px',
-                boxShadow: '0 2px 8px rgba(0,0,0,.06)',
+                boxShadow: 'var(--card-shadow, 0 2px 8px rgba(0,0,0,.06))',
                 borderLeft: `4px solid ${card.color}`,
               })}
             >
@@ -117,10 +118,11 @@ export default defineComponent({
         <div class={css({ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '16px', marginTop: '16px' })}>
           <div
             class={css({
-              background: 'var(--el-bg-color)',
-              borderRadius: '8px',
+              background: 'var(--background-color)',
+              border: '1px solid var(--border-color)',
+              borderRadius: '10px',
               padding: '16px',
-              boxShadow: '0 2px 8px rgba(0,0,0,.06)',
+              boxShadow: 'var(--card-shadow, 0 2px 8px rgba(0,0,0,.06))',
             })}
           >
             <div class={css({ fontSize: '15px', fontWeight: 600, marginBottom: '8px' })}>近 30 天访问趋势</div>
@@ -128,10 +130,11 @@ export default defineComponent({
           </div>
           <div
             class={css({
-              background: 'var(--el-bg-color)',
-              borderRadius: '8px',
+              background: 'var(--background-color)',
+              border: '1px solid var(--border-color)',
+              borderRadius: '10px',
               padding: '16px',
-              boxShadow: '0 2px 8px rgba(0,0,0,.06)',
+              boxShadow: 'var(--card-shadow, 0 2px 8px rgba(0,0,0,.06))',
             })}
           >
             <div class={css({ fontSize: '15px', fontWeight: 600, marginBottom: '8px' })}>页面发布情况</div>

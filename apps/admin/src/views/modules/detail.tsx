@@ -1,9 +1,10 @@
-import { defineComponent, reactive, ref, onMounted } from 'vue';
+import { computed, defineComponent, h, reactive, ref, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
   ElButton,
   ElCheckbox,
   ElCheckboxGroup,
+  ElEmpty,
   ElForm,
   ElFormItem,
   ElInput,
@@ -11,10 +12,21 @@ import {
   ElMessage,
   ElOption,
   ElSelect,
-  ElTabPane,
   ElTag,
 } from 'element-plus';
-import { ArrowLeft, Delete } from '@element-plus/icons-vue';
+import {
+  ArrowLeft,
+  Box,
+  Brush,
+  Coin,
+  Collection,
+  DataLine,
+  Delete,
+  InfoFilled,
+  Plus,
+  SetUp,
+} from '@element-plus/icons-vue';
+import { Icon } from '@iconify/vue';
 import { css } from '@emotion/css';
 import type {
   ComponentAsset,
@@ -36,7 +48,7 @@ import {
   updateModuleApi,
 } from '@/api';
 import { VxeGridWrap, TableGrid, type ITableColumn } from '@free-code/plugins/vxe-grid';
-import { Card, Page, Tabs, InterceptorConfigEntry } from '@free-code/ui';
+import { Card, Page, InterceptorConfigEntry } from '@free-code/ui';
 
 type EnvKey = 'dev' | 'stg' | 'pre' | 'prd';
 const ENV_KEYS: EnvKey[] = ['dev', 'stg', 'pre', 'prd'];
@@ -46,6 +58,7 @@ const ENV_LABEL: Record<EnvKey, string> = {
   pre: '预发布环境',
   prd: '生产环境',
 };
+const ENV_SHORT: Record<EnvKey, string> = { dev: '开发', stg: '测试', pre: '预发布', prd: '生产' };
 
 interface EnvForm {
   apiPrefix: string;
@@ -65,7 +78,284 @@ const emptyEnv = (): EnvForm => ({
   interceptors: null,
 });
 
-/** 模块详情聚合页：基本信息 / 环境配置 / 关联字典 三个 Tab */
+/* ======================== 样式 ======================== */
+
+/** 模块信息头：返回、图标、标题、编码与元信息 */
+const moduleHeaderClass = css({
+  display: 'flex',
+  alignItems: 'center',
+  gap: '16px',
+  minWidth: 0,
+  '.el-button.is-text': {
+    height: '32px',
+    padding: '0 10px',
+    color: 'var(--el-text-color-secondary)',
+    '&:hover': {
+      color: 'var(--el-text-color-primary)',
+      background: 'var(--el-fill-color-light)',
+    },
+  },
+});
+
+const moduleIconClass = css({
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  flexShrink: 0,
+  width: '48px',
+  height: '48px',
+  borderRadius: '12px',
+  fontSize: '22px',
+  fontWeight: 600,
+  color: 'var(--el-color-primary)',
+  background:
+    'linear-gradient(135deg, color-mix(in srgb, var(--el-color-primary) 26%, transparent), color-mix(in srgb, var(--el-color-primary) 8%, transparent))',
+  border: '1px solid color-mix(in srgb, var(--el-color-primary) 30%, transparent)',
+});
+
+const moduleMetaClass = css({
+  display: 'flex',
+  alignItems: 'center',
+  flexWrap: 'wrap',
+  gap: '14px',
+  fontSize: '12px',
+  color: 'var(--el-text-color-secondary)',
+});
+
+const codeChipClass = css({
+  padding: '1px 8px',
+  border: '1px solid var(--el-border-color-lighter)',
+  borderRadius: '6px',
+  background: 'var(--el-fill-color-light)',
+  color: 'var(--el-text-color-secondary)',
+  fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+  fontSize: '12px',
+  lineHeight: '18px',
+});
+
+/** 左导航 + 右面板 */
+const layoutClass = css({
+  flex: '1 1 0',
+  minHeight: 0,
+  display: 'flex',
+  gap: '12px',
+});
+
+const sectionNavClass = css({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: '2px',
+  '.section-nav-item': {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '10px',
+    width: '100%',
+    height: '38px',
+    padding: '0 10px',
+    border: 'none',
+    borderRadius: '7px',
+    background: 'transparent',
+    color: 'var(--el-text-color-regular)',
+    fontSize: '13px',
+    textAlign: 'left',
+    cursor: 'pointer',
+    transition: 'background-color 0.2s, color 0.2s',
+    '&:hover': {
+      background: 'var(--el-fill-color-light)',
+      color: 'var(--el-text-color-primary)',
+    },
+    '&.is-active': {
+      background: 'color-mix(in srgb, var(--el-color-primary) 14%, transparent)',
+      color: 'var(--el-color-primary)',
+      fontWeight: 600,
+    },
+    '.nav-icon': {
+      display: 'flex',
+      fontSize: '16px',
+      // Element Plus 图标组件只输出 <svg>，尺寸靠外层 .el-icon 提供；这里直接给 svg 定尺寸
+      svg: {
+        width: '16px',
+        height: '16px',
+      },
+    },
+    '.nav-count': {
+      minWidth: '20px',
+      height: '18px',
+      marginLeft: 'auto',
+      padding: '0 6px',
+      borderRadius: '9px',
+      background: 'var(--el-fill-color)',
+      color: 'var(--el-text-color-secondary)',
+      fontSize: '11px',
+      fontWeight: 500,
+      lineHeight: '18px',
+      textAlign: 'center',
+    },
+    '&.is-active .nav-count': {
+      background: 'color-mix(in srgb, var(--el-color-primary) 18%, transparent)',
+      color: 'var(--el-color-primary)',
+    },
+  },
+});
+
+/** Card 的 card-content 是块级容器，这一层负责把「标题 / 内容 / 页脚」撑成三段式 */
+const panelClass = css({
+  display: 'flex',
+  flexDirection: 'column',
+  height: '100%',
+  minHeight: 0,
+});
+
+const sectionHeaderClass = css({
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  flexShrink: 0,
+  gap: '16px',
+  padding: '14px 24px',
+  borderBottom: '1px solid var(--el-border-color-lighter)',
+});
+
+const sectionTitleClass = css({
+  fontSize: '15px',
+  fontWeight: 600,
+  lineHeight: '22px',
+  color: 'var(--el-text-color-primary)',
+});
+
+const sectionDescClass = css({
+  marginTop: '2px',
+  fontSize: '12px',
+  lineHeight: '18px',
+  color: 'var(--el-text-color-secondary)',
+});
+
+const footerClass = css({
+  display: 'flex',
+  justifyContent: 'flex-end',
+  gap: '10px',
+  flexShrink: 0,
+  padding: '12px 24px',
+  borderTop: '1px solid var(--el-border-color-lighter)',
+});
+
+const formBodyClass = css({
+  flex: '1 1 0',
+  minHeight: 0,
+  overflow: 'auto',
+  padding: '20px 24px',
+});
+
+/** 基本信息两列栅格：短字段并排，长文本跨两列 */
+const formGridClass = css({
+  display: 'grid',
+  gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+  columnGap: '20px',
+  maxWidth: '760px',
+  '.span-2': {
+    gridColumn: '1 / -1',
+  },
+});
+
+const tableBodyClass = css({
+  flex: '1 1 0',
+  minHeight: 0,
+  display: 'flex',
+  flexDirection: 'column',
+  padding: '16px 24px 20px',
+});
+
+const tableWrapClass = css({
+  flex: '1 1 0',
+  minHeight: 0,
+});
+
+/** 空数据直接铺一个居中的空状态，比「200px 表格 + 页脚提示」更完整 */
+const emptyStateClass = css({
+  flex: '1 1 0',
+  minHeight: 0,
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+});
+
+/** 环境切换：分段控件，比嵌套 card 页签更轻 */
+const envSwitchClass = css({
+  display: 'inline-flex',
+  gap: '2px',
+  flexShrink: 0,
+  padding: '3px',
+  background: 'var(--el-fill-color-light)',
+  border: '1px solid var(--el-border-color-lighter)',
+  borderRadius: '8px',
+  '.env-switch-item': {
+    padding: '5px 14px',
+    border: 'none',
+    borderRadius: '6px',
+    background: 'transparent',
+    color: 'var(--el-text-color-regular)',
+    fontSize: '13px',
+    cursor: 'pointer',
+    transition: 'background-color 0.18s, color 0.18s',
+    '&:hover': {
+      color: 'var(--el-text-color-primary)',
+    },
+    '&.is-active': {
+      background: 'color-mix(in srgb, var(--el-color-primary) 16%, var(--el-bg-color))',
+      color: 'var(--el-color-primary)',
+      fontWeight: 600,
+    },
+  },
+});
+
+const headerRowClass = css({
+  display: 'flex',
+  gap: '8px',
+  marginBottom: '8px',
+});
+
+/** 关联样式：整行可读的卡片式条目 */
+const styleSetRowClass = css({
+  display: 'grid',
+  gridTemplateColumns: 'minmax(0, 1.1fr) minmax(0, 1fr)',
+  alignItems: 'center',
+  gap: '12px',
+  padding: '10px 14px',
+  border: '1px solid var(--el-border-color-lighter)',
+  borderRadius: '8px',
+  cursor: 'pointer',
+  transition: 'border-color 0.2s, background-color 0.2s',
+  '&:hover': {
+    borderColor: 'var(--el-border-color)',
+    background: 'var(--el-fill-color-light)',
+  },
+  '&.is-checked': {
+    borderColor: 'color-mix(in srgb, var(--el-color-primary) 45%, transparent)',
+    background: 'color-mix(in srgb, var(--el-color-primary) 8%, transparent)',
+  },
+  '.style-set-desc': {
+    overflow: 'hidden',
+    color: 'var(--el-text-color-secondary)',
+    fontSize: '12px',
+    textAlign: 'right',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+  },
+});
+
+/* ======================== 页面 ======================== */
+
+type SectionKey = 'basic' | 'env' | 'dicts' | 'stylesets' | 'datasources' | 'variables' | 'components';
+
+interface SectionDef {
+  key: SectionKey;
+  label: string;
+  icon: any;
+  description: string;
+  count?: number;
+}
+
+/** 模块详情聚合页：模块信息头 + 左侧分区导航 + 右侧内容面板 */
 export default defineComponent({
   name: 'ModuleDetail',
   setup() {
@@ -75,7 +365,7 @@ export default defineComponent({
 
     const detail = ref<ModuleItem | null>(null);
 
-    const activeTab = ref('basic');
+    const activeTab = ref<SectionKey>('basic');
     const basicSaving = ref(false);
     const envSaving = ref(false);
 
@@ -321,6 +611,339 @@ export default defineComponent({
       { field: 'updatedAt', title: '更新时间', width: 175 },
     ];
 
+    const sections = computed<SectionDef[]>(() => [
+      {
+        key: 'basic',
+        label: '基本信息',
+        icon: InfoFilled,
+        description: '模块的基础信息，将展示在模块列表与选择器中。',
+      },
+      { key: 'env', label: '环境配置', icon: SetUp, description: '按环境配置接口前缀、请求头与拦截器。' },
+      {
+        key: 'dicts',
+        label: '关联字典',
+        icon: Collection,
+        count: dictList.value.length,
+        description: '模块可使用的字典类型。',
+      },
+      {
+        key: 'stylesets',
+        label: '关联样式',
+        icon: Brush,
+        count: checkedStyleSetIds.value.length,
+        description: '勾选后，模块内的页面可使用这些样式集。',
+      },
+      {
+        key: 'datasources',
+        label: '数据源',
+        icon: Coin,
+        count: dataSources.value.length,
+        description: '模块级数据源，编辑器中的页面接口可直接引用。',
+      },
+      {
+        key: 'variables',
+        label: '变量',
+        icon: DataLine,
+        count: variables.value.length,
+        description: '模块级变量，可在页面表达式与事件中引用。',
+      },
+      {
+        key: 'components',
+        label: '组件',
+        icon: Box,
+        count: components.value.length,
+        description: '模块私有的组合组件，仅在本模块的编辑器中可用。',
+      },
+    ]);
+
+    /** 模块图标：支持 "ep:box" 这类 iconify 名称（也接受 "ep/box" 写法），否则退回首字 */
+    const renderModuleIcon = () => {
+      const iconName = (basicForm.icon || '').trim().replace('/', ':');
+      if (/^[a-z0-9-]+:[a-z0-9-]+$/i.test(iconName)) return <Icon icon={iconName} />;
+      const displayName = (detail.value?.name || '模').trim();
+      return <span>{displayName.slice(0, 1)}</span>;
+    };
+
+    const renderFooter = () => {
+      if (activeTab.value === 'basic') {
+        return (
+          <div class={footerClass}>
+            <ElButton type="primary" loading={basicSaving.value} onClick={saveBasic}>
+              保存基本信息
+            </ElButton>
+          </div>
+        );
+      }
+      if (activeTab.value === 'env') {
+        return (
+          <div class={footerClass}>
+            <ElButton type="primary" loading={envSaving.value} onClick={saveEnv}>
+              保存环境配置
+            </ElButton>
+          </div>
+        );
+      }
+      if (activeTab.value === 'stylesets') {
+        return (
+          <div class={footerClass}>
+            <ElButton type="primary" loading={styleSetSaving.value} onClick={saveStyleSets}>
+              保存关联样式
+            </ElButton>
+          </div>
+        );
+      }
+      return null;
+    };
+
+    const renderBasic = () => (
+      <div class={formBodyClass}>
+        <ElForm labelWidth="96px" class={formGridClass}>
+          <ElFormItem label="模块编码" class="span-2">
+            <ElInput modelValue={detail.value?.code || ''} disabled />
+          </ElFormItem>
+          <ElFormItem label="模块名称" required>
+            <ElInput v-model={basicForm.name} placeholder="如 山西新能源" maxlength={50} />
+          </ElFormItem>
+          <ElFormItem label="状态">
+            <ElSelect v-model={basicForm.status} style={{ width: '100%' }}>
+              <ElOption label="启用" value="enabled" />
+              <ElOption label="停用" value="disabled" />
+            </ElSelect>
+          </ElFormItem>
+          <ElFormItem label="负责人">
+            <ElInput v-model={basicForm.leader} placeholder="负责人姓名" maxlength={50} />
+          </ElFormItem>
+          <ElFormItem label="图标">
+            <ElInput v-model={basicForm.icon} placeholder="图标名（可选，如 ep/box）" maxlength={50} />
+          </ElFormItem>
+          <ElFormItem label="描述" class="span-2">
+            <ElInput
+              v-model={basicForm.description}
+              type="textarea"
+              rows={4}
+              placeholder="模块描述"
+              maxlength={200}
+              showWordLimit
+            />
+          </ElFormItem>
+        </ElForm>
+      </div>
+    );
+
+    const renderEnv = () => (
+      <div class={formBodyClass}>
+        <ElForm labelWidth="110px" class={css({ maxWidth: '720px' })}>
+          <ElFormItem label="API 前缀">
+            <ElInput v-model={envForm[activeEnv.value].apiPrefix} placeholder="/api" maxlength={100} />
+          </ElFormItem>
+          <ElFormItem label="Base URL">
+            <ElInput v-model={envForm[activeEnv.value].baseUrl} placeholder="https://api.example.com" maxlength={200} />
+          </ElFormItem>
+          <ElFormItem label="超时(ms)">
+            <ElInputNumber v-model={envForm[activeEnv.value].timeout} min={0} step={1000} style={{ width: '240px' }} />
+          </ElFormItem>
+          <ElFormItem label="请求头">
+            <div style={{ width: '100%' }}>
+              {envForm[activeEnv.value].headerRows.map((headerRow, index) => (
+                <div key={index} class={headerRowClass}>
+                  <ElInput v-model={headerRow.key} placeholder="Header 名" style={{ width: '38%' }} />
+                  <ElInput v-model={headerRow.value} placeholder="值" style={{ flex: 1 }} />
+                  <ElButton
+                    icon={Delete}
+                    text
+                    type="danger"
+                    onClick={() => envForm[activeEnv.value].headerRows.splice(index, 1)}
+                  />
+                </div>
+              ))}
+              <ElButton
+                size="small"
+                plain
+                icon={Plus}
+                onClick={() => envForm[activeEnv.value].headerRows.push({ key: '', value: '' })}
+              >
+                添加请求头
+              </ElButton>
+            </div>
+          </ElFormItem>
+          <ElFormItem label="请求拦截器">
+            <InterceptorConfigEntry
+              caption={`L1 模块级（${ENV_LABEL[activeEnv.value]}）`}
+              modelValue={envForm[activeEnv.value].interceptors}
+              onUpdate:modelValue={(value: RequestInterceptors | null) => {
+                envForm[activeEnv.value].interceptors = value;
+              }}
+            />
+          </ElFormItem>
+        </ElForm>
+      </div>
+    );
+
+    /** 表格类分区共用同一外壳：撑满剩余高度 + 空数据引导 */
+    const renderGrid = (
+      columns: ITableColumn[],
+      data: Record<string, any>[],
+      loading: boolean,
+      slots: Record<string, (params: any) => any>,
+      hint: string,
+    ) => (
+      <div class={tableBodyClass}>
+        {data.length === 0 && !loading ? (
+          <div class={emptyStateClass}>
+            <ElEmpty description={hint} imageSize={72} />
+          </div>
+        ) : (
+          <div class={tableWrapClass}>
+            <VxeGridWrap
+              columns={columns}
+              data={data}
+              loading={loading}
+              autoHeight
+              options={{ height: '100%', minHeight: 0 }}
+            >
+              {{
+                default: ({ dynamicColumns, dynamicData, dynamicOptions }: any) => (
+                  <TableGrid
+                    columns={dynamicColumns}
+                    tableData={dynamicData}
+                    gridOptions={dynamicOptions}
+                    v-slots={slots}
+                  />
+                ),
+              }}
+            </VxeGridWrap>
+          </div>
+        )}
+      </div>
+    );
+
+    const renderStyleSets = () => (
+      <div class={formBodyClass}>
+        <div class={css({ maxWidth: '760px' })}>
+          <ElCheckboxGroup
+            v-model={checkedStyleSetIds.value}
+            class={css({ display: 'flex', flexDirection: 'column', gap: '8px', width: '100%' })}
+          >
+            {styleSets.value.map((styleSet) => (
+              <div
+                key={styleSet.id}
+                class={[styleSetRowClass, checkedStyleSetIds.value.includes(styleSet.id) ? 'is-checked' : '']}
+              >
+                <ElCheckbox value={styleSet.id}>
+                  <span class={css({ fontWeight: 500 })}>{styleSet.name}</span>
+                  <span class={[codeChipClass, css({ marginLeft: '8px' })]}>{styleSet.code}</span>
+                </ElCheckbox>
+                <span class="style-set-desc">{styleSet.description || '—'}</span>
+              </div>
+            ))}
+          </ElCheckboxGroup>
+          {styleSets.value.length === 0 && !styleSetLoading.value && (
+            <ElEmpty description="暂无样式集，请先在「样式集管理」中创建" imageSize={72} />
+          )}
+        </div>
+      </div>
+    );
+
+    const renderBody = () => {
+      switch (activeTab.value) {
+        case 'basic':
+          return renderBasic();
+        case 'env':
+          return renderEnv();
+        case 'dicts':
+          return renderGrid(
+            dictColumns,
+            dictList.value,
+            dictLoading.value,
+            {
+              items: ({ row }: any) => row.items?.length ?? 0,
+              remark: ({ row }: any) => <span class={css({ textAlign: 'left' })}>{row.remark || '—'}</span>,
+            },
+            '暂无关联字典，请先在「字典管理」中创建并绑定本模块',
+          );
+        case 'stylesets':
+          return renderStyleSets();
+        case 'datasources':
+          return renderGrid(
+            dataSourceColumns,
+            dataSources.value,
+            dataSourceLoading.value,
+            {
+              sourceType: ({ row }: any) => (
+                <ElTag size="small">{sourceTypeLabel[row.sourceType] || row.sourceType}</ElTag>
+              ),
+              status: ({ row }: any) => (
+                <ElTag size="small" type={row.status === 'enabled' ? 'success' : 'info'}>
+                  {row.status === 'enabled' ? '启用' : '停用'}
+                </ElTag>
+              ),
+              description: ({ row }: any) => <span class={css({ textAlign: 'left' })}>{row.description || '—'}</span>,
+            },
+            '暂无数据源，请先在「数据源管理」中创建',
+          );
+        case 'variables':
+          return renderGrid(
+            variableColumns,
+            variables.value,
+            variableLoading.value,
+            {
+              valueType: ({ row }: any) => (
+                <ElTag size="small" type="info">
+                  {variableValueTypeLabel[row.valueType] || row.valueType}
+                </ElTag>
+              ),
+              value: ({ row }: any) => (
+                <span class={css({ fontFamily: 'monospace', fontSize: '12px' })}>
+                  {row.value == null || row.value === ''
+                    ? '—'
+                    : typeof row.value === 'object'
+                      ? JSON.stringify(row.value)
+                      : String(row.value)}
+                </span>
+              ),
+              status: ({ row }: any) => (
+                <ElTag size="small" type={row.status === 'enabled' ? 'success' : 'info'}>
+                  {variableStatusLabel[row.status] || row.status}
+                </ElTag>
+              ),
+            },
+            '暂无模块变量，请先在「变量管理」中创建',
+          );
+        case 'components':
+          return renderGrid(
+            componentColumns,
+            components.value,
+            componentLoading.value,
+            {
+              visibility: ({ row }: any) => (
+                <ElTag size="small" type="primary">
+                  {componentVisibilityLabel[row.visibility] || row.visibility}
+                </ElTag>
+              ),
+              status: ({ row }: any) => (
+                <ElTag
+                  size="small"
+                  type={
+                    row.status === 'published'
+                      ? 'success'
+                      : row.status === 'draft'
+                        ? 'warning'
+                        : row.status === 'offline'
+                          ? 'info'
+                          : 'danger'
+                  }
+                >
+                  {componentStatusLabel[row.status] || row.status}
+                </ElTag>
+              ),
+            },
+            '暂无组合组件，请在编辑器中选中元素后「存为组合组件」',
+          );
+        default:
+          return null;
+      }
+    };
+
     onMounted(() => {
       load();
       loadDicts();
@@ -330,297 +953,99 @@ export default defineComponent({
       loadVariables();
     });
 
-    return () => (
-      <Page class={css({ height: '100%', display: 'flex', flexDirection: 'column', gap: '12px' })}>
-        <Card padding="12px 20px">
-          <div class={css({ display: 'flex', alignItems: 'center', gap: '12px' })}>
-            <ElButton link onClick={() => router.push('/admin/modules')}>
-              <ArrowLeft />
-              返回
-            </ElButton>
-            <span class={css({ fontSize: '16px', fontWeight: 600 })}>{detail.value?.name || '模块详情'}</span>
-            {detail.value && (
-              <ElTag size="small" type="info">
-                {detail.value.code}
-              </ElTag>
-            )}
-          </div>
-        </Card>
-
-        <Card class={css({ flex: 1, minHeight: 0 })} padding="20px">
-          <Tabs v-model={activeTab.value}>
-            <ElTabPane label="基本信息" name="basic">
-              <ElForm labelWidth="90px" class={css({ maxWidth: '520px' })}>
-                <ElFormItem label="模块编码">
-                  <ElInput modelValue={detail.value?.code || ''} disabled />
-                </ElFormItem>
-                <ElFormItem label="模块名称" required>
-                  <ElInput v-model={basicForm.name} placeholder="如 山西新能源" maxlength={50} />
-                </ElFormItem>
-                <ElFormItem label="状态">
-                  <ElSelect v-model={basicForm.status} style={{ width: '100%' }}>
-                    <ElOption label="启用" value="enabled" />
-                    <ElOption label="停用" value="disabled" />
-                  </ElSelect>
-                </ElFormItem>
-                <ElFormItem label="负责人">
-                  <ElInput v-model={basicForm.leader} placeholder="负责人姓名" maxlength={50} />
-                </ElFormItem>
-                <ElFormItem label="图标">
-                  <ElInput v-model={basicForm.icon} placeholder="图标名（可选，如 ep/box）" maxlength={50} />
-                </ElFormItem>
-                <ElFormItem label="描述">
-                  <ElInput
-                    v-model={basicForm.description}
-                    type="textarea"
-                    rows={3}
-                    placeholder="模块描述"
-                    maxlength={200}
-                  />
-                </ElFormItem>
-                <ElFormItem>
-                  <ElButton type="primary" loading={basicSaving.value} onClick={saveBasic}>
-                    保存
+    return () => {
+      const activeSection = sections.value.find((section) => section.key === activeTab.value) || sections.value[0];
+      return (
+        <Page
+          v-slots={{
+            header: () => (
+              <Card padding="16px 20px">
+                <div class={moduleHeaderClass}>
+                  <ElButton text icon={ArrowLeft} onClick={() => router.push('/admin/modules')}>
+                    返回列表
                   </ElButton>
-                </ElFormItem>
-              </ElForm>
-            </ElTabPane>
-
-            <ElTabPane label="环境配置" name="env">
-              <Tabs v-model={activeEnv.value} type="card">
-                {ENV_KEYS.map((envKey) => (
-                  <ElTabPane label={ENV_LABEL[envKey]} name={envKey}>
-                    <ElForm labelWidth="100px" class={css({ maxWidth: '680px' })}>
-                      <ElFormItem label="API 前缀">
-                        <ElInput v-model={envForm[envKey].apiPrefix} placeholder="/api" maxlength={100} />
-                      </ElFormItem>
-                      <ElFormItem label="Base URL">
-                        <ElInput
-                          v-model={envForm[envKey].baseUrl}
-                          placeholder="https://api.example.com"
-                          maxlength={200}
-                        />
-                      </ElFormItem>
-                      <ElFormItem label="超时(ms)">
-                        <ElInputNumber
-                          v-model={envForm[envKey].timeout}
-                          min={0}
-                          step={1000}
-                          style={{ width: '100%' }}
-                        />
-                      </ElFormItem>
-                      <ElFormItem label="请求头">
-                        <div style={{ width: '100%' }}>
-                          {envForm[envKey].headerRows.map((headerRow, index) => (
-                            <div key={index} style={{ display: 'flex', gap: '8px', marginBottom: '8px' }}>
-                              <ElInput v-model={headerRow.key} placeholder="Header 名" style={{ width: '40%' }} />
-                              <ElInput v-model={headerRow.value} placeholder="值" style={{ flex: 1 }} />
-                              <ElButton icon={Delete} onClick={() => envForm[envKey].headerRows.splice(index, 1)} />
-                            </div>
-                          ))}
-                          <ElButton
-                            size="small"
-                            onClick={() => envForm[envKey].headerRows.push({ key: '', value: '' })}
-                          >
-                            + 添加请求头
-                          </ElButton>
-                        </div>
-                      </ElFormItem>
-                      <ElFormItem label="请求拦截器">
-                        <InterceptorConfigEntry
-                          caption={`L1 模块级（${ENV_LABEL[envKey]}）`}
-                          modelValue={envForm[envKey].interceptors}
-                          onUpdate:modelValue={(value: RequestInterceptors | null) => {
-                            envForm[envKey].interceptors = value;
-                          }}
-                        />
-                      </ElFormItem>
-                    </ElForm>
-                  </ElTabPane>
-                ))}
-              </Tabs>
-              <div class={css({ marginTop: '16px' })}>
-                <ElButton type="primary" loading={envSaving.value} onClick={saveEnv}>
-                  保存环境配置
-                </ElButton>
-              </div>
-            </ElTabPane>
-
-            <ElTabPane label={`关联字典（${dictList.value.length}）`} name="dicts">
-              <VxeGridWrap columns={dictColumns} data={dictList.value} loading={dictLoading.value} autoHeight>
-                {{
-                  default: ({ dynamicColumns, dynamicData, dynamicOptions }: any) => (
-                    <TableGrid columns={dynamicColumns} tableData={dynamicData} gridOptions={dynamicOptions}>
-                      {{
-                        items: ({ row }: any) => row.items?.length ?? 0,
-                        remark: ({ row }: any) => <span class={css({ textAlign: 'left' })}>{row.remark || '—'}</span>,
-                      }}
-                    </TableGrid>
-                  ),
-                }}
-              </VxeGridWrap>
-            </ElTabPane>
-
-            <ElTabPane label={`关联样式（${checkedStyleSetIds.value.length}）`} name="stylesets">
-              <div class={css({ maxWidth: '560px' })}>
-                <ElCheckboxGroup v-model={checkedStyleSetIds.value}>
-                  {styleSets.value.map((styleSet) => (
-                    <div
-                      key={styleSet.id}
-                      class={css({
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        padding: '8px 12px',
-                        marginBottom: '8px',
-                        border: '1px solid var(--el-border-color-light)',
-                        borderRadius: '4px',
-                      })}
-                    >
-                      <ElCheckbox value={styleSet.id}>
-                        <span class={css({ fontWeight: 500 })}>{styleSet.name}</span>
-                        <span
-                          class={css({ color: 'var(--el-text-color-secondary)', fontSize: '13px', marginLeft: '8px' })}
-                        >
-                          {styleSet.code}
-                        </span>
-                      </ElCheckbox>
-                      <span class={css({ color: 'var(--el-text-color-secondary)', fontSize: '12px' })}>
-                        {styleSet.description || ''}
+                  <div class={moduleIconClass}>{renderModuleIcon()}</div>
+                  <div class={css({ display: 'flex', flexDirection: 'column', gap: '6px', minWidth: 0 })}>
+                    <div class={css({ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '10px' })}>
+                      <span
+                        class={css({
+                          fontSize: '19px',
+                          fontWeight: 600,
+                          lineHeight: '26px',
+                          color: 'var(--el-text-color-primary)',
+                        })}
+                      >
+                        {detail.value?.name || '模块详情'}
                       </span>
+                      {detail.value && (
+                        <ElTag size="small" type={detail.value.status === 'enabled' ? 'success' : 'info'}>
+                          {detail.value.status === 'enabled' ? '启用' : '停用'}
+                        </ElTag>
+                      )}
                     </div>
-                  ))}
-                </ElCheckboxGroup>
-                {styleSets.value.length === 0 && !styleSetLoading.value && (
-                  <div class={css({ color: 'var(--el-text-color-secondary)' })}>
-                    暂无样式集，请先在「样式集管理」中创建
+                    <div class={moduleMetaClass}>
+                      {detail.value?.code && <span class={codeChipClass}>{detail.value.code}</span>}
+                      <span>负责人：{detail.value?.leader || '—'}</span>
+                      <span>更新于 {detail.value?.updatedAt || '—'}</span>
+                    </div>
                   </div>
-                )}
-                <div class={css({ marginTop: '16px' })}>
-                  <ElButton type="primary" loading={styleSetSaving.value} onClick={saveStyleSets}>
-                    保存关联样式
-                  </ElButton>
                 </div>
+              </Card>
+            ),
+            default: () => (
+              <div class={layoutClass}>
+                <Card padding="8px" class={css({ width: '208px', flexShrink: 0 })}>
+                  <nav class={sectionNavClass}>
+                    {sections.value.map((section) => (
+                      <button
+                        type="button"
+                        key={section.key}
+                        class={['section-nav-item', activeTab.value === section.key ? 'is-active' : '']}
+                        onClick={() => (activeTab.value = section.key)}
+                      >
+                        <span class="nav-icon">{h(section.icon)}</span>
+                        <span>{section.label}</span>
+                        {section.count !== undefined && <span class="nav-count">{section.count}</span>}
+                      </button>
+                    ))}
+                  </nav>
+                </Card>
+
+                <Card padding="0" class={css({ flex: '1 1 0', minWidth: 0 })}>
+                  <div class={panelClass}>
+                    <div class={sectionHeaderClass}>
+                      <div>
+                        <div class={sectionTitleClass}>{activeSection.label}</div>
+                        <div class={sectionDescClass}>
+                          {activeTab.value === 'env'
+                            ? `按环境配置接口前缀、请求头与拦截器；当前编辑「${ENV_LABEL[activeEnv.value]}」。`
+                            : activeSection.description}
+                        </div>
+                      </div>
+                      {activeTab.value === 'env' && (
+                        <div class={envSwitchClass}>
+                          {ENV_KEYS.map((envKey) => (
+                            <button
+                              type="button"
+                              key={envKey}
+                              class={['env-switch-item', activeEnv.value === envKey ? 'is-active' : '']}
+                              onClick={() => (activeEnv.value = envKey)}
+                            >
+                              {ENV_SHORT[envKey]}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                    {renderBody()}
+                    {renderFooter()}
+                  </div>
+                </Card>
               </div>
-            </ElTabPane>
-
-            <ElTabPane label={`数据源（${dataSources.value.length}）`} name="datasources">
-              <VxeGridWrap
-                columns={dataSourceColumns}
-                data={dataSources.value}
-                loading={dataSourceLoading.value}
-                autoHeight
-              >
-                {{
-                  default: ({ dynamicColumns, dynamicData, dynamicOptions }: any) => (
-                    <TableGrid columns={dynamicColumns} tableData={dynamicData} gridOptions={dynamicOptions}>
-                      {{
-                        sourceType: ({ row }: any) => (
-                          <ElTag size="small">{sourceTypeLabel[row.sourceType] || row.sourceType}</ElTag>
-                        ),
-                        status: ({ row }: any) => (
-                          <ElTag size="small" type={row.status === 'enabled' ? 'success' : 'info'}>
-                            {row.status === 'enabled' ? '启用' : '停用'}
-                          </ElTag>
-                        ),
-                        description: ({ row }: any) => (
-                          <span class={css({ textAlign: 'left' })}>{row.description || '—'}</span>
-                        ),
-                      }}
-                    </TableGrid>
-                  ),
-                }}
-              </VxeGridWrap>
-              {dataSources.value.length === 0 && !dataSourceLoading.value && (
-                <div class={css({ color: 'var(--el-text-color-secondary)', marginTop: '12px' })}>
-                  暂无数据源，请先在「数据源管理」中创建
-                </div>
-              )}
-            </ElTabPane>
-
-            <ElTabPane label={`变量（${variables.value.length}）`} name="variables">
-              <VxeGridWrap columns={variableColumns} data={variables.value} loading={variableLoading.value} autoHeight>
-                {{
-                  default: ({ dynamicColumns, dynamicData, dynamicOptions }: any) => (
-                    <TableGrid columns={dynamicColumns} tableData={dynamicData} gridOptions={dynamicOptions}>
-                      {{
-                        valueType: ({ row }: any) => (
-                          <ElTag size="small" type="info">
-                            {variableValueTypeLabel[row.valueType] || row.valueType}
-                          </ElTag>
-                        ),
-                        value: ({ row }: any) => (
-                          <span class={css({ fontFamily: 'monospace', fontSize: '12px' })}>
-                            {row.value == null || row.value === ''
-                              ? '—'
-                              : typeof row.value === 'object'
-                                ? JSON.stringify(row.value)
-                                : String(row.value)}
-                          </span>
-                        ),
-                        status: ({ row }: any) => (
-                          <ElTag size="small" type={row.status === 'enabled' ? 'success' : 'info'}>
-                            {variableStatusLabel[row.status] || row.status}
-                          </ElTag>
-                        ),
-                      }}
-                    </TableGrid>
-                  ),
-                }}
-              </VxeGridWrap>
-              {variables.value.length === 0 && !variableLoading.value && (
-                <div class={css({ color: 'var(--el-text-color-secondary)', marginTop: '12px' })}>
-                  暂无模块变量，请先在「变量管理」中创建
-                </div>
-              )}
-            </ElTabPane>
-
-            <ElTabPane label={`组件（${components.value.length}）`} name="components">
-              <VxeGridWrap
-                columns={componentColumns}
-                data={components.value}
-                loading={componentLoading.value}
-                autoHeight
-              >
-                {{
-                  default: ({ dynamicColumns, dynamicData, dynamicOptions }: any) => (
-                    <TableGrid columns={dynamicColumns} tableData={dynamicData} gridOptions={dynamicOptions}>
-                      {{
-                        visibility: ({ row }: any) => (
-                          <ElTag size="small" type="primary">
-                            {componentVisibilityLabel[row.visibility] || row.visibility}
-                          </ElTag>
-                        ),
-                        status: ({ row }: any) => (
-                          <ElTag
-                            size="small"
-                            type={
-                              row.status === 'published'
-                                ? 'success'
-                                : row.status === 'draft'
-                                  ? 'warning'
-                                  : row.status === 'offline'
-                                    ? 'info'
-                                    : 'danger'
-                            }
-                          >
-                            {componentStatusLabel[row.status] || row.status}
-                          </ElTag>
-                        ),
-                      }}
-                    </TableGrid>
-                  ),
-                }}
-              </VxeGridWrap>
-              {components.value.length === 0 && !componentLoading.value && (
-                <div class={css({ color: 'var(--el-text-color-secondary)', marginTop: '12px' })}>
-                  暂无组合组件，请在编辑器中选中元素后「存为组合组件」
-                </div>
-              )}
-            </ElTabPane>
-          </Tabs>
-        </Card>
-      </Page>
-    );
+            ),
+          }}
+        />
+      );
+    };
   },
 });

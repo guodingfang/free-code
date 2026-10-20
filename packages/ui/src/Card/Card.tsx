@@ -6,6 +6,8 @@ import { css } from '@emotion/css';
 const cardContainerClass = css({
   background: 'var(--background-color)',
   border: '1px solid var(--border-color)',
+  /* 投影由主题层给：admin 深色用深投影拉开层级，未定义 token 时保持无阴影 */
+  boxShadow: 'var(--card-shadow, none)',
   display: 'flex',
   flexDirection: 'column',
   '&.glass-card': {

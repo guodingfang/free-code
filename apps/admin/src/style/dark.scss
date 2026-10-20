@@ -1,19 +1,22 @@
-@use "element-plus/theme-chalk/src/dark/css-vars.scss" as *;
+@use 'element-plus/theme-chalk/src/dark/css-vars.scss' as *;
 
 /* 整体暗色风格适配 */
 html.dark {
-  $border-style: #303030;
-  $color-white: #fff;
-
-  /* 自定义深色背景颜色 */
-  // --el-bg-color: #020409;
-
   /* 常用border-color 需要时可取用 */
-  --pure-border-color: rgb(253 253 253 / 12%);
+  --pure-border-color: var(--el-border-color-lighter);
 
   /* switch关闭状态下的color 需要时可取用 */
   --pure-switch-off-color: #ffffff3f;
 
+  /* 侧栏菜单：theme.scss 的配色主题给子菜单的底色是 #0f0303（近纯黑、带红相），
+     压在本主题的深空蓝外壳上像挖了个黑洞。统一映射到 admin 调色板：
+     子菜单只比外壳亮一档，与卡片同色；弹层菜单也跟随同一套色。 */
+  --pure-theme-menu-bg: var(--admin-chrome);
+  --pure-theme-sub-menu-bg: var(--admin-surface);
+  --pure-theme-sidebar-logo: var(--admin-chrome);
+  --pure-theme-menu-hover: var(--admin-hover);
+
+  /* 外壳（导航 / 页签 / 侧栏 / 顶栏）统一比卡片再深一档，让内容区浮起来 */
   .navbar,
   .tags-view,
   .contextmenu,
@@ -22,24 +25,55 @@ html.dark {
   .sidebar-logo-container,
   .horizontal-header .el-sub-menu__title,
   .horizontal-header .submenu-title-noDropdown {
-    background: var(--el-bg-color) !important;
+    background: var(--admin-chrome) !important;
   }
 
+  .navbar {
+    box-shadow:
+      inset 0 -1px 0 color-mix(in srgb, var(--el-color-primary) 14%, transparent),
+      0 6px 24px rgb(0 0 0 / 32%) !important;
+  }
+
+  .sidebar-container {
+    border-right: 1px solid var(--el-border-color-lighter);
+  }
+
+  .sidebar-logo-container {
+    border-bottom: 1px solid var(--el-border-color-lighter);
+  }
+
+  /* 画布：深空蓝底 + 左上主题色辉光；color-mix 让辉光跟随用户选的品牌色 */
   .app-main,
   .app-main-nofixed-header {
-    background: #020409 !important;
+    background-color: var(--admin-canvas) !important;
+    background-image:
+      radial-gradient(
+        1200px 560px at 12% -12%,
+        color-mix(in srgb, var(--el-color-primary) 16%, transparent),
+        transparent 62%
+      ),
+      radial-gradient(
+        900px 480px at 102% -6%,
+        color-mix(in srgb, var(--el-color-primary) 7%, transparent),
+        transparent 58%
+      );
+    background-attachment: fixed;
+  }
+
+  .main-container {
+    background: var(--admin-canvas);
   }
 
   /* 标签页 */
   .tags-view {
     .arrow-left,
     .arrow-right {
-      border-right: 1px solid $border-style;
+      border-right: 1px solid var(--el-border-color-lighter);
       box-shadow: none;
     }
 
     .arrow-right {
-      border-left: 1px solid $border-style;
+      border-left: 1px solid var(--el-border-color-lighter);
     }
 
     .scroll-item {
@@ -52,17 +86,44 @@ html.dark {
 
       .chrome-tab {
         .tag-title {
-          color: #666;
+          color: var(--el-text-color-secondary);
+        }
+
+        /* 页签之间的分隔线原先是写死的近黑色（#2b2d2f），在深色外壳上几乎看不见 */
+        .chrome-tab-divider {
+          background-color: var(--el-border-color-dark);
+        }
+
+        .chrome-close-btn {
+          color: var(--el-text-color-secondary);
+
+          &:hover {
+            color: var(--el-text-color-primary);
+            background-color: var(--el-fill-color-darker);
+          }
         }
 
         &:hover {
           .chrome-tab__bg {
-            color: #333;
+            color: var(--admin-hover);
           }
 
           .tag-title {
-            color: #adadad;
+            color: var(--el-text-color-primary);
           }
+        }
+      }
+
+      /* 激活页签的底色由 index.scss 的 --el-color-primary-light-9 决定，
+         EP 深色把 light-9 和黑色混到近黑，压在本主题的外壳上看不出色块。
+         改成「raised 提亮 + 主题色薄染」，既明显选出当前页签，又跟外壳同一色系。 */
+      &.is-active .chrome-tab {
+        .chrome-tab__bg {
+          color: color-mix(in srgb, var(--el-color-primary) 18%, var(--admin-raised)) !important;
+        }
+
+        .tag-title {
+          color: var(--el-text-color-primary) !important;
         }
       }
     }
@@ -80,11 +141,11 @@ html.dark {
   }
 
   .el-card {
-    --el-card-bg-color: var(--el-bg-color);
+    --el-card-bg-color: var(--admin-surface);
   }
 
   .el-backtop {
-    --el-backtop-bg-color: rgb(72 72 78);
+    --el-backtop-bg-color: #16233a;
     --el-backtop-hover-bg-color: var(--el-color-primary);
 
     transition: background-color 0.25s cubic-bezier(0.7, 0.3, 0.1, 1);
@@ -113,15 +174,14 @@ html.dark {
 
   /* 克隆并自定义 ElMessage 样式，不会影响 ElMessage 原本样式，在 src/utils/message.ts 中调用自定义样式 ElMessage 方法即可，整体浅色风格在 src/style/element-plus.scss 文件进行了适配 */
   .pure-message {
-    background-color: rgb(36 37 37) !important;
+    background-color: var(--admin-raised) !important;
     background-image: initial !important;
     box-shadow:
-      rgb(13 13 13 / 12%) 0 3px 6px -4px,
-      rgb(13 13 13 / 8%) 0 6px 16px 0,
-      rgb(13 13 13 / 5%) 0 9px 28px 8px !important;
+      0 0 0 1px var(--el-border-color-lighter),
+      0 14px 36px -12px rgb(0 0 0 / 65%) !important;
 
     & .el-message__content {
-      color: $color-white !important;
+      color: var(--el-text-color-primary) !important;
       pointer-events: all !important;
       background-image: initial !important;
     }
@@ -138,45 +198,56 @@ html.dark {
   .pure-search-dialog {
     .el-dialog__footer {
       box-shadow:
-        0 -1px 0 0 #555a64,
-        0 -3px 6px 0 rgb(69 98 155 / 12%);
+        0 -1px 0 0 var(--el-border-color-lighter),
+        0 -3px 6px 0 rgb(0 0 0 / 35%);
     }
 
     .search-footer {
       .search-footer-item {
-        color: rgb(235 235 235 / 60%);
+        color: var(--el-text-color-secondary);
 
         .icon {
           box-shadow: none;
         }
       }
     }
+
+    /* 搜索历史 / 搜索结果条目的背景原先写死 Tailwind 深灰，这里跟随深空蓝表面色 */
+    .history-item,
+    .result-item {
+      background-color: #0d1727 !important;
+    }
+  }
+
+  /* 通知列表条目：去掉写死的 #303030 分隔线 */
+  .notice-container {
+    border-color: var(--el-border-color-lighter) !important;
   }
 
   /* ReSegmented 组件 */
   .pure-segmented {
-    color: rgb(255 255 255 / 65%);
-    background-color: #000;
+    color: var(--el-text-color-regular);
+    background-color: var(--admin-chrome);
 
     .pure-segmented-item-selected {
-      background-color: #1f1f1f;
+      background-color: #182742;
     }
 
     .pure-segmented-item-disabled {
-      color: rgb(255 255 255 / 25%);
+      color: var(--el-text-color-disabled);
     }
   }
 
   /* 仿 el-scrollbar 滚动条样式 支持大多数浏览器，如Chrome、Edge、Firefox、Safari等 */
   .pure-scrollbar {
-    scrollbar-color: rgb(63 64 66) transparent;
+    scrollbar-color: #2a3a58 transparent;
 
     ::-webkit-scrollbar-thumb {
-      background-color: rgb(63 64 66);
+      background-color: #2a3a58;
     }
 
     ::-webkit-scrollbar-thumb:hover {
-      background: rgb(92 93 96);
+      background: #3b5078;
     }
   }
 }

@@ -106,8 +106,8 @@ export default defineComponent({
     ]);
 
     const columns: ITableColumn[] = [
-      { field: 'code', title: '模块编码', width: 140 },
-      { field: 'name', title: '模块名称', width: 180 },
+      { field: 'code', title: '模块编码', width: 200 },
+      { field: 'name', title: '模块名称', width: 200 },
       { field: 'status', title: '状态', width: 90, slots: { default: 'status' } },
       { field: 'leader', title: '负责人', width: 120, slots: { default: 'leader' } },
       { field: 'description', title: '描述', minWidth: 200, align: 'left', slots: { default: 'description' } },
