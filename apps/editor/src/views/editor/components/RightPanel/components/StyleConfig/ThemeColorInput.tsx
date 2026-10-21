@@ -1,5 +1,3 @@
-import { cs } from '@free-code/utils/style';
-import { css } from '@emotion/css';
 import { ElColorPicker, ElSelect } from 'element-plus';
 import { computed } from 'vue';
 
@@ -48,7 +46,7 @@ export default ({
   };
 
   return (
-    <div class={css(cs.flex, cs.wid_100, cs.gap_x1)}>
+    <div class="flex w-full gap-1">
       <ElSelect
         modelValue={selectedOption.value}
         onUpdate:modelValue={handleSelectChange}
@@ -57,7 +55,7 @@ export default ({
       />
       {isCustom.value && (
         <ElColorPicker
-          class={css(cs.w_x10)}
+          class="w-10"
           modelValue={customColor.value || ''}
           onUpdate:modelValue={handleColorChange}
         />

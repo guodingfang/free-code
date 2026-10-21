@@ -1,18 +1,13 @@
 import { ElColorPicker, ElFormItem, ElInput, ElSelect } from 'element-plus';
-import { cs } from '@free-code/utils/style';
 import { css } from '@emotion/css';
 import { SortableRow, DragHandle } from '@/components/SortableRow';
 import { Button } from '@free-code/ui';
 
-const FormItemStyle = css(cs.pl_x4, cs.pr_x4, cs.mb_x2);
+const FormItemStyle = 'pl-4 pr-4 mb-2!';
 
-const seriesCard = css(cs.mb_x2, cs.bw_pt1, {
-  padding: '8px',
-  borderColor: 'var(--border-color)',
-  borderRadius: '4px',
-});
+const seriesCard = 'mb-2 border border-border p-2 rounded';
 
-const seriesHeader = css(cs.flex, cs.ai_c, cs.gap_x1, cs.mb_x1);
+const seriesHeader = 'flex items-center gap-1 mb-1';
 
 const dragHandleOverride = css({
   fontSize: '16px',
@@ -122,7 +117,7 @@ export default ({ formData }: { formData: any }) => {
           )}
         </SortableRow>
       ))}
-      <Button class={css(cs.wid_100)} type="primary" plain onClick={handleAdd}>
+      <Button class="w-full" type="primary" plain onClick={handleAdd}>
         + 添加系列
       </Button>
     </div>

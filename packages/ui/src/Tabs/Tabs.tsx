@@ -3,7 +3,6 @@ import { ElTabPane, ElTabs, ElTooltip } from 'element-plus';
 import type { TabsInstance } from 'element-plus';
 import { map, omit } from 'lodash-es';
 import { css } from '@emotion/css';
-import { cs } from '@free-code/utils/style';
 import { RenderIcon } from '@free-code/icons';
 
 export interface TabPaneProps {
@@ -99,9 +98,9 @@ export default defineComponent<Props>({
                   item.label
                 ),
               default: () => (
-                <div class={css(cs.hei_100, cs.flex, cs.fd_c)}>
+                <div class={css({ height: '100%', display: 'flex', flexDirection: 'column' })}>
                   {slots?.paneHeader?.()}
-                  <div class={css(cs.flex_1, cs.of_h)}>{item.component ? h(item.component) : null}</div>
+                  <div class={css({ flex: 1, overflow: 'hidden' })}>{item.component ? h(item.component) : null}</div>
                 </div>
               ),
             }}

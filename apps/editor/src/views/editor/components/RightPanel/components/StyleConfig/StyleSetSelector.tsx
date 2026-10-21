@@ -2,11 +2,10 @@ import { computed, defineComponent } from 'vue';
 import { ElFormItem, ElOption, ElSelect, ElTag } from 'element-plus';
 import { css } from '@emotion/css';
 import { useEditorStore, usePageStore } from '@free-code/store';
-import { cs } from '@free-code/utils/style';
 import { Title } from '../common';
 import { useStyleSetCatalog } from '@/composables/useStyleSetCatalog';
 
-const FormItemStyle = css(cs.pl_x4, cs.pr_x4, cs.mb_x2);
+const FormItemStyle = 'pl-4 pr-4 mb-2!';
 
 const hintClass = css({
   fontSize: '12px',

@@ -27,7 +27,6 @@ export default defineConfig({
         '@free-code/icons',
         '@free-code/types',
         '@free-code/utils',
-        '@free-code/utils/style',
       ],
       output: {
         globals: {

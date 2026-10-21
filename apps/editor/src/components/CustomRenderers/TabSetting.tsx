@@ -1,7 +1,5 @@
 import { ElFormItem, ElInput } from 'element-plus';
 import { computed, defineComponent } from 'vue';
-import { cs } from '@free-code/utils/style';
-import { css } from '@emotion/css';
 import { createId } from '@free-code/utils';
 import { useEditorStore, usePageStore } from '@free-code/store';
 import { findNodeById } from '@free-code/store/src/modules/editor/treeUtils';
@@ -9,7 +7,7 @@ import { TabConfig } from '@free-code/components';
 import type { ComItemType } from '@free-code/types';
 import { Button } from '@free-code/ui';
 
-const FormItemStyle = css(cs.pl_x4, cs.pr_x4, cs.mb_x2);
+const FormItemStyle = 'pl-4 pr-4 mb-2!';
 
 /**
  * 页签配置面板：直接读写真实的 Tab 子节点。
@@ -78,7 +76,7 @@ export default defineComponent({
     };
 
     return () => (
-      <div class={css(cs.flex, cs.fd_c)}>
+      <div class="flex flex-col">
         {tabNodes.value.map((node) => (
           <ElFormItem class={FormItemStyle} label="页签">
             <ElInput
@@ -91,7 +89,7 @@ export default defineComponent({
         ))}
 
         <ElFormItem class={FormItemStyle}>
-          <Button class={css(cs.wid_100)} type="primary" plain onClick={handleCreate}>
+          <Button class="w-full" type="primary" plain onClick={handleCreate}>
             添加
           </Button>
         </ElFormItem>

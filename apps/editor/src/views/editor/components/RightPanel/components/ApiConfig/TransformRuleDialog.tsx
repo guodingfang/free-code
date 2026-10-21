@@ -3,7 +3,6 @@ import type { PropType } from 'vue';
 import { ElCheckbox, ElInput, ElMessage, ElOption, ElSelect } from 'element-plus';
 import type { CheckboxValueType } from 'element-plus';
 import { css } from '@emotion/css';
-import { cs } from '@free-code/utils/style';
 import { Button, Dialog } from '@free-code/ui';
 import { FormList } from '@free-code/ui/Form';
 import type { FormSchemaItem } from '@free-code/ui/Form';
@@ -379,7 +378,7 @@ export default defineComponent({
         align-center
         v-slots={{
           footer: () => (
-            <div class={css(cs.flex, cs.jc_fe, cs.gap_x2)}>
+            <div class="flex justify-end gap-2">
               <Button onClick={handleClose}>取消</Button>
               <Button type="primary" onClick={handleSave}>
                 保存

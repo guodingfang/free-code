@@ -1,5 +1,3 @@
-import { cs } from '@free-code/utils/style';
-import { css } from '@emotion/css';
 import { ElFormItem, ElInput, ElInputNumber, ElSelect } from 'element-plus';
 import { Title } from '../common';
 import { InputUnit } from '@free-code/ui/Form';
@@ -14,7 +12,7 @@ const CodeEditor = defineAsyncComponent(() =>
   import('@free-code/ui/src/CodeEditor').then((module) => module.CodeEditor),
 );
 
-const FormItemStyle = css(cs.pl_x4, cs.pr_x4, cs.mb_x2);
+const FormItemStyle = 'pl-4 pr-4 mb-2!';
 
 /** 颜色类 Token 选项（排除效果分组：效果 token 只在效果面板消费） */
 const COLOR_TOKEN_OPTIONS = [
@@ -40,7 +38,7 @@ export default ({
   formData: CSSProperties;
 }) => {
   return (
-    <div class={css(cs.flex, cs.fd_c, cs.gap_x1, cs.py_x3)}>
+    <div class="flex flex-col gap-1 py-3">
       <Title label="自定义样式" />
       <CodeEditor language="css" height="200px" modelValue={scopeCss} onUpdate:modelValue={onUpdateScopeCss} />
       <Title label="布局" />

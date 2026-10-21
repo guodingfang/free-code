@@ -1,7 +1,6 @@
 import { defineComponent, ref, computed, onMounted, onBeforeUnmount } from 'vue';
 import { useFullscreen } from '@vueuse/core';
 import EditorFreeRender from '@/components/EditorFreeRender';
-import { cs } from '@free-code/utils/style';
 import { css } from '@emotion/css';
 import { Tool, ToolBar } from './components';
 import { debounce } from 'lodash-es';
@@ -114,13 +113,10 @@ export default defineComponent({
     return () => (
       <div
         ref={fullscreenTarget}
-        class={css(cs.wid_100, cs.hei_100, cs.flex, cs.fd_c, {
-          background: 'var(--background-color)',
-          color: 'var(--foreground-color)',
-        })}
+        class="w-full h-full flex flex-col bg-background text-foreground"
       >
         <ToolBar
-          class={css(cs.mr_x2)}
+          class="mr-2"
           pageWidth={pageWidth.value}
           changePageWidth={handleChangePageWidth}
           undo={handleUndo}
@@ -132,7 +128,7 @@ export default defineComponent({
           isFullscreen={isFullscreen.value}
           onToggleFullscreen={toggleFullscreen}
         />
-        <div class={css(cs.flex, cs.fd_c, cs.ai_c, { flex: 1, minHeight: 0, overflowY: 'auto' })}>
+        <div class="flex flex-col items-center flex-1 min-h-0 overflow-y-auto">
           <div
             id="editor"
             class={css({
@@ -143,9 +139,7 @@ export default defineComponent({
           >
             <Tool hoverTarget={hoverTarget.value} />
             <div
-              class={css(cs.hei_100, cs.wid_100, cs.bs_bb, {
-                padding: '8px 8px 8px 8px',
-              })}
+              class="h-full w-full box-border p-2"
               ref={editorRef}
               onMouseover={handleMouseover}
               onClick={handleClick}
@@ -157,14 +151,10 @@ export default defineComponent({
                 styleSetIds={canvasStyleSetIds.value}
               >
                 <div
-                  class={css(cs.flex, cs.fd_c, {
-                    width: '100%',
-                    minHeight: '100%',
-                    margin: '0 auto',
-                  })}
+                  class="flex flex-col w-full min-h-full mx-auto"
                   style={pageStore.config.style}
                 >
-                  <EditorFreeRender class={css(cs.flex_1)} elements={pageStore.elements || []} />
+                  <EditorFreeRender class="flex-1" elements={pageStore.elements || []} />
                 </div>
               </ThemeProvider>
             </div>

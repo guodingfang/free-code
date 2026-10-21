@@ -123,7 +123,7 @@ export const leftRailClass = css({
     height: '40px',
     margin: 0,
     padding: 0,
-    borderRadius: '8px',
+    borderRadius: '16px 0 0 16px',
     color: 'var(--foreground-color-secondary)',
     transition: 'background-color .15s, color .15s, box-shadow .15s',
   },

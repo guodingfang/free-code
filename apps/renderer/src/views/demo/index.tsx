@@ -11,7 +11,6 @@ import {
   type StyleSet,
 } from '@free-code/types';
 import { getDemoPageApi, getModuleApi, getPageApi, getStyleSetsApi, trackVisitApi } from '@/api';
-import { cs } from '@free-code/utils/style';
 
 export default defineComponent({
   setup() {
@@ -75,10 +74,10 @@ export default defineComponent({
     return () => {
       const currentPage = page.value;
       if (!currentPage) {
-        return <div class={css(cs.wid_100, cs.hei_100)} />;
+        return <div class={css({ width: '100%', height: '100%' })} />;
       }
       return (
-        <div class={css(cs.wid_100, cs.hei_100)}>
+        <div class={css({ width: '100%', height: '100%' })}>
           <RendererRoot
             elements={currentPage.elements}
             elementsMap={currentPage.elementsMap}

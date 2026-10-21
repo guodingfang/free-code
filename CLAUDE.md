@@ -16,7 +16,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - **状态管理**: Pinia
 - **路由**: Vue Router
 - **UI 库**: Element Plus + 自研 `@free-code/ui` 包
-- **样式**: SCSS + Emotion CSS（`@emotion/css`）
+- **样式**: Tailwind CSS v4（editor 编辑器外壳，CSS-first 配置）+ SCSS + Emotion CSS（`@emotion/css`，画布/动态样式/Element Plus 深度覆盖）
 - **拖拽**: vue3-dnd + react-dnd-html5-backend
 - **代码编辑器**: Monaco Editor
 - **分栏布局**: splitpanes
@@ -53,7 +53,7 @@ packages/
 ├── store                 # Pinia store（page / editor / user / counter）
 ├── types                 # 全部 TS 类型定义
 ├── ui                    # 通用 UI（CodeEditor / Tabs / Themes / Message / Empty / Button）
-├── utils                 # createId / axios / parseStyle / style / color
+├── utils                 # createId / axios / parseStyle / color
 ├── plugins               # echarts / vxe-grid 封装
 ├── icons                 # iconify 图标封装
 └── ai                    # AiChat 聊天组件（UI + mock 流式回复）
@@ -172,9 +172,10 @@ export default {
 ## 关键工具模块
 
 - `packages/utils/src/createId.ts` — `createId(type)` 生成组件唯一 ID
+- `apps/editor/src/style/tailwind.css` — editor 的 Tailwind v4 入口（只引 theme + utilities，**不引 preflight**；语义 token 映射到运行时 CSS 变量）
+- `apps/editor/src/utils/cn.ts` — Tailwind 类名合并（过滤假值 + 空格连接；需要冲突消解时再换 tailwind-merge）
 - `packages/utils/src/axios.ts` — Axios 实例（`HttpClient`，baseURL 读 `VITE_BASE_URL`，默认 `/api`）
 - `packages/utils/src/parseStyle.ts` — CSS 字符串 → CSS 对象（基于 style-to-object）
-- `packages/utils/src/style/` — CSS-in-JS 工具函数（`cs` 对象：原子化 class 简写），颜色/尺寸/布局工具
 - `packages/utils/src/color.ts` — 颜色工具（hex/rgb 互转、明暗色）
 - `packages/icons/src/index.ts` — `RenderIcon` + 重导出 `lucide-vue-next` 图标
 
@@ -189,7 +190,12 @@ export default {
 ## 代码风格
 
 - 组件使用 **JSX/TSX** 编写（`defineComponent` + `setup()` 返回 render 函数）
-- 样式使用 `@emotion/css` 的 `css()` 函数，配合 `cs` 工具对象提供原子化 class
+- **样式分层**（按「谁来消费这份样式」划分，不要混用）：
+  - **editor 可复用外壳样式** → Tailwind utilities（入口 `apps/editor/src/style/tailwind.css`，写 class 字符串，条件拼接用 `cn()`）
+  - **画布内样式、由页面数据决定的动态样式、Element Plus 内部节点深度覆盖** → Emotion `css()`
+  - **共享包（components / ui / renderer）与 renderer app** → 只用原生 `style` 对象或 Emotion，**不引入 Tailwind**（它们不经过 editor 的 Tailwind 扫描）
+  - 旧的 `cs` 原子样式对象（原 `packages/utils/src/style/`）已删除，**不要恢复**
+- ⚠️ Tailwind utilities 位于 `@layer utilities`，而 Element Plus / normalize / Emotion 的 CSS 未分层，**未分层规则无条件压过分层 utilities**。给 EP 组件调尺寸/间距时用 important 后缀（如 `mb-2!`、`w-19.5!`），或换掉带默认值的 EP 外壳元素
 - Vite 配置 SCSS 全局注入：每个 SCSS 文件自动 `@use "@free-code/ui/src/styles/index.scss"`
 - Prettier: 120 字符宽、单引号、2 空格缩进、trailing commas
 - ESLint: vue3-recommended + TypeScript recommended + Prettier，允许 `any` 和非空断言

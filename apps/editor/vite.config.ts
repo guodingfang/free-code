@@ -1,5 +1,6 @@
 import { createViteConfig } from '@internal/vite-config';
 import { mergeConfig } from 'vite';
+import tailwindcss from '@tailwindcss/vite';
 import monacoEditorPlugin from 'vite-plugin-monaco-editor';
 import path from 'path';
 
@@ -16,6 +17,8 @@ const baseConfig = createViteConfig({
     },
   },
   plugins: [
+    // Tailwind v4：CSS-first 配置见 src/style/tailwind.css（只引 theme/utilities，不引 preflight）
+    tailwindcss(),
     monacoEditorPlugin({
       languageWorkers: ['editorWorkerService', 'json', 'css', 'html', 'typescript'],
     }),

@@ -5,6 +5,7 @@ import { Boxes, FileCode2, History, Maximize2, Minimize2, Monitor, Redo2, Undo2,
 import { IconButton, PanelDivider, ToolButton } from '@free-code/ui';
 import { useEditorStore, usePageStore, useDataStore } from '@free-code/store';
 import { FlowEditorDialog, extractMappingEntries, diffMappingEntries, applyMappingOps } from '@free-code/flow';
+import { cn } from '@/utils/cn';
 import SaveCompositeDialog from './SaveCompositeDialog';
 import OpenApiExportDialog from './OpenApiExportDialog';
 
@@ -14,38 +15,18 @@ export interface HistoryItem {
   future: boolean; // 是否在 future（重做）栈中
 }
 
-const toolbarRootClass = css({
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'space-between',
-  gap: '12px',
-  flexShrink: 0,
-  height: '40px',
-  padding: '0 10px',
-  borderBottom: '1px solid var(--border-color-light)',
-  background: 'var(--background-color)',
-  overflowX: 'auto',
-  '&::-webkit-scrollbar': { display: 'none' },
-});
+const toolbarRootClass =
+  'flex items-center justify-between gap-3 shrink-0 h-10 px-2.5 border-b border-border-light bg-background overflow-x-auto [&::-webkit-scrollbar]:hidden';
 
-const groupClass = css({
-  display: 'flex',
-  alignItems: 'center',
-  gap: '2px',
-  flexShrink: 0,
-});
+const groupClass = 'flex items-center gap-0.5 shrink-0';
 
-const widthLabelClass = css({
-  flexShrink: 0,
-  paddingLeft: '6px',
-  fontSize: '12px',
-  lineHeight: '16px',
-  color: 'var(--foreground-color-secondary)',
-});
+const widthLabelClass = 'shrink-0 pl-1.5 text-[12px] leading-4 text-foreground-secondary';
 
+/**
+ * Element Plus 输入框内部节点覆盖：属于第三方组件深度样式，继续留在 Emotion。
+ * 外层尺寸与间距用 Tailwind（见使用处），两层不碰同一属性。
+ */
 const widthInputClass = css({
-  width: '78px',
-  marginLeft: '6px',
   '.el-input-number__decrease, .el-input-number__increase': {
     width: '18px',
   },
@@ -55,83 +36,23 @@ const widthInputClass = css({
   },
 });
 
-const historyListClass = css({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: '1px',
-  maxHeight: '288px',
-  overflowY: 'auto',
-});
+const historyListClass = 'flex flex-col gap-px max-h-72 overflow-y-auto';
 
-const historyEmptyClass = css({
-  padding: '10px 8px',
-  fontSize: '12px',
-  lineHeight: '16px',
-  color: 'var(--foreground-color-secondary)',
-  textAlign: 'center',
-});
+const historyEmptyClass = 'py-2.5 px-2 text-[12px] leading-4 text-foreground-secondary text-center';
 
-const historyItemClass = css({
-  display: 'flex',
-  alignItems: 'center',
-  gap: '8px',
-  width: '100%',
-  minHeight: '28px',
-  padding: '4px 8px',
-  border: 'none',
-  borderRadius: '6px',
-  background: 'transparent',
-  fontFamily: 'inherit',
-  fontSize: '12px',
-  lineHeight: '16px',
-  color: 'var(--foreground-color)',
-  textAlign: 'left',
-  cursor: 'pointer',
-  transition: 'background-color .15s, color .15s',
-  '&:hover': { background: 'var(--background-color-hover)' },
-  '&:focus-visible': {
-    outline: '2px solid var(--el-color-primary-light-5)',
-    outlineOffset: '1px',
-  },
-  '&:disabled': {
-    background: 'transparent',
-    color: 'var(--foreground-color-disabled)',
-    cursor: 'default',
-  },
-});
+const historyItemClass =
+  'flex items-center gap-2 w-full min-h-7 px-2 py-1 border-none rounded-md bg-transparent font-[inherit] text-[12px] leading-4 text-foreground text-left cursor-pointer transition-colors duration-150 hover:bg-background-hover focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--el-color-primary-light-5)] disabled:bg-transparent disabled:text-foreground-disabled disabled:cursor-default';
 
-const historyItemActiveClass = css({
-  background: 'color-mix(in srgb, var(--primary-color) 12%, transparent)',
-  color: 'var(--primary-color)',
-  fontWeight: 600,
-  '&:hover': { background: 'color-mix(in srgb, var(--primary-color) 16%, transparent)' },
-});
+const historyItemActiveClass =
+  'bg-[color-mix(in_srgb,var(--primary-color)_12%,transparent)] text-primary font-semibold hover:bg-[color-mix(in_srgb,var(--primary-color)_16%,transparent)]';
 
-const historyDotClass = css({
-  flexShrink: 0,
-  width: '6px',
-  height: '6px',
-  borderRadius: '50%',
-  background: 'var(--border-color-strong)',
-});
+const historyDotClass = 'shrink-0 w-1.5 h-1.5 rounded-full bg-border-strong';
 
-const historyDotActiveClass = css({
-  background: 'var(--primary-color)',
-});
+const historyDotActiveClass = 'bg-primary';
 
-const historyLabelClass = css({
-  flex: 1,
-  minWidth: 0,
-  overflow: 'hidden',
-  textOverflow: 'ellipsis',
-  whiteSpace: 'nowrap',
-});
+const historyLabelClass = 'flex-1 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap';
 
-const historyCurrentClass = css({
-  flexShrink: 0,
-  fontSize: '11px',
-  color: 'var(--primary-color)',
-});
+const historyCurrentClass = 'shrink-0 text-[11px] text-primary';
 
 export default defineComponent({
   props: {
@@ -240,12 +161,12 @@ export default defineComponent({
             <button
               type="button"
               key={index}
-              class={[historyItemClass, item.active ? historyItemActiveClass : ''].join(' ')}
+              class={cn(historyItemClass, item.active && historyItemActiveClass)}
               disabled={item.future || item.active}
               title={item.label}
               onClick={() => handleJump(index)}
             >
-              <span class={[historyDotClass, item.active ? historyDotActiveClass : ''].join(' ')} />
+              <span class={cn(historyDotClass, item.active && historyDotActiveClass)} />
               <span class={historyLabelClass}>{item.label}</span>
               {item.active ? <span class={historyCurrentClass}>当前</span> : null}
             </button>
@@ -292,7 +213,7 @@ export default defineComponent({
         <div class={groupClass}>
           <span class={widthLabelClass}>画布宽度</span>
           <ElInputNumber
-            class={widthInputClass}
+            class={cn('w-19.5! ml-1.5', widthInputClass)}
             size="small"
             modelValue={props.pageWidth}
             controls-position="right"

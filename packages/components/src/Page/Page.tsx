@@ -1,7 +1,6 @@
 import { defineComponent, computed } from 'vue';
 import FreeRender from '../FreeRender';
 import { usePageStore } from '@free-code/store';
-import { cs } from '@free-code/utils/style';
 import { css } from '@emotion/css';
 
 const headerCss = css({
@@ -17,7 +16,7 @@ export default defineComponent({
     return () => (
       <div
         id="page"
-        class={css(cs.wid_100, cs.hei_100, cs.bs_bb)}
+        class={css({ width: '100%', height: '100%', boxSizing: 'border-box' })}
         style={{
           backgroundColor: 'var(--background-color)',
           color: 'var(--foreground-color)',

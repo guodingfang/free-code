@@ -1,13 +1,11 @@
 import { FormType, SchemaType } from '@free-code/types';
-import { cs } from '@free-code/utils/style';
-import { css } from '@emotion/css';
 import { ElFormItem } from 'element-plus';
 import { Title } from '../common';
 import { customRenderers } from '@/components/CustomRenderers';
 import { toPropName } from '@/utils/nestedModel';
 import StaticControl from './StaticControl';
 
-const FormItemStyle = css(cs.pl_x4, cs.pr_x4, cs.mb_x2);
+const FormItemStyle = 'pl-4 pr-4 mb-2!';
 
 export default ({ attrs, formData }: { attrs: SchemaType[]; formData: any }) => {
   if (!attrs) return null;

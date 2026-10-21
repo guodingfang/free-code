@@ -3,7 +3,6 @@ import type { PropType } from 'vue';
 import { ElIcon, ElScrollbar } from 'element-plus';
 import { ArrowDown, DataLine, Document, Download, Setting, SetUp, Upload } from '@element-plus/icons-vue';
 import { css } from '@emotion/css';
-import { cs } from '@free-code/utils/style';
 import { Button, ContractEditor, Dialog, InterceptorOnion, InterceptorRuleList } from '@free-code/ui';
 import { countAll, varExpr, type ContextCandidate } from '@free-code/ui/interceptor';
 import { FormList } from '@free-code/ui/Form';
@@ -925,14 +924,14 @@ export default defineComponent({
                           v-slots={{
                             params: () => (
                               <CodeEditor
-                                class={css(cs.wid_100, { height: '120px' })}
+                                class="w-full h-30"
                                 v-model={form.params}
                                 readOnly={props.readonly}
                               />
                             ),
                             body: () => (
                               <CodeEditor
-                                class={css(cs.wid_100, { height: '160px' })}
+                                class="w-full h-40"
                                 v-model={form.body}
                                 readOnly={props.readonly}
                               />
@@ -1040,21 +1039,21 @@ export default defineComponent({
                         v-slots={{
                           data: () => (
                             <CodeEditor
-                              class={css(cs.wid_100, { height: '120px' })}
+                              class="w-full h-30"
                               v-model={form.data}
                               readOnly={props.readonly}
                             />
                           ),
                           expression: () => (
                             <CodeEditor
-                              class={css(cs.wid_100, { height: '120px' })}
+                              class="w-full h-30"
                               v-model={form.expression}
                               readOnly={props.readonly}
                             />
                           ),
                           sql: () => (
                             <CodeEditor
-                              class={css(cs.wid_100, { height: '120px' })}
+                              class="w-full h-30"
                               language="sql"
                               v-model={form.sql}
                               readOnly={props.readonly}

@@ -471,6 +471,9 @@ importers:
       '@internal/vite-config':
         specifier: workspace:*
         version: link:../../packages/internal/vite-config
+      '@tailwindcss/vite':
+        specifier: 'catalog:'
+        version: 4.3.3(vite@8.1.5(@types/node@26.1.2)(esbuild@0.28.1)(jiti@2.7.0)(sass@1.102.0)(terser@5.51.2)(yaml@2.9.0))
       '@types/lodash-es':
         specifier: 'catalog:'
         version: 4.17.12
@@ -480,6 +483,9 @@ importers:
       esbuild:
         specifier: 'catalog:'
         version: 0.28.1
+      tailwindcss:
+        specifier: 'catalog:'
+        version: 4.3.3
       vite:
         specifier: 'catalog:'
         version: 8.1.5(@types/node@26.1.2)(esbuild@0.28.1)(jiti@2.7.0)(sass@1.102.0)(terser@5.51.2)(yaml@2.9.0)

@@ -1,5 +1,4 @@
 import { defineComponent, nextTick, onMounted, onUnmounted, ref } from 'vue';
-import { ElHeader } from 'element-plus';
 import { PageInspectorDialog } from '@free-code/page-inspector';
 import type { PageInspectorLocatePayload } from '@free-code/page-inspector';
 import { useEditorStore, usePageStore } from '@free-code/store';
@@ -52,7 +51,9 @@ export default defineComponent({
 
     return () => (
       <>
-        <ElHeader class={headerClass}>
+        {/* 用原生 header 而不是 ElHeader：EP 会给 .el-header 内置 60px 高 / 20px 内边距，
+            无层级 CSS 会压过 Tailwind utilities；这里不需要 EP 的任何默认值 */}
+        <header class={headerClass}>
           <BrandSection pageId={pageId} onOpenInspector={() => (inspectorVisible.value = true)} />
           <PageStats />
           <HeaderActions
@@ -64,7 +65,7 @@ export default defineComponent({
             onPublish={handlePublish}
             onOpenAssistant={() => (assistantVisible.value = true)}
           />
-        </ElHeader>
+        </header>
         <AiAssistantDialog v-model={assistantVisible.value} />
         <PageInspectorDialog
           modelValue={inspectorVisible.value}

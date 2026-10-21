@@ -1,10 +1,8 @@
 import { ElCollapse, ElCollapseItem, ElFormItem, ElInput } from 'element-plus';
-import { cs } from '@free-code/utils/style';
-import { css } from '@emotion/css';
 import SeriesEditor from './SeriesEditor';
 import { Button } from '@free-code/ui';
 
-const FormItemStyle = css(cs.pl_x2, cs.pr_x2, cs.mb_x2);
+const FormItemStyle = 'pl-2 pr-2 mb-2!';
 
 export default ({ formData }: { formData: any }) => {
   const grids = (formData.grids as any[]) || [];
@@ -26,15 +24,15 @@ export default ({ formData }: { formData: any }) => {
   };
 
   return (
-    <div class={css(cs.flex, cs.fd_c, cs.gap_x2, cs.ai_c, cs.mx_x4)}>
-      <ElCollapse class={css(cs.wid_100)}>
+    <div class="flex flex-col gap-2 items-center mx-4">
+      <ElCollapse class="w-full">
         {grids.map((grid: any, index: number) => (
           <ElCollapseItem key={index} title={grid.title || `图表 ${index + 1}`} name={String(index)}>
             {{
               title: () => (
-                <div class={css(cs.flex, cs.jc_sb, cs.ai_c, cs.wid_100)}>
+                <div class="flex justify-between items-center w-full">
                   <span>{grid.title || `图表 ${index + 1}`}</span>
-                  <Button class={css(cs.mr_x2)} size="small" plain type="danger" onClick={() => handleRemove(index)}>
+                  <Button class="mr-2" size="small" plain type="danger" onClick={() => handleRemove(index)}>
                     删除
                   </Button>
                 </div>
@@ -48,7 +46,7 @@ export default ({ formData }: { formData: any }) => {
                       onUpdate:modelValue={(value: string) => handleChange(index, 'title', value)}
                     />
                   </ElFormItem>
-                  <div class={css(cs.flex, cs.rg_x2)}>
+                  <div class="flex gap-y-2">
                     <ElFormItem class={FormItemStyle} label="左轴单位">
                       <ElInput
                         modelValue={grid.unit?.[0] || ''}
@@ -77,7 +75,7 @@ export default ({ formData }: { formData: any }) => {
           </ElCollapseItem>
         ))}
       </ElCollapse>
-      <Button class={css(cs.wid_80)} type="primary" plain onClick={handleAdd}>
+      <Button class="w-4/5" type="primary" plain onClick={handleAdd}>
         + 添加图表
       </Button>
     </div>

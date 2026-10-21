@@ -10,11 +10,10 @@ import {
 } from 'element-plus';
 import { defineComponent, PropType } from 'vue';
 import { useDrag, useDrop } from 'vue3-dnd';
-import { cs } from '@free-code/utils/style';
 import { css } from '@emotion/css';
 import { Button } from '@free-code/ui';
 
-const FormItemStyle = css(cs.pl_x4, cs.pr_x4, cs.mb_x2);
+const FormItemStyle = 'pl-4 pr-4 mb-2!';
 
 const DragHandleStyle = css({
   cursor: 'grab',
@@ -83,13 +82,13 @@ const DraggableColumn = defineComponent({
       >
         {{
           title: () => (
-            <div class={css(cs.flex, cs.jc_sb, cs.ai_c, cs.wid_100)}>
-              <div ref={attachRef} class={css(cs.flex, cs.ai_c)}>
+            <div class="flex justify-between items-center w-full">
+              <div ref={attachRef} class="flex items-center">
                 <span class={DragHandleStyle}>⠿</span>
                 <span>{headerLabel(props.column, props.index)}</span>
               </div>
               <Button
-                class={css(cs.mr_x2)}
+                class="mr-2"
                 type="danger"
                 plain
                 size="small"
@@ -101,7 +100,7 @@ const DraggableColumn = defineComponent({
           ),
           default: () => (
             <div>
-              <div class={cs.fd_c}>
+              <div class="flex flex-col">
                 <ElFormItem class={FormItemStyle} label="字段名">
                   <ElInput
                     modelValue={props.column.field}
@@ -217,8 +216,8 @@ export default defineComponent({
     };
 
     return () => (
-      <div class={css(cs.px_x4, cs.pb_x2, cs.flex, cs.fd_c, cs.ai_c, cs.gap_x2)}>
-        <ElCollapse class={css(cs.wid_100)}>
+      <div class="px-4 pb-2 flex flex-col items-center gap-2">
+        <ElCollapse class="w-full">
           {(props.modelValue as any[]).map((column, index) => (
             <DraggableColumn
               key={index}
@@ -230,7 +229,7 @@ export default defineComponent({
             />
           ))}
         </ElCollapse>
-        <Button class={css(cs.wid_80)} type="primary" plain onClick={handleAdd}>
+        <Button class="w-4/5" type="primary" plain onClick={handleAdd}>
           + 添加列
         </Button>
       </div>

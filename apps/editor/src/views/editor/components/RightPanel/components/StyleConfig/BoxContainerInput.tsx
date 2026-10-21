@@ -1,8 +1,6 @@
 import { Cpu, Rank } from '@element-plus/icons-vue';
 import { defineComponent, PropType, reactive, ref, watch } from 'vue';
 import { InputUnit, RadioButtonImage } from '@free-code/ui/Form';
-import { css } from '@emotion/css';
-import { cs } from '@free-code/utils/style';
 
 export default defineComponent({
   props: {
@@ -122,15 +120,15 @@ export default defineComponent({
           <RadioButtonImage radioList={radioList} v-model={radioType.value} />
 
           {radioType.value === 'all' && (
-            <InputUnit class={css(cs.mt_x1)} placeholder="边距: 10px" v-model={boxContainer.all} />
+            <InputUnit class="mt-1" placeholder="边距: 10px" v-model={boxContainer.all} />
           )}
           {radioType.value === 'single' && (
             <>
-              <div class={css(cs.flex, cs.mt_x1, { gap: '4px' })}>
+              <div class="flex mt-1 gap-1">
                 <InputUnit placeholder="T: 10" v-model={boxContainer.top} />
                 <InputUnit placeholder="R: 10" v-model={boxContainer.right} />
               </div>
-              <div class={css(cs.flex, cs.mt_x1, { gap: '4px' })}>
+              <div class="flex mt-1 gap-1">
                 <InputUnit placeholder="B: 10" v-model={boxContainer.bottom} />
                 <InputUnit placeholder="L: 10" v-model={boxContainer.left} />
               </div>

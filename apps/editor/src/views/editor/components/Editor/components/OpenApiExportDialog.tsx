@@ -1,7 +1,6 @@
 import { computed, defineComponent, ref, watch } from 'vue';
 import { ElMessage } from 'element-plus';
 import { css } from '@emotion/css';
-import { cs } from '@free-code/utils/style';
 import { Button, Dialog } from '@free-code/ui';
 import { CodeEditor } from '@free-code/ui/src/CodeEditor';
 import { usePageStore } from '@free-code/store';
@@ -94,7 +93,7 @@ export default defineComponent({
         align-center
         v-slots={{
           footer: () => (
-            <div class={css(cs.flex, cs.jc_fe, cs.gap_x2)}>
+            <div class="flex justify-end gap-2">
               <Button onClick={handleClose}>关闭</Button>
               <Button onClick={handleCopy} disabled={!openApiDocument.value}>
                 复制 JSON
@@ -111,7 +110,7 @@ export default defineComponent({
           {docSource.value?.apiPrefix ? ` · server 前缀 ${docSource.value.apiPrefix}` : ''}
         </div>
         <CodeEditor
-          class={css(cs.wid_100, { height: '520px' })}
+          class="w-full h-130"
           language="json"
           expandable={false}
           modelValue={jsonText.value}

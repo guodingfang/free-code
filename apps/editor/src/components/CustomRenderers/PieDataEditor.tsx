@@ -1,9 +1,7 @@
 import { ElFormItem, ElInput, ElInputNumber } from 'element-plus';
-import { cs } from '@free-code/utils/style';
-import { css } from '@emotion/css';
 import { Button } from '@free-code/ui';
 
-const FormItemStyle = css(cs.pl_x4, cs.pr_x4, cs.mb_x2);
+const FormItemStyle = 'pl-4 pr-4 mb-2!';
 
 export default ({ formData }: { formData: any }) => {
   const items = (formData.data as any[]) || [];
@@ -23,8 +21,8 @@ export default ({ formData }: { formData: any }) => {
   return (
     <div>
       {items.map((item: any, index: number) => (
-        <div key={index} class={css(cs.mb_x2, { padding: '8px', border: '1px solid #ebeef5', borderRadius: '4px' })}>
-          <div class={css(cs.flex, cs.jc_sb, cs.mb_x1)}>
+        <div key={index} class="mb-2 p-2 border border-[#ebeef5] rounded">
+          <div class="flex justify-between mb-1">
             <span>数据项 {index + 1}</span>
             <Button size="small" type="danger" onClick={() => handleRemove(index)}>
               删除
@@ -46,7 +44,7 @@ export default ({ formData }: { formData: any }) => {
           </ElFormItem>
         </div>
       ))}
-      <Button class={css(cs.wid_100)} type="primary" plain onClick={handleAdd}>
+      <Button class="w-full" type="primary" plain onClick={handleAdd}>
         + 添加数据项
       </Button>
     </div>

@@ -1,26 +1,13 @@
 import { ElInput } from 'element-plus';
-import { css } from '@emotion/css';
-import { cs } from '@free-code/utils/style';
 import { FormType } from '@free-code/types';
 import FieldNameSelect from './FieldNameSelect';
 import { Button } from '@free-code/ui';
 
-const listCss = css(cs.pl_x4, cs.pr_x4);
+const listCss = 'pl-4 pr-4';
 
-const rowCss = css({
-  display: 'grid',
-  gridTemplateColumns: '1fr 32px',
-  gap: '8px',
-  alignItems: 'start',
-  marginBottom: '10px',
-});
+const rowCss = 'grid grid-cols-[1fr_32px] gap-2 items-start mb-2.5';
 
-const fieldsCss = css({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: '6px',
-  minWidth: 0,
-});
+const fieldsCss = 'flex flex-col gap-1.5 min-w-0';
 
 /** 数据卡片「数据项」编辑：标签文本 + 数值（FieldNameSelect：选变量或填字面量/表达式） */
 export default ({ formData }: { formData: any }) => {
@@ -63,7 +50,7 @@ export default ({ formData }: { formData: any }) => {
           </Button>
         </div>
       ))}
-      <Button class={css(cs.wid_100)} type="primary" plain onClick={() => items.push({ label: '标签', value: '--' })}>
+      <Button class="w-full" type="primary" plain onClick={() => items.push({ label: '标签', value: '--' })}>
         + 添加数据项
       </Button>
     </div>

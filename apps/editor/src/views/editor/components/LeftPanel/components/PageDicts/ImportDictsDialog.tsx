@@ -2,7 +2,6 @@ import { computed, defineComponent, reactive, ref, watch } from 'vue';
 import { ElCheckbox, ElMessage, ElOption, ElSelect, ElTag } from 'element-plus';
 import type { CheckboxValueType } from 'element-plus';
 import { css } from '@emotion/css';
-import { cs } from '@free-code/utils/style';
 import { Button, Dialog } from '@free-code/ui';
 import { usePageStore } from '@free-code/store';
 import { getDictListApi, getModulesApi } from '@/api';
@@ -152,7 +151,7 @@ export default defineComponent({
         align-center
         v-slots={{
           footer: () => (
-            <div class={css(cs.flex, cs.jc_fe, cs.gap_x2)}>
+            <div class="flex justify-end gap-2">
               <Button onClick={handleClose}>取消</Button>
               <Button type="primary" disabled={selectedCount.value === 0} onClick={handleImport}>
                 导入{selectedCount.value ? `(${selectedCount.value})` : ''}
@@ -161,7 +160,7 @@ export default defineComponent({
           ),
         }}
       >
-        <div class={css(cs.fd_c, cs.gap_x2)}>
+        <div class="flex flex-col gap-2">
           <ElSelect
             modelValue={moduleId.value}
             onUpdate:modelValue={(value: string) => onModuleChange(value)}
@@ -183,7 +182,7 @@ export default defineComponent({
                 全选
               </ElCheckbox>
             ) : null}
-            <span class={css(cs.fs_12, cs.co_Grey2)}>
+            <span class="text-[12px] text-foreground-secondary">
               {loading.value ? '加载中…' : `共 ${dictList.value.length} 个字典`}
             </span>
           </div>

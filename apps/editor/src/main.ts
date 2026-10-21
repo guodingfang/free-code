@@ -5,6 +5,8 @@ import { currentUserApi, exchangeTicketApi, loginApi, logoutApi, requestTicketAp
 import App from '@/App';
 import router from '@/router';
 import 'normalize.css';
+// Tailwind v4 入口（theme + utilities，无 preflight），见 src/style/tailwind.css
+import './style/tailwind.css';
 
 // `@free-code/store` 不依赖任何一端的 api 层，鉴权 HTTP 由各应用注入（见 store 的 UserAuthApi）。
 // 必须早于 bootstrapFromTicket —— 兑换票据会立刻用到它。

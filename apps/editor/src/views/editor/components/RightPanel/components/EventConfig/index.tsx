@@ -4,7 +4,6 @@ import type { CheckboxValueType } from 'element-plus';
 import { css } from '@emotion/css';
 import { useEditorStore } from '@free-code/store';
 import type { Action } from '@free-code/types';
-import { cs } from '@free-code/utils';
 import { Button, JsonViewer } from '@free-code/ui';
 import { FlowEditorDialog, flowToEvent } from '@free-code/flow';
 import type { FlowMode } from '@free-code/flow';
@@ -233,7 +232,7 @@ export default defineComponent({
         );
       }
       return (
-        <ElScrollbar class={css(cs.flex, cs.fd_c, cs.hei_100)}>
+        <ElScrollbar class="flex flex-col h-full">
           <div class={box}>
             {capEvents.value.map((event) => {
               const actions = findBinding(event.value)?.actions || [];

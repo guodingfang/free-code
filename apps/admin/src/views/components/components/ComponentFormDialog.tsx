@@ -1,7 +1,5 @@
 import { defineComponent, reactive, ref, watch } from 'vue';
 import { ElButton, ElForm, ElFormItem, ElInput, ElMessage, ElOption, ElSelect } from 'element-plus';
-import { css } from '@emotion/css';
-import { cs } from '@free-code/utils/style';
 import type { ComponentAsset, ComponentVisibility, ModuleItem } from '@free-code/types';
 import { updateComponentApi } from '@/api';
 import { Dialog } from '@free-code/ui';
@@ -87,7 +85,7 @@ export default defineComponent({
         contentHeight="60vh"
         v-slots={{
           footer: () => (
-            <div class={css(cs.flex, cs.jc_fe, cs.gap_x2)}>
+            <div class="flex justify-end gap-2">
               <ElButton onClick={handleClose}>取消</ElButton>
               <ElButton type="primary" loading={submitting.value} onClick={handleSubmit}>
                 保存

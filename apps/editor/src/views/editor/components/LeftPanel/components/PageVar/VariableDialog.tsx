@@ -1,7 +1,5 @@
 import { computed, defineComponent, reactive, ref, watch } from 'vue';
 import type { PropType } from 'vue';
-import { css } from '@emotion/css';
-import { cs } from '@free-code/utils/style';
 import { Button, Dialog } from '@free-code/ui';
 import { FormList } from '@free-code/ui/Form';
 import type { FormSchemaItem } from '@free-code/ui/Form';
@@ -186,7 +184,7 @@ export default defineComponent({
         v-slots={{
           footer: () =>
             props.readonly ? undefined : (
-              <div class={css(cs.flex, cs.jc_fe, cs.gap_x2)}>
+              <div class="flex justify-end gap-2">
                 <Button onClick={close}>取消</Button>
                 <Button type="primary" onClick={save}>
                   保存
@@ -205,7 +203,7 @@ export default defineComponent({
               ? {
                   defaultValue: () => (
                     <CodeEditor
-                      class={css(cs.wid_100, { height: '120px' })}
+                      class="w-full h-30"
                       language="json"
                       v-model={draft.defaultValue}
                     />

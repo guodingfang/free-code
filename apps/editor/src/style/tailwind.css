@@ -1,0 +1,99 @@
+/**
+ * editor 的 Tailwind v4 入口。
+ *
+ * 只引 theme + utilities，**不引 preflight**：
+ * - editor 同时承载 Element Plus 和低代码画布，preflight 的全局 reset 会改掉
+ *   Element Plus 与用户页面样式的默认表现（与 apps/admin 的做法一致）。
+ * - 需要重置的部分由各组件自己用 utility 表达。
+ *
+ * 语义 token 全部映射到 `@free-code/ui` 运行时注入的 CSS 变量：
+ * 主题切换（浅色/深色/自定义样式集）不需要重建 Tailwind 配置，utility 引用的是
+ * `var(--color-*)`，变量值在运行时变化会自动跟随。
+ */
+@layer theme, base, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
+
+/* editor 的主题切换挂在 html.dark 上，需要 dark 变体时使用 */
+@custom-variant dark (&:is(.dark *));
+
+/* 只扫描 editor 源码（相对本文件） */
+@source '../';
+
+@theme {
+  /* ===== 品牌色 ===== */
+  --color-primary: var(--primary-color);
+  --color-primary-foreground: var(--primary-color-foreground);
+  --color-primary-hover: var(--primary-color-hover);
+  --color-primary-active: var(--primary-color-active);
+  --color-primary-disabled: var(--primary-color-disabled);
+
+  /* ===== 文字 ===== */
+  --color-foreground: var(--foreground-color);
+  --color-foreground-secondary: var(--foreground-color-secondary);
+  --color-foreground-emphasis: var(--foreground-color-emphasis);
+  --color-foreground-active: var(--foreground-color-active);
+  --color-foreground-disabled: var(--foreground-color-disabled);
+  --color-foreground-inverse: var(--foreground-color-inverse);
+  --color-foreground-link: var(--foreground-color-link);
+
+  /* ===== 背景 ===== */
+  --color-background: var(--background-color);
+  --color-background-subtle: var(--background-color-subtle);
+  --color-background-emphasis: var(--background-color-emphasis);
+  --color-background-white: var(--background-color-white);
+  --color-background-hover: var(--background-color-hover);
+  --color-background-active: var(--background-color-active);
+  --color-background-disabled: var(--background-color-disabled);
+  --color-background-inverse: var(--background-color-inverse);
+
+  /* ===== 边框 / 遮罩 ===== */
+  --color-border: var(--border-color);
+  --color-border-light: var(--border-color-light);
+  --color-border-strong: var(--border-color-strong);
+  --color-border-focus: var(--border-color-focus);
+  --color-overlay: var(--overlay-color);
+
+  /* ===== 反馈色 ===== */
+  --color-success: var(--success-color);
+  --color-success-foreground: var(--success-color-foreground);
+  --color-warning: var(--warning-color);
+  --color-warning-foreground: var(--warning-color-foreground);
+  --color-danger: var(--danger-color);
+  --color-danger-foreground: var(--danger-color-foreground);
+  --color-info: var(--info-color);
+  --color-info-foreground: var(--info-color-foreground);
+
+  /* ===== 圆角 ===== */
+  --radius-base: var(--border-radius);
+  --radius-sm: var(--border-radius-sm);
+  --radius-lg: var(--border-radius-lg);
+  --radius-full: var(--border-radius-full);
+
+  /* ===== 字体 ===== */
+  --font-sans: var(--font-family-base);
+  --font-mono: var(--font-family-mono);
+
+  /* ===== 阴影 ===== */
+  --shadow-token-sm: var(--shadow-sm);
+  --shadow-token-md: var(--shadow-md);
+  --shadow-token-lg: var(--shadow-lg);
+  --shadow-token-focus: var(--shadow-focus);
+
+  /* ===== 控件高度 ===== */
+  --spacing-control-sm: var(--control-height-sm);
+  --spacing-control: var(--control-height-base);
+  --spacing-control-lg: var(--control-height-lg);
+}
+
+@utility flex-c {
+  @apply flex items-center justify-center;
+}
+
+@utility flex-ac {
+  @apply flex items-center justify-around;
+}
+
+@utility flex-bc {
+  @apply flex items-center justify-between;
+}

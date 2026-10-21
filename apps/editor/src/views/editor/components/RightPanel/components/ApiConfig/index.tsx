@@ -13,7 +13,7 @@ import {
 import { css } from '@emotion/css';
 import { Button, JsonViewer } from '@free-code/ui';
 import { get } from 'lodash-es';
-import { cs, resolveExpressions } from '@free-code/utils';
+import { resolveExpressions } from '@free-code/utils';
 import { applyTransforms } from '@free-code/components';
 import { buildExpressionContext, useDataStore, useDictStore, useEditorStore, usePageStore } from '@free-code/store';
 import type { ApiRef, ApiTransform } from '@free-code/types';
@@ -240,7 +240,7 @@ export default defineComponent({
       }
 
       return (
-        <ElScrollbar class={css(cs.flex, cs.fd_c, cs.hei_100)}>
+        <ElScrollbar class="flex flex-col h-full">
           <div class={box}>
             <div class={label}>数据源</div>
             <ElSelect

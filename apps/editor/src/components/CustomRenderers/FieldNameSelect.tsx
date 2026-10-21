@@ -1,12 +1,10 @@
 import { computed, defineComponent, PropType } from 'vue';
 import { ElFormItem, ElInput, ElOption, ElSelect } from 'element-plus';
-import { css } from '@emotion/css';
-import { cs } from '@free-code/utils/style';
 import type { SchemaType } from '@free-code/types';
 import { usePageStore, useVariableStore } from '@free-code/store';
 import { getValue, setValue } from '@/utils/nestedModel';
 
-const FormItemStyle = css(cs.pl_x4, cs.pr_x4, cs.mb_x2);
+const FormItemStyle = 'pl-4 pr-4 mb-2!';
 
 /** 对象变量展开成可选属性路径的最大层数 */
 const MAX_VARIABLE_DEPTH = 4;

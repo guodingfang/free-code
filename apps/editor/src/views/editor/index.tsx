@@ -1,6 +1,5 @@
 import { computed, defineComponent, onMounted } from 'vue';
 import { css } from '@emotion/css';
-import { cs } from '@free-code/utils/style';
 import { Splitpanes, Pane } from 'splitpanes';
 import { DndProvider } from 'vue3-dnd';
 import { HTML5Backend } from 'react-dnd-html5-backend';
@@ -54,23 +53,23 @@ export default defineComponent({
     return () => (
       <div class={editorSurfaceClass}>
         <DndProvider backend={HTML5Backend}>
-          <Splitpanes class={css(cs.flex)}>
+          <Splitpanes class="flex">
             <Pane
               size="16"
               minSize="16"
               maxSize="40"
               class={css({
-                width: isOpen.value ? '20%' : '55px !important',
-                minWidth: isOpen.value ? '310px !important' : '55px !important',
+                width: isOpen.value ? '20%' : '40px !important',
+                minWidth: isOpen.value ? '310px !important' : '40px !important',
               })}
             >
-              <LeftPanel class={css(cs.wid_100, cs.hei_100)} onToggleOpen={handleToggleOpen} isOpen={isOpen.value} />
+              <LeftPanel class="w-full h-full" onToggleOpen={handleToggleOpen} isOpen={isOpen.value} />
             </Pane>
-            <Pane class={css(cs.flex_1)}>
+            <Pane class="flex-1">
               <Editor />
             </Pane>
             <Pane size="17" minSize="17" maxSize="40">
-              <RightPanel class={css(cs.wid_100, cs.hei_100)} />
+              <RightPanel class="w-full h-full" />
             </Pane>
           </Splitpanes>
         </DndProvider>

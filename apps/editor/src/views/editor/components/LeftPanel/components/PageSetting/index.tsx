@@ -12,7 +12,6 @@ import { css } from '@emotion/css';
 import { usePageStore } from '@free-code/store';
 import type { RequestInterceptors } from '@free-code/types';
 import { InterceptorConfigEntry, SectionTitle } from '@free-code/ui';
-import { cs } from '@free-code/utils';
 import PageStyleSetConfig from '@/components/PageStyleSetConfig';
 
 /**
@@ -105,7 +104,7 @@ export default defineComponent({
     };
 
     return () => (
-      <ElScrollbar class={css(cs.flex, cs.fd_c, cs.hei_100, cs.px_x3)}>
+      <ElScrollbar class="flex flex-col h-full px-3">
         <div class={rootClass}>
           {/* 页面信息（只读，样式与右侧面板「页面信息」一致） */}
           <div class={sectionClass}>

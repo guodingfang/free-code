@@ -1,11 +1,9 @@
-import { cs } from '@free-code/utils/style';
-import { css } from '@emotion/css';
 import { ElFormItem, ElInput, ElSelect } from 'element-plus';
 import { InputUnit } from '@free-code/ui/Form';
 import { CSSProperties } from 'vue';
 import { DISPLAY_OPTIONS, FLEX_DIRECTION_OPTIONS, FLEX_WRAP_OPTIONS, JUSTIFY_OPTIONS, ALIGN_OPTIONS } from './constants';
 
-const FormItemStyle = css(cs.pl_x4, cs.pr_x4, cs.mb_x2);
+const FormItemStyle = 'pl-4 pr-4 mb-2!';
 
 export default ({ formData }: { formData: CSSProperties }) => {
   const display = (formData['display'] as string) || '';
