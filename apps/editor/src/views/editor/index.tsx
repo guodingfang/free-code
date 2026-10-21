@@ -1,4 +1,4 @@
-import { defineComponent, onMounted, ref } from 'vue';
+import { computed, defineComponent, onMounted } from 'vue';
 import { css } from '@emotion/css';
 import { cs } from '@free-code/utils/style';
 import { Splitpanes, Pane } from 'splitpanes';
@@ -10,18 +10,20 @@ import '@/assets/styles/splitpanes.scss';
 import LeftPanel from './components/LeftPanel';
 import RightPanel from './components/RightPanel';
 import Editor from './components/Editor';
-import { usePageStore, useComponentStore } from '@free-code/store';
+import { usePageStore, useComponentStore, useEditorStore } from '@free-code/store';
 import { getDemoPageApi, getPageApi } from '@/api';
 
 export default defineComponent({
   setup: () => {
     const pageStore = usePageStore();
     const componentStore = useComponentStore();
+    const editorStore = useEditorStore();
     const route = useRoute();
-    const isOpen = ref(true);
+    // 左栏展开状态放 store：Header 的统计入口也能把收起的面板重新打开
+    const isOpen = computed(() => editorStore.leftPanelOpen);
     const handleToggleOpen = (status: boolean) => {
       if (status === isOpen.value) return;
-      isOpen.value = status;
+      editorStore.setLeftPanelOpen(status);
     };
     onMounted(async () => {
       // 并行拉取组件配置（不阻塞页面加载）

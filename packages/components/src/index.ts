@@ -12,6 +12,15 @@ export { resolveConfig, collectApiIds, collectDictTypes, collectDictTypesFromPro
 export { applyTransforms } from './FreeRender/transform';
 export { buildEventHandlers, runActions } from './events/dispatcher';
 export type { EventContext } from './events/dispatcher';
+export { vEffect, effectRegistry, effectPresets, playEffectOnce } from './Effects';
+export type {
+  EffectContext,
+  EffectDirectiveValue,
+  EffectInstance,
+  EffectPreset,
+  EffectTrigger,
+  ResolvedEffectConfig,
+} from './Effects';
 // C 层：组件级懒加载注册表（供 RendererRoot 注入/覆盖，或按需引用内置全量注册表）
 export { componentRegistry, configRegistry, createRegistryResolver } from './FreeRender/registry';
 export type { ComponentLoader, ComponentConfig } from './FreeRender/registry';

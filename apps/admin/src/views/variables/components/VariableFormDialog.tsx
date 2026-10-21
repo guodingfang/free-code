@@ -93,8 +93,20 @@ export default defineComponent({
     };
 
     const schema = computed<FormSchema>(() => [
-      { value: 'code', label: '变量编码', type: 'input', required: true, props: { placeholder: '唯一编码，如 site_name', maxlength: 50, disabled: isEdit() } },
-      { value: 'name', label: '变量名称', type: 'input', required: true, props: { placeholder: '如 站点名称', maxlength: 50 } },
+      {
+        value: 'code',
+        label: '变量编码',
+        type: 'input',
+        required: true,
+        props: { placeholder: '唯一编码，如 site_name', maxlength: 50, disabled: isEdit() },
+      },
+      {
+        value: 'name',
+        label: '变量名称',
+        type: 'input',
+        required: true,
+        props: { placeholder: '如 站点名称', maxlength: 50 },
+      },
       {
         value: 'moduleId',
         label: '归属模块',
@@ -120,7 +132,12 @@ export default defineComponent({
           { label: '停用', value: 'disabled' },
         ],
       },
-      { value: 'description', label: '描述', type: 'textarea', props: { rows: 2, placeholder: '用途说明（可选）', maxlength: 200 } },
+      {
+        value: 'description',
+        label: '描述',
+        type: 'textarea',
+        props: { rows: 2, placeholder: '用途说明（可选）', maxlength: 200 },
+      },
     ]);
 
     const handleClose = () => emit('update:modelValue', false);
@@ -165,7 +182,9 @@ export default defineComponent({
       <Dialog
         modelValue={props.modelValue}
         title={isEdit() ? '编辑模块变量' : '新建模块变量'}
-        width="520px"
+        width="560px"
+        autoHeight
+        contentHeight="60vh"
         onUpdate:modelValue={(value: boolean) => emit('update:modelValue', value)}
       >
         {{
@@ -175,7 +194,7 @@ export default defineComponent({
                 valueText: () =>
                   form.valueType === 'number' ? (
                     <ElInputNumber
-                      modelValue={Number(form.valueText)}
+                      modelValue={form.valueText === '' ? undefined : Number(form.valueText)}
                       onUpdate:modelValue={(value: number | undefined) => (form.valueText = String(value ?? ''))}
                       style={{ width: '100%' }}
                     />

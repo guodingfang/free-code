@@ -11,7 +11,7 @@ export default defineComponent<ComponentType & { componentRef: any }>({
       grid: { top: 0, right: 0, bottom: 0, left: 0 },
       xAxis: { show: false, type: 'category' },
       yAxis: { show: false, type: 'value' },
-      series: [{ type: 'bar', data: parseData(props.config?.props?.data), itemStyle: { color: props.config?.props?.color || '#409eff' } }],
+      series: [{ type: 'bar', data: parseData(props.config?.props?.data), itemStyle: { color: props.config?.props?.color || 'var(--primary-color)' } }],
     }));
     return () => {
       const { id, type, componentRef, config } = props;

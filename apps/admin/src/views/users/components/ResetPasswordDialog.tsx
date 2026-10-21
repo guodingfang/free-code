@@ -1,7 +1,15 @@
 import { defineComponent, ref, watch } from 'vue';
 import { ElButton, ElForm, ElFormItem, ElInput, ElMessage } from 'element-plus';
+import { css } from '@emotion/css';
 import { resetUserPasswordApi } from '@/api';
 import { Dialog } from '@free-code/ui';
+
+const hintClass = css({
+  marginBottom: '12px',
+  fontSize: '12px',
+  lineHeight: '18px',
+  color: 'var(--el-text-color-secondary)',
+});
 
 /** 重置用户密码弹窗：确认后调用 resetUserPassword，成功后 emit saved */
 export default defineComponent({
@@ -48,24 +56,29 @@ export default defineComponent({
       <Dialog
         modelValue={props.modelValue}
         title={`重置密码 · ${props.user?.name || ''}`}
-        width="420px"
+        width="440px"
+        autoHeight
+        contentHeight="60vh"
         onUpdate:modelValue={(value: boolean) => emit('update:modelValue', value)}
       >
         {{
           default: () => (
-            <ElForm labelWidth="90px">
-              <ElFormItem label="新密码" required>
-                <ElInput
-                  v-model={password.value}
-                  type="password"
-                  placeholder="请输入新密码"
-                  show-password
-                  onKeydown={(event: Event | KeyboardEvent) =>
-                    (event as KeyboardEvent).key === 'Enter' && handleReset()
-                  }
-                />
-              </ElFormItem>
-            </ElForm>
+            <div>
+              <div class={hintClass}>重置后该用户的旧密码立即失效，需要使用新密码重新登录。</div>
+              <ElForm labelWidth="90px">
+                <ElFormItem label="新密码" required>
+                  <ElInput
+                    v-model={password.value}
+                    type="password"
+                    placeholder="请输入新密码"
+                    show-password
+                    onKeydown={(event: Event | KeyboardEvent) =>
+                      (event as KeyboardEvent).key === 'Enter' && handleReset()
+                    }
+                  />
+                </ElFormItem>
+              </ElForm>
+            </div>
           ),
           footer: () => (
             <div>

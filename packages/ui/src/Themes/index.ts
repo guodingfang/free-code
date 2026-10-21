@@ -1,11 +1,24 @@
 export { default as Themes } from './Themes';
 export { default as ThemesPopover } from './ThemesPopover';
-export { default as ThemeScope } from './ThemeScope';
+export { default as ThemeProvider, THEME_CONTEXT_KEY } from './ThemeProvider';
 
 export {
   lightTokens,
   darkTokens,
+  getBaseTokens,
+  TOKEN_CATALOG,
+  TOKEN_GROUPS,
+  TOKEN_GROUP_LABELS,
+  getTokenOptions,
+  getTokenOptionGroups,
+} from './tokenCatalog';
+
+export type { CoreTokens, TokenDef, TokenGroupId, TokenSelectOption } from './tokenCatalog';
+
+export {
   resolveTheme,
+  resolveThemeTokens,
+  resolveLayoutVars,
   adaptElementPlus,
   adaptVxe,
   layoutVars,
@@ -13,6 +26,8 @@ export {
   darkVars,
 } from './varConfig';
 
-export type { CoreTokens, ThemeVars } from './varConfig';
+export type { ThemeVars } from './varConfig';
+
+export type { ThemeContext } from './ThemeProvider';
 
 export { useTheme } from './themeState';

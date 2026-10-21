@@ -1,8 +1,9 @@
-import { defineComponent, ref, watch, computed } from 'vue';
-import { ElDialog, ElButton, ElSpace, ElTag, ElDivider, ElEmpty, ElAlert } from 'element-plus';
+import { defineComponent, computed } from 'vue';
+import { ElButton, ElSpace, ElTag, ElDivider, ElEmpty, ElAlert } from 'element-plus';
 import { css } from '@emotion/css';
 import type { ComponentConfigItem } from '@free-code/types';
 import { configRegistry } from '@free-code/components';
+import { Dialog } from '@free-code/ui';
 
 /** 从组件 Schema 中读取插槽声明（过滤掉 virtual 内部插槽） */
 function getSchemaSlots(type: string): string[] {
@@ -31,19 +32,6 @@ export default defineComponent({
   },
   emits: ['update:modelValue'],
   setup(props, { emit }) {
-    const visible = ref(false);
-
-    watch(
-      () => props.modelValue,
-      (value) => {
-        visible.value = value;
-      },
-    );
-
-    watch(visible, (value) => {
-      emit('update:modelValue', value);
-    });
-
     /** 后端存的扁平允许列表（null / 空 = 不限制） */
     const allowedTypes = computed<string[]>(() => props.item?.childTypes ?? []);
 
@@ -51,60 +39,66 @@ export default defineComponent({
     const schemaSlots = computed<string[]>(() => (props.item?.type ? getSchemaSlots(props.item.type) : []));
 
     return () => (
-      <ElDialog
-        modelValue={visible.value}
-        onUpdate:modelValue={(value: boolean) => (visible.value = value)}
+      <Dialog
+        modelValue={props.modelValue}
+        onUpdate:modelValue={(value: boolean) => emit('update:modelValue', value)}
         title={`子组件限制 — ${props.item?.name || props.item?.type || ''}`}
-        width={640}
+        width="640px"
         closeOnClickModal={false}
-        v-slots={{
+        autoHeight
+        contentHeight="60vh"
+      >
+        {{
+          default: () => (
+            <div>
+              <ElAlert
+                type="info"
+                showIcon
+                closable={false}
+                title="当前为只读"
+                description={'后端 childTypes 是扁平的允许列表，没有「按插槽限制」这一维，因此这里不提供编辑。'}
+                class={css({ marginBottom: '16px' })}
+              />
+
+              <div class={css({ marginBottom: '8px', fontSize: '13px', color: 'var(--el-text-color-secondary)' })}>
+                允许拖入的子组件类型
+              </div>
+              {allowedTypes.value.length === 0 ? (
+                <ElEmpty description="不限制（任何组件都可拖入）" imageSize={80} />
+              ) : (
+                <ElSpace wrap>
+                  {allowedTypes.value.map((type) => (
+                    <ElTag key={type} type="warning">
+                      {type}
+                    </ElTag>
+                  ))}
+                </ElSpace>
+              )}
+
+              {schemaSlots.value.length > 0 && (
+                <>
+                  <ElDivider />
+                  <div class={css({ marginBottom: '8px', fontSize: '13px', color: 'var(--el-text-color-secondary)' })}>
+                    该组件的插槽（仅供参考，上面的限制对所有插槽统一生效）
+                  </div>
+                  <ElSpace wrap>
+                    {schemaSlots.value.map((slot) => (
+                      <ElTag key={slot} type="info" effect="plain">
+                        {slot}
+                      </ElTag>
+                    ))}
+                  </ElSpace>
+                </>
+              )}
+            </div>
+          ),
           footer: () => (
             <ElSpace>
-              <ElButton onClick={() => (visible.value = false)}>关闭</ElButton>
+              <ElButton onClick={() => emit('update:modelValue', false)}>关闭</ElButton>
             </ElSpace>
           ),
         }}
-      >
-        <ElAlert
-          type="info"
-          showIcon
-          closable={false}
-          title="当前为只读"
-          description={'后端 childTypes 是扁平的允许列表，没有「按插槽限制」这一维，因此这里不提供编辑。'}
-          class={css({ marginBottom: '16px' })}
-        />
-
-        <div class={css({ marginBottom: '8px', fontSize: '13px', color: 'var(--el-text-color-secondary)' })}>
-          允许拖入的子组件类型
-        </div>
-        {allowedTypes.value.length === 0 ? (
-          <ElEmpty description="不限制（任何组件都可拖入）" imageSize={80} />
-        ) : (
-          <ElSpace wrap>
-            {allowedTypes.value.map((type) => (
-              <ElTag key={type} type="warning">
-                {type}
-              </ElTag>
-            ))}
-          </ElSpace>
-        )}
-
-        {schemaSlots.value.length > 0 && (
-          <>
-            <ElDivider />
-            <div class={css({ marginBottom: '8px', fontSize: '13px', color: 'var(--el-text-color-secondary)' })}>
-              该组件的插槽（仅供参考，上面的限制对所有插槽统一生效）
-            </div>
-            <ElSpace wrap>
-              {schemaSlots.value.map((slot) => (
-                <ElTag key={slot} type="info" effect="plain">
-                  {slot}
-                </ElTag>
-              ))}
-            </ElSpace>
-          </>
-        )}
-      </ElDialog>
+      </Dialog>
     );
   },
 });

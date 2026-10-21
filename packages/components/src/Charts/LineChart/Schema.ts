@@ -24,7 +24,7 @@ export default {
       xAxis: 'Mon, Tue, Wed, Thu, Fri',
       series: [
         { name: '销量', data: [120, 200, 150, 80, 70] },
-        { name: '利润', data: [30, 60, 20, 40, 25], color: '#67c23a' },
+        { name: '利润', data: [30, 60, 20, 40, 25], color: 'var(--success-color)' },
       ],
     },
     style: { height: '300px', backgroundColor: 'var(--background-color)' },

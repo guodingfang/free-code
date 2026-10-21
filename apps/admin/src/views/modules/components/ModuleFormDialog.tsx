@@ -76,7 +76,9 @@ export default defineComponent({
       <Dialog
         modelValue={props.modelValue}
         title="新建模块"
-        width="520px"
+        width="560px"
+        autoHeight
+        contentHeight="60vh"
         onUpdate:modelValue={(value: boolean) => emit('update:modelValue', value)}
       >
         {{

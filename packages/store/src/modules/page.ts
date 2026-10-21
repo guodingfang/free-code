@@ -22,6 +22,8 @@ export interface PageState {
   pageName: string;
   /** 归属模块（页面加载时从 schema 带入，供「从模块数据源导入」默认筛选） */
   moduleId?: string | null;
+  /** 归属模块名称：后端按 moduleId 派生返回，只读展示用；保存时不写回页面 JSON */
+  moduleName?: string | null;
   preview_img: string;
   // 页面配置数据
   config: {
@@ -43,9 +45,21 @@ export interface PageState {
   variables?: PageVariable[];
   /** 页面引用的字典列表 */
   dicts?: PageDictRef[];
+  /**
+   * 页面级样式集：undefined 跟随模块，[] 表示显式不使用，string[] 覆盖模块列表。
+   * 不要归一成 [] —— 两者语义不同。
+   */
+  styleSetIds?: string[];
   elements: ComItemType[];
   elementsMap: { [key: string]: ComponentEntryType };
 }
+
+/**
+ * 当前页面写进 dictStore 的本地 / 快照字典 key。
+ * 模块级而非 store state：不能随页面 JSON 序列化；换页时用它清掉上一页的本地条目，
+ * 避免上一页的同名 dictType 残留在运行时缓存里。
+ */
+const localDictTypes = new Set<string>();
 
 export const usePageStore = defineStore('page', {
   state: (): PageState => {
@@ -67,12 +81,27 @@ export const usePageStore = defineStore('page', {
       this.pageId = data.pageId;
       this.pageName = data.pageName;
       this.moduleId = data.moduleId;
+      this.moduleName = data.moduleName ?? null;
       this.preview_img = data.preview_img;
       this.config = data.config;
       this.events = data.events;
       this.apis = data.apis;
       this.variables = data.variables || [];
       this.dicts = data.dicts || [];
+      // 页面本地 / 快照字典：条目随页面 JSON 存储，先写入 dictStore。
+      // FreeRender 随后对引用的 dictType 调 ensureLoaded 时会因状态已存在而跳过请求；
+      // reference 模式不在这里写，交给 _resolveReferences 以模块数据为准覆盖。
+      const dictStore = useDictStore();
+      localDictTypes.forEach((dictType) => dictStore.remove(dictType));
+      localDictTypes.clear();
+      (this.dicts || []).forEach((dictItem) => {
+        if (dictItem.items !== undefined && dictItem.source?.mode !== 'reference') {
+          dictStore.setItems(dictItem.dictType, dictItem.items);
+          localDictTypes.add(dictItem.dictType);
+        }
+      });
+      // 三态保留：缺省 / null → undefined（跟随模块），[] → 显式不使用
+      this.styleSetIds = Array.isArray(data.styleSetIds) ? data.styleSetIds.map(String) : undefined;
       this.elements = data.elements;
       // 存量页面的条目里内嵌着整棵子树（及 targetSlot 过程字段），加载时剥离一次：
       // 结构以 elements 树为唯一来源，首次保存即落库为扁平结构。
@@ -141,6 +170,11 @@ export const usePageStore = defineStore('page', {
       useVariableStore().syncVariables(this.variables);
     },
 
+    /** 页面级样式集三态写入：undefined 跟随模块 / [] 不使用 / string[] 覆盖 */
+    setPageStyleSetIds(styleSetIds?: string[]) {
+      this.styleSetIds = styleSetIds === undefined ? undefined : styleSetIds.map(String);
+    },
+
     upsertVariable(variable: PageVariable) {
       if (!this.variables) this.variables = [];
       const index = this.variables.findIndex((variableItem) => variableItem.name === variable.name);
@@ -167,10 +201,21 @@ export const usePageStore = defineStore('page', {
       const index = this.dicts.findIndex((dictItem) => dictItem.dictType === dict.dictType);
       if (index >= 0) this.dicts[index] = dict;
       else this.dicts.push(dict);
+      // 本地 / 快照字典：条目立即进运行时 store，画布与预览无需刷新即可生效
+      if (dict.items !== undefined) {
+        useDictStore().setItems(dict.dictType, dict.items);
+        localDictTypes.add(dict.dictType);
+      }
     },
 
     removeDict(dictType: string) {
+      const removed = this.dicts?.find((dictItem) => dictItem.dictType === dictType);
       if (this.dicts) this.dicts = this.dicts.filter((dictItem) => dictItem.dictType !== dictType);
+      // 本地 / 快照字典的状态只属于本页，删除时一并清掉；引用模式交给运行时缓存
+      if (removed?.items !== undefined) {
+        useDictStore().remove(dictType);
+        localDictTypes.delete(dictType);
+      }
     },
 
     reorderDict(from: number, to: number) {

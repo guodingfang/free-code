@@ -3,6 +3,7 @@ import { ElButton, ElMessage, ElMessageBox, ElSpace, ElTag } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue';
 import { css } from '@emotion/css';
 import type { StyleSet, StyleSetStatus } from '@free-code/types';
+import { readStyleSetMode, sanitizeStyleSetTokens, STYLE_SET_MODE_LABELS } from '@free-code/types';
 import { getStyleSetListApi, deleteStyleSetApi } from '@/api';
 import { VxeGridWrap, TableGrid, type ITableColumn } from '@free-code/plugins/vxe-grid';
 import { Card, Page, Pagination, SearchForm, type FormSchemaItem } from '@free-code/ui';
@@ -109,6 +110,8 @@ export default defineComponent({
     const columns: ITableColumn[] = [
       { field: 'code', title: '样式集编码', width: 160 },
       { field: 'name', title: '样式集名称', width: 180 },
+      { field: 'mode', title: '适用模式', width: 100, slots: { default: 'mode' } },
+      { field: 'tokenCount', title: 'Token 数', width: 100, slots: { default: 'tokenCount' } },
       { field: 'status', title: '状态', width: 90, slots: { default: 'status' } },
       { field: 'description', title: '描述', minWidth: 220, align: 'left', slots: { default: 'description' } },
       { field: 'updatedAt', title: '更新时间', width: 175 },
@@ -152,6 +155,12 @@ export default defineComponent({
               default: ({ dynamicColumns, dynamicData, dynamicOptions }: any) => (
                 <TableGrid columns={dynamicColumns} tableData={dynamicData} gridOptions={dynamicOptions}>
                   {{
+                    mode: ({ row }: any) => (
+                      <ElTag size="small" type={readStyleSetMode(row.tokens) === 'both' ? 'info' : 'warning'}>
+                        {STYLE_SET_MODE_LABELS[readStyleSetMode(row.tokens)]}
+                      </ElTag>
+                    ),
+                    tokenCount: ({ row }: any) => <span>{Object.keys(sanitizeStyleSetTokens(row.tokens)).length}</span>,
                     status: ({ row }: any) => (
                       <ElTag size="small" type={STATUS_TAG[row.status] || 'info'}>
                         {STATUS_LABEL[row.status] || row.status}

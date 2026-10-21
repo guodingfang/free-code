@@ -1,10 +1,11 @@
-import { computed, defineComponent, reactive, ref, watch } from 'vue';
+import { computed, defineComponent, h, reactive, ref, watch } from 'vue';
 import type { PropType } from 'vue';
-import { ElButton, ElMessage, ElTabPane, ElTabs } from 'element-plus';
+import { ElButton, ElIcon, ElScrollbar } from 'element-plus';
+import { ArrowDown, DataLine, Document, Download, Setting, SetUp, Upload } from '@element-plus/icons-vue';
 import { css } from '@emotion/css';
 import { cs } from '@free-code/utils/style';
-import { ContractEditor, Dialog, InterceptorOnion, InterceptorConfigEntry } from '@free-code/ui';
-import { varExpr, type ContextCandidate } from '@free-code/ui/interceptor';
+import { ContractEditor, Dialog, InterceptorOnion, InterceptorRuleList } from '@free-code/ui';
+import { countAll, varExpr, type ContextCandidate } from '@free-code/ui/interceptor';
 import { FormList } from '@free-code/ui/Form';
 import type { FormSchemaItem } from '@free-code/ui/Form';
 import { CodeEditor } from '@free-code/ui/src/CodeEditor';
@@ -29,6 +30,211 @@ const SOURCE_TYPES: { value: ApiSourceType; label: string }[] = [
 ];
 
 const METHODS = ['GET', 'POST', 'PUT', 'DELETE'];
+
+type ApiPanelKey = 'basic' | 'request' | 'response' | 'interceptor' | 'contract' | 'content';
+
+interface ApiPanelSection {
+  key: ApiPanelKey;
+  label: string;
+  description: string;
+  icon: any;
+  count?: number;
+}
+
+/**
+ * 左右布局：左侧纵向导航 + 右侧内容面板。
+ * 交互与 admin 模块详情页的 sectionNav 一致：切导航即切右侧内容，右侧面板自带头部说明与操作区。
+ */
+const layoutClass = css({
+  display: 'flex',
+  gap: '16px',
+  height: '62vh',
+  minHeight: 0,
+});
+
+const navClass = css({
+  flexShrink: 0,
+  width: '166px',
+  display: 'flex',
+  flexDirection: 'column',
+  gap: '2px',
+  padding: '6px',
+  borderRadius: '10px',
+  background: 'var(--el-fill-color-lighter)',
+  overflowY: 'auto',
+});
+
+const navItemClass = css({
+  display: 'flex',
+  alignItems: 'center',
+  gap: '10px',
+  flexShrink: 0,
+  width: '100%',
+  height: '38px',
+  padding: '0 10px',
+  border: 'none',
+  borderRadius: '7px',
+  background: 'transparent',
+  color: 'var(--el-text-color-regular)',
+  fontFamily: 'inherit',
+  fontSize: '13px',
+  textAlign: 'left',
+  cursor: 'pointer',
+  transition: 'background-color .2s, color .2s',
+  '&:hover': {
+    background: 'var(--el-fill-color-light)',
+    color: 'var(--el-text-color-primary)',
+  },
+  '&.is-active': {
+    background: 'color-mix(in srgb, var(--el-color-primary) 14%, transparent)',
+    color: 'var(--el-color-primary)',
+    fontWeight: 600,
+  },
+  '.nav-icon': {
+    display: 'flex',
+    fontSize: '15px',
+    svg: { width: '15px', height: '15px' },
+  },
+});
+
+const navCountClass = css({
+  minWidth: '20px',
+  height: '18px',
+  marginLeft: 'auto',
+  padding: '0 6px',
+  borderRadius: '9px',
+  background: 'var(--el-fill-color)',
+  color: 'var(--el-text-color-secondary)',
+  fontSize: '11px',
+  fontWeight: 500,
+  lineHeight: '18px',
+  textAlign: 'center',
+});
+
+const panelClass = css({
+  flex: '1 1 0',
+  minWidth: 0,
+  minHeight: 0,
+  display: 'flex',
+  flexDirection: 'column',
+});
+
+const panelHeadClass = css({
+  display: 'flex',
+  alignItems: 'flex-start',
+  justifyContent: 'space-between',
+  flexShrink: 0,
+  gap: '16px',
+  paddingBottom: '12px',
+  borderBottom: '1px solid var(--el-border-color-lighter)',
+});
+const panelTitleClass = css({
+  fontSize: '15px',
+  fontWeight: 600,
+  lineHeight: '22px',
+  color: 'var(--el-text-color-primary)',
+});
+const panelDescClass = css({
+  marginTop: '2px',
+  fontSize: '12px',
+  lineHeight: '18px',
+  color: 'var(--el-text-color-secondary)',
+});
+const panelExtraClass = css({ flexShrink: 0, display: 'flex', alignItems: 'center', gap: '8px' });
+/** 右侧内容滚动区：用 ElScrollbar（与 admin 弹框同一套细滚动条），不再用原生 overflow */
+const panelScrollClass = css({
+  flex: '1 1 0',
+  minHeight: 0,
+  '.el-scrollbar__bar.is-horizontal': { height: '6px' },
+});
+const panelBodyClass = css({ padding: '14px 10px 8px 0' });
+const panelFormClass = css({
+  '.el-form-item': { marginBottom: '14px' },
+  '.el-form-item__label': { fontSize: '13px', color: 'var(--el-text-color-regular)' },
+});
+
+const idChipClass = css({
+  fontFamily: "'JetBrains Mono', Consolas, Menlo, monospace",
+  fontSize: '11px',
+  lineHeight: '18px',
+  padding: '0 6px',
+  borderRadius: '4px',
+  color: 'var(--el-text-color-secondary)',
+  background: 'var(--el-bg-color)',
+  border: '1px solid var(--el-border-color-lighter)',
+  whiteSpace: 'nowrap',
+});
+
+const interceptorPanelClass = css({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: '12px',
+});
+
+const previewCardClass = css({
+  border: '1px solid var(--el-border-color-lighter)',
+  borderRadius: '8px',
+  overflow: 'hidden',
+});
+const previewHeadClass = css({
+  display: 'flex',
+  alignItems: 'center',
+  gap: '8px',
+  minHeight: '36px',
+  padding: '0 12px',
+  cursor: 'pointer',
+  userSelect: 'none',
+  background: 'var(--el-fill-color-lighter)',
+  '&:hover': { background: 'var(--el-fill-color-light)' },
+});
+const previewTitleClass = css({
+  fontSize: '13px',
+  fontWeight: 600,
+  color: 'var(--el-text-color-primary)',
+});
+const previewHintClass = css({
+  fontSize: '12px',
+  color: 'var(--el-text-color-secondary)',
+});
+const previewToggleClass = css({
+  marginLeft: 'auto',
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: '2px',
+  fontSize: '12px',
+  color: 'var(--el-text-color-secondary)',
+});
+const chevronClass = (open: boolean) =>
+  css({
+    transition: 'transform .2s',
+    transform: open ? 'rotate(180deg)' : 'rotate(0deg)',
+  });
+const previewBodyClass = css({ padding: '10px 12px 12px' });
+
+const readonlyBadgeClass = css({
+  fontSize: '12px',
+  lineHeight: '18px',
+  borderRadius: '3px',
+  padding: '0 6px',
+  color: 'var(--el-color-warning)',
+  background: 'rgba(230, 162, 60, .14)',
+});
+
+const footerClass = css({
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  gap: '12px',
+});
+const footerMetaClass = css({
+  display: 'flex',
+  alignItems: 'center',
+  gap: '8px',
+  minWidth: 0,
+  fontSize: '12px',
+  color: 'var(--el-text-color-secondary)',
+});
+const footerActionsClass = css({ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 });
 
 interface ApiForm {
   id: string;
@@ -77,10 +283,9 @@ const createEmptyForm = (): ApiForm => ({
 /**
  * 数据源新增/编辑弹框。
  * - modelValue 控制显隐；data 为 null 时是「新增」，否则是「编辑」
- * - sourceType='api' 时：公共识别字段固定在上方 + 三 Tab（①入参=url/method/params
- *   JSON、②出参=result 信封四字段、③VO·DTO 契约=契约树+三通道推断），
- *   各段为独立 FormList，保存时按序聚合校验、失败自动切 Tab；
- *   其余类型为「公共区 + 单追加字段段」，无 Tab
+ * - sourceType='api' 时：左侧分区导航（基础信息 / 入参 / 出参 / 拦截器 / VO·DTO 契约），
+ *   右侧展示当前分区；各段为独立 FormList，保存时按序聚合校验、失败自动切到对应分区；
+ *   其余类型为「基础信息 / 数据内容」两个分区
  * - 契约仅随接口源保存；reference（只读）时契约区展示「来自模块 · 只读」
  */
 export default defineComponent({
@@ -171,18 +376,18 @@ export default defineComponent({
           props: { disabled: isReadonly },
         },
         {
-          value: 'description',
-          label: '备注',
-          type: 'input',
-          placeholder: '备注信息（可选）',
-          props: { disabled: isReadonly },
-        },
-        {
           value: 'sourceType',
           label: '类型',
           type: 'select',
           required: true,
           options: SOURCE_TYPES,
+          props: { disabled: isReadonly },
+        },
+        {
+          value: 'description',
+          label: '备注',
+          type: 'input',
+          placeholder: '备注信息（可选）',
           props: { disabled: isReadonly },
         },
         {
@@ -333,6 +538,10 @@ export default defineComponent({
         overlayAfterDraft.value = null;
         isEdit.value = false;
       }
+      // 初始分区兜底：入参/出参等只对 api 存在；非 api 直接落到数据内容
+      if (!sections.value.some((section) => section.key === activeTab.value)) {
+        activeTab.value = form.sourceType === 'api' ? 'request' : 'content';
+      }
     };
 
     // 打开时初始化草稿
@@ -438,6 +647,92 @@ export default defineComponent({
       overlayAfterDraft.value = value?.after?.length ? clone(value.after) : null;
     };
 
+    /** 生效链预览默认收起 —— 配置主入口是同 Tab 内的内嵌规则列表 */
+    const onionOpen = ref(false);
+    /** 非 api 类型的内容区提示 */
+    const extraHint = computed(() => {
+      switch (form.sourceType) {
+        case 'static':
+          return '静态 JSON，运行时直接作为数据返回';
+        case 'expression':
+          return '运行期对表达式求值，可引用页面变量与其它数据源';
+        case 'database':
+          return '数据库连接与查询语句，由后端执行';
+        default:
+          return '';
+      }
+    });
+    const interceptorRuleCount = computed(
+      () => countAll(interfaceInterceptors.value) + (isReference.value ? countAll(overlayModel.value) : 0),
+    );
+    const contractFieldCount = computed(() => {
+      const contract = contractDraft.value;
+      if (!contract) return 0;
+      return (
+        (contract.requestParams?.length || 0) + (contract.responseData?.length || 0) + (contract.requestBody ? 1 : 0)
+      );
+    });
+
+    /** 左侧导航分区（对齐 admin 模块详情页：图标 + 名称 + 数量） */
+    const sections = computed<ApiPanelSection[]>(() => {
+      const list: ApiPanelSection[] = [
+        { key: 'basic', label: '基础信息', description: '数据源名称、类型与加载策略。', icon: Setting },
+      ];
+      if (form.sourceType === 'api') {
+        list.push(
+          {
+            key: 'request',
+            label: '入参',
+            description: '实际请求怎么发：地址、方法、Query 参数与 Body。',
+            icon: Upload,
+          },
+          {
+            key: 'response',
+            label: '出参',
+            description: '响应信封如何解包，以及返回 data 是否写入页面变量。',
+            icon: Download,
+          },
+          {
+            key: 'interceptor',
+            label: '拦截器',
+            description: '仅作用于本接口；展开生效链可查看模块 / 页面 / 本接口的叠加顺序。',
+            icon: SetUp,
+            count: interceptorRuleCount.value,
+          },
+          {
+            key: 'contract',
+            label: 'VO/DTO 契约',
+            description: `作用于信封「${form.resultData || 'data'}」解包后的那一层。`,
+            icon: Document,
+            count: contractFieldCount.value,
+          },
+        );
+      } else {
+        list.push({ key: 'content', label: '数据内容', description: extraHint.value, icon: DataLine });
+      }
+      return list;
+    });
+
+    const activeSection = computed(
+      () => sections.value.find((section) => section.key === activeTab.value) ?? sections.value[0],
+    );
+
+    /** 切换数据源类型后当前分区可能已不存在（如 api → static），换到该类型的默认分区 */
+    watch(
+      () => form.sourceType,
+      () => {
+        if (!sections.value.some((section) => section.key === activeTab.value)) {
+          activeTab.value = form.sourceType === 'api' ? 'request' : 'content';
+        }
+      },
+    );
+
+    /** 切换分区时右侧内容回到顶部，避免沿用上一分区的滚动位置 */
+    const panelScrollRef = ref<{ setScrollTop: (top: number) => void }>();
+    watch(activeTab, () => {
+      panelScrollRef.value?.setScrollTop(0);
+    });
+
     /** 自动创建变量时的类型/默认值种子：只取结构类型，不把真实响应样本写进页面 JSON */
     const seedOfVariable = (payload: any): { type: string; defaultValue: any } => {
       if (Array.isArray(payload)) return { type: 'object', defaultValue: [] };
@@ -477,8 +772,7 @@ export default defineComponent({
     };
 
     const handleSave = async () => {
-      // 校验不通过时展示错误并停留在弹框。api 分支分三段校验：
-      // 入参/出参段失败时自动切到对应 Tab 把红字露出；公共段始终在 Tab 上方，无需切换。
+      // 校验不通过时展示错误并停留在弹框；各段失败时自动切到左侧对应分区，把红字露出来。
       const validate = async (formRef?: { validate: () => Promise<any> }, failTab?: string) => {
         try {
           await formRef?.validate();
@@ -488,12 +782,13 @@ export default defineComponent({
         }
       };
       try {
-        await validate(formRefCommon.value);
+        // 基础信息现在也是左侧分区之一，校验失败时要切过去把红字露出来
+        await validate(formRefCommon.value, 'basic');
         if (form.sourceType === 'api') {
           await validate(formRefRequest.value, 'request');
           await validate(formRefResponse.value, 'response');
         } else {
-          await validate(formRefExtra.value);
+          await validate(formRefExtra.value, 'content');
         }
       } catch {
         return;
@@ -525,165 +820,255 @@ export default defineComponent({
         modelValue={props.modelValue}
         onUpdate:modelValue={(value: boolean) => emit('update:modelValue', value)}
         title={title.value}
-        width="620px"
+        width="820px"
+        contentPadding="4px 0 8px 0"
+        autoHeight
+        contentHeight="70vh"
         align-center
         v-slots={{
-          footer: () =>
-            viewOnly.value ? undefined : (
-              <div class={css(cs.flex, cs.jc_fe, cs.gap_x2)}>
-                <ElButton onClick={handleClose}>取消</ElButton>
-                <ElButton type="primary" onClick={handleSave}>
-                  保存
-                </ElButton>
+          footer: () => (
+            <div class={footerClass}>
+              <div class={footerMetaClass}>
+                <span class={idChipClass}>{form.id}</span>
+                <span>
+                  {isReference.value
+                    ? '引用模块数据源，wire 字段随模块只读'
+                    : isEdit.value
+                      ? '编辑已有数据源'
+                      : '新增数据源，保存后可在画布中引用'}
+                </span>
               </div>
-            ),
+              <div class={footerActionsClass}>
+                {viewOnly.value ? (
+                  <ElButton type="primary" onClick={handleClose}>
+                    关闭
+                  </ElButton>
+                ) : (
+                  <>
+                    <ElButton onClick={handleClose}>取消</ElButton>
+                    <ElButton type="primary" onClick={handleSave}>
+                      保存
+                    </ElButton>
+                  </>
+                )}
+              </div>
+            </div>
+          ),
         }}
       >
-        <FormList ref={formRefCommon} modelValue={form} schema={commonSchema.value} />
-        {form.sourceType === 'api' ? (
-          <div class={css({ marginTop: '4px' })}>
-            <ElTabs
-              v-model={activeTab.value}
-              class={css({
-                '& .el-tabs__header': { marginBottom: '20px' },
-                '& .el-tabs__item': { padding: '0 12px' },
-              })}
-            >
-              <ElTabPane label="入参" name="request">
-                <FormList
-                  ref={formRefRequest}
-                  modelValue={form}
-                  schema={apiRequestSchema.value}
-                  v-slots={{
-                    params: () => (
-                      <CodeEditor
-                        class={css(cs.wid_100, { height: '120px' })}
-                        v-model={form.params}
-                        readOnly={props.readonly}
-                      />
-                    ),
-                    body: () => (
-                      <CodeEditor
-                        class={css(cs.wid_100, { height: '160px' })}
-                        v-model={form.body}
-                        readOnly={props.readonly}
-                      />
-                    ),
-                  }}
-                />
-              </ElTabPane>
-              <ElTabPane label="出参" name="response">
-                <FormList ref={formRefResponse} modelValue={form} schema={apiResponseSchema.value} />
-              </ElTabPane>
-              <ElTabPane label="拦截器" name="interceptor">
-                <div class={css({ overflowX: 'auto', display: 'flex', flexDirection: 'column', gap: '12px' })}>
-                  <InterceptorOnion
-                    env={activeEnv.value}
-                    moduleL1={moduleInterceptors.value}
-                    pageL2={pageInterceptors.value}
-                    defL3={interfaceInterceptors.value}
-                    overlay={isReference.value ? overlayAfterDraft.value : null}
-                    ifaceName={isReference.value ? '接口(模块源)' : '本接口'}
-                  />
-                  <InterceptorConfigEntry
-                    caption={isReference.value ? '模块数据源拦截器（只读）' : '本接口拦截器'}
-                    modelValue={interfaceInterceptors.value}
-                    readonly={isReference.value || viewOnly.value}
-                    contextCandidates={interceptorContextCandidates.value}
-                    onUpdate:modelValue={(value: RequestInterceptors | null) => {
-                      if (!isReference.value) interceptorsDraft.value = value;
-                    }}
-                  />
-                  {isReference.value && (
-                    <InterceptorConfigEntry
-                      caption="本页追加后置（仅本页）"
-                      only="after"
-                      modelValue={overlayModel.value}
-                      readonly={viewOnly.value}
-                      contextCandidates={interceptorContextCandidates.value}
-                      onUpdate:modelValue={setOverlay}
-                    />
+        <div class={layoutClass}>
+          <nav class={navClass}>
+            {sections.value.map((section) => (
+              <button
+                type="button"
+                key={section.key}
+                class={[navItemClass, activeTab.value === section.key ? 'is-active' : '']}
+                onClick={() => (activeTab.value = section.key)}
+              >
+                <span class="nav-icon">{h(section.icon)}</span>
+                <span>{section.label}</span>
+                {section.count !== undefined ? <span class={navCountClass}>{section.count}</span> : null}
+              </button>
+            ))}
+          </nav>
+
+          <div class={panelClass}>
+            <div class={panelHeadClass}>
+              <div style={{ minWidth: 0 }}>
+                <div class={panelTitleClass}>{activeSection.value.label}</div>
+                <div class={panelDescClass}>{activeSection.value.description}</div>
+              </div>
+              {activeTab.value === 'basic' && isReference.value ? (
+                <div class={panelExtraClass}>
+                  <span class={readonlyBadgeClass}>模块引用</span>
+                </div>
+              ) : null}
+              {activeTab.value === 'contract' ? (
+                <div class={panelExtraClass}>
+                  {contractReadonly.value ? (
+                    <span class={readonlyBadgeClass}>来自模块 · 只读</span>
+                  ) : (
+                    <>
+                      <ElButton size="small" onClick={inferSample}>
+                        从样例推断
+                      </ElButton>
+                      <ElButton size="small" onClick={inferConsumed}>
+                        从组件消费反推
+                      </ElButton>
+                      <ElButton size="small" text type="danger" onClick={clearContract} disabled={!contractDraft.value}>
+                        清空
+                      </ElButton>
+                    </>
                   )}
                 </div>
-              </ElTabPane>
-              <ElTabPane label="VO/DTO 契约" name="contract">
-                <div class={css({ overflowX: 'auto' })}>
-                  <div class={css(cs.flex, cs.ai_c)}>
-                    <span class={css({ fontWeight: 600, fontSize: '14px', flexShrink: 0 })}>
-                      契约字段（VO 出参 / DTO 入参）
-                    </span>
-                    {contractReadonly.value ? (
-                      <span
-                        class={css({
-                          flexShrink: 0,
-                          marginLeft: '8px',
-                          fontSize: '12px',
-                          color: 'var(--el-color-warning)',
-                          background: 'rgba(230,162,60,.14)',
-                          borderRadius: '3px',
-                          padding: '0 6px',
-                          lineHeight: '18px',
-                        })}
-                      >
-                        来自模块 · 只读
-                      </span>
-                    ) : (
-                      <div class={css({ flex: '1', display: 'flex', justifyContent: 'flex-end', gap: '8px' })}>
-                        <ElButton onClick={inferSample}>从样例推断</ElButton>
-                        <ElButton onClick={inferConsumed}>从组件消费反推</ElButton>
-                        <ElButton text type="danger" onClick={clearContract} disabled={!contractDraft.value}>
-                          清空
-                        </ElButton>
-                      </div>
-                    )}
+              ) : null}
+            </div>
+
+            <ElScrollbar ref={panelScrollRef} class={panelScrollClass}>
+              <div class={panelBodyClass}>
+                {/* 基础信息始终挂载：公共字段的校验 ref 不能因切分区而丢失 */}
+                <div style={{ display: activeTab.value === 'basic' ? 'block' : 'none' }}>
+                  <div class={panelFormClass}>
+                    <FormList ref={formRefCommon} modelValue={form} schema={commonSchema.value} labelWidth="120px" />
                   </div>
-                  <div class={css({ fontSize: '13px', color: 'var(--el-text-color-secondary)', margin: '4px 0 6px' })}>
-                    契约作用于信封「{form.resultData || 'data'}
-                    」字段解包后的那一层；从样例推断会自动定位分页行列表（数组容器字段）。
-                  </div>
-                  <ContractEditor
-                    modelValue={contractDraft.value}
-                    readonly={contractReadonly.value}
-                    showBody={isBodyMethod()}
-                    onUpdate:modelValue={(value: ApiContract | null) => {
-                      contractDraft.value = value;
-                    }}
-                  />
                 </div>
-              </ElTabPane>
-            </ElTabs>
+
+                {form.sourceType === 'api' ? (
+                  <>
+                    <div style={{ display: activeTab.value === 'request' ? 'block' : 'none' }}>
+                      <div class={panelFormClass}>
+                        <FormList
+                          ref={formRefRequest}
+                          modelValue={form}
+                          schema={apiRequestSchema.value}
+                          labelWidth="120px"
+                          v-slots={{
+                            params: () => (
+                              <CodeEditor
+                                class={css(cs.wid_100, { height: '120px' })}
+                                v-model={form.params}
+                                readOnly={props.readonly}
+                              />
+                            ),
+                            body: () => (
+                              <CodeEditor
+                                class={css(cs.wid_100, { height: '160px' })}
+                                v-model={form.body}
+                                readOnly={props.readonly}
+                              />
+                            ),
+                          }}
+                        />
+                      </div>
+                    </div>
+
+                    <div style={{ display: activeTab.value === 'response' ? 'block' : 'none' }}>
+                      <div class={panelFormClass}>
+                        <FormList
+                          ref={formRefResponse}
+                          modelValue={form}
+                          schema={apiResponseSchema.value}
+                          labelWidth="120px"
+                        />
+                      </div>
+                    </div>
+
+                    <div style={{ display: activeTab.value === 'interceptor' ? 'block' : 'none' }}>
+                      <div class={interceptorPanelClass}>
+                        <div class={previewCardClass}>
+                          <div
+                            class={previewHeadClass}
+                            role="button"
+                            tabindex={0}
+                            onClick={() => (onionOpen.value = !onionOpen.value)}
+                            onKeydown={(event: KeyboardEvent) => {
+                              if (event.key !== 'Enter' && event.key !== ' ') return;
+                              event.preventDefault();
+                              onionOpen.value = !onionOpen.value;
+                            }}
+                          >
+                            <span class={previewTitleClass}>生效链预览</span>
+                            <span class={previewHintClass}>模块 → 页面 → 本接口</span>
+                            <span class={previewToggleClass}>
+                              {onionOpen.value ? '收起' : '展开'}
+                              <ElIcon size={12} class={chevronClass(onionOpen.value)}>
+                                <ArrowDown />
+                              </ElIcon>
+                            </span>
+                          </div>
+                          {onionOpen.value ? (
+                            <div class={previewBodyClass}>
+                              <InterceptorOnion
+                                flat
+                                env={activeEnv.value}
+                                moduleL1={moduleInterceptors.value}
+                                pageL2={pageInterceptors.value}
+                                defL3={interfaceInterceptors.value}
+                                overlay={isReference.value ? overlayAfterDraft.value : null}
+                                ifaceName={isReference.value ? '接口(模块源)' : '本接口'}
+                              />
+                            </div>
+                          ) : null}
+                        </div>
+                        <InterceptorRuleList
+                          caption={isReference.value ? '模块数据源拦截器（只读）' : '本接口拦截器'}
+                          hint={
+                            isReference.value
+                              ? '跟随模块接口定义，页面内不可修改'
+                              : '请求发出前 / 响应写回前，仅作用于本接口'
+                          }
+                          modelValue={interfaceInterceptors.value}
+                          readonly={isReference.value || viewOnly.value}
+                          contextCandidates={interceptorContextCandidates.value}
+                          onUpdate:modelValue={(value: RequestInterceptors | null) => {
+                            if (!isReference.value) interceptorsDraft.value = value;
+                          }}
+                        />
+                        {isReference.value && (
+                          <InterceptorRuleList
+                            caption="本页追加后置（仅本页）"
+                            hint="在模块拦截之后、页面全局之前执行"
+                            only="after"
+                            modelValue={overlayModel.value}
+                            readonly={viewOnly.value}
+                            contextCandidates={interceptorContextCandidates.value}
+                            onUpdate:modelValue={setOverlay}
+                          />
+                        )}
+                      </div>
+                    </div>
+
+                    <div style={{ display: activeTab.value === 'contract' ? 'block' : 'none' }}>
+                      <ContractEditor
+                        modelValue={contractDraft.value}
+                        readonly={contractReadonly.value}
+                        showBody={isBodyMethod()}
+                        onUpdate:modelValue={(value: ApiContract | null) => {
+                          contractDraft.value = value;
+                        }}
+                      />
+                    </div>
+                  </>
+                ) : (
+                  <div style={{ display: activeTab.value === 'content' ? 'block' : 'none' }}>
+                    <div class={panelFormClass}>
+                      <FormList
+                        ref={formRefExtra}
+                        modelValue={form}
+                        schema={extraSchema.value}
+                        labelWidth="120px"
+                        v-slots={{
+                          data: () => (
+                            <CodeEditor
+                              class={css(cs.wid_100, { height: '120px' })}
+                              v-model={form.data}
+                              readOnly={props.readonly}
+                            />
+                          ),
+                          expression: () => (
+                            <CodeEditor
+                              class={css(cs.wid_100, { height: '120px' })}
+                              v-model={form.expression}
+                              readOnly={props.readonly}
+                            />
+                          ),
+                          sql: () => (
+                            <CodeEditor
+                              class={css(cs.wid_100, { height: '120px' })}
+                              language="sql"
+                              v-model={form.sql}
+                              readOnly={props.readonly}
+                            />
+                          ),
+                        }}
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+            </ElScrollbar>
           </div>
-        ) : (
-          <FormList
-            ref={formRefExtra}
-            modelValue={form}
-            schema={extraSchema.value}
-            v-slots={{
-              data: () => (
-                <CodeEditor
-                  class={css(cs.wid_100, { height: '120px' })}
-                  v-model={form.data}
-                  readOnly={props.readonly}
-                />
-              ),
-              expression: () => (
-                <CodeEditor
-                  class={css(cs.wid_100, { height: '120px' })}
-                  v-model={form.expression}
-                  readOnly={props.readonly}
-                />
-              ),
-              sql: () => (
-                <CodeEditor
-                  class={css(cs.wid_100, { height: '120px' })}
-                  language="sql"
-                  v-model={form.sql}
-                  readOnly={props.readonly}
-                />
-              ),
-            }}
-          />
-        )}
+        </div>
       </Dialog>
     );
   },

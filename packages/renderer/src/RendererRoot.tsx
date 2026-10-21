@@ -6,9 +6,12 @@ import type {
   PageVariable,
   PageDictRef,
   PageConfigProps,
+  StyleSet,
+  StyleSetMode,
 } from '@free-code/types';
 import { FreeRender } from '@free-code/components';
 import type { ComponentLoader, ComponentConfig } from '@free-code/components';
+import { ThemeProvider } from '@free-code/ui/src/Themes/ThemeProvider';
 import { usePageStore, useDictStore } from '@free-code/store';
 
 export default defineComponent({
@@ -36,6 +39,15 @@ export default defineComponent({
       type: Object as PropType<{ props?: PageConfigProps } & Record<string, any>>,
       default: () => ({}),
     },
+    // —— 样式集 / 主题 ——
+    styleSets: { type: Array as PropType<StyleSet[]>, default: undefined },
+    styleSetIds: { type: Array as PropType<string[]>, default: undefined },
+    mode: { type: String as PropType<StyleSetMode>, default: undefined },
+    baseTokens: { type: Object as PropType<Partial<Record<string, string>>>, default: undefined },
+    /** 根 Provider 默认把主题变量同步到 <html>，供 teleport 弹层继承 */
+    applyThemeToRoot: { type: Boolean, default: true },
+    /** false 时整页不播放交互效果 */
+    effectsEnabled: { type: Boolean, default: true },
   },
   setup(props) {
     // 引导页面运行时：同步数据源/变量/请求配置到 store。
@@ -49,12 +61,38 @@ export default defineComponent({
     pageStore.setConfigProps(props.config?.props || {});
     if (props.variables.length) pageStore.setVariables(props.variables);
     if (Object.keys(props.apis).length) pageStore.setApis(props.apis);
-    // 预加载页面字典（引用模式：dictStore 按 dictType 从 API 拉取）
+    // 预加载页面字典：本地 / 快照字典直接写入条目；纯引用按 dictType 从 API 拉取
     if (props.dicts.length) {
       const dictStore = useDictStore();
-      props.dicts.forEach((dict) => dictStore.ensureLoaded(dict.dictType));
+      props.dicts.forEach((dict) => {
+        if (dict.items !== undefined && dict.source?.mode !== 'reference') {
+          dictStore.setItems(dict.dictType, dict.items);
+        } else {
+          dictStore.ensureLoaded(dict.dictType);
+        }
+      });
     }
 
-    return () => <FreeRender elements={props.elements} elementsMap={props.elementsMap} registry={props.registry} />;
+    return () => (
+      <ThemeProvider
+        mode={props.mode}
+        styleSets={props.styleSets}
+        styleSetIds={props.styleSetIds}
+        tokens={props.baseTokens}
+        applyToRoot={props.applyThemeToRoot}
+      >
+        <FreeRender
+          elements={props.elements}
+          elementsMap={props.elementsMap}
+          registry={props.registry}
+          effectsEnabled={props.effectsEnabled}
+          renderThemeScope={(styleSetId, content, key) => (
+            <ThemeProvider key={key} styleSetIds={[styleSetId]}>
+              {content}
+            </ThemeProvider>
+          )}
+        />
+      </ThemeProvider>
+    );
   },
 });

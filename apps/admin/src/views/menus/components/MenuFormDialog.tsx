@@ -75,7 +75,13 @@ export default defineComponent({
         props: { clearable: true, placeholder: '无（顶级菜单）' },
         options: parentTree.value.map((menu) => ({ label: menu.label, value: menu.id })),
       },
-      { value: 'code', label: '菜单编码', type: 'input', required: true, props: { placeholder: '如 pages、pages.trash' } },
+      {
+        value: 'code',
+        label: '菜单编码',
+        type: 'input',
+        required: true,
+        props: { placeholder: '如 pages、pages.trash' },
+      },
       { value: 'label', label: '显示名称', type: 'input', required: true, props: { placeholder: '如 页面管理' } },
       { value: 'icon', label: '图标', type: 'input', props: { placeholder: '如 ep/document' } },
       { value: 'path', label: '路由路径', type: 'input', props: { placeholder: '如 /admin/pages（分组留空）' } },
@@ -117,7 +123,9 @@ export default defineComponent({
         modelValue={props.modelValue}
         onUpdate:modelValue={(value: boolean) => emit('update:modelValue', value)}
         title={isEdit.value ? '编辑菜单' : '新增菜单'}
-        width="500px"
+        width="560px"
+        autoHeight
+        contentHeight="60vh"
       >
         {{
           default: () => <FormList schema={schema.value} modelValue={form} labelWidth="90px" />,

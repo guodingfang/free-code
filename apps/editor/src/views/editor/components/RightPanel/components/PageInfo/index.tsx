@@ -1,9 +1,10 @@
 import { computed, defineComponent, onMounted, ref } from 'vue';
-import { ElDescriptions, ElDescriptionsItem, ElOption, ElSelect, ElTag } from 'element-plus';
+import { ElDescriptions, ElDescriptionsItem, ElTag } from 'element-plus';
 import { css } from '@emotion/css';
 import { usePageStore } from '@free-code/store';
-import type { SystemSettings, StyleSet } from '@free-code/types';
-import { getSettingsApi, getStyleSetsByModuleApi } from '@/api';
+import type { SystemSettings } from '@free-code/types';
+import { getSettingsApi } from '@/api';
+import PageStyleSetConfig from '@/components/PageStyleSetConfig';
 
 const descClass = css`
   .el-descriptions__label {
@@ -22,95 +23,19 @@ const sectionTitle = css({
   color: 'var(--el-text-color-primary)',
 });
 
-const colorSwatch = css({
-  display: 'flex',
-  alignItems: 'center',
-  gap: '8px',
-});
-
-const swatchBox = css({
-  width: '16px',
-  height: '16px',
-  borderRadius: '3px',
-  border: '1px solid var(--el-border-color)',
-});
-
 export default defineComponent({
   name: 'PageInfo',
   setup() {
     const pageStore = usePageStore();
     const systemSettings = ref<SystemSettings | null>(null);
-    const styleSets = ref<StyleSet[]>([]);
-    const activeStyleSetId = ref<string>('');
 
-    const config = computed(() => pageStore.config.props);
-    const pageStyle = computed(() => pageStore.config.style || {});
-
-    const moduleName = computed(() => {
-      const moduleId = pageStore.moduleId;
-      if (!moduleId) return '—';
-      const map: Record<string, string> = {
-        mod_shanxi: '山西新能源',
-        mod_shaanxi: '陕西新能源',
-      };
-      return map[moduleId] || moduleId;
-    });
-
-    /** 应用样式集 token 到页面根元素 */
-    const applyTokens = (tokens: Record<string, string>) => {
-      const root = document.documentElement;
-      Object.entries(tokens).forEach(([key, value]) => {
-        root.style.setProperty(key, value);
-      });
-    };
-
-    /** 清除样式集 token */
-    const clearTokens = () => {
-      const root = document.documentElement;
-      const tokenKeys = [
-        '--primary-color',
-        '--primary-color-foreground',
-        '--foreground-color',
-        '--foreground-color-secondary',
-        '--foreground-color-emphasis',
-        '--foreground-color-active',
-        '--background-color',
-        '--background-color-subtle',
-        '--background-color-emphasis',
-        '--background-color-glass',
-        '--background-color-white',
-        '--overlay-color',
-        '--border-color',
-        '--border-radius',
-      ];
-      tokenKeys.forEach((key) => root.style.removeProperty(key));
-    };
-
-    /** 切换样式集 */
-    const onStyleSetChange = (id: string) => {
-      activeStyleSetId.value = id;
-      const selectedStyleSet = styleSets.value.find((styleSet) => styleSet.id === id);
-      if (selectedStyleSet?.tokens) {
-        applyTokens(selectedStyleSet.tokens);
-      } else {
-        clearTokens();
-      }
-    };
+    // 模块名称随页面详情由后端返回（schema.moduleName）；没有就退回模块 ID
+    const moduleName = computed(() => pageStore.moduleName || pageStore.moduleId || '—');
 
     onMounted(async () => {
       try {
         systemSettings.value = await getSettingsApi();
       } catch {}
-
-      if (pageStore.moduleId) {
-        try {
-          const moduleStyleSets = await getStyleSetsByModuleApi(pageStore.moduleId);
-          styleSets.value = moduleStyleSets;
-          if (moduleStyleSets.length > 0) {
-            activeStyleSetId.value = moduleStyleSets[0].id;
-          }
-        } catch {}
-      }
     });
 
     return () => (
@@ -144,41 +69,7 @@ export default defineComponent({
               {systemSettings.value?.language === 'en-US' ? 'English' : '简体中文'}
             </ElDescriptionsItem>
             <ElDescriptionsItem label="样式集">
-              {styleSets.value.length > 0 ? (
-                <ElSelect
-                  modelValue={activeStyleSetId.value}
-                  onChange={onStyleSetChange}
-                  size="small"
-                  style={{ width: '100%' }}
-                >
-                  {styleSets.value.map((styleSet) => (
-                    <ElOption key={styleSet.id} label={styleSet.name} value={styleSet.id} />
-                  ))}
-                </ElSelect>
-              ) : (
-                <span style={{ color: 'var(--el-text-color-placeholder)' }}>未配置</span>
-              )}
-            </ElDescriptionsItem>
-            <ElDescriptionsItem label="主题色">
-              <div class={colorSwatch}>
-                <div class={swatchBox} style={{ background: config.value?.theme || '#0051fc' }} />
-                <span style={{ fontSize: '12px' }}>{config.value?.theme || '#0051fc'}</span>
-              </div>
-            </ElDescriptionsItem>
-            <ElDescriptionsItem label="文字颜色">
-              <div class={colorSwatch}>
-                <div class={swatchBox} style={{ background: pageStyle.value.color || '#1f2937' }} />
-                <span style={{ fontSize: '12px' }}>{pageStyle.value.color || '#1f2937'}</span>
-              </div>
-            </ElDescriptionsItem>
-            <ElDescriptionsItem label="背景色">
-              <div class={colorSwatch}>
-                <div class={swatchBox} style={{ background: pageStyle.value.backgroundColor || '#f0f2f5' }} />
-                <span style={{ fontSize: '12px' }}>{pageStyle.value.backgroundColor || '#f0f2f5'}</span>
-              </div>
-            </ElDescriptionsItem>
-            <ElDescriptionsItem label="内边距">
-              <span style={{ fontSize: '12px', fontFamily: 'monospace' }}>{pageStyle.value.padding || '0'}</span>
+              <PageStyleSetConfig compact showHeader={false} />
             </ElDescriptionsItem>
           </ElDescriptions>
         </div>

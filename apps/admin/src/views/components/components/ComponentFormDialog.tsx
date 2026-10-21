@@ -81,8 +81,10 @@ export default defineComponent({
         modelValue={props.modelValue}
         onUpdate:modelValue={(value: boolean) => emit('update:modelValue', value)}
         title={props.component ? `编辑组合组件「${props.component.name}」` : '组合组件'}
-        width="520px"
+        width="560px"
         align-center
+        autoHeight
+        contentHeight="60vh"
         v-slots={{
           footer: () => (
             <div class={css(cs.flex, cs.jc_fe, cs.gap_x2)}>

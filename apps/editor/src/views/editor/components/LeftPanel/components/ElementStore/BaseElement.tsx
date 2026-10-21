@@ -20,7 +20,7 @@ export default defineComponent({
                 title={component.title}
                 name={component.type}
               >
-                <div class={css(cs.px_x2, cs.flex, cs.fw_w, cs.rg_x4, cs.cg_x6)}>
+                <div class={css(cs.px_x3, cs.flex, cs.fw_w, cs.rg_x4, cs.cg_x5)}>
                   {component.data.map((item) => (
                     <div class={css(cs.flex, cs.center)}>
                       <DragElementItem {...item} />

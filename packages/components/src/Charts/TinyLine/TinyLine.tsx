@@ -9,7 +9,7 @@ export default defineComponent<ComponentType & { componentRef: any }>({
   setup(props) {
     const { containerRef: chartRef } = useECharts(() => {
       const configProps = props.config?.props || {};
-      const color = configProps.color || '#409eff';
+      const color = configProps.color || 'var(--primary-color)';
       return {
         grid: { top: 0, right: 0, bottom: 0, left: 0 },
         xAxis: { show: false, type: 'category' },
@@ -19,7 +19,7 @@ export default defineComponent<ComponentType & { componentRef: any }>({
           data: parseData(configProps.data),
           lineStyle: { color },
           itemStyle: { color },
-          ...(configProps.areaFill ? { areaStyle: { color: `${color}20` } } : {}),
+          ...(configProps.areaFill ? { areaStyle: { color, opacity: 0.12 } } : {}),
         }],
       };
     });

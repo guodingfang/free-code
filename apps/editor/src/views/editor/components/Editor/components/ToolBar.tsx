@@ -1,24 +1,12 @@
-import { computed, defineComponent, defineAsyncComponent, ref } from 'vue';
-import { ElInputNumber, ElButton, ElIcon, ElPopover, ElDialog } from 'element-plus';
+import { computed, defineComponent, ref } from 'vue';
+import { ElInputNumber, ElButton, ElIcon, ElPopover } from 'element-plus';
 import { css } from '@emotion/css';
 import { cs } from '@free-code/utils/style';
-import {
-  RefreshLeft,
-  RefreshRight,
-  Clock,
-  FullScreen,
-  View,
-  MagicStick,
-  Box,
-  Connection,
-  Document,
-} from '@element-plus/icons-vue';
+import { RefreshLeft, RefreshRight, Clock, FullScreen, View, Box, Connection, Document } from '@element-plus/icons-vue';
 import { useEditorStore, usePageStore, useDataStore } from '@free-code/store';
 import { FlowEditorDialog, extractMappingEntries, diffMappingEntries, applyMappingOps } from '@free-code/flow';
 import SaveCompositeDialog from './SaveCompositeDialog';
 import OpenApiExportDialog from './OpenApiExportDialog';
-
-const AiChat = defineAsyncComponent(() => import('@free-code/ai').then((module) => module.AiChat));
 
 export interface HistoryItem {
   label: string;
@@ -71,7 +59,6 @@ export default defineComponent({
   },
   setup(props) {
     const historyVisible = ref(false);
-    const aiVisible = ref(false);
     const saveCompositeVisible = ref(false);
     const flowVisible = ref(false);
     const exportVisible = ref(false);
@@ -278,23 +265,7 @@ export default defineComponent({
               </ElIcon>
               <span style={{ marginLeft: '4px' }}>存为组件</span>
             </ElButton>
-            <ElButton
-              class={css(cs.ml_x2)}
-              link
-              size="small"
-              type={aiVisible.value ? 'primary' : 'default'}
-              onClick={() => (aiVisible.value = true)}
-            >
-              <ElIcon size="16">
-                <MagicStick />
-              </ElIcon>
-            </ElButton>
           </div>
-          <ElDialog v-model={aiVisible.value} title="AI 助手" width="520px" align-center>
-            <div class={css({ height: '560px' })}>
-              <AiChat />
-            </div>
-          </ElDialog>
           <SaveCompositeDialog v-model={saveCompositeVisible.value} selected={editorStore.selectedElement} />
           <OpenApiExportDialog
             modelValue={exportVisible.value}

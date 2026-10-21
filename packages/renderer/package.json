@@ -15,7 +15,8 @@
     "@free-code/components": "workspace:*",
     "@free-code/types": "workspace:*",
     "@free-code/store": "workspace:*",
-    "@free-code/plugins": "workspace:*"
+    "@free-code/plugins": "workspace:*",
+    "@free-code/ui": "workspace:*"
   },
   "peerDependencies": {
     "vue": "catalog:"

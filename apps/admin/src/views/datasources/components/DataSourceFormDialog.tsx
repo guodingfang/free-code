@@ -1,17 +1,6 @@
 import { computed, defineComponent, reactive, ref, watch } from 'vue';
-import {
-  ElButton,
-  ElForm,
-  ElFormItem,
-  ElInput,
-  ElInputNumber,
-  ElMessage,
-  ElOption,
-  ElScrollbar,
-  ElSelect,
-  ElSwitch,
-} from 'element-plus';
-import { Delete } from '@element-plus/icons-vue';
+import { ElButton, ElInput, ElInputNumber, ElMessage, ElOption, ElScrollbar, ElSelect, ElSwitch } from 'element-plus';
+import { Delete, Plus } from '@element-plus/icons-vue';
 import { css } from '@emotion/css';
 import type { ApiSourceType, DataSource, DataSourceStatus, ModuleItem, RequestInterceptors } from '@free-code/types';
 import { createDataSourceApi, updateDataSourceApi } from '@/api';
@@ -118,6 +107,143 @@ const parseJson = (jsonText: string): any => {
 };
 
 const clone = <T,>(value: T): T => (value == null ? value : JSON.parse(JSON.stringify(value)));
+
+const basicGridClass = css({
+  display: 'grid',
+  gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+  gap: '12px 16px',
+  paddingBottom: '14px',
+  borderBottom: '1px solid var(--el-border-color-lighter)',
+  '@media (max-width: 900px)': {
+    gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+  },
+});
+
+const gridClass = css({
+  display: 'grid',
+  gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+  gap: '12px 16px',
+  '@media (max-width: 720px)': {
+    gridTemplateColumns: '1fr',
+  },
+});
+
+const fullRowClass = css({ gridColumn: '1 / -1' });
+
+const fieldClass = css({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: '6px',
+  minWidth: 0,
+});
+
+const fieldLabelClass = css({
+  display: 'flex',
+  gap: '3px',
+  fontSize: '12px',
+  lineHeight: '16px',
+  color: 'var(--el-text-color-secondary)',
+});
+
+const requiredClass = css({ color: 'var(--el-color-danger)' });
+
+const switchRowClass = css({
+  display: 'flex',
+  alignItems: 'center',
+  gap: '8px',
+  height: '32px',
+});
+
+const switchTextClass = css({
+  fontSize: '13px',
+  color: 'var(--el-text-color-regular)',
+});
+
+const sectionClass = css({ marginTop: '16px' });
+
+const sectionHeaderClass = css({
+  display: 'flex',
+  alignItems: 'center',
+  gap: '8px',
+  marginBottom: '10px',
+});
+
+const sectionTitleClass = css({
+  fontSize: '13px',
+  fontWeight: 600,
+  color: 'var(--el-text-color-primary)',
+});
+
+const sectionMetaClass = css({
+  fontSize: '12px',
+  color: 'var(--el-text-color-secondary)',
+});
+
+const sectionSpacerClass = css({ flex: 1 });
+
+const hintClass = css({
+  marginBottom: '8px',
+  fontSize: '12px',
+  lineHeight: '18px',
+  color: 'var(--el-text-color-secondary)',
+});
+
+const boxClass = css({
+  padding: '8px',
+  border: '1px solid var(--el-border-color-lighter)',
+  borderRadius: '6px',
+  background: 'var(--el-fill-color-lighter)',
+});
+
+const headerRowClass = css({
+  display: 'flex',
+  alignItems: 'center',
+  gap: '8px',
+  padding: '6px 8px',
+  marginBottom: '6px',
+  border: '1px solid var(--el-border-color-lighter)',
+  borderRadius: '6px',
+  background: 'var(--el-bg-color)',
+  '&:last-child': { marginBottom: 0 },
+});
+
+const headerKeyClass = css({ width: '38%' });
+
+const headerValueClass = css({ flex: 1, minWidth: 0 });
+
+const rowEmptyClass = css({
+  padding: '12px 0',
+  textAlign: 'center',
+  fontSize: '12px',
+  color: 'var(--el-text-color-placeholder)',
+});
+
+const codeTextareaClass = css({
+  '& textarea': {
+    fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+    fontSize: '12px',
+    lineHeight: 1.6,
+  },
+});
+
+const previewButtonRowClass = css({ marginTop: '6px' });
+
+const previewWrapClass = css({
+  marginTop: '6px',
+  border: '1px solid var(--el-border-color-lighter)',
+  borderRadius: '6px',
+  background: 'var(--el-fill-color-lighter)',
+});
+
+const previewClass = css({
+  margin: 0,
+  padding: '10px 12px',
+  fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+  fontSize: '12px',
+  lineHeight: 1.6,
+  whiteSpace: 'pre-wrap',
+  wordBreak: 'break-all',
+});
 
 /** 新建/编辑数据源弹窗：sourceType 切换动态表单，admin 用 ElInput textarea 替代 monaco CodeEditor */
 export default defineComponent({
@@ -259,216 +385,295 @@ export default defineComponent({
       }
     });
 
+    /** 字段：标签在上，控件在下；full 为跨整行 */
+    const renderField = (
+      label: string,
+      control: any,
+      options?: { required?: boolean; full?: boolean; title?: string; fieldKey?: string },
+    ) => (
+      <div key={options?.fieldKey} class={[fieldClass, options?.full ? fullRowClass : '']}>
+        <span class={fieldLabelClass} title={options?.title}>
+          {label}
+          {options?.required ? <span class={requiredClass}>*</span> : null}
+        </span>
+        {control}
+      </div>
+    );
+
+    const renderSection = (title: string, body: any, options?: { meta?: string; extra?: any }) => (
+      <section class={sectionClass}>
+        <div class={sectionHeaderClass}>
+          <span class={sectionTitleClass}>{title}</span>
+          {options?.meta ? <span class={sectionMetaClass}>{options.meta}</span> : null}
+          <span class={sectionSpacerClass} />
+          {options?.extra}
+        </div>
+        {body}
+      </section>
+    );
+
     return () => (
       <Dialog
         modelValue={props.modelValue}
         title={isEdit() ? '编辑数据源' : '新建数据源'}
-        width="680px"
+        width="860px"
+        contentPadding="12px 0 8px 0"
+        autoHeight
+        contentHeight="68vh"
         onUpdate:modelValue={(value: boolean) => emit('update:modelValue', value)}
       >
         {{
           default: () => (
-            <ElForm labelWidth="110px">
-              <ElScrollbar maxHeight="60vh">
-                <div style={{ paddingRight: '8px' }}>
-                  <ElFormItem label="数据源编码" required>
-                    <ElInput
-                      v-model={form.code}
-                      placeholder="唯一编码，如 user_list"
-                      maxlength={50}
-                      disabled={isEdit()}
-                    />
-                  </ElFormItem>
-                  <ElFormItem label="数据源名称" required>
-                    <ElInput v-model={form.name} placeholder="如 用户列表" maxlength={50} />
-                  </ElFormItem>
-                  <ElFormItem label="归属模块" required>
-                    <ElSelect v-model={form.moduleId} style={{ width: '100%' }} filterable placeholder="选择模块">
-                      {props.modules.map((module) => (
-                        <ElOption key={module.id} label={module.name} value={module.id} />
-                      ))}
-                    </ElSelect>
-                  </ElFormItem>
-                  <ElFormItem label="类型">
-                    <ElSelect v-model={form.sourceType} style={{ width: '100%' }}>
-                      {SOURCE_TYPE_OPTIONS.map((option) => (
-                        <ElOption key={option.value} label={option.label} value={option.value} />
-                      ))}
-                    </ElSelect>
-                  </ElFormItem>
-                  <ElFormItem label="自动加载">
+            <div>
+              <div class={basicGridClass}>
+                {renderField(
+                  '数据源编码',
+                  <ElInput
+                    v-model_trim={form.code}
+                    placeholder="唯一编码，如 user_list"
+                    maxlength={50}
+                    disabled={isEdit()}
+                  />,
+                  { required: true, title: isEdit() ? '数据源编码创建后不可修改' : undefined },
+                )}
+                {renderField(
+                  '数据源名称',
+                  <ElInput v-model_trim={form.name} placeholder="如 用户列表" maxlength={50} />,
+                  {
+                    required: true,
+                  },
+                )}
+                {renderField(
+                  '归属模块',
+                  <ElSelect v-model={form.moduleId} style={{ width: '100%' }} filterable placeholder="选择模块">
+                    {props.modules.map((module) => (
+                      <ElOption key={module.id} label={module.name} value={module.id} />
+                    ))}
+                  </ElSelect>,
+                  { required: true },
+                )}
+                {renderField(
+                  '类型',
+                  <ElSelect v-model={form.sourceType} style={{ width: '100%' }}>
+                    {SOURCE_TYPE_OPTIONS.map((option) => (
+                      <ElOption key={option.value} label={option.label} value={option.value} />
+                    ))}
+                  </ElSelect>,
+                )}
+                {renderField(
+                  '状态',
+                  <div class={switchRowClass}>
+                    <ElSwitch v-model={form.status} active-value="enabled" inactive-value="disabled" />
+                    <span class={switchTextClass}>{form.status === 'enabled' ? '启用' : '停用'}</span>
+                  </div>,
+                )}
+                {renderField(
+                  '自动加载',
+                  <div class={switchRowClass}>
                     <ElSwitch v-model={form.autoLoad} />
-                  </ElFormItem>
-                  <ElFormItem label="状态">
-                    <ElSelect v-model={form.status} style={{ width: '100%' }}>
-                      <ElOption label="启用" value="enabled" />
-                      <ElOption label="停用" value="disabled" />
-                    </ElSelect>
-                  </ElFormItem>
-                  <ElFormItem label="描述">
-                    <ElInput
-                      v-model={form.description}
-                      type="textarea"
-                      rows={2}
-                      placeholder="数据源说明"
-                      maxlength={200}
-                    />
-                  </ElFormItem>
+                    <span class={switchTextClass}>{form.autoLoad ? '加载时自动请求' : '手动触发'}</span>
+                  </div>,
+                )}
+                {renderField(
+                  '描述',
+                  <ElInput
+                    v-model={form.description}
+                    type="textarea"
+                    rows={2}
+                    placeholder="数据源说明（可选）"
+                    maxlength={200}
+                  />,
+                  { full: true },
+                )}
+              </div>
 
-                  {form.sourceType === 'api' && (
-                    <>
-                      <ElFormItem label="请求 URL">
-                        <ElInput v-model={form.url} placeholder="/api/users" maxlength={200} />
-                      </ElFormItem>
-                      <ElFormItem label="请求方式">
+              {form.sourceType === 'api' && (
+                <>
+                  {renderSection(
+                    '请求配置',
+                    <div class={gridClass}>
+                      {renderField(
+                        '请求 URL',
+                        <ElInput v-model={form.url} placeholder="/api/users" maxlength={200} />,
+                        { full: true },
+                      )}
+                      {renderField(
+                        '请求方式',
                         <ElSelect v-model={form.method} style={{ width: '100%' }}>
                           {METHODS.map((method) => (
                             <ElOption key={method} label={method} value={method} />
                           ))}
-                        </ElSelect>
-                      </ElFormItem>
-                      {ENV_FIELDS.map((envField) => (
-                        <ElFormItem key={envField.key} label={envField.label}>
-                          <ElInput v-model={form[envField.key]} placeholder={envField.placeholder} maxlength={200} />
-                        </ElFormItem>
-                      ))}
-                      <ElFormItem label="超时(ms)">
-                        <ElInputNumber v-model={form.timeout} min={0} step={1000} style={{ width: '100%' }} />
-                      </ElFormItem>
-                      <ElFormItem label="请求头">
-                        <div style={{ width: '100%' }}>
-                          {form.headerRows.map((headerRow, index) => (
-                            <div key={index} style={{ display: 'flex', gap: '8px', marginBottom: '8px' }}>
-                              <ElInput v-model={headerRow.key} placeholder="Header 名" style={{ width: '40%' }} />
-                              <ElInput v-model={headerRow.value} placeholder="值" style={{ flex: 1 }} />
-                              <ElButton icon={Delete} onClick={() => form.headerRows.splice(index, 1)} />
-                            </div>
-                          ))}
-                          <ElButton size="small" onClick={() => form.headerRows.push({ key: '', value: '' })}>
-                            + 添加请求头
-                          </ElButton>
-                        </div>
-                      </ElFormItem>
-                      <ElFormItem label="查询参数">
-                        <ElInput
-                          v-model={form.paramsText}
-                          type="textarea"
-                          rows={3}
-                          placeholder='JSON 对象，如 {"page":1,"pageSize":20}'
-                          class={css({ fontFamily: 'monospace', fontSize: '12px' })}
-                        />
-                      </ElFormItem>
-                      <ElFormItem label="Mock 数据">
-                        <ElInput
-                          v-model={form.mockDataText}
-                          type="textarea"
-                          rows={4}
-                          placeholder="无后端时的本地 mock 响应（JSON），优先级最高"
-                          class={css({ fontFamily: 'monospace', fontSize: '12px' })}
-                        />
-                        <div style={{ width: '100%', marginTop: '4px' }}>
-                          <ElButton
-                            size="small"
-                            link
-                            type="primary"
-                            onClick={() => (showMockPreview.value = !showMockPreview.value)}
-                          >
-                            {showMockPreview.value ? '收起 Mock 预览' : '预览 Mock'}
-                          </ElButton>
-                        </div>
-                        {showMockPreview.value && (
-                          <pre
-                            class={css({
-                              width: '100%',
-                              background: 'var(--el-fill-color-light)',
-                              padding: '8px',
-                              borderRadius: '4px',
-                              marginTop: '4px',
-                            })}
-                          >
-                            {mockPreviewContent.value}
-                          </pre>
-                        )}
-                      </ElFormItem>
-                      <ElFormItem label="成功标识">
-                        <div style={{ display: 'flex', gap: '8px', width: '100%' }}>
-                          <ElInput v-model={form.resultCode} placeholder="code" />
-                          <ElInput v-model={form.resultCodeValue} placeholder="0" />
-                        </div>
-                      </ElFormItem>
-                      <ElFormItem label="数据/消息字段">
-                        <div style={{ display: 'flex', gap: '8px', width: '100%' }}>
-                          <ElInput v-model={form.resultData} placeholder="data" />
-                          <ElInput v-model={form.resultMsg} placeholder="msg" />
-                        </div>
-                      </ElFormItem>
-                      <ElFormItem label="请求拦截器">
-                        <div style={{ width: '100%' }}>
-                          <div
-                            class={css({
-                              fontSize: '12px',
-                              color: 'var(--el-text-color-secondary)',
-                              marginBottom: '6px',
-                              lineHeight: 1.5,
-                            })}
-                          >
-                            L3 数据源级：页面引用本模块数据源时，前置/后置为模块权威（页面只读，仅可追加页面后置）。
+                        </ElSelect>,
+                      )}
+                      {renderField(
+                        '超时（ms）',
+                        <ElInputNumber v-model={form.timeout} min={0} step={1000} style={{ width: '100%' }} />,
+                      )}
+                      {ENV_FIELDS.map((envField) =>
+                        renderField(
+                          envField.label,
+                          <ElInput v-model={form[envField.key]} placeholder={envField.placeholder} maxlength={200} />,
+                          { fieldKey: envField.key },
+                        ),
+                      )}
+                    </div>,
+                  )}
+
+                  {renderSection(
+                    '请求头',
+                    <div class={boxClass}>
+                      {form.headerRows.length === 0 ? (
+                        <div class={rowEmptyClass}>暂无请求头，点击右上角「添加请求头」</div>
+                      ) : (
+                        form.headerRows.map((headerRow, index) => (
+                          <div key={index} class={headerRowClass}>
+                            <ElInput v-model={headerRow.key} class={headerKeyClass} placeholder="Header 名" />
+                            <ElInput v-model={headerRow.value} class={headerValueClass} placeholder="值" />
+                            <ElButton
+                              link
+                              type="danger"
+                              icon={Delete}
+                              onClick={() => form.headerRows.splice(index, 1)}
+                            />
                           </div>
-                          <InterceptorConfigEntry
-                            caption="L3 数据源拦截器"
-                            modelValue={interceptorsDraft.value}
-                            onUpdate:modelValue={(value: RequestInterceptors | null) => {
-                              interceptorsDraft.value = value;
-                            }}
-                          />
-                        </div>
-                      </ElFormItem>
-                    </>
+                        ))
+                      )}
+                    </div>,
+                    {
+                      meta: `${form.headerRows.length} 项`,
+                      extra: (
+                        <ElButton
+                          size="small"
+                          type="primary"
+                          plain
+                          icon={Plus}
+                          onClick={() => form.headerRows.push({ key: '', value: '' })}
+                        >
+                          添加请求头
+                        </ElButton>
+                      ),
+                    },
                   )}
 
-                  {form.sourceType === 'static' && (
-                    <ElFormItem label="静态数据">
-                      <ElInput
-                        v-model={form.dataText}
-                        type="textarea"
-                        rows={6}
-                        placeholder="JSON 数据（对象或数组）"
-                        class={css({ fontFamily: 'monospace', fontSize: '12px' })}
-                      />
-                    </ElFormItem>
+                  {renderSection(
+                    '查询参数',
+                    <ElInput
+                      v-model={form.paramsText}
+                      type="textarea"
+                      rows={3}
+                      placeholder='JSON 对象，如 {"page":1,"pageSize":20}'
+                      class={codeTextareaClass}
+                    />,
                   )}
 
-                  {form.sourceType === 'expression' && (
-                    <ElFormItem label="表达式">
+                  {renderSection(
+                    'Mock 数据',
+                    <div>
                       <ElInput
-                        v-model={form.expressionText}
+                        v-model={form.mockDataText}
                         type="textarea"
                         rows={4}
-                        placeholder="自定义表达式，如 { a: vars.page }"
-                        class={css({ fontFamily: 'monospace', fontSize: '12px' })}
+                        placeholder="无后端时的本地 mock 响应（JSON），优先级最高"
+                        class={codeTextareaClass}
                       />
-                    </ElFormItem>
+                      <div class={previewButtonRowClass}>
+                        <ElButton
+                          size="small"
+                          link
+                          type="primary"
+                          onClick={() => (showMockPreview.value = !showMockPreview.value)}
+                        >
+                          {showMockPreview.value ? '收起 Mock 预览' : '预览 Mock'}
+                        </ElButton>
+                      </div>
+                      {showMockPreview.value && (
+                        <ElScrollbar maxHeight="220px" class={previewWrapClass}>
+                          <pre class={previewClass}>{mockPreviewContent.value}</pre>
+                        </ElScrollbar>
+                      )}
+                    </div>,
+                    { meta: '优先级最高：配置后不再发出真实请求' },
                   )}
 
-                  {form.sourceType === 'database' && (
-                    <>
-                      <ElFormItem label="连接名">
-                        <ElInput v-model={form.connection} placeholder="数据源连接名" maxlength={100} />
-                      </ElFormItem>
-                      <ElFormItem label="查询 SQL">
-                        <ElInput
-                          v-model={form.sqlText}
-                          type="textarea"
-                          rows={4}
-                          placeholder="SELECT * FROM t_user"
-                          class={css({ fontFamily: 'monospace', fontSize: '12px' })}
-                        />
-                      </ElFormItem>
-                    </>
+                  {renderSection(
+                    '响应解析',
+                    <div class={gridClass}>
+                      {renderField('成功标识字段', <ElInput v-model={form.resultCode} placeholder="code" />)}
+                      {renderField('成功标识值', <ElInput v-model={form.resultCodeValue} placeholder="0" />)}
+                      {renderField('数据字段', <ElInput v-model={form.resultData} placeholder="data" />)}
+                      {renderField('消息字段', <ElInput v-model={form.resultMsg} placeholder="msg" />)}
+                    </div>,
+                    { meta: '默认按 { code, data, msg } 解包' },
                   )}
-                </div>
-              </ElScrollbar>
-            </ElForm>
+
+                  {renderSection(
+                    '请求拦截器',
+                    <div>
+                      <div class={hintClass}>
+                        L3 数据源级：页面引用本模块数据源时，前置/后置为模块权威（页面只读，仅可追加页面后置）。
+                      </div>
+                      <InterceptorConfigEntry
+                        caption="L3 数据源拦截器"
+                        modelValue={interceptorsDraft.value}
+                        onUpdate:modelValue={(value: RequestInterceptors | null) => {
+                          interceptorsDraft.value = value;
+                        }}
+                      />
+                    </div>,
+                  )}
+                </>
+              )}
+
+              {form.sourceType === 'static' &&
+                renderSection(
+                  '静态数据',
+                  <ElInput
+                    v-model={form.dataText}
+                    type="textarea"
+                    rows={8}
+                    placeholder="JSON 数据（对象或数组）"
+                    class={codeTextareaClass}
+                  />,
+                  { meta: '直接作为数据源内容，不发起请求' },
+                )}
+
+              {form.sourceType === 'expression' &&
+                renderSection(
+                  '表达式',
+                  <ElInput
+                    v-model={form.expressionText}
+                    type="textarea"
+                    rows={6}
+                    placeholder="自定义表达式，如 { a: vars.page }"
+                    class={codeTextareaClass}
+                  />,
+                  { meta: '运行时求值，返回结果作为数据源内容' },
+                )}
+
+              {form.sourceType === 'database' &&
+                renderSection(
+                  '数据库',
+                  <div class={gridClass}>
+                    {renderField(
+                      '连接名',
+                      <ElInput v-model={form.connection} placeholder="数据源连接名" maxlength={100} />,
+                      { full: true },
+                    )}
+                    {renderField(
+                      '查询 SQL',
+                      <ElInput
+                        v-model={form.sqlText}
+                        type="textarea"
+                        rows={6}
+                        placeholder="SELECT * FROM t_user"
+                        class={codeTextareaClass}
+                      />,
+                      { full: true },
+                    )}
+                  </div>,
+                  { meta: '按连接名执行查询并返回结果集' },
+                )}
+            </div>
           ),
           footer: () => (
             <div>

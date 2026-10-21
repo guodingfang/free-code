@@ -22,6 +22,8 @@ export namespace PageApi {
     name: string;
     description: string;
     moduleId: string | null;
+    /** 后端按 moduleId 派生的模块名称（无需再查模块列表） */
+    moduleName?: string | null;
     status: string;
     version: number;
     author: string;
@@ -87,8 +89,15 @@ export async function savePageSchemaApi(params: {
   );
 }
 
-/** 设置页面归属模块（同步写 meta + schema） */
-export async function setPageModuleApi(pageId: string, moduleId: string | null, operator?: string): Promise<PageMeta> {
+/**
+ * 设置页面归属模块。
+ *
+ * 只调 `/pages/module` 就够了：2026-10-21 实测 `/pages/detail` 会按元信息里的归属模块
+ * 回填 `moduleId` / `moduleName`，编辑器与渲染器判定页面归属模块（进而加载模块关联样式集）
+ * 读的正是这份数据。此前那版「读 schema 再整份回写 moduleId」的补丁是在后端未同步时的
+ * 权宜之计，现在反而危险：整份 schema 回写会覆盖期间别人对页面内容的修改，故移除。
+ */
+export async function setPageModuleApi(pageId: string, moduleId: string | null): Promise<PageMeta> {
   return toPageMeta(await requestClient.post<PageApi.PageMetaVO>('/pages/module', { id: pageId, moduleId }));
 }
 

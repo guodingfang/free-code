@@ -2,8 +2,6 @@ import { computed, defineComponent, h, reactive, ref, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
   ElButton,
-  ElCheckbox,
-  ElCheckboxGroup,
   ElEmpty,
   ElForm,
   ElFormItem,
@@ -15,7 +13,9 @@ import {
   ElTag,
 } from 'element-plus';
 import {
+  ArrowDown,
   ArrowLeft,
+  ArrowUp,
   Box,
   Brush,
   Coin,
@@ -38,6 +38,7 @@ import type {
   RequestInterceptors,
   StyleSet,
 } from '@free-code/types';
+import { readStyleSetMode, sanitizeStyleSetTokens, STYLE_SET_MODE_LABELS } from '@free-code/types';
 import {
   getComponentListApi,
   getDataSourceListApi,
@@ -314,32 +315,59 @@ const headerRowClass = css({
   marginBottom: '8px',
 });
 
-/** 关联样式：整行可读的卡片式条目 */
+/** 关联样式：有序列表，越靠后优先级越高 */
 const styleSetRowClass = css({
-  display: 'grid',
-  gridTemplateColumns: 'minmax(0, 1.1fr) minmax(0, 1fr)',
+  display: 'flex',
   alignItems: 'center',
   gap: '12px',
   padding: '10px 14px',
   border: '1px solid var(--el-border-color-lighter)',
   borderRadius: '8px',
-  cursor: 'pointer',
-  transition: 'border-color 0.2s, background-color 0.2s',
-  '&:hover': {
-    borderColor: 'var(--el-border-color)',
-    background: 'var(--el-fill-color-light)',
+  background: 'var(--el-bg-color)',
+  '& + &': {
+    marginTop: '8px',
   },
-  '&.is-checked': {
-    borderColor: 'color-mix(in srgb, var(--el-color-primary) 45%, transparent)',
-    background: 'color-mix(in srgb, var(--el-color-primary) 8%, transparent)',
+  '.style-set-priority': {
+    flexShrink: 0,
+    width: '22px',
+    height: '22px',
+    borderRadius: '50%',
+    background: 'var(--el-fill-color)',
+    color: 'var(--el-text-color-secondary)',
+    fontSize: '12px',
+    lineHeight: '22px',
+    textAlign: 'center',
+  },
+  '.style-set-main': {
+    flex: '1 1 0',
+    minWidth: 0,
+    display: 'flex',
+    alignItems: 'center',
+    gap: '8px',
   },
   '.style-set-desc': {
     overflow: 'hidden',
     color: 'var(--el-text-color-secondary)',
     fontSize: '12px',
-    textAlign: 'right',
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',
+  },
+  '.style-set-actions': {
+    flexShrink: 0,
+    display: 'flex',
+    gap: '2px',
+  },
+});
+
+const styleSetToolbarClass = css({
+  display: 'flex',
+  alignItems: 'center',
+  gap: '10px',
+  marginTop: '16px',
+  paddingTop: '16px',
+  borderTop: '1px solid var(--el-border-color-lighter)',
+  '.el-select': {
+    width: '260px',
   },
 });
 
@@ -390,7 +418,9 @@ export default defineComponent({
 
     const styleSets = ref<StyleSet[]>([]);
     const styleSetLoading = ref(false);
-    const checkedStyleSetIds = ref<string[]>([]);
+    /** 已关联样式集 id，顺序即叠加顺序（越靠后优先级越高） */
+    const styleSetIds = ref<string[]>([]);
+    const pendingStyleSetId = ref('');
     const styleSetSaving = ref(false);
 
     const dataSources = ref<DataSource[]>([]);
@@ -413,7 +443,7 @@ export default defineComponent({
         basicForm.description = module.description || '';
         basicForm.leader = module.leader || '';
         basicForm.icon = module.icon || '';
-        checkedStyleSetIds.value = module.styleSetIds || [];
+        styleSetIds.value = [...(module.styleSetIds || [])];
         ENV_KEYS.forEach((envKey) => {
           const env = module.envs?.[envKey];
           envForm[envKey].apiPrefix = env?.apiPrefix || '';
@@ -485,10 +515,37 @@ export default defineComponent({
       }
     };
 
+    const styleSetMap = computed(() => new Map(styleSets.value.map((styleSet) => [String(styleSet.id), styleSet])));
+    /** 保持模块保存的原始顺序；目录里查不到的 id 仍保留，避免保存时被静默丢弃 */
+    const linkedStyleSets = computed(() =>
+      styleSetIds.value.map((id) => ({ id, styleSet: styleSetMap.value.get(id) })),
+    );
+    const availableStyleSets = computed(() =>
+      styleSets.value.filter((styleSet) => !styleSetIds.value.includes(String(styleSet.id))),
+    );
+
+    const addStyleSet = () => {
+      if (!pendingStyleSetId.value) return;
+      if (!styleSetIds.value.includes(pendingStyleSetId.value)) styleSetIds.value.push(pendingStyleSetId.value);
+      pendingStyleSetId.value = '';
+    };
+
+    const removeStyleSet = (id: string) => {
+      styleSetIds.value = styleSetIds.value.filter((styleSetId) => styleSetId !== id);
+    };
+
+    const moveStyleSet = (index: number, offset: number) => {
+      const targetIndex = index + offset;
+      if (targetIndex < 0 || targetIndex >= styleSetIds.value.length) return;
+      const nextIds = [...styleSetIds.value];
+      [nextIds[index], nextIds[targetIndex]] = [nextIds[targetIndex], nextIds[index]];
+      styleSetIds.value = nextIds;
+    };
+
     const saveStyleSets = async () => {
       styleSetSaving.value = true;
       try {
-        const updated = await updateModuleApi(moduleId, { styleSetIds: checkedStyleSetIds.value });
+        const updated = await updateModuleApi(moduleId, { styleSetIds: styleSetIds.value });
         ElMessage.success('关联样式已保存');
         detail.value = { ...detail.value!, ...updated };
       } catch {
@@ -630,8 +687,8 @@ export default defineComponent({
         key: 'stylesets',
         label: '关联样式',
         icon: Brush,
-        count: checkedStyleSetIds.value.length,
-        description: '勾选后，模块内的页面可使用这些样式集。',
+        count: styleSetIds.value.length,
+        description: '按顺序叠加样式集，越靠后优先级越高；页面可在此基础上有选择地覆盖。',
       },
       {
         key: 'datasources',
@@ -820,23 +877,67 @@ export default defineComponent({
     const renderStyleSets = () => (
       <div class={formBodyClass}>
         <div class={css({ maxWidth: '760px' })}>
-          <ElCheckboxGroup
-            v-model={checkedStyleSetIds.value}
-            class={css({ display: 'flex', flexDirection: 'column', gap: '8px', width: '100%' })}
-          >
-            {styleSets.value.map((styleSet) => (
-              <div
-                key={styleSet.id}
-                class={[styleSetRowClass, checkedStyleSetIds.value.includes(styleSet.id) ? 'is-checked' : '']}
-              >
-                <ElCheckbox value={styleSet.id}>
-                  <span class={css({ fontWeight: 500 })}>{styleSet.name}</span>
-                  <span class={[codeChipClass, css({ marginLeft: '8px' })]}>{styleSet.code}</span>
-                </ElCheckbox>
-                <span class="style-set-desc">{styleSet.description || '—'}</span>
-              </div>
-            ))}
-          </ElCheckboxGroup>
+          {linkedStyleSets.value.length > 0 ? (
+            <div>
+              {linkedStyleSets.value.map((link, index) => (
+                <div key={link.id} class={styleSetRowClass}>
+                  <span class="style-set-priority">{index + 1}</span>
+                  <div class="style-set-main">
+                    <span class={css({ fontWeight: 500 })}>{link.styleSet?.name || link.id}</span>
+                    {link.styleSet && <span class={codeChipClass}>{link.styleSet.code}</span>}
+                    {link.styleSet ? (
+                      <ElTag size="small" type={readStyleSetMode(link.styleSet.tokens) === 'both' ? 'info' : 'warning'}>
+                        {STYLE_SET_MODE_LABELS[readStyleSetMode(link.styleSet.tokens)]}
+                      </ElTag>
+                    ) : (
+                      <ElTag size="small" type="danger">
+                        已失效
+                      </ElTag>
+                    )}
+                    <span class="style-set-desc">
+                      {link.styleSet
+                        ? `${Object.keys(sanitizeStyleSetTokens(link.styleSet.tokens)).length} 项 · ${link.styleSet.description || '—'}`
+                        : '样式集不存在，请移除'}
+                    </span>
+                  </div>
+                  <div class="style-set-actions">
+                    <ElButton
+                      size="small"
+                      text
+                      icon={ArrowUp}
+                      disabled={index === 0}
+                      onClick={() => moveStyleSet(index, -1)}
+                    />
+                    <ElButton
+                      size="small"
+                      text
+                      icon={ArrowDown}
+                      disabled={index === linkedStyleSets.value.length - 1}
+                      onClick={() => moveStyleSet(index, 1)}
+                    />
+                    <ElButton size="small" text type="danger" icon={Delete} onClick={() => removeStyleSet(link.id)} />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <ElEmpty description="暂未关联样式集" imageSize={72} />
+          )}
+          {availableStyleSets.value.length > 0 && (
+            <div class={styleSetToolbarClass}>
+              <ElSelect v-model={pendingStyleSetId.value} placeholder="选择要关联的样式集" clearable>
+                {availableStyleSets.value.map((styleSet) => (
+                  <ElOption key={styleSet.id} label={`${styleSet.name}（${styleSet.code}）`} value={styleSet.id} />
+                ))}
+              </ElSelect>
+              <ElButton type="primary" plain icon={Plus} disabled={!pendingStyleSetId.value} onClick={addStyleSet}>
+                添加
+              </ElButton>
+              <span class={css({ fontSize: '12px', color: 'var(--el-text-color-secondary)' })}>
+                新添加的样式集排在末尾，优先级更高
+              </span>
+            </div>
+          )}
           {styleSets.value.length === 0 && !styleSetLoading.value && (
             <ElEmpty description="暂无样式集，请先在「样式集管理」中创建" imageSize={72} />
           )}

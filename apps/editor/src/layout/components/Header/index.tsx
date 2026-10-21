@@ -1,83 +1,79 @@
-import { ElHeader, ElButton, ElSpace, ElMessage } from 'element-plus';
-import { defineComponent, ref, toRaw } from 'vue';
-import { useRoute } from 'vue-router';
-import { css } from '@emotion/css';
-import { cs } from '@free-code/utils/style';
-import { openWithTicket } from '@free-code/utils/authTicket';
-import { ThemesPopover } from '@free-code/ui/src/Themes';
-import { usePageStore, useUserStore } from '@free-code/store';
-import { publishPageApi, savePageSchemaApi } from '@/api';
-import ModuleSelect from './ModuleSelect';
+import { defineComponent, nextTick, onMounted, onUnmounted, ref } from 'vue';
+import { ElHeader } from 'element-plus';
+import { PageInspectorDialog } from '@free-code/page-inspector';
+import type { PageInspectorLocatePayload } from '@free-code/page-inspector';
+import { useEditorStore, usePageStore } from '@free-code/store';
+import BrandSection from './components/BrandSection';
+import PageStats from './components/PageStats';
+import HeaderActions from './components/HeaderActions';
+import AiAssistantDialog from '@/components/AiAssistantDialog';
+import { useStyleSetCatalog } from '@/composables/useStyleSetCatalog';
+import { usePageActions } from './usePageActions';
+import { headerClass } from './styles';
 
-/** 预览跳转 renderer（管理端同源路径经 vite proxy；独立启动走环境变量配置的绝对地址） */
-const rendererBase = (import.meta.env.VITE_RENDERER_URL as string) || 'http://192.168.9.123:9540';
-
+/**
+ * 编辑器顶栏外壳：只负责三段式布局与全局快捷键，
+ * 页面身份 / 统计 / 操作 / AI 助手各自拆成独立组件。
+ */
 export default defineComponent({
+  name: 'EditorHeader',
   setup() {
-    const currentModule = ref('dashboard');
+    const { pageId, saving, publishing, handleSave, handlePublish, handlePreview } = usePageActions();
     const pageStore = usePageStore();
-    const userStore = useUserStore();
-    const route = useRoute();
-    const pageId = (route.query.pageId as string) || '';
+    const editorStore = useEditorStore();
+    // 样式集目录与画布 / 左栏共用同一个请求缓存，不会额外打接口
+    const { styleSets } = useStyleSetCatalog();
+    const assistantVisible = ref(false);
+    const inspectorVisible = ref(false);
 
-    /** 保存：序列化画布真值写回工作副本 */
-    const handleSave = async () => {
-      if (!pageId) return;
-      const schema = JSON.parse(JSON.stringify(toRaw(pageStore.$state)));
-      try {
-        const meta = await savePageSchemaApi({ pageId, schema, operator: userStore.name });
-        if (meta) ElMessage.success('已保存');
-        // 后端原文要靠 preset-interceptors 的失败判定修好后由 errorMessageResponseInterceptor 弹出，
-        // 这里只是兜底文案（今天也是 `response.message || '保存失败'`）
-        else ElMessage.error('保存失败');
-      } catch {
-        // 传输层错误已由 errorMessageResponseInterceptor 提示
+    /** 体检项定位：关掉弹框 → 选中组件 → 滚动到画布可见区域 */
+    const handleLocate = (payload: PageInspectorLocatePayload) => {
+      inspectorVisible.value = false;
+      const elementType = payload.elementType || pageStore.elementsMap[payload.elementId]?.type || '';
+      editorStore.setSelectedElement({ id: payload.elementId, type: elementType });
+      nextTick(() => {
+        const target = document.querySelector(`[data-id="${payload.elementId}"]`);
+        if (target instanceof HTMLElement) {
+          target.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+        }
+      });
+    };
+
+    /** Ctrl/Cmd + S 保存：焦点在画布或 Monaco 里都生效 */
+    const handleKeydown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 's') {
+        event.preventDefault();
+        void handleSave();
       }
     };
 
-    /** 发布：版本 +1 + 快照 */
-    const handlePublish = async () => {
-      if (!pageId) return;
-      try {
-        const meta = await publishPageApi(pageId, userStore.name);
-        if (meta) ElMessage.success(`已发布 v${meta.version}`);
-        else ElMessage.error('发布失败');
-      } catch {
-        // 传输层错误已由 errorMessageResponseInterceptor 提示
-      }
-    };
-
-    /**
-     * 预览：带票据打开 renderer（F-1 §2.2）。
-     * editor 此刻自己已持 token，具备申领资格，所以直接用自己的 store 申领、不绕 admin；
-     * 申领失败会降级为不带票据打开（渲染器两条轨道都能跑）。
-     * 注意 `pageId` 是本组件 setup 期求值的**普通常量**（见上方 `:20`），没有 `.value`。
-     */
-    const handlePreview = () => {
-      if (!pageId) return;
-      void openWithTicket(`${rendererBase}/renderer?pageId=${pageId}`, () => userStore.requestTicket('renderer'));
-    };
+    onMounted(() => document.addEventListener('keydown', handleKeydown));
+    onUnmounted(() => document.removeEventListener('keydown', handleKeydown));
 
     return () => (
-      <ElHeader class={css(cs.flex, cs.ai_c, cs.jc_sb)}>
-        <ModuleSelect v-model={currentModule.value} />
-        <div class={css(cs.flex, cs.ai_c, cs.rg_x2)}>
-          {pageId ? (
-            <ElSpace>
-              <ElButton size="small" onClick={handlePreview}>
-                预览
-              </ElButton>
-              <ElButton size="small" onClick={handleSave}>
-                保存
-              </ElButton>
-              <ElButton size="small" type="primary" onClick={handlePublish}>
-                发布
-              </ElButton>
-            </ElSpace>
-          ) : null}
-          <ThemesPopover />
-        </div>
-      </ElHeader>
+      <>
+        <ElHeader class={headerClass}>
+          <BrandSection pageId={pageId} onOpenInspector={() => (inspectorVisible.value = true)} />
+          <PageStats />
+          <HeaderActions
+            pageId={pageId}
+            saving={saving.value}
+            publishing={publishing.value}
+            onPreview={handlePreview}
+            onSave={handleSave}
+            onPublish={handlePublish}
+            onOpenAssistant={() => (assistantVisible.value = true)}
+          />
+        </ElHeader>
+        <AiAssistantDialog v-model={assistantVisible.value} />
+        <PageInspectorDialog
+          modelValue={inspectorVisible.value}
+          page={pageStore}
+          styleSets={styleSets.value.length ? styleSets.value : undefined}
+          onUpdate:modelValue={(value: boolean) => (inspectorVisible.value = value)}
+          onLocate={handleLocate}
+        />
+      </>
     );
   },
 });

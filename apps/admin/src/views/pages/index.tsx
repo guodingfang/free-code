@@ -77,7 +77,7 @@ export default defineComponent({
         /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
       }
     };
-    const moduleName = (id?: string | null) => modules.value.find((module) => module.id === id)?.name || '—';
+    // 归属模块名称由后端随列表行一并返回（moduleName），这里不用再查模块表比对 id
 
     const searchProps = reactive<FormSchemaItem[]>([
       {
@@ -185,7 +185,13 @@ export default defineComponent({
 
     const columns: ITableColumn[] = [
       { field: 'name', title: '页面名称', minWidth: 180, align: 'left' },
-      { field: 'moduleId', title: '归属模块', width: 130, slots: { default: 'module' } },
+      // 归属模块名称由后端随列表行一并返回（moduleName），直接按列渲染，不用再查模块表
+      {
+        field: 'moduleName',
+        title: '归属模块',
+        width: 130,
+        formatter: ({ cellValue }: { cellValue?: string | null }) => cellValue || '—',
+      },
       { field: 'status', title: '状态', width: 100, slots: { default: 'status' } },
       { field: 'version', title: '版本', width: 80 },
       { field: 'author', title: '作者', width: 110 },
@@ -198,10 +204,14 @@ export default defineComponent({
       loadModules();
     });
 
-    // 从 editor 新标签页切回来时自动刷新列表（load 幂等，按当前 query 重拉，翻页/搜索态保留）
-    const onFocus = () => load();
-    window.addEventListener('focus', onFocus);
-    onUnmounted(() => window.removeEventListener('focus', onFocus));
+    // 从 editor 新标签页切回来时自动刷新列表（按当前 query 重拉，翻页/搜索态保留）。
+    // 用 visibilitychange 而不是 window focus：后者在「点击页面让窗口重新获得焦点」时也会触发
+    // （典型场景：从外部窗口/独立 DevTools 点回页面），于是「点查询」会看到两条 /pages/list。
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') load();
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    onUnmounted(() => document.removeEventListener('visibilitychange', onVisibilityChange));
 
     return () => (
       <Page
@@ -230,7 +240,6 @@ export default defineComponent({
                         {STATUS_LABEL[row.status]}
                       </ElTag>
                     ),
-                    module: ({ row }: any) => moduleName(row.moduleId),
                     action: ({ row }: any) => (
                       <ElSpace>
                         <ElButton size="small" link onClick={() => handleDetail(row)}>
@@ -304,6 +313,7 @@ export default defineComponent({
 
         <NewPageDialog
           v-model={newDialogVisible.value}
+          modules={modules.value}
           onCreated={(id: string) => {
             openEditor(id);
             load();

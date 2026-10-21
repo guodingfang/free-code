@@ -86,7 +86,7 @@ export default defineComponent({
 
     return () => (
       <ElScrollbar class={css(cs.hei_100, cs.pl_x2, cs.pr_x2)}>
-        <div class={css(cs.pa_x2, cs.fd_c, cs.gap_x2)}>
+        <div class={css(cs.pa_x3, cs.fd_c, cs.gap_x2)}>
           {loading.value ? (
             <div class={empty}>加载中…</div>
           ) : list.value.length === 0 ? (

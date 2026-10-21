@@ -1,7 +1,9 @@
-import { defineComponent, PropType, computed, watchEffect } from 'vue';
+import { defineComponent, PropType, computed, watchEffect, withDirectives } from 'vue';
 import type { VNode } from 'vue';
 import type { ComItemType, ComponentSlotDef, IDragTargetItem } from '@free-code/types';
 import * as Components from '@free-code/components';
+import { ThemeProvider } from '@free-code/ui/src/Themes/ThemeProvider';
+import { vEffect } from '@free-code/components';
 import { usePageStore, useEditorStore, useDataStore, useDictStore, useComponentStore } from '@free-code/store';
 import { useDrop } from 'vue3-dnd';
 import { omit } from 'lodash-es';
@@ -216,15 +218,30 @@ const DropElement = defineComponent({
       return slotVNodes;
     };
 
-    return () => (
-      <Component
-        componentRef={dropRefs['default']}
-        {...omit(props.element, ['elements', 'slots'])}
-        {...Components.buildEventHandlers(resolvedConfig.value?.events, dataStore)}
-        config={resolvedConfig.value}
-        v-slots={buildSlots()}
-      />
-    );
+    return () => {
+      const config = resolvedConfig.value;
+      const content = (
+        <Component
+          componentRef={dropRefs['default']}
+          {...omit(props.element, ['elements', 'slots'])}
+          {...Components.buildEventHandlers(config?.events, dataStore)}
+          config={config}
+          v-slots={buildSlots()}
+        />
+      );
+
+      // 有配置就始终挂指令；画布编辑态也播放效果（纯视觉，不影响拖拽/选中），
+      // 让用户在右侧面板配置后立刻看到反馈。
+      const withEffects = config?.effects?.length
+        ? withDirectives(content, [[vEffect, { effects: config.effects, enabled: true }]])
+        : content;
+
+      return config?.styleSetId ? (
+        <ThemeProvider styleSetIds={[config.styleSetId]}>{withEffects}</ThemeProvider>
+      ) : (
+        withEffects
+      );
+    };
   },
 });
 

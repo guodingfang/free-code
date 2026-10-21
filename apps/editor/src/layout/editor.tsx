@@ -8,12 +8,9 @@ export default defineComponent({
   setup() {
     return () => (
       <div>
-        <Header
-          class={css(cs.bbw_pt1, {
-            height: '64px',
-            borderColor: 'var(--el-border-color-light)',
-          })}
-        />
+        {/* Header 自身已带高度/背景；不要再从外部传 class —— 多根组件收不到透传属性，
+            只会在控制台留下 Extraneous non-props attributes 警告 */}
+        <Header />
         <div
           class={css({
             height: 'calc(100vh - 64px)',

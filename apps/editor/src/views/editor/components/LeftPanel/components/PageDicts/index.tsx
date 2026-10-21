@@ -1,13 +1,13 @@
-import { computed, defineComponent, onMounted, reactive, ref } from 'vue';
-import { ElButton, ElCheckbox, ElDialog, ElTable, ElTableColumn } from 'element-plus';
+import { computed, defineComponent, reactive, ref } from 'vue';
+import { ElButton, ElCheckbox } from 'element-plus';
 import type { CheckboxValueType } from 'element-plus';
 import { css } from '@emotion/css';
 import { cs } from '@free-code/utils/style';
 import { usePageStore, useDictStore } from '@free-code/store';
 import type { PageDictRef } from '@free-code/types';
-import { getDictListApi } from '@/api';
 import { PrimaryButton } from '@free-code/ui';
 import DataItemRender from '@/components/DataItemRender';
+import DataPreviewDialog from '@/components/DataPreviewDialog';
 import { confirmDelete } from '@/utils/confirm';
 import DictDialog from './DictDialog';
 import ImportDictsDialog from './ImportDictsDialog';
@@ -26,23 +26,7 @@ export default defineComponent({
     const editingDict = ref<PageDictRef | null>(null);
     const readonlyDict = ref(false);
     const previewVisible = ref(false);
-    const previewDict = ref<PageDictRef | null>(null);
-    const previewItems = ref<any[]>([]);
-
-    // 加载页面关联模块的字典列表（供预览取 items）
-    onMounted(async () => {
-      try {
-        const result = await getDictListApi(pageStore.moduleId);
-        // 预加载到 dictStore 供预览使用
-        result.list.forEach((dict) => {
-          if (!dictStore.dicts[dict.dictType]) {
-            dictStore.ensureLoaded(dict.dictType);
-          }
-        });
-      } catch {
-        // 传输层错误已由 errorMessageResponseInterceptor 提示
-      }
-    });
+    const previewValue = ref<any>(null);
 
     const dicts = computed(() => pageStore.dicts || []);
 
@@ -58,12 +42,23 @@ export default defineComponent({
       dialogVisible.value = true;
     };
 
+    /** 点击字典名称：打开 JSON 预览（本地 / 快照字典自带条目，纯引用字典从运行时 store 补齐） */
+    let previewToken = 0;
     const openPreview = async (dict: PageDictRef) => {
-      previewDict.value = dict;
-      await dictStore.ensureLoaded(dict.dictType);
-      previewItems.value = dictStore.dicts[dict.dictType]?.items || [];
+      const token = ++previewToken;
+      previewValue.value = { ...dict };
       previewVisible.value = true;
+      if (dict.items !== undefined) return;
+      await dictStore.ensureLoaded(dict.dictType);
+      // 等待期间已经切到别的字典就丢弃这次结果
+      if (token !== previewToken) return;
+      previewValue.value = { ...dict, items: dictStore.dicts[dict.dictType]?.items || [] };
     };
+
+    const previewTitle = computed(() => {
+      const dictTypeName = previewValue.value?.dictTypeName;
+      return dictTypeName ? `字典 · ${dictTypeName}` : '字典数据';
+    });
 
     // 多选删除
     const multiMode = ref(false);
@@ -139,6 +134,9 @@ export default defineComponent({
               tag={dict.dictType}
               description={dict.description}
               isReference={dict.source?.mode === 'reference'}
+              extraTags={
+                dict.items !== undefined ? [{ label: `${dict.items.length} 项`, title: '页面本地字典条目' }] : []
+              }
               multiMode={multiMode.value}
               checked={isChecked(index)}
               onToggleCheck={() => toggleCheck(index)}
@@ -164,20 +162,7 @@ export default defineComponent({
 
         <DictDialog v-model={dialogVisible.value} data={editingDict.value} readonly={readonlyDict.value} />
         <ImportDictsDialog v-model={importVisible.value} />
-
-        {/* 预览字典项对话框 */}
-        <ElDialog
-          title={`字典预览：${previewDict.value?.dictTypeName || ''}`}
-          modelValue={previewVisible.value}
-          onUpdate:modelValue={(value: boolean) => (previewVisible.value = value)}
-          width="480px"
-          append-to-body
-        >
-          <ElTable data={previewItems.value} size="small" max-height={360}>
-            <ElTableColumn prop="label" label="标签" />
-            <ElTableColumn prop="code" label="值" />
-          </ElTable>
-        </ElDialog>
+        <DataPreviewDialog v-model={previewVisible.value} title={previewTitle.value} value={previewValue.value} />
       </div>
     );
   },

@@ -1,11 +1,10 @@
-import { defineComponent, reactive, ref, watch, computed } from 'vue';
-import { ElButton, ElMessage } from 'element-plus';
+import { defineComponent, reactive, ref, watch } from 'vue';
+import { ElButton, ElInput, ElMessage, ElOption, ElSelect } from 'element-plus';
 import { ArrowDown, ArrowUp, Delete, Plus } from '@element-plus/icons-vue';
 import { css } from '@emotion/css';
 import type { DictEntry, DictItem, ModuleItem } from '@free-code/types';
 import { createDictApi, updateDictApi } from '@/api';
-import { Dialog, FormList } from '@free-code/ui';
-import type { FormSchema } from '@free-code/ui';
+import { Dialog } from '@free-code/ui';
 
 interface ItemRow {
   code: string;
@@ -19,6 +18,102 @@ interface DictForm {
   remark: string;
   [key: string]: any;
 }
+
+const basicGridClass = css({
+  display: 'grid',
+  gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+  gap: '12px 16px',
+  paddingBottom: '14px',
+  borderBottom: '1px solid var(--el-border-color-lighter)',
+  '@media (max-width: 640px)': {
+    gridTemplateColumns: '1fr',
+  },
+});
+
+const fieldClass = css({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: '6px',
+  minWidth: 0,
+});
+
+const fieldLabelClass = css({
+  display: 'flex',
+  gap: '3px',
+  fontSize: '12px',
+  lineHeight: '16px',
+  color: 'var(--el-text-color-secondary)',
+});
+
+const requiredClass = css({ color: 'var(--el-color-danger)' });
+
+const itemsSectionClass = css({ marginTop: '14px' });
+
+const itemsHeaderClass = css({
+  display: 'flex',
+  alignItems: 'center',
+  gap: '8px',
+  marginBottom: '10px',
+});
+
+const itemsTitleClass = css({
+  fontSize: '13px',
+  fontWeight: 600,
+  color: 'var(--el-text-color-primary)',
+});
+
+const itemsMetaClass = css({
+  fontSize: '12px',
+  color: 'var(--el-text-color-secondary)',
+});
+
+const itemsSpacerClass = css({ flex: 1 });
+
+const itemsBoxClass = css({
+  padding: '8px',
+  border: '1px solid var(--el-border-color-lighter)',
+  borderRadius: '6px',
+  background: 'var(--el-fill-color-lighter)',
+});
+
+const itemRowClass = css({
+  display: 'flex',
+  alignItems: 'center',
+  gap: '8px',
+  padding: '6px 8px',
+  marginBottom: '6px',
+  border: '1px solid var(--el-border-color-lighter)',
+  borderRadius: '6px',
+  background: 'var(--el-bg-color)',
+  transition: 'border-color 0.15s',
+  '&:hover': { borderColor: 'var(--el-border-color)' },
+  '&:last-child': { marginBottom: 0 },
+});
+
+const itemIndexClass = css({
+  width: '22px',
+  flexShrink: 0,
+  textAlign: 'center',
+  fontSize: '12px',
+  color: 'var(--el-text-color-placeholder)',
+  fontVariantNumeric: 'tabular-nums',
+});
+
+const itemInputClass = css({ flex: 1, minWidth: 0 });
+
+const itemActionsClass = css({
+  display: 'flex',
+  alignItems: 'center',
+  gap: '2px',
+  flexShrink: 0,
+});
+
+const itemsEmptyClass = css({
+  padding: '20px 0',
+  textAlign: 'center',
+  fontSize: '13px',
+  color: 'var(--el-text-color-placeholder)',
+});
 
 /** 新建/编辑字典弹窗：dict 为 null 时新建，否则编辑；含 items 动态行编辑器 */
 export default defineComponent({
@@ -43,26 +138,11 @@ export default defineComponent({
         form.dictTypeName = dict?.dictTypeName || '';
         form.moduleId = dict?.moduleId || '';
         form.remark = dict?.remark || '';
-        itemRows.value = dict?.items?.length
-          ? dict.items.map((item) => ({ code: item.code, label: item.label }))
-          : [];
+        itemRows.value = dict?.items?.length ? dict.items.map((item) => ({ code: item.code, label: item.label })) : [];
       },
     );
 
     const isEdit = () => !!props.dict;
-
-    const schema = computed<FormSchema>(() => [
-      { value: 'dictType', label: '字典类型', type: 'input', required: true, props: { placeholder: '如 device_status', maxlength: 50, disabled: isEdit() } },
-      { value: 'dictTypeName', label: '字典名称', type: 'input', required: true, props: { placeholder: '如 设备状态', maxlength: 50 } },
-      {
-        value: 'moduleId',
-        label: '所属模块',
-        type: 'select',
-        props: { placeholder: '不选 = 全局字典', clearable: true },
-        options: props.modules.map((module) => ({ label: module.name, value: module.id })),
-      },
-      { value: 'remark', label: '备注', type: 'input', props: { placeholder: '字典说明', maxlength: 200 } },
-    ]);
 
     const addRow = () => itemRows.value.push({ code: '', label: '' });
     const removeRow = (index: number) => itemRows.value.splice(index, 1);
@@ -116,46 +196,89 @@ export default defineComponent({
       <Dialog
         modelValue={props.modelValue}
         title={isEdit() ? '编辑字典' : '新建字典'}
-        width="640px"
+        width="720px"
+        contentPadding="12px 0 8px 0"
+        autoHeight
+        contentHeight="62vh"
         onUpdate:modelValue={(value: boolean) => emit('update:modelValue', value)}
       >
         {{
           default: () => (
             <div>
-              <FormList schema={schema.value} modelValue={form} labelWidth="90px" />
-              <div class={css({ marginTop: '12px' })}>
-                <div class={css({ fontSize: '14px', fontWeight: 500, marginBottom: '8px' })}>字典条目</div>
-                {itemRows.value.length === 0 && (
-                  <div class={css({ color: 'var(--el-text-color-secondary)', marginBottom: '8px', fontSize: '13px' })}>
-                    暂无条目，点击下方「添加条目」
-                  </div>
-                )}
-                {itemRows.value.map((row, index) => (
-                  <div key={index} style={{ display: 'flex', gap: '8px', marginBottom: '8px' }}>
-                    <ElButton icon={ArrowUp} disabled={index === 0} onClick={() => moveUp(index)} />
-                    <ElButton
-                      icon={ArrowDown}
-                      disabled={index === itemRows.value.length - 1}
-                      onClick={() => moveDown(index)}
-                    />
-                    <input
-                      value={row.code}
-                      onInput={(event: Event) => (row.code = (event.target as HTMLInputElement).value)}
-                      placeholder="值(code)"
-                      class={css({ flex: 1, padding: '0 12px', border: '1px solid var(--el-border-color)', borderRadius: '4px', height: '32px', fontSize: '14px' })}
-                    />
-                    <input
-                      value={row.label}
-                      onInput={(event: Event) => (row.label = (event.target as HTMLInputElement).value)}
-                      placeholder="标签(label)"
-                      class={css({ flex: 1, padding: '0 12px', border: '1px solid var(--el-border-color)', borderRadius: '4px', height: '32px', fontSize: '14px' })}
-                    />
-                    <ElButton icon={Delete} onClick={() => removeRow(index)} />
-                  </div>
-                ))}
-                <ElButton size="small" icon={Plus} onClick={addRow}>
-                  添加条目
-                </ElButton>
+              <div class={basicGridClass}>
+                <label class={fieldClass} title={isEdit() ? '字典类型创建后不可修改' : undefined}>
+                  <span class={fieldLabelClass}>
+                    字典类型 <span class={requiredClass}>*</span>
+                  </span>
+                  <ElInput
+                    v-model_trim={form.dictType}
+                    placeholder="唯一编码，如 device_status"
+                    maxlength={50}
+                    disabled={isEdit()}
+                  />
+                </label>
+                <label class={fieldClass}>
+                  <span class={fieldLabelClass}>
+                    字典名称 <span class={requiredClass}>*</span>
+                  </span>
+                  <ElInput v-model_trim={form.dictTypeName} placeholder="如 设备状态" maxlength={50} />
+                </label>
+                <div class={fieldClass}>
+                  <span class={fieldLabelClass}>所属模块</span>
+                  <ElSelect v-model={form.moduleId} placeholder="不选 = 全局字典" clearable>
+                    {props.modules.map((module) => (
+                      <ElOption key={module.id} label={module.name} value={module.id} />
+                    ))}
+                  </ElSelect>
+                </div>
+                <label class={fieldClass}>
+                  <span class={fieldLabelClass}>备注</span>
+                  <ElInput v-model={form.remark} placeholder="字典说明（可选）" maxlength={200} />
+                </label>
+              </div>
+
+              <div class={itemsSectionClass}>
+                <div class={itemsHeaderClass}>
+                  <span class={itemsTitleClass}>字典条目</span>
+                  <span class={itemsMetaClass}>{itemRows.value.length} 项</span>
+                  <span class={itemsSpacerClass} />
+                  <ElButton size="small" type="primary" plain icon={Plus} onClick={addRow}>
+                    添加条目
+                  </ElButton>
+                </div>
+                <div class={itemsBoxClass}>
+                  {itemRows.value.length === 0 ? (
+                    <div class={itemsEmptyClass}>暂无条目，点击右上角「添加条目」</div>
+                  ) : (
+                    itemRows.value.map((row, index) => (
+                      <div key={index} class={itemRowClass}>
+                        <span class={itemIndexClass}>{index + 1}</span>
+                        <ElInput
+                          v-model={row.code}
+                          class={itemInputClass}
+                          placeholder="值 code，如 online"
+                          maxlength={50}
+                        />
+                        <ElInput
+                          v-model={row.label}
+                          class={itemInputClass}
+                          placeholder="标签 label，如 在线"
+                          maxlength={50}
+                        />
+                        <div class={itemActionsClass}>
+                          <ElButton link icon={ArrowUp} disabled={index === 0} onClick={() => moveUp(index)} />
+                          <ElButton
+                            link
+                            icon={ArrowDown}
+                            disabled={index === itemRows.value.length - 1}
+                            onClick={() => moveDown(index)}
+                          />
+                          <ElButton link type="danger" icon={Delete} onClick={() => removeRow(index)} />
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
               </div>
             </div>
           ),

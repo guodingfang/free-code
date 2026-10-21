@@ -10,6 +10,7 @@ import ImportDataSourceDialog from './ImportDataSourceDialog';
 import { PrimaryButton } from '@free-code/ui';
 import DataItemRender from '@/components/DataItemRender';
 import type { DataItemBadge } from '@/components/DataItemRender';
+import DataPreviewDialog from '@/components/DataPreviewDialog';
 import { confirmDelete } from '@/utils/confirm';
 
 /** 启用规则计数（enabled !== false 才算） */
@@ -33,6 +34,16 @@ export default defineComponent({
     const readonlyApi = ref(false);
     /** 打开弹窗时默认激活的 Tab（列表徽标点击 → 直接落到「拦截器」Tab） */
     const initialTab = ref('request');
+    const previewVisible = ref(false);
+    const previewValue = ref<ApiDefinition | null>(null);
+    const previewTitle = ref('数据源数据');
+
+    /** 点击数据源名称：打开 JSON 预览 */
+    const openPreview = (api: ApiDefinition) => {
+      previewValue.value = { ...api };
+      previewTitle.value = `数据源 · ${api.name}`;
+      previewVisible.value = true;
+    };
 
     const apis = computed(() => pageStore.apis || {});
     const list = computed(() => Object.values(apis.value));
@@ -185,6 +196,10 @@ export default defineComponent({
                 checked={isChecked(index)}
                 onToggleCheck={() => toggleCheck(index)}
                 onEdit={() => startEdit(api)}
+                onNameClick={(event) => {
+                  event.stopPropagation();
+                  openPreview(api);
+                }}
                 extraTags={multiMode.value ? [] : badgesOf(api)}
               />
             );
@@ -210,6 +225,7 @@ export default defineComponent({
           initialTab={initialTab.value}
         />
         <ImportDataSourceDialog v-model={importVisible.value} />
+        <DataPreviewDialog v-model={previewVisible.value} title={previewTitle.value} value={previewValue.value} />
       </div>
     );
   },

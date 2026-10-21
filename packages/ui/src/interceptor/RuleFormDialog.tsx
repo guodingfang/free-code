@@ -463,6 +463,8 @@ export default defineComponent({
           title={props.title || (props.row ? '编辑规则' : '新增规则')}
           width="520px"
           appendToBody
+          autoHeight
+          contentHeight="62vh"
           onUpdate:modelValue={(visible: boolean) => emit('update:modelValue', visible)}
         >
           {{
@@ -499,16 +501,18 @@ export default defineComponent({
               </ElForm>
             ),
             footer: () => (
-              <div>
-                <ElButton onClick={close}>取消</ElButton>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
                 {props.readonly ? (
                   <ElButton type="primary" onClick={close}>
                     关闭
                   </ElButton>
                 ) : (
-                  <ElButton type="primary" onClick={submit}>
-                    确定
-                  </ElButton>
+                  <>
+                    <ElButton onClick={close}>取消</ElButton>
+                    <ElButton type="primary" onClick={submit}>
+                      确定
+                    </ElButton>
+                  </>
                 )}
               </div>
             ),

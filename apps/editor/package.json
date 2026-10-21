@@ -16,6 +16,7 @@
     "@free-code/contract": "workspace:*",
     "@free-code/flow": "workspace:*",
     "@free-code/icons": "workspace:*",
+    "@free-code/page-inspector": "workspace:*",
     "@free-code/renderer": "workspace:*",
     "@free-code/request": "workspace:*",
     "@free-code/store": "workspace:*",

@@ -13,8 +13,20 @@ interface RoleForm {
 }
 
 const schema: FormSchema = [
-  { value: 'code', label: '角色编码', type: 'input', required: true, props: { placeholder: '如 editor / reviewer', maxlength: 30 } },
-  { value: 'name', label: '角色名称', type: 'input', required: true, props: { placeholder: '如 页面编辑', maxlength: 30 } },
+  {
+    value: 'code',
+    label: '角色编码',
+    type: 'input',
+    required: true,
+    props: { placeholder: '如 editor / reviewer', maxlength: 30 },
+  },
+  {
+    value: 'name',
+    label: '角色名称',
+    type: 'input',
+    required: true,
+    props: { placeholder: '如 页面编辑', maxlength: 30 },
+  },
   { value: 'description', label: '描述', type: 'textarea', props: { rows: 3, placeholder: '选填', maxlength: 100 } },
 ];
 
@@ -80,7 +92,9 @@ export default defineComponent({
       <Dialog
         modelValue={props.modelValue}
         title={form.id ? '编辑角色' : '新建角色'}
-        width="480px"
+        width="520px"
+        autoHeight
+        contentHeight="60vh"
         onUpdate:modelValue={(value: boolean) => emit('update:modelValue', value)}
       >
         {{

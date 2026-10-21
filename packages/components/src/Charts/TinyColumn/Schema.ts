@@ -6,7 +6,7 @@ export default {
     { type: 'function', key: 'dataEditor', rendererName: 'DataArrayEditor' },
   ],
   config: {
-    props: { color: '#409eff', data: [10, 20, 30, 40, 50, 30, 70] },
+    props: { color: 'var(--primary-color)', data: [10, 20, 30, 40, 50, 30, 70] },
     style: { height: '100px', backgroundColor: 'var(--background-color)' },
   },
 };

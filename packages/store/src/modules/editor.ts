@@ -1,5 +1,12 @@
 import { defineStore } from 'pinia';
-import { ComItemType, ComponentEntryType, ComponentType, ApiDefinition, ApiTransform } from '@free-code/types';
+import {
+  ComItemType,
+  ComponentEntryType,
+  ComponentType,
+  ApiDefinition,
+  ApiTransform,
+  type EffectConfig,
+} from '@free-code/types';
 import { usePageStore } from './page';
 import { useDataStore } from './data';
 import { cloneDeep } from 'lodash-es';
@@ -20,6 +27,10 @@ export interface EditorState {
   isUpdateToolbar: boolean;
   isUpdateProps: boolean;
   isPreview: boolean;
+  /** 左侧面板是否展开（Header 统计入口与编辑器页面共用，跨组件保持同步） */
+  leftPanelOpen: boolean;
+  /** 左侧面板当前 Tab（取值见 apps/editor/src/config/leftPanel.ts 的 LEFT_PANEL_TABS） */
+  leftPanelTab: string;
   _historyPast: HistorySnapshot[];
   _historyFuture: HistorySnapshot[];
   _undoing: boolean;
@@ -32,6 +43,8 @@ export const useEditorStore = defineStore('editor', {
       isUpdateToolbar: false,
       isUpdateProps: false,
       isPreview: false,
+      leftPanelOpen: true,
+      leftPanelTab: '1',
       _historyPast: [],
       _historyFuture: [],
       _undoing: false,
@@ -53,6 +66,16 @@ export const useEditorStore = defineStore('editor', {
 
     togglePreview() {
       this.isPreview = !this.isPreview;
+    },
+
+    /** 打开左侧面板并切到指定 Tab（Header 的组件/接口/变量/字典统计入口） */
+    openLeftPanel(tab?: string) {
+      this.leftPanelOpen = true;
+      if (tab) this.leftPanelTab = tab;
+    },
+
+    setLeftPanelOpen(open: boolean) {
+      this.leftPanelOpen = open;
     },
 
     // ========== History（撤销/重做） ==========
@@ -323,6 +346,30 @@ export const useEditorStore = defineStore('editor', {
         }
         this.isUpdateToolbar = !this.isUpdateToolbar;
       }
+    },
+
+    /** 元素级样式集：undefined 表示继承父级；离散操作，进入撤销历史 */
+    setElementStyleSet(elementId: string, styleSetId?: string) {
+      this._captureHistory('配置样式集');
+      const pageStore = usePageStore();
+      const item = pageStore.elementsMap?.[elementId];
+      if (item) {
+        if (styleSetId) item.config.styleSetId = styleSetId;
+        else delete item.config.styleSetId;
+      }
+      this.isUpdateToolbar = !this.isUpdateToolbar;
+    },
+
+    /** 交互效果：空数组 / undefined 时删除字段；进入撤销历史 */
+    setElementEffects(elementId: string, effects?: EffectConfig[]) {
+      this._captureHistory('配置交互效果');
+      const pageStore = usePageStore();
+      const item = pageStore.elementsMap?.[elementId];
+      if (item) {
+        if (effects && effects.length) item.config.effects = effects;
+        else delete item.config.effects;
+      }
+      this.isUpdateToolbar = !this.isUpdateToolbar;
     },
 
     // ========== 删除 ==========

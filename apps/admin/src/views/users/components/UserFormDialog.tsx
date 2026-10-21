@@ -49,14 +49,36 @@ export default defineComponent({
     );
 
     const schema = computed<FormSchema>(() => [
-      { value: 'username', label: '用户名', type: 'input', required: true, props: { disabled: !!form.id, maxlength: 30, placeholder: '登录账号' } },
-      { value: 'nickname', label: '昵称', type: 'input', required: true, props: { maxlength: 30, placeholder: '显示名称' } },
-      ...(!form.id ? [{ value: 'password', label: '初始密码', type: 'input', required: true, props: { type: 'password', placeholder: '登录密码', showPassword: true } }] : []),
+      {
+        value: 'username',
+        label: '用户名',
+        type: 'input',
+        required: true,
+        props: { disabled: !!form.id, maxlength: 30, placeholder: '登录账号' },
+      },
+      {
+        value: 'nickname',
+        label: '昵称',
+        type: 'input',
+        required: true,
+        props: { maxlength: 30, placeholder: '显示名称' },
+      },
+      ...(!form.id
+        ? [
+            {
+              value: 'password',
+              label: '初始密码',
+              type: 'input',
+              required: true,
+              props: { type: 'password', placeholder: '登录密码', showPassword: true },
+            },
+          ]
+        : []),
       {
         value: 'roleIds',
         label: '角色',
         type: 'select',
-        props: { multiple: true, placeholder: '选择角色' },
+        props: { multiple: true, collapseTags: true, collapseTagsTooltip: true, placeholder: '选择角色' },
         options: props.roles.map((role) => ({ label: role.name, value: role.id })),
       },
       {
@@ -113,7 +135,9 @@ export default defineComponent({
       <Dialog
         modelValue={props.modelValue}
         title={form.id ? '编辑用户' : '新建用户'}
-        width="480px"
+        width="520px"
+        autoHeight
+        contentHeight="60vh"
         onUpdate:modelValue={(value: boolean) => emit('update:modelValue', value)}
       >
         {{

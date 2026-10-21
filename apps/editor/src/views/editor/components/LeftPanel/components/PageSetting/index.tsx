@@ -1,22 +1,60 @@
-import { defineComponent, computed, ref, onMounted, onUnmounted } from 'vue';
+import { defineComponent, computed } from 'vue';
 import {
   ElDescriptions,
   ElDescriptionsItem,
-  ElTag,
-  ElOption,
-  ElSelect,
   ElInput,
   ElInputNumber,
+  ElOption,
   ElScrollbar,
+  ElSelect,
 } from 'element-plus';
 import { css } from '@emotion/css';
 import { usePageStore } from '@free-code/store';
-import type { SystemSettings, StyleSet, RequestInterceptors } from '@free-code/types';
+import type { RequestInterceptors } from '@free-code/types';
 import { InterceptorConfigEntry } from '@free-code/ui';
-import { getSettingsApi, getStyleSetsByModuleApi } from '@/api';
 import { cs } from '@free-code/utils';
+import PageStyleSetConfig from '@/components/PageStyleSetConfig';
 
-// 统一 label 宽度样式
+/**
+ * 左侧「设置」面板。
+ *
+ * 左栏最窄只有 310px（还要扣掉左侧 tab 栏）：只读的页面信息与右侧面板保持一致，用 bordered 的
+ * ElDescriptions；可编辑字段仍用「标签在上、控件在下」的竖排布局 —— 80px 的标签列放表单控件会太挤。
+ *
+ * 只保留编辑页面时真正要改的东西：
+ * - 页面信息（名称 / 归属模块）
+ * - 页面样式（样式集三态配置，token 由样式集统一管理）
+ * - 环境配置（env / apiPrefix / timeout）
+ * - 页面级请求拦截器
+ *
+ * 已移除：站点名称 / 系统主题 / 默认语言（系统级只读信息）、主题色 / 文字颜色 / 背景色 / 内边距
+ * （页面外观统一走样式集与设计 token）、数据接口 / 页面变量 / 页面字典（左栏有各自的 tab，不重复展示）。
+ */
+const rootClass = css({
+  display: 'flex',
+  flexDirection: 'column',
+  paddingBottom: '20px',
+  '> div + div': {
+    marginTop: '16px',
+    paddingTop: '16px',
+    borderTop: '1px solid var(--el-border-color-lighter)',
+  },
+});
+
+const sectionClass = css({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: '10px',
+  minWidth: 0,
+});
+
+const sectionTitleClass = css({
+  fontSize: '13px',
+  fontWeight: 600,
+  lineHeight: '18px',
+  color: 'var(--el-text-color-primary)',
+});
+
 const descClass = css`
   .el-descriptions__label {
     width: 80px !important;
@@ -27,29 +65,40 @@ const descClass = css`
   }
 `;
 
+const fieldClass = css({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: '4px',
+  minWidth: 0,
+});
+
+const fieldLabelClass = css({
+  fontSize: '12px',
+  lineHeight: '16px',
+  color: 'var(--el-text-color-secondary)',
+});
+
+const monoClass = css({
+  fontFamily: 'monospace',
+  fontSize: '12px',
+  wordBreak: 'break-all',
+});
+
+const hintClass = css({
+  fontSize: '12px',
+  lineHeight: 1.6,
+  color: 'var(--el-text-color-secondary)',
+});
+
 export default defineComponent({
   name: 'PageSetting',
   setup() {
     const pageStore = usePageStore();
-    const systemSettings = ref<SystemSettings | null>(null);
-    const styleSets = ref<StyleSet[]>([]);
-    const activeStyleSetId = ref<string>('');
 
     const config = computed(() => pageStore.config.props);
-    const pageStyle = computed(() => pageStore.config.style || {});
-    const apis = computed(() => pageStore.apis || {});
-    const variables = computed(() => pageStore.variables || []);
-    const dicts = computed(() => pageStore.dicts || []);
 
-    const moduleName = computed(() => {
-      const moduleId = pageStore.moduleId;
-      if (!moduleId) return '—';
-      const map: Record<string, string> = {
-        mod_shanxi: '山西新能源',
-        mod_shaanxi: '陕西新能源',
-      };
-      return map[moduleId] || moduleId;
-    });
+    // 模块名称随页面详情由后端返回（schema.moduleName）；没有就退回模块 ID
+    const moduleName = computed(() => pageStore.moduleName || pageStore.moduleId || '—');
 
     const envOptions = [
       { label: '默认', value: '' },
@@ -62,197 +111,35 @@ export default defineComponent({
       pageStore.setConfigProps({ [key]: value });
     };
 
-    // 应用样式集 token 到页面根元素
-    const applyTokens = (tokens: Record<string, string>) => {
-      const root = document.documentElement;
-      Object.entries(tokens).forEach(([key, value]) => {
-        root.style.setProperty(key, value);
-      });
-    };
-
-    // 清除样式集 token
-    const clearTokens = () => {
-      const root = document.documentElement;
-      const tokenKeys = [
-        '--primary-color',
-        '--primary-color-foreground',
-        '--foreground-color',
-        '--foreground-color-secondary',
-        '--foreground-color-emphasis',
-        '--foreground-color-active',
-        '--background-color',
-        '--background-color-subtle',
-        '--background-color-emphasis',
-        '--background-color-glass',
-        '--background-color-white',
-        '--overlay-color',
-        '--border-color',
-        '--border-radius',
-      ];
-      tokenKeys.forEach((key) => root.style.removeProperty(key));
-    };
-
-    // 切换样式集
-    const onStyleSetChange = (id: string) => {
-      activeStyleSetId.value = id;
-      const selectedStyleSet = styleSets.value.find((styleSet) => styleSet.id === id);
-      if (selectedStyleSet?.tokens) {
-        applyTokens(selectedStyleSet.tokens);
-      } else {
-        clearTokens();
-      }
-    };
-
-    onMounted(async () => {
-      try {
-        systemSettings.value = await getSettingsApi();
-      } catch {}
-
-      // 加载模块关联的样式集
-      if (pageStore.moduleId) {
-        try {
-          const moduleStyleSets = await getStyleSetsByModuleApi(pageStore.moduleId);
-          styleSets.value = moduleStyleSets;
-          // 自动应用第一个样式集
-          if (moduleStyleSets.length > 0) {
-            activeStyleSetId.value = moduleStyleSets[0].id;
-            // applyTokens(response.data[0].tokens || {});
-          }
-        } catch {}
-      }
-    });
-
-    // 离开设置面板时清除 token，避免影响其他页面
-    onUnmounted(() => {
-      // clearTokens();
-    });
-
     return () => (
       <ElScrollbar class={css(cs.flex, cs.fd_c, cs.hei_100, cs.px_x3)}>
-        {/* 页面信息 */}
-        <div class={css({ marginBottom: '16px' })}>
-          <div
-            class={css({
-              fontSize: '13px',
-              fontWeight: 600,
-              marginBottom: '12px',
-              color: 'var(--el-text-color-primary)',
-            })}
-          >
-            页面信息
+        <div class={rootClass}>
+          {/* 页面信息（只读，样式与右侧面板「页面信息」一致） */}
+          <div class={sectionClass}>
+            <div class={sectionTitleClass}>页面信息</div>
+            <ElDescriptions column={1} border size="small" class={descClass}>
+              <ElDescriptionsItem label="页面ID">
+                <span class={monoClass}>{pageStore.pageId || '—'}</span>
+              </ElDescriptionsItem>
+              <ElDescriptionsItem label="页面名称">{pageStore.pageName || '—'}</ElDescriptionsItem>
+              <ElDescriptionsItem label="所属模块">{moduleName.value}</ElDescriptionsItem>
+              <ElDescriptionsItem label="模块ID">
+                <span class={monoClass}>{pageStore.moduleId || '—'}</span>
+              </ElDescriptionsItem>
+            </ElDescriptions>
           </div>
-          <ElDescriptions column={1} border size="small" class={descClass}>
-            <ElDescriptionsItem label="页面ID">
-              <span style={{ fontSize: '12px', fontFamily: 'monospace' }}>{pageStore.pageId || '—'}</span>
-            </ElDescriptionsItem>
-            <ElDescriptionsItem label="页面名称">{pageStore.pageName || '—'}</ElDescriptionsItem>
-            <ElDescriptionsItem label="所属模块">{moduleName.value}</ElDescriptionsItem>
-            <ElDescriptionsItem label="模块ID">
-              <span style={{ fontSize: '12px', fontFamily: 'monospace' }}>{pageStore.moduleId || '—'}</span>
-            </ElDescriptionsItem>
-          </ElDescriptions>
-        </div>
 
-        {/* 主题配置 */}
-        <div class={css({ marginBottom: '16px' })}>
-          <div
-            class={css({
-              fontSize: '13px',
-              fontWeight: 600,
-              marginBottom: '12px',
-              color: 'var(--el-text-color-primary)',
-            })}
-          >
-            主题配置
+          {/* 页面样式集 */}
+          <div class={sectionClass}>
+            <div class={sectionTitleClass}>页面样式</div>
+            <PageStyleSetConfig compact showHeader={false} />
           </div>
-          <ElDescriptions column={1} border size="small" class={descClass}>
-            <ElDescriptionsItem label="站点名称">{systemSettings.value?.siteName || '—'}</ElDescriptionsItem>
-            <ElDescriptionsItem label="系统主题">
-              <ElTag size="small" type={systemSettings.value?.theme === 'dark' ? 'info' : 'success'}>
-                {systemSettings.value?.theme === 'dark' ? '深色模式' : '浅色模式'}
-              </ElTag>
-            </ElDescriptionsItem>
-            <ElDescriptionsItem label="默认语言">
-              {systemSettings.value?.language === 'en-US' ? 'English' : '简体中文'}
-            </ElDescriptionsItem>
-            <ElDescriptionsItem label="样式集">
-              {styleSets.value.length > 0 ? (
-                <ElSelect
-                  modelValue={activeStyleSetId.value}
-                  onChange={onStyleSetChange}
-                  size="small"
-                  style={{ width: '100%' }}
-                >
-                  {styleSets.value.map((styleSet) => (
-                    <ElOption key={styleSet.id} label={styleSet.name} value={styleSet.id} />
-                  ))}
-                </ElSelect>
-              ) : (
-                <span style={{ color: 'var(--el-text-color-placeholder)' }}>未配置</span>
-              )}
-            </ElDescriptionsItem>
-            <ElDescriptionsItem label="主题色">
-              <div class={css({ display: 'flex', alignItems: 'center', gap: '8px' })}>
-                <div
-                  style={{
-                    width: '16px',
-                    height: '16px',
-                    borderRadius: '3px',
-                    background: config.value.theme || '#0051fc',
-                    border: '1px solid var(--el-border-color)',
-                  }}
-                />
-                <span style={{ fontSize: '12px' }}>{config.value.theme || '#0051fc'}</span>
-              </div>
-            </ElDescriptionsItem>
-            <ElDescriptionsItem label="文字颜色">
-              <div class={css({ display: 'flex', alignItems: 'center', gap: '8px' })}>
-                <div
-                  style={{
-                    width: '16px',
-                    height: '16px',
-                    borderRadius: '3px',
-                    background: pageStyle.value.color || '#1f2937',
-                    border: '1px solid var(--el-border-color)',
-                  }}
-                />
-                <span style={{ fontSize: '12px' }}>{pageStyle.value.color || '#1f2937'}</span>
-              </div>
-            </ElDescriptionsItem>
-            <ElDescriptionsItem label="背景色">
-              <div class={css({ display: 'flex', alignItems: 'center', gap: '8px' })}>
-                <div
-                  style={{
-                    width: '16px',
-                    height: '16px',
-                    borderRadius: '3px',
-                    background: pageStyle.value.backgroundColor || '#f0f2f5',
-                    border: '1px solid var(--el-border-color)',
-                  }}
-                />
-                <span style={{ fontSize: '12px' }}>{pageStyle.value.backgroundColor || '#f0f2f5'}</span>
-              </div>
-            </ElDescriptionsItem>
-            <ElDescriptionsItem label="内边距">
-              <span style={{ fontSize: '12px', fontFamily: 'monospace' }}>{pageStyle.value.padding || '0'}</span>
-            </ElDescriptionsItem>
-          </ElDescriptions>
-        </div>
 
-        {/* 环境配置（可编辑） */}
-        <div class={css({ marginBottom: '16px' })}>
-          <div
-            class={css({
-              fontSize: '13px',
-              fontWeight: 600,
-              marginBottom: '12px',
-              color: 'var(--el-text-color-primary)',
-            })}
-          >
-            环境配置
-          </div>
-          <ElDescriptions column={1} border size="small" class={descClass}>
-            <ElDescriptionsItem label="当前环境">
+          {/* 环境配置（可编辑） */}
+          <div class={sectionClass}>
+            <div class={sectionTitleClass}>环境配置</div>
+            <div class={fieldClass}>
+              <span class={fieldLabelClass}>当前环境</span>
               <ElSelect
                 modelValue={config.value.env || ''}
                 onChange={(value: string) => updateConfig('env', value)}
@@ -263,16 +150,18 @@ export default defineComponent({
                   <ElOption key={option.value} label={option.label} value={option.value} />
                 ))}
               </ElSelect>
-            </ElDescriptionsItem>
-            <ElDescriptionsItem label="API前缀">
+            </div>
+            <div class={fieldClass}>
+              <span class={fieldLabelClass}>API 前缀</span>
               <ElInput
                 modelValue={config.value.apiPrefix || ''}
                 onInput={(value: string) => updateConfig('apiPrefix', value)}
                 placeholder="如 /gateway"
                 size="small"
               />
-            </ElDescriptionsItem>
-            <ElDescriptionsItem label="请求超时">
+            </div>
+            <div class={fieldClass}>
+              <span class={fieldLabelClass}>请求超时（ms）</span>
               <ElInputNumber
                 modelValue={config.value.timeout || 0}
                 onChange={(value: number | undefined) => updateConfig('timeout', value || 0)}
@@ -282,125 +171,19 @@ export default defineComponent({
                 size="small"
                 style={{ width: '100%' }}
               />
-            </ElDescriptionsItem>
-          </ElDescriptions>
-        </div>
+            </div>
+          </div>
 
-        {/* 页面级请求拦截器 */}
-        <div class={css({ marginBottom: '16px' })}>
-          <div
-            class={css({
-              fontSize: '13px',
-              fontWeight: 600,
-              marginBottom: '6px',
-              color: 'var(--el-text-color-primary)',
-            })}
-          >
-            页面级请求拦截器
+          {/* 页面级请求拦截器 */}
+          <div class={sectionClass}>
+            <div class={sectionTitleClass}>页面级请求拦截器</div>
+            <div class={hintClass}>对本页全部接口生效，整体生效链见接口弹窗的「拦截器」Tab。</div>
+            <InterceptorConfigEntry
+              compact
+              modelValue={config.value.interceptors ?? null}
+              onUpdate:modelValue={(value: RequestInterceptors | null) => updateConfig('interceptors', value)}
+            />
           </div>
-          <div
-            class={css({
-              fontSize: '12px',
-              color: 'var(--el-text-color-secondary)',
-              marginBottom: '8px',
-              lineHeight: 1.6,
-            })}
-          >
-            该层对本页全部接口数据源生效（各接口弹窗「拦截器」Tab 顶部洋葱视图可见整体生效链）。
-          </div>
-          <InterceptorConfigEntry
-            modelValue={config.value.interceptors ?? null}
-            onUpdate:modelValue={(value: RequestInterceptors | null) => updateConfig('interceptors', value)}
-          />
-        </div>
-
-        {/* 数据接口 */}
-        <div class={css({ marginBottom: '16px' })}>
-          <div
-            class={css({
-              fontSize: '13px',
-              fontWeight: 600,
-              marginBottom: '12px',
-              color: 'var(--el-text-color-primary)',
-            })}
-          >
-            数据接口{' '}
-            <ElTag size="small" type="info">
-              {Object.keys(apis.value).length}
-            </ElTag>
-          </div>
-          {Object.keys(apis.value).length > 0 ? (
-            <ElDescriptions column={1} border size="small" class={descClass}>
-              {Object.entries(apis.value).map(([id, api]) => (
-                <ElDescriptionsItem key={id} label={api.name || id}>
-                  <ElTag size="small" type={api.sourceType === 'api' ? 'success' : 'warning'}>
-                    {api.sourceType === 'api' ? 'API' : '静态'}
-                  </ElTag>
-                </ElDescriptionsItem>
-              ))}
-            </ElDescriptions>
-          ) : (
-            <div style={{ color: 'var(--el-text-color-placeholder)', fontSize: '12px' }}>暂无数据接口</div>
-          )}
-        </div>
-
-        {/* 页面变量 */}
-        <div class={css({ marginBottom: '16px' })}>
-          <div
-            class={css({
-              fontSize: '13px',
-              fontWeight: 600,
-              marginBottom: '12px',
-              color: 'var(--el-text-color-primary)',
-            })}
-          >
-            页面变量{' '}
-            <ElTag size="small" type="info">
-              {variables.value.length}
-            </ElTag>
-          </div>
-          {variables.value.length > 0 ? (
-            <ElDescriptions column={1} border size="small" class={descClass}>
-              {variables.value.map((variable) => (
-                <ElDescriptionsItem key={variable.name} label={variable.name}>
-                  <div class={css({ display: 'flex', alignItems: 'center', gap: '6px' })}>
-                    <ElTag size="small">{variable.type || 'string'}</ElTag>
-                    <span style={{ fontSize: '12px' }}>{variable.defaultValue ?? '—'}</span>
-                  </div>
-                </ElDescriptionsItem>
-              ))}
-            </ElDescriptions>
-          ) : (
-            <div style={{ color: 'var(--el-text-color-placeholder)', fontSize: '12px' }}>暂无页面变量</div>
-          )}
-        </div>
-
-        {/* 页面字典 */}
-        <div class={css({ marginBottom: '16px' })}>
-          <div
-            class={css({
-              fontSize: '13px',
-              fontWeight: 600,
-              marginBottom: '12px',
-              color: 'var(--el-text-color-primary)',
-            })}
-          >
-            页面字典{' '}
-            <ElTag size="small" type="info">
-              {dicts.value.length}
-            </ElTag>
-          </div>
-          {dicts.value.length > 0 ? (
-            <ElDescriptions column={1} border size="small" class={descClass}>
-              {dicts.value.map((dict) => (
-                <ElDescriptionsItem key={dict.dictType} label={dict.dictTypeName || dict.dictType}>
-                  <span style={{ fontSize: '12px', fontFamily: 'monospace' }}>{dict.dictType}</span>
-                </ElDescriptionsItem>
-              ))}
-            </ElDescriptions>
-          ) : (
-            <div style={{ color: 'var(--el-text-color-placeholder)', fontSize: '12px' }}>暂无页面字典</div>
-          )}
         </div>
       </ElScrollbar>
     );

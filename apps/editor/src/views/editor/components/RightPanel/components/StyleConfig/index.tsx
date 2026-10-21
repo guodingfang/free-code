@@ -3,6 +3,8 @@ import { CSSProperties, defineComponent, reactive, watch } from 'vue';
 import { useEditorStore, usePageStore } from '@free-code/store';
 import { cs, parseStyle } from '@free-code/utils';
 import StyleRender from './Render';
+import StyleSetSelector from './StyleSetSelector';
+import EffectConfig from './EffectConfig';
 import { css } from '@emotion/css';
 
 const syncStyle = (
@@ -72,6 +74,7 @@ export default defineComponent({
     return () => (
       <ElScrollbar class={css(cs.flex, cs.fd_c, cs.hei_100)}>
         <ElForm model={componentStyle.formData} labelWidth={'auto'}>
+          {editorStore.selectedElement?.id && <StyleSetSelector />}
           <StyleRender
             scopeCss={componentStyle.scopeCss}
             onUpdateScopeCss={(value: string) => {
@@ -79,6 +82,7 @@ export default defineComponent({
             }}
             formData={componentStyle.formData}
           />
+          {editorStore.selectedElement?.id && <EffectConfig />}
         </ElForm>
       </ElScrollbar>
     );

@@ -26,7 +26,8 @@ const wrapCss = css({
 });
 
 const headerCss = css({
-  minHeight: '56px',
+  minHeight: '40px',
+  paddingBottom: '16px',
   display: 'flex',
   alignItems: 'center',
 });

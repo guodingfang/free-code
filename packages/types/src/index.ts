@@ -1,4 +1,9 @@
 import type { VNode, CSSProperties } from 'vue';
+import type { EffectConfig } from './effect';
+
+export * from './styleSet';
+export * from './effect';
+export * from './theme';
 /**
  * 可拖拽的目标组件
  * @param icon 组件图片
@@ -128,6 +133,10 @@ export interface ConfigType<T = any> {
   // 数据源绑定（引用页面级 apis）
   api: ApiRef;
   source: any; // 数据源（运行时由 DataEngine 注入解析结果）
+  /** 元素级样式集 id；undefined 表示继承父级 */
+  styleSetId?: string;
+  /** 交互效果列表；顺序即效果层叠加顺序 */
+  effects?: EffectConfig[];
 }
 
 /**
@@ -566,6 +575,11 @@ export interface PageDictRef {
   dictType: string;
   dictTypeName: string;
   description?: string;
+  /**
+   * 页面本地 / 快照字典的条目；随页面 JSON 保存，不请求 /dicts/list。
+   * 缺省表示纯引用：运行时按 dictType 从后端实时拉取。
+   */
+  items?: DictEntry[];
   /** 导入来源（从模块导入时标记；缺省视为页面自建） */
   source?: ImportSource;
 }
@@ -728,6 +742,8 @@ export interface PageMeta {
   description?: string;
   /** 归属模块（必归属模块，历史数据可为空） */
   moduleId?: string | null;
+  /** 归属模块名称（后端按 moduleId 派生返回，只读展示；未归属时为 null） */
+  moduleName?: string | null;
   status: PageStatus;
   version: number;
   author: string;
@@ -783,11 +799,15 @@ export interface PageSchema {
   pageName: string;
   /** 归属模块（关联后渲染时应用该模块勾选的样式集主题） */
   moduleId?: string | null;
+  /** 归属模块名称（后端随详情一并返回，由 moduleId 派生；不要写回页面 JSON） */
+  moduleName?: string | null;
   preview_img?: string;
   config: PageConfig;
   events: Array<{ name: string; value: string }>;
   apis?: Record<string, ApiDefinition>;
   variables?: PageVariable[];
+  /** 页面级样式集；undefined 跟随模块，[] 表示不使用 */
+  styleSetIds?: string[];
   elements: ComItemType[];
   elementsMap: Record<string, ComponentEntryType>;
 }
@@ -1002,26 +1022,7 @@ export interface DictListResult {
   total: number;
 }
 
-// ============ 样式集（主题 token 覆盖，模块勾选生效）============
-export type StyleSetStatus = 'enabled' | 'disabled';
-
-/** 样式集：一组 CoreTokens 语义 token 覆盖（CSS 变量名 → 值），独立实体、模块经 styleSetIds 引用 */
-export interface StyleSet {
-  id: string;
-  code: string;
-  name: string;
-  description?: string;
-  status: StyleSetStatus;
-  /** Partial<CoreTokens>，mode 无关（叠加在浅/暗色 base 之上均生效） */
-  tokens: Record<string, string>;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface StyleSetListResult {
-  list: StyleSet[];
-  total: number;
-}
+// 样式集类型与词表见 ./styleSet.ts（在文件顶部统一导出）
 
 // ============ 数据源管理（模块级 API 注册中心）============
 export type DataSourceStatus = 'enabled' | 'disabled';

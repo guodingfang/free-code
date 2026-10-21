@@ -1,9 +1,18 @@
 import { defineComponent, ref, watch, nextTick, onMounted } from 'vue';
-import { ElTree, ElButton, ElMessage } from 'element-plus';
+import { ElTree, ElButton, ElEmpty, ElMessage } from 'element-plus';
 import { css } from '@emotion/css';
 import type { RoleItem, MenuItem } from '@free-code/types';
 import { getMenuListApi, updateRoleApi } from '@/api';
 import { Dialog } from '@free-code/ui';
+
+const treeWrapClass = css({ minHeight: '180px' });
+
+const loadingClass = css({
+  padding: '48px 0',
+  textAlign: 'center',
+  fontSize: '13px',
+  color: 'var(--el-text-color-secondary)',
+});
 
 /** 将扁平菜单列表转为 ElTree 数据格式 */
 function toTreeData(list: MenuItem[]) {
@@ -101,12 +110,14 @@ export default defineComponent({
       <Dialog
         modelValue={props.modelValue}
         title={`菜单权限 · ${props.role?.name || ''}`}
-        width="420px"
+        width="460px"
+        autoHeight
+        contentHeight="60vh"
         onUpdate:modelValue={(value: boolean) => emit('update:modelValue', value)}
       >
         {{
           default: () => (
-            <div class={css({ maxHeight: '420px', overflow: 'auto' })}>
+            <div class={treeWrapClass}>
               {treeData.value.length > 0 ? (
                 <ElTree
                   ref={treeRef}
@@ -116,10 +127,10 @@ export default defineComponent({
                   default-expand-all
                   props={{ label: 'label', children: 'children' }}
                 />
+              ) : loading.value ? (
+                <div class={loadingClass}>加载中...</div>
               ) : (
-                <div class={css({ textAlign: 'center', padding: '20px', color: '#909399' })}>
-                  {loading.value ? '加载中...' : '暂无菜单数据'}
-                </div>
+                <ElEmpty description="暂无菜单数据" imageSize={80} />
               )}
             </div>
           ),

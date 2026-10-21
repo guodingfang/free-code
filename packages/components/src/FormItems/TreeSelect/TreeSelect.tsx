@@ -1,17 +1,20 @@
 import { defineComponent } from 'vue';
 import type { ComponentType } from '@free-code/types';
 import { BaseComponent } from '../../Abstract';
+import { readPopperClass, useThemePopperClass } from '../../Abstract/useThemePopperClass';
 import { ElTreeSelect, ElFormItem } from 'element-plus';
 
 export default defineComponent<ComponentType & { componentRef: any }>({
   props: { ...BaseComponent.props },
   setup(props) {
+    // 树形下拉面板 teleport 到 body，需要带上主题作用域 class 才能拿到样式集的变量
+    const popperClass = useThemePopperClass(() => readPopperClass(props.config?.props));
     return () => {
       const { id, type, config } = props;
       const { formItem, ...rest } = config.props || {};
       return (
         <ElFormItem {...formItem} style={config?.style} data-id={id} data-type={type}>
-          <ElTreeSelect {...rest} />
+          <ElTreeSelect {...rest} popperClass={popperClass()} />
         </ElFormItem>
       );
     };

@@ -157,8 +157,8 @@ const expandBtnClass = css({
 // right = 12（容器边距）+ 26（全屏按钮宽）+ 6（间距）
 const toolbarClass = css({
   position: 'absolute',
-  right: '44px',
-  bottom: '12px',
+  right: '32px',
+  bottom: '32px',
   zIndex: 10,
   display: 'inline-flex',
   gap: '4px',

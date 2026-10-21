@@ -1,10 +1,11 @@
-import { defineComponent, PropType, computed, watchEffect } from 'vue';
+import { defineComponent, PropType, computed, watchEffect, withDirectives } from 'vue';
 import type { VNode } from 'vue';
 import type { ComItemType, ComponentEntryType, ComponentSlotDef } from '@free-code/types';
 import { omit } from 'lodash-es';
 import { useDataStore, useDictStore } from '@free-code/store';
 import { resolveConfig, collectApiIds, collectDictTypes } from './resolveConfig';
 import { buildEventHandlers } from '../events/dispatcher';
+import { vEffect } from '../Effects';
 import {
   componentRegistry,
   configRegistry,
@@ -36,6 +37,16 @@ export default defineComponent({
         Partial<{ components: Record<string, ComponentLoader>; configs: Record<string, ComponentConfig> }>
       >,
       default: () => ({}),
+    },
+    /** false 时整页不播放交互效果（默认 true） */
+    effectsEnabled: { type: Boolean, default: true },
+    /**
+     * 元素级样式集作用域包装器。
+     * FreeRender 不依赖 @free-code/ui，由调用方注入 ThemeProvider。
+     */
+    renderThemeScope: {
+      type: Function as PropType<(styleSetId: string, content: VNode, key: string) => VNode>,
+      default: undefined,
     },
   },
   setup(props) {
@@ -98,15 +109,25 @@ export default defineComponent({
         return slotVNodes;
       };
 
-      return (
+      const config = resolvedConfigs.value[element.id];
+      const content = (
         <Component
           key={element.id}
           {...omit(element, ['elements', 'slots'])}
-          {...buildEventHandlers(resolvedConfigs.value[element.id]?.events, dataStore)}
-          config={resolvedConfigs.value[element.id]}
+          {...buildEventHandlers(config?.events, dataStore)}
+          config={config}
           v-slots={buildSlots()}
         />
       );
+
+      // 有配置就挂指令，是否播放交给 enabled —— 条件式挂载不会补跑 mounted
+      const withEffects = config?.effects?.length
+        ? withDirectives(content, [[vEffect, { effects: config.effects, enabled: props.effectsEnabled !== false }]])
+        : content;
+
+      return config?.styleSetId && props.renderThemeScope
+        ? props.renderThemeScope(config.styleSetId, withEffects, element.id)
+        : withEffects;
     };
 
     const renderChildren = (elements: ComItemType[]): VNode[] =>

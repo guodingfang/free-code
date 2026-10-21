@@ -60,7 +60,10 @@ export default defineComponent({
     const loadDicts = async (sourceModuleId: string) => {
       Object.keys(checked).forEach((key) => delete checked[key]);
       Object.keys(itemModes).forEach((key) => delete itemModes[key]);
-      if (!sourceModuleId) { dictList.value = []; return; }
+      if (!sourceModuleId) {
+        dictList.value = [];
+        return;
+      }
       loading.value = true;
       try {
         const result = await getDictListApi(sourceModuleId);
@@ -77,19 +80,23 @@ export default defineComponent({
       loadDicts(selectedModuleId);
     };
 
-    watch(() => props.modelValue, async (visible) => {
-      if (!visible) return;
-      try {
-        const result = await getModulesApi();
-        modules.value = result.list;
-      } catch {
-        // 传输层错误已由 errorMessageResponseInterceptor 提示：模块列表保持原样，下面的 preset 落空
-      }
-      const preset = pageStore.moduleId && modules.value.some((module) => module.id === pageStore.moduleId)
-        ? pageStore.moduleId
-        : modules.value[0]?.id || '';
-      if (preset) onModuleChange(preset);
-    });
+    watch(
+      () => props.modelValue,
+      async (visible) => {
+        if (!visible) return;
+        try {
+          const result = await getModulesApi();
+          modules.value = result.list;
+        } catch {
+          // 传输层错误已由 errorMessageResponseInterceptor 提示：模块列表保持原样，下面的 preset 落空
+        }
+        const preset =
+          pageStore.moduleId && modules.value.some((module) => module.id === pageStore.moduleId)
+            ? pageStore.moduleId
+            : modules.value[0]?.id || '';
+        if (preset) onModuleChange(preset);
+      },
+    );
 
     /** 已导入为引用模式的 dictType 集合（不可重复导入） */
     const referencedSet = computed(() => {
@@ -102,11 +109,15 @@ export default defineComponent({
 
     const isReferenced = (dictType: string) => referencedSet.value.has(dictType);
     const getMode = (dictType: string) => itemModes[dictType] || 'reference';
-    const setMode = (dictType: string, mode: 'reference' | 'snapshot') => { itemModes[dictType] = mode; };
+    const setMode = (dictType: string, mode: 'reference' | 'snapshot') => {
+      itemModes[dictType] = mode;
+    };
 
     const selectableList = computed(() => dictList.value.filter((dict) => !isReferenced(dict.dictType)));
     const selectedCount = computed(() => selectableList.value.filter((dict) => checked[dict.dictType]).length);
-    const allChecked = computed(() => selectableList.value.length > 0 && selectedCount.value === selectableList.value.length);
+    const allChecked = computed(
+      () => selectableList.value.length > 0 && selectedCount.value === selectableList.value.length,
+    );
     const toggleAll = (value: boolean) => selectableList.value.forEach((dict) => (checked[dict.dictType] = value));
 
     const handleClose = () => emit('update:modelValue', false);
@@ -118,11 +129,14 @@ export default defineComponent({
       let overlapped = 0;
       list.forEach((dict) => {
         if (pageStore.dicts?.some((pageDict) => pageDict.dictType === dict.dictType)) overlapped += 1;
+        const mode = getMode(dict.dictType);
         pageStore.upsertDict({
           dictType: dict.dictType,
           dictTypeName: dict.dictTypeName,
           description: (dict as any).remark || (dict as any).description,
-          source: { mode: getMode(dict.dictType), moduleId: moduleId.value, moduleCode: module?.code },
+          // 快照：条目一并复制进页面 JSON，之后与模块断开；引用：不落条目，运行时实时拉取
+          ...(mode === 'snapshot' ? { items: dict.items || [] } : {}),
+          source: { mode, moduleId: moduleId.value, moduleCode: module?.code },
         });
       });
       ElMessage.success(`已导入 ${list.length} 个字典${overlapped ? `，覆盖 ${overlapped} 个` : ''}`);
@@ -193,20 +207,26 @@ export default defineComponent({
                   <div class={content}>
                     <span class={nameText}>{dict.dictTypeName}</span>
                     <span class={codeText}>{dict.dictType}</span>
-                    <ElTag size="small" type="info">{dict.items?.length || 0} 项</ElTag>
-                    {referenced ? <ElTag size="small" type="warning">已引用</ElTag> : null}
+                    <ElTag size="small" type="info">
+                      {dict.items?.length || 0} 项
+                    </ElTag>
+                    {referenced ? (
+                      <ElTag size="small" type="warning">
+                        已引用
+                      </ElTag>
+                    ) : null}
                   </div>
                   {!referenced ? (
                     <div onClick={(event: Event) => event.stopPropagation()}>
-                    <ElSelect
-                      modelValue={getMode(dict.dictType)}
-                      onUpdate:modelValue={(value: any) => setMode(dict.dictType, value)}
-                      size="small"
-                      style={{ width: '100px' }}
-                    >
-                      <ElOption value="reference" label="引用" />
-                      <ElOption value="snapshot" label="快照" />
-                    </ElSelect>
+                      <ElSelect
+                        modelValue={getMode(dict.dictType)}
+                        onUpdate:modelValue={(value: any) => setMode(dict.dictType, value)}
+                        size="small"
+                        style={{ width: '100px' }}
+                      >
+                        <ElOption value="reference" label="引用" />
+                        <ElOption value="snapshot" label="快照" />
+                      </ElSelect>
                     </div>
                   ) : null}
                 </div>

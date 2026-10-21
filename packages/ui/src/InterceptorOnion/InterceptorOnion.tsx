@@ -1,18 +1,21 @@
 import { defineComponent, computed, type PropType } from 'vue';
-import { ElScrollbar, ElTooltip } from 'element-plus';
+import { ElTooltip } from 'element-plus';
 import { css, cx } from '@emotion/css';
 import type { AfterRequestRule, BeforeRequestRule, RequestInterceptors } from '@free-code/types';
 import { OP_META } from '../interceptor/ruleMeta';
 
 /**
- * InterceptorOnion —— 拦截器「生效链洋葱」视图（只读，@free-code/ui 展示层）。
+ * InterceptorOnion —— 拦截器「生效链」紧凑视图（只读，@free-code/ui 展示层）。
  *
  * 把 L1 模块 · L2 页面全局 · L3 接口（reference 时为模块数据源快照）的前/后置、
- * 以及 reference「本页追加后置」在同一个视图中按 Koa 洋葱顺序呈现：
- *   前置(外→内) L1 → L2 → L3 → 请求 → 后置(内→外) L3 → 页面追加 → L2 → L1
+ * 以及 reference「本页追加后置」按 Koa 洋葱顺序折叠成两组层行：
+ *   前置（外→内）L1 → L2 → L3 → 请求 → 后置（内→外）L3 → 页面追加 → L2 → L1
  *
- * - 某层传 null → 该列不渲染（自建接口无 L1 / 非 reference 无 overlay）；
- *   传空对象 → 列渲染且显示「未配置」。
+ * 每层一行（层标签 + 条数 + 规则 chip，chip 可换行），比横向列式更窄更短，
+ * 适合嵌在弹框 / 侧栏里使用；单条规则的完整摘要仍走 tooltip。
+ *
+ * - 某层传 null → 该层不参与（自建接口无 L1 / 非 reference 无 overlay）；传空对象 → 该层无规则、不占行。
+ * - 只列有规则的层；整个阶段为空时折叠成一行说明。
  * - enabled=false 规则灰显斜体（不进入生效链，也不参与推演）。
  * - when 条件规则加「条件」角标（运行期判定，设计期不推演、不参与同 key 覆盖模拟）。
  * - 前置阶段做同 key 静态推演：setHeader/delHeader/setParam/delParam 按生效顺序模拟，
@@ -21,20 +24,13 @@ import { OP_META } from '../interceptor/ruleMeta';
 
 type SourceKey = 'module' | 'page' | 'iface' | 'overlay';
 
-interface RuleView {
-  raw: any;
-  /** 命中静态推演：覆盖/删除说明（undefined = 正常） */
-  struck?: string;
-}
-
 interface LayerDef {
   key: SourceKey;
+  /** 推演提示里的层名（「被页面覆盖」） */
   name: string;
-  color: string;
   /** before 阶段由内层最后执行；本条描述该层相对请求的位置 */
   beforePhase?: boolean;
   value?: RequestInterceptors | null;
-  overlayRules?: AfterRequestRule[] | null;
 }
 
 const LAYER_STYLE: Record<SourceKey, { color: string; bg: string; tag: string }> = {
@@ -86,8 +82,9 @@ function deduceBefore(layers: LayerDef[]): Map<string, { raw: any; struck?: stri
     if (entry && !entry.struck) entry.struck = note;
   };
   layers.forEach((layer) => {
-    const rules = (layer.value?.before || []).filter(isDeductible);
-    rules.forEach((rule, index) => {
+    // 用原始下标做 id（renderRule 也按原始下标取），跳过不可推演的规则但不错位
+    (layer.value?.before || []).forEach((rule, index) => {
+      if (!isDeductible(rule)) return;
       const id = `${layer.key}-${index}`;
       result.set(id, { raw: rule });
       const key = (rule as any).key;
@@ -108,20 +105,74 @@ function deduceBefore(layers: LayerDef[]): Map<string, { raw: any; struck?: stri
   return result;
 }
 
-const colCss = css({ flex: '0 0 auto', padding: '0 8px' });
+const rootFlatCss = css({ display: 'flex', flexDirection: 'column' });
+const rootBoxCss = css({
+  border: '1px solid var(--el-border-color-lighter)',
+  borderRadius: '6px',
+  padding: '8px 10px',
+  background: 'var(--el-fill-color-blank)',
+});
+
+const phaseHeadCss = css({
+  display: 'flex',
+  alignItems: 'center',
+  gap: '6px',
+  margin: '4px 0 2px',
+});
+const dotCss = css({ flexShrink: 0, width: '6px', height: '6px', borderRadius: '50%' });
+const phaseTitleCss = css({ fontSize: '12px', fontWeight: 600, color: 'var(--el-text-color-primary)' });
+const phaseHintCss = css({ marginLeft: 'auto', fontSize: '11px', color: 'var(--el-text-color-placeholder)' });
+
+const layerRowCss = css({
+  display: 'flex',
+  alignItems: 'flex-start',
+  gap: '6px',
+  padding: '2px 0',
+});
+const layerTagCss = (color: string, background: string) =>
+  css({
+    flexShrink: 0,
+    fontSize: '11px',
+    lineHeight: '18px',
+    borderRadius: '3px',
+    padding: '0 5px',
+    color,
+    background,
+    whiteSpace: 'nowrap',
+  });
+const layerCountCss = css({
+  flexShrink: 0,
+  fontSize: '11px',
+  lineHeight: '18px',
+  color: 'var(--el-text-color-placeholder)',
+  whiteSpace: 'nowrap',
+});
+
+const rulesWrapCss = css({
+  flex: '1 1 auto',
+  minWidth: 0,
+  display: 'flex',
+  flexWrap: 'wrap',
+  alignItems: 'center',
+  gap: '4px',
+});
 const chipCss = css({
+  maxWidth: '190px',
   border: '1px solid var(--el-border-color)',
   borderRadius: '4px',
-  padding: '3px 6px',
-  fontSize: '12px',
-  lineHeight: '1.4',
+  padding: '0 5px',
+  fontSize: '11px',
+  lineHeight: '18px',
   fontFamily: "'JetBrains Mono', Consolas, Menlo, monospace",
   whiteSpace: 'nowrap',
   overflow: 'hidden',
   textOverflow: 'ellipsis',
   background: 'var(--el-bg-color)',
 });
-const ruleCss = css({ display: 'flex', alignItems: 'center', gap: '4px', marginBottom: '4px' });
+const overlayChipCss = css({
+  borderColor: LAYER_STYLE.overlay.color,
+  background: 'rgba(144,103,240,.06)',
+});
 const condCss = css({
   flexShrink: 0,
   fontSize: '10px',
@@ -132,52 +183,41 @@ const condCss = css({
   background: 'rgba(230,162,60,.16)',
   cursor: 'help',
 });
-const emptyCss = css({
-  color: 'var(--el-text-color-placeholder)',
-  fontSize: '12px',
-  padding: '2px 0',
-  textAlign: 'center',
-});
-const arrowColCss = css({
-  flex: '0 0 auto',
-  display: 'flex',
-  flexDirection: 'column',
-  alignItems: 'center',
-  justifyContent: 'center',
-  color: 'var(--el-text-color-secondary)',
-  fontSize: '13px',
-  padding: '0 2px',
-});
-const phaseHeadCss = css({
-  textAlign: 'center',
-  fontSize: '12px',
-  fontWeight: 600,
-  marginBottom: '6px',
-  color: 'var(--el-text-color-secondary)',
-  whiteSpace: 'nowrap',
-});
 const struckCss = css({ textDecoration: 'line-through', opacity: 0.75 });
 const disabledCss = css({ opacity: 0.5, fontStyle: 'italic' });
-const noteCss = css({ fontSize: '11px', color: '#f56c6c', whiteSpace: 'nowrap' });
-const centerCss = css({
-  flex: '0 0 auto',
+const noteCss = css({ fontSize: '11px', lineHeight: '18px', color: '#f56c6c', whiteSpace: 'nowrap' });
+const emptyCss = css({
+  fontSize: '11px',
+  lineHeight: '18px',
+  color: 'var(--el-text-color-placeholder)',
+});
+/** 整个阶段都没有规则时的单行说明（不再逐层列「未配置」） */
+const phaseEmptyCss = css({
+  fontSize: '11px',
+  lineHeight: '18px',
+  color: 'var(--el-text-color-placeholder)',
+  padding: '2px 0',
+});
+
+const dividerCss = css({
   display: 'flex',
   alignItems: 'center',
-  justifyContent: 'center',
-  border: '1px dashed var(--el-color-primary)',
-  color: 'var(--el-color-primary)',
-  borderRadius: '6px',
-  fontSize: '12px',
-  fontWeight: 600,
-  padding: '8px 12px',
-  margin: '0 2px',
-  background: 'var(--el-color-primary-light-9)',
+  gap: '8px',
+  margin: '6px 0 2px',
+  fontSize: '11px',
+  color: 'var(--el-text-color-placeholder)',
+  '&::before, &::after': {
+    content: '""',
+    flex: '1 1 auto',
+    height: '1px',
+    background: 'var(--el-border-color-lighter)',
+  },
 });
 
 export default defineComponent({
   name: 'InterceptorOnion',
   props: {
-    /** L1 当前环境名（dev/stg/pre/prd），用于模块列徽标 */
+    /** L1 当前环境名（dev/stg/pre/prd），用于模块层徽标 */
     env: { type: String, default: '' },
     moduleL1: { type: Object as PropType<RequestInterceptors | null>, default: null },
     pageL2: { type: Object as PropType<RequestInterceptors | null>, default: null },
@@ -185,34 +225,21 @@ export default defineComponent({
     overlay: { type: Array as PropType<AfterRequestRule[] | null>, default: null },
     /** L3 列名（reference 时显示「接口(模块源)」） */
     ifaceName: { type: String, default: '本接口' },
+    /** 嵌在折叠面板 / 卡片内时去掉自身边框与内边距（避免双层盒子） */
+    flat: { type: Boolean, default: false },
   },
   setup(props) {
     const layerDefs = computed<LayerDef[]>(() => {
       const list: LayerDef[] = [];
-      if (props.moduleL1 != null)
-        list.push({
-          key: 'module',
-          name: '模块',
-          color: LAYER_STYLE.module.color,
-          value: props.moduleL1,
-          beforePhase: true,
-        });
-      if (props.pageL2 != null)
-        list.push({ key: 'page', name: '页面', color: LAYER_STYLE.page.color, value: props.pageL2, beforePhase: true });
-      if (props.defL3 != null)
-        list.push({
-          key: 'iface',
-          name: '接口',
-          color: LAYER_STYLE.iface.color,
-          value: props.defL3,
-          beforePhase: true,
-        });
+      if (props.moduleL1 != null) list.push({ key: 'module', name: '模块', value: props.moduleL1, beforePhase: true });
+      if (props.pageL2 != null) list.push({ key: 'page', name: '页面', value: props.pageL2, beforePhase: true });
+      if (props.defL3 != null) list.push({ key: 'iface', name: '接口', value: props.defL3, beforePhase: true });
       return list;
     });
 
-    /** before 侧列（外→内 L1→L2→L3） */
+    /** before 侧层（外→内 L1→L2→L3） */
     const beforeLayers = computed(() => layerDefs.value.filter((layerDef) => layerDef.beforePhase));
-    /** after 侧列（内→外 L3 → overlay → L2 → L1） */
+    /** after 侧层（内→外 L3 → overlay → L2 → L1） */
     const afterLayers = computed(() => {
       const iface = layerDefs.value.find((layerDef) => layerDef.key === 'iface');
       const page = layerDefs.value.find((layerDef) => layerDef.key === 'page');
@@ -223,7 +250,6 @@ export default defineComponent({
         list.push({
           key: 'overlay',
           name: '本页追加',
-          color: LAYER_STYLE.overlay.color,
           value: { after: clone(props.overlay) },
         });
       }
@@ -232,152 +258,105 @@ export default defineComponent({
       return list;
     });
 
-    const deduced = computed(() => {
-      const map = new Map<string, { raw: any; struck?: string }>();
-      beforeLayers.value.forEach((layer, layerIndex) => {
-        (layer.value?.before || []).forEach((rule, ruleIndex) => map.set(`${layer.key}-${ruleIndex}`, { raw: rule }));
-      });
-      const deductions = deduceBefore(beforeLayers.value);
-      deductions.forEach((entry, id) => {
-        if (entry.struck) {
-          const current = map.get(id);
-          if (current) current.struck = entry.struck;
-        }
-      });
-      return map;
-    });
+    /** 前置规则 id → struck 标注；不可推演的规则不出现在结果里 */
+    const deduced = computed(() => deduceBefore(beforeLayers.value));
 
-    const isEmpty = (rules: any[]) => rules.length === 0;
-
-    const layerRuleList = (layer: LayerDef, phase: 'before' | 'after') => {
-      const rules = (phase === 'before' ? layer.value?.before : layer.value?.after) || [];
-      if (isEmpty(rules)) {
-        return <div class={emptyCss}>未配置</div>;
-      }
-      return rules.map((raw, ruleIndex) => {
-        const id = `${layer.key}-${ruleIndex}`;
-        const meta = phase === 'before' ? deduced.value.get(id) : undefined;
-        const struck = meta?.struck;
-        const disabled = !isEnabled(raw);
-        const conditional = isConditional(raw);
-        const full = [
-          summarize(raw),
-          conditional ? '（含条件，运行期判定）' : '',
-          disabled ? '（已停用）' : '',
-          struck ? `【${struck}】` : '',
-        ]
-          .filter(Boolean)
-          .join(' ');
-        return (
-          <div class={ruleCss}>
-            <ElTooltip content={full} placement="top">
-              <span
-                class={cx(
-                  chipCss,
-                  disabled && disabledCss,
-                  struck && struckCss,
-                  layer.key === 'overlay' &&
-                    css({ borderColor: LAYER_STYLE.overlay.color, background: 'rgba(144,103,240,.06)' }),
-                )}
-              >
-                {summarize(raw)}
-              </span>
-            </ElTooltip>
-            {conditional && (
-              <span class={condCss} title={full}>
-                条件
-              </span>
-            )}
-            {struck && <span class={noteCss}>{struck}</span>}
-          </div>
-        );
-      });
+    const layerName = (layer: LayerDef) => {
+      if (layer.key === 'iface') return props.ifaceName;
+      if (layer.key === 'module') return `模块 · ${props.env || '?'}`;
+      return LAYER_STYLE[layer.key].tag;
     };
 
-    const layerCol = (layer: LayerDef, phase: 'before' | 'after') => {
-      const layerStyle = LAYER_STYLE[layer.key];
-      const count = (phase === 'before' ? layer.value?.before : layer.value?.after || [])?.length || 0;
-      const isModule = layer.key === 'module';
-      const name = layer.key === 'iface' ? props.ifaceName : layerStyle.tag;
+    const renderRule = (layer: LayerDef, phase: 'before' | 'after', raw: any, ruleIndex: number) => {
+      const id = `${layer.key}-${ruleIndex}`;
+      const meta = phase === 'before' ? deduced.value.get(id) : undefined;
+      const struck = meta?.struck;
+      const disabled = !isEnabled(raw);
+      const conditional = isConditional(raw);
+      const full = [
+        summarize(raw),
+        conditional ? '（含条件，运行期判定）' : '',
+        disabled ? '（已停用）' : '',
+        struck ? `【${struck}】` : '',
+      ]
+        .filter(Boolean)
+        .join(' ');
       return (
-        <div class={colCss}>
-          <div
-            class={css({ display: 'flex', alignItems: 'center', gap: '4px', marginBottom: '5px', minHeight: '20px' })}
-          >
+        <>
+          <ElTooltip content={full} placement="top">
             <span
-              class={css({
-                fontSize: '11px',
-                lineHeight: '18px',
-                borderRadius: '3px',
-                padding: '0 5px',
-                color: layerStyle.color,
-                background: layerStyle.bg,
-                whiteSpace: 'nowrap',
-              })}
+              class={cx(
+                chipCss,
+                disabled && disabledCss,
+                struck && struckCss,
+                layer.key === 'overlay' && overlayChipCss,
+              )}
             >
-              {isModule ? `模块 · ${props.env || '?'}` : name}
+              {summarize(raw)}
             </span>
-            <span class={css({ fontSize: '11px', color: 'var(--el-text-color-placeholder)' })}>{count}条</span>
-          </div>
-          {layerRuleList(layer, phase)}
+          </ElTooltip>
+          {conditional && (
+            <span class={condCss} title={full}>
+              条件
+            </span>
+          )}
+          {struck && <span class={noteCss}>{struck}</span>}
+        </>
+      );
+    };
+
+    const layerRow = (layer: LayerDef, phase: 'before' | 'after') => {
+      const layerStyle = LAYER_STYLE[layer.key];
+      const rules = (phase === 'before' ? layer.value?.before : layer.value?.after) || [];
+      return (
+        <div class={layerRowCss}>
+          <span class={layerTagCss(layerStyle.color, layerStyle.bg)}>{layerName(layer)}</span>
+          <span class={layerCountCss}>{rules.length} 条</span>
+          <div class={rulesWrapCss}>{rules.map((raw, ruleIndex) => renderRule(layer, phase, raw, ruleIndex))}</div>
         </div>
       );
     };
 
-    const arrow = (direction: 'l' | 'r') => (
-      <div class={arrowColCss}>
-        <span>{direction === 'r' ? '→' : '←'}</span>
+    const phaseHead = (phase: 'before' | 'after') => (
+      <div class={phaseHeadCss}>
+        <span class={dotCss} style={{ background: phase === 'before' ? '#e6a23c' : '#67c23a' }} />
+        <span class={phaseTitleCss}>{phase === 'before' ? '前置（外 → 内）' : '后置（内 → 外）'}</span>
+        <span class={phaseHintCss}>{phase === 'before' ? '请求发出前执行' : '响应 data 写回前加工'}</span>
       </div>
     );
 
+    /** 只列有规则的层：空层不占行高，「未配置」由阶段级空态统一表达 */
+    const beforeRows = computed(() => beforeLayers.value.filter((layer) => (layer.value?.before || []).length > 0));
+    const afterRows = computed(() => afterLayers.value.filter((layer) => (layer.value?.after || []).length > 0));
+
     return () => {
-      const before = beforeLayers.value;
-      const after = afterLayers.value;
-      const totalActive =
-        before.reduce((count, layer) => count + (layer.value?.before || []).length, 0) +
-        after.reduce((count, layer) => count + (layer.value?.after || []).length, 0);
-      return (
-        <div
-          class={css({
-            border: '1px solid var(--el-border-color-lighter)',
-            borderRadius: '6px',
-            padding: '8px 10px',
-            background: 'var(--el-fill-color-blank)',
-          })}
-        >
-          {totalActive === 0 ? (
-            <div class={emptyCss}>未配置任何拦截器（各层均无启用规则）</div>
-          ) : (
-            <ElScrollbar>
-              <div class={css({ display: 'flex', alignItems: 'flex-start', paddingBottom: '4px' })}>
-                {before.map((layer, index) => (
-                  <>
-                    {index > 0 && arrow('l')}
-                    {layerCol(layer, 'before')}
-                  </>
-                ))}
-                <div class={centerCss}>请求</div>
-                {after.map((layer, index) => (
-                  <>
-                    {layerCol(layer, 'after')}
-                    {index < after.length - 1 && arrow('r')}
-                  </>
-                ))}
-              </div>
-            </ElScrollbar>
-          )}
-          <div
-            class={css({
-              fontSize: '11px',
-              color: 'var(--el-text-color-secondary)',
-              marginTop: '6px',
-              lineHeight: 1.6,
-            })}
-          >
-            顺序：前置 L1模块→L2页面→L3接口（内层最后执行、同 key 内层胜出）；请求后 after 原路折返： L3→
-            {props.overlay != null ? '页面追加→' : ''}L2→L1（模块层最后执行，可再改写内层加工结果）。
-            {before.length < 2 ? '本接口自建，无 L1 模块层。' : ''}
+      const rootClass = props.flat ? rootFlatCss : rootBoxCss;
+      if (beforeRows.value.length === 0 && afterRows.value.length === 0) {
+        return (
+          <div class={rootClass}>
+            <div class={emptyCss}>未配置任何拦截器（各层均无规则）</div>
           </div>
+        );
+      }
+      return (
+        <div class={rootClass}>
+          {beforeRows.value.length > 0 ? (
+            <>
+              {phaseHead('before')}
+              {beforeRows.value.map((layer) => layerRow(layer, 'before'))}
+            </>
+          ) : (
+            <div class={phaseEmptyCss}>前置：无规则，请求按原样发出</div>
+          )}
+          <div class={dividerCss}>请求</div>
+          {afterRows.value.length > 0 ? (
+            <>
+              {phaseHead('after')}
+              {afterRows.value.map((layer) => layerRow(layer, 'after'))}
+            </>
+          ) : (
+            <div class={phaseEmptyCss}>后置：无规则，响应按原样返回</div>
+          )}
         </div>
       );
     };

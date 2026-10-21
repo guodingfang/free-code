@@ -1,142 +1,119 @@
 import { mixColor } from '@free-code/utils';
+import { darkTokens, lightTokens, type CoreTokens } from './tokenCatalog';
 
-// ============================================================
-// Layer 1: 核心语义 Token
-// 这是主题的"原子变量"，后端 API 只需返回这一层数据
-// ============================================================
+export { darkTokens, lightTokens };
+export type { CoreTokens } from './tokenCatalog';
 
-export interface CoreTokens {
-  // 前景色（文字）
-  '--foreground-color': string; // 默认文本色
-  '--foreground-color-secondary': string; // 次要文本色
-  '--foreground-color-emphasis': string; // 强调/标题文本色
-  '--foreground-color-active': string; // 激活/高亮色（数值强调、标题、分割线）
-
-  // 背景色
-  '--background-color': string; // 主背景色
-  '--background-color-subtle': string; // 浅背景（斑马纹/hover 态）
-  '--background-color-emphasis': string; // 深背景（表头/卡片头）
-  '--background-color-glass': string; // 毛玻璃背景
-  '--background-color-white': string; // 卡片白底（浅色=纯白，深色=略亮的卡片面）
-
-  // 遮罩
-  '--overlay-color': string; // 弹层遮罩色（Dialog/Drawer/MessageBox 背板）
-
-  // 品牌色
-  '--primary-color': string; // 主题色
-  '--primary-color-foreground': string; // 主题色上的文字色
-
-  // 边框 & 圆角
-  '--border-color': string; // 默认边框色
-  '--border-radius': string; // 全局圆角
-}
-
-// ============================================================
-// 浅色主题默认值（API fallback）
-// ============================================================
-
-export const lightTokens: CoreTokens = {
-  '--foreground-color': '#333333',
-  '--foreground-color-secondary': '#666666',
-  '--foreground-color-emphasis': '#000000',
-  '--foreground-color-active': '#3185dc',
-
-  '--background-color': '#ffffff',
-  '--background-color-subtle': '#f8f9fb',
-  '--background-color-emphasis': '#f8f9fb',
-  '--background-color-glass': 'rgba(224, 236, 246, 0.5)',
-  '--background-color-white': '#ffffff',
-
-  '--overlay-color': 'rgba(0, 0, 0, 0.5)',
-
-  '--primary-color': '#3185dc',
-  '--primary-color-foreground': '#ffffff',
-
-  '--border-color': '#c1c1c1',
-  '--border-radius': '5px',
-};
-
-// ============================================================
-// 暗色主题默认值（API fallback）
-// ============================================================
-
-export const darkTokens: CoreTokens = {
-  '--foreground-color': '#cccccc',
-  '--foreground-color-secondary': '#999999',
-  '--foreground-color-emphasis': '#ffffff',
-  '--foreground-color-active': '#4a9eff',
-
-  '--background-color': '#161e35',
-  '--background-color-subtle': '#1a2540',
-  '--background-color-emphasis': '#242b41',
-  '--background-color-glass': 'rgba(22, 30, 53, 0.5)',
-  '--background-color-white': '#1a2540',
-
-  '--overlay-color': 'rgba(0, 0, 0, 0.5)',
-
-  '--primary-color': '#4a9eff',
-  '--primary-color-foreground': '#ffffff',
-
-  '--border-color': '#444444',
-  '--border-radius': '5px',
-};
+/** CSS 变量集合：核心 token + 适配器派生变量 */
+export type ThemeVars = Record<string, string>;
 
 // ============================================================
 // Layer 2: Element Plus 适配器
-// 从核心 token 计算 EP 所需的全部 CSS 变量
 // ============================================================
 
-export type ThemeVars = Record<string, string>;
+/** 生成一组 Element Plus 色阶（light-3/5/7/8/9 + dark-2） */
+function buildElementPlusColorScale(color: string, background: string, emphasis: string): ThemeVars {
+  const light3 = mixColor(color, background, 0.3);
+  const light5 = mixColor(color, background, 0.5);
+  const light7 = mixColor(color, background, 0.7);
+  const light8 = mixColor(color, background, 0.8);
+  const light9 = mixColor(color, background, 0.9);
+  // 暗色模式下 dark-2 混合前景色（亮色）以变亮，浅色模式下混合黑色以变暗
+  const dark2 = mixColor(color, emphasis, 0.2);
+
+  return {
+    ...(light3 ? { 'light-3': light3 } : {}),
+    ...(light5 ? { 'light-5': light5 } : {}),
+    ...(light7 ? { 'light-7': light7 } : {}),
+    ...(light8 ? { 'light-8': light8 } : {}),
+    ...(light9 ? { 'light-9': light9 } : {}),
+    ...(dark2 ? { 'dark-2': dark2 } : {}),
+  };
+}
 
 export function adaptElementPlus(tokens: CoreTokens): ThemeVars {
   const primary = tokens['--primary-color'];
-  // 使用背景色作为 mixer：浅色模式 bg=#fff（等价于 getLightColor），深色模式 bg=暗色则产生暗色调变体
-  // 与 Element Plus 暗色主题行为一致（dark/var.scss 行 70-74）
   const bgColor = tokens['--background-color'];
-  const light3 = mixColor(primary, bgColor, 0.3);
-  const light5 = mixColor(primary, bgColor, 0.5);
-  const light7 = mixColor(primary, bgColor, 0.7);
-  const light8 = mixColor(primary, bgColor, 0.8);
-  const light9 = mixColor(primary, bgColor, 0.9);
-  // 暗色模式下 dark-2 混合前景色（亮色）以变亮，浅色模式下混合黑色以变暗
-  const dark2 = mixColor(primary, tokens['--foreground-color-emphasis'], 0.2);
+  const emphasis = tokens['--foreground-color-emphasis'];
+
+  const mapScale = (name: string, color: string): ThemeVars =>
+    Object.fromEntries(
+      Object.entries(buildElementPlusColorScale(color, bgColor, emphasis)).map(([suffix, value]) => [
+        `--el-color-${name}-${suffix}`,
+        value,
+      ]),
+    );
 
   return {
-    // 品牌色及其色阶（补全 light-3/5/7/8/9, dark-2，不再依赖 Themes.tsx 运行时注入）
+    // 品牌色及其色阶
     '--el-color-primary': primary,
-    ...(light3 ? { '--el-color-primary-light-3': light3 } : {}),
-    ...(light5 ? { '--el-color-primary-light-5': light5 } : {}),
-    ...(light7 ? { '--el-color-primary-light-7': light7 } : {}),
-    ...(light8 ? { '--el-color-primary-light-8': light8 } : {}),
-    ...(light9 ? { '--el-color-primary-light-9': light9 } : {}),
-    ...(dark2 ? { '--el-color-primary-dark-2': dark2 } : {}),
+    ...mapScale('primary', primary),
+
+    // 反馈色及其色阶
+    '--el-color-success': tokens['--success-color'],
+    ...mapScale('success', tokens['--success-color']),
+    '--el-color-warning': tokens['--warning-color'],
+    ...mapScale('warning', tokens['--warning-color']),
+    '--el-color-danger': tokens['--danger-color'],
+    ...mapScale('danger', tokens['--danger-color']),
+    '--el-color-error': tokens['--danger-color'],
+    ...mapScale('error', tokens['--danger-color']),
+    '--el-color-info': tokens['--info-color'],
+    ...mapScale('info', tokens['--info-color']),
 
     // 文本
     '--el-text-color-primary': tokens['--foreground-color-emphasis'],
     '--el-text-color-regular': tokens['--foreground-color'],
     '--el-text-color-secondary': tokens['--foreground-color-secondary'],
     '--el-text-color-placeholder': tokens['--foreground-color-secondary'],
+    '--el-text-color-disabled': tokens['--foreground-color-disabled'],
 
     // 背景
     '--el-bg-color': tokens['--background-color'],
     '--el-bg-color-page': tokens['--background-color'],
-    '--el-bg-color-overlay': tokens['--background-color'],
+    '--el-bg-color-overlay': tokens['--background-color-white'],
 
     // 填充
     '--el-fill-color': tokens['--background-color-subtle'],
     '--el-fill-color-light': tokens['--background-color-subtle'],
     '--el-fill-color-lighter': tokens['--background-color'],
+    '--el-fill-color-extra-light': tokens['--background-color'],
+    '--el-fill-color-dark': tokens['--background-color-emphasis'],
+    '--el-fill-color-darker': tokens['--background-color-emphasis'],
     '--el-fill-color-blank': tokens['--background-color'],
 
     // 边框
     '--el-border-color': tokens['--border-color'],
-    '--el-border-color-light': tokens['--border-color'],
-    '--el-border-color-lighter': tokens['--border-color'],
-    '--el-border-color-extra-light': tokens['--border-color'],
-    '--el-border-radius': tokens['--border-radius'],
+    '--el-border-color-light': tokens['--border-color-light'],
+    '--el-border-color-lighter': tokens['--border-color-light'],
+    '--el-border-color-extra-light': tokens['--border-color-light'],
+    '--el-border-color-dark': tokens['--border-color-strong'],
+    '--el-border-color-darker': tokens['--border-color-strong'],
+    '--el-border-radius-base': tokens['--border-radius'],
 
-    // 其他
+    // 遮罩
+    '--el-mask-color': tokens['--overlay-color'],
+    '--el-mask-color-extra-light': tokens['--overlay-color'],
     '--el-overlay-color-lighter': tokens['--overlay-color'],
+
+    // 字体
+    '--el-font-family': tokens['--font-family-base'],
+    '--el-font-size-base': tokens['--font-size-base'],
+
+    // 圆角
+    '--el-border-radius-small': tokens['--border-radius-sm'],
+    '--el-border-radius-round': tokens['--border-radius-lg'],
+    '--el-border-radius-circle': tokens['--border-radius-full'],
+
+    // 阴影
+    '--el-box-shadow': tokens['--shadow-md'],
+    '--el-box-shadow-light': tokens['--shadow-sm'],
+    '--el-box-shadow-lighter': tokens['--shadow-sm'],
+    '--el-box-shadow-dark': tokens['--shadow-lg'],
+
+    // 动效
+    '--el-transition-duration': tokens['--transition-duration-base'],
+    '--el-transition-duration-fast': tokens['--transition-duration-fast'],
   };
 }
 
@@ -146,14 +123,25 @@ export function adaptElementPlus(tokens: CoreTokens): ThemeVars {
 
 export function adaptVxe(tokens: CoreTokens): ThemeVars {
   return {
-    '--vxe-ui-font-color': tokens['--foreground-color-emphasis'],
+    '--vxe-ui-font-color': tokens['--foreground-color'],
+    '--vxe-ui-font-lighten-color': tokens['--foreground-color-secondary'],
+    '--vxe-ui-font-darken-color': tokens['--foreground-color-emphasis'],
+    '--vxe-ui-font-disabled-color': tokens['--foreground-color-disabled'],
     '--vxe-ui-font-primary-color': tokens['--primary-color'],
+    '--vxe-ui-font-primary-hover-color': tokens['--primary-color-hover'],
+    '--vxe-ui-font-primary-tinge-color': tokens['--primary-color-disabled'],
     '--vxe-ui-layout-background-color': tokens['--background-color'],
     '--vxe-ui-table-header-background-color': tokens['--background-color-emphasis'],
-    '--vxe-ui-table-row-striped-background-color': tokens['--background-color'],
+    '--vxe-ui-table-header-font-color': tokens['--foreground-color-emphasis'],
+    '--vxe-ui-table-footer-background-color': tokens['--background-color-emphasis'],
     '--vxe-ui-table-border-color': tokens['--border-color'],
-    '--vxe-ui-loading-background-color': tokens['--background-color-glass'],
-    '--vxe-ui-table-row-hover-background-color': tokens['--background-color-emphasis'],
+    '--vxe-ui-table-row-hover-background-color': tokens['--background-color-hover'],
+    '--vxe-ui-table-row-striped-background-color': tokens['--background-color-subtle'],
+    '--vxe-ui-table-row-hover-striped-background-color': tokens['--background-color-hover'],
+    '--vxe-ui-table-row-current-background-color': tokens['--background-color-active'],
+    '--vxe-ui-table-row-hover-current-background-color': tokens['--background-color-active'],
+    '--vxe-ui-table-row-checkbox-checked-background-color': tokens['--background-color-active'],
+    '--vxe-ui-loading-background-color': tokens['--overlay-color'],
   };
 }
 
@@ -168,16 +156,27 @@ export const layoutVars: ThemeVars = {
   '--app-aside-collapsed-width': '64px',
 };
 
+export function resolveLayoutVars(): ThemeVars {
+  return { ...layoutVars };
+}
+
 // ============================================================
 // 组合函数：核心 token → 完整 CSS 变量集
-// API 集成时核心入口
 // ============================================================
 
-export function resolveTheme(tokens: CoreTokens): ThemeVars {
+/** 核心 token + Element Plus + vxe，不含布局常量 */
+export function resolveThemeTokens(tokens: CoreTokens): ThemeVars {
   return {
     ...tokens,
     ...adaptElementPlus(tokens),
     ...adaptVxe(tokens),
+  };
+}
+
+/** 向后兼容：等价于 { ...resolveThemeTokens(tokens), ...layoutVars } */
+export function resolveTheme(tokens: CoreTokens): ThemeVars {
+  return {
+    ...resolveThemeTokens(tokens),
     ...layoutVars,
   };
 }

@@ -10,9 +10,10 @@ interface DictState {
 }
 
 /**
- * 字典运行时 store：按 dictType 拉取字典项并缓存（P0 §2 属性绑定「字典」来源）。
- * 镜像 data.ts 的 reactive 状态 + HttpClient 取数；ensureLoaded 幂等，多组件引用共享同一份数据。
- * 页面本身不含字典数据，运行时按 dictType 实时引用（模块注册中心模式，非快照）。
+ * 字典运行时 store：按 dictType 持有字典项并缓存（P0 §2 属性绑定「字典」来源）。
+ * 数据来源有两种：
+ *  1. 引用模式：ensureLoaded 幂等请求 /dicts/list，多组件共享同一份数据；
+ *  2. 页面本地 / 快照：setItems 直接写入页面 JSON 里的条目，不请求接口。
  */
 export const useDictStore = defineStore('dict', {
   state: () => ({
@@ -20,6 +21,22 @@ export const useDictStore = defineStore('dict', {
     dicts: {} as Record<string, DictState>,
   }),
   actions: {
+    /**
+     * 写入页面本地 / 快照字典的条目（不请求接口）。
+     * 先落状态，后续 FreeRender 的 ensureLoaded 因状态已存在而跳过请求。
+     * 拷贝一份条目，避免 store 里的运行时改动反向污染页面 JSON。
+     */
+    setItems(dictType: string, items: DictEntry[]): void {
+      this.dicts[dictType] = reactive({
+        items: items.map((item) => ({ ...item })),
+        loading: false,
+        error: undefined,
+      });
+    },
+    /** 移除某字典的运行时状态（页面删除本地字典时调用） */
+    remove(dictType: string): void {
+      delete this.dicts[dictType];
+    },
     /** 幂等加载：已有状态则跳过（多组件引用同一 dictType 共享，不重复请求） */
     ensureLoaded(dictType: string): Promise<void> {
       if (this.dicts[dictType]) return Promise.resolve();

@@ -126,7 +126,9 @@ export default defineComponent<ComponentType & { componentRef: any }>({
             ) : null}
             {state?.error ? (
               <div style={overlayStyle}>
-                <span style={{ color: '#f56c6c' }}>数据加载失败：{state.error?.message || String(state.error)}</span>
+                <span style={{ color: 'var(--danger-color)' }}>
+                  数据加载失败：{state.error?.message || String(state.error)}
+                </span>
               </div>
             ) : null}
           </div>
@@ -143,6 +145,6 @@ const overlayStyle: Record<string, string> = {
   alignItems: 'center',
   justifyContent: 'center',
   fontSize: '13px',
-  color: '#909399',
-  background: 'rgba(255, 255, 255, 0.6)',
+  color: 'var(--foreground-color-secondary)',
+  background: 'color-mix(in srgb, var(--background-color) 60%, transparent)',
 };

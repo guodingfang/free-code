@@ -69,7 +69,9 @@ export default defineComponent({
       <Dialog
         modelValue={props.modelValue}
         title="版本历史"
-        width="760px"
+        width="780px"
+        autoHeight
+        contentHeight="60vh"
         onUpdate:modelValue={(value: boolean) => emit('update:modelValue', value)}
       >
         {{

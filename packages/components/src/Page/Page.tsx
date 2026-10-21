@@ -15,7 +15,15 @@ export default defineComponent({
     const showSlotHeader = computed(() => pageProps.value.showSlotHeader !== false);
 
     return () => (
-      <div id="page" class={css(cs.wid_100, cs.hei_100, cs.bs_bb, cs.bgc_White, pageStore?.config?.style)}>
+      <div
+        id="page"
+        class={css(cs.wid_100, cs.hei_100, cs.bs_bb)}
+        style={{
+          backgroundColor: 'var(--background-color)',
+          color: 'var(--foreground-color)',
+          ...(pageStore?.config?.style || {}),
+        }}
+      >
         {showSlotHeader.value && slots.header && <div class={headerCss}>{slots.header()}</div>}
         <FreeRender elements={pageStore.elements || []} />
       </div>

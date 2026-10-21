@@ -6,6 +6,8 @@ import { css } from '@emotion/css';
 import { Tool, ToolBar } from './components';
 import { debounce } from 'lodash-es';
 import { useEditorStore, usePageStore } from '@free-code/store';
+import { darkTokens, lightTokens, ThemeProvider, useTheme } from '@free-code/ui';
+import { useStyleSetCatalog } from '@/composables/useStyleSetCatalog';
 
 export default defineComponent({
   setup() {
@@ -17,6 +19,9 @@ export default defineComponent({
 
     const editorStore = useEditorStore();
     const pageStore = usePageStore();
+    const { isDark } = useTheme();
+    // 画布内的样式集目录与生效 id（页面三态 + 元素级）
+    const { styleSets, canvasStyleSetIds } = useStyleSetCatalog();
 
     const canUndo = computed(() => editorStore._historyPast.length > 0);
     const canRedo = computed(() => editorStore._historyFuture.length > 0);
@@ -142,16 +147,23 @@ export default defineComponent({
               onMouseover={handleMouseover}
               onClick={handleClick}
             >
-              <div
-                class={css(cs.flex, cs.fd_c, {
-                  width: '100%',
-                  minHeight: '100%',
-                  margin: '0 auto',
-                })}
-                style={pageStore.config.style}
+              <ThemeProvider
+                mode={isDark.value ? 'dark' : 'light'}
+                tokens={isDark.value ? darkTokens : lightTokens}
+                styleSets={styleSets.value}
+                styleSetIds={canvasStyleSetIds.value}
               >
-                <EditorFreeRender class={css(cs.flex_1)} elements={pageStore.elements || []} />
-              </div>
+                <div
+                  class={css(cs.flex, cs.fd_c, {
+                    width: '100%',
+                    minHeight: '100%',
+                    margin: '0 auto',
+                  })}
+                  style={pageStore.config.style}
+                >
+                  <EditorFreeRender class={css(cs.flex_1)} elements={pageStore.elements || []} />
+                </div>
+              </ThemeProvider>
             </div>
           </div>
         </div>

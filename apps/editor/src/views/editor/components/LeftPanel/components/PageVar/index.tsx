@@ -9,6 +9,7 @@ import VariableDialog from './VariableDialog';
 import ImportVariablesDialog from './ImportVariablesDialog';
 import { PrimaryButton } from '@free-code/ui';
 import DataItemRender from '@/components/DataItemRender';
+import DataPreviewDialog from '@/components/DataPreviewDialog';
 import { confirmDelete } from '@/utils/confirm';
 
 const titleRow = css({ display: 'flex', alignItems: 'center', gap: '8px', height: '32px' });
@@ -23,6 +24,16 @@ export default defineComponent({
     const editingVariable = ref<PageVariable | null>(null); // 正在编辑的变量，null 表示新增
     const readonlyVar = ref(false);
     const importVisible = ref(false);
+    const previewVisible = ref(false);
+    const previewValue = ref<PageVariable | null>(null);
+    const previewTitle = ref('变量数据');
+
+    /** 点击变量名：打开 JSON 预览 */
+    const openPreview = (variable: PageVariable) => {
+      previewValue.value = { ...variable };
+      previewTitle.value = `变量 · ${variable.name}`;
+      previewVisible.value = true;
+    };
 
     const variables = computed(() => pageStore.variables || []);
 
@@ -127,6 +138,10 @@ export default defineComponent({
               checked={isChecked(index)}
               onToggleCheck={() => toggleCheck(index)}
               onEdit={() => startEdit(variable)}
+              onNameClick={(event) => {
+                event.stopPropagation();
+                openPreview(variable);
+              }}
             />
           ))
         )}
@@ -144,6 +159,7 @@ export default defineComponent({
 
         <VariableDialog v-model={dialogVisible.value} data={editingVariable.value} readonly={readonlyVar.value} />
         <ImportVariablesDialog v-model={importVisible.value} />
+        <DataPreviewDialog v-model={previewVisible.value} title={previewTitle.value} value={previewValue.value} />
       </div>
     );
   },

@@ -10,6 +10,7 @@
     "./Dialog": "./src/Dialog/index.ts",
     "./JsonViewer": "./src/JsonViewer/index.ts",
     "./src/Themes": "./src/Themes/index.ts",
+    "./src/Themes/ThemeProvider": "./src/Themes/ThemeProvider.tsx",
     "./src/Themes/varConfig": "./src/Themes/varConfig.ts",
     "./src/CodeEditor": "./src/CodeEditor/index.ts",
     "./src/General": "./src/General/index.ts",
