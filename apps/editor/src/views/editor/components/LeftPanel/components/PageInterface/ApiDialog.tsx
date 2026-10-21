@@ -1,10 +1,10 @@
 import { computed, defineComponent, h, reactive, ref, watch } from 'vue';
 import type { PropType } from 'vue';
-import { ElButton, ElIcon, ElScrollbar } from 'element-plus';
+import { ElIcon, ElScrollbar } from 'element-plus';
 import { ArrowDown, DataLine, Document, Download, Setting, SetUp, Upload } from '@element-plus/icons-vue';
 import { css } from '@emotion/css';
 import { cs } from '@free-code/utils/style';
-import { ContractEditor, Dialog, InterceptorOnion, InterceptorRuleList } from '@free-code/ui';
+import { Button, ContractEditor, Dialog, InterceptorOnion, InterceptorRuleList } from '@free-code/ui';
 import { countAll, varExpr, type ContextCandidate } from '@free-code/ui/interceptor';
 import { FormList } from '@free-code/ui/Form';
 import type { FormSchemaItem } from '@free-code/ui/Form';
@@ -840,15 +840,15 @@ export default defineComponent({
               </div>
               <div class={footerActionsClass}>
                 {viewOnly.value ? (
-                  <ElButton type="primary" onClick={handleClose}>
+                  <Button type="primary" onClick={handleClose}>
                     关闭
-                  </ElButton>
+                  </Button>
                 ) : (
                   <>
-                    <ElButton onClick={handleClose}>取消</ElButton>
-                    <ElButton type="primary" onClick={handleSave}>
+                    <Button onClick={handleClose}>取消</Button>
+                    <Button type="primary" onClick={handleSave}>
                       保存
-                    </ElButton>
+                    </Button>
                   </>
                 )}
               </div>
@@ -889,15 +889,15 @@ export default defineComponent({
                     <span class={readonlyBadgeClass}>来自模块 · 只读</span>
                   ) : (
                     <>
-                      <ElButton size="small" onClick={inferSample}>
+                      <Button size="small" onClick={inferSample}>
                         从样例推断
-                      </ElButton>
-                      <ElButton size="small" onClick={inferConsumed}>
+                      </Button>
+                      <Button size="small" onClick={inferConsumed}>
                         从组件消费反推
-                      </ElButton>
-                      <ElButton size="small" text type="danger" onClick={clearContract} disabled={!contractDraft.value}>
+                      </Button>
+                      <Button size="small" text type="danger" onClick={clearContract} disabled={!contractDraft.value}>
                         清空
-                      </ElButton>
+                      </Button>
                     </>
                   )}
                 </div>

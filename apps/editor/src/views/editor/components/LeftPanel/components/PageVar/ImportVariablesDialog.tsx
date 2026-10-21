@@ -1,9 +1,9 @@
 import { computed, defineComponent, reactive, ref, watch } from 'vue';
-import { ElButton, ElCheckbox, ElMessage, ElOption, ElSelect, ElTag } from 'element-plus';
+import { ElCheckbox, ElMessage, ElOption, ElSelect, ElTag } from 'element-plus';
 import type { CheckboxValueType } from 'element-plus';
 import { css } from '@emotion/css';
 import { cs } from '@free-code/utils/style';
-import { Dialog } from '@free-code/ui';
+import { Button, Dialog } from '@free-code/ui';
 import { usePageStore } from '@free-code/store';
 import { getModuleVariablesApi, getModulesApi } from '@/api';
 import type { ModuleItem, ModuleVariable } from '@free-code/types';
@@ -66,7 +66,10 @@ export default defineComponent({
     const loadVariables = async (sourceModuleId: string) => {
       Object.keys(checked).forEach((key) => delete checked[key]);
       Object.keys(itemModes).forEach((key) => delete itemModes[key]);
-      if (!sourceModuleId) { varList.value = []; return; }
+      if (!sourceModuleId) {
+        varList.value = [];
+        return;
+      }
       loading.value = true;
       try {
         const result = await getModuleVariablesApi(sourceModuleId);
@@ -83,19 +86,23 @@ export default defineComponent({
       loadVariables(selectedModuleId);
     };
 
-    watch(() => props.modelValue, async (visible) => {
-      if (!visible) return;
-      try {
-        const result = await getModulesApi();
-        modules.value = result.list;
-      } catch {
-        // 传输层错误已由 errorMessageResponseInterceptor 提示：模块列表保持原样，下面的 preset 落空
-      }
-      const preset = pageStore.moduleId && modules.value.some((module) => module.id === pageStore.moduleId)
-        ? pageStore.moduleId
-        : modules.value[0]?.id || '';
-      if (preset) onModuleChange(preset);
-    });
+    watch(
+      () => props.modelValue,
+      async (visible) => {
+        if (!visible) return;
+        try {
+          const result = await getModulesApi();
+          modules.value = result.list;
+        } catch {
+          // 传输层错误已由 errorMessageResponseInterceptor 提示：模块列表保持原样，下面的 preset 落空
+        }
+        const preset =
+          pageStore.moduleId && modules.value.some((module) => module.id === pageStore.moduleId)
+            ? pageStore.moduleId
+            : modules.value[0]?.id || '';
+        if (preset) onModuleChange(preset);
+      },
+    );
 
     /** 已导入为引用模式的变量 code 集合 */
     const referencedSet = computed(() => {
@@ -108,11 +115,15 @@ export default defineComponent({
 
     const isReferenced = (code: string) => referencedSet.value.has(code);
     const getMode = (id: string) => itemModes[id] || 'reference';
-    const setMode = (id: string, mode: 'reference' | 'snapshot') => { itemModes[id] = mode; };
+    const setMode = (id: string, mode: 'reference' | 'snapshot') => {
+      itemModes[id] = mode;
+    };
 
     const selectableList = computed(() => varList.value.filter((variable) => !isReferenced(variable.code)));
     const selectedCount = computed(() => selectableList.value.filter((variable) => checked[variable.id]).length);
-    const allChecked = computed(() => selectableList.value.length > 0 && selectedCount.value === selectableList.value.length);
+    const allChecked = computed(
+      () => selectableList.value.length > 0 && selectedCount.value === selectableList.value.length,
+    );
     const toggleAll = (value: boolean) => selectableList.value.forEach((variable) => (checked[variable.id] = value));
 
     const handleClose = () => emit('update:modelValue', false);
@@ -146,10 +157,10 @@ export default defineComponent({
         v-slots={{
           footer: () => (
             <div class={css(cs.flex, cs.jc_fe, cs.gap_x2)}>
-              <ElButton onClick={handleClose}>取消</ElButton>
-              <ElButton type="primary" disabled={selectedCount.value === 0} onClick={handleImport}>
+              <Button onClick={handleClose}>取消</Button>
+              <Button type="primary" disabled={selectedCount.value === 0} onClick={handleImport}>
                 导入{selectedCount.value ? `(${selectedCount.value})` : ''}
-              </ElButton>
+              </Button>
             </div>
           ),
         }}
@@ -200,20 +211,26 @@ export default defineComponent({
                   <div class={content}>
                     <span class={nameText}>{variable.name}</span>
                     <span class={codeText}>{variable.code}</span>
-                    <ElTag size="small" type="info">{VALUE_TYPE_LABEL[variable.valueType] || variable.valueType}</ElTag>
-                    {referenced ? <ElTag size="small" type="warning">已引用</ElTag> : null}
+                    <ElTag size="small" type="info">
+                      {VALUE_TYPE_LABEL[variable.valueType] || variable.valueType}
+                    </ElTag>
+                    {referenced ? (
+                      <ElTag size="small" type="warning">
+                        已引用
+                      </ElTag>
+                    ) : null}
                   </div>
                   {!referenced ? (
                     <div onClick={(event: Event) => event.stopPropagation()}>
-                    <ElSelect
-                      modelValue={getMode(variable.id)}
-                      onUpdate:modelValue={(value: any) => setMode(variable.id, value)}
-                      size="small"
-                      style={{ width: '100px' }}
-                    >
-                      <ElOption value="reference" label="引用" />
-                      <ElOption value="snapshot" label="快照" />
-                    </ElSelect>
+                      <ElSelect
+                        modelValue={getMode(variable.id)}
+                        onUpdate:modelValue={(value: any) => setMode(variable.id, value)}
+                        size="small"
+                        style={{ width: '100px' }}
+                      >
+                        <ElOption value="reference" label="引用" />
+                        <ElOption value="snapshot" label="快照" />
+                      </ElSelect>
                     </div>
                   ) : null}
                 </div>

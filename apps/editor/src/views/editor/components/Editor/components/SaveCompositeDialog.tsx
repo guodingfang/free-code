@@ -1,9 +1,9 @@
 import { defineComponent, reactive, ref, watch } from 'vue';
 import type { PropType } from 'vue';
-import { ElButton, ElForm, ElFormItem, ElInput, ElMessage, ElOption, ElSelect } from 'element-plus';
+import { ElForm, ElFormItem, ElInput, ElMessage, ElOption, ElSelect } from 'element-plus';
 import { css } from '@emotion/css';
 import { cs } from '@free-code/utils/style';
-import { Dialog } from '@free-code/ui';
+import { Button, Dialog } from '@free-code/ui';
 import { usePageStore, useUserStore } from '@free-code/store';
 import { createComponentApi, getModulesApi } from '@/api';
 import { serializeSelection } from '@/utils/composite';
@@ -95,10 +95,10 @@ export default defineComponent({
         v-slots={{
           footer: () => (
             <div class={css(cs.flex, cs.jc_fe, cs.gap_x2)}>
-              <ElButton onClick={handleClose}>取消</ElButton>
-              <ElButton type="primary" loading={saving.value} onClick={handleSave}>
+              <Button onClick={handleClose}>取消</Button>
+              <Button type="primary" loading={saving.value} onClick={handleSave}>
                 保存
-              </ElButton>
+              </Button>
             </div>
           ),
         }}

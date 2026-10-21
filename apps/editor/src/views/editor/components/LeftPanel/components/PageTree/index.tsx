@@ -1,11 +1,11 @@
-import { computed, defineComponent } from 'vue';
+import { computed, defineComponent, ref, watch } from 'vue';
 import { ElScrollbar, ElTree } from 'element-plus';
 import type Node from 'element-plus/es/components/tree/src/model/node';
 import { usePageStore, useEditorStore } from '@free-code/store';
 import { ArrowRightBold } from '@element-plus/icons-vue';
 import { css } from '@emotion/css';
 import { ComItemType } from '@free-code/types';
-import { cs } from '@free-code/utils';
+import { PanelHeader } from '@free-code/ui';
 
 /** 可以接受子元素的容器组件类型 */
 const CONTAINER_TYPES = new Set([
@@ -166,30 +166,40 @@ export default defineComponent({
     };
     const treeKey = computed(() => countNodes(pageStore.elements));
 
+    const treeRef = ref<any>(null);
+    // 画布选中 → 大纲同步高亮；结构变化（key 重建）后也要重新落一次
+    watch(
+      () => [editorStore.selectedElement?.id, treeKey.value] as const,
+      ([selectedId]) => {
+        treeRef.value?.setCurrentKey(selectedId || pageStore.pageId);
+      },
+      { flush: 'post', immediate: true },
+    );
+
     return () => {
       return (
-        <ElScrollbar class={css(cs.flex, cs.fd_c, cs.hei_100)}>
-          <ElTree
-            key={treeKey.value}
-            class={css({
-              background: 'var(--background-color)',
-              '.el-tree-node__content': {
-                height: '32px',
-              },
-            })}
-            icon={<ArrowRightBold />}
-            data={treeData.value}
-            default-expand-all={true}
-            node-key="id"
-            expand-on-click-node={false}
-            draggable={true}
-            allow-drag={allowDrag}
-            allow-drop={allowDrop}
-            props={{ label: 'name', children: 'elements' }}
-            onNode-click={handleSelectNode}
-            onNode-drag-end={handleDragEnd}
-          />
-        </ElScrollbar>
+        <div class={css({ display: 'flex', flexDirection: 'column', height: '100%' })}>
+          <PanelHeader title={`${treeKey.value} 个节点`} meta="拖拽调整层级" />
+          <ElScrollbar class={css({ flex: 1, minHeight: 0, padding: '0 8px 12px' })}>
+            <ElTree
+              ref={treeRef}
+              key={treeKey.value}
+              icon={<ArrowRightBold />}
+              data={treeData.value}
+              default-expand-all={true}
+              node-key="id"
+              highlight-current
+              current-node-key={editorStore.selectedElement?.id || pageStore.pageId}
+              expand-on-click-node={false}
+              draggable={true}
+              allow-drag={allowDrag}
+              allow-drop={allowDrop}
+              props={{ label: 'name', children: 'elements' }}
+              onNode-click={handleSelectNode}
+              onNode-drag-end={handleDragEnd}
+            />
+          </ElScrollbar>
+        </div>
       );
     };
   },

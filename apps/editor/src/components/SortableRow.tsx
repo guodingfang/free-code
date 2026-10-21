@@ -2,12 +2,17 @@ import { defineComponent } from 'vue';
 import type { PropType } from 'vue';
 import { useDrag, useDrop } from 'vue3-dnd';
 import { css } from '@emotion/css';
+import { GripVertical } from '@free-code/icons';
 
 const dragHandle = css({
+  display: 'inline-flex',
+  alignItems: 'center',
+  flexShrink: 0,
+  color: 'var(--foreground-color-secondary)',
   cursor: 'grab',
-  color: '#909399',
-  fontSize: '14px',
-  userSelect: 'none',
+  opacity: '.7',
+  transition: 'opacity .15s, color .15s',
+  '&:hover': { opacity: 1, color: 'var(--foreground-color)' },
   '&:active': { cursor: 'grabbing' },
 });
 
@@ -53,7 +58,7 @@ export const SortableRow = defineComponent({
 
 /** 拖拽把手：仅普通模式显示（多选模式下由父级隐藏），配合 SortableRow 使用 */
 export const DragHandle = (props: { drag: (element: any) => void }) => (
-  <span ref={(element: any) => element && props.drag(element)} class={dragHandle}>
-    ⠿
+  <span ref={(element: any) => element && props.drag(element)} class={dragHandle} aria-hidden="true" title="拖拽排序">
+    <GripVertical size={14} />
   </span>
 );

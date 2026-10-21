@@ -1,9 +1,9 @@
 import { computed, defineComponent, reactive, ref, watch } from 'vue';
-import { ElButton, ElCheckbox, ElMessage, ElOption, ElSelect, ElTag } from 'element-plus';
+import { ElCheckbox, ElMessage, ElOption, ElSelect, ElTag } from 'element-plus';
 import type { CheckboxValueType } from 'element-plus';
 import { css } from '@emotion/css';
 import { cs } from '@free-code/utils/style';
-import { Dialog } from '@free-code/ui';
+import { Button, Dialog } from '@free-code/ui';
 import { usePageStore } from '@free-code/store';
 import { getDictListApi, getModulesApi } from '@/api';
 import type { ModuleItem, DictItem } from '@free-code/types';
@@ -153,10 +153,10 @@ export default defineComponent({
         v-slots={{
           footer: () => (
             <div class={css(cs.flex, cs.jc_fe, cs.gap_x2)}>
-              <ElButton onClick={handleClose}>取消</ElButton>
-              <ElButton type="primary" disabled={selectedCount.value === 0} onClick={handleImport}>
+              <Button onClick={handleClose}>取消</Button>
+              <Button type="primary" disabled={selectedCount.value === 0} onClick={handleImport}>
                 导入{selectedCount.value ? `(${selectedCount.value})` : ''}
-              </ElButton>
+              </Button>
             </div>
           ),
         }}

@@ -1,6 +1,5 @@
 import { computed, defineComponent, onMounted, ref } from 'vue';
 import {
-  ElButton,
   ElCollapse,
   ElCollapseItem,
   ElInput,
@@ -12,7 +11,7 @@ import {
   ElTooltip,
 } from 'element-plus';
 import { css } from '@emotion/css';
-import { JsonViewer } from '@free-code/ui';
+import { Button, JsonViewer } from '@free-code/ui';
 import { get } from 'lodash-es';
 import { cs, resolveExpressions } from '@free-code/utils';
 import { applyTransforms } from '@free-code/components';
@@ -327,18 +326,18 @@ export default defineComponent({
                         <div class={ruleSummary}>{getRuleSummary(rule)}</div>
                       </ElTooltip>
                       <div>
-                        <ElButton size="small" onClick={() => openEditRule(rule)}>
+                        <Button size="small" onClick={() => openEditRule(rule)}>
                           编辑
-                        </ElButton>
-                        <ElButton size="small" type="danger" onClick={() => removeRule(rule)}>
+                        </Button>
+                        <Button size="small" type="danger" onClick={() => removeRule(rule)}>
                           删除
-                        </ElButton>
+                        </Button>
                       </div>
                     </div>
                   )}
                 </SortableRow>
               ))}
-              <ElButton onClick={openAddRule}>添加转换规则</ElButton>
+              <Button onClick={openAddRule}>添加转换规则</Button>
             </div>
           ) : null}
 

@@ -1,7 +1,7 @@
-import { defineComponent } from 'vue';
+import { defineComponent, PropType } from 'vue';
 import { css } from '@emotion/css';
 
-const panelTitleClass = css({
+const defaultClass = css({
   display: 'flex',
   alignItems: 'center',
   gap: '10px',
@@ -19,18 +19,63 @@ const panelTitleClass = css({
   },
 });
 
-/** 面板标题：左侧强调竖线 + 标题文字（超长省略） */
+/** 配置面板的分组标题：小号次要色 + 左侧主题色标记 */
+const sectionClass = css({
+  display: 'flex',
+  alignItems: 'center',
+  gap: '8px',
+  height: '34px',
+  margin: '0 0 8px',
+  padding: '0 16px',
+  borderTop: '1px solid var(--border-color-light)',
+  background: 'var(--background-color)',
+  fontSize: '12px',
+  fontWeight: 600,
+  lineHeight: '16px',
+  letterSpacing: '.02em',
+  color: 'var(--foreground-color-secondary)',
+  '&::before': {
+    content: '""',
+    flexShrink: 0,
+    width: '3px',
+    height: '12px',
+    borderRadius: '2px',
+    background: 'var(--primary-color)',
+  },
+  '&:first-child': {
+    borderTop: 'none',
+  },
+});
+
+const stickyClass = css({
+  position: 'sticky',
+  top: 0,
+  zIndex: 2,
+});
+
+/**
+ * 面板标题。
+ * - default：左侧强调竖线 + 强调色标题（后台卡片头）
+ * - section：小号次要色 + 主题色短标记，可吸顶（编辑器配置面板分组）
+ */
 export const PanelTitle = defineComponent({
   name: 'PanelTitle',
   props: {
     title: { type: String, default: '' },
+    variant: { type: String as PropType<'default' | 'section'>, default: 'default' },
+    sticky: { type: Boolean, default: false },
   },
-  setup(props) {
-    return () => (
-      <div class={panelTitleClass}>
-        <div class="left-line"></div>
-        <div class="panel-title-text">{props.title}</div>
-      </div>
-    );
+  setup(props, { slots }) {
+    return () =>
+      props.variant === 'section' ? (
+        <div class={[sectionClass, props.sticky ? stickyClass : ''].join(' ')}>
+          {slots.default ? slots.default() : props.title}
+        </div>
+      ) : (
+        <div class={defaultClass}>
+          <div class="left-line"></div>
+          <div class="panel-title-text">{slots.default ? slots.default() : props.title}</div>
+        </div>
+      );
   },
 });

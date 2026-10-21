@@ -1,11 +1,11 @@
 import { computed, defineComponent, reactive, ref } from 'vue';
-import { ElButton, ElCheckbox, ElScrollbar, ElTooltip } from 'element-plus';
+import { ElCheckbox, ElScrollbar, ElTooltip } from 'element-plus';
 import type { CheckboxValueType } from 'element-plus';
 import { css } from '@emotion/css';
 import { useEditorStore } from '@free-code/store';
 import type { Action } from '@free-code/types';
 import { cs } from '@free-code/utils';
-import { JsonViewer } from '@free-code/ui';
+import { Button, JsonViewer } from '@free-code/ui';
 import { FlowEditorDialog, flowToEvent } from '@free-code/flow';
 import type { FlowMode } from '@free-code/flow';
 import EventActionDialog from './EventActionDialog';
@@ -259,9 +259,9 @@ export default defineComponent({
                         <span class={label}>已选 {count}</span>
                       </>
                     ) : actions.length ? (
-                      <ElButton size="small" text type="primary" onClick={() => toggleMulti(event.value)}>
+                      <Button size="small" text type="primary" onClick={() => toggleMulti(event.value)}>
                         多选
-                      </ElButton>
+                      </Button>
                     ) : null}
                   </div>
 
@@ -296,9 +296,9 @@ export default defineComponent({
                             <div class={summary}>{actionSummary(action)}</div>
                           </ElTooltip>
                           {!inMulti ? (
-                            <ElButton size="small" onClick={() => openEdit(event, index)}>
+                            <Button size="small" onClick={() => openEdit(event, index)}>
                               编辑
-                            </ElButton>
+                            </Button>
                           ) : null}
                         </div>
                       )}
@@ -307,20 +307,20 @@ export default defineComponent({
 
                   {inMulti ? (
                     <div class={opRow}>
-                      <ElButton size="small" type="danger" disabled={count === 0} onClick={() => removeSelected(event)}>
+                      <Button size="small" type="danger" disabled={count === 0} onClick={() => removeSelected(event)}>
                         删除选中
-                      </ElButton>
-                      <ElButton size="small" onClick={() => cancelMulti(event.value)}>
+                      </Button>
+                      <Button size="small" onClick={() => cancelMulti(event.value)}>
                         取消
-                      </ElButton>
+                      </Button>
                     </div>
                   ) : (
                     <div style={{ display: 'flex', gap: '8px' }}>
-                      <ElButton onClick={() => addAction(event)}>添加动作</ElButton>
+                      <Button onClick={() => addAction(event)}>添加动作</Button>
                       {actions.length > 0 && (
-                        <ElButton type="primary" plain onClick={() => openFlowEditor(event)}>
+                        <Button type="primary" plain onClick={() => openFlowEditor(event)}>
                           🌊 可视化
-                        </ElButton>
+                        </Button>
                       )}
                     </div>
                   )}

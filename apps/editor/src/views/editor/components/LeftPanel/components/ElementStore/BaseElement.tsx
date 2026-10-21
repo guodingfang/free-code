@@ -1,30 +1,29 @@
 import { defineComponent, ref } from 'vue';
-import { ElScrollbar, ElCollapse, ElCollapseItem, ElRow, ElCol } from 'element-plus';
+import { ElScrollbar, ElCollapse, ElCollapseItem } from 'element-plus';
 import components from '@/config/components';
 import { css } from '@emotion/css';
-import { cs } from '@free-code/utils/style';
 import DragElementItem from './DragElementItem';
+
+/** 组件方块两列排布：左栏展开后扣掉图标栏约 250px，两列刚好放得下 */
+const contentGridClass = css({
+  display: 'grid',
+  gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+  gap: '8px',
+  padding: '4px 12px 4px',
+});
 
 export default defineComponent({
   setup() {
     const activeNames = ref(components.map((component) => component.type));
     return () => {
       return (
-        <ElScrollbar class={css(cs.hei_100, cs.pl_x2, cs.pr_x2)}>
+        <ElScrollbar class={css({ height: '100%' })}>
           <ElCollapse v-model={activeNames.value}>
             {components.map((component) => (
-              <ElCollapseItem
-                class={css({
-                  '.el-collapse-item__content': cs.pb_x4,
-                })}
-                title={component.title}
-                name={component.type}
-              >
-                <div class={css(cs.px_x3, cs.flex, cs.fw_w, cs.rg_x4, cs.cg_x5)}>
+              <ElCollapseItem title={component.title} name={component.type}>
+                <div class={contentGridClass}>
                   {component.data.map((item) => (
-                    <div class={css(cs.flex, cs.center)}>
-                      <DragElementItem {...item} />
-                    </div>
+                    <DragElementItem {...item} />
                   ))}
                 </div>
               </ElCollapseItem>

@@ -1,15 +1,5 @@
 import { computed, defineComponent, ref } from 'vue';
-import {
-  ElButton,
-  ElDialog,
-  ElOption,
-  ElRadioButton,
-  ElRadioGroup,
-  ElSelect,
-  ElTabPane,
-  ElTabs,
-  ElTag,
-} from 'element-plus';
+import { ElDialog, ElOption, ElRadioButton, ElRadioGroup, ElSelect, ElTabPane, ElTabs, ElTag } from 'element-plus';
 import { ArrowDown, ArrowUp, DataLine, Delete, Plus } from '@element-plus/icons-vue';
 import { css } from '@emotion/css';
 import { usePageStore } from '@free-code/store';
@@ -20,7 +10,15 @@ import {
   sanitizeStyleSetTokens,
   type StyleSet,
 } from '@free-code/types';
-import { JsonViewer, darkTokens, lightTokens, resolveLayoutVars, resolveThemeTokens, useTheme } from '@free-code/ui';
+import {
+  Button,
+  JsonViewer,
+  darkTokens,
+  lightTokens,
+  resolveLayoutVars,
+  resolveThemeTokens,
+  useTheme,
+} from '@free-code/ui';
 import type { CoreTokens } from '@free-code/ui';
 import { useStyleSetCatalog } from '@/composables/useStyleSetCatalog';
 
@@ -241,21 +239,21 @@ export default defineComponent({
             )}
           </div>
           <span class="style-set-actions">
-            <ElButton
+            <Button
               size="small"
               text
               icon={ArrowUp}
               disabled={mode.value !== 'custom' || index === 0}
               onClick={() => moveStyleSet(index, -1)}
             />
-            <ElButton
+            <Button
               size="small"
               text
               icon={ArrowDown}
               disabled={mode.value !== 'custom' || index === currentIds.value.length - 1}
               onClick={() => moveStyleSet(index, 1)}
             />
-            <ElButton
+            <Button
               size="small"
               text
               type="danger"
@@ -311,7 +309,7 @@ export default defineComponent({
                 <ElOption key={styleSet.id} label={`${styleSet.name}（${styleSet.code}）`} value={styleSet.id} />
               ))}
             </ElSelect>
-            <ElButton
+            <Button
               size="small"
               plain
               icon={Plus}
@@ -319,7 +317,7 @@ export default defineComponent({
               onClick={addStyleSet}
             >
               添加
-            </ElButton>
+            </Button>
           </div>
         )}
 
@@ -328,9 +326,9 @@ export default defineComponent({
         )}
 
         <div class={tokenButtonClass}>
-          <ElButton size="small" text icon={DataLine} onClick={() => (tokenDialogVisible.value = true)}>
+          <Button size="small" text icon={DataLine} onClick={() => (tokenDialogVisible.value = true)}>
             查看生效 Token
-          </ElButton>
+          </Button>
           <span class={hintClass}>{Object.keys(resolvedTokens.value).length} 个核心 token</span>
         </div>
 

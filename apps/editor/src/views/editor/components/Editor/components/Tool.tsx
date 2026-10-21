@@ -1,10 +1,9 @@
 import { defineComponent, PropType, ref, computed, watch, nextTick, CSSProperties } from 'vue';
 import { getBoundingClientRect } from '@/utils/editor';
 import { useEditorStore } from '@free-code/store';
-import './index.scss';
-import { ElSpace, ElTooltip } from 'element-plus';
-import { RenderIcon } from '@free-code/icons';
+import { IconButton } from '@free-code/ui';
 import { ArrowUp, ArrowDown, Copy, Trash2 } from '@free-code/icons';
+import './index.scss';
 
 type ElementRect = { width?: number; height?: number; top?: number; left?: number };
 
@@ -22,14 +21,6 @@ const toPixelStyle = (rect: ElementRect): CSSProperties => {
     left: `${rect.left}px`,
   };
 };
-
-const Item = ({ tips, icon, handleClick }: { tips: string; icon: any; handleClick: (event: MouseEvent) => void }) => (
-  <ElTooltip content={tips}>
-    <div class="tool-icon" onClick={handleClick}>
-      <RenderIcon icon={icon} size={14} />
-    </div>
-  </ElTooltip>
-);
 
 export default defineComponent({
   props: {
@@ -71,58 +62,71 @@ export default defineComponent({
       },
     );
 
-    return () => (
-      <>
-        {/* 定位必须走内联 style：emotion class 与 index.scss 的 .toolbar-box 同权重，
-            Vite 注入样式表的先后顺序会让 top/left 被后者覆盖，导致框错位到画布左上角 */}
-        <div class={`toolbar-box ${editorStore.selectedElement ? ' selected' : ''}`} style={selectedStyle.value}>
-          <div
-            ref={toolBarRef}
-            class={`tool-bar ${alignLeft.value ? 'align-left' : ''} ${(selectedRect.value.top ?? 0) <= 30 ? 'first' : ''}`}
-          >
-            {editorStore.selectElementMap ? <div class="tool-name">{editorStore.selectElementMap?.name}</div> : null}
-            <ElSpace size={6}>
-              <Item
-                tips="上移动"
-                icon={ArrowUp}
-                handleClick={(event: MouseEvent) => {
-                  event.stopPropagation();
-                  editorStore.moveElement(-1);
-                }}
-              />
-              <Item
-                tips="下移动"
-                icon={ArrowDown}
-                handleClick={(event: MouseEvent) => {
-                  event.stopPropagation();
-                  editorStore.moveElement(1);
-                }}
-              />
-              <Item
-                tips="复制"
-                icon={Copy}
-                handleClick={(event: MouseEvent) => {
-                  event.stopPropagation();
-                  editorStore.copyElement();
-                }}
-              />
-              <Item
-                tips="删除"
-                icon={Trash2}
-                handleClick={(event: MouseEvent) => {
-                  event.stopPropagation();
-                  if (editorStore.selectedElement?.id) {
-                    console.log('---');
-                    editorStore.removeElement(editorStore.selectedElement.id);
-                    editorStore.setSelectedElement(null);
-                  }
-                }}
-              />
-            </ElSpace>
+    return () =>
+      // 预览模式只展示页面本身：选中框、悬停框与浮动操作条都不渲染
+      editorStore.isPreview ? null : (
+        <>
+          {/* 定位必须走内联 style：emotion class 与 index.scss 的 .toolbar-box 同权重，
+              Vite 注入样式表的先后顺序会让 top/left 被后者覆盖，导致框错位到画布左上角 */}
+          <div class={`toolbar-box ${editorStore.selectedElement ? ' selected' : ''}`} style={selectedStyle.value}>
+            <div
+              ref={toolBarRef}
+              class={`tool-bar ${alignLeft.value ? 'align-left' : ''} ${(selectedRect.value.top ?? 0) <= 30 ? 'first' : ''}`}
+            >
+              {editorStore.selectElementMap ? <div class="tool-name">{editorStore.selectElementMap?.name}</div> : null}
+              <div class="tool-actions">
+                <IconButton
+                  size={22}
+                  tip="上移"
+                  placement="top"
+                  onClick={(event: MouseEvent) => {
+                    event.stopPropagation();
+                    editorStore.moveElement(-1);
+                  }}
+                >
+                  <ArrowUp size={14} />
+                </IconButton>
+                <IconButton
+                  size={22}
+                  tip="下移"
+                  placement="top"
+                  onClick={(event: MouseEvent) => {
+                    event.stopPropagation();
+                    editorStore.moveElement(1);
+                  }}
+                >
+                  <ArrowDown size={14} />
+                </IconButton>
+                <IconButton
+                  size={22}
+                  tip="复制"
+                  placement="top"
+                  onClick={(event: MouseEvent) => {
+                    event.stopPropagation();
+                    editorStore.copyElement();
+                  }}
+                >
+                  <Copy size={14} />
+                </IconButton>
+                <IconButton
+                  size={22}
+                  tip="删除"
+                  placement="top"
+                  onClick={(event: MouseEvent) => {
+                    event.stopPropagation();
+                    if (editorStore.selectedElement?.id) {
+                      editorStore.removeElement(editorStore.selectedElement.id);
+                      editorStore.setSelectedElement(null);
+                    }
+                  }}
+                >
+                  <Trash2 size={14} />
+                </IconButton>
+              </div>
+            </div>
           </div>
-        </div>
-        <div class={`toolbar-box ${props.hoverTarget ? ' hover' : ''}`} style={hoverStyle.value}></div>
-      </>
-    );
+          <div class={`toolbar-box ${props.hoverTarget ? ' hover' : ''}`} style={hoverStyle.value}></div>
+        </>
+      );
   },
 });

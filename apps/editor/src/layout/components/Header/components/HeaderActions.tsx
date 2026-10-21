@@ -1,10 +1,11 @@
 import { defineComponent } from 'vue';
-import { ElButton, ElTooltip } from 'element-plus';
+import { ElTooltip } from 'element-plus';
 import { css } from '@emotion/css';
 import { Eye, Palette, Rocket, Save, Sparkles } from '@free-code/icons';
+import { Button, IconButton } from '@free-code/ui';
 import { ThemesPopover } from '@free-code/ui/src/Themes';
 import UserChip from './UserChip';
-import { dividerClass, iconButtonClass } from '../styles';
+import { dividerClass } from '../styles';
 
 const actionsClass = css({ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 });
 
@@ -55,16 +56,16 @@ export default defineComponent({
         {props.pageId ? (
           <>
             <ElTooltip content="在新窗口预览页面" placement="bottom" show-after={300}>
-              <ElButton icon={Eye} onClick={() => emit('preview')}>
+              <Button icon={Eye} onClick={() => emit('preview')}>
                 预览
-              </ElButton>
+              </Button>
             </ElTooltip>
             <ElTooltip content="保存页面（Ctrl / Cmd + S）" placement="bottom" show-after={300}>
-              <ElButton icon={Save} loading={props.saving} disabled={props.publishing} onClick={() => emit('save')}>
+              <Button icon={Save} loading={props.saving} disabled={props.publishing} onClick={() => emit('save')}>
                 保存
-              </ElButton>
+              </Button>
             </ElTooltip>
-            <ElButton
+            <Button
               type="primary"
               icon={Rocket}
               loading={props.publishing}
@@ -72,7 +73,7 @@ export default defineComponent({
               onClick={() => emit('publish')}
             >
               发布
-            </ElButton>
+            </Button>
             <span class={dividerClass} />
           </>
         ) : null}
@@ -85,9 +86,9 @@ export default defineComponent({
         </ElTooltip>
 
         <ThemesPopover>
-          <button type="button" class={iconButtonClass} title="主题设置" aria-label="打开主题设置">
+          <IconButton size={32} tip="主题设置" placement="bottom" label="打开主题设置">
             <Palette size={16} />
-          </button>
+          </IconButton>
         </ThemesPopover>
 
         <UserChip />

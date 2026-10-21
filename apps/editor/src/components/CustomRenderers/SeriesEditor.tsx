@@ -1,7 +1,8 @@
-import { ElButton, ElColorPicker, ElFormItem, ElInput, ElSelect } from 'element-plus';
+import { ElColorPicker, ElFormItem, ElInput, ElSelect } from 'element-plus';
 import { cs } from '@free-code/utils/style';
 import { css } from '@emotion/css';
 import { SortableRow, DragHandle } from '@/components/SortableRow';
+import { Button } from '@free-code/ui';
 
 const FormItemStyle = css(cs.pl_x4, cs.pr_x4, cs.mb_x2);
 
@@ -49,9 +50,9 @@ export default ({ formData }: { formData: any }) => {
               <div class={seriesHeader}>
                 <DragHandle drag={drag} />
                 <span class={css({ flex: 1 })}>{item.name || `系列 ${index + 1}`}</span>
-                <ElButton size="small" text type="danger" onClick={() => handleRemove(index)}>
+                <Button size="small" text type="danger" onClick={() => handleRemove(index)}>
                   删除
-                </ElButton>
+                </Button>
               </div>
               <ElFormItem class={FormItemStyle} label="数据字段">
                 <ElInput
@@ -121,9 +122,9 @@ export default ({ formData }: { formData: any }) => {
           )}
         </SortableRow>
       ))}
-      <ElButton class={css(cs.wid_100)} type="primary" plain onClick={handleAdd}>
+      <Button class={css(cs.wid_100)} type="primary" plain onClick={handleAdd}>
         + 添加系列
-      </ElButton>
+      </Button>
     </div>
   );
 };

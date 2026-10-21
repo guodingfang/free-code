@@ -1,10 +1,10 @@
 import { computed, defineComponent, reactive, ref, watch } from 'vue';
 import type { PropType } from 'vue';
-import { ElButton, ElCheckbox, ElInput, ElOption, ElOptionGroup, ElSelect } from 'element-plus';
+import { ElCheckbox, ElInput, ElOption, ElOptionGroup, ElSelect } from 'element-plus';
 import type { CheckboxValueType } from 'element-plus';
 import { css } from '@emotion/css';
 import { cs } from '@free-code/utils/style';
-import { Dialog } from '@free-code/ui';
+import { Button, Dialog } from '@free-code/ui';
 import { FormList } from '@free-code/ui/Form';
 import type { FormSchemaItem } from '@free-code/ui/Form';
 import { usePageStore } from '@free-code/store';
@@ -339,7 +339,7 @@ export default defineComponent({
     const renderArgs = () => (
       <div class={argsBox}>
         <div class={argsToolbar}>
-          <ElButton onClick={addArg}>+ 添加参数</ElButton>
+          <Button onClick={addArg}>+ 添加参数</Button>
           {argsRows.length > 0 ? (
             multiMode.value ? (
               <>
@@ -352,16 +352,16 @@ export default defineComponent({
                 </ElCheckbox>
                 <span style={{ fontSize: '12px', color: '#909399' }}>已选 {selectedCount()}</span>
                 <div style={{ marginLeft: 'auto' }}>
-                  <ElButton type="danger" plain disabled={selectedCount() === 0} onClick={removeSelectedArgs}>
+                  <Button type="danger" plain disabled={selectedCount() === 0} onClick={removeSelectedArgs}>
                     删除选中
-                  </ElButton>
-                  <ElButton onClick={cancelMulti}>取消</ElButton>
+                  </Button>
+                  <Button onClick={cancelMulti}>取消</Button>
                 </div>
               </>
             ) : (
-              <ElButton size="small" text type="primary" class={argsToolbar} onClick={toggleMulti}>
+              <Button size="small" text type="primary" class={argsToolbar} onClick={toggleMulti}>
                 多选
-              </ElButton>
+              </Button>
             )
           ) : null}
         </div>
@@ -428,10 +428,10 @@ export default defineComponent({
           default: () => <FormList modelValue={form} schema={schema.value} v-slots={{ args: () => renderArgs() }} />,
           footer: () => (
             <div class={css(cs.flex, cs.jc_fe, cs.gap_x2)}>
-              <ElButton onClick={() => emit('update:modelValue', false)}>取消</ElButton>
-              <ElButton type="primary" onClick={handleSave}>
+              <Button onClick={() => emit('update:modelValue', false)}>取消</Button>
+              <Button type="primary" onClick={handleSave}>
                 保存
-              </ElButton>
+              </Button>
             </div>
           ),
         }}

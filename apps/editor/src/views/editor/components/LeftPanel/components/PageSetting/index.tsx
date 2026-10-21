@@ -11,7 +11,7 @@ import {
 import { css } from '@emotion/css';
 import { usePageStore } from '@free-code/store';
 import type { RequestInterceptors } from '@free-code/types';
-import { InterceptorConfigEntry } from '@free-code/ui';
+import { InterceptorConfigEntry, SectionTitle } from '@free-code/ui';
 import { cs } from '@free-code/utils';
 import PageStyleSetConfig from '@/components/PageStyleSetConfig';
 
@@ -37,7 +37,7 @@ const rootClass = css({
   '> div + div': {
     marginTop: '16px',
     paddingTop: '16px',
-    borderTop: '1px solid var(--el-border-color-lighter)',
+    borderTop: '1px solid var(--border-color-light)',
   },
 });
 
@@ -46,13 +46,6 @@ const sectionClass = css({
   flexDirection: 'column',
   gap: '10px',
   minWidth: 0,
-});
-
-const sectionTitleClass = css({
-  fontSize: '13px',
-  fontWeight: 600,
-  lineHeight: '18px',
-  color: 'var(--el-text-color-primary)',
 });
 
 const descClass = css`
@@ -75,11 +68,11 @@ const fieldClass = css({
 const fieldLabelClass = css({
   fontSize: '12px',
   lineHeight: '16px',
-  color: 'var(--el-text-color-secondary)',
+  color: 'var(--foreground-color-secondary)',
 });
 
 const monoClass = css({
-  fontFamily: 'monospace',
+  fontFamily: 'var(--font-family-mono)',
   fontSize: '12px',
   wordBreak: 'break-all',
 });
@@ -87,7 +80,7 @@ const monoClass = css({
 const hintClass = css({
   fontSize: '12px',
   lineHeight: 1.6,
-  color: 'var(--el-text-color-secondary)',
+  color: 'var(--foreground-color-secondary)',
 });
 
 export default defineComponent({
@@ -116,7 +109,7 @@ export default defineComponent({
         <div class={rootClass}>
           {/* 页面信息（只读，样式与右侧面板「页面信息」一致） */}
           <div class={sectionClass}>
-            <div class={sectionTitleClass}>页面信息</div>
+            <SectionTitle>页面信息</SectionTitle>
             <ElDescriptions column={1} border size="small" class={descClass}>
               <ElDescriptionsItem label="页面ID">
                 <span class={monoClass}>{pageStore.pageId || '—'}</span>
@@ -131,13 +124,13 @@ export default defineComponent({
 
           {/* 页面样式集 */}
           <div class={sectionClass}>
-            <div class={sectionTitleClass}>页面样式</div>
+            <SectionTitle>页面样式</SectionTitle>
             <PageStyleSetConfig compact showHeader={false} />
           </div>
 
           {/* 环境配置（可编辑） */}
           <div class={sectionClass}>
-            <div class={sectionTitleClass}>环境配置</div>
+            <SectionTitle>环境配置</SectionTitle>
             <div class={fieldClass}>
               <span class={fieldLabelClass}>当前环境</span>
               <ElSelect
@@ -176,7 +169,7 @@ export default defineComponent({
 
           {/* 页面级请求拦截器 */}
           <div class={sectionClass}>
-            <div class={sectionTitleClass}>页面级请求拦截器</div>
+            <SectionTitle>页面级请求拦截器</SectionTitle>
             <div class={hintClass}>对本页全部接口生效，整体生效链见接口弹窗的「拦截器」Tab。</div>
             <InterceptorConfigEntry
               compact

@@ -1,73 +1,80 @@
-$primary-color: var(--el-color-primary);
-
 .toolbar-box {
   position: absolute;
-  z-index: 999; //Modal为1000，防止遮挡属性中的弹框
-  pointer-events: none;
-  box-sizing: border-box;
-  transition: all 0.2s;
-  font-size: 12px;
+  z-index: 999; // Modal 为 1000，避免遮挡属性面板里的弹框
   top: 0;
   left: 0;
+  box-sizing: border-box;
+  pointer-events: none;
+  border-radius: 4px;
+  font-size: 12px;
+  transition:
+    top 0.15s,
+    left 0.15s,
+    width 0.15s,
+    height 0.15s;
+
   .tool-bar {
     display: none;
   }
+
   &.hover {
-    border: 1px dashed $primary-color;
+    border: 1px dashed color-mix(in srgb, var(--primary-color) 60%, transparent);
   }
+
   &.selected {
-    border: 1px solid $primary-color;
-    background-color: color-mix(in srgb, var(--primary-color) 10%, transparent);
+    border: 2px solid var(--primary-color);
+    background-color: color-mix(in srgb, var(--primary-color) 6%, transparent);
+
     .tool-bar {
       position: absolute;
-      right: -1px;
-      top: -25px;
+      right: -2px;
+      top: -34px;
       display: inline-flex;
       align-items: center;
-      height: 25px;
-      background-color: $primary-color;
-      color: #fff;
-      border-radius: 4px 4px 0 0;
-      pointer-events: auto;
+      gap: 4px;
+      height: 30px;
+      padding: 0 4px 0 8px;
+      border: 1px solid var(--border-color-light);
+      border-radius: 8px;
+      background: var(--background-color-white);
+      color: var(--foreground-color);
+      box-shadow: var(--shadow-sm);
       white-space: nowrap;
-      padding: 0 8px;
+      pointer-events: auto;
+
       .tool-name {
-        max-width: 120px;
+        max-width: 132px;
+        margin-right: 2px;
         overflow: hidden;
+        font-size: 11px;
+        line-height: 16px;
+        color: var(--foreground-color-secondary);
         text-overflow: ellipsis;
         white-space: nowrap;
-        margin-right: 8px;
       }
-      .tool-icon {
-        display: flex;
+
+      .tool-actions {
+        display: inline-flex;
         align-items: center;
-        justify-content: center;
-        width: 20px;
-        height: 20px;
-        border-radius: 4px;
-        cursor: pointer;
-        transition: background-color 0.15s;
-        &:hover {
-          background-color: rgba(255, 255, 255, 0.2);
-        }
-        &:active {
-          background-color: rgba(255, 255, 255, 0.3);
-        }
+        gap: 2px;
       }
+
+      // 选中元素贴近画布顶部时，工具栏翻到元素下方
       &.first {
         top: auto;
-        bottom: -25px;
-        border-radius: 0 0 4px 4px;
+        bottom: -34px;
       }
+
       // 工具栏宽于选中元素时（元素过窄）：默认的 right 对齐会让它向左溢出元素左边界，
       // 改为左对齐向右溢出。right 必须置 auto —— 否则 left/right 同时生效，
       // 宽度为 auto 的绝对定位盒子会被两侧拉伸到元素宽度，不再是内容宽度。
       &.align-left {
         right: auto;
-        left: -1px;
+        left: -2px;
       }
     }
   }
+
   &.hidden {
     display: none;
   }

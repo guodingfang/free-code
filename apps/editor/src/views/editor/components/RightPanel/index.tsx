@@ -1,8 +1,8 @@
 import { computed, defineComponent, ref, watch } from 'vue';
-import { css } from '@emotion/css';
 import { Tabs, TabPaneProps } from '@free-code/ui/src/Tabs';
 import { useEditorStore } from '@free-code/store';
 import { PropsConfig, StyleConfig, EventConfig, ApiConfig, PageInfo } from './components';
+import { panelTabsClass } from '../../styles/editorUi';
 
 const pageTabs: TabPaneProps[] = [
   { label: '页面信息', name: 'pageInfo', component: PageInfo },
@@ -39,22 +39,6 @@ export default defineComponent({
       }
     });
 
-    return () => (
-      <Tabs
-        v-model={currentTabIndex.value}
-        class={css({
-          '.el-tabs__nav-scroll': {
-            display: 'flex',
-          },
-          '.el-tabs__nav': {
-            margin: 'auto',
-          },
-          '.el-tab-pane': {
-            height: '100%',
-          },
-        })}
-        options={tabList.value}
-      />
-    );
+    return () => <Tabs v-model={currentTabIndex.value} class={panelTabsClass} options={tabList.value} />;
   },
 });

@@ -22,22 +22,3 @@ export const dividerClass = css({
   margin: '0 4px',
   background: 'var(--border-color-light)',
 });
-
-/** 纯图标入口（主题设置）：与按钮同高，hover 才铺底色 */
-export const iconButtonClass = css({
-  display: 'inline-flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  width: '32px',
-  height: '32px',
-  padding: 0,
-  border: 'none',
-  borderRadius: '6px',
-  background: 'transparent',
-  fontFamily: 'inherit',
-  color: 'var(--foreground-color-secondary)',
-  cursor: 'pointer',
-  transition: 'background-color .15s, color .15s',
-  '&:hover': { background: 'var(--background-color-hover)', color: 'var(--foreground-color)' },
-  '&:focus-visible': { outline: '2px solid var(--el-color-primary-light-5)', outlineOffset: '2px' },
-});

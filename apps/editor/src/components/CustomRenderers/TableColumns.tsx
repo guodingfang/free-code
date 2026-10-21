@@ -1,5 +1,4 @@
 import {
-  ElButton,
   ElCollapse,
   ElCollapseItem,
   ElFormItem,
@@ -13,6 +12,7 @@ import { defineComponent, PropType } from 'vue';
 import { useDrag, useDrop } from 'vue3-dnd';
 import { cs } from '@free-code/utils/style';
 import { css } from '@emotion/css';
+import { Button } from '@free-code/ui';
 
 const FormItemStyle = css(cs.pl_x4, cs.pr_x4, cs.mb_x2);
 
@@ -88,7 +88,7 @@ const DraggableColumn = defineComponent({
                 <span class={DragHandleStyle}>⠿</span>
                 <span>{headerLabel(props.column, props.index)}</span>
               </div>
-              <ElButton
+              <Button
                 class={css(cs.mr_x2)}
                 type="danger"
                 plain
@@ -96,7 +96,7 @@ const DraggableColumn = defineComponent({
                 onClick={() => props.onRemove(props.index)}
               >
                 删除
-              </ElButton>
+              </Button>
             </div>
           ),
           default: () => (
@@ -230,9 +230,9 @@ export default defineComponent({
             />
           ))}
         </ElCollapse>
-        <ElButton class={css(cs.wid_80)} type="primary" plain onClick={handleAdd}>
+        <Button class={css(cs.wid_80)} type="primary" plain onClick={handleAdd}>
           + 添加列
-        </ElButton>
+        </Button>
       </div>
     );
   },

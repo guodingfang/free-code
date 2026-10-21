@@ -1,10 +1,10 @@
 import { computed, defineComponent, reactive, ref, watch } from 'vue';
 import type { PropType } from 'vue';
-import { ElButton, ElCheckbox, ElInput, ElMessage, ElOption, ElSelect } from 'element-plus';
+import { ElCheckbox, ElInput, ElMessage, ElOption, ElSelect } from 'element-plus';
 import type { CheckboxValueType } from 'element-plus';
 import { css } from '@emotion/css';
 import { cs } from '@free-code/utils/style';
-import { Dialog } from '@free-code/ui';
+import { Button, Dialog } from '@free-code/ui';
 import { FormList } from '@free-code/ui/Form';
 import type { FormSchemaItem } from '@free-code/ui/Form';
 import type { ApiTransform } from '@free-code/types';
@@ -229,7 +229,12 @@ export default defineComponent({
       const list: FormSchemaItem[] = [
         { value: '__preset', label: '从预设开始', type: 'select', options: PRESETS },
         { value: 'type', label: '规则类型', type: 'select', required: true, options: TYPES },
-        { value: 'path', label: '操作路径', type: 'input', placeholder: '留空操作根数据，如 list 表示操作 data.list 子树' },
+        {
+          value: 'path',
+          label: '操作路径',
+          type: 'input',
+          placeholder: '留空操作根数据，如 list 表示操作 data.list 子树',
+        },
       ];
       if (form.type === 'rename') {
         list.push(
@@ -281,16 +286,16 @@ export default defineComponent({
               <span style={{ fontSize: '12px', color: '#909399' }}>已选 {selectedCount()}</span>
 
               <div class={css({ marginLeft: 'auto' })}>
-                <ElButton type="danger" plain disabled={selectedCount() === 0} onClick={removeSelectedMapping}>
+                <Button type="danger" plain disabled={selectedCount() === 0} onClick={removeSelectedMapping}>
                   删除选中
-                </ElButton>
-                <ElButton onClick={cancelMulti}>取消</ElButton>
+                </Button>
+                <Button onClick={cancelMulti}>取消</Button>
               </div>
             </div>
           ) : (
-            <ElButton size="small" text type="primary" class={mappingToolbar} onClick={toggleMulti}>
+            <Button size="small" text type="primary" class={mappingToolbar} onClick={toggleMulti}>
               多选
-            </ElButton>
+            </Button>
           )
         ) : null}
         {form.mapping.map((row, rowIndex) => (
@@ -321,9 +326,9 @@ export default defineComponent({
           </div>
         ))}
         <div class={opRow}>
-          <ElButton class={addMappingBtn} onClick={() => form.mapping.push({ target: '', source: '' })}>
+          <Button class={addMappingBtn} onClick={() => form.mapping.push({ target: '', source: '' })}>
             + 添加映射
-          </ElButton>
+          </Button>
         </div>
       </div>
     );
@@ -375,10 +380,10 @@ export default defineComponent({
         v-slots={{
           footer: () => (
             <div class={css(cs.flex, cs.jc_fe, cs.gap_x2)}>
-              <ElButton onClick={handleClose}>取消</ElButton>
-              <ElButton type="primary" onClick={handleSave}>
+              <Button onClick={handleClose}>取消</Button>
+              <Button type="primary" onClick={handleSave}>
                 保存
-              </ElButton>
+              </Button>
             </div>
           ),
         }}

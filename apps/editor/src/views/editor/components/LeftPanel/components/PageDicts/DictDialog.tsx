@@ -1,9 +1,9 @@
 import { computed, defineComponent, reactive, ref, watch } from 'vue';
 import type { PropType } from 'vue';
-import { ElButton, ElInput, ElMessage } from 'element-plus';
+import { ElInput, ElMessage } from 'element-plus';
 import { ArrowDown, ArrowUp, Delete, Plus } from '@element-plus/icons-vue';
 import { css } from '@emotion/css';
-import { Dialog } from '@free-code/ui';
+import { Button, Dialog } from '@free-code/ui';
 import { usePageStore, useDictStore } from '@free-code/store';
 import type { DictEntry, PageDictRef } from '@free-code/types';
 
@@ -226,9 +226,9 @@ export default defineComponent({
           <span class={itemsMetaClass}>{itemRows.value.length} 项</span>
           <span class={itemsSpacerClass} />
           {props.readonly ? null : (
-            <ElButton size="small" type="primary" plain icon={Plus} onClick={addRow}>
+            <Button size="small" type="primary" plain icon={Plus} onClick={addRow}>
               添加条目
-            </ElButton>
+            </Button>
           )}
         </div>
         <div class={itemsBoxClass}>
@@ -260,14 +260,14 @@ export default defineComponent({
                 />
                 {props.readonly ? null : (
                   <div class={itemActionsClass}>
-                    <ElButton link icon={ArrowUp} disabled={index === 0} onClick={() => moveUp(index)} />
-                    <ElButton
+                    <Button link icon={ArrowUp} disabled={index === 0} onClick={() => moveUp(index)} />
+                    <Button
                       link
                       icon={ArrowDown}
                       disabled={index === itemRows.value.length - 1}
                       onClick={() => moveDown(index)}
                     />
-                    <ElButton link type="danger" icon={Delete} onClick={() => removeRow(index)} />
+                    <Button link type="danger" icon={Delete} onClick={() => removeRow(index)} />
                   </div>
                 )}
               </div>
@@ -329,15 +329,15 @@ export default defineComponent({
           footer: () => (
             <div class={footerActionsClass}>
               {props.readonly ? (
-                <ElButton type="primary" onClick={close}>
+                <Button type="primary" onClick={close}>
                   关闭
-                </ElButton>
+                </Button>
               ) : (
                 <>
-                  <ElButton onClick={close}>取消</ElButton>
-                  <ElButton type="primary" onClick={save}>
+                  <Button onClick={close}>取消</Button>
+                  <Button type="primary" onClick={save}>
                     保存
-                  </ElButton>
+                  </Button>
                 </>
               )}
             </div>

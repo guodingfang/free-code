@@ -69,6 +69,7 @@ export default defineComponent({
     });
 
     const handleMouseover = debounce((event: MouseEvent) => {
+      if (editorStore.isPreview) return;
       event.stopPropagation();
       const target = event.target as HTMLElement;
       const targetDom = target.closest('[data-id]') as HTMLElement;
@@ -85,6 +86,8 @@ export default defineComponent({
     }, 150);
 
     const handleClick = (event: MouseEvent) => {
+      // 预览模式下页面交互归组件本身，不再切换选中
+      if (editorStore.isPreview) return;
       event.stopPropagation();
       const target = event.target as HTMLElement;
       const targetDom = target.closest('[data-id]') as HTMLElement;
@@ -129,7 +132,7 @@ export default defineComponent({
           isFullscreen={isFullscreen.value}
           onToggleFullscreen={toggleFullscreen}
         />
-        <div class={css(cs.flex, cs.fd_c, cs.ai_c, { height: 'calc(100% - 32px)', overflowY: 'auto' })}>
+        <div class={css(cs.flex, cs.fd_c, cs.ai_c, { flex: 1, minHeight: 0, overflowY: 'auto' })}>
           <div
             id="editor"
             class={css({

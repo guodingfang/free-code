@@ -1,12 +1,13 @@
 import { computed, defineComponent } from 'vue';
-import { ElIcon } from 'element-plus';
-import { Fold, SetUp, DataAnalysis, MessageBox, Link, Operation, Coin, Setting } from '@element-plus/icons-vue';
+import { SetUp, DataAnalysis, MessageBox, Link, Operation, Coin, Setting } from '@element-plus/icons-vue';
 import { css } from '@emotion/css';
+import { PanelLeftClose } from '@free-code/icons';
+import { IconButton, PanelHeader } from '@free-code/ui';
 import { Tabs, TabPaneProps } from '@free-code/ui/src/Tabs';
 import { useEditorStore } from '@free-code/store';
 import { ElementStore, PageTree, PageData, PageInterface, PageVar, PageDicts, PageSetting } from './components';
 import { LEFT_PANEL_TABS } from '@/config/leftPanel';
-import { cs } from '@free-code/utils/style';
+import { leftRailClass } from '../../styles/editorUi';
 
 export default defineComponent({
   props: {
@@ -36,29 +37,30 @@ export default defineComponent({
     };
     return () => (
       <Tabs
-        class={css({
-          '.el-tabs__content': {
-            opacity: props.isOpen ? 1 : 0,
-            transition: 'opacity .1s',
-          },
-          '.is-left': {
-            marginRight: '0 !important',
-          },
-        })}
+        class={[
+          leftRailClass,
+          css({
+            '.el-tabs__content': {
+              opacity: props.isOpen ? 1 : 0,
+              transition: 'opacity .15s',
+            },
+          }),
+        ]}
         v-model={editorStore.leftPanelTab}
         onTabClick={handleShowOpen}
         tabPosition="left"
         options={tabList}
         v-slots={{
           paneHeader: () => (
-            <div class={css(cs.h_x5, cs.pa_x2, cs.flex, cs.ai_c, cs.jc_sb)}>
-              <h4 class={css(cs.fs_15)}>{currentTabLabel.value}</h4>
-              <div onClick={handleHideOpen}>
-                <ElIcon>
-                  <Fold />
-                </ElIcon>
-              </div>
-            </div>
+            <PanelHeader title={currentTabLabel.value}>
+              {{
+                extra: () => (
+                  <IconButton tip="收起面板" placement="left" label="收起左侧面板" onClick={handleHideOpen}>
+                    <PanelLeftClose size={15} />
+                  </IconButton>
+                ),
+              }}
+            </PanelHeader>
           ),
         }}
       />

@@ -1,4 +1,4 @@
-import { ElButton, ElFormItem, ElInput } from 'element-plus';
+import { ElFormItem, ElInput } from 'element-plus';
 import { computed, defineComponent } from 'vue';
 import { cs } from '@free-code/utils/style';
 import { css } from '@emotion/css';
@@ -7,6 +7,7 @@ import { useEditorStore, usePageStore } from '@free-code/store';
 import { findNodeById } from '@free-code/store/src/modules/editor/treeUtils';
 import { TabConfig } from '@free-code/components';
 import type { ComItemType } from '@free-code/types';
+import { Button } from '@free-code/ui';
 
 const FormItemStyle = css(cs.pl_x4, cs.pr_x4, cs.mb_x2);
 
@@ -90,9 +91,9 @@ export default defineComponent({
         ))}
 
         <ElFormItem class={FormItemStyle}>
-          <ElButton class={css(cs.wid_100)} type="primary" plain onClick={handleCreate}>
+          <Button class={css(cs.wid_100)} type="primary" plain onClick={handleCreate}>
             添加
-          </ElButton>
+          </Button>
         </ElFormItem>
       </div>
     );

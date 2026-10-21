@@ -1,21 +1,26 @@
 import { computed, defineComponent, reactive, ref } from 'vue';
-import { ElButton, ElCheckbox } from 'element-plus';
+import { ElCheckbox, ElScrollbar } from 'element-plus';
 import type { CheckboxValueType } from 'element-plus';
 import { css } from '@emotion/css';
-import { cs } from '@free-code/utils/style';
 import { usePageStore } from '@free-code/store';
 import type { PageVariable } from '@free-code/types';
 import VariableDialog from './VariableDialog';
 import ImportVariablesDialog from './ImportVariablesDialog';
-import { PrimaryButton } from '@free-code/ui';
+import { Button, PanelEmpty, PanelToolbar } from '@free-code/ui';
 import DataItemRender from '@/components/DataItemRender';
 import DataPreviewDialog from '@/components/DataPreviewDialog';
 import { confirmDelete } from '@/utils/confirm';
+import { hintTextClass } from '../../../../styles/editorUi';
 
-const titleRow = css({ display: 'flex', alignItems: 'center', gap: '8px', height: '32px' });
 const grow = css({ flex: '1' });
-const label = css({ fontSize: '12px', color: '#909399' });
-const opRow = css({ display: 'flex', alignItems: 'center' });
+const listClass = css({ display: 'flex', flexDirection: 'column', gap: '8px', padding: '10px 12px 16px' });
+const opRow = css({
+  display: 'flex',
+  alignItems: 'center',
+  gap: '8px',
+  padding: '8px 12px',
+  borderTop: '1px solid var(--border-color-light)',
+});
 
 export default defineComponent({
   setup() {
@@ -89,14 +94,14 @@ export default defineComponent({
     };
 
     return () => (
-      <div class={css(cs.flex, cs.fd_c, cs.pa_x3, cs.pt_x0, cs.gap_x2)}>
-        <div class={titleRow}>
-          <PrimaryButton size="small" type="primary" onClick={startCreate}>
-            新增变量
-          </PrimaryButton>
-          <PrimaryButton size="small" onClick={() => (importVisible.value = true)}>
+      <div class={css({ display: 'flex', flexDirection: 'column', height: '100%' })}>
+        <PanelToolbar>
+          <Button type="primary" size="small" onClick={startCreate}>
+            新增
+          </Button>
+          <Button size="small" onClick={() => (importVisible.value = true)}>
             从模块导入
-          </PrimaryButton>
+          </Button>
           <div class={grow} />
           {variables.value.length ? (
             multiMode.value ? (
@@ -108,52 +113,61 @@ export default defineComponent({
                 >
                   全选
                 </ElCheckbox>
-                <span class={label}>已选 {selectedCount()}</span>
+                <span class={hintTextClass}>已选 {selectedCount()}</span>
               </>
             ) : (
-              <ElButton size="small" text type="primary" onClick={toggleMulti}>
-                多选
-              </ElButton>
+              <>
+                <span class={hintTextClass}>{variables.value.length} 项</span>
+                <Button size="small" text type="primary" onClick={toggleMulti}>
+                  多选
+                </Button>
+              </>
             )
           ) : null}
-        </div>
+        </PanelToolbar>
 
-        {variables.value.length === 0 ? (
-          <div class={css(cs.fs_12, cs.co_Grey2)}>
-            暂无页面变量，点击上方按钮新增。变量可在事件参数中用 {'{{ vars.xxx }}'} 引用。
-          </div>
-        ) : (
-          variables.value.map((variable, index) => (
-            <DataItemRender
-              key={variable.name}
-              sortType="PAGE_VAR"
-              index={index}
-              draggable={!multiMode.value}
-              onReorder={handleReorder}
-              name={variable.name}
-              tag={variable.type}
-              description={variable.description}
-              isReference={variable.source?.mode === 'reference'}
-              multiMode={multiMode.value}
-              checked={isChecked(index)}
-              onToggleCheck={() => toggleCheck(index)}
-              onEdit={() => startEdit(variable)}
-              onNameClick={(event) => {
-                event.stopPropagation();
-                openPreview(variable);
-              }}
+        <ElScrollbar class={css({ flex: 1, minHeight: 0 })}>
+          {variables.value.length === 0 ? (
+            <PanelEmpty
+              icon="lucide:variable"
+              title="暂无页面变量"
+              hint="点击「新增变量」创建；事件参数里可用 {{ vars.xxx }} 引用"
             />
-          ))
-        )}
+          ) : (
+            <div class={listClass}>
+              {variables.value.map((variable, index) => (
+                <DataItemRender
+                  key={variable.name}
+                  sortType="PAGE_VAR"
+                  index={index}
+                  draggable={!multiMode.value}
+                  onReorder={handleReorder}
+                  name={variable.name}
+                  tag={variable.type}
+                  description={variable.description}
+                  isReference={variable.source?.mode === 'reference'}
+                  multiMode={multiMode.value}
+                  checked={isChecked(index)}
+                  onToggleCheck={() => toggleCheck(index)}
+                  onEdit={() => startEdit(variable)}
+                  onNameClick={(event) => {
+                    event.stopPropagation();
+                    openPreview(variable);
+                  }}
+                />
+              ))}
+            </div>
+          )}
+        </ElScrollbar>
 
         {multiMode.value ? (
           <div class={opRow}>
-            <ElButton size="small" type="danger" disabled={selectedCount() === 0} onClick={removeSelected}>
+            <Button size="small" type="danger" disabled={selectedCount() === 0} onClick={removeSelected}>
               删除选中
-            </ElButton>
-            <ElButton size="small" onClick={cancelMulti}>
+            </Button>
+            <Button size="small" onClick={cancelMulti}>
               取消
-            </ElButton>
+            </Button>
           </div>
         ) : null}
 

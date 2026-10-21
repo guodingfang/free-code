@@ -1,8 +1,9 @@
-import { ElButton, ElInput } from 'element-plus';
+import { ElInput } from 'element-plus';
 import { css } from '@emotion/css';
 import { cs } from '@free-code/utils/style';
 import { FormType } from '@free-code/types';
 import FieldNameSelect from './FieldNameSelect';
+import { Button } from '@free-code/ui';
 
 const listCss = css(cs.pl_x4, cs.pr_x4);
 
@@ -57,14 +58,14 @@ export default ({ formData }: { formData: any }) => {
               }}
             />
           </div>
-          <ElButton size="small" type="danger" onClick={() => items.splice(index, 1)}>
+          <Button size="small" type="danger" onClick={() => items.splice(index, 1)}>
             ×
-          </ElButton>
+          </Button>
         </div>
       ))}
-      <ElButton class={css(cs.wid_100)} type="primary" plain onClick={() => items.push({ label: '标签', value: '--' })}>
+      <Button class={css(cs.wid_100)} type="primary" plain onClick={() => items.push({ label: '标签', value: '--' })}>
         + 添加数据项
-      </ElButton>
+      </Button>
     </div>
   );
 };

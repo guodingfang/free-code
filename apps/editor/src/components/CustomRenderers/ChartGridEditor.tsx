@@ -1,7 +1,8 @@
-import { ElButton, ElCollapse, ElCollapseItem, ElFormItem, ElInput } from 'element-plus';
+import { ElCollapse, ElCollapseItem, ElFormItem, ElInput } from 'element-plus';
 import { cs } from '@free-code/utils/style';
 import { css } from '@emotion/css';
 import SeriesEditor from './SeriesEditor';
+import { Button } from '@free-code/ui';
 
 const FormItemStyle = css(cs.pl_x2, cs.pr_x2, cs.mb_x2);
 
@@ -33,9 +34,9 @@ export default ({ formData }: { formData: any }) => {
               title: () => (
                 <div class={css(cs.flex, cs.jc_sb, cs.ai_c, cs.wid_100)}>
                   <span>{grid.title || `图表 ${index + 1}`}</span>
-                  <ElButton class={css(cs.mr_x2)} size="small" plain type="danger" onClick={() => handleRemove(index)}>
+                  <Button class={css(cs.mr_x2)} size="small" plain type="danger" onClick={() => handleRemove(index)}>
                     删除
-                  </ElButton>
+                  </Button>
                 </div>
               ),
               default: () => (
@@ -76,9 +77,9 @@ export default ({ formData }: { formData: any }) => {
           </ElCollapseItem>
         ))}
       </ElCollapse>
-      <ElButton class={css(cs.wid_80)} type="primary" plain onClick={handleAdd}>
+      <Button class={css(cs.wid_80)} type="primary" plain onClick={handleAdd}>
         + 添加图表
-      </ElButton>
+      </Button>
     </div>
   );
 };

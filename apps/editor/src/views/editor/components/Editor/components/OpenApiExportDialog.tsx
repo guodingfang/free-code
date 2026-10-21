@@ -1,8 +1,8 @@
 import { computed, defineComponent, ref, watch } from 'vue';
-import { ElButton, ElMessage } from 'element-plus';
+import { ElMessage } from 'element-plus';
 import { css } from '@emotion/css';
 import { cs } from '@free-code/utils/style';
-import { Dialog } from '@free-code/ui';
+import { Button, Dialog } from '@free-code/ui';
 import { CodeEditor } from '@free-code/ui/src/CodeEditor';
 import { usePageStore } from '@free-code/store';
 import { buildOpenApi3 } from '@free-code/contract';
@@ -95,13 +95,13 @@ export default defineComponent({
         v-slots={{
           footer: () => (
             <div class={css(cs.flex, cs.jc_fe, cs.gap_x2)}>
-              <ElButton onClick={handleClose}>关闭</ElButton>
-              <ElButton onClick={handleCopy} disabled={!openApiDocument.value}>
+              <Button onClick={handleClose}>关闭</Button>
+              <Button onClick={handleCopy} disabled={!openApiDocument.value}>
                 复制 JSON
-              </ElButton>
-              <ElButton type="primary" onClick={handleDownload} disabled={!openApiDocument.value}>
+              </Button>
+              <Button type="primary" onClick={handleDownload} disabled={!openApiDocument.value}>
                 下载 .json
-              </ElButton>
+              </Button>
             </div>
           ),
         }}

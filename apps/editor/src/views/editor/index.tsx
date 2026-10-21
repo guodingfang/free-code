@@ -12,6 +12,7 @@ import RightPanel from './components/RightPanel';
 import Editor from './components/Editor';
 import { usePageStore, useComponentStore, useEditorStore } from '@free-code/store';
 import { getDemoPageApi, getPageApi } from '@/api';
+import { editorSurfaceClass } from './styles/editorUi';
 
 export default defineComponent({
   setup: () => {
@@ -51,7 +52,7 @@ export default defineComponent({
       }
     });
     return () => (
-      <div>
+      <div class={editorSurfaceClass}>
         <DndProvider backend={HTML5Backend}>
           <Splitpanes class={css(cs.flex)}>
             <Pane

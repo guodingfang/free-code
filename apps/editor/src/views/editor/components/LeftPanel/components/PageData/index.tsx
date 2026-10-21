@@ -1,15 +1,33 @@
 import { computed, defineComponent, defineAsyncComponent, ref, toRaw } from 'vue';
 import { css } from '@emotion/css';
-import { cs } from '@free-code/utils/style';
 import { ElMessage } from 'element-plus';
+import { Button, PanelToolbar } from '@free-code/ui';
 import { usePageStore, useDataStore } from '@free-code/store';
-import { PrimaryButton } from '@free-code/ui';
+import { hintTextClass } from '../../../../styles/editorUi';
 
 const CodeEditor = defineAsyncComponent(() =>
   import('@free-code/ui/src/CodeEditor').then((module) => module.CodeEditor),
 );
 
-const titleRow = css({ display: 'flex', alignItems: 'center', gap: '8px', minHeight: '32px', padding: '0 12px' });
+const dirtyChipClass = css({
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: '4px',
+  height: '20px',
+  padding: '0 8px',
+  borderRadius: '999px',
+  background: 'color-mix(in srgb, var(--warning-color) 14%, transparent)',
+  fontSize: '11px',
+  lineHeight: '16px',
+  color: 'var(--warning-color)',
+  '&::before': {
+    content: '""',
+    width: '5px',
+    height: '5px',
+    borderRadius: '50%',
+    background: 'currentColor',
+  },
+});
 
 export default defineComponent({
   setup() {
@@ -49,18 +67,25 @@ export default defineComponent({
 
     return () => {
       return (
-        <div class={css(cs.hei_100, cs.flex, cs.fd_c, cs.gap_x2)}>
-          <div class={css(titleRow)}>
-            <PrimaryButton type="primary" size="small" disabled={!dirty.value} onClick={handleApply}>
+        <div class={css({ height: '100%', display: 'flex', flexDirection: 'column' })}>
+          <PanelToolbar>
+            <Button type="primary" size="small" disabled={!dirty.value} onClick={handleApply}>
               应用
-            </PrimaryButton>
-            <PrimaryButton size="small" disabled={!dirty.value} onClick={handleReset}>
+            </Button>
+            <Button size="small" disabled={!dirty.value} onClick={handleReset}>
               还原
-            </PrimaryButton>
-          </div>
+            </Button>
+            {dirty.value ? (
+              <span class={dirtyChipClass}>未应用</span>
+            ) : (
+              <span class={hintTextClass}>JSON 与画布一致</span>
+            )}
+          </PanelToolbar>
           {/* 必须双向绑定：CodeEditor 改内容只 emit update:modelValue，
               漏掉绑定的话「应用」解析到的仍是初始快照，页面看起来没生效 */}
-          <CodeEditor v-model={codeValue.value} />
+          <div class={css({ flex: 1, minHeight: 0 })}>
+            <CodeEditor v-model={codeValue.value} />
+          </div>
         </div>
       );
     };

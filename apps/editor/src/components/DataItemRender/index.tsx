@@ -1,8 +1,9 @@
 import { defineComponent } from 'vue';
 import type { PropType } from 'vue';
-import { ElButton, ElCheckbox, ElTag, ElTooltip } from 'element-plus';
+import { ElCheckbox, ElTag, ElTooltip } from 'element-plus';
 import { css } from '@emotion/css';
 import { SortableRow, DragHandle } from '@/components/SortableRow';
+import { Button } from '@free-code/ui';
 
 /** hover 时浮出的操作按钮区域 */
 const hoverZoneClass = 'data-item-hover-zone';
@@ -12,30 +13,39 @@ const row = css({
   display: 'flex',
   alignItems: 'center',
   gap: '8px',
-  padding: '8px',
-  border: '1px solid var(--border-color)',
-  borderRadius: '4px',
+  padding: '8px 10px',
+  border: '1px solid var(--border-color-light)',
+  borderRadius: '8px',
+  background: 'var(--background-color-white)',
+  transition: 'border-color .15s, background-color .15s, box-shadow .15s',
+  '&:hover': {
+    borderColor: 'color-mix(in srgb, var(--primary-color) 35%, var(--border-color-light))',
+    background: 'var(--background-color-subtle)',
+  },
   [`&:hover .${hoverZoneClass}`]: { opacity: 1 },
 });
 const checkRow = css({
   cursor: 'pointer',
-  transition: 'background 0.15s',
-  '&:hover': { background: 'rgba(0, 0, 0, 0.04)' },
+  transition: 'background-color .15s',
+  '&:hover': { background: 'var(--background-color-hover)' },
 });
 const content = css({ flex: '1', minWidth: '0', display: 'flex', flexDirection: 'column', gap: '2px' });
 const nameLine = css({ display: 'flex', alignItems: 'center', gap: '4px', minWidth: '0' });
 const nameText = css({
   fontSize: '13px',
+  lineHeight: '18px',
+  color: 'var(--foreground-color)',
   overflow: 'hidden',
   textOverflow: 'ellipsis',
   whiteSpace: 'nowrap',
   cursor: 'pointer',
-  '&:hover': { color: 'var(--el-color-primary)' },
+  transition: 'color .15s',
+  '&:hover': { color: 'var(--primary-color)' },
 });
 const descText = css({
   fontSize: '12px',
-  color: 'var(--el-text-color-secondary)',
-  lineHeight: 1.2,
+  lineHeight: '16px',
+  color: 'var(--foreground-color-secondary)',
   overflow: 'hidden',
   textOverflow: 'ellipsis',
   whiteSpace: 'nowrap',
@@ -49,11 +59,11 @@ const hoverZone = css({
   alignItems: 'center',
   paddingRight: '8px',
   paddingLeft: '56px',
-  borderRadius: '0 3px 3px 0',
+  borderRadius: '0 7px 7px 0',
   opacity: 0,
-  transition: 'opacity 0.2s ease',
+  transition: 'opacity .15s ease',
   pointerEvents: 'none',
-  background: 'linear-gradient(to left, var(--el-fill-color-blank, #fff) 50%, transparent)',
+  background: 'linear-gradient(to left, var(--background-color-subtle) 55%, transparent)',
   '& > *': { pointerEvents: 'auto' },
 });
 const badgeCss = css({
@@ -179,13 +189,13 @@ export default defineComponent({
             {!props.multiMode ? (
               <div class={`${hoverZone} ${hoverZoneClass}`}>
                 {props.isReference ? (
-                  <ElButton size="small" plain onClick={() => props.onEdit()}>
+                  <Button size="small" plain onClick={() => props.onEdit()}>
                     查看
-                  </ElButton>
+                  </Button>
                 ) : (
-                  <ElButton size="small" onClick={() => props.onEdit()}>
+                  <Button size="small" onClick={() => props.onEdit()}>
                     编辑
-                  </ElButton>
+                  </Button>
                 )}
               </div>
             ) : null}

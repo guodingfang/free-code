@@ -1,5 +1,5 @@
 import { defineComponent, h, PropType, Component } from 'vue';
-import { ElTabPane, ElTabs } from 'element-plus';
+import { ElTabPane, ElTabs, ElTooltip } from 'element-plus';
 import type { TabsInstance } from 'element-plus';
 import { map, omit } from 'lodash-es';
 import { css } from '@emotion/css';
@@ -25,6 +25,13 @@ interface Props extends Partial<TabsInstance['$props']> {
  */
 const tabsContainerClass = css({
   background: 'var(--background-color)',
+});
+
+/** 图标页签的标签插槽：对齐与点击热区交给页签自身，这里只保证图标居中 */
+const tabIconClass = css({
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
 });
 
 export const TabsCss = (tabPosition = 'top') => {
@@ -76,7 +83,21 @@ export default defineComponent<Props>({
             key={item.name}
             {...omit(item, ['icon', 'component'])}
             v-slots={{
-              label: () => (item.icon ? <RenderIcon icon={item.icon} size={16} /> : item.label),
+              label: () =>
+                item.icon ? (
+                  // 只有图标的页签（如编辑器左侧图标栏）补 tooltip，避免用户猜图标含义
+                  <ElTooltip
+                    content={item.label}
+                    placement={props.tabPosition === 'left' ? 'right' : 'top'}
+                    showAfter={300}
+                  >
+                    <span class={tabIconClass}>
+                      <RenderIcon icon={item.icon} size={16} />
+                    </span>
+                  </ElTooltip>
+                ) : (
+                  item.label
+                ),
               default: () => (
                 <div class={css(cs.hei_100, cs.flex, cs.fd_c)}>
                   {slots?.paneHeader?.()}

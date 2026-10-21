@@ -1,8 +1,8 @@
 import { computed, defineComponent, ref } from 'vue';
-import { ElInputNumber, ElButton, ElIcon, ElPopover } from 'element-plus';
+import { ElInputNumber, ElPopover } from 'element-plus';
 import { css } from '@emotion/css';
-import { cs } from '@free-code/utils/style';
-import { RefreshLeft, RefreshRight, Clock, FullScreen, View, Box, Connection, Document } from '@element-plus/icons-vue';
+import { Boxes, FileCode2, History, Maximize2, Minimize2, Monitor, Redo2, Undo2, Workflow } from '@free-code/icons';
+import { IconButton, PanelDivider, ToolButton } from '@free-code/ui';
 import { useEditorStore, usePageStore, useDataStore } from '@free-code/store';
 import { FlowEditorDialog, extractMappingEntries, diffMappingEntries, applyMappingOps } from '@free-code/flow';
 import SaveCompositeDialog from './SaveCompositeDialog';
@@ -13,6 +13,125 @@ export interface HistoryItem {
   active: boolean; // 当前所在位置
   future: boolean; // 是否在 future（重做）栈中
 }
+
+const toolbarRootClass = css({
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  gap: '12px',
+  flexShrink: 0,
+  height: '40px',
+  padding: '0 10px',
+  borderBottom: '1px solid var(--border-color-light)',
+  background: 'var(--background-color)',
+  overflowX: 'auto',
+  '&::-webkit-scrollbar': { display: 'none' },
+});
+
+const groupClass = css({
+  display: 'flex',
+  alignItems: 'center',
+  gap: '2px',
+  flexShrink: 0,
+});
+
+const widthLabelClass = css({
+  flexShrink: 0,
+  paddingLeft: '6px',
+  fontSize: '12px',
+  lineHeight: '16px',
+  color: 'var(--foreground-color-secondary)',
+});
+
+const widthInputClass = css({
+  width: '78px',
+  marginLeft: '6px',
+  '.el-input-number__decrease, .el-input-number__increase': {
+    width: '18px',
+  },
+  '.el-input__wrapper': {
+    paddingLeft: '4px',
+    paddingRight: '18px',
+  },
+});
+
+const historyListClass = css({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: '1px',
+  maxHeight: '288px',
+  overflowY: 'auto',
+});
+
+const historyEmptyClass = css({
+  padding: '10px 8px',
+  fontSize: '12px',
+  lineHeight: '16px',
+  color: 'var(--foreground-color-secondary)',
+  textAlign: 'center',
+});
+
+const historyItemClass = css({
+  display: 'flex',
+  alignItems: 'center',
+  gap: '8px',
+  width: '100%',
+  minHeight: '28px',
+  padding: '4px 8px',
+  border: 'none',
+  borderRadius: '6px',
+  background: 'transparent',
+  fontFamily: 'inherit',
+  fontSize: '12px',
+  lineHeight: '16px',
+  color: 'var(--foreground-color)',
+  textAlign: 'left',
+  cursor: 'pointer',
+  transition: 'background-color .15s, color .15s',
+  '&:hover': { background: 'var(--background-color-hover)' },
+  '&:focus-visible': {
+    outline: '2px solid var(--el-color-primary-light-5)',
+    outlineOffset: '1px',
+  },
+  '&:disabled': {
+    background: 'transparent',
+    color: 'var(--foreground-color-disabled)',
+    cursor: 'default',
+  },
+});
+
+const historyItemActiveClass = css({
+  background: 'color-mix(in srgb, var(--primary-color) 12%, transparent)',
+  color: 'var(--primary-color)',
+  fontWeight: 600,
+  '&:hover': { background: 'color-mix(in srgb, var(--primary-color) 16%, transparent)' },
+});
+
+const historyDotClass = css({
+  flexShrink: 0,
+  width: '6px',
+  height: '6px',
+  borderRadius: '50%',
+  background: 'var(--border-color-strong)',
+});
+
+const historyDotActiveClass = css({
+  background: 'var(--primary-color)',
+});
+
+const historyLabelClass = css({
+  flex: 1,
+  minWidth: 0,
+  overflow: 'hidden',
+  textOverflow: 'ellipsis',
+  whiteSpace: 'nowrap',
+});
+
+const historyCurrentClass = css({
+  flexShrink: 0,
+  fontSize: '11px',
+  color: 'var(--primary-color)',
+});
 
 export default defineComponent({
   props: {
@@ -112,179 +231,140 @@ export default defineComponent({
       historyVisible.value = false;
     };
 
-    return () => {
-      const renderHistoryContent = () => (
-        <div class={css({ maxHeight: '300px', overflowY: 'auto', minWidth: '180px' })}>
-          {props.historyList!.length === 0 ? (
-            <div class={css(cs.fs_12, cs.co_Grey2, { padding: '8px 0' })}>暂无操作记录</div>
-          ) : (
-            props.historyList!.map((item, index) => (
-              <div
-                key={index}
-                class={css(cs.fs_12, cs.flex, cs.ai_c, {
-                  padding: '4px 8px',
-                  borderRadius: '4px',
-                  cursor: item.future ? 'default' : 'pointer',
-                  color: item.active ? 'var(--primary-color)' : item.future ? '#999' : 'var(--foreground-color)',
-                  fontWeight: item.active ? 'bold' : 'normal',
-                  background: item.active ? 'var(--background-color-emphasis)' : 'transparent',
-                  '&:hover': {
-                    background: item.future ? 'transparent' : 'var(--background-color-emphasis)',
-                  },
-                })}
-                onClick={() => !item.future && !item.active && handleJump(index)}
-              >
-                <span
-                  class={css({
-                    display: 'inline-block',
-                    width: '6px',
-                    height: '6px',
-                    borderRadius: '50%',
-                    marginRight: '8px',
-                    flexShrink: 0,
-                    background: item.active ? 'var(--primary-color)' : item.future ? '#ccc' : '#999',
-                  })}
-                />
-                <span>{item.label}</span>
-                {item.active && (
-                  <span class={css(cs.fs_10, cs.ml_x2)} style={{ color: 'var(--primary-color)' }}>
-                    (当前)
-                  </span>
-                )}
-              </div>
-            ))
-          )}
-        </div>
-      );
+    const renderHistoryContent = () => (
+      <div class={historyListClass}>
+        {props.historyList!.length === 0 ? (
+          <div class={historyEmptyClass}>暂无操作记录</div>
+        ) : (
+          props.historyList!.map((item, index) => (
+            <button
+              type="button"
+              key={index}
+              class={[historyItemClass, item.active ? historyItemActiveClass : ''].join(' ')}
+              disabled={item.future || item.active}
+              title={item.label}
+              onClick={() => handleJump(index)}
+            >
+              <span class={[historyDotClass, item.active ? historyDotActiveClass : ''].join(' ')} />
+              <span class={historyLabelClass}>{item.label}</span>
+              {item.active ? <span class={historyCurrentClass}>当前</span> : null}
+            </button>
+          ))
+        )}
+      </div>
+    );
 
-      return (
-        <div class={css(cs.h_x8, cs.flex, cs.ai_c, cs.jc_sb, cs.fs_14, cs.co_Grey2)}>
-          <div class={css(cs.flex, cs.ai_c, cs.px_x2)}>
-            <ElButton disabled={!props.canUndo} onClick={() => props.undo?.()} link size="small">
-              <ElIcon size="16">
-                <RefreshLeft />
-              </ElIcon>
-            </ElButton>
-            <ElButton disabled={!props.canRedo} onClick={() => props.redo?.()} link size="small">
-              <ElIcon size="16">
-                <RefreshRight />
-              </ElIcon>
-            </ElButton>
-            <ElPopover
-              width="auto"
-              visible={historyVisible.value}
-              trigger="click"
-              placement="bottom-start"
-              v-slots={{
-                default: renderHistoryContent,
-                reference: () => (
-                  <ElButton
-                    link
-                    size="small"
-                    onClick={() => {
-                      historyVisible.value = !historyVisible.value;
-                    }}
-                  >
-                    <ElIcon size="16">
-                      <Clock />
-                    </ElIcon>
-                  </ElButton>
-                ),
-              }}
-            />
-          </div>
-          <div class={css(cs.flex, cs.ai_c)}>
-            <span class={css(cs.pr_x2)}>画布宽度</span>
-            <ElInputNumber
-              class={css(cs.w_x16, {
-                '.el-input-number__decrease, .el-input-number__increase': {
-                  width: '20px',
-                  // borderLeft: 'none !important',
-                },
-                '.el-input__wrapper': {
-                  paddingLeft: '0px !important',
-                  paddingRight: '20px !important',
-                  // background: 'transparent',
-                  // boxShadow: 'none !important',
-                },
-              })}
-              size="small"
-              modelValue={props.pageWidth}
-              controls-position="right"
-              onChange={handleChange}
-            />
-            <ElButton
-              class={css(cs.ml_x2)}
-              link
-              size="small"
-              type={editorStore.isPreview ? 'primary' : 'default'}
-              onClick={() => editorStore.togglePreview()}
-            >
-              <ElIcon size="16">
-                <View />
-              </ElIcon>
-            </ElButton>
-            <ElButton class={css(cs.ml_x2)} link size="small" onClick={() => props.onToggleFullscreen?.()}>
-              <ElIcon size="16">
-                <FullScreen />
-              </ElIcon>
-            </ElButton>
-            <ElButton
-              class={css(cs.ml_x2)}
-              link
-              size="small"
-              type={flowVisible.value ? 'primary' : 'default'}
-              onClick={openFlowOverview}
-            >
-              <ElIcon size="16">
-                <Connection />
-              </ElIcon>
-              <span style={{ marginLeft: '4px' }}>数据流</span>
-            </ElButton>
-            <ElButton
-              class={css(cs.ml_x2)}
-              link
-              size="small"
-              type={exportVisible.value ? 'primary' : 'default'}
-              onClick={() => (exportVisible.value = true)}
-            >
-              <ElIcon size="16">
-                <Document />
-              </ElIcon>
-              <span style={{ marginLeft: '4px' }}>导出 OpenAPI</span>
-            </ElButton>
-            <ElButton
-              class={css(cs.ml_x2)}
-              link
-              size="small"
-              disabled={!canSaveComposite.value}
-              onClick={() => (saveCompositeVisible.value = true)}
-            >
-              <ElIcon size="16">
-                <Box />
-              </ElIcon>
-              <span style={{ marginLeft: '4px' }}>存为组件</span>
-            </ElButton>
-          </div>
-          <SaveCompositeDialog v-model={saveCompositeVisible.value} selected={editorStore.selectedElement} />
-          <OpenApiExportDialog
-            modelValue={exportVisible.value}
-            onUpdate:modelValue={(value: boolean) => {
-              exportVisible.value = value;
+    return () => (
+      <div class={toolbarRootClass}>
+        <div class={groupClass}>
+          <IconButton tip="撤销（Ctrl+Z）" placement="bottom" disabled={!props.canUndo} onClick={() => props.undo?.()}>
+            <Undo2 size={16} />
+          </IconButton>
+          <IconButton
+            tip="重做（Ctrl+Shift+Z）"
+            placement="bottom"
+            disabled={!props.canRedo}
+            onClick={() => props.redo?.()}
+          >
+            <Redo2 size={16} />
+          </IconButton>
+          <PanelDivider />
+          <ElPopover
+            width={248}
+            trigger="click"
+            placement="bottom-start"
+            showArrow={false}
+            offset={8}
+            popperStyle={{ padding: '6px', borderRadius: '10px' }}
+            visible={historyVisible.value}
+            onUpdate:visible={(value: boolean) => (historyVisible.value = value)}
+            v-slots={{
+              default: renderHistoryContent,
+              reference: () => (
+                <IconButton label="操作历史">
+                  <History size={16} />
+                </IconButton>
+              ),
             }}
-          />
-          <FlowEditorDialog
-            modelValue={flowVisible.value}
-            onUpdate:modelValue={(value: boolean) => {
-              flowVisible.value = value;
-            }}
-            mode="data-mapping"
-            flowId="page-data-mapping"
-            sourceData={flowSource.value}
-            onSave={handleDataMappingSave}
           />
         </div>
-      );
-    };
+
+        <div class={groupClass}>
+          <span class={widthLabelClass}>画布宽度</span>
+          <ElInputNumber
+            class={widthInputClass}
+            size="small"
+            modelValue={props.pageWidth}
+            controls-position="right"
+            min={320}
+            max={1920}
+            step={20}
+            onChange={handleChange}
+          />
+          <PanelDivider />
+          <IconButton
+            tip={props.isFullscreen ? '退出全屏' : '全屏编辑'}
+            placement="bottom"
+            onClick={() => props.onToggleFullscreen?.()}
+          >
+            {props.isFullscreen ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+          </IconButton>
+          <ToolButton
+            label="预览"
+            tip="预览模式：隐藏选中框与编辑辅助"
+            placement="bottom"
+            active={editorStore.isPreview}
+            onClick={() => editorStore.togglePreview()}
+          >
+            <Monitor size={16} />
+          </ToolButton>
+          <ToolButton
+            label="数据流"
+            tip="数据流总览：查看页面元素、接口与数据的映射关系"
+            placement="bottom"
+            active={flowVisible.value}
+            onClick={openFlowOverview}
+          >
+            <Workflow size={16} />
+          </ToolButton>
+          <ToolButton
+            label="OpenAPI"
+            tip="导出当前页面的 OpenAPI 描述"
+            placement="bottom"
+            active={exportVisible.value}
+            onClick={() => (exportVisible.value = true)}
+          >
+            <FileCode2 size={16} />
+          </ToolButton>
+          <ToolButton
+            label="存为组件"
+            tip="把选中的组件保存为可复用的组合组件"
+            placement="bottom"
+            disabled={!canSaveComposite.value}
+            onClick={() => (saveCompositeVisible.value = true)}
+          >
+            <Boxes size={16} />
+          </ToolButton>
+        </div>
+
+        <SaveCompositeDialog v-model={saveCompositeVisible.value} selected={editorStore.selectedElement} />
+        <OpenApiExportDialog
+          modelValue={exportVisible.value}
+          onUpdate:modelValue={(value: boolean) => {
+            exportVisible.value = value;
+          }}
+        />
+        <FlowEditorDialog
+          modelValue={flowVisible.value}
+          onUpdate:modelValue={(value: boolean) => {
+            flowVisible.value = value;
+          }}
+          mode="data-mapping"
+          flowId="page-data-mapping"
+          sourceData={flowSource.value}
+          onSave={handleDataMappingSave}
+        />
+      </div>
+    );
   },
 });

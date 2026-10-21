@@ -1,21 +1,26 @@
 import { computed, defineComponent, reactive, ref } from 'vue';
-import { ElButton, ElCheckbox } from 'element-plus';
+import { ElCheckbox, ElScrollbar } from 'element-plus';
 import type { CheckboxValueType } from 'element-plus';
 import { css } from '@emotion/css';
-import { cs } from '@free-code/utils/style';
 import { usePageStore, useDictStore } from '@free-code/store';
 import type { PageDictRef } from '@free-code/types';
-import { PrimaryButton } from '@free-code/ui';
 import DataItemRender from '@/components/DataItemRender';
 import DataPreviewDialog from '@/components/DataPreviewDialog';
+import { Button, PanelEmpty, PanelToolbar } from '@free-code/ui';
 import { confirmDelete } from '@/utils/confirm';
 import DictDialog from './DictDialog';
 import ImportDictsDialog from './ImportDictsDialog';
+import { hintTextClass } from '../../../../styles/editorUi';
 
-const titleRow = css({ display: 'flex', alignItems: 'center', gap: '8px', height: '32px' });
 const grow = css({ flex: '1' });
-const label = css({ fontSize: '12px', color: '#909399' });
-const opRow = css({ display: 'flex', alignItems: 'center' });
+const listClass = css({ display: 'flex', flexDirection: 'column', gap: '8px', padding: '10px 12px 16px' });
+const opRow = css({
+  display: 'flex',
+  alignItems: 'center',
+  gap: '8px',
+  padding: '8px 12px',
+  borderTop: '1px solid var(--border-color-light)',
+});
 
 export default defineComponent({
   setup() {
@@ -89,14 +94,14 @@ export default defineComponent({
     const handleReorder = (from: number, to: number) => pageStore.reorderDict(from, to);
 
     return () => (
-      <div class={css(cs.flex, cs.fd_c, cs.pa_x3, cs.pt_x0, cs.gap_x2)}>
-        <div class={titleRow}>
-          <PrimaryButton size="small" type="primary" onClick={startCreate}>
-            新增字典
-          </PrimaryButton>
-          <PrimaryButton size="small" onClick={() => (importVisible.value = true)}>
+      <div class={css({ display: 'flex', flexDirection: 'column', height: '100%' })}>
+        <PanelToolbar>
+          <Button type="primary" size="small" onClick={startCreate}>
+            新增
+          </Button>
+          <Button size="small" onClick={() => (importVisible.value = true)}>
             从模块导入
-          </PrimaryButton>
+          </Button>
           <div class={grow} />
           {dicts.value.length ? (
             multiMode.value ? (
@@ -108,55 +113,64 @@ export default defineComponent({
                 >
                   全选
                 </ElCheckbox>
-                <span class={label}>已选 {selectedCount()}</span>
+                <span class={hintTextClass}>已选 {selectedCount()}</span>
               </>
             ) : (
-              <ElButton size="small" text type="primary" onClick={toggleMulti}>
-                多选
-              </ElButton>
+              <>
+                <span class={hintTextClass}>{dicts.value.length} 项</span>
+                <Button size="small" text type="primary" onClick={toggleMulti}>
+                  多选
+                </Button>
+              </>
             )
           ) : null}
-        </div>
+        </PanelToolbar>
 
-        {dicts.value.length === 0 ? (
-          <div class={css(cs.fs_12, cs.co_Grey2)}>
-            暂无页面字典，点击上方按钮新增。字典可在 Select 等组件的选项中使用。
-          </div>
-        ) : (
-          dicts.value.map((dict, index) => (
-            <DataItemRender
-              key={dict.dictType}
-              sortType="PAGE_DICT"
-              index={index}
-              draggable={!multiMode.value}
-              onReorder={handleReorder}
-              name={dict.dictTypeName}
-              tag={dict.dictType}
-              description={dict.description}
-              isReference={dict.source?.mode === 'reference'}
-              extraTags={
-                dict.items !== undefined ? [{ label: `${dict.items.length} 项`, title: '页面本地字典条目' }] : []
-              }
-              multiMode={multiMode.value}
-              checked={isChecked(index)}
-              onToggleCheck={() => toggleCheck(index)}
-              onEdit={() => startEdit(dict)}
-              onNameClick={(event) => {
-                event.stopPropagation();
-                openPreview(dict);
-              }}
+        <ElScrollbar class={css({ flex: 1, minHeight: 0 })}>
+          {dicts.value.length === 0 ? (
+            <PanelEmpty
+              icon="lucide:book-open"
+              title="暂无页面字典"
+              hint="点击「新增字典」创建；字典可用于 Select 等组件的选项"
             />
-          ))
-        )}
+          ) : (
+            <div class={listClass}>
+              {dicts.value.map((dict, index) => (
+                <DataItemRender
+                  key={dict.dictType}
+                  sortType="PAGE_DICT"
+                  index={index}
+                  draggable={!multiMode.value}
+                  onReorder={handleReorder}
+                  name={dict.dictTypeName}
+                  tag={dict.dictType}
+                  description={dict.description}
+                  isReference={dict.source?.mode === 'reference'}
+                  extraTags={
+                    dict.items !== undefined ? [{ label: `${dict.items.length} 项`, title: '页面本地字典条目' }] : []
+                  }
+                  multiMode={multiMode.value}
+                  checked={isChecked(index)}
+                  onToggleCheck={() => toggleCheck(index)}
+                  onEdit={() => startEdit(dict)}
+                  onNameClick={(event) => {
+                    event.stopPropagation();
+                    openPreview(dict);
+                  }}
+                />
+              ))}
+            </div>
+          )}
+        </ElScrollbar>
 
         {multiMode.value ? (
           <div class={opRow}>
-            <ElButton size="small" type="danger" disabled={selectedCount() === 0} onClick={removeSelected}>
+            <Button size="small" type="danger" disabled={selectedCount() === 0} onClick={removeSelected}>
               删除选中
-            </ElButton>
-            <ElButton size="small" onClick={cancelMulti}>
+            </Button>
+            <Button size="small" onClick={cancelMulti}>
               取消
-            </ElButton>
+            </Button>
           </div>
         ) : null}
 

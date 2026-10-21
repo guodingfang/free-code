@@ -4,7 +4,7 @@ import { Tabs, TabPaneProps } from '@free-code/ui/src/Tabs';
 import BaseElement from './BaseElement';
 import GroupElement from './GroupElement';
 import BusinessElement from './BusinessElement';
-import { cs } from '@free-code/utils/style';
+import { segmentTabsClass } from '../../../../styles/editorUi';
 
 export default defineComponent({
   setup() {
@@ -16,21 +16,7 @@ export default defineComponent({
     const currentTabIndex = ref(tabList?.[0]?.name);
 
     return () => (
-      <Tabs
-        v-model={currentTabIndex.value}
-        class={css(cs.hei_100, {
-          '.el-tabs__item': {
-            padding: '0 12px',
-          },
-          '.el-tabs__nav-scroll': {
-            display: 'flex',
-          },
-          '.el-tabs__nav': {
-            margin: 'auto',
-          },
-        })}
-        options={tabList}
-      />
+      <Tabs v-model={currentTabIndex.value} class={[segmentTabsClass, css({ height: '100%' })]} options={tabList} />
     );
   },
 });

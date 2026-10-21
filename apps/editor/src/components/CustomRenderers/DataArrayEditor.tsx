@@ -1,6 +1,7 @@
-import { ElButton, ElFormItem, ElInputNumber } from 'element-plus';
+import { ElFormItem, ElInputNumber } from 'element-plus';
 import { cs } from '@free-code/utils/style';
 import { css } from '@emotion/css';
+import { Button } from '@free-code/ui';
 
 const FormItemStyle = css(cs.pl_x4, cs.pr_x4, cs.mb_x2);
 
@@ -31,11 +32,15 @@ export default ({ formData }: { formData: any }) => {
                 controls-position="right"
               />
             </ElFormItem>
-            <ElButton size="small" type="danger" onClick={() => handleRemove(index)}>×</ElButton>
+            <Button size="small" type="danger" onClick={() => handleRemove(index)}>
+              ×
+            </Button>
           </>
         ))}
       </div>
-      <ElButton class={css(cs.wid_100)} type="primary" plain onClick={handleAdd}>+ 添加数据</ElButton>
+      <Button class={css(cs.wid_100)} type="primary" plain onClick={handleAdd}>
+        + 添加数据
+      </Button>
     </div>
   );
 };

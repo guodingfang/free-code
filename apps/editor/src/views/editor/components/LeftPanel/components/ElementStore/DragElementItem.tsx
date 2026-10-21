@@ -1,7 +1,6 @@
-import { cs } from '@free-code/utils/style';
-import { createId } from '@free-code/utils';
 import { css } from '@emotion/css';
-import { ElButton } from 'element-plus';
+import { createId } from '@free-code/utils';
+import { ElTooltip } from 'element-plus';
 import { defineComponent, ref, computed } from 'vue';
 import { useDrag, DragSourceMonitor } from 'vue3-dnd';
 import * as Components from '@free-code/components';
@@ -9,6 +8,9 @@ import { MessageWarning } from '@free-code/ui';
 import { RenderIcon } from '@free-code/icons';
 import { useEditorStore, useComponentStore } from '@free-code/store';
 import { checkComponentType } from '@/utils/editor';
+import { tileClass, tileIconClass, tileLabelClass } from '../../../../styles/editorUi';
+
+const tileWrapClass = css({ display: 'block', width: '100%' });
 
 export default defineComponent({
   props: {
@@ -120,12 +122,27 @@ export default defineComponent({
     };
 
     return () => {
+      const tile = (
+        <button type="button" class={tileClass} disabled={isDisabled.value} aria-label={props.name} title={props.name}>
+          {props.icon ? (
+            <span class={`${tileIconClass} el-tile-icon`}>
+              <RenderIcon icon={props.icon} size={14} />
+            </span>
+          ) : null}
+          <span class={tileLabelClass}>{props.name}</span>
+        </button>
+      );
+
       return (
-        <div ref={drag} role="Box" onClick={handleClick}>
-          <ElButton class={css(cs.w_x24, cs.flex, cs.gap_x1)} disabled={isDisabled.value}>
-            {props.icon ? <RenderIcon icon={props.icon} size={14} /> : null}
-            <span>{props.name}</span>
-          </ElButton>
+        <div ref={drag} role="Box" class={tileWrapClass} onClick={handleClick}>
+          {isDisabled.value ? (
+            // disabled 按钮在 Chrome 里不派发 mouseenter，tooltip 需要挂在外层 span 上
+            <ElTooltip content="当前选中的组件不能放入该组件" placement="top" showAfter={200}>
+              <span class={tileWrapClass}>{tile}</span>
+            </ElTooltip>
+          ) : (
+            tile
+          )}
         </div>
       );
     };

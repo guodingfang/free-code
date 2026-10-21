@@ -1,6 +1,5 @@
 import { computed, defineComponent } from 'vue';
 import {
-  ElButton,
   ElCollapse,
   ElCollapseItem,
   ElColorPicker,
@@ -26,6 +25,7 @@ import {
   type EffectType,
 } from '@free-code/types';
 import { Title } from '../common';
+import { Button } from '@free-code/ui';
 
 const rootClass = css({
   padding: '0 0 8px',
@@ -257,7 +257,7 @@ export default defineComponent({
         <Title label="交互效果" />
         <div class={toolbarClass}>
           {(['ripple', 'glowBorder'] as EffectType[]).map((type) => (
-            <ElButton
+            <Button
               key={type}
               size="small"
               plain
@@ -266,7 +266,7 @@ export default defineComponent({
               onClick={() => addEffect(type)}
             >
               {EFFECT_PRESET_META[type].label}
-            </ElButton>
+            </Button>
           ))}
         </div>
 
@@ -280,9 +280,9 @@ export default defineComponent({
               </span>
               <span class="effect-controls">
                 <ElTooltip content="在画布上播放一次" placement="top">
-                  <ElButton size="small" text icon={VideoPlay} onClick={() => playEffect(effect)}>
+                  <Button size="small" text icon={VideoPlay} onClick={() => playEffect(effect)}>
                     试玩
-                  </ElButton>
+                  </Button>
                 </ElTooltip>
                 <ElSwitch
                   size="small"
@@ -291,7 +291,7 @@ export default defineComponent({
                 />
                 <ElDropdown trigger="click" onCommand={(command: string) => handleEffectCommand(command, index)}>
                   {{
-                    default: () => <ElButton size="small" text icon={MoreFilled} />,
+                    default: () => <Button size="small" text icon={MoreFilled} />,
                     dropdown: () => (
                       <ElDropdownMenu>
                         <ElDropdownItem command="up" icon={ArrowUp} disabled={index === 0}>
