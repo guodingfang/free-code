@@ -1,6 +1,5 @@
 import { defineComponent, reactive, ref, onMounted, computed } from 'vue';
 import { ElButton, ElMessage, ElMessageBox, ElSpace, ElTag, ElSwitch, ElPopconfirm } from 'element-plus';
-import { css } from '@emotion/css';
 import type {
   ComponentAsset,
   ComponentConfigItem,
@@ -32,6 +31,10 @@ import ComponentFormDialog from './components/ComponentFormDialog';
 import ChildTypesDialog from './components/ChildTypesDialog';
 
 /* ======================== 常量映射 ======================== */
+
+/** 页签内容区：纵向占满，表格卡片吃掉剩余高度 */
+const panelBodyClass = 'flex flex-col h-full';
+const gridCardClass = 'flex-1 min-h-0';
 
 const STATUS_LABEL: Record<string, string> = {
   draft: '草稿',
@@ -177,12 +180,12 @@ const SystemTab = defineComponent({
         {{
           header: () => (
             <Card borderRadius="0 0 10px 10px" padding="16px">
-              <SearchForm modelValue={searchForm} schema={searchProps} onSearch={onSearch} />
+              <SearchForm title="系统组件" modelValue={searchForm} schema={searchProps} onSearch={onSearch} />
             </Card>
           ),
           default: () => (
-            <div class={css({ display: 'flex', flexDirection: 'column', height: '100%' })}>
-              <Card class={css({ flex: 1, minHeight: 0 })} padding="16px">
+            <div class={panelBodyClass}>
+              <Card class={gridCardClass} padding="16px">
                 <VxeGridWrap columns={columns} data={filteredList.value} loading={loading.value} autoHeight>
                   {{
                     default: ({ dynamicColumns, dynamicData, dynamicOptions }: any) => (
@@ -394,12 +397,12 @@ const CustomTab = defineComponent({
         {{
           header: () => (
             <Card borderRadius="0 0 10px 10px" padding="16px">
-              <SearchForm modelValue={searchForm} schema={searchProps} onSearch={onSearch} />
+              <SearchForm title="自定义组件" modelValue={searchForm} schema={searchProps} onSearch={onSearch} />
             </Card>
           ),
           default: () => (
-            <div class={css({ display: 'flex', flexDirection: 'column', height: '100%' })}>
-              <Card class={css({ flex: 1, minHeight: 0 })} padding="16px">
+            <div class={panelBodyClass}>
+              <Card class={gridCardClass} padding="16px">
                 <VxeGridWrap columns={columns} data={list.value} loading={loading.value} autoHeight>
                   {{
                     'grid-footer': () => (

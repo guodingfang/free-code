@@ -9,12 +9,13 @@ import { usePermissionStoreHook } from "@/store/modules/permission";
 import { configureUserAuthApi } from "@free-code/store";
 import { currentUserApi, exchangeTicketApi, loginApi, logoutApi, requestTicketApi } from "@/api";
 
-// 引入重置样式
+// Tailwind 入口必须最先引入：@layer 顺序（theme/base/components/utilities）在这里声明，
+// 后面 reset.scss 的 `@layer base` 依赖它；放最后会让 base 层排到 utilities 之后。
+import "./style/tailwind.css";
+// 引入重置样式（整份在 @layer base 内）
 import "./style/reset.scss";
 // 导入公共样式
 import "./style/index.scss";
-// 一定要在main.ts中导入tailwind.css，防止vite每次hmr都会请求src/style/index.scss整体css文件导致热更新慢的问题
-import "./style/tailwind.css";
 import "element-plus/dist/index.css";
 // 导入字体图标
 import "./assets/iconfont/iconfont.js";

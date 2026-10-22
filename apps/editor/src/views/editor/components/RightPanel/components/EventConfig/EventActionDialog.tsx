@@ -2,7 +2,6 @@ import { computed, defineComponent, reactive, ref, watch } from 'vue';
 import type { PropType } from 'vue';
 import { ElCheckbox, ElInput, ElOption, ElOptionGroup, ElSelect } from 'element-plus';
 import type { CheckboxValueType } from 'element-plus';
-import { css } from '@emotion/css';
 import { Button, Dialog } from '@free-code/ui';
 import { FormList } from '@free-code/ui/Form';
 import type { FormSchemaItem } from '@free-code/ui/Form';
@@ -18,20 +17,14 @@ const ACTION_TYPES = [
 
 const MSG_TYPES = ['success', 'info', 'error', 'warning'];
 
-const argsBox = css({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: '8px',
-  background: 'var(--background-color)',
-  borderRadius: '4px',
-});
-const row = css({ display: 'flex', alignItems: 'center', gap: '8px' });
+const argsBox = 'flex flex-col gap-2 bg-background rounded';
+const row = 'flex items-center gap-2';
 /** 多选态行：整行可点击勾选 */
-const checkRow = css({ cursor: 'pointer' });
+const checkRow = 'cursor-pointer';
 /** 多选工具栏（全选 / 已选 N / 多选入口） */
-const argsToolbar = css({ display: 'flex', alignItems: 'center', gap: '8px', height: '32px' });
+const argsToolbar = 'flex items-center gap-2 h-8';
 /** 参数区底部说明（参数名留空 = 展开对象） */
-const argsHint = css({ fontSize: '12px', color: '#909399', lineHeight: 1.6 });
+const argsHint = 'text-[12px] text-[#909399] leading-[1.6]';
 
 /** 绑定候选：变量/表单字段/数据源，插入生成 {{ ... }} 表达式 */
 interface BindingCandidate {

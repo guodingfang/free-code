@@ -1,4 +1,7 @@
-import { css } from '@emotion/css';
+import { cn } from '@/utils/cn';
+
+const baseClass =
+  'flex flex-1 w-full box-border justify-center items-center rounded-xl border-2 border-dashed bg-repeat transition-all duration-[250ms] ease-[ease] select-none';
 
 export default (props: {
   placeholder?: string;
@@ -10,52 +13,39 @@ export default (props: {
 }) => {
   /** canDrop=false 且正在悬停 → 禁止状态 */
   const forbidden = props.isOver && props.canDrop === false;
+  /** 悬停且带拖拽物 → 提示文案放大加粗 */
+  const highlighted = props.isOver && props.dragName;
+  const stripeColor = forbidden ? 'var(--el-color-danger)' : 'var(--border-color)';
+
+  const toneClass = forbidden
+    ? 'text-[var(--el-color-danger)]'
+    : props.isOver
+      ? 'text-primary'
+      : props.dragName
+        ? 'text-foreground'
+        : 'text-[var(--foreground-color-subtle)]';
+
+  const stateClass = forbidden
+    ? 'border-[var(--el-color-danger)] bg-[color-mix(in_srgb,var(--el-color-danger)_8%,transparent)] cursor-not-allowed'
+    : props.isOver
+      ? 'border-primary bg-[color-mix(in_srgb,var(--primary-color)_8%,transparent)] scale-[1.02] shadow-[0_0_20px_color-mix(in_srgb,var(--primary-color)_15%,transparent)] cursor-default'
+      : 'border-border cursor-default';
 
   return (
     <div
-      class={css({
-        display: 'flex',
-        flex: 1,
-        width: '100%',
-        boxSizing: 'border-box',
+      class={cn(
+        baseClass,
+        highlighted ? 'text-[15px] font-semibold' : 'text-[14px] font-medium',
+        toneClass,
+        stateClass,
+      )}
+      style={{
         minHeight: props.minHeight || '100%',
-        justifyContent: 'center',
-        alignItems: 'center',
-        fontSize: props.isOver && props.dragName ? '15px' : '14px',
-        fontWeight: props.isOver && props.dragName ? 600 : 500,
-        color: forbidden
-          ? 'var(--el-color-danger)'
-          : props.isOver
-            ? 'var(--primary-color)'
-            : props.dragName
-              ? 'var(--foreground-color)'
-              : 'var(--foreground-color-subtle)',
-        border: `2px dashed ${forbidden ? 'var(--el-color-danger)' : 'var(--border-color)'}`,
-        borderRadius: '12px',
-        backgroundImage: `repeating-linear-gradient(
-          -45deg,
-          transparent,
-          transparent 10px,
-          color-mix(in srgb, ${forbidden ? 'var(--el-color-danger)' : 'var(--border-color)'} 15%, transparent) 10px,
-          color-mix(in srgb, ${forbidden ? 'var(--el-color-danger)' : 'var(--border-color)'} 15%, transparent) 12px
-        )`,
-        transition: 'all 0.25s ease',
-        cursor: forbidden ? 'not-allowed' : 'default',
-        userSelect: 'none',
-        ...(props.isOver &&
-          !forbidden && {
-            borderColor: 'var(--primary-color)',
-            backgroundColor: 'color-mix(in srgb, var(--primary-color) 8%, transparent)',
-            transform: 'scale(1.02)',
-            boxShadow: '0 0 20px color-mix(in srgb, var(--primary-color) 15%, transparent)',
-          }),
-        ...(forbidden && {
-          borderColor: 'var(--el-color-danger)',
-          backgroundColor: 'color-mix(in srgb, var(--el-color-danger) 8%, transparent)',
-        }),
-      })}
+        // 斜纹底：颜色随禁止态切换，只能内联（Tailwind 任意值里塞两层 color-mix 可读性太差）
+        backgroundImage: `repeating-linear-gradient(-45deg, transparent, transparent 10px, color-mix(in srgb, ${stripeColor} 15%, transparent) 10px, color-mix(in srgb, ${stripeColor} 15%, transparent) 12px)`,
+      }}
     >
-      <span style={{ textAlign: 'center', padding: '0 16px', lineHeight: 1.6 }}>
+      <span class="text-center px-4 leading-[1.6]">
         {forbidden
           ? `🚫 ${props.dragName} 不允许放入 ${props.parentLabel || '此处'}`
           : props.isOver && props.dragName

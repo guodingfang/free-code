@@ -1,40 +1,20 @@
 import { computed, defineComponent, reactive, ref, watch } from 'vue';
 import { ElCheckbox, ElMessage, ElOption, ElSelect, ElTag } from 'element-plus';
 import type { CheckboxValueType } from 'element-plus';
-import { css } from '@emotion/css';
 import { Button, Dialog } from '@free-code/ui';
 import { usePageStore } from '@free-code/store';
+import { cn } from '@/utils/cn';
 import { getModuleDataSourcesApi, getModulesApi } from '@/api';
 import type { DataSource, ModuleItem } from '@free-code/types';
 
-const row = css({
-  display: 'flex',
-  alignItems: 'center',
-  gap: '8px',
-  padding: '8px',
-  border: '1px solid var(--border-color)',
-  borderRadius: '4px',
-  cursor: 'pointer',
-  transition: 'background 0.15s',
-  '&:hover': { background: 'rgba(0, 0, 0, 0.04)' },
-});
-const rowDisabled = css({
-  opacity: 0.5,
-  cursor: 'not-allowed',
-  '&:hover': { background: 'transparent' },
-});
-const content = css({ flex: '1', minWidth: '0', display: 'flex', alignItems: 'center', gap: '6px' });
-const nameText = css({
-  display: 'inline-block',
-  maxWidth: '160px',
-  overflow: 'hidden',
-  textOverflow: 'ellipsis',
-  whiteSpace: 'nowrap',
-  fontSize: '14px',
-});
-const codeText = css({ fontSize: '12px', color: '#909399', fontFamily: 'monospace' });
-const emptyHint = css({ fontSize: '12px', color: '#c0c4cc', padding: '12px 0', textAlign: 'center' });
-const headRow = css({ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' });
+const row =
+  'flex items-center gap-2 p-2 border border-border rounded cursor-pointer transition-[background] duration-150 hover:bg-[rgba(0,0,0,0.04)]';
+const rowDisabled = 'opacity-50 cursor-not-allowed hover:bg-transparent';
+const content = 'flex-1 min-w-0 flex items-center gap-1.5';
+const nameText = 'inline-block max-w-40 overflow-hidden text-ellipsis whitespace-nowrap text-[14px]';
+const codeText = 'text-[12px] text-[#909399] font-mono';
+const emptyHint = 'text-[12px] text-[#c0c4cc] py-3 text-center';
+const headRow = 'flex items-center gap-2 mb-2';
 
 /**
  * 从模块数据源导入到当前页面：
@@ -190,7 +170,7 @@ export default defineComponent({
               return (
                 <div
                   key={source.id}
-                  class={referenced ? `${row} ${rowDisabled}` : row}
+                  class={cn(row, referenced && rowDisabled)}
                   onClick={referenced ? undefined : () => (checked[source.id] = !checked[source.id])}
                 >
                   <ElCheckbox

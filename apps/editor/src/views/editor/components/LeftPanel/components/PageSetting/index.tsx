@@ -8,7 +8,6 @@ import {
   ElScrollbar,
   ElSelect,
 } from 'element-plus';
-import { css } from '@emotion/css';
 import { usePageStore } from '@free-code/store';
 import type { RequestInterceptors } from '@free-code/types';
 import { InterceptorConfigEntry, SectionTitle } from '@free-code/ui';
@@ -29,58 +28,21 @@ import PageStyleSetConfig from '@/components/PageStyleSetConfig';
  * 已移除：站点名称 / 系统主题 / 默认语言（系统级只读信息）、主题色 / 文字颜色 / 背景色 / 内边距
  * （页面外观统一走样式集与设计 token）、数据接口 / 页面变量 / 页面字典（左栏有各自的 tab，不重复展示）。
  */
-const rootClass = css({
-  display: 'flex',
-  flexDirection: 'column',
-  paddingBottom: '20px',
-  '> div + div': {
-    marginTop: '16px',
-    paddingTop: '16px',
-    borderTop: '1px solid var(--border-color-light)',
-  },
-});
+const rootClass =
+  'flex flex-col pb-5 [&>div+div]:mt-4 [&>div+div]:pt-4 [&>div+div]:border-t [&>div+div]:border-border-light';
 
-const sectionClass = css({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: '10px',
-  minWidth: 0,
-});
+const sectionClass = 'flex flex-col gap-2.5 min-w-0 py-3';
 
-const descClass = css`
-  .el-descriptions__label {
-    width: 80px !important;
-    min-width: 80px !important;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-`;
+const descClass =
+  '[&_.el-descriptions__label]:w-20! [&_.el-descriptions__label]:min-w-20! [&_.el-descriptions__label]:overflow-hidden [&_.el-descriptions__label]:text-ellipsis [&_.el-descriptions__label]:whitespace-nowrap';
 
-const fieldClass = css({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: '4px',
-  minWidth: 0,
-});
+const fieldClass = 'flex flex-col gap-1 min-w-0';
 
-const fieldLabelClass = css({
-  fontSize: '12px',
-  lineHeight: '16px',
-  color: 'var(--foreground-color-secondary)',
-});
+const fieldLabelClass = 'text-[12px] leading-4 text-foreground-secondary';
 
-const monoClass = css({
-  fontFamily: 'var(--font-family-mono)',
-  fontSize: '12px',
-  wordBreak: 'break-all',
-});
+const monoClass = 'font-mono text-[12px] break-all';
 
-const hintClass = css({
-  fontSize: '12px',
-  lineHeight: 1.6,
-  color: 'var(--foreground-color-secondary)',
-});
+const hintClass = 'text-[12px] leading-[1.6] text-foreground-secondary';
 
 export default defineComponent({
   name: 'PageSetting',

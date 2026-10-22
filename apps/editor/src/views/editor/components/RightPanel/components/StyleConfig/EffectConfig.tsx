@@ -13,7 +13,6 @@ import {
   ElTooltip,
 } from 'element-plus';
 import { ArrowDown, ArrowUp, Delete, MoreFilled, Plus, VideoPlay } from '@element-plus/icons-vue';
-import { css } from '@emotion/css';
 import { playEffectOnce } from '@free-code/components';
 import { useEditorStore } from '@free-code/store';
 import {
@@ -27,96 +26,37 @@ import {
 import { Title } from '../common';
 import { Button } from '@free-code/ui';
 
-const rootClass = css({
-  padding: '0 0 8px',
-});
+const rootClass = 'pb-2';
 
-const toolbarClass = css({
-  display: 'flex',
-  flexWrap: 'wrap',
-  gap: '8px',
-  padding: '0 16px 8px',
-});
+const toolbarClass = 'flex flex-wrap gap-2 px-4 pb-2';
 
-const cardClass = css({
-  margin: '0 16px 8px',
-  border: '1px solid var(--el-border-color-lighter)',
-  borderRadius: '8px',
-  background: 'var(--el-bg-color)',
-  overflow: 'hidden',
-});
+const cardClass =
+  'mx-4 mb-2 border border-[var(--el-border-color-lighter)] rounded-lg bg-[var(--el-bg-color)] overflow-hidden';
 
-const cardHeaderClass = css({
+const cardHeaderClass = [
   // 右栏默认只有窗口的 17%（约 330px）：标题独占剩余宽度并省略，开关 / 操作固定在右侧，
   // 再多按钮也不会把标题挤成竖排。
-  display: 'flex',
-  alignItems: 'center',
-  gap: '8px',
-  padding: '5px 10px',
-  background: 'var(--el-fill-color-lighter)',
-  borderBottom: '1px solid var(--el-border-color-lighter)',
-  '.effect-title': {
-    flex: 1,
-    minWidth: 0,
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-    whiteSpace: 'nowrap',
-    fontSize: '13px',
-    fontWeight: 600,
-  },
-  '.effect-controls': {
-    flexShrink: 0,
-    display: 'flex',
-    alignItems: 'center',
-    gap: '2px',
-  },
+  'flex items-center gap-2 px-2.5 py-[5px] bg-[var(--el-fill-color-lighter)] border-b border-[var(--el-border-color-lighter)]',
+  '[&_.effect-title]:flex-1 [&_.effect-title]:min-w-0 [&_.effect-title]:overflow-hidden [&_.effect-title]:text-ellipsis [&_.effect-title]:whitespace-nowrap [&_.effect-title]:text-[13px] [&_.effect-title]:font-semibold',
+  '[&_.effect-controls]:shrink-0 [&_.effect-controls]:flex [&_.effect-controls]:items-center [&_.effect-controls]:gap-0.5',
   // 文字按钮默认的横向内边距在窄栏里太占地方，收紧但不影响点击热区高度
-  '.el-button': {
-    margin: 0,
-    padding: '0 4px',
-  },
-});
+  '[&_.el-button]:m-0! [&_.el-button]:px-1!',
+].join(' ');
 
-const cardBodyClass = css({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: '8px',
-  padding: '10px',
-});
+const cardBodyClass = 'flex flex-col gap-2 p-2.5';
 
-const tokenRowClass = css({
-  display: 'flex',
-  alignItems: 'center',
-  gap: '8px',
-  '.token-label': {
-    flexShrink: 0,
-    width: '84px',
-    fontSize: '12px',
-    color: 'var(--el-text-color-regular)',
-  },
-});
+const tokenRowClass = [
+  'flex items-center gap-2',
+  '[&_.token-label]:shrink-0 [&_.token-label]:w-21 [&_.token-label]:text-[12px] [&_.token-label]:text-[var(--el-text-color-regular)]',
+].join(' ');
 
-const fieldClass = css({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: '4px',
-  minWidth: 0,
-});
+const fieldClass = 'flex flex-col gap-1 min-w-0';
 
-const fieldLabelClass = css({
-  fontSize: '12px',
-  lineHeight: '16px',
-  color: 'var(--el-text-color-secondary)',
-});
+const fieldLabelClass = 'text-[12px] leading-4 text-[var(--el-text-color-secondary)]';
 
-const dangerItemClass = css({ color: 'var(--el-color-danger)' });
+const dangerItemClass = 'text-[var(--el-color-danger)]';
 
-const hintClass = css({
-  padding: '0 16px 8px',
-  fontSize: '12px',
-  lineHeight: 1.6,
-  color: 'var(--el-text-color-secondary)',
-});
+const hintClass = 'px-4 pb-2 text-[12px] leading-[1.6] text-[var(--el-text-color-secondary)]';
 
 const TOKEN_DEF_MAP = new Map(EFFECT_TOKEN_DEFS.map((def) => [def.key, def]));
 
@@ -219,7 +159,7 @@ export default defineComponent({
       if (!isEffectType(effect.type)) return null;
       const meta = EFFECT_PRESET_META[effect.type];
       return (
-        <ElCollapse class={css({ padding: '0 10px 8px' })}>
+        <ElCollapse class="px-2.5 pb-2">
           <ElCollapseItem name={`tokens-${index}`} title="参数覆盖">
             <div class={cardBodyClass}>
               {meta.tokenKeys.map((key) => {
@@ -236,7 +176,7 @@ export default defineComponent({
                     />
                     {def?.type === 'color' && (
                       <ElColorPicker
-                        class={css({ width: '32px', flexShrink: 0 })}
+                        class="w-8 shrink-0"
                         modelValue={value}
                         onUpdate:modelValue={(nextValue: string | null) =>
                           setTokenOverride(index, key, nextValue || '')

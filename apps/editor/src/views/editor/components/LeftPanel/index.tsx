@@ -1,11 +1,11 @@
 import { computed, defineComponent } from 'vue';
 import { SetUp, DataAnalysis, MessageBox, Link, Operation, Coin, Setting } from '@element-plus/icons-vue';
-import { css } from '@emotion/css';
 import { PanelLeftClose } from '@free-code/icons';
 import { IconButton, PanelHeader } from '@free-code/ui';
 import { Tabs, TabPaneProps } from '@free-code/ui/src/Tabs';
 import { useEditorStore } from '@free-code/store';
 import { ElementStore, PageTree, PageData, PageInterface, PageVar, PageDicts, PageSetting } from './components';
+import { cn } from '@/utils/cn';
 import { LEFT_PANEL_TABS } from '@/config/leftPanel';
 import { leftRailClass } from '../../styles/editorUi';
 
@@ -37,15 +37,11 @@ export default defineComponent({
     };
     return () => (
       <Tabs
-        class={[
+        class={cn(
           leftRailClass,
-          css({
-            '.el-tabs__content': {
-              opacity: props.isOpen ? 1 : 0,
-              transition: 'opacity .15s',
-            },
-          }),
-        ]}
+          '[&>.el-tabs__content]:transition-opacity [&>.el-tabs__content]:duration-150',
+          props.isOpen ? '[&>.el-tabs__content]:opacity-100' : '[&>.el-tabs__content]:opacity-0',
+        )}
         v-model={editorStore.leftPanelTab}
         onTabClick={handleShowOpen}
         tabPosition="left"

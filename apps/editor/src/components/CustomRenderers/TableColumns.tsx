@@ -10,19 +10,11 @@ import {
 } from 'element-plus';
 import { defineComponent, PropType } from 'vue';
 import { useDrag, useDrop } from 'vue3-dnd';
-import { css } from '@emotion/css';
 import { Button } from '@free-code/ui';
 
 const FormItemStyle = 'pl-4 pr-4 mb-2!';
 
-const DragHandleStyle = css({
-  cursor: 'grab',
-  marginRight: '8px',
-  color: '#909399',
-  fontSize: '14px',
-  userSelect: 'none',
-  '&:active': { cursor: 'grabbing' },
-});
+const DragHandleStyle = 'cursor-grab mr-2 text-[#909399] text-[14px] select-none active:cursor-grabbing';
 
 /** 列配置项默认值 */
 const createColumn = () => ({
@@ -87,13 +79,7 @@ const DraggableColumn = defineComponent({
                 <span class={DragHandleStyle}>⠿</span>
                 <span>{headerLabel(props.column, props.index)}</span>
               </div>
-              <Button
-                class="mr-2"
-                type="danger"
-                plain
-                size="small"
-                onClick={() => props.onRemove(props.index)}
-              >
+              <Button class="mr-2" type="danger" plain size="small" onClick={() => props.onRemove(props.index)}>
                 删除
               </Button>
             </div>

@@ -2,7 +2,6 @@ import { computed, defineComponent, reactive, ref, watch } from 'vue';
 import type { PropType } from 'vue';
 import { ElInput, ElMessage } from 'element-plus';
 import { ArrowDown, ArrowUp, Delete, Plus } from '@element-plus/icons-vue';
-import { css } from '@emotion/css';
 import { Button, Dialog } from '@free-code/ui';
 import { usePageStore, useDictStore } from '@free-code/store';
 import type { DictEntry, PageDictRef } from '@free-code/types';
@@ -12,100 +11,38 @@ interface ItemRow {
   label: string;
 }
 
-const basicGridClass = css({
-  display: 'grid',
-  gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-  gap: '12px 16px',
-  paddingBottom: '14px',
-  borderBottom: '1px solid var(--el-border-color-lighter)',
-});
+const basicGridClass = 'grid grid-cols-2 gap-x-4 gap-y-3 pb-3.5 border-b border-[var(--el-border-color-lighter)]';
 
-const fieldClass = css({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: '6px',
-  minWidth: 0,
-});
+const fieldClass = 'flex flex-col gap-1.5 min-w-0';
 
-const fieldLabelClass = css({
-  display: 'flex',
-  gap: '3px',
-  fontSize: '12px',
-  lineHeight: '16px',
-  color: 'var(--el-text-color-secondary)',
-});
+const fieldLabelClass = 'flex gap-[3px] text-[12px] leading-4 text-[var(--el-text-color-secondary)]';
 
-const requiredClass = css({ color: 'var(--el-color-danger)' });
+const requiredClass = 'text-[var(--el-color-danger)]';
 
-const itemsSectionClass = css({ marginTop: '14px' });
+const itemsSectionClass = 'mt-3.5';
 
-const itemsHeaderClass = css({
-  display: 'flex',
-  alignItems: 'center',
-  gap: '8px',
-  marginBottom: '10px',
-});
+const itemsHeaderClass = 'flex items-center gap-2 mb-2.5';
 
-const itemsTitleClass = css({
-  fontSize: '13px',
-  fontWeight: 600,
-  color: 'var(--el-text-color-primary)',
-});
+const itemsTitleClass = 'text-[13px] font-semibold text-[var(--el-text-color-primary)]';
 
-const itemsMetaClass = css({
-  fontSize: '12px',
-  color: 'var(--el-text-color-secondary)',
-});
+const itemsMetaClass = 'text-[12px] text-[var(--el-text-color-secondary)]';
 
-const itemsSpacerClass = css({ flex: 1 });
+const itemsSpacerClass = 'flex-1';
 
-const itemsBoxClass = css({
-  padding: '8px',
-  border: '1px solid var(--el-border-color-lighter)',
-  borderRadius: '6px',
-  background: 'var(--el-fill-color-lighter)',
-});
+const itemsBoxClass = 'p-2 border border-[var(--el-border-color-lighter)] rounded-md bg-[var(--el-fill-color-lighter)]';
 
-const itemRowClass = css({
-  display: 'flex',
-  alignItems: 'center',
-  gap: '8px',
-  padding: '6px 8px',
-  marginBottom: '6px',
-  border: '1px solid var(--el-border-color-lighter)',
-  borderRadius: '6px',
-  background: 'var(--el-bg-color)',
-  transition: 'border-color .15s',
-  '&:hover': { borderColor: 'var(--el-border-color)' },
-  '&:last-child': { marginBottom: 0 },
-});
+const itemRowClass =
+  'flex items-center gap-2 px-2 py-1.5 mb-1.5 border border-[var(--el-border-color-lighter)] rounded-md bg-[var(--el-bg-color)] transition-[border-color] duration-150 hover:border-[var(--el-border-color)] last:mb-0';
 
-const itemIndexClass = css({
-  width: '22px',
-  flexShrink: 0,
-  textAlign: 'center',
-  fontSize: '12px',
-  color: 'var(--el-text-color-placeholder)',
-  fontVariantNumeric: 'tabular-nums',
-});
+const itemIndexClass = 'w-5.5 shrink-0 text-center text-[12px] text-[var(--el-text-color-placeholder)] tabular-nums';
 
-const itemInputClass = css({ flex: 1, minWidth: 0 });
+const itemInputClass = 'flex-1 min-w-0';
 
-const itemActionsClass = css({
-  display: 'flex',
-  alignItems: 'center',
-  gap: '2px',
-  flexShrink: 0,
-});
+const itemActionsClass = 'flex items-center gap-0.5 shrink-0';
 
-const itemsEmptyClass = css({
-  padding: '20px 0',
-  textAlign: 'center',
-  fontSize: '13px',
-  color: 'var(--el-text-color-placeholder)',
-});
+const itemsEmptyClass = 'py-5 text-center text-[13px] text-[var(--el-text-color-placeholder)]';
 
-const footerActionsClass = css({ display: 'flex', justifyContent: 'flex-end', gap: '8px' });
+const footerActionsClass = 'flex justify-end gap-2';
 
 /**
  * 页面字典新增/编辑弹框。

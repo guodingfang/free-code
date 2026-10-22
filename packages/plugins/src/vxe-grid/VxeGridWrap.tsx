@@ -26,8 +26,8 @@ const wrapCss = css({
 });
 
 const headerCss = css({
-  minHeight: '40px',
-  paddingBottom: '16px',
+  minHeight: '36px',
+  paddingBottom: '12px',
   display: 'flex',
   alignItems: 'center',
 });
@@ -45,11 +45,11 @@ const contentCss = css({
 });
 
 const footerCss = css({
-  minHeight: '70px',
+  minHeight: '56px',
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'flex-end',
-  paddingRight: '35px',
+  paddingTop: '8px',
   boxSizing: 'content-box',
 });
 
@@ -172,6 +172,8 @@ export default defineComponent({
         ...options,
         rowConfig: {
           useKey: true,
+          // 与 13px 正文字号配套的紧凑行高；调用方可通过 options.rowConfig 覆盖
+          height: 40,
           ...options?.rowConfig,
         },
         columnConfig: {

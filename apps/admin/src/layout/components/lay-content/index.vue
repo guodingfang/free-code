@@ -161,6 +161,6 @@ const transitionMain = defineComponent({
 .grow {
   box-sizing: border-box;
   min-height: 0;
-  padding: 24px;
+  padding: 20px;
 }
 </style>

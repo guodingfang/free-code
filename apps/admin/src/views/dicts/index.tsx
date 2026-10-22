@@ -1,7 +1,6 @@
 import { defineComponent, reactive, ref, onMounted } from 'vue';
 import { ElButton, ElMessage, ElMessageBox, ElSpace, ElTag } from 'element-plus';
 import { Plus } from '@element-plus/icons-vue';
-import { css } from '@emotion/css';
 import type { DictItem, ModuleItem } from '@free-code/types';
 import { deleteDictApi, getDictListApi, getModuleListApi } from '@/api';
 import { VxeGridWrap, TableGrid, type ITableColumn } from '@free-code/plugins/vxe-grid';
@@ -131,18 +130,19 @@ export default defineComponent({
       }
     });
 
+    // Page 自带 flex-column 与 gap:10px，gap-3 需要 ! 覆盖
     return () => (
       <Page
-        class={css({ height: '100%', display: 'flex', flexDirection: 'column', gap: '12px' })}
+        class="gap-3!"
         v-slots={{
           header: () => (
-            <Card padding="20px">
-              <SearchForm modelValue={searchForm} schema={searchProps} onSearch={onSearch} />
+            <Card padding="16px">
+              <SearchForm title="数据字典" modelValue={searchForm} schema={searchProps} onSearch={onSearch} />
             </Card>
           ),
         }}
       >
-        <Card class={css({ flex: 1, minHeight: 0 })} padding="20px">
+        <Card class="flex-1 min-h-0" padding="16px">
           <VxeGridWrap columns={columns} data={list.value} loading={loading.value} autoHeight>
             {{
               'grid-header': () => (
@@ -176,10 +176,8 @@ export default defineComponent({
                           全局
                         </ElTag>
                       ),
-                    items: ({ row }: any) => (row.items?.length ?? 0),
-                    remark: ({ row }: any) => (
-                      <span class={css({ textAlign: 'left' })}>{row.remark || '—'}</span>
-                    ),
+                    items: ({ row }: any) => row.items?.length ?? 0,
+                    remark: ({ row }: any) => <span class="text-left">{row.remark || '—'}</span>,
                     action: ({ row }: any) => (
                       <ElSpace>
                         <ElButton size="small" link type="primary" onClick={() => openEdit(row)}>

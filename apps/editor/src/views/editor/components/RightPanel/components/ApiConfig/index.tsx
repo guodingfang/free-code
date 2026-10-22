@@ -10,7 +10,6 @@ import {
   ElTag,
   ElTooltip,
 } from 'element-plus';
-import { css } from '@emotion/css';
 import { Button, JsonViewer } from '@free-code/ui';
 import { get } from 'lodash-es';
 import { resolveExpressions } from '@free-code/utils';
@@ -21,26 +20,11 @@ import { SortableRow, DragHandle } from '@/components/SortableRow';
 import { confirmDelete } from '@/utils/confirm';
 import TransformRuleDialog from './TransformRuleDialog';
 
-const box = css({ padding: '12px', display: 'flex', flexDirection: 'column', gap: '12px' });
-const label = css({ fontSize: '12px', color: '#909399' });
-const emptyHint = css({ fontSize: '12px', color: '#c0c4cc', padding: '4px 0' });
-const ruleRow = css({
-  height: '32px',
-  display: 'flex',
-  alignItems: 'center',
-  gap: '8px',
-  background: 'var(--background-color)',
-  borderRadius: '4px',
-});
-const ruleSummary = css({
-  flex: '1',
-  minWidth: '0',
-  fontSize: '12px',
-  overflow: 'hidden',
-  textOverflow: 'ellipsis',
-  whiteSpace: 'nowrap',
-  width: '100%',
-});
+const box = 'p-3 flex flex-col gap-3';
+const label = 'text-[12px] text-[#909399]';
+const emptyHint = 'text-[12px] text-[#c0c4cc] py-1';
+const ruleRow = 'h-8 flex items-center gap-2 bg-background rounded';
+const ruleSummary = 'flex-1 min-w-0 text-[12px] overflow-hidden text-ellipsis whitespace-nowrap w-full';
 
 /** 选中的数据源类型 */
 type SourceKind = 'none' | 'api' | 'dict';

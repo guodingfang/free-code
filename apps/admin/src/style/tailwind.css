@@ -1,24 +1,110 @@
+/**
+ * admin 的 Tailwind v4 入口。
+ *
+ * 与 editor 保持同一套分层模型（见 docs/editor-ui-revamp-playbook.md）：
+ * - 不引 preflight：admin 有自己的 reset.scss，且 Element Plus 依赖原生的表单默认表现；
+ * - reset.scss 已被包进 `@layer base`（见该文件头部），否则未分层的
+ *   `button, input { font-size: 100% }` 会压掉按钮上的 `text-[12px]`；
+ * - 语义 token 全部映射到 `src/style/tokens.scss` 与 `@free-code/ui` 运行时注入的 CSS 变量，
+ *   浅色 / 深色切换不需要重建 CSS。
+ */
 @layer theme, base, components, utilities;
-@import "tailwindcss/theme.css" layer(theme);
-@import "tailwindcss/utilities.css" layer(utilities);
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
 
 @custom-variant dark (&:is(.dark *));
 
+/* 只扫描 admin 源码（相对本文件） */
+@source '../';
+
 @theme {
+  /* ===== 兼容存量类名 ===== */
   --color-bg_color: var(--el-bg-color);
-  --color-primary: var(--el-color-primary);
   --color-text_color_primary: var(--el-text-color-primary);
   --color-text_color_regular: var(--el-text-color-regular);
+
+  /* ===== 品牌色 ===== */
+  --color-primary: var(--primary-color);
+  --color-primary-foreground: var(--primary-color-foreground);
+  --color-primary-hover: var(--primary-color-hover);
+  --color-primary-active: var(--primary-color-active);
+  --color-primary-disabled: var(--primary-color-disabled);
+
+  /* ===== 文字 ===== */
+  --color-foreground: var(--foreground-color);
+  --color-foreground-secondary: var(--foreground-color-secondary);
+  --color-foreground-emphasis: var(--foreground-color-emphasis);
+  --color-foreground-active: var(--foreground-color-active);
+  --color-foreground-disabled: var(--foreground-color-disabled);
+  --color-foreground-inverse: var(--foreground-color-inverse);
+  --color-foreground-link: var(--foreground-color-link);
+
+  /* ===== 背景 ===== */
+  --color-background: var(--background-color);
+  --color-background-subtle: var(--background-color-subtle);
+  --color-background-emphasis: var(--background-color-emphasis);
+  --color-background-white: var(--background-color-white);
+  --color-background-hover: var(--background-color-hover);
+  --color-background-active: var(--background-color-active);
+  --color-background-disabled: var(--background-color-disabled);
+  --color-background-inverse: var(--background-color-inverse);
+
+  /* ===== 边框 / 遮罩 ===== */
+  --color-border: var(--border-color);
+  --color-border-light: var(--border-color-light);
+  --color-border-strong: var(--border-color-strong);
+  --color-border-focus: var(--border-color-focus);
+  --color-overlay: var(--overlay-color);
+
+  /* ===== 反馈色 ===== */
+  --color-success: var(--success-color);
+  --color-success-foreground: var(--success-color-foreground);
+  --color-warning: var(--warning-color);
+  --color-warning-foreground: var(--warning-color-foreground);
+  --color-danger: var(--danger-color);
+  --color-danger-foreground: var(--danger-color-foreground);
+  --color-info: var(--info-color);
+  --color-info-foreground: var(--info-color-foreground);
+
+  /* ===== 圆角 ===== */
+  --radius-base: var(--border-radius);
+  --radius-sm: var(--border-radius-sm);
+  --radius-lg: var(--border-radius-lg);
+  --radius-full: var(--border-radius-full);
+
+  /* ===== 字体 ===== */
+  --font-sans: var(--font-family-base);
+  --font-mono: var(--font-family-mono);
+
+  /* ===== 阴影（刻意避开 Tailwind 原生 shadow-sm 等） ===== */
+  --shadow-token-sm: var(--shadow-sm);
+  --shadow-token-md: var(--shadow-md);
+  --shadow-token-lg: var(--shadow-lg);
+  --shadow-token-focus: var(--shadow-focus);
+
+  /* ===== 控件高度 ===== */
+  --spacing-control-sm: var(--control-height-sm);
+  --spacing-control: var(--control-height-base);
+  --spacing-control-lg: var(--control-height-lg);
 }
 
-/*
-  The default border color has changed to `currentColor` in Tailwind CSS v4,
-  so we've added these compatibility styles to make sure everything still
-  looks the same as it did with Tailwind CSS v3.
+@utility flex-c {
+  @apply flex items-center justify-center;
+}
 
-  If we ever want to remove these styles, we need to add an explicit border
-  color utility to any element that depends on these defaults.
-*/
+@utility flex-ac {
+  @apply flex items-center justify-around;
+}
+
+@utility flex-bc {
+  @apply flex items-center justify-between;
+}
+
+@utility navbar-bg-hover {
+  @apply dark:text-white dark:hover:bg-[#242424]!;
+}
+
+/* Tailwind v4 默认边框色改成 currentColor，保持 v3 观感 */
 @layer base {
   *,
   ::after,
@@ -27,20 +113,4 @@
   ::file-selector-button {
     border-color: var(--color-gray-200, currentColor);
   }
-}
-
-@utility flex-c {
-  @apply flex justify-center items-center;
-}
-
-@utility flex-ac {
-  @apply flex justify-around items-center;
-}
-
-@utility flex-bc {
-  @apply flex justify-between items-center;
-}
-
-@utility navbar-bg-hover {
-  @apply dark:text-white dark:hover:bg-[#242424]!;
 }

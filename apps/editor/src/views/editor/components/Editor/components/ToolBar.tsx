@@ -1,6 +1,5 @@
 import { computed, defineComponent, ref } from 'vue';
 import { ElInputNumber, ElPopover } from 'element-plus';
-import { css } from '@emotion/css';
 import { Boxes, FileCode2, History, Maximize2, Minimize2, Monitor, Redo2, Undo2, Workflow } from '@free-code/icons';
 import { IconButton, PanelDivider, ToolButton } from '@free-code/ui';
 import { useEditorStore, usePageStore, useDataStore } from '@free-code/store';
@@ -23,18 +22,10 @@ const groupClass = 'flex items-center gap-0.5 shrink-0';
 const widthLabelClass = 'shrink-0 pl-1.5 text-[12px] leading-4 text-foreground-secondary';
 
 /**
- * Element Plus 输入框内部节点覆盖：属于第三方组件深度样式，继续留在 Emotion。
+ * 画布宽度输入框的 Element Plus 内部节点覆盖，规则在 style/element-plus-skin.css。
  * 外层尺寸与间距用 Tailwind（见使用处），两层不碰同一属性。
  */
-const widthInputClass = css({
-  '.el-input-number__decrease, .el-input-number__increase': {
-    width: '18px',
-  },
-  '.el-input__wrapper': {
-    paddingLeft: '4px',
-    paddingRight: '18px',
-  },
-});
+const widthInputClass = 'editor-width-input';
 
 const historyListClass = 'flex flex-col gap-px max-h-72 overflow-y-auto';
 

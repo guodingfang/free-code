@@ -12,7 +12,7 @@ const containerCss = css({
     height: '100%',
     '.vxe-header--row': {
       '.vxe-cell': {
-        minHeight: '40px !important',
+        minHeight: '36px !important',
       },
     },
     '.vxe-cell--checkbox .vxe-checkbox--icon.vxe-table-icon-checkbox-unchecked': {

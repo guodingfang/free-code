@@ -1,75 +1,25 @@
 import { computed, defineComponent } from 'vue';
 import { ElTooltip } from 'element-plus';
-import { css } from '@emotion/css';
 import { LayoutTemplate } from '@free-code/icons';
 import { usePageStore } from '@free-code/store';
 
-const brandClass = css({ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 });
+const brandClass = 'flex items-center gap-2.5 min-w-0';
 
-const logoClass = css({
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  width: '34px',
-  height: '34px',
-  margin: '0 10px',
-  padding: 0,
-  flexShrink: 0,
-  borderRadius: '9px',
-  color: 'var(--primary-color)',
-  background: 'var(--el-color-primary-light-9)',
-  border: '1px solid var(--el-color-primary-light-7)',
-  fontFamily: 'inherit',
-  cursor: 'pointer',
-  transition: 'background-color .15s, border-color .15s',
-  '&:hover': {
-    background: 'var(--el-color-primary-light-8)',
-    borderColor: 'var(--el-color-primary-light-5)',
-  },
-  '&:active': {
-    background: 'var(--el-color-primary-light-7)',
-  },
-  '&:focus-visible': {
-    outline: '2px solid var(--el-color-primary-light-5)',
-    outlineOffset: '2px',
-  },
-});
+const logoClass =
+  'flex items-center justify-center w-8.5 h-8.5 mx-2.5 p-0 shrink-0 rounded-[9px] text-primary bg-[var(--el-color-primary-light-9)] border border-[var(--el-color-primary-light-7)] font-[inherit] cursor-pointer transition-[background-color,border-color] duration-150 hover:bg-[var(--el-color-primary-light-8)] hover:border-[var(--el-color-primary-light-5)] active:bg-[var(--el-color-primary-light-7)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--el-color-primary-light-5)]';
 
-const identityClass = css({ display: 'flex', flexDirection: 'column', gap: '2px', minWidth: 0 });
+const identityClass = 'flex flex-col gap-0.5 min-w-0';
 
-const titleLineClass = css({ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 });
+const titleLineClass = 'flex items-center gap-2 min-w-0';
 
-const titleClass = css({
-  maxWidth: '360px',
-  overflow: 'hidden',
-  textOverflow: 'ellipsis',
-  whiteSpace: 'nowrap',
-  fontSize: '14px',
-  fontWeight: 600,
-  lineHeight: '20px',
-  color: 'var(--foreground-color-emphasis)',
-});
+const titleClass =
+  'max-w-90 overflow-hidden text-ellipsis whitespace-nowrap text-[14px] font-semibold leading-5 text-foreground-emphasis';
 
-const demoTagClass = css({
-  flexShrink: 0,
-  height: '18px',
-  padding: '0 6px',
-  borderRadius: '9px',
-  fontSize: '11px',
-  lineHeight: '18px',
-  color: 'var(--foreground-color-secondary)',
-  background: 'var(--background-color-emphasis)',
-});
+const demoTagClass =
+  'shrink-0 h-4.5 px-1.5 rounded-[9px] text-[11px] leading-4.5 text-foreground-secondary bg-background-emphasis';
 
-const moduleLineClass = css({
-  maxWidth: '360px',
-  overflow: 'hidden',
-  textOverflow: 'ellipsis',
-  whiteSpace: 'nowrap',
-  fontSize: '12px',
-  lineHeight: '16px',
-  color: 'var(--foreground-color-secondary)',
-});
+const moduleLineClass =
+  'max-w-90 overflow-hidden text-ellipsis whitespace-nowrap text-[12px] leading-4 text-foreground-secondary';
 
 /** 顶栏左侧：应用标识 + 当前页面身份（页面名 / 模块归属 / 演示模式标记） */
 export default defineComponent({

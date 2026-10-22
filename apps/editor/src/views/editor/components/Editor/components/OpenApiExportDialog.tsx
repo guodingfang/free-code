@@ -1,6 +1,5 @@
 import { computed, defineComponent, ref, watch } from 'vue';
 import { ElMessage } from 'element-plus';
-import { css } from '@emotion/css';
 import { Button, Dialog } from '@free-code/ui';
 import { CodeEditor } from '@free-code/ui/src/CodeEditor';
 import { usePageStore } from '@free-code/store';
@@ -105,7 +104,7 @@ export default defineComponent({
           ),
         }}
       >
-        <div class={css({ fontSize: '13px', color: 'var(--el-text-color-secondary)', marginBottom: '6px' })}>
+        <div class="text-[13px] text-[var(--el-text-color-secondary)] mb-1.5">
           {summary.value} · sourceType 非 api（static/expression/database）自动跳过
           {docSource.value?.apiPrefix ? ` · server 前缀 ${docSource.value.apiPrefix}` : ''}
         </div>

@@ -64,6 +64,12 @@ html.dark {
   --primary-color: var(--el-color-primary) !important;
 
   --border-color: #1d2a42 !important;
+  /* Tailwind 的 `border-border-light` / `text-foreground-disabled` 读这两个变量。
+     `@free-code/ui` 注入的深色默认值是中性灰（#333 / #666），压在这套带蓝相的外壳上会发脏；
+     统一映射到 admin 的深空调色板。 */
+  --border-color-light: var(--el-border-color-light) !important;
+  --border-color-strong: var(--el-border-color-darker) !important;
+  --foreground-color-disabled: var(--el-text-color-disabled) !important;
 
   /* ===== Element Plus ===== */
   --el-bg-color-page: var(--admin-canvas) !important;

@@ -1,5 +1,4 @@
 import { computed, defineComponent, onMounted } from 'vue';
-import { css } from '@emotion/css';
 import { Splitpanes, Pane } from 'splitpanes';
 import { DndProvider } from 'vue3-dnd';
 import { HTML5Backend } from 'react-dnd-html5-backend';
@@ -11,6 +10,7 @@ import RightPanel from './components/RightPanel';
 import Editor from './components/Editor';
 import { usePageStore, useComponentStore, useEditorStore } from '@free-code/store';
 import { getDemoPageApi, getPageApi } from '@/api';
+import { cn } from '@/utils/cn';
 import { editorSurfaceClass } from './styles/editorUi';
 
 export default defineComponent({
@@ -58,10 +58,7 @@ export default defineComponent({
               size="16"
               minSize="16"
               maxSize="40"
-              class={css({
-                width: isOpen.value ? '20%' : '40px !important',
-                minWidth: isOpen.value ? '310px !important' : '40px !important',
-              })}
+              class={cn(isOpen.value ? 'w-[20%] min-w-[310px]!' : 'w-[40px]! min-w-[40px]!')}
             >
               <LeftPanel class="w-full h-full" onToggleOpen={handleToggleOpen} isOpen={isOpen.value} />
             </Pane>

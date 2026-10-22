@@ -1,5 +1,4 @@
 import { ElColorPicker, ElFormItem, ElInput, ElSelect } from 'element-plus';
-import { css } from '@emotion/css';
 import { SortableRow, DragHandle } from '@/components/SortableRow';
 import { Button } from '@free-code/ui';
 
@@ -9,11 +8,7 @@ const seriesCard = 'mb-2 border border-border p-2 rounded';
 
 const seriesHeader = 'flex items-center gap-1 mb-1';
 
-const dragHandleOverride = css({
-  fontSize: '16px',
-  lineHeight: 1,
-  flexShrink: 0,
-});
+const dragHandleOverride = 'text-[16px] leading-none shrink-0';
 
 export default ({ formData }: { formData: any }) => {
   const series = (formData.series as any[]) || [];
@@ -44,7 +39,7 @@ export default ({ formData }: { formData: any }) => {
             <div class={seriesCard}>
               <div class={seriesHeader}>
                 <DragHandle drag={drag} />
-                <span class={css({ flex: 1 })}>{item.name || `系列 ${index + 1}`}</span>
+                <span class="flex-1">{item.name || `系列 ${index + 1}`}</span>
                 <Button size="small" text type="danger" onClick={() => handleRemove(index)}>
                   删除
                 </Button>

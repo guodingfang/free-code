@@ -1,9 +1,11 @@
 import { defineComponent, computed } from 'vue';
 import { ElButton, ElSpace, ElTag, ElDivider, ElEmpty, ElAlert } from 'element-plus';
-import { css } from '@emotion/css';
 import type { ComponentConfigItem } from '@free-code/types';
 import { configRegistry } from '@free-code/components';
 import { Dialog } from '@free-code/ui';
+
+/** 区块小标题：两处复用 */
+const sectionLabelClass = 'mb-2 text-[13px] text-foreground-secondary';
 
 /** 从组件 Schema 中读取插槽声明（过滤掉 virtual 内部插槽） */
 function getSchemaSlots(type: string): string[] {
@@ -57,12 +59,10 @@ export default defineComponent({
                 closable={false}
                 title="当前为只读"
                 description={'后端 childTypes 是扁平的允许列表，没有「按插槽限制」这一维，因此这里不提供编辑。'}
-                class={css({ marginBottom: '16px' })}
+                class="mb-4!"
               />
 
-              <div class={css({ marginBottom: '8px', fontSize: '13px', color: 'var(--el-text-color-secondary)' })}>
-                允许拖入的子组件类型
-              </div>
+              <div class={sectionLabelClass}>允许拖入的子组件类型</div>
               {allowedTypes.value.length === 0 ? (
                 <ElEmpty description="不限制（任何组件都可拖入）" imageSize={80} />
               ) : (
@@ -78,9 +78,7 @@ export default defineComponent({
               {schemaSlots.value.length > 0 && (
                 <>
                   <ElDivider />
-                  <div class={css({ marginBottom: '8px', fontSize: '13px', color: 'var(--el-text-color-secondary)' })}>
-                    该组件的插槽（仅供参考，上面的限制对所有插槽统一生效）
-                  </div>
+                  <div class={sectionLabelClass}>该组件的插槽（仅供参考，上面的限制对所有插槽统一生效）</div>
                   <ElSpace wrap>
                     {schemaSlots.value.map((slot) => (
                       <ElTag key={slot} type="info" effect="plain">

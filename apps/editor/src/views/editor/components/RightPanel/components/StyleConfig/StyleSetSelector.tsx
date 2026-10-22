@@ -1,17 +1,12 @@
 import { computed, defineComponent } from 'vue';
 import { ElFormItem, ElOption, ElSelect, ElTag } from 'element-plus';
-import { css } from '@emotion/css';
 import { useEditorStore, usePageStore } from '@free-code/store';
 import { Title } from '../common';
 import { useStyleSetCatalog } from '@/composables/useStyleSetCatalog';
 
 const FormItemStyle = 'pl-4 pr-4 mb-2!';
 
-const hintClass = css({
-  fontSize: '12px',
-  lineHeight: 1.6,
-  color: 'var(--el-text-color-secondary)',
-});
+const hintClass = 'text-[12px] leading-[1.6] text-[var(--el-text-color-secondary)]';
 
 /**
  * 元素级样式集选择：只作用于该元素子树，优先级高于页面/模块级。

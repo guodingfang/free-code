@@ -27,7 +27,6 @@ import {
   SetUp,
 } from '@element-plus/icons-vue';
 import { Icon } from '@iconify/vue';
-import { css } from '@emotion/css';
 import type {
   ComponentAsset,
   DataSource,
@@ -39,6 +38,7 @@ import type {
   StyleSet,
 } from '@free-code/types';
 import { readStyleSetMode, sanitizeStyleSetTokens, STYLE_SET_MODE_LABELS } from '@free-code/types';
+import { cn } from '@/utils/cn';
 import {
   getComponentListApi,
   getDataSourceListApi,
@@ -81,295 +81,92 @@ const emptyEnv = (): EnvForm => ({
 
 /* ======================== 样式 ======================== */
 
+/**
+ * Card 自带未分层 Emotion 的 surface（背景 / 边框 / 10px 圆角），
+ * 统一在这里用 `!` 覆盖，避免每个调用点重复解释。
+ */
+const surfaceCardClass = 'rounded-lg! border-border-light! bg-background-white!';
+
 /** 模块信息头：返回、图标、标题、编码与元信息 */
-const moduleHeaderClass = css({
-  display: 'flex',
-  alignItems: 'center',
-  gap: '16px',
-  minWidth: 0,
-  '.el-button.is-text': {
-    height: '32px',
-    padding: '0 10px',
-    color: 'var(--el-text-color-secondary)',
-    '&:hover': {
-      color: 'var(--el-text-color-primary)',
-      background: 'var(--el-fill-color-light)',
-    },
-  },
-});
+const moduleHeaderClass = 'flex min-w-0 items-center gap-4';
 
-const moduleIconClass = css({
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  flexShrink: 0,
-  width: '48px',
-  height: '48px',
-  borderRadius: '12px',
-  fontSize: '22px',
-  fontWeight: 600,
-  color: 'var(--el-color-primary)',
-  background:
-    'linear-gradient(135deg, color-mix(in srgb, var(--el-color-primary) 26%, transparent), color-mix(in srgb, var(--el-color-primary) 8%, transparent))',
-  border: '1px solid color-mix(in srgb, var(--el-color-primary) 30%, transparent)',
-});
+/** 返回按钮：覆盖 ElButton.is-text 的默认高度 / 内边距 / 文字色（EP 样式未分层，需 `!`） */
+const moduleBackButtonClass =
+  'h-8! px-2.5! text-foreground-secondary! hover:bg-background-hover! hover:text-foreground-emphasis!';
 
-const moduleMetaClass = css({
-  display: 'flex',
-  alignItems: 'center',
-  flexWrap: 'wrap',
-  gap: '14px',
-  fontSize: '12px',
-  color: 'var(--el-text-color-secondary)',
-});
+const moduleIconClass =
+  'flex size-12 shrink-0 items-center justify-center rounded-lg border border-primary/30 bg-linear-to-br from-primary/25 to-primary/10 text-[22px] font-semibold text-primary';
 
-const codeChipClass = css({
-  padding: '1px 8px',
-  border: '1px solid var(--el-border-color-lighter)',
-  borderRadius: '6px',
-  background: 'var(--el-fill-color-light)',
-  color: 'var(--el-text-color-secondary)',
-  fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
-  fontSize: '12px',
-  lineHeight: '18px',
-});
+const moduleMetaClass = 'flex flex-wrap items-center gap-3.5 text-xs text-foreground-secondary';
+
+const codeChipClass =
+  'rounded-base border border-border-light bg-background-subtle px-2 py-px font-mono text-xs leading-4.5 text-foreground-secondary';
 
 /** 左导航 + 右面板 */
-const layoutClass = css({
-  flex: '1 1 0',
-  minHeight: 0,
-  display: 'flex',
-  gap: '12px',
-});
+const layoutClass = 'flex min-h-0 flex-1 gap-3';
 
-const sectionNavClass = css({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: '2px',
-  '.section-nav-item': {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '10px',
-    width: '100%',
-    height: '38px',
-    padding: '0 10px',
-    border: 'none',
-    borderRadius: '7px',
-    background: 'transparent',
-    color: 'var(--el-text-color-regular)',
-    fontSize: '13px',
-    textAlign: 'left',
-    cursor: 'pointer',
-    transition: 'background-color 0.2s, color 0.2s',
-    '&:hover': {
-      background: 'var(--el-fill-color-light)',
-      color: 'var(--el-text-color-primary)',
-    },
-    '&.is-active': {
-      background: 'color-mix(in srgb, var(--el-color-primary) 14%, transparent)',
-      color: 'var(--el-color-primary)',
-      fontWeight: 600,
-    },
-    '.nav-icon': {
-      display: 'flex',
-      fontSize: '16px',
-      // Element Plus 图标组件只输出 <svg>，尺寸靠外层 .el-icon 提供；这里直接给 svg 定尺寸
-      svg: {
-        width: '16px',
-        height: '16px',
-      },
-    },
-    '.nav-count': {
-      minWidth: '20px',
-      height: '18px',
-      marginLeft: 'auto',
-      padding: '0 6px',
-      borderRadius: '9px',
-      background: 'var(--el-fill-color)',
-      color: 'var(--el-text-color-secondary)',
-      fontSize: '11px',
-      fontWeight: 500,
-      lineHeight: '18px',
-      textAlign: 'center',
-    },
-    '&.is-active .nav-count': {
-      background: 'color-mix(in srgb, var(--el-color-primary) 18%, transparent)',
-      color: 'var(--el-color-primary)',
-    },
-  },
-});
+const sectionNavClass = 'flex flex-col gap-0.5';
+
+const sectionNavItemClass =
+  'flex h-9.5 w-full cursor-pointer items-center gap-2.5 rounded-base border-0 px-2.5 text-left text-[13px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary';
+const sectionNavItemIdleClass =
+  'bg-transparent text-foreground hover:bg-background-hover hover:text-foreground-emphasis';
+const sectionNavItemActiveClass = 'bg-primary/15 font-semibold text-primary';
+
+/** Element Plus 图标组件只输出 <svg>，尺寸直接作用在子 svg 上 */
+const sectionNavIconClass = 'flex text-base [&_svg]:size-4';
+
+const sectionNavCountClass =
+  'ml-auto h-4.5 min-w-5 rounded-full px-1.5 text-center text-[11px] font-medium leading-4.5 tabular-nums';
+const sectionNavCountIdleClass = 'bg-background-emphasis text-foreground-secondary';
+const sectionNavCountActiveClass = 'bg-primary/15 text-primary';
 
 /** Card 的 card-content 是块级容器，这一层负责把「标题 / 内容 / 页脚」撑成三段式 */
-const panelClass = css({
-  display: 'flex',
-  flexDirection: 'column',
-  height: '100%',
-  minHeight: 0,
-});
+const panelClass = 'flex h-full min-h-0 flex-col';
 
-const sectionHeaderClass = css({
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'space-between',
-  flexShrink: 0,
-  gap: '16px',
-  padding: '14px 24px',
-  borderBottom: '1px solid var(--el-border-color-lighter)',
-});
+const sectionHeaderClass = 'flex shrink-0 items-center justify-between gap-4 border-b border-border-light px-6 py-3.5';
 
-const sectionTitleClass = css({
-  fontSize: '15px',
-  fontWeight: 600,
-  lineHeight: '22px',
-  color: 'var(--el-text-color-primary)',
-});
+const sectionTitleClass = 'text-[15px] font-semibold leading-5.5 text-foreground-emphasis';
 
-const sectionDescClass = css({
-  marginTop: '2px',
-  fontSize: '12px',
-  lineHeight: '18px',
-  color: 'var(--el-text-color-secondary)',
-});
+const sectionDescClass = 'mt-0.5 text-xs leading-4.5 text-foreground-secondary';
 
-const footerClass = css({
-  display: 'flex',
-  justifyContent: 'flex-end',
-  gap: '10px',
-  flexShrink: 0,
-  padding: '12px 24px',
-  borderTop: '1px solid var(--el-border-color-lighter)',
-});
+const footerClass = 'flex shrink-0 justify-end gap-2.5 border-t border-border-light px-6 py-3';
 
-const formBodyClass = css({
-  flex: '1 1 0',
-  minHeight: 0,
-  overflow: 'auto',
-  padding: '20px 24px',
-});
+const formBodyClass = 'min-h-0 flex-1 overflow-auto px-6 py-5';
 
-/** 基本信息两列栅格：短字段并排，长文本跨两列 */
-const formGridClass = css({
-  display: 'grid',
-  gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-  columnGap: '20px',
-  maxWidth: '760px',
-  '.span-2': {
-    gridColumn: '1 / -1',
-  },
-});
+/** 基本信息两列栅格：短字段并排，长文本用 col-span-full 跨两列 */
+const formGridClass = 'grid max-w-190 grid-cols-2 gap-x-5';
 
-const tableBodyClass = css({
-  flex: '1 1 0',
-  minHeight: 0,
-  display: 'flex',
-  flexDirection: 'column',
-  padding: '16px 24px 20px',
-});
+const tableBodyClass = 'flex min-h-0 flex-1 flex-col px-6 pt-4 pb-5';
 
-const tableWrapClass = css({
-  flex: '1 1 0',
-  minHeight: 0,
-});
+const tableWrapClass = 'min-h-0 flex-1';
 
 /** 空数据直接铺一个居中的空状态，比「200px 表格 + 页脚提示」更完整 */
-const emptyStateClass = css({
-  flex: '1 1 0',
-  minHeight: 0,
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-});
+const emptyStateClass = 'flex min-h-0 flex-1 items-center justify-center';
 
 /** 环境切换：分段控件，比嵌套 card 页签更轻 */
-const envSwitchClass = css({
-  display: 'inline-flex',
-  gap: '2px',
-  flexShrink: 0,
-  padding: '3px',
-  background: 'var(--el-fill-color-light)',
-  border: '1px solid var(--el-border-color-lighter)',
-  borderRadius: '8px',
-  '.env-switch-item': {
-    padding: '5px 14px',
-    border: 'none',
-    borderRadius: '6px',
-    background: 'transparent',
-    color: 'var(--el-text-color-regular)',
-    fontSize: '13px',
-    cursor: 'pointer',
-    transition: 'background-color 0.18s, color 0.18s',
-    '&:hover': {
-      color: 'var(--el-text-color-primary)',
-    },
-    '&.is-active': {
-      background: 'color-mix(in srgb, var(--el-color-primary) 16%, var(--el-bg-color))',
-      color: 'var(--el-color-primary)',
-      fontWeight: 600,
-    },
-  },
-});
+const envSwitchClass = 'inline-flex shrink-0 gap-0.5 rounded-lg border border-border-light bg-background-subtle p-0.75';
 
-const headerRowClass = css({
-  display: 'flex',
-  gap: '8px',
-  marginBottom: '8px',
-});
+const envSwitchItemClass =
+  'cursor-pointer rounded-base border-0 px-3.5 py-1.25 text-[13px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary';
+const envSwitchItemIdleClass = 'bg-transparent text-foreground hover:text-foreground-emphasis';
+const envSwitchItemActiveClass = 'bg-primary/15 font-semibold text-primary';
+
+const headerRowClass = 'mb-2 flex gap-2';
 
 /** 关联样式：有序列表，越靠后优先级越高 */
-const styleSetRowClass = css({
-  display: 'flex',
-  alignItems: 'center',
-  gap: '12px',
-  padding: '10px 14px',
-  border: '1px solid var(--el-border-color-lighter)',
-  borderRadius: '8px',
-  background: 'var(--el-bg-color)',
-  '& + &': {
-    marginTop: '8px',
-  },
-  '.style-set-priority': {
-    flexShrink: 0,
-    width: '22px',
-    height: '22px',
-    borderRadius: '50%',
-    background: 'var(--el-fill-color)',
-    color: 'var(--el-text-color-secondary)',
-    fontSize: '12px',
-    lineHeight: '22px',
-    textAlign: 'center',
-  },
-  '.style-set-main': {
-    flex: '1 1 0',
-    minWidth: 0,
-    display: 'flex',
-    alignItems: 'center',
-    gap: '8px',
-  },
-  '.style-set-desc': {
-    overflow: 'hidden',
-    color: 'var(--el-text-color-secondary)',
-    fontSize: '12px',
-    textOverflow: 'ellipsis',
-    whiteSpace: 'nowrap',
-  },
-  '.style-set-actions': {
-    flexShrink: 0,
-    display: 'flex',
-    gap: '2px',
-  },
-});
+const styleSetRowClass =
+  'flex items-center gap-3 rounded-lg border border-border-light bg-background-white px-3.5 py-2.5';
 
-const styleSetToolbarClass = css({
-  display: 'flex',
-  alignItems: 'center',
-  gap: '10px',
-  marginTop: '16px',
-  paddingTop: '16px',
-  borderTop: '1px solid var(--el-border-color-lighter)',
-  '.el-select': {
-    width: '260px',
-  },
-});
+const styleSetPriorityClass =
+  'size-5.5 shrink-0 rounded-full bg-background-emphasis text-center text-xs leading-5.5 tabular-nums text-foreground-secondary';
+const styleSetMainClass = 'flex min-w-0 flex-1 items-center gap-2';
+const styleSetDescClass = 'truncate text-xs text-foreground-secondary';
+const styleSetActionsClass = 'flex shrink-0 gap-0.5';
+
+/** 关联样式工具条：ElSelect 自带宽度（EP 样式未分层），用 `!` 覆盖 */
+const styleSetToolbarClass = 'mt-4 flex items-center gap-2.5 border-t border-border-light pt-4';
+const styleSetSelectClass = 'w-65!';
 
 /* ======================== 页面 ======================== */
 
@@ -755,7 +552,7 @@ export default defineComponent({
     const renderBasic = () => (
       <div class={formBodyClass}>
         <ElForm labelWidth="96px" class={formGridClass}>
-          <ElFormItem label="模块编码" class="span-2">
+          <ElFormItem label="模块编码" class="col-span-full">
             <ElInput modelValue={detail.value?.code || ''} disabled />
           </ElFormItem>
           <ElFormItem label="模块名称" required>
@@ -773,7 +570,7 @@ export default defineComponent({
           <ElFormItem label="图标">
             <ElInput v-model={basicForm.icon} placeholder="图标名（可选，如 ep/box）" maxlength={50} />
           </ElFormItem>
-          <ElFormItem label="描述" class="span-2">
+          <ElFormItem label="描述" class="col-span-full">
             <ElInput
               v-model={basicForm.description}
               type="textarea"
@@ -789,7 +586,7 @@ export default defineComponent({
 
     const renderEnv = () => (
       <div class={formBodyClass}>
-        <ElForm labelWidth="110px" class={css({ maxWidth: '720px' })}>
+        <ElForm labelWidth="110px" class="max-w-180">
           <ElFormItem label="API 前缀">
             <ElInput v-model={envForm[activeEnv.value].apiPrefix} placeholder="/api" maxlength={100} />
           </ElFormItem>
@@ -876,14 +673,14 @@ export default defineComponent({
 
     const renderStyleSets = () => (
       <div class={formBodyClass}>
-        <div class={css({ maxWidth: '760px' })}>
+        <div class="max-w-190">
           {linkedStyleSets.value.length > 0 ? (
-            <div>
+            <div class="space-y-2">
               {linkedStyleSets.value.map((link, index) => (
                 <div key={link.id} class={styleSetRowClass}>
-                  <span class="style-set-priority">{index + 1}</span>
-                  <div class="style-set-main">
-                    <span class={css({ fontWeight: 500 })}>{link.styleSet?.name || link.id}</span>
+                  <span class={styleSetPriorityClass}>{index + 1}</span>
+                  <div class={styleSetMainClass}>
+                    <span class="font-medium">{link.styleSet?.name || link.id}</span>
                     {link.styleSet && <span class={codeChipClass}>{link.styleSet.code}</span>}
                     {link.styleSet ? (
                       <ElTag size="small" type={readStyleSetMode(link.styleSet.tokens) === 'both' ? 'info' : 'warning'}>
@@ -894,13 +691,13 @@ export default defineComponent({
                         已失效
                       </ElTag>
                     )}
-                    <span class="style-set-desc">
+                    <span class={styleSetDescClass}>
                       {link.styleSet
                         ? `${Object.keys(sanitizeStyleSetTokens(link.styleSet.tokens)).length} 项 · ${link.styleSet.description || '—'}`
                         : '样式集不存在，请移除'}
                     </span>
                   </div>
-                  <div class="style-set-actions">
+                  <div class={styleSetActionsClass}>
                     <ElButton
                       size="small"
                       text
@@ -925,7 +722,12 @@ export default defineComponent({
           )}
           {availableStyleSets.value.length > 0 && (
             <div class={styleSetToolbarClass}>
-              <ElSelect v-model={pendingStyleSetId.value} placeholder="选择要关联的样式集" clearable>
+              <ElSelect
+                v-model={pendingStyleSetId.value}
+                placeholder="选择要关联的样式集"
+                clearable
+                class={styleSetSelectClass}
+              >
                 {availableStyleSets.value.map((styleSet) => (
                   <ElOption key={styleSet.id} label={`${styleSet.name}（${styleSet.code}）`} value={styleSet.id} />
                 ))}
@@ -933,9 +735,7 @@ export default defineComponent({
               <ElButton type="primary" plain icon={Plus} disabled={!pendingStyleSetId.value} onClick={addStyleSet}>
                 添加
               </ElButton>
-              <span class={css({ fontSize: '12px', color: 'var(--el-text-color-secondary)' })}>
-                新添加的样式集排在末尾，优先级更高
-              </span>
+              <span class="text-xs text-foreground-secondary">新添加的样式集排在末尾，优先级更高</span>
             </div>
           )}
           {styleSets.value.length === 0 && !styleSetLoading.value && (
@@ -958,7 +758,7 @@ export default defineComponent({
             dictLoading.value,
             {
               items: ({ row }: any) => row.items?.length ?? 0,
-              remark: ({ row }: any) => <span class={css({ textAlign: 'left' })}>{row.remark || '—'}</span>,
+              remark: ({ row }: any) => <span class="text-left">{row.remark || '—'}</span>,
             },
             '暂无关联字典，请先在「字典管理」中创建并绑定本模块',
           );
@@ -978,7 +778,7 @@ export default defineComponent({
                   {row.status === 'enabled' ? '启用' : '停用'}
                 </ElTag>
               ),
-              description: ({ row }: any) => <span class={css({ textAlign: 'left' })}>{row.description || '—'}</span>,
+              description: ({ row }: any) => <span class="text-left">{row.description || '—'}</span>,
             },
             '暂无数据源，请先在「数据源管理」中创建',
           );
@@ -994,7 +794,7 @@ export default defineComponent({
                 </ElTag>
               ),
               value: ({ row }: any) => (
-                <span class={css({ fontFamily: 'monospace', fontSize: '12px' })}>
+                <span class="font-mono text-xs">
                   {row.value == null || row.value === ''
                     ? '—'
                     : typeof row.value === 'object'
@@ -1060,22 +860,20 @@ export default defineComponent({
         <Page
           v-slots={{
             header: () => (
-              <Card padding="16px 20px">
+              <Card padding="16px 20px" class={surfaceCardClass}>
                 <div class={moduleHeaderClass}>
-                  <ElButton text icon={ArrowLeft} onClick={() => router.push('/admin/modules')}>
+                  <ElButton
+                    text
+                    icon={ArrowLeft}
+                    class={moduleBackButtonClass}
+                    onClick={() => router.push('/admin/modules')}
+                  >
                     返回列表
                   </ElButton>
                   <div class={moduleIconClass}>{renderModuleIcon()}</div>
-                  <div class={css({ display: 'flex', flexDirection: 'column', gap: '6px', minWidth: 0 })}>
-                    <div class={css({ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '10px' })}>
-                      <span
-                        class={css({
-                          fontSize: '19px',
-                          fontWeight: 600,
-                          lineHeight: '26px',
-                          color: 'var(--el-text-color-primary)',
-                        })}
-                      >
+                  <div class="flex min-w-0 flex-col gap-1.5">
+                    <div class="flex flex-wrap items-center gap-2.5">
+                      <span class="text-[19px] font-semibold leading-6.5 text-foreground-emphasis">
                         {detail.value?.name || '模块详情'}
                       </span>
                       {detail.value && (
@@ -1095,24 +893,36 @@ export default defineComponent({
             ),
             default: () => (
               <div class={layoutClass}>
-                <Card padding="8px" class={css({ width: '208px', flexShrink: 0 })}>
+                <Card padding="8px" class={cn(surfaceCardClass, 'w-52 shrink-0')}>
                   <nav class={sectionNavClass}>
                     {sections.value.map((section) => (
                       <button
                         type="button"
                         key={section.key}
-                        class={['section-nav-item', activeTab.value === section.key ? 'is-active' : '']}
+                        class={cn(
+                          sectionNavItemClass,
+                          activeTab.value === section.key ? sectionNavItemActiveClass : sectionNavItemIdleClass,
+                        )}
                         onClick={() => (activeTab.value = section.key)}
                       >
-                        <span class="nav-icon">{h(section.icon)}</span>
+                        <span class={sectionNavIconClass}>{h(section.icon)}</span>
                         <span>{section.label}</span>
-                        {section.count !== undefined && <span class="nav-count">{section.count}</span>}
+                        {section.count !== undefined && (
+                          <span
+                            class={cn(
+                              sectionNavCountClass,
+                              activeTab.value === section.key ? sectionNavCountActiveClass : sectionNavCountIdleClass,
+                            )}
+                          >
+                            {section.count}
+                          </span>
+                        )}
                       </button>
                     ))}
                   </nav>
                 </Card>
 
-                <Card padding="0" class={css({ flex: '1 1 0', minWidth: 0 })}>
+                <Card padding="0" class={cn(surfaceCardClass, 'flex-1 min-w-0')}>
                   <div class={panelClass}>
                     <div class={sectionHeaderClass}>
                       <div>
@@ -1129,7 +939,10 @@ export default defineComponent({
                             <button
                               type="button"
                               key={envKey}
-                              class={['env-switch-item', activeEnv.value === envKey ? 'is-active' : '']}
+                              class={cn(
+                                envSwitchItemClass,
+                                activeEnv.value === envKey ? envSwitchItemActiveClass : envSwitchItemIdleClass,
+                              )}
                               onClick={() => (activeEnv.value = envKey)}
                             >
                               {ENV_SHORT[envKey]}

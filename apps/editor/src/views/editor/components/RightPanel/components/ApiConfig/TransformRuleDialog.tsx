@@ -2,7 +2,6 @@ import { computed, defineComponent, reactive, ref, watch } from 'vue';
 import type { PropType } from 'vue';
 import { ElCheckbox, ElInput, ElMessage, ElOption, ElSelect } from 'element-plus';
 import type { CheckboxValueType } from 'element-plus';
-import { css } from '@emotion/css';
 import { Button, Dialog } from '@free-code/ui';
 import { FormList } from '@free-code/ui/Form';
 import type { FormSchemaItem } from '@free-code/ui/Form';
@@ -42,24 +41,17 @@ interface FormState {
   mapping: MappingRow[];
 }
 
-const mappingRow = css({
-  display: 'flex',
-  alignItems: 'center',
-  gap: '6px',
-  marginBottom: '8px',
-});
+const mappingRow = 'flex items-center gap-1.5 mb-2';
 
-const arrow = css({ color: '#909399', fontSize: '12px', flexShrink: 0 });
+const arrow = 'text-[#909399] text-[12px] shrink-0';
 
-const addMappingBtn = css({
-  marginTop: '2px',
-});
+const addMappingBtn = 'mt-0.5';
 /** 多选态行：整行可点击勾选 */
-const checkRow = css({ cursor: 'pointer' });
+const checkRow = 'cursor-pointer';
 /** 映射操作行（添加映射 / 删除选中 / 取消） */
-const opRow = css({ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '2px' });
+const opRow = 'flex items-center gap-2 mt-0.5';
 /** 多选工具栏（全选 / 已选 N / 多选入口） */
-const mappingToolbar = css({ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px', height: '32px' });
+const mappingToolbar = 'flex items-center gap-2 mb-2 h-8';
 
 /**
  * 转换规则新增/编辑弹框：单个规则的 type + 参数编辑。
@@ -284,7 +276,7 @@ export default defineComponent({
               </ElCheckbox>
               <span style={{ fontSize: '12px', color: '#909399' }}>已选 {selectedCount()}</span>
 
-              <div class={css({ marginLeft: 'auto' })}>
+              <div class="ml-auto">
                 <Button type="danger" plain disabled={selectedCount() === 0} onClick={removeSelectedMapping}>
                   删除选中
                 </Button>

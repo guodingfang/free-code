@@ -1,7 +1,6 @@
 import { defineComponent, ref, computed, onMounted } from 'vue';
 import { ElButton, ElMessage, ElMessageBox, ElSpace, ElSwitch, ElTable, ElTableColumn, ElTag } from 'element-plus';
 import { Plus, Edit, Delete } from '@element-plus/icons-vue';
-import { css } from '@emotion/css';
 import type { MenuItem } from '@free-code/types';
 import { getMenuListApi, deleteMenuApi, updateMenuApi } from '@/api';
 import { Card, Page } from '@free-code/ui';
@@ -88,52 +87,74 @@ export default defineComponent({
 
     onMounted(load);
 
+    // Page 自带 gap:10px，用 important 覆盖为 12px；高度 / flex 列布局由 Page 自身提供
     return () => (
-      <Page class={css({ height: '100%', display: 'flex', flexDirection: 'column', gap: '12px' })}>
-        <Card class={css({ flex: 1, minHeight: 0 })} padding="20px">
-          <div class={css({ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px' })}>
-            <div class={css({ color: 'var(--el-text-color-secondary)' })}>共 {flatList.value.length} 个菜单项</div>
-            <div class={css({ flex: 1 })} />
+      <Page class="gap-3!">
+        <Card class="flex-1 min-h-0" padding="16px">
+          <div class="mb-3 flex items-center gap-2">
+            <span class="text-[15px] font-semibold text-foreground-emphasis">菜单管理</span>
+            <span class="text-xs text-foreground-secondary">共 {flatList.value.length} 个菜单项</span>
+            <div class="flex-1" />
             <ElButton type="primary" onClick={() => openCreate()}>
               <Plus />
               新增菜单
             </ElButton>
           </div>
 
-          <ElTable
-            data={treeData.value}
-            rowKey="id"
-            defaultExpandAll
-            border
-            size="default"
-          >
+          <ElTable data={treeData.value} rowKey="id" defaultExpandAll border size="default">
             <ElTableColumn prop="label" label="显示名称" minWidth={180} />
             <ElTableColumn prop="code" label="权限编码" width={160}>
-              {{ default: ({ row }: any) => <ElTag size="small" type="info">{row.code}</ElTag> }}
+              {{
+                default: ({ row }: any) => (
+                  <ElTag size="small" type="info">
+                    {row.code}
+                  </ElTag>
+                ),
+              }}
             </ElTableColumn>
             <ElTableColumn prop="icon" label="图标" width={140}>
-              {{ default: ({ row }: any) => row.icon ? <span style={{ fontFamily: 'monospace', fontSize: '12px' }}>{row.icon}</span> : <span style={{ color: '#c0c4cc' }}>—</span> }}
+              {{
+                default: ({ row }: any) =>
+                  row.icon ? (
+                    <span class="font-mono text-[12px]">{row.icon}</span>
+                  ) : (
+                    <span class="text-[var(--el-text-color-placeholder)]">—</span>
+                  ),
+              }}
             </ElTableColumn>
             <ElTableColumn prop="path" label="路由路径" minWidth={180}>
-              {{ default: ({ row }: any) => row.path ? <span style={{ fontFamily: 'monospace', fontSize: '12px' }}>{row.path}</span> : <span style={{ color: '#c0c4cc' }}>分组</span> }}
+              {{
+                default: ({ row }: any) =>
+                  row.path ? (
+                    <span class="font-mono text-[12px]">{row.path}</span>
+                  ) : (
+                    <span class="text-[var(--el-text-color-placeholder)]">分组</span>
+                  ),
+              }}
             </ElTableColumn>
             <ElTableColumn prop="sort" label="排序" width={80} align="center" />
             <ElTableColumn prop="visible" label="可见" width={80} align="center">
-              {{ default: ({ row }: any) => <ElSwitch modelValue={row.visible} size="small" onChange={() => toggleVisible(row)} /> }}
+              {{
+                default: ({ row }: any) => (
+                  <ElSwitch modelValue={row.visible} size="small" onChange={() => toggleVisible(row)} />
+                ),
+              }}
             </ElTableColumn>
             <ElTableColumn label="操作" width={180} fixed="right">
-              {{ default: ({ row }: any) => (
-                <ElSpace>
-                  <ElButton size="small" link type="primary" onClick={() => openEdit(row)}>
-                    <Edit />
-                    编辑
-                  </ElButton>
-                  <ElButton size="small" link type="danger" onClick={() => handleDelete(row)}>
-                    <Delete />
-                    删除
-                  </ElButton>
-                </ElSpace>
-              ) }}
+              {{
+                default: ({ row }: any) => (
+                  <ElSpace>
+                    <ElButton size="small" link type="primary" onClick={() => openEdit(row)}>
+                      <Edit />
+                      编辑
+                    </ElButton>
+                    <ElButton size="small" link type="danger" onClick={() => handleDelete(row)}>
+                      <Delete />
+                      删除
+                    </ElButton>
+                  </ElSpace>
+                ),
+              }}
             </ElTableColumn>
           </ElTable>
         </Card>

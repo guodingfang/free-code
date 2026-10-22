@@ -2,7 +2,6 @@ import { defineComponent, reactive, ref, onMounted, onUnmounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { ElButton, ElMessage, ElMessageBox, ElSpace, ElTag } from 'element-plus';
 import { Plus, Delete } from '@element-plus/icons-vue';
-import { css } from '@emotion/css';
 import type { PageMeta, PageStatus, ModuleItem } from '@free-code/types';
 import {
   copyPageApi,
@@ -213,19 +212,20 @@ export default defineComponent({
     document.addEventListener('visibilitychange', onVisibilityChange);
     onUnmounted(() => document.removeEventListener('visibilitychange', onVisibilityChange));
 
+    // Page 自带 flex-column 与 gap:10px，gap-3 需要 ! 覆盖
     return () => (
       <Page
-        class={css({ height: '100%', display: 'flex', flexDirection: 'column', gap: '12px' })}
+        class="gap-3!"
         autoContentHeight={true}
         v-slots={{
           header: () => (
-            <Card padding="20px">
-              <SearchForm modelValue={searchForm} schema={searchProps} onSearch={onSearch} />
+            <Card padding="16px">
+              <SearchForm title="页面管理" modelValue={searchForm} schema={searchProps} onSearch={onSearch} />
             </Card>
           ),
         }}
       >
-        <Card class={css({ flex: 1, height: '100%', minHeight: 0 })} padding="20px">
+        <Card class="flex-1 h-full min-h-0" padding="16px">
           <VxeGridWrap
             columns={columns}
             data={list.value}

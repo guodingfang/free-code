@@ -1,15 +1,7 @@
 import { defineComponent, ref, watch } from 'vue';
 import { ElButton, ElForm, ElFormItem, ElInput, ElMessage } from 'element-plus';
-import { css } from '@emotion/css';
 import { resetUserPasswordApi } from '@/api';
 import { Dialog } from '@free-code/ui';
-
-const hintClass = css({
-  marginBottom: '12px',
-  fontSize: '12px',
-  lineHeight: '18px',
-  color: 'var(--el-text-color-secondary)',
-});
 
 /** 重置用户密码弹窗：确认后调用 resetUserPassword，成功后 emit saved */
 export default defineComponent({
@@ -64,7 +56,9 @@ export default defineComponent({
         {{
           default: () => (
             <div>
-              <div class={hintClass}>重置后该用户的旧密码立即失效，需要使用新密码重新登录。</div>
+              <div class="mb-3 text-[12px] leading-4.5 text-foreground-secondary">
+                重置后该用户的旧密码立即失效，需要使用新密码重新登录。
+              </div>
               <ElForm labelWidth="90px">
                 <ElFormItem label="新密码" required>
                   <ElInput

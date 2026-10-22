@@ -16,7 +16,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - **状态管理**: Pinia
 - **路由**: Vue Router
 - **UI 库**: Element Plus + 自研 `@free-code/ui` 包
-- **样式**: Tailwind CSS v4（editor 编辑器外壳，CSS-first 配置）+ SCSS + Emotion CSS（`@emotion/css`，画布/动态样式/Element Plus 深度覆盖）
+- **样式**: Tailwind CSS v4（editor 与 admin 的界面层，CSS-first 配置）+ SCSS + Emotion CSS（`@emotion/css`，仅共享包与画布组件）
 - **拖拽**: vue3-dnd + react-dnd-html5-backend
 - **代码编辑器**: Monaco Editor
 - **分栏布局**: splitpanes
@@ -174,6 +174,8 @@ export default {
 - `packages/utils/src/createId.ts` — `createId(type)` 生成组件唯一 ID
 - `apps/editor/src/style/tailwind.css` — editor 的 Tailwind v4 入口（只引 theme + utilities，**不引 preflight**；语义 token 映射到运行时 CSS 变量）
 - `apps/editor/src/utils/cn.ts` — Tailwind 类名合并（过滤假值 + 空格连接；需要冲突消解时再换 tailwind-merge）
+- `apps/admin/src/style/tailwind.css` — admin 的 Tailwind v4 入口（分层模型与 editor 一致，`@source '../'` 扫 admin 源码；token 映射 `style/tokens.scss` 与 `@free-code/ui` 运行时变量）
+- `apps/admin/src/utils/cn.ts` — 与 editor 同实现的类名合并
 - `packages/utils/src/axios.ts` — Axios 实例（`HttpClient`，baseURL 读 `VITE_BASE_URL`，默认 `/api`）
 - `packages/utils/src/parseStyle.ts` — CSS 字符串 → CSS 对象（基于 style-to-object）
 - `packages/utils/src/color.ts` — 颜色工具（hex/rgb 互转、明暗色）
@@ -191,11 +193,17 @@ export default {
 
 - 组件使用 **JSX/TSX** 编写（`defineComponent` + `setup()` 返回 render 函数）
 - **样式分层**（按「谁来消费这份样式」划分，不要混用）：
-  - **editor 可复用外壳样式** → Tailwind utilities（入口 `apps/editor/src/style/tailwind.css`，写 class 字符串，条件拼接用 `cn()`）
-  - **画布内样式、由页面数据决定的动态样式、Element Plus 内部节点深度覆盖** → Emotion `css()`
-  - **共享包（components / ui / renderer）与 renderer app** → 只用原生 `style` 对象或 Emotion，**不引入 Tailwind**（它们不经过 editor 的 Tailwind 扫描）
+  - **editor 全部自绘界面** → Tailwind utilities（入口 `apps/editor/src/style/tailwind.css`，写 class 字符串，条件拼接用 `cn()`；`apps/editor/src` 下不使用 Emotion）
+  - **editor 里 Element Plus 内部节点覆盖** → 普通 CSS 类，集中在 `apps/editor/src/style/element-plus-skin.css`（不进入任何 `@layer`，类名字符串从 `views/editor/styles/editorUi.ts` 导出，如 `editor-surface` / `editor-left-rail`）
+  - **admin 的视图层（`apps/admin/src/views`）** → 与 editor 同一套 Tailwind 规范（入口 `apps/admin/src/style/tailwind.css`，`cn()` 在 `apps/admin/src/utils/cn.ts`；`views` 下不使用 Emotion）
+  - **admin 的 Element Plus / 外壳覆盖** → 分两个文件（普通 CSS/SCSS，未分层）：组件级细节在 `apps/admin/src/style/element-plus.scss`；外壳与 EP 全局密度/皮肤在 `apps/admin/src/style/admin-shell.scss`。后者由 `index.scss` 按 `sidebar → admin-shell → dark` 顺序 `@use`，必须晚于 `sidebar.scss`（同权重靠顺序赢）、早于 `dark.scss`（深色主题靠 `!important` 变量仍要赢），**不要把外壳规则挪进 `element-plus.scss`**。另：`reset.scss` 整份在 `@layer base` 内，且 `tailwind.css` 必须是 `main.ts` 的第一个样式导入（否则 base 层会排到 utilities 之后）
+  - **真正由运行时数据决定的尺寸/位置** → 原生 `style` 对象（如画布宽度 `pageWidth`），不为此引入 Emotion
+  - **被拖进画布的组件（`packages/components` 等渲染链）** → 保持原样，只用原生 `style` 对象或 Emotion，**不引入 Tailwind**
+  - **共享包（ui / renderer / ai 等）与 renderer app** → 只用原生 `style` 对象或 Emotion，**不引入 Tailwind**（它们不经过 editor / admin 的 Tailwind 扫描）
   - 旧的 `cs` 原子样式对象（原 `packages/utils/src/style/`）已删除，**不要恢复**
-- ⚠️ Tailwind utilities 位于 `@layer utilities`，而 Element Plus / normalize / Emotion 的 CSS 未分层，**未分层规则无条件压过分层 utilities**。给 EP 组件调尺寸/间距时用 important 后缀（如 `mb-2!`、`w-19.5!`），或换掉带默认值的 EP 外壳元素
+- ⚠️ Tailwind utilities 位于 `@layer utilities`，而 Element Plus / normalize / Emotion 的 CSS 未分层，**未分层规则无条件压过分层 utilities**。给 EP 组件调外层尺寸/间距时用 important 后缀（如 `mb-2!`、`w-19.5!`），或换掉带默认值的 EP 外壳元素；EP 内部节点（`.el-input__wrapper` 等）不要硬写任意变体，放进各自的 skin 文件（editor 用 `element-plus-skin.css`，admin 用 `element-plus.scss`）
+- ⚠️ 分层内的 utility 之间**没有「后写覆盖先写」**：同一属性（如 `bg-transparent` 与 `bg-primary/15`）同时挂在一个元素上时，胜负由 Tailwind 的生成顺序决定，与 class 书写顺序无关。条件互斥的样式要么拆成 `cn(base, active ? activeClass : idleClass)` 的互斥分支，要么把选中态写成 `data-[active=true]:` 变体（属性选择器权重更高）
+- ⚠️ `normalize.css` 已在 `apps/editor/src/style/tailwind.css` 里以 `@import 'normalize.css' layer(base)` 引入（**不要再从 main.ts 直接 import**）：未分层的 `button { font-size: 100% }` 会压掉按钮上的 `text-[12px]`。同理，覆盖 EP 时若选择器权重与 EP 打平（如 `.el-tabs--left .el-tabs__item.is-left`），靠加载顺序分胜负，需加一层选择器（`> .el-tabs__header`）稳定压住
 - Vite 配置 SCSS 全局注入：每个 SCSS 文件自动 `@use "@free-code/ui/src/styles/index.scss"`
 - Prettier: 120 字符宽、单引号、2 空格缩进、trailing commas
 - ESLint: vue3-recommended + TypeScript recommended + Prettier，允许 `any` 和非空断言

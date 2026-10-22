@@ -1,7 +1,6 @@
 import { computed, defineComponent, reactive, ref } from 'vue';
 import { ElCheckbox, ElScrollbar, ElTooltip } from 'element-plus';
 import type { CheckboxValueType } from 'element-plus';
-import { css } from '@emotion/css';
 import { useEditorStore } from '@free-code/store';
 import type { Action } from '@free-code/types';
 import { Button, JsonViewer } from '@free-code/ui';
@@ -9,45 +8,22 @@ import { FlowEditorDialog, flowToEvent } from '@free-code/flow';
 import type { FlowMode } from '@free-code/flow';
 import EventActionDialog from './EventActionDialog';
 import { SortableRow, DragHandle } from '@/components/SortableRow';
+import { cn } from '@/utils/cn';
 import { confirmDelete } from '@/utils/confirm';
 
-const box = css({ padding: '12px', display: 'flex', flexDirection: 'column', gap: '12px' });
-const label = css({ fontSize: '12px', color: '#909399' });
-const card = css({
-  border: '1px solid var(--border-color)',
-  borderRadius: '4px',
-  padding: '10px',
-  display: 'flex',
-  flexDirection: 'column',
-  gap: '8px',
-});
-const cardTitle = css({ fontSize: '14px', fontWeight: 600 });
-const titleRow = css({ display: 'flex', alignItems: 'center', gap: '8px', height: '32px' });
-const spacer = css({ flex: '1' });
-const actionRow = css({
-  height: '32px',
-  display: 'flex',
-  alignItems: 'center',
-  gap: '8px',
-  background: 'var(--background-color)',
-  borderRadius: '4px',
-});
+const box = 'p-3 flex flex-col gap-3';
+const label = 'text-[12px] text-[#909399]';
+const card = 'border border-border rounded p-2.5 flex flex-col gap-2';
+const cardTitle = 'text-[14px] font-semibold';
+const titleRow = 'flex items-center gap-2 h-8';
+const spacer = 'flex-1';
+const actionRow = 'h-8 flex items-center gap-2 bg-background rounded';
 /** 多选模式下的动作行：整行可点，hover 反馈 */
-const checkRow = css({
-  cursor: 'pointer',
-  transition: 'background 0.15s',
-  '&:hover': { background: 'rgba(0, 0, 0, 0.04)' },
-});
-const opRow = css({ display: 'flex', alignItems: 'center' });
+const checkRow = 'cursor-pointer transition-[background] duration-150 hover:bg-[rgba(0,0,0,0.04)]';
+const opRow = 'flex items-center';
 /** 动作摘要：单行、超长省略号（flex 弹性收缩由 tooltip 外层承担），不自动换行 */
-const summary = css({
-  fontSize: '12px',
-  overflow: 'hidden',
-  textOverflow: 'ellipsis',
-  whiteSpace: 'nowrap',
-  width: '100%',
-});
-const emptyHint = css({ fontSize: '12px', color: '#c0c4cc', padding: '4px 0' });
+const summary = 'text-[12px] overflow-hidden text-ellipsis whitespace-nowrap w-full';
+const emptyHint = 'text-[12px] text-[#c0c4cc] py-1';
 
 /**
  * 事件配置面板：只做结构展示（事件卡片 + 动作摘要 + JsonViewer 总览），
@@ -275,7 +251,7 @@ export default defineComponent({
                     >
                       {({ drag }: { drag: (element: any) => void }) => (
                         <div
-                          class={inMulti ? `${actionRow} ${checkRow}` : actionRow}
+                          class={cn(actionRow, inMulti && checkRow)}
                           onClick={inMulti ? () => toggleCheck(event.value, index) : undefined}
                         >
                           {!inMulti ? <DragHandle drag={drag} /> : null}

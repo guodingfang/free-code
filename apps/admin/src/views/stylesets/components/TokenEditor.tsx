@@ -16,7 +16,7 @@ import {
   Timer,
   Warning,
 } from '@element-plus/icons-vue';
-import { css } from '@emotion/css';
+import { cn } from '@/utils/cn';
 import { STYLE_SET_TOKEN_KEYS, type StyleSetMode, type StyleSetTokenKey } from '@free-code/types';
 import { TOKEN_CATALOG, TOKEN_GROUPS, type TokenGroupId } from '@free-code/ui';
 import { getModeInitialValue, getTokenDefaultHint, isTokenOverridden } from '../tokenDefaults';
@@ -42,262 +42,99 @@ interface TokenSection {
   keys: StyleSetTokenKey[];
 }
 
-const rootClass = css({
-  display: 'flex',
-  flexDirection: 'column',
-  flex: 1,
-  minHeight: 0,
-});
+const rootClass = 'flex min-h-0 flex-1 flex-col';
 
-const toolbarClass = css({
-  display: 'flex',
-  alignItems: 'center',
-  gap: '10px',
-  flexWrap: 'wrap',
-  paddingBottom: '10px',
-});
+const toolbarClass = 'flex flex-wrap items-center gap-2.5 pb-2.5';
 
-const toolbarTitleClass = css({
-  fontSize: '14px',
-  fontWeight: 600,
-  color: 'var(--el-text-color-primary)',
-});
+const toolbarTitleClass = 'text-[15px] font-semibold text-foreground-emphasis';
 
-const countPillClass = css({
-  padding: '1px 8px',
-  borderRadius: '10px',
-  fontSize: '12px',
-  lineHeight: '18px',
-  color: 'var(--el-color-primary)',
-  background: 'var(--el-color-primary-light-9)',
-  whiteSpace: 'nowrap',
-});
+const countPillClass =
+  'whitespace-nowrap rounded-full bg-primary/10 px-2 py-0.5 text-[12px] leading-[18px] text-primary';
 
-const toolbarSpacerClass = css({ flex: 1 });
+const toolbarSpacerClass = 'flex-1';
 
-const searchClass = css({ width: '210px' });
+// ElInput 自带未分层的 `width: var(--el-input-width)`（100%），覆盖宽度必须加 !
+const searchClass = 'w-[210px]!';
 
-const filterSwitchClass = css({
-  display: 'inline-flex',
-  alignItems: 'center',
-  gap: '6px',
-  fontSize: '12px',
-  color: 'var(--el-text-color-regular)',
-  cursor: 'pointer',
-  whiteSpace: 'nowrap',
-  userSelect: 'none',
-});
+const filterSwitchClass =
+  'inline-flex cursor-pointer select-none items-center gap-1.5 whitespace-nowrap text-[12px] text-foreground-secondary';
 
-const bodyClass = css({
-  display: 'flex',
-  flex: 1,
-  minHeight: 0,
-  border: '1px solid var(--el-border-color-lighter)',
-  borderRadius: '8px',
-  overflow: 'hidden',
-});
+const bodyClass = 'flex min-h-0 flex-1 overflow-hidden rounded-lg border border-border-light';
 
-const navClass = css({
-  width: '184px',
-  flexShrink: 0,
-  borderRight: '1px solid var(--el-border-color-lighter)',
-  background: 'var(--el-fill-color-lighter)',
-});
+// ElScrollbar 根节点本身不设置宽度 / 背景 / 边框，utility 可直接生效
+const navClass = 'w-[184px] shrink-0 border-r border-border-light bg-background-subtle';
 
-const navInnerClass = css({ padding: '6px' });
+const navInnerClass = 'p-1.5';
 
-const navItemClass = css({
-  display: 'flex',
-  alignItems: 'center',
-  gap: '8px',
-  width: '100%',
-  marginBottom: '2px',
-  padding: '7px 8px',
-  border: 'none',
-  borderRadius: '6px',
-  background: 'transparent',
-  color: 'var(--el-text-color-regular)',
-  fontSize: '13px',
-  textAlign: 'left',
-  cursor: 'pointer',
-  transition: 'background-color 0.15s, color 0.15s',
-  '&:hover': {
-    background: 'var(--el-fill-color)',
-    color: 'var(--el-text-color-primary)',
-  },
-});
+const navItemClass = [
+  'mb-0.5 flex w-full cursor-pointer items-center gap-2 rounded-base border-0 bg-transparent px-2 py-[7px]',
+  'text-left text-[13px] text-foreground-secondary transition-colors duration-150',
+  'hover:bg-background-hover hover:text-foreground-emphasis',
+].join(' ');
 
-const navItemActiveClass = css({
-  background: 'var(--el-color-primary-light-9)',
-  color: 'var(--el-color-primary)',
-  fontWeight: 500,
-  '&:hover': {
-    background: 'var(--el-color-primary-light-9)',
-    color: 'var(--el-color-primary)',
-  },
-});
+// 选中态挂在 data-active 变体上：属性选择器权重高于基础 hover，避免同一层 utility 互相覆盖
+const navItemActiveClass = [
+  'data-[active=true]:bg-primary/[0.12] data-[active=true]:font-medium data-[active=true]:text-primary',
+  'data-[active=true]:hover:bg-primary/[0.12] data-[active=true]:hover:text-primary',
+].join(' ');
 
-const navIconClass = css({
-  width: '14px',
-  height: '14px',
-  flexShrink: 0,
-});
+const navIconClass = 'size-3.5 shrink-0';
 
-const navLabelClass = css({
-  flex: 1,
-  minWidth: 0,
-  overflow: 'hidden',
-  textOverflow: 'ellipsis',
-  whiteSpace: 'nowrap',
-});
+const navLabelClass = 'min-w-0 flex-1 truncate';
 
-const navCountClass = css({
-  fontSize: '11px',
-  color: 'var(--el-text-color-placeholder)',
-  fontVariantNumeric: 'tabular-nums',
-});
+const navCountClass = 'text-[11px] tabular-nums';
 
-const navCountModifiedClass = css({ color: 'var(--el-color-primary)' });
+const navCountIdleClass = 'text-foreground-disabled';
 
-const panelClass = css({
-  flex: 1,
-  minWidth: 0,
-});
+const navCountModifiedClass = 'text-primary';
 
-const panelInnerClass = css({
-  padding: '14px 16px 16px',
-});
+const panelClass = 'min-w-0 flex-1';
 
-const sectionClass = css({
-  '& + &': { marginTop: '18px' },
-});
+// 分组之间的间距由容器的 gap 统一处理（原 `& + &` 的 18px 收敛为 16px）
+const panelInnerClass = 'flex flex-col gap-4 px-4 pt-3.5 pb-4';
 
-const sectionHeaderClass = css({
-  display: 'flex',
-  alignItems: 'baseline',
-  gap: '8px',
-  marginBottom: '8px',
-});
+const sectionHeaderClass = 'mb-2 flex items-baseline gap-2';
 
-const sectionTitleClass = css({
-  fontSize: '13px',
-  fontWeight: 600,
-  color: 'var(--el-text-color-primary)',
-});
+const sectionTitleClass = 'text-[15px] font-semibold text-foreground-emphasis';
 
-const sectionMetaClass = css({
-  fontSize: '12px',
-  color: 'var(--el-text-color-secondary)',
-});
+const sectionMetaClass = 'text-[12px] text-foreground-secondary';
 
-const gridClass = css({
-  display: 'grid',
-  gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-  gap: '10px 12px',
-  '@media (max-width: 900px)': {
-    gridTemplateColumns: '1fr',
-  },
-});
+// 原 max-width: 900px 单列语义，用 Tailwind 的 min-[900px] 变体表达
+const gridClass = 'grid grid-cols-1 gap-x-3 gap-y-2.5 min-[900px]:grid-cols-2';
 
-const cardClass = css({
-  padding: '8px 10px 7px',
-  border: '1px solid var(--el-border-color-lighter)',
-  borderRadius: '6px',
-  background: 'var(--el-bg-color)',
-  transition: 'border-color 0.15s, background-color 0.15s',
-  '&:hover': { borderColor: 'var(--el-border-color)' },
-});
+const cardClass = [
+  'rounded-lg border border-border-light bg-background-white px-2.5 py-2',
+  'transition-colors duration-150 hover:border-border',
+].join(' ');
 
-const cardModifiedClass = css({
-  borderColor: 'var(--el-color-primary-light-5)',
-  background: 'var(--el-color-primary-light-9)',
-  '&:hover': { borderColor: 'var(--el-color-primary-light-3)' },
-});
+// 同 navItemActiveClass：用 data 变体保证选中态的底色 / 描边不被基础 hover 覆盖
+const cardModifiedClass = [
+  'data-[modified=true]:border-primary/[0.5] data-[modified=true]:bg-primary/10',
+  'data-[modified=true]:hover:border-primary/[0.3]',
+].join(' ');
 
-const cardHeaderClass = css({
-  display: 'flex',
-  alignItems: 'center',
-  gap: '6px',
-  minHeight: '20px',
-  marginBottom: '6px',
-});
+const cardHeaderClass = 'mb-1.5 flex min-h-5 items-center gap-1.5';
 
-const cardLabelClass = css({
-  flex: 1,
-  minWidth: 0,
-  fontSize: '12px',
-  fontWeight: 500,
-  color: 'var(--el-text-color-primary)',
-  overflow: 'hidden',
-  textOverflow: 'ellipsis',
-  whiteSpace: 'nowrap',
-});
+const cardLabelClass = 'min-w-0 flex-1 truncate text-[12px] font-medium text-foreground-emphasis';
 
-const modifiedDotClass = css({
-  width: '6px',
-  height: '6px',
-  borderRadius: '50%',
-  background: 'var(--el-color-primary)',
-  flexShrink: 0,
-});
+const modifiedDotClass = 'size-1.5 shrink-0 rounded-full bg-primary';
 
-const resetButtonClass = css({
-  display: 'inline-flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  width: '20px',
-  height: '20px',
-  padding: 0,
-  flexShrink: 0,
-  border: 'none',
-  borderRadius: '4px',
-  background: 'transparent',
-  color: 'var(--el-text-color-placeholder)',
-  cursor: 'pointer',
-  '& svg': { width: '13px', height: '13px' },
-  '&:hover': {
-    color: 'var(--el-color-primary)',
-    background: 'var(--el-color-primary-light-9)',
-  },
-});
+const resetButtonClass = [
+  'inline-flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-sm border-0 bg-transparent p-0',
+  'text-foreground-disabled transition-colors duration-150 hover:bg-primary/10 hover:text-primary',
+  '[&>svg]:size-[13px]',
+].join(' ');
 
-const colorRowClass = css({
-  display: 'flex',
-  alignItems: 'center',
-  gap: '6px',
-});
+const colorRowClass = 'flex items-center gap-1.5';
 
-const swatchClass = css({
-  flexShrink: 0,
-  '.el-color-picker__trigger': {
-    width: '28px',
-    height: '28px',
-    padding: '3px',
-  },
-});
+// ElColorPicker 根节点被 EP 写死为 32×32（size=small 时 24×24），加 ! 才能把取色触发器撑到 28
+const swatchClass = 'size-7! shrink-0';
 
-const hintClass = css({
-  marginTop: '5px',
-  fontSize: '11px',
-  lineHeight: '16px',
-  color: 'var(--el-text-color-placeholder)',
-  overflow: 'hidden',
-  textOverflow: 'ellipsis',
-  whiteSpace: 'nowrap',
-});
+const hintClass = 'mt-1.5 truncate text-[11px] leading-4 text-foreground-disabled';
 
-const keyClass = css({
-  fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
-});
+const keyClass = 'font-mono';
 
-const emptyClass = css({
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  minHeight: '180px',
-  fontSize: '13px',
-  color: 'var(--el-text-color-placeholder)',
-});
+const emptyClass = 'flex min-h-[180px] items-center justify-center text-[13px] text-foreground-disabled';
 
 /**
  * 样式集 Token 编辑器：
@@ -400,7 +237,11 @@ export default defineComponent({
       const def = TOKEN_CATALOG[key];
       const overridden = isOverridden(key);
       return (
-        <div key={key} class={[cardClass, overridden ? cardModifiedClass : '']}>
+        <div
+          key={key}
+          class={cn(cardClass, overridden && cardModifiedClass)}
+          data-modified={overridden ? 'true' : undefined}
+        >
           <div class={cardHeaderClass}>
             <span class={cardLabelClass} title={def.label}>
               {def.label}
@@ -424,7 +265,7 @@ export default defineComponent({
     const renderSection = (section: TokenSection) => {
       const modified = section.keys.filter(isOverridden).length;
       return (
-        <section key={section.id} class={sectionClass}>
+        <section key={section.id}>
           <div class={sectionHeaderClass}>
             <span class={sectionTitleClass}>{section.label}</span>
             <span class={sectionMetaClass}>
@@ -480,12 +321,13 @@ export default defineComponent({
                     <button
                       key={group.id}
                       type="button"
-                      class={[navItemClass, active ? navItemActiveClass : '']}
+                      class={cn(navItemClass, active && navItemActiveClass)}
+                      data-active={active ? 'true' : undefined}
                       onClick={() => (activeGroup.value = group.id)}
                     >
                       <Icon class={navIconClass} />
                       <span class={navLabelClass}>{group.label}</span>
-                      <span class={[navCountClass, modified > 0 ? navCountModifiedClass : '']}>
+                      <span class={cn(navCountClass, modified > 0 ? navCountModifiedClass : navCountIdleClass)}>
                         {modified > 0 ? `${modified}/${group.tokenKeys.length}` : group.tokenKeys.length}
                       </span>
                     </button>

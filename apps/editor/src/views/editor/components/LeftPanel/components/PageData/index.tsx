@@ -1,5 +1,4 @@
 import { computed, defineComponent, defineAsyncComponent, ref, toRaw } from 'vue';
-import { css } from '@emotion/css';
 import { ElMessage } from 'element-plus';
 import { Button, PanelToolbar } from '@free-code/ui';
 import { usePageStore, useDataStore } from '@free-code/store';
@@ -9,25 +8,8 @@ const CodeEditor = defineAsyncComponent(() =>
   import('@free-code/ui/src/CodeEditor').then((module) => module.CodeEditor),
 );
 
-const dirtyChipClass = css({
-  display: 'inline-flex',
-  alignItems: 'center',
-  gap: '4px',
-  height: '20px',
-  padding: '0 8px',
-  borderRadius: '999px',
-  background: 'color-mix(in srgb, var(--warning-color) 14%, transparent)',
-  fontSize: '11px',
-  lineHeight: '16px',
-  color: 'var(--warning-color)',
-  '&::before': {
-    content: '""',
-    width: '5px',
-    height: '5px',
-    borderRadius: '50%',
-    background: 'currentColor',
-  },
-});
+const dirtyChipClass =
+  "inline-flex items-center gap-1 h-5 px-2 rounded-full bg-[color-mix(in_srgb,var(--warning-color)_14%,transparent)] text-[11px] leading-4 text-warning before:content-[''] before:w-[5px] before:h-[5px] before:rounded-full before:bg-current";
 
 export default defineComponent({
   setup() {
@@ -67,7 +49,7 @@ export default defineComponent({
 
     return () => {
       return (
-        <div class={css({ height: '100%', display: 'flex', flexDirection: 'column' })}>
+        <div class="h-full flex flex-col">
           <PanelToolbar>
             <Button type="primary" size="small" disabled={!dirty.value} onClick={handleApply}>
               应用
@@ -83,7 +65,7 @@ export default defineComponent({
           </PanelToolbar>
           {/* 必须双向绑定：CodeEditor 改内容只 emit update:modelValue，
               漏掉绑定的话「应用」解析到的仍是初始快照，页面看起来没生效 */}
-          <div class={css({ flex: 1, minHeight: 0 })}>
+          <div class="flex-1 min-h-0">
             <CodeEditor v-model={codeValue.value} />
           </div>
         </div>

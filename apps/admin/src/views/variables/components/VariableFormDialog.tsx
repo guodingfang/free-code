@@ -1,6 +1,5 @@
 import { defineComponent, reactive, ref, watch, computed } from 'vue';
 import { ElButton, ElInput, ElInputNumber, ElMessage, ElOption, ElSelect } from 'element-plus';
-import { css } from '@emotion/css';
 import type { ModuleItem, ModuleVariable, ModuleVariableType } from '@free-code/types';
 import { createVariableApi, updateVariableApi } from '@/api';
 import { Dialog, FormList } from '@free-code/ui';
@@ -209,7 +208,7 @@ export default defineComponent({
                       type="textarea"
                       rows={4}
                       placeholder={'JSON 对象，如 {"theme":"green"}'}
-                      class={css({ fontFamily: 'monospace', fontSize: '12px' })}
+                      class="font-mono text-[12px]"
                     />
                   ) : (
                     <ElInput v-model={form.valueText} placeholder="默认值（字符串）" />

@@ -23,10 +23,10 @@
   display: flex;
   align-items: center;
   width: 100%;
-  font-size: 14px;
+  font-size: 12px;
   color: var(--el-text-color-primary);
-  background: #fff;
-  box-shadow: 0 0 1px #888;
+  background: var(--el-bg-color);
+  box-shadow: inset 0 -1px 0 var(--el-border-color-lighter);
 
   .scroll-item {
     position: relative;
@@ -366,6 +366,112 @@
     &:hover {
       color: white;
       background-color: #b1b3b8;
+    }
+  }
+}
+
+/* ============================================================
+   admin 皮肤：页签条改为紧凑胶囊（仅 smart / card 模式，chrome 模式保持原样）
+   ============================================================ */
+
+.tags-view .scroll-container .tab .scroll-item:not(.chrome-item) {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 10px;
+  margin: 4px 2px;
+  line-height: 1;
+  color: var(--el-text-color-regular);
+  border-radius: 6px;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+
+  &:not(:first-child) {
+    padding-right: 10px;
+  }
+
+  &:hover {
+    color: var(--el-text-color-primary);
+    background: var(--el-fill-color-light);
+  }
+
+  &.is-active {
+    color: var(--el-color-primary);
+    background: color-mix(in srgb, var(--el-color-primary) 10%, transparent);
+    box-shadow: none;
+
+    &:hover {
+      background: color-mix(in srgb, var(--el-color-primary) 14%, transparent);
+    }
+  }
+
+  .tag-title {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  /* 关闭按钮改为跟随文字的行内小按钮，不再绝对定位预留 24px */
+  .el-icon-close {
+    position: static;
+    width: 14px;
+    height: 14px;
+    margin-left: 4px;
+    color: var(--el-text-color-secondary);
+    border-radius: 3px;
+    transform: none;
+
+    &:hover {
+      color: var(--el-text-color-primary);
+      background-color: var(--el-fill-color);
+    }
+  }
+
+  /* 灵动模式的 2px 下划线由胶囊底色承担 */
+  .schedule-active,
+  .schedule-in,
+  .schedule-out {
+    display: none;
+  }
+}
+
+.tags-view .arrow-left,
+.tags-view .arrow-right,
+.tags-view .arrow-down {
+  width: 28px;
+  height: 34px;
+  color: var(--el-text-color-secondary);
+  border: 0;
+  box-shadow: none;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+
+  &:hover {
+    color: var(--el-text-color-primary);
+    background: var(--el-fill-color-light);
+  }
+
+  svg {
+    width: 16px;
+    height: 16px;
+  }
+}
+
+.tags-view .contextmenu {
+  padding: 4px;
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 8px;
+  box-shadow: var(--el-box-shadow-light);
+
+  li {
+    padding: 6px 10px;
+    border-radius: 4px;
+
+    &:hover {
+      color: var(--el-color-primary);
+      background: var(--el-fill-color-light);
     }
   }
 }

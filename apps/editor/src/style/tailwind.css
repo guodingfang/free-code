@@ -1,16 +1,22 @@
 /**
  * editor 的 Tailwind v4 入口。
  *
- * 只引 theme + utilities，**不引 preflight**：
- * - editor 同时承载 Element Plus 和低代码画布，preflight 的全局 reset 会改掉
- *   Element Plus 与用户页面样式的默认表现（与 apps/admin 的做法一致）。
- * - 需要重置的部分由各组件自己用 utility 表达。
+ * 不引 preflight（editor 同时承载 Element Plus 和低代码画布，preflight 的全局 reset
+ * 会改掉 Element Plus 与用户页面样式的默认表现；与 apps/admin 的做法一致），
+ * 但把 normalize 收进 `@layer base` 当作 reset 基线。
  *
  * 语义 token 全部映射到 `@free-code/ui` 运行时注入的 CSS 变量：
  * 主题切换（浅色/深色/自定义样式集）不需要重建 Tailwind 配置，utility 引用的是
  * `var(--color-*)`，变量值在运行时变化会自动跟随。
  */
 @layer theme, base, components, utilities;
+/**
+ * normalize 必须进 base 层：它是 reset，不该和 utilities 打架。
+ * 直接 `import 'normalize.css'`（未分层）会压过 `@layer utilities` —— 例如
+ * `button { font-size: 100%; line-height: 1.15 }` 会让按钮上的 `text-[12px]` 失效；
+ * 逐条加 important 后缀虽然能赢，但等于把「分层 + 默认值由 reset 决定」的模型拆了。
+ */
+@import 'normalize.css' layer(base);
 @import 'tailwindcss/theme.css' layer(theme);
 @import 'tailwindcss/utilities.css' layer(utilities);
 

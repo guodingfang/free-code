@@ -1,5 +1,4 @@
 import { defineComponent, ref, onMounted } from 'vue';
-import { css } from '@emotion/css';
 import { getDashboardStatsApi, getVisitTrendApi, type DashboardApi } from '@/api';
 import { useECharts } from '@free-code/plugins/echarts';
 import { Page } from '@free-code/ui';
@@ -92,22 +91,16 @@ export default defineComponent({
     onMounted(load);
 
     return () => (
-      <Page class={css({ height: '100%' })} v-loading={loading.value}>
-        {/* 统计卡片 */}
-        <div class={css({ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px' })}>
+      <Page v-loading={loading.value}>
+        {/* 统计卡片：白面 + 细边框 + 左侧色条（色条颜色来自配置，走内联） */}
+        <div class="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
           {CARD_DEFS.map((card) => (
             <div
-              class={css({
-                background: 'var(--background-color)',
-                border: '1px solid var(--border-color)',
-                borderRadius: '10px',
-                padding: '20px',
-                boxShadow: 'var(--card-shadow, 0 2px 8px rgba(0,0,0,.06))',
-                borderLeft: `4px solid ${card.color}`,
-              })}
+              class="rounded-lg border border-l-[3px] border-border-light bg-background-white px-4 py-3.5"
+              style={{ borderLeftColor: card.color }}
             >
-              <div class={css({ fontSize: '13px', color: 'var(--el-text-color-secondary)' })}>{card.label}</div>
-              <div class={css({ fontSize: '28px', fontWeight: 600, marginTop: '8px', color: card.color })}>
+              <div class="text-xs text-foreground-secondary">{card.label}</div>
+              <div class="mt-1.5 text-[26px] font-semibold leading-none tabular-nums" style={{ color: card.color }}>
                 {stats.value[card.key]}
               </div>
             </div>
@@ -115,30 +108,14 @@ export default defineComponent({
         </div>
 
         {/* 图表区 */}
-        <div class={css({ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '16px', marginTop: '16px' })}>
-          <div
-            class={css({
-              background: 'var(--background-color)',
-              border: '1px solid var(--border-color)',
-              borderRadius: '10px',
-              padding: '16px',
-              boxShadow: 'var(--card-shadow, 0 2px 8px rgba(0,0,0,.06))',
-            })}
-          >
-            <div class={css({ fontSize: '15px', fontWeight: 600, marginBottom: '8px' })}>近 30 天访问趋势</div>
-            <div ref={trendRef} class={css({ height: '340px' })} />
+        <div class="mt-3 grid grid-cols-1 gap-3 xl:grid-cols-[2fr_1fr]">
+          <div class="min-w-0 rounded-lg border border-border-light bg-background-white p-4">
+            <div class="mb-1 text-[13px] font-semibold text-foreground-emphasis">近 30 天访问趋势</div>
+            <div ref={trendRef} class="h-[320px]" />
           </div>
-          <div
-            class={css({
-              background: 'var(--background-color)',
-              border: '1px solid var(--border-color)',
-              borderRadius: '10px',
-              padding: '16px',
-              boxShadow: 'var(--card-shadow, 0 2px 8px rgba(0,0,0,.06))',
-            })}
-          >
-            <div class={css({ fontSize: '15px', fontWeight: 600, marginBottom: '8px' })}>页面发布情况</div>
-            <div ref={pieRef} class={css({ height: '340px' })} />
+          <div class="min-w-0 rounded-lg border border-border-light bg-background-white p-4">
+            <div class="mb-1 text-[13px] font-semibold text-foreground-emphasis">页面发布情况</div>
+            <div ref={pieRef} class="h-[320px]" />
           </div>
         </div>
       </Page>

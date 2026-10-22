@@ -1,7 +1,6 @@
 import { computed, defineComponent, reactive, ref } from 'vue';
 import { ElCheckbox, ElScrollbar } from 'element-plus';
 import type { CheckboxValueType } from 'element-plus';
-import { css } from '@emotion/css';
 import { usePageStore } from '@free-code/store';
 import type { PageVariable } from '@free-code/types';
 import VariableDialog from './VariableDialog';
@@ -12,15 +11,9 @@ import DataPreviewDialog from '@/components/DataPreviewDialog';
 import { confirmDelete } from '@/utils/confirm';
 import { hintTextClass } from '../../../../styles/editorUi';
 
-const grow = css({ flex: '1' });
-const listClass = css({ display: 'flex', flexDirection: 'column', gap: '8px', padding: '10px 12px 16px' });
-const opRow = css({
-  display: 'flex',
-  alignItems: 'center',
-  gap: '8px',
-  padding: '8px 12px',
-  borderTop: '1px solid var(--border-color-light)',
-});
+const grow = 'flex-1';
+const listClass = 'flex flex-col gap-2 pt-2.5 px-3 pb-4';
+const opRow = 'flex items-center gap-2 px-3 py-2 border-t border-border-light';
 
 export default defineComponent({
   setup() {
@@ -94,7 +87,7 @@ export default defineComponent({
     };
 
     return () => (
-      <div class={css({ display: 'flex', flexDirection: 'column', height: '100%' })}>
+      <div class="flex flex-col h-full">
         <PanelToolbar>
           <Button type="primary" size="small" onClick={startCreate}>
             新增
@@ -126,7 +119,7 @@ export default defineComponent({
           ) : null}
         </PanelToolbar>
 
-        <ElScrollbar class={css({ flex: 1, minHeight: 0 })}>
+        <ElScrollbar class="flex-1 min-h-0">
           {variables.value.length === 0 ? (
             <PanelEmpty
               icon="lucide:variable"

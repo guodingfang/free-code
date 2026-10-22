@@ -1,7 +1,6 @@
 import { defineComponent, reactive, ref, onMounted } from 'vue';
 import { ElButton, ElMessage, ElMessageBox, ElSpace, ElTag } from 'element-plus';
 import { Plus, Edit, Delete, Lock } from '@element-plus/icons-vue';
-import { css } from '@emotion/css';
 import type { RoleItem } from '@free-code/types';
 import { getRoleListApi, deleteRoleApi } from '@/api';
 import { VxeGridWrap, TableGrid, type ITableColumn } from '@free-code/plugins/vxe-grid';
@@ -75,17 +74,17 @@ export default defineComponent({
 
     onMounted(load);
 
+    // Page 自带 gap:10px，用 important 覆盖为 12px；高度 / flex 列布局由 Page 自身提供
     return () => (
-      <Page class={css({ height: '100%', display: 'flex', flexDirection: 'column', gap: '12px' })}>
-        <Card class={css({ flex: 1, minHeight: 0 })} padding="20px">
+      <Page class="gap-3!">
+        <Card class="flex-1 min-h-0" padding="16px">
           <VxeGridWrap columns={columns} data={list.value} loading={loading.value} autoHeight>
             {{
               'grid-header': () => (
-                <div
-                  class={css({ display: 'flex', alignItems: 'center', gap: '12px', padding: '0 16px', width: '100%' })}
-                >
-                  <div class={css({ color: 'var(--el-text-color-secondary)' })}>共 {list.value.length} 个角色</div>
-                  <div class={css({ flex: 1 })} />
+                <div class="flex w-full items-center gap-2">
+                  <span class="text-[15px] font-semibold text-foreground-emphasis">角色管理</span>
+                  <span class="text-xs text-foreground-secondary">共 {list.value.length} 个</span>
+                  <div class="flex-1" />
                   <ElButton type="primary" onClick={openCreate}>
                     <Plus />
                     新建角色

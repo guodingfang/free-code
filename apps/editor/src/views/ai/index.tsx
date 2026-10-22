@@ -1,5 +1,4 @@
 import { defineComponent } from 'vue';
-import { css } from '@emotion/css';
 import { AiChat } from '@free-code/ai';
 
 /**
@@ -10,40 +9,12 @@ export default defineComponent({
   name: 'AiDemo',
   setup() {
     return () => (
-      <div
-        class={css({
-          height: '100vh',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          background: 'var(--el-bg-color-page, #f5f7fa)',
-        })}
-      >
-        <div
-          class={css({
-            width: '520px',
-            height: '720px',
-            maxWidth: 'calc(100vw - 32px)',
-            maxHeight: 'calc(100vh - 32px)',
-            display: 'flex',
-            flexDirection: 'column',
-            background: 'var(--el-bg-color, #fff)',
-            borderRadius: '12px',
-            boxShadow: '0 8px 30px rgba(0,0,0,0.08)',
-            overflow: 'hidden',
-          })}
-        >
-          <div
-            class={css({
-              padding: '14px 20px',
-              borderBottom: '1px solid var(--el-border-color-lighter, #ebeef5)',
-              fontWeight: 600,
-              color: 'var(--el-text-color-primary, #303133)',
-            })}
-          >
+      <div class="h-screen flex items-center justify-center bg-[var(--el-bg-color-page,#f5f7fa)]">
+        <div class="w-130 h-180 max-w-[calc(100vw_-_32px)] max-h-[calc(100vh_-_32px)] flex flex-col bg-[var(--el-bg-color,#fff)] rounded-xl shadow-[0_8px_30px_rgba(0,0,0,0.08)] overflow-hidden">
+          <div class="py-3.5 px-5 border-b border-[var(--el-border-color-lighter,#ebeef5)] font-semibold text-[var(--el-text-color-primary,#303133)]">
             AI 对话组件演示
           </div>
-          <div class={css({ flex: 1, minHeight: 0, display: 'flex' })}>
+          <div class="flex-1 min-h-0 flex">
             <AiChat />
           </div>
         </div>

@@ -1,7 +1,6 @@
 import { defineComponent, reactive, ref, onMounted } from 'vue';
 import { ElButton, ElMessage, ElMessageBox, ElSpace, ElTag } from 'element-plus';
 import { Plus } from '@element-plus/icons-vue';
-import { css } from '@emotion/css';
 import type { ModuleItem, ModuleVariable, ModuleVariableType } from '@free-code/types';
 import { deleteVariableApi, getModuleListApi, getVariableListApi } from '@/api';
 import { VxeGridWrap, TableGrid, type ITableColumn } from '@free-code/plugins/vxe-grid';
@@ -27,8 +26,7 @@ const VALUE_TYPE_TAG: Record<ModuleVariableType, 'primary' | 'warning' | 'succes
 /** 值展示：object → 缩进 JSON，boolean → true/false，其余原样 */
 const formatValue = (variable: ModuleVariable): string => {
   if (variable.value === null || variable.value === undefined || variable.value === '') return '—';
-  if (variable.valueType === 'object' && typeof variable.value === 'object')
-    return JSON.stringify(variable.value);
+  if (variable.valueType === 'object' && typeof variable.value === 'object') return JSON.stringify(variable.value);
   return String(variable.value);
 };
 
@@ -173,18 +171,19 @@ export default defineComponent({
       }
     });
 
+    // Page 自带 gap:10px，用 important 覆盖为 12px；高度 / flex 列布局由 Page 自身提供
     return () => (
       <Page
-        class={css({ height: '100%', display: 'flex', flexDirection: 'column', gap: '12px' })}
+        class="gap-3!"
         v-slots={{
           header: () => (
-            <Card padding="20px">
-              <SearchForm modelValue={searchForm} schema={searchProps} onSearch={onSearch} />
+            <Card padding="16px">
+              <SearchForm title="页面变量" modelValue={searchForm} schema={searchProps} onSearch={onSearch} />
             </Card>
           ),
         }}
       >
-        <Card class={css({ flex: 1, minHeight: 0 })} padding="20px">
+        <Card class="flex-1 min-h-0" padding="16px">
           <VxeGridWrap columns={columns} data={list.value} loading={loading.value} autoHeight>
             {{
               'grid-header': () => (
@@ -218,17 +217,13 @@ export default defineComponent({
                         {VALUE_TYPE_LABEL[row.valueType] || row.valueType}
                       </ElTag>
                     ),
-                    value: ({ row }: any) => (
-                      <span class={css({ textAlign: 'left', fontFamily: 'monospace', fontSize: '12px' })}>{formatValue(row)}</span>
-                    ),
+                    value: ({ row }: any) => <span class="text-left font-mono text-[12px]">{formatValue(row)}</span>,
                     status: ({ row }: any) => (
                       <ElTag size="small" type={STATUS_TAG[row.status] || 'info'}>
                         {STATUS_LABEL[row.status] || row.status}
                       </ElTag>
                     ),
-                    description: ({ row }: any) => (
-                      <span class={css({ textAlign: 'left' })}>{row.description || '—'}</span>
-                    ),
+                    description: ({ row }: any) => <span class="text-left">{row.description || '—'}</span>,
                     action: ({ row }: any) => (
                       <ElSpace>
                         <ElButton size="small" link type="primary" onClick={() => openEdit(row)}>
@@ -246,7 +241,12 @@ export default defineComponent({
           </VxeGridWrap>
         </Card>
 
-        <VariableFormDialog v-model={dialogVisible.value} variable={editing.value} modules={modules.value} onSaved={load} />
+        <VariableFormDialog
+          v-model={dialogVisible.value}
+          variable={editing.value}
+          modules={modules.value}
+          onSaved={load}
+        />
       </Page>
     );
   },

@@ -3,7 +3,6 @@ import { ElScrollbar, ElTree } from 'element-plus';
 import type Node from 'element-plus/es/components/tree/src/model/node';
 import { usePageStore, useEditorStore } from '@free-code/store';
 import { ArrowRightBold } from '@element-plus/icons-vue';
-import { css } from '@emotion/css';
 import { ComItemType } from '@free-code/types';
 import { PanelHeader } from '@free-code/ui';
 
@@ -178,9 +177,9 @@ export default defineComponent({
 
     return () => {
       return (
-        <div class={css({ display: 'flex', flexDirection: 'column', height: '100%' })}>
+        <div class="flex flex-col h-full">
           <PanelHeader title={`${treeKey.value} 个节点`} meta="拖拽调整层级" />
-          <ElScrollbar class={css({ flex: 1, minHeight: 0, padding: '0 8px 12px' })}>
+          <ElScrollbar class="flex-1 min-h-0 px-2 pb-3">
             <ElTree
               ref={treeRef}
               key={treeKey.value}

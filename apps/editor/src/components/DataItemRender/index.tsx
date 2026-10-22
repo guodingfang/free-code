@@ -1,77 +1,21 @@
 import { defineComponent } from 'vue';
 import type { PropType } from 'vue';
 import { ElCheckbox, ElTag, ElTooltip } from 'element-plus';
-import { css } from '@emotion/css';
+import { cn } from '@/utils/cn';
 import { SortableRow, DragHandle } from '@/components/SortableRow';
 import { Button } from '@free-code/ui';
 
-/** hover 时浮出的操作按钮区域 */
-const hoverZoneClass = 'data-item-hover-zone';
-
-const row = css({
-  position: 'relative',
-  display: 'flex',
-  alignItems: 'center',
-  gap: '8px',
-  padding: '8px 10px',
-  border: '1px solid var(--border-color-light)',
-  borderRadius: '8px',
-  background: 'var(--background-color-white)',
-  transition: 'border-color .15s, background-color .15s, box-shadow .15s',
-  '&:hover': {
-    borderColor: 'color-mix(in srgb, var(--primary-color) 35%, var(--border-color-light))',
-    background: 'var(--background-color-subtle)',
-  },
-  [`&:hover .${hoverZoneClass}`]: { opacity: 1 },
-});
-const checkRow = css({
-  cursor: 'pointer',
-  transition: 'background-color .15s',
-  '&:hover': { background: 'var(--background-color-hover)' },
-});
-const content = css({ flex: '1', minWidth: '0', display: 'flex', flexDirection: 'column', gap: '2px' });
-const nameLine = css({ display: 'flex', alignItems: 'center', gap: '4px', minWidth: '0' });
-const nameText = css({
-  fontSize: '13px',
-  lineHeight: '18px',
-  color: 'var(--foreground-color)',
-  overflow: 'hidden',
-  textOverflow: 'ellipsis',
-  whiteSpace: 'nowrap',
-  cursor: 'pointer',
-  transition: 'color .15s',
-  '&:hover': { color: 'var(--primary-color)' },
-});
-const descText = css({
-  fontSize: '12px',
-  lineHeight: '16px',
-  color: 'var(--foreground-color-secondary)',
-  overflow: 'hidden',
-  textOverflow: 'ellipsis',
-  whiteSpace: 'nowrap',
-});
-const hoverZone = css({
-  position: 'absolute',
-  top: 0,
-  right: 0,
-  bottom: 0,
-  display: 'flex',
-  alignItems: 'center',
-  paddingRight: '8px',
-  paddingLeft: '56px',
-  borderRadius: '0 7px 7px 0',
-  opacity: 0,
-  transition: 'opacity .15s ease',
-  pointerEvents: 'none',
-  background: 'linear-gradient(to left, var(--background-color-subtle) 55%, transparent)',
-  '& > *': { pointerEvents: 'auto' },
-});
-const badgeCss = css({
-  flexShrink: 0,
-  cursor: 'pointer',
-  userSelect: 'none',
-  '&:active': { opacity: 0.8 },
-});
+const row =
+  'group relative flex items-center gap-2 px-2.5 py-2 border border-border-light rounded-lg bg-background-white transition-[border-color,background-color,box-shadow] duration-150 hover:border-[color-mix(in_srgb,var(--primary-color)_35%,var(--border-color-light))] hover:bg-background-subtle';
+const checkRow = 'cursor-pointer transition-[background-color] duration-150 hover:bg-background-hover';
+const content = 'flex-1 min-w-0 flex flex-col gap-0.5';
+const nameLine = 'flex items-center gap-1 min-w-0';
+const nameText =
+  'text-[13px] leading-[18px] text-foreground overflow-hidden text-ellipsis whitespace-nowrap cursor-pointer transition-[color] duration-150 hover:text-primary';
+const descText = 'text-[12px] leading-4 text-foreground-secondary overflow-hidden text-ellipsis whitespace-nowrap';
+const hoverZone =
+  'absolute top-0 right-0 bottom-0 flex items-center pr-2 pl-14 rounded-r-[7px] opacity-0 transition-opacity duration-150 pointer-events-none bg-[linear-gradient(to_left,var(--background-color-subtle)_55%,transparent)] group-hover:opacity-100 [&>*]:pointer-events-auto';
+const badgeCss = 'shrink-0 cursor-pointer select-none active:opacity-80';
 
 /** 行内附加标签（列表徽标用：拦截器生效链统计，可点击直达对应编辑） */
 export interface DataItemBadge {
@@ -117,10 +61,7 @@ export default defineComponent({
         onReorder={props.onReorder}
       >
         {({ drag }: { drag: (element: any) => void }) => (
-          <div
-            class={`${row}${props.multiMode ? ` ${checkRow}` : ''}`}
-            onClick={props.multiMode ? props.onToggleCheck : undefined}
-          >
+          <div class={cn(row, props.multiMode && checkRow)} onClick={props.multiMode ? props.onToggleCheck : undefined}>
             {!props.multiMode ? <DragHandle drag={drag} /> : null}
             {props.multiMode ? <ElCheckbox modelValue={props.checked} style={{ pointerEvents: 'none' }} /> : null}
             <div class={content}>
@@ -187,7 +128,7 @@ export default defineComponent({
               ) : null}
             </div>
             {!props.multiMode ? (
-              <div class={`${hoverZone} ${hoverZoneClass}`}>
+              <div class={hoverZone}>
                 {props.isReference ? (
                   <Button size="small" plain onClick={() => props.onEdit()}>
                     查看

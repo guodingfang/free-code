@@ -1,36 +1,16 @@
 import { defineComponent } from 'vue';
 import { ElTooltip } from 'element-plus';
-import { css } from '@emotion/css';
 import { Eye, Palette, Rocket, Save, Sparkles } from '@free-code/icons';
 import { Button, IconButton } from '@free-code/ui';
 import { ThemesPopover } from '@free-code/ui/src/Themes';
 import UserChip from './UserChip';
 import { dividerClass } from '../styles';
 
-const actionsClass = css({ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 });
+const actionsClass = 'flex items-center gap-2 shrink-0';
 
 /** AI 助手入口：主色渐变 + 图标，和普通描边按钮区分开，一眼能找到 */
-const assistantButtonClass = css({
-  display: 'inline-flex',
-  alignItems: 'center',
-  gap: '6px',
-  height: '32px',
-  padding: '0 12px',
-  border: '1px solid var(--el-color-primary-light-7)',
-  borderRadius: '6px',
-  background: 'linear-gradient(135deg, var(--el-color-primary-light-9), var(--el-color-primary-light-8))',
-  color: 'var(--primary-color)',
-  fontFamily: 'inherit',
-  fontSize: '13px',
-  fontWeight: 500,
-  whiteSpace: 'nowrap',
-  cursor: 'pointer',
-  transition: 'border-color .15s, box-shadow .15s',
-  '&:hover': {
-    borderColor: 'var(--el-color-primary-light-5)',
-    boxShadow: '0 2px 8px var(--el-color-primary-light-8)',
-  },
-});
+const assistantButtonClass =
+  'inline-flex items-center gap-1.5 h-8 px-3 border border-[var(--el-color-primary-light-7)] rounded-md bg-[linear-gradient(135deg,var(--el-color-primary-light-9),var(--el-color-primary-light-8))] text-primary font-[inherit] text-[13px] font-medium whitespace-nowrap cursor-pointer transition-[border-color,box-shadow] duration-150 hover:border-[var(--el-color-primary-light-5)] hover:shadow-[0_2px_8px_var(--el-color-primary-light-8)]';
 
 /** 顶栏右侧操作区：页面动作 / AI 助手 / 主题 / 当前用户 */
 export default defineComponent({

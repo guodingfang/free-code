@@ -1,5 +1,4 @@
 import { defineAsyncComponent, defineComponent, ref } from 'vue';
-import { css } from '@emotion/css';
 import { Dialog } from '@free-code/ui';
 import { Sparkles } from '@free-code/icons';
 
@@ -9,143 +8,42 @@ import { Sparkles } from '@free-code/icons';
  */
 const AiChat = defineAsyncComponent(() => import('@free-code/ai').then((module) => module.AiChat));
 
-const dialogClass = css({
-  '.el-dialog__header': {
-    paddingBottom: '16px',
-    marginRight: 0,
-    borderBottom: '1px solid var(--border-color-light)',
-  },
-  // 通用 Dialog 默认给滚动条留 10px 内边距；聊天区自管滚动，这里去掉避免右侧留白
-  '.el-dialog__body .el-scrollbar': {
-    paddingRight: '0 !important',
-  },
-});
+/** Element Plus 弹框内部节点覆盖，样式在 style/element-plus-skin.css */
+const dialogClass = 'editor-ai-dialog';
 
-const headerWrapClass = css({
-  display: 'flex',
-  alignItems: 'center',
-  gap: '10px',
-  paddingRight: '28px',
-  minWidth: 0,
-});
+const headerWrapClass = 'flex items-center gap-2.5 pr-7 min-w-0';
 
-const headerIconClass = css({
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  width: '32px',
-  height: '32px',
-  flexShrink: 0,
-  borderRadius: '10px',
-  color: '#fff',
-  background: 'linear-gradient(135deg, var(--primary-color), var(--el-color-primary-light-3))',
-  boxShadow: '0 2px 8px var(--el-color-primary-light-8)',
-});
+const headerIconClass =
+  'flex items-center justify-center w-8 h-8 shrink-0 rounded-[10px] text-white bg-[linear-gradient(135deg,var(--primary-color),var(--el-color-primary-light-3))] shadow-[0_2px_8px_var(--el-color-primary-light-8)]';
 
-const headerTextClass = css({ display: 'flex', flexDirection: 'column', gap: '2px', minWidth: 0 });
+const headerTextClass = 'flex flex-col gap-0.5 min-w-0';
 
-const headerTitleLineClass = css({ display: 'flex', alignItems: 'center', gap: '6px' });
+const headerTitleLineClass = 'flex items-center gap-1.5';
 
-const headerTitleClass = css({
-  fontSize: '15px',
-  fontWeight: 600,
-  lineHeight: '20px',
-  color: 'var(--foreground-color-emphasis)',
-});
+const headerTitleClass = 'text-[15px] font-semibold leading-5 text-foreground-emphasis';
 
-const betaTagClass = css({
-  height: '16px',
-  padding: '0 5px',
-  borderRadius: '8px',
-  fontSize: '10px',
-  lineHeight: '16px',
-  color: 'var(--primary-color)',
-  background: 'var(--el-color-primary-light-9)',
-});
+const betaTagClass = 'h-4 px-[5px] rounded-lg text-[10px] leading-4 text-primary bg-[var(--el-color-primary-light-9)]';
 
-const headerDescClass = css({
-  overflow: 'hidden',
-  textOverflow: 'ellipsis',
-  whiteSpace: 'nowrap',
-  fontSize: '12px',
-  lineHeight: '16px',
-  color: 'var(--foreground-color-secondary)',
-});
+const headerDescClass =
+  'overflow-hidden text-ellipsis whitespace-nowrap text-[12px] leading-4 text-foreground-secondary';
 
-const chatShellClass = css({
-  position: 'relative',
-  display: 'flex',
-  flexDirection: 'column',
-  height: '72vh',
-});
+const chatShellClass = 'relative flex flex-col h-[72vh]';
 
 /** 空会话引导：会话开始后由 AiChat 的 submit 事件撤掉 */
-const emptyClass = css({
-  position: 'absolute',
-  top: 0,
-  right: 0,
-  bottom: '84px',
-  left: 0,
-  display: 'flex',
-  flexDirection: 'column',
-  alignItems: 'center',
-  justifyContent: 'center',
-  gap: '8px',
-  padding: '0 48px',
-  textAlign: 'center',
-  pointerEvents: 'none',
-});
+const emptyClass =
+  'absolute inset-x-0 top-0 bottom-21 flex flex-col items-center justify-center gap-2 px-12 text-center pointer-events-none';
 
-const emptyIconClass = css({
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  width: '44px',
-  height: '44px',
-  marginBottom: '4px',
-  borderRadius: '50%',
-  color: 'var(--primary-color)',
-  background: 'var(--el-color-primary-light-9)',
-});
+const emptyIconClass =
+  'flex items-center justify-center w-11 h-11 mb-1 rounded-full text-primary bg-[var(--el-color-primary-light-9)]';
 
-const emptyTitleClass = css({
-  fontSize: '14px',
-  fontWeight: 600,
-  color: 'var(--foreground-color-emphasis)',
-});
+const emptyTitleClass = 'text-[14px] font-semibold text-foreground-emphasis';
 
-const emptyDescClass = css({
-  maxWidth: '360px',
-  fontSize: '12px',
-  lineHeight: '20px',
-  color: 'var(--foreground-color-secondary)',
-});
+const emptyDescClass = 'max-w-90 text-[12px] leading-5 text-foreground-secondary';
 
-const exampleListClass = css({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: '4px',
-  margin: '6px 0 0',
-  padding: 0,
-  listStyle: 'none',
-  fontSize: '12px',
-  lineHeight: '20px',
-  color: 'var(--foreground-color-secondary)',
-});
+const exampleListClass = 'flex flex-col gap-1 mt-1.5 p-0 list-none text-[12px] leading-5 text-foreground-secondary';
 
-const exampleItemClass = css({
-  display: 'flex',
-  alignItems: 'center',
-  gap: '6px',
-  '&::before': {
-    content: '""',
-    width: '3px',
-    height: '3px',
-    flexShrink: 0,
-    borderRadius: '50%',
-    background: 'var(--el-color-primary-light-5)',
-  },
-});
+const exampleItemClass =
+  "flex items-center gap-1.5 before:content-[''] before:w-[3px] before:h-[3px] before:shrink-0 before:rounded-full before:bg-[var(--el-color-primary-light-5)]";
 
 /** AI 助手弹框：自定义头部 + 空会话引导，聊天区自管滚动 */
 export default defineComponent({

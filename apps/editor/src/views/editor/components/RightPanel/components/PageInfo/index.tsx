@@ -1,85 +1,31 @@
 import { computed, defineComponent, onMounted, ref } from 'vue';
 import { ElDescriptions, ElDescriptionsItem, ElTag } from 'element-plus';
-import { css } from '@emotion/css';
 import { usePageStore } from '@free-code/store';
 import { SectionTitle } from '@free-code/ui';
 import type { SystemSettings } from '@free-code/types';
 import { getSettingsApi } from '@/api';
 import PageStyleSetConfig from '@/components/PageStyleSetConfig';
 
-const rootClass = css({
-  height: '100%',
-  overflow: 'auto',
-  padding: '12px 16px 20px',
-});
+const rootClass = 'h-full overflow-auto px-4 pt-3 pb-5';
 
-const summaryClass = css({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: '4px',
-  marginBottom: '16px',
-  padding: '12px 14px',
-  border: '1px solid var(--border-color-light)',
-  borderRadius: '10px',
-  background: 'var(--background-color-subtle)',
-});
+const summaryClass =
+  'flex flex-col gap-1 mb-4 px-3.5 py-3 border border-border-light rounded-[10px] bg-background-subtle';
 
-const summaryNameClass = css({
-  fontSize: '14px',
-  fontWeight: 600,
-  lineHeight: '20px',
-  color: 'var(--foreground-color-emphasis)',
-  overflow: 'hidden',
-  textOverflow: 'ellipsis',
-  whiteSpace: 'nowrap',
-});
+const summaryNameClass =
+  'text-[14px] font-semibold leading-5 text-foreground-emphasis overflow-hidden text-ellipsis whitespace-nowrap';
 
-const summaryMetaClass = css({
-  display: 'flex',
-  alignItems: 'center',
-  gap: '8px',
-  minWidth: 0,
-  fontSize: '11px',
-  lineHeight: '16px',
-  color: 'var(--foreground-color-secondary)',
-});
+const summaryMetaClass = 'flex items-center gap-2 min-w-0 text-[11px] leading-4 text-foreground-secondary';
 
-const monoClass = css({
-  overflow: 'hidden',
-  fontFamily: 'var(--font-family-mono)',
-  textOverflow: 'ellipsis',
-  whiteSpace: 'nowrap',
-});
+const monoClass = 'overflow-hidden font-mono text-ellipsis whitespace-nowrap';
 
-const sectionClass = css({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: '8px',
-  marginBottom: '16px',
-  '&:last-child': { marginBottom: 0 },
-});
+const sectionClass = 'flex flex-col gap-2 mb-4 last:mb-0';
 
-const descClass = css`
-  .el-descriptions__label {
-    width: 80px !important;
-    min-width: 80px !important;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-`;
+const descClass =
+  '[&_.el-descriptions__label]:w-20! [&_.el-descriptions__label]:min-w-20! [&_.el-descriptions__label]:overflow-hidden [&_.el-descriptions__label]:text-ellipsis [&_.el-descriptions__label]:whitespace-nowrap';
 
-const styleSetFieldClass = css({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: '6px',
-});
+const styleSetFieldClass = 'flex flex-col gap-1.5';
 
-const fieldLabelClass = css({
-  fontSize: '12px',
-  lineHeight: '16px',
-  color: 'var(--foreground-color-secondary)',
-});
+const fieldLabelClass = 'text-[12px] leading-4 text-foreground-secondary';
 
 export default defineComponent({
   name: 'PageInfo',

@@ -1,9 +1,9 @@
 import { computed, defineComponent, reactive, ref, watch } from 'vue';
 import { ElButton, ElInput, ElInputNumber, ElMessage, ElOption, ElScrollbar, ElSelect, ElSwitch } from 'element-plus';
 import { Delete, Plus } from '@element-plus/icons-vue';
-import { css } from '@emotion/css';
 import type { ApiSourceType, DataSource, DataSourceStatus, ModuleItem, RequestInterceptors } from '@free-code/types';
 import { createDataSourceApi, updateDataSourceApi } from '@/api';
+import { cn } from '@/utils/cn';
 import { Dialog, InterceptorConfigEntry } from '@free-code/ui';
 
 type Method = 'GET' | 'POST' | 'PUT' | 'DELETE';
@@ -108,142 +108,32 @@ const parseJson = (jsonText: string): any => {
 
 const clone = <T,>(value: T): T => (value == null ? value : JSON.parse(JSON.stringify(value)));
 
-const basicGridClass = css({
-  display: 'grid',
-  gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-  gap: '12px 16px',
-  paddingBottom: '14px',
-  borderBottom: '1px solid var(--el-border-color-lighter)',
-  '@media (max-width: 900px)': {
-    gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-  },
-});
+const gridClass = 'grid grid-cols-2 gap-x-4 gap-y-3 max-[720px]:grid-cols-1';
 
-const gridClass = css({
-  display: 'grid',
-  gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-  gap: '12px 16px',
-  '@media (max-width: 720px)': {
-    gridTemplateColumns: '1fr',
-  },
-});
+const fullRowClass = 'col-span-full';
 
-const fullRowClass = css({ gridColumn: '1 / -1' });
+const fieldClass = 'flex flex-col gap-1.5 min-w-0';
 
-const fieldClass = css({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: '6px',
-  minWidth: 0,
-});
+const fieldLabelClass = 'flex gap-[3px] text-xs leading-4 text-foreground-secondary';
 
-const fieldLabelClass = css({
-  display: 'flex',
-  gap: '3px',
-  fontSize: '12px',
-  lineHeight: '16px',
-  color: 'var(--el-text-color-secondary)',
-});
+const requiredClass = 'text-danger';
 
-const requiredClass = css({ color: 'var(--el-color-danger)' });
+const switchRowClass = 'flex items-center gap-2 h-8';
 
-const switchRowClass = css({
-  display: 'flex',
-  alignItems: 'center',
-  gap: '8px',
-  height: '32px',
-});
+const switchTextClass = 'text-[13px] text-foreground';
 
-const switchTextClass = css({
-  fontSize: '13px',
-  color: 'var(--el-text-color-regular)',
-});
+const sectionClass = 'mt-4';
 
-const sectionClass = css({ marginTop: '16px' });
+const sectionHeaderClass = 'flex items-center gap-2 mb-2.5';
 
-const sectionHeaderClass = css({
-  display: 'flex',
-  alignItems: 'center',
-  gap: '8px',
-  marginBottom: '10px',
-});
+const sectionTitleClass = 'text-[13px] font-semibold text-foreground-emphasis';
 
-const sectionTitleClass = css({
-  fontSize: '13px',
-  fontWeight: 600,
-  color: 'var(--el-text-color-primary)',
-});
+const sectionMetaClass = 'text-xs text-foreground-secondary';
 
-const sectionMetaClass = css({
-  fontSize: '12px',
-  color: 'var(--el-text-color-secondary)',
-});
+const sectionSpacerClass = 'flex-1';
 
-const sectionSpacerClass = css({ flex: 1 });
-
-const hintClass = css({
-  marginBottom: '8px',
-  fontSize: '12px',
-  lineHeight: '18px',
-  color: 'var(--el-text-color-secondary)',
-});
-
-const boxClass = css({
-  padding: '8px',
-  border: '1px solid var(--el-border-color-lighter)',
-  borderRadius: '6px',
-  background: 'var(--el-fill-color-lighter)',
-});
-
-const headerRowClass = css({
-  display: 'flex',
-  alignItems: 'center',
-  gap: '8px',
-  padding: '6px 8px',
-  marginBottom: '6px',
-  border: '1px solid var(--el-border-color-lighter)',
-  borderRadius: '6px',
-  background: 'var(--el-bg-color)',
-  '&:last-child': { marginBottom: 0 },
-});
-
-const headerKeyClass = css({ width: '38%' });
-
-const headerValueClass = css({ flex: 1, minWidth: 0 });
-
-const rowEmptyClass = css({
-  padding: '12px 0',
-  textAlign: 'center',
-  fontSize: '12px',
-  color: 'var(--el-text-color-placeholder)',
-});
-
-const codeTextareaClass = css({
-  '& textarea': {
-    fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
-    fontSize: '12px',
-    lineHeight: 1.6,
-  },
-});
-
-const previewButtonRowClass = css({ marginTop: '6px' });
-
-const previewWrapClass = css({
-  marginTop: '6px',
-  border: '1px solid var(--el-border-color-lighter)',
-  borderRadius: '6px',
-  background: 'var(--el-fill-color-lighter)',
-});
-
-const previewClass = css({
-  margin: 0,
-  padding: '10px 12px',
-  fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
-  fontSize: '12px',
-  lineHeight: 1.6,
-  whiteSpace: 'pre-wrap',
-  wordBreak: 'break-all',
-});
+/** ElInput textarea 内部节点自带字号，utilities 需要 ! 才能覆盖 */
+const codeTextareaClass = '[&_textarea]:font-mono! [&_textarea]:text-xs! [&_textarea]:leading-[1.6]!';
 
 /** 新建/编辑数据源弹窗：sourceType 切换动态表单，admin 用 ElInput textarea 替代 monaco CodeEditor */
 export default defineComponent({
@@ -391,7 +281,7 @@ export default defineComponent({
       control: any,
       options?: { required?: boolean; full?: boolean; title?: string; fieldKey?: string },
     ) => (
-      <div key={options?.fieldKey} class={[fieldClass, options?.full ? fullRowClass : '']}>
+      <div key={options?.fieldKey} class={cn(fieldClass, options?.full && fullRowClass)}>
         <span class={fieldLabelClass} title={options?.title}>
           {label}
           {options?.required ? <span class={requiredClass}>*</span> : null}
@@ -425,7 +315,7 @@ export default defineComponent({
         {{
           default: () => (
             <div>
-              <div class={basicGridClass}>
+              <div class="grid grid-cols-3 gap-x-4 gap-y-3 pb-3.5 border-b border-border-light max-[900px]:grid-cols-2">
                 {renderField(
                   '数据源编码',
                   <ElInput
@@ -521,14 +411,19 @@ export default defineComponent({
 
                   {renderSection(
                     '请求头',
-                    <div class={boxClass}>
+                    <div class="p-2 border border-border-light rounded-base bg-background-subtle">
                       {form.headerRows.length === 0 ? (
-                        <div class={rowEmptyClass}>暂无请求头，点击右上角「添加请求头」</div>
+                        <div class="py-3 text-center text-xs text-[var(--el-text-color-placeholder)]">
+                          暂无请求头，点击右上角「添加请求头」
+                        </div>
                       ) : (
                         form.headerRows.map((headerRow, index) => (
-                          <div key={index} class={headerRowClass}>
-                            <ElInput v-model={headerRow.key} class={headerKeyClass} placeholder="Header 名" />
-                            <ElInput v-model={headerRow.value} class={headerValueClass} placeholder="值" />
+                          <div
+                            key={index}
+                            class="flex items-center gap-2 px-2 py-1.5 mb-1.5 border border-border-light rounded-base bg-background-white last:mb-0"
+                          >
+                            <ElInput v-model={headerRow.key} class="w-[38%]!" placeholder="Header 名" />
+                            <ElInput v-model={headerRow.value} class="flex-1 min-w-0" placeholder="值" />
                             <ElButton
                               link
                               type="danger"
@@ -576,7 +471,7 @@ export default defineComponent({
                         placeholder="无后端时的本地 mock 响应（JSON），优先级最高"
                         class={codeTextareaClass}
                       />
-                      <div class={previewButtonRowClass}>
+                      <div class="mt-1.5">
                         <ElButton
                           size="small"
                           link
@@ -587,8 +482,13 @@ export default defineComponent({
                         </ElButton>
                       </div>
                       {showMockPreview.value && (
-                        <ElScrollbar maxHeight="220px" class={previewWrapClass}>
-                          <pre class={previewClass}>{mockPreviewContent.value}</pre>
+                        <ElScrollbar
+                          maxHeight="220px"
+                          class="mt-1.5 border border-border-light rounded-base bg-background-subtle"
+                        >
+                          <pre class="m-0 px-3 py-2.5 font-mono text-xs leading-[1.6] whitespace-pre-wrap break-all">
+                            {mockPreviewContent.value}
+                          </pre>
                         </ElScrollbar>
                       )}
                     </div>,
@@ -609,7 +509,7 @@ export default defineComponent({
                   {renderSection(
                     '请求拦截器',
                     <div>
-                      <div class={hintClass}>
+                      <div class="mb-2 text-xs leading-[18px] text-foreground-secondary">
                         L3 数据源级：页面引用本模块数据源时，前置/后置为模块权威（页面只读，仅可追加页面后置）。
                       </div>
                       <InterceptorConfigEntry

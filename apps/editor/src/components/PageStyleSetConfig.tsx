@@ -1,8 +1,8 @@
 import { computed, defineComponent, ref } from 'vue';
 import { ElDialog, ElOption, ElRadioButton, ElRadioGroup, ElSelect, ElTabPane, ElTabs, ElTag } from 'element-plus';
 import { ArrowDown, ArrowUp, DataLine, Delete, Plus } from '@element-plus/icons-vue';
-import { css } from '@emotion/css';
 import { usePageStore } from '@free-code/store';
+import { cn } from '@/utils/cn';
 import {
   STYLE_SET_MODE_LABELS,
   composeStyleSetTokens,
@@ -24,112 +24,34 @@ import { useStyleSetCatalog } from '@/composables/useStyleSetCatalog';
 
 type PageStyleSetMode = 'inherit' | 'none' | 'custom';
 
-const rootClass = css({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: '10px',
-  '.el-radio-group': {
-    // 左栏约 200px 宽，三个模式按钮放不下时换行，而不是横向溢出
-    display: 'flex',
-    flexWrap: 'wrap',
-    gap: '8px',
-  },
-});
+const rootClass =
+  'flex flex-col gap-2.5 [&_.el-radio-group]:flex! [&_.el-radio-group]:flex-wrap! [&_.el-radio-group]:gap-2!';
 
-const hintClass = css({
-  fontSize: '12px',
-  lineHeight: 1.6,
-  color: 'var(--el-text-color-secondary)',
-});
+const hintClass = 'text-[12px] leading-[1.6] text-[var(--el-text-color-secondary)]';
 
-const listClass = css({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: '6px',
-});
+const listClass = 'flex flex-col gap-1.5';
 
-const rowClass = css({
-  display: 'flex',
-  alignItems: 'center',
-  gap: '8px',
-  padding: '6px 8px',
-  border: '1px solid var(--el-border-color-lighter)',
-  borderRadius: '6px',
-  background: 'var(--el-bg-color)',
-  '.style-set-priority': {
-    flexShrink: 0,
-    width: '18px',
-    height: '18px',
-    borderRadius: '50%',
-    background: 'var(--el-fill-color)',
-    color: 'var(--el-text-color-secondary)',
-    fontSize: '11px',
-    lineHeight: '18px',
-    textAlign: 'center',
-  },
-  '.style-set-main': {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '2px',
-    flex: 1,
-    minWidth: 0,
-  },
-  '.style-set-name': {
-    overflow: 'hidden',
-    fontSize: '12px',
-    lineHeight: '16px',
-    textOverflow: 'ellipsis',
-    whiteSpace: 'nowrap',
-  },
-  '.style-set-meta': {
-    fontSize: '11px',
-    lineHeight: '14px',
-    color: 'var(--el-text-color-secondary)',
-  },
-  '.style-set-meta--warn': {
-    color: 'var(--el-color-warning)',
-  },
-  '.style-set-actions': {
-    flexShrink: 0,
-    display: 'flex',
-    '.el-button': {
-      // 图标按钮收窄内边距：左栏只有 200px 左右，默认 small 尺寸的横向 padding 会把名称挤没
-      height: '20px',
-      margin: 0,
-      padding: '0 4px',
-    },
-  },
-});
+const rowClass =
+  'flex items-center gap-2 px-2 py-1.5 border border-[var(--el-border-color-lighter)] rounded-md bg-[var(--el-bg-color)]';
 
-const toolbarClass = css({
-  display: 'flex',
-  alignItems: 'center',
-  gap: '8px',
-  '.el-select': {
-    flex: 1,
-    width: 'auto',
-    minWidth: 0,
-  },
-});
+const priorityClass =
+  'shrink-0 w-4.5 h-4.5 rounded-full bg-[var(--el-fill-color)] text-[var(--el-text-color-secondary)] text-[11px] leading-4.5 text-center';
 
-const tokenButtonClass = css({
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'space-between',
-  gap: '8px',
-  '.el-button': {
-    padding: 0,
-  },
-});
+const rowMainClass = 'flex flex-col gap-0.5 flex-1 min-w-0';
 
-const tokenDialogClass = css({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: '8px',
-  '.el-tabs__content': {
-    overflow: 'visible',
-  },
-});
+const rowNameClass = 'overflow-hidden text-[12px] leading-4 text-ellipsis whitespace-nowrap';
+
+const rowMetaClass = 'text-[11px] leading-3.5 text-[var(--el-text-color-secondary)]';
+
+const rowMetaWarnClass = 'text-[var(--el-color-warning)]';
+
+const rowActionsClass = 'shrink-0 flex [&_.el-button]:h-5! [&_.el-button]:m-0! [&_.el-button]:px-1!';
+
+const toolbarClass = 'flex items-center gap-2 [&_.el-select]:flex-1 [&_.el-select]:w-auto! [&_.el-select]:min-w-0';
+
+const tokenButtonClass = 'flex items-center justify-between gap-2 [&_.el-button]:p-0!';
+
+const tokenDialogClass = 'flex flex-col gap-2 [&_.el-tabs__content]:overflow-visible!';
 
 /**
  * 页面级样式集三态配置：
@@ -224,21 +146,21 @@ export default defineComponent({
       const styleSetMode = row.styleSet ? readStyleSetMode(row.styleSet.tokens) : 'both';
       return (
         <div key={row.id} class={rowClass}>
-          <span class="style-set-priority">{index + 1}</span>
-          <div class="style-set-main">
-            <span class="style-set-name" title={row.styleSet?.name || row.id}>
+          <span class={priorityClass}>{index + 1}</span>
+          <div class={rowMainClass}>
+            <span class={rowNameClass} title={row.styleSet?.name || row.id}>
               {row.styleSet?.name || row.id}
             </span>
             {row.styleSet ? (
-              <span class={['style-set-meta', styleSetMode === 'both' ? '' : 'style-set-meta--warn']}>
+              <span class={cn(rowMetaClass, styleSetMode !== 'both' && rowMetaWarnClass)}>
                 {STYLE_SET_MODE_LABELS[styleSetMode]} ·{' '}
                 {Object.keys(sanitizeStyleSetTokens(row.styleSet.tokens)).length} 项
               </span>
             ) : (
-              <span class="style-set-meta style-set-meta--warn">样式集已失效</span>
+              <span class={cn(rowMetaClass, rowMetaWarnClass)}>样式集已失效</span>
             )}
           </div>
-          <span class="style-set-actions">
+          <span class={rowActionsClass}>
             <Button
               size="small"
               text
@@ -269,7 +191,7 @@ export default defineComponent({
     return () => (
       <div class={rootClass}>
         {props.showHeader && (
-          <div class={css({ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', fontWeight: 600 })}>
+          <div class="flex items-center gap-2 text-[13px] font-semibold">
             页面样式集
             <ElTag size="small" type="info">
               {currentRows.value.length}

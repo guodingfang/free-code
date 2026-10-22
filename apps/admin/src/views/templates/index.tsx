@@ -1,7 +1,6 @@
 import { defineComponent, reactive, ref, onMounted } from 'vue';
 import { ElButton, ElMessage, ElMessageBox, ElSpace } from 'element-plus';
 import { Delete, Download } from '@element-plus/icons-vue';
-import { css } from '@emotion/css';
 import type { TemplateItem } from '@free-code/types';
 import { getTemplateListApi, deleteTemplateApi, createPageFromTemplateApi } from '@/api';
 import { VxeGridWrap, TableGrid, type ITableColumn } from '@free-code/plugins/vxe-grid';
@@ -96,23 +95,24 @@ export default defineComponent({
 
     onMounted(load);
 
+    // Page 自带 gap:10px，用 important 覆盖为 12px；高度 / flex 列布局由 Page 自身提供
     return () => (
       <Page
-        class={css({ height: '100%', display: 'flex', flexDirection: 'column', gap: '12px' })}
+        class="gap-3!"
         v-slots={{
           header: () => (
-            <Card padding="20px">
-              <SearchForm modelValue={searchForm} schema={searchProps} onSearch={onSearch} />
+            <Card padding="16px">
+              <SearchForm title="页面模板" modelValue={searchForm} schema={searchProps} onSearch={onSearch} />
             </Card>
           ),
         }}
       >
-        <Card class={css({ flex: 1, minHeight: 0 })} padding="20px">
+        <Card class="flex-1 min-h-0" padding="16px">
           <VxeGridWrap columns={columns} data={list.value} loading={loading.value} autoHeight>
             {{
               'grid-header': () => (
-                <div class={css({ display: 'flex', alignItems: 'center', width: '100%' })}>
-                  <div class={css({ color: 'var(--el-text-color-secondary)', fontSize: '12px' })}>
+                <div class="flex w-full items-center">
+                  <div class="text-[12px] text-foreground-secondary">
                     提示：在页面管理中可对「已发布」页面执行「存模板」
                   </div>
                 </div>

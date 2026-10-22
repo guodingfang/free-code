@@ -24,7 +24,6 @@
     "@free-code/ui": "workspace:*",
     "@free-code/utils": "workspace:*",
     "@element-plus/icons-vue": "catalog:",
-    "@emotion/css": "catalog:",
     "@vueuse/core": "catalog:",
     "element-plus": "catalog:",
     "lodash-es": "catalog:",

@@ -1,0 +1,402 @@
+/**
+ * 编辑器面板里 Element Plus 的皮肤层。
+ *
+ * 为什么是普通 CSS 而不是 Tailwind utilities：
+ * - 这些规则全是第三方组件内部节点（`.el-tabs__*` / `.el-collapse__*` / `.el-tree-node__*`）；
+ * - Tailwind utilities 位于 `@layer utilities`，而 Element Plus 的样式未分层，
+ *   未分层规则无条件压过分层规则 —— 写成 utilities 必须逐条加 `!` 才生效；
+ * - 写成任意变体（`[&_.el-tabs__item]:...`）还要转义 EP 类名里的双下划线，可读性极差。
+ *
+ * 因此：自绘元素用 Tailwind；EP 内部节点覆盖集中放在这里（本文件不进入任何 @layer，
+ * 与 EP 自身样式同层级，靠选择器优先级生效，保持改造前的表现）。
+ */
+
+/* ==================== 左侧图标栏 ==================== */
+
+.editor-left-rail {
+  height: 100%;
+}
+
+/* 一律用直接子代选择器：嵌套的二级 Tabs（如组件库的基础/组合/业务）不能被左栏样式命中 */
+.editor-left-rail > .el-tabs__header.is-left {
+  margin-right: 0;
+  border-right: 1px solid var(--border-color-light);
+  background: var(--background-color-subtle);
+}
+
+.editor-left-rail > .el-tabs__header.is-left > .el-tabs__nav-wrap::after {
+  width: 0;
+}
+
+.editor-left-rail > .el-tabs__header.is-left > .el-tabs__nav-wrap > .el-tabs__nav-scroll {
+  padding: 6px 0;
+}
+
+.editor-left-rail > .el-tabs__header.is-left > .el-tabs__nav-wrap > .el-tabs__nav-scroll > .el-tabs__nav {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 100%;
+}
+
+.editor-left-rail > .el-tabs__header .el-tabs__active-bar {
+  display: none;
+}
+
+/* 命中范围必须带上 `> .el-tabs__header`：
+   Element Plus 的 `.el-tabs--left .el-tabs__item.is-left`（0,3,0）自带
+   `justify-content: flex-end`，与本文件里的 `.editor-left-rail .el-tabs__item.is-left`
+   同权重，谁后加载谁生效 —— 多加一层选择器才能稳定压住（嵌套的二级页签是 top 模式，不受影响）。 */
+.editor-left-rail > .el-tabs__header .el-tabs__item.is-left {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin: 0;
+  padding: 0;
+  border-radius: 16px 0 0 16px;
+  color: var(--foreground-color-secondary);
+  transition:
+    background-color 0.15s,
+    color 0.15s,
+    box-shadow 0.15s;
+}
+
+.editor-left-rail > .el-tabs__header .el-tabs__item.is-left:hover {
+  background: var(--background-color-hover);
+  color: var(--foreground-color);
+}
+
+.editor-left-rail > .el-tabs__header .el-tabs__item.is-left.is-active {
+  background: var(--background-color-white);
+  color: var(--primary-color);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.editor-left-rail > .el-tabs__header .el-tabs__item.is-left.is-active:hover {
+  color: var(--primary-color);
+}
+
+.editor-left-rail > .el-tabs__content {
+  overflow: hidden;
+  background: var(--background-color);
+}
+
+.editor-left-rail > .el-tabs__content > .el-tab-pane {
+  height: 100%;
+}
+
+/* ==================== 右侧面板页签 ==================== */
+
+/* 右侧面板顶部用分段控件，替代默认下划线页签，读起来更接近 Header 的控件 */
+.editor-panel-tabs {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.editor-panel-tabs > .el-tabs__header {
+  flex-shrink: 0;
+  margin: 0;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border-color-light);
+}
+
+.editor-panel-tabs > .el-tabs__header > .el-tabs__nav-wrap::after {
+  display: none;
+}
+
+.editor-panel-tabs > .el-tabs__header > .el-tabs__nav-wrap > .el-tabs__nav-scroll {
+  display: flex;
+}
+
+.editor-panel-tabs > .el-tabs__header > .el-tabs__nav-wrap > .el-tabs__nav-scroll > .el-tabs__nav {
+  margin: 0 auto;
+  padding: 3px;
+  gap: 2px;
+  border: 1px solid var(--border-color-light);
+  border-radius: 9px;
+  background: var(--background-color-subtle);
+}
+
+.editor-panel-tabs > .el-tabs__header .el-tabs__active-bar {
+  display: none;
+}
+
+.editor-panel-tabs > .el-tabs__header .el-tabs__item {
+  height: 28px;
+  padding: 0 14px;
+  border-radius: 7px;
+  font-size: 12px;
+  color: var(--foreground-color-secondary);
+  transition:
+    background-color 0.15s,
+    color 0.15s,
+    box-shadow 0.15s;
+}
+
+/* Element Plus 会把首尾页签的贴边 padding 清零（:nth-child(2) / :last-child），
+   在分段控件里会让左右内边距不对称；这里用更高优先级恢复。 */
+.editor-panel-tabs
+  > .el-tabs__header
+  > .el-tabs__nav-wrap
+  > .el-tabs__nav-scroll
+  > .el-tabs__nav
+  > .el-tabs__item:nth-child(2) {
+  padding-left: 14px;
+}
+
+.editor-panel-tabs
+  > .el-tabs__header
+  > .el-tabs__nav-wrap
+  > .el-tabs__nav-scroll
+  > .el-tabs__nav
+  > .el-tabs__item:last-child {
+  padding-right: 14px;
+}
+
+.editor-panel-tabs > .el-tabs__header .el-tabs__item:hover {
+  color: var(--foreground-color);
+}
+
+.editor-panel-tabs > .el-tabs__header .el-tabs__item.is-active {
+  background: var(--background-color-white);
+  color: var(--foreground-color-emphasis);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+.editor-panel-tabs > .el-tabs__content {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.editor-panel-tabs > .el-tabs__content > .el-tab-pane {
+  height: 100%;
+}
+
+/* ==================== 面板内嵌二级页签 ==================== */
+
+/* 面板内嵌的二级页签（如组件库的基础/组合/业务）：紧凑分段样式 */
+.editor-segment-tabs {
+  flex-shrink: 0;
+}
+
+.editor-segment-tabs > .el-tabs__header {
+  margin: 0;
+  padding: 8px 12px 6px;
+  border-bottom: 1px solid var(--border-color-light);
+}
+
+.editor-segment-tabs > .el-tabs__header > .el-tabs__nav-wrap::after {
+  display: none;
+}
+
+.editor-segment-tabs > .el-tabs__header > .el-tabs__nav-wrap > .el-tabs__nav-scroll {
+  display: flex;
+}
+
+.editor-segment-tabs > .el-tabs__header > .el-tabs__nav-wrap > .el-tabs__nav-scroll > .el-tabs__nav {
+  margin: 0 auto;
+  padding: 2px;
+  gap: 2px;
+  border: 1px solid var(--border-color-light);
+  border-radius: 8px;
+  background: var(--background-color-subtle);
+}
+
+.editor-segment-tabs > .el-tabs__header .el-tabs__active-bar {
+  display: none;
+}
+
+.editor-segment-tabs > .el-tabs__header .el-tabs__item {
+  height: 26px;
+  padding: 0 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  color: var(--foreground-color-secondary);
+  transition:
+    background-color 0.15s,
+    color 0.15s,
+    box-shadow 0.15s;
+}
+
+/* 同上：恢复首尾页签被 Element Plus 清零的左右内边距 */
+.editor-segment-tabs
+  > .el-tabs__header
+  > .el-tabs__nav-wrap
+  > .el-tabs__nav-scroll
+  > .el-tabs__nav
+  > .el-tabs__item:nth-child(2) {
+  padding-left: 12px;
+}
+
+.editor-segment-tabs
+  > .el-tabs__header
+  > .el-tabs__nav-wrap
+  > .el-tabs__nav-scroll
+  > .el-tabs__nav
+  > .el-tabs__item:last-child {
+  padding-right: 12px;
+}
+
+.editor-segment-tabs > .el-tabs__header .el-tabs__item:hover {
+  color: var(--foreground-color);
+}
+
+.editor-segment-tabs > .el-tabs__header .el-tabs__item.is-active {
+  background: var(--background-color-white);
+  color: var(--foreground-color-emphasis);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+.editor-segment-tabs > .el-tabs__content {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.editor-segment-tabs > .el-tabs__content > .el-tab-pane {
+  height: 100%;
+}
+
+/* ==================== 面板内 Element Plus 口径 ==================== */
+
+/**
+ * 挂在编辑器根节点上的作用域样式。
+ * 只收敛「面板里反复出现、默认样式又和 Header 不搭」的组件，不做全量重置。
+ */
+.editor-surface .el-tabs__item {
+  font-size: 12px;
+  color: var(--foreground-color-secondary);
+  transition:
+    color 0.15s,
+    background-color 0.15s;
+}
+
+.editor-surface .el-tabs__item.is-active {
+  color: var(--foreground-color-emphasis);
+}
+
+.editor-surface .el-tabs__nav-wrap::after {
+  background-color: var(--border-color-light);
+}
+
+/* 折叠面板 */
+.editor-surface .el-collapse {
+  border-top: none;
+  border-bottom: none;
+}
+
+.editor-surface .el-collapse-item__header {
+  height: 36px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--border-color-light);
+  background: transparent;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--foreground-color-secondary);
+}
+
+.editor-surface .el-collapse-item__header:hover {
+  color: var(--foreground-color);
+}
+
+.editor-surface .el-collapse-item__arrow {
+  color: var(--foreground-color-secondary);
+}
+
+.editor-surface .el-collapse-item__wrap {
+  border-bottom: none;
+  background: transparent;
+}
+
+.editor-surface .el-collapse-item__content {
+  padding-bottom: 12px;
+  font-size: 12px;
+}
+
+/* 页面大纲树 */
+.editor-surface .el-tree {
+  background: transparent;
+  color: var(--foreground-color);
+}
+
+.editor-surface .el-tree-node__content {
+  height: 32px;
+  border-radius: 6px;
+  padding-right: 6px;
+}
+
+.editor-surface .el-tree-node__content:hover {
+  background: var(--background-color-hover);
+}
+
+.editor-surface .el-tree-node.is-current > .el-tree-node__content {
+  background: color-mix(in srgb, var(--primary-color) 12%, transparent);
+  color: var(--foreground-color-emphasis);
+}
+
+.editor-surface .el-tree-node:focus > .el-tree-node__content {
+  background: var(--background-color-hover);
+}
+
+/* 表单 */
+.editor-surface .el-form-item {
+  margin-bottom: 12px;
+}
+
+.editor-surface .el-form-item__label {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--foreground-color-secondary);
+}
+
+/* 只读信息 */
+.editor-surface .el-descriptions__label {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--foreground-color-secondary);
+}
+
+.editor-surface .el-descriptions__content {
+  font-size: 12px;
+  color: var(--foreground-color);
+}
+
+/* 通用按钮圆角 */
+.editor-surface .el-button {
+  border-radius: 6px;
+}
+
+/* ==================== 工具栏 ==================== */
+
+/* 画布宽度输入框：ElInputNumber 的加减按钮从左右两侧拆出来，需要压窄并让出内边距。
+   外层尺寸（w-19.5!）仍由使用处的 Tailwind 负责，两层不碰同一属性。 */
+.editor-width-input .el-input-number__decrease,
+.editor-width-input .el-input-number__increase {
+  width: 18px;
+}
+
+.editor-width-input .el-input__wrapper {
+  padding-left: 4px;
+  padding-right: 18px;
+}
+
+/* ==================== AI 助手弹框 ==================== */
+
+.editor-ai-dialog .el-dialog__header {
+  padding-bottom: 16px;
+  margin-right: 0;
+  border-bottom: 1px solid var(--border-color-light);
+}
+
+/* 通用 Dialog 默认给滚动条留 10px 内边距；聊天区自管滚动，这里去掉避免右侧留白 */
+.editor-ai-dialog .el-dialog__body .el-scrollbar {
+  padding-right: 0 !important;
+}

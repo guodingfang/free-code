@@ -1,7 +1,6 @@
 import { defineComponent, reactive, ref, watch } from 'vue';
 import { ElButton, ElInput, ElMessage, ElOption, ElSelect } from 'element-plus';
 import { ArrowDown, ArrowUp, Delete, Plus } from '@element-plus/icons-vue';
-import { css } from '@emotion/css';
 import type { DictEntry, DictItem, ModuleItem } from '@free-code/types';
 import { createDictApi, updateDictApi } from '@/api';
 import { Dialog } from '@free-code/ui';
@@ -19,101 +18,13 @@ interface DictForm {
   [key: string]: any;
 }
 
-const basicGridClass = css({
-  display: 'grid',
-  gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-  gap: '12px 16px',
-  paddingBottom: '14px',
-  borderBottom: '1px solid var(--el-border-color-lighter)',
-  '@media (max-width: 640px)': {
-    gridTemplateColumns: '1fr',
-  },
-});
+const fieldClass = 'flex flex-col gap-1.5 min-w-0';
 
-const fieldClass = css({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: '6px',
-  minWidth: 0,
-});
+const fieldLabelClass = 'flex gap-[3px] text-xs leading-4 text-foreground-secondary';
 
-const fieldLabelClass = css({
-  display: 'flex',
-  gap: '3px',
-  fontSize: '12px',
-  lineHeight: '16px',
-  color: 'var(--el-text-color-secondary)',
-});
+const requiredClass = 'text-danger';
 
-const requiredClass = css({ color: 'var(--el-color-danger)' });
-
-const itemsSectionClass = css({ marginTop: '14px' });
-
-const itemsHeaderClass = css({
-  display: 'flex',
-  alignItems: 'center',
-  gap: '8px',
-  marginBottom: '10px',
-});
-
-const itemsTitleClass = css({
-  fontSize: '13px',
-  fontWeight: 600,
-  color: 'var(--el-text-color-primary)',
-});
-
-const itemsMetaClass = css({
-  fontSize: '12px',
-  color: 'var(--el-text-color-secondary)',
-});
-
-const itemsSpacerClass = css({ flex: 1 });
-
-const itemsBoxClass = css({
-  padding: '8px',
-  border: '1px solid var(--el-border-color-lighter)',
-  borderRadius: '6px',
-  background: 'var(--el-fill-color-lighter)',
-});
-
-const itemRowClass = css({
-  display: 'flex',
-  alignItems: 'center',
-  gap: '8px',
-  padding: '6px 8px',
-  marginBottom: '6px',
-  border: '1px solid var(--el-border-color-lighter)',
-  borderRadius: '6px',
-  background: 'var(--el-bg-color)',
-  transition: 'border-color 0.15s',
-  '&:hover': { borderColor: 'var(--el-border-color)' },
-  '&:last-child': { marginBottom: 0 },
-});
-
-const itemIndexClass = css({
-  width: '22px',
-  flexShrink: 0,
-  textAlign: 'center',
-  fontSize: '12px',
-  color: 'var(--el-text-color-placeholder)',
-  fontVariantNumeric: 'tabular-nums',
-});
-
-const itemInputClass = css({ flex: 1, minWidth: 0 });
-
-const itemActionsClass = css({
-  display: 'flex',
-  alignItems: 'center',
-  gap: '2px',
-  flexShrink: 0,
-});
-
-const itemsEmptyClass = css({
-  padding: '20px 0',
-  textAlign: 'center',
-  fontSize: '13px',
-  color: 'var(--el-text-color-placeholder)',
-});
+const itemInputClass = 'flex-1 min-w-0';
 
 /** 新建/编辑字典弹窗：dict 为 null 时新建，否则编辑；含 items 动态行编辑器 */
 export default defineComponent({
@@ -205,7 +116,7 @@ export default defineComponent({
         {{
           default: () => (
             <div>
-              <div class={basicGridClass}>
+              <div class="grid grid-cols-2 gap-x-4 gap-y-3 pb-3.5 border-b border-border-light max-sm:grid-cols-1">
                 <label class={fieldClass} title={isEdit() ? '字典类型创建后不可修改' : undefined}>
                   <span class={fieldLabelClass}>
                     字典类型 <span class={requiredClass}>*</span>
@@ -237,22 +148,29 @@ export default defineComponent({
                 </label>
               </div>
 
-              <div class={itemsSectionClass}>
-                <div class={itemsHeaderClass}>
-                  <span class={itemsTitleClass}>字典条目</span>
-                  <span class={itemsMetaClass}>{itemRows.value.length} 项</span>
-                  <span class={itemsSpacerClass} />
+              <div class="mt-3.5">
+                <div class="flex items-center gap-2 mb-2.5">
+                  <span class="text-[13px] font-semibold text-foreground-emphasis">字典条目</span>
+                  <span class="text-xs text-foreground-secondary">{itemRows.value.length} 项</span>
+                  <span class="flex-1" />
                   <ElButton size="small" type="primary" plain icon={Plus} onClick={addRow}>
                     添加条目
                   </ElButton>
                 </div>
-                <div class={itemsBoxClass}>
+                <div class="p-2 border border-border-light rounded-base bg-background-subtle">
                   {itemRows.value.length === 0 ? (
-                    <div class={itemsEmptyClass}>暂无条目，点击右上角「添加条目」</div>
+                    <div class="py-5 text-center text-[13px] text-[var(--el-text-color-placeholder)]">
+                      暂无条目，点击右上角「添加条目」
+                    </div>
                   ) : (
                     itemRows.value.map((row, index) => (
-                      <div key={index} class={itemRowClass}>
-                        <span class={itemIndexClass}>{index + 1}</span>
+                      <div
+                        key={index}
+                        class="flex items-center gap-2 px-2 py-1.5 mb-1.5 border border-border-light rounded-base bg-background-white transition-colors hover:border-border last:mb-0"
+                      >
+                        <span class="w-[22px] shrink-0 text-center text-xs text-[var(--el-text-color-placeholder)] tabular-nums">
+                          {index + 1}
+                        </span>
                         <ElInput
                           v-model={row.code}
                           class={itemInputClass}
@@ -265,7 +183,7 @@ export default defineComponent({
                           placeholder="标签 label，如 在线"
                           maxlength={50}
                         />
-                        <div class={itemActionsClass}>
+                        <div class="flex items-center gap-0.5 shrink-0">
                           <ElButton link icon={ArrowUp} disabled={index === 0} onClick={() => moveUp(index)} />
                           <ElButton
                             link

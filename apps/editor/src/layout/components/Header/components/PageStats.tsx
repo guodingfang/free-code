@@ -1,53 +1,21 @@
 import { computed, defineComponent } from 'vue';
 import { ElTooltip } from 'element-plus';
-import { css } from '@emotion/css';
 import { BookOpen, FileText, LayoutGrid, Link, Variable } from '@free-code/icons';
 import { useEditorStore, usePageStore } from '@free-code/store';
+import { cn } from '@/utils/cn';
 import { LEFT_PANEL_TABS } from '@/config/leftPanel';
 import { countElements } from '../countElements';
 
 /** 页面统计条：平时是中性底，hover 才浮起，点击可跳到左栏对应 Tab */
-const statsClass = css({
-  display: 'flex',
-  alignItems: 'center',
-  gap: '2px',
-  padding: '3px',
-  borderRadius: '8px',
-  background: 'var(--background-color-subtle)',
-  border: '1px solid var(--border-color-light)',
-});
+const statsClass = 'flex items-center gap-0.5 p-0.75 rounded-lg bg-background-subtle border border-border-light';
 
-const statClass = css({
-  display: 'inline-flex',
-  alignItems: 'center',
-  gap: '6px',
-  height: '26px',
-  padding: '0 10px',
-  border: 'none',
-  borderRadius: '6px',
-  background: 'transparent',
-  color: 'var(--foreground-color-secondary)',
-  fontFamily: 'inherit',
-  fontSize: '12px',
-  whiteSpace: 'nowrap',
-  cursor: 'pointer',
-  transition: 'background-color .15s, color .15s',
-  '&:hover': { background: 'var(--background-color-white)', color: 'var(--primary-color)' },
-});
+const statClass =
+  'inline-flex items-center gap-1.5 h-6.5 px-2.5 border-none rounded-md bg-transparent text-foreground-secondary font-[inherit] text-[12px] whitespace-nowrap cursor-pointer transition-[background-color,color] duration-150 hover:bg-background-white hover:text-primary';
 
-const statValueClass = css({
-  fontWeight: 600,
-  color: 'var(--foreground-color-emphasis)',
-  fontVariantNumeric: 'tabular-nums',
-});
+const statValueClass = 'font-semibold text-foreground-emphasis tabular-nums';
 
 /** 当前处于「页面」态（未选中任何组件）时的选中样式 */
-const statActiveClass = css({
-  background: 'var(--background-color-white)',
-  color: 'var(--primary-color)',
-  boxShadow: '0 1px 2px rgba(0, 0, 0, 0.08)',
-  '&:hover': { color: 'var(--primary-color)' },
-});
+const statActiveClass = 'bg-background-white text-primary shadow-[0_1px_2px_rgba(0,0,0,0.08)] hover:text-primary';
 
 /** 顶栏中部：页面资产计数（页面 / 组件 / 接口 / 变量 / 字典） */
 export default defineComponent({
@@ -121,7 +89,7 @@ export default defineComponent({
             <ElTooltip key={item.key} content={item.tip} placement="bottom" show-after={200}>
               <button
                 type="button"
-                class={`${statClass} ${item.active ? statActiveClass : ''}`}
+                class={cn(statClass, item.active && statActiveClass)}
                 onClick={() => (item.tab ? editorStore.openLeftPanel(item.tab) : item.onClick?.())}
               >
                 <Icon size={14} />

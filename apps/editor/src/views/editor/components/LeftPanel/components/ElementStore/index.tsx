@@ -1,5 +1,4 @@
 import { defineComponent, ref } from 'vue';
-import { css } from '@emotion/css';
 import { Tabs, TabPaneProps } from '@free-code/ui/src/Tabs';
 import BaseElement from './BaseElement';
 import GroupElement from './GroupElement';
@@ -15,8 +14,6 @@ export default defineComponent({
     ];
     const currentTabIndex = ref(tabList?.[0]?.name);
 
-    return () => (
-      <Tabs v-model={currentTabIndex.value} class={[segmentTabsClass, css({ height: '100%' })]} options={tabList} />
-    );
+    return () => <Tabs v-model={currentTabIndex.value} class={[segmentTabsClass, 'h-full']} options={tabList} />;
   },
 });

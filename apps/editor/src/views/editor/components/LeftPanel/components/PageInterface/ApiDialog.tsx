@@ -2,7 +2,6 @@ import { computed, defineComponent, h, reactive, ref, watch } from 'vue';
 import type { PropType } from 'vue';
 import { ElIcon, ElScrollbar } from 'element-plus';
 import { ArrowDown, DataLine, Document, Download, Setting, SetUp, Upload } from '@element-plus/icons-vue';
-import { css } from '@emotion/css';
 import { Button, ContractEditor, Dialog, InterceptorOnion, InterceptorRuleList } from '@free-code/ui';
 import { countAll, varExpr, type ContextCandidate } from '@free-code/ui/interceptor';
 import { FormList } from '@free-code/ui/Form';
@@ -10,6 +9,7 @@ import type { FormSchemaItem } from '@free-code/ui/Form';
 import { CodeEditor } from '@free-code/ui/src/CodeEditor';
 import { useDataStore, usePageStore } from '@free-code/store';
 import { createId } from '@free-code/utils';
+import { cn } from '@/utils/cn';
 import { mergeContract, payloadOfApi, scanConsumedOfApi } from '@free-code/contract';
 import type {
   AfterRequestRule,
@@ -44,196 +44,53 @@ interface ApiPanelSection {
  * 左右布局：左侧纵向导航 + 右侧内容面板。
  * 交互与 admin 模块详情页的 sectionNav 一致：切导航即切右侧内容，右侧面板自带头部说明与操作区。
  */
-const layoutClass = css({
-  display: 'flex',
-  gap: '16px',
-  height: '62vh',
-  minHeight: 0,
-});
+const layoutClass = 'flex gap-4 h-[62vh] min-h-0';
 
-const navClass = css({
-  flexShrink: 0,
-  width: '166px',
-  display: 'flex',
-  flexDirection: 'column',
-  gap: '2px',
-  padding: '6px',
-  borderRadius: '10px',
-  background: 'var(--el-fill-color-lighter)',
-  overflowY: 'auto',
-});
+const navClass =
+  'shrink-0 w-[166px] flex flex-col gap-0.5 p-1.5 rounded-[10px] bg-[var(--el-fill-color-lighter)] overflow-y-auto';
 
-const navItemClass = css({
-  display: 'flex',
-  alignItems: 'center',
-  gap: '10px',
-  flexShrink: 0,
-  width: '100%',
-  height: '38px',
-  padding: '0 10px',
-  border: 'none',
-  borderRadius: '7px',
-  background: 'transparent',
-  color: 'var(--el-text-color-regular)',
-  fontFamily: 'inherit',
-  fontSize: '13px',
-  textAlign: 'left',
-  cursor: 'pointer',
-  transition: 'background-color .2s, color .2s',
-  '&:hover': {
-    background: 'var(--el-fill-color-light)',
-    color: 'var(--el-text-color-primary)',
-  },
-  '&.is-active': {
-    background: 'color-mix(in srgb, var(--el-color-primary) 14%, transparent)',
-    color: 'var(--el-color-primary)',
-    fontWeight: 600,
-  },
-  '.nav-icon': {
-    display: 'flex',
-    fontSize: '15px',
-    svg: { width: '15px', height: '15px' },
-  },
-});
+const navItemClass =
+  'flex items-center gap-2.5 shrink-0 w-full h-9.5 px-2.5 border-none rounded-[7px] bg-transparent text-[var(--el-text-color-regular)] font-[inherit] text-[13px] text-left cursor-pointer transition-[background-color,color] duration-200 hover:bg-[var(--el-fill-color-light)] hover:text-[var(--el-text-color-primary)] [&_.nav-icon]:flex [&_.nav-icon]:text-[15px] [&_.nav-icon_svg]:w-[15px] [&_.nav-icon_svg]:h-[15px]';
 
-const navCountClass = css({
-  minWidth: '20px',
-  height: '18px',
-  marginLeft: 'auto',
-  padding: '0 6px',
-  borderRadius: '9px',
-  background: 'var(--el-fill-color)',
-  color: 'var(--el-text-color-secondary)',
-  fontSize: '11px',
-  fontWeight: 500,
-  lineHeight: '18px',
-  textAlign: 'center',
-});
+const navItemActiveClass =
+  'bg-[color-mix(in_srgb,var(--el-color-primary)_14%,transparent)] text-[var(--el-color-primary)] font-semibold hover:bg-[color-mix(in_srgb,var(--el-color-primary)_14%,transparent)]';
 
-const panelClass = css({
-  flex: '1 1 0',
-  minWidth: 0,
-  minHeight: 0,
-  display: 'flex',
-  flexDirection: 'column',
-});
+const navCountClass =
+  'min-w-5 h-4.5 ml-auto px-1.5 rounded-[9px] bg-[var(--el-fill-color)] text-[var(--el-text-color-secondary)] text-[11px] font-medium leading-4.5 text-center';
 
-const panelHeadClass = css({
-  display: 'flex',
-  alignItems: 'flex-start',
-  justifyContent: 'space-between',
-  flexShrink: 0,
-  gap: '16px',
-  paddingBottom: '12px',
-  borderBottom: '1px solid var(--el-border-color-lighter)',
-});
-const panelTitleClass = css({
-  fontSize: '15px',
-  fontWeight: 600,
-  lineHeight: '22px',
-  color: 'var(--el-text-color-primary)',
-});
-const panelDescClass = css({
-  marginTop: '2px',
-  fontSize: '12px',
-  lineHeight: '18px',
-  color: 'var(--el-text-color-secondary)',
-});
-const panelExtraClass = css({ flexShrink: 0, display: 'flex', alignItems: 'center', gap: '8px' });
+const panelClass = 'flex-1 basis-0 min-w-0 min-h-0 flex flex-col';
+
+const panelHeadClass =
+  'flex items-start justify-between shrink-0 gap-4 pb-3 border-b border-[var(--el-border-color-lighter)]';
+const panelTitleClass = 'text-[15px] font-semibold leading-[22px] text-[var(--el-text-color-primary)]';
+const panelDescClass = 'mt-0.5 text-[12px] leading-[18px] text-[var(--el-text-color-secondary)]';
+const panelExtraClass = 'shrink-0 flex items-center gap-2';
 /** 右侧内容滚动区：用 ElScrollbar（与 admin 弹框同一套细滚动条），不再用原生 overflow */
-const panelScrollClass = css({
-  flex: '1 1 0',
-  minHeight: 0,
-  '.el-scrollbar__bar.is-horizontal': { height: '6px' },
-});
-const panelBodyClass = css({ padding: '14px 10px 8px 0' });
-const panelFormClass = css({
-  '.el-form-item': { marginBottom: '14px' },
-  '.el-form-item__label': { fontSize: '13px', color: 'var(--el-text-color-regular)' },
-});
+const panelScrollClass = 'flex-1 basis-0 min-h-0 [&_.el-scrollbar__bar.is-horizontal]:h-1.5!';
+const panelBodyClass = 'pt-3.5 pr-2.5 pb-2 pl-0';
+const panelFormClass =
+  '[&_.el-form-item]:mb-3.5! [&_.el-form-item__label]:text-[13px]! [&_.el-form-item__label]:text-[var(--el-text-color-regular)]!';
 
-const idChipClass = css({
-  fontFamily: "'JetBrains Mono', Consolas, Menlo, monospace",
-  fontSize: '11px',
-  lineHeight: '18px',
-  padding: '0 6px',
-  borderRadius: '4px',
-  color: 'var(--el-text-color-secondary)',
-  background: 'var(--el-bg-color)',
-  border: '1px solid var(--el-border-color-lighter)',
-  whiteSpace: 'nowrap',
-});
+const idChipClass =
+  "font-['JetBrains_Mono',Consolas,Menlo,monospace] text-[11px] leading-[18px] px-1.5 rounded text-[var(--el-text-color-secondary)] bg-[var(--el-bg-color)] border border-[var(--el-border-color-lighter)] whitespace-nowrap";
 
-const interceptorPanelClass = css({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: '12px',
-});
+const interceptorPanelClass = 'flex flex-col gap-3';
 
-const previewCardClass = css({
-  border: '1px solid var(--el-border-color-lighter)',
-  borderRadius: '8px',
-  overflow: 'hidden',
-});
-const previewHeadClass = css({
-  display: 'flex',
-  alignItems: 'center',
-  gap: '8px',
-  minHeight: '36px',
-  padding: '0 12px',
-  cursor: 'pointer',
-  userSelect: 'none',
-  background: 'var(--el-fill-color-lighter)',
-  '&:hover': { background: 'var(--el-fill-color-light)' },
-});
-const previewTitleClass = css({
-  fontSize: '13px',
-  fontWeight: 600,
-  color: 'var(--el-text-color-primary)',
-});
-const previewHintClass = css({
-  fontSize: '12px',
-  color: 'var(--el-text-color-secondary)',
-});
-const previewToggleClass = css({
-  marginLeft: 'auto',
-  display: 'inline-flex',
-  alignItems: 'center',
-  gap: '2px',
-  fontSize: '12px',
-  color: 'var(--el-text-color-secondary)',
-});
-const chevronClass = (open: boolean) =>
-  css({
-    transition: 'transform .2s',
-    transform: open ? 'rotate(180deg)' : 'rotate(0deg)',
-  });
-const previewBodyClass = css({ padding: '10px 12px 12px' });
+const previewCardClass = 'border border-[var(--el-border-color-lighter)] rounded-lg overflow-hidden';
+const previewHeadClass =
+  'flex items-center gap-2 min-h-9 px-3 cursor-pointer select-none bg-[var(--el-fill-color-lighter)] hover:bg-[var(--el-fill-color-light)]';
+const previewTitleClass = 'text-[13px] font-semibold text-[var(--el-text-color-primary)]';
+const previewHintClass = 'text-[12px] text-[var(--el-text-color-secondary)]';
+const previewToggleClass = 'ml-auto inline-flex items-center gap-0.5 text-[12px] text-[var(--el-text-color-secondary)]';
+const chevronClass = (open: boolean) => cn('transition-transform duration-200', open ? 'rotate-180' : 'rotate-0');
+const previewBodyClass = 'px-3 pt-2.5 pb-3';
 
-const readonlyBadgeClass = css({
-  fontSize: '12px',
-  lineHeight: '18px',
-  borderRadius: '3px',
-  padding: '0 6px',
-  color: 'var(--el-color-warning)',
-  background: 'rgba(230, 162, 60, .14)',
-});
+const readonlyBadgeClass =
+  'text-[12px] leading-[18px] rounded-[3px] px-1.5 text-[var(--el-color-warning)] bg-[rgba(230,162,60,0.14)]';
 
-const footerClass = css({
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'space-between',
-  gap: '12px',
-});
-const footerMetaClass = css({
-  display: 'flex',
-  alignItems: 'center',
-  gap: '8px',
-  minWidth: 0,
-  fontSize: '12px',
-  color: 'var(--el-text-color-secondary)',
-});
-const footerActionsClass = css({ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 });
+const footerClass = 'flex items-center justify-between gap-3';
+const footerMetaClass = 'flex items-center gap-2 min-w-0 text-[12px] text-[var(--el-text-color-secondary)]';
+const footerActionsClass = 'flex items-center gap-2 shrink-0';
 
 interface ApiForm {
   id: string;
@@ -861,7 +718,7 @@ export default defineComponent({
               <button
                 type="button"
                 key={section.key}
-                class={[navItemClass, activeTab.value === section.key ? 'is-active' : '']}
+                class={cn(navItemClass, activeTab.value === section.key && navItemActiveClass)}
                 onClick={() => (activeTab.value = section.key)}
               >
                 <span class="nav-icon">{h(section.icon)}</span>
@@ -923,18 +780,10 @@ export default defineComponent({
                           labelWidth="120px"
                           v-slots={{
                             params: () => (
-                              <CodeEditor
-                                class="w-full h-30"
-                                v-model={form.params}
-                                readOnly={props.readonly}
-                              />
+                              <CodeEditor class="w-full h-30" v-model={form.params} readOnly={props.readonly} />
                             ),
                             body: () => (
-                              <CodeEditor
-                                class="w-full h-40"
-                                v-model={form.body}
-                                readOnly={props.readonly}
-                              />
+                              <CodeEditor class="w-full h-40" v-model={form.body} readOnly={props.readonly} />
                             ),
                           }}
                         />
@@ -1037,19 +886,9 @@ export default defineComponent({
                         schema={extraSchema.value}
                         labelWidth="120px"
                         v-slots={{
-                          data: () => (
-                            <CodeEditor
-                              class="w-full h-30"
-                              v-model={form.data}
-                              readOnly={props.readonly}
-                            />
-                          ),
+                          data: () => <CodeEditor class="w-full h-30" v-model={form.data} readOnly={props.readonly} />,
                           expression: () => (
-                            <CodeEditor
-                              class="w-full h-30"
-                              v-model={form.expression}
-                              readOnly={props.readonly}
-                            />
+                            <CodeEditor class="w-full h-30" v-model={form.expression} readOnly={props.readonly} />
                           ),
                           sql: () => (
                             <CodeEditor

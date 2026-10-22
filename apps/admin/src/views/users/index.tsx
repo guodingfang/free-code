@@ -1,7 +1,6 @@
 import { defineComponent, reactive, ref, onMounted } from 'vue';
 import { ElButton, ElMessage, ElMessageBox, ElSpace, ElTag } from 'element-plus';
 import { Plus } from '@element-plus/icons-vue';
-import { css } from '@emotion/css';
 import type { UserItem, RoleItem } from '@free-code/types';
 import { deleteUserApi, getRoleListApi, getUserListApi } from '@/api';
 import { VxeGridWrap, TableGrid, type ITableColumn } from '@free-code/plugins/vxe-grid';
@@ -119,18 +118,19 @@ export default defineComponent({
       }
     });
 
+    // Page 自带 gap:10px，用 important 覆盖为 12px；高度 / flex 列布局由 Page 自身提供
     return () => (
       <Page
-        class={css({ height: '100%', display: 'flex', flexDirection: 'column', gap: '12px' })}
+        class="gap-3!"
         v-slots={{
           header: () => (
-            <Card padding="20px">
-              <SearchForm modelValue={searchForm} schema={searchProps} onSearch={onSearch} />
+            <Card padding="16px">
+              <SearchForm title="用户管理" modelValue={searchForm} schema={searchProps} onSearch={onSearch} />
             </Card>
           ),
         }}
       >
-        <Card class={css({ flex: 1, minHeight: 0 })} padding="20px">
+        <Card class="flex-1 min-h-0" padding="16px">
           <VxeGridWrap columns={columns} data={list.value} loading={loading.value} autoHeight>
             {{
               'grid-header': () => (
@@ -154,9 +154,7 @@ export default defineComponent({
               default: ({ dynamicColumns, dynamicData, dynamicOptions }: any) => (
                 <TableGrid columns={dynamicColumns} tableData={dynamicData} gridOptions={dynamicOptions}>
                   {{
-                    roles: ({ row }: any) => (
-                      <span class={css({ textAlign: 'left' })}>{roleName(row.roleIds) || '—'}</span>
-                    ),
+                    roles: ({ row }: any) => <span class="text-left">{roleName(row.roleIds) || '—'}</span>,
                     status: ({ row }: any) =>
                       row.status === 1 ? (
                         <ElTag type="success" size="small">

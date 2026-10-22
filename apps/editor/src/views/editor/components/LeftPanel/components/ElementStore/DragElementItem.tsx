@@ -1,4 +1,3 @@
-import { css } from '@emotion/css';
 import { createId } from '@free-code/utils';
 import { ElTooltip } from 'element-plus';
 import { defineComponent, ref, computed } from 'vue';
@@ -10,7 +9,7 @@ import { useEditorStore, useComponentStore } from '@free-code/store';
 import { checkComponentType } from '@/utils/editor';
 import { tileClass, tileIconClass, tileLabelClass } from '../../../../styles/editorUi';
 
-const tileWrapClass = css({ display: 'block', width: '100%' });
+const tileWrapClass = 'block w-full';
 
 export default defineComponent({
   props: {

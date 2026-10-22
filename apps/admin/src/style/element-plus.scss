@@ -1,14 +1,11 @@
+/* 表单标签：与正文同字重，避免整屏都是粗体标签（尺寸/颜色细节见 admin-shell.scss） */
 .el-form-item__label {
-  font-weight: 700;
+  font-weight: 400;
 }
 
 .el-breadcrumb__inner,
 .el-breadcrumb__inner a {
   font-weight: 400 !important;
-}
-
-.el-dropdown-menu {
-  padding: 0 !important;
 }
 
 .is-dark {

@@ -1,6 +1,6 @@
 import { computed, defineComponent, reactive, ref, watch } from 'vue';
 import { ElButton, ElInput, ElMessage, ElRadioButton, ElRadioGroup, ElSwitch } from 'element-plus';
-import { css } from '@emotion/css';
+import { cn } from '@/utils/cn';
 import {
   readStyleSetMode,
   sanitizeStyleSetTokens,
@@ -35,75 +35,11 @@ const createEmptyForm = (): StyleSetForm => ({
   mode: 'both',
 });
 
-const bodyClass = css({
-  display: 'flex',
-  flexDirection: 'column',
-  height: '68vh',
-  minHeight: '420px',
-  maxHeight: '820px',
-});
+const fieldClass = 'flex flex-col gap-1.5 min-w-0';
 
-const basicGridClass = css({
-  display: 'grid',
-  gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
-  gap: '12px 16px',
-  paddingBottom: '14px',
-  borderBottom: '1px solid var(--el-border-color-lighter)',
-  '@media (max-width: 960px)': {
-    gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-  },
-});
+const fieldLabelClass = 'flex gap-[3px] text-xs leading-4 text-foreground-secondary';
 
-const fieldClass = css({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: '6px',
-  minWidth: 0,
-});
-
-const fieldLabelClass = css({
-  display: 'flex',
-  gap: '3px',
-  fontSize: '12px',
-  lineHeight: '16px',
-  color: 'var(--el-text-color-secondary)',
-});
-
-const requiredClass = css({ color: 'var(--el-color-danger)' });
-
-const fullRowClass = css({ gridColumn: '1 / -1' });
-
-const statusRowClass = css({
-  display: 'flex',
-  alignItems: 'center',
-  gap: '8px',
-  height: '32px',
-});
-
-const statusTextClass = css({
-  fontSize: '13px',
-  color: 'var(--el-text-color-regular)',
-});
-
-const tokenSectionClass = css({
-  display: 'flex',
-  flexDirection: 'column',
-  flex: 1,
-  minHeight: 0,
-  paddingTop: '14px',
-});
-
-const footerClass = css({
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'space-between',
-  gap: '16px',
-});
-
-const footerSummaryClass = css({
-  fontSize: '12px',
-  color: 'var(--el-text-color-secondary)',
-});
+const requiredClass = 'text-danger';
 
 export default defineComponent({
   name: 'StyleSetFormDialog',
@@ -224,8 +160,8 @@ export default defineComponent({
       >
         {{
           default: () => (
-            <div class={bodyClass}>
-              <div class={basicGridClass}>
+            <div class="flex flex-col h-[68vh] min-h-[420px] max-h-[820px]">
+              <div class="grid grid-cols-4 gap-x-4 gap-y-3 pb-3.5 border-b border-border-light max-[960px]:grid-cols-2">
                 <label class={fieldClass} title={isEdit() ? '样式集编码创建后不可修改' : undefined}>
                   <span class={fieldLabelClass}>
                     样式集编码 <span class={requiredClass}>*</span>
@@ -255,12 +191,12 @@ export default defineComponent({
                 </div>
                 <div class={fieldClass}>
                   <span class={fieldLabelClass}>状态</span>
-                  <div class={statusRowClass}>
+                  <div class="flex items-center gap-2 h-8">
                     <ElSwitch v-model={form.status} active-value="enabled" inactive-value="disabled" />
-                    <span class={statusTextClass}>{form.status === 'enabled' ? '启用' : '停用'}</span>
+                    <span class="text-[13px] text-foreground">{form.status === 'enabled' ? '启用' : '停用'}</span>
                   </div>
                 </div>
-                <label class={[fieldClass, fullRowClass]}>
+                <label class={cn(fieldClass, 'col-span-full')}>
                   <span class={fieldLabelClass}>描述</span>
                   <ElInput
                     v-model={form.description}
@@ -271,14 +207,14 @@ export default defineComponent({
                   />
                 </label>
               </div>
-              <div class={tokenSectionClass}>
+              <div class="flex flex-col flex-1 min-h-0 pt-3.5">
                 <TokenEditor key={editorKey.value} model={form} mode={form.mode} onReset={handleTokenReset} />
               </div>
             </div>
           ),
           footer: () => (
-            <div class={footerClass}>
-              <span class={footerSummaryClass}>
+            <div class="flex items-center justify-between gap-4">
+              <span class="text-xs text-foreground-secondary">
                 {modifiedCount.value > 0
                   ? `已修改 ${modifiedCount.value} 项，未修改的 Token 继续跟随默认值`
                   : '未修改任何 Token，保存后全部跟随默认值'}

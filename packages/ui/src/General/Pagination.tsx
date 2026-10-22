@@ -11,36 +11,45 @@ export interface PaginationModel {
 
 const paginationBlockClass = css({
   '.el-pagination': {
+    fontSize: '12px',
     '.el-pager li': {
-      height: '30px',
-      width: '30px',
-      minWidth: '30px',
-      borderRadius: '4px',
+      height: '28px',
+      width: '28px',
+      minWidth: '28px',
+      fontSize: '12px',
+      fontWeight: 400,
+      borderRadius: '6px',
       boxSizing: 'border-box',
       '&.is-active': {
         border: 'none',
       },
     },
+    '.el-pagination__total': {
+      fontSize: '12px',
+      color: 'var(--foreground-color-secondary)',
+    },
     '.el-pagination__sizes': {
       '.el-select': {
-        width: '100px',
+        width: '96px',
         '.el-select__wrapper': {
           backgroundColor: 'transparent !important',
+          fontSize: '12px',
         },
       },
     },
     '.btn-prev, .btn-next': {
-      height: '30px',
-      width: '30px',
-      minWidth: '30px',
+      height: '28px',
+      width: '28px',
+      minWidth: '28px',
       backgroundColor: 'transparent',
-      borderRadius: '4px',
+      borderRadius: '6px',
       border: '1px solid var(--border-color)',
-      fontSize: '16px',
+      fontSize: '14px',
       boxSizing: 'border-box',
     },
     '.el-pagination__jump': {
-      fontSize: '16px',
+      fontSize: '12px',
+      color: 'var(--foreground-color-secondary)',
       '.el-pagination__editor.el-input': {
         width: '30px',
         '.el-input__wrapper': {

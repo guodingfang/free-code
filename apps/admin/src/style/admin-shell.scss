@@ -1,0 +1,323 @@
+/**
+ * admin 外壳与通用组件皮肤。
+ *
+ * 目标：对齐 editor 的视觉语言 —— 白面 + 浅灰底 + 极细边框 + 一个主色强调点，
+ * 正文 12–13px、控件 32px 高、圆角 6–8px、悬浮只做微调。
+ *
+ * 加载顺序：本文件在 sidebar.scss 之后、dark.scss 之前（见 index.scss）。
+ * - 放在 sidebar 之后：以同权重、后加载的方式覆盖 pure-admin 的默认菜单/外壳样式；
+ * - 放在 dark 之前：让 dark.scss 的深空调色板和 !important 覆盖仍然生效。
+ *
+ * 只改表面与状态，不动 pure-admin 的三套布局骨架（vertical / horizontal / mix）。
+ */
+
+/* ============================================================
+   1. 全局排版与控件尺寸
+   ============================================================ */
+
+:root {
+  /*
+   * `@free-code/ui` 的 themeState 会把 token 默认值内联到 <html>（14px / 5px），
+   * 普通 :root 声明压不过内联样式，这里用 !important 收敛到 13px / 6px。
+   */
+  --el-font-size-base: 13px !important;
+  --el-border-radius-base: 6px !important;
+  --el-border-radius-small: 4px !important;
+
+  /* vxe-table：浅色下用极浅表头 + 细边框；深色在 dark.scss 里另有 !important 覆盖 */
+  --vxe-ui-table-header-background-color: var(--el-fill-color-light);
+  --vxe-ui-table-row-hover-background-color: var(--el-fill-color-light);
+  --vxe-ui-table-border-color: var(--el-border-color-lighter);
+}
+
+.el-form-item__label {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--el-text-color-regular);
+}
+
+.el-button {
+  font-weight: 400;
+}
+
+.el-button--small {
+  font-size: 12px;
+}
+
+.el-button.is-link {
+  padding: 0 2px;
+}
+
+.el-tag {
+  font-size: 12px;
+  border-radius: 4px;
+}
+
+.el-tag--small {
+  padding: 0 6px;
+}
+
+.el-dropdown-menu {
+  padding: 4px !important;
+  border-radius: 8px;
+}
+
+.el-dropdown-menu__item {
+  padding: 6px 10px;
+  font-size: 13px;
+  border-radius: 4px;
+}
+
+.el-pagination {
+  --el-pagination-button-height: 28px;
+  --el-pagination-button-width: 28px;
+  font-size: 13px;
+}
+
+.el-table {
+  --el-table-border-color: var(--el-border-color-lighter);
+  --el-table-header-bg-color: var(--el-fill-color-light);
+  font-size: 13px;
+}
+
+.el-table th.el-table__cell {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--el-text-color-secondary);
+}
+
+.el-dialog {
+  --el-dialog-border-radius: 10px;
+}
+
+/* Dialog 组件默认 18px 标题偏大，收一档；Emotion 规则在运行时注入，需 !important */
+.el-dialog__header .el-dialog__title {
+  font-size: 16px !important;
+  font-weight: 600;
+}
+
+.el-dialog__header .el-dialog__headerbtn .el-dialog__close {
+  font-size: 18px !important;
+}
+
+/* ============================================================
+   2. 顶部导航
+   ============================================================ */
+
+/* 顶部导航：浅色下只保留一条极细下边线（深色沿用 dark.scss 的辉光） */
+html:not(.dark) .navbar {
+  border-bottom: 1px solid var(--el-border-color-lighter);
+  box-shadow: none !important;
+}
+
+/* 带 body[layout] 前缀是为了压过 sidebar.scss 里同名的悬浮规则（权重更高，且带 !important） */
+body[layout] .navbar .vertical-header-right .el-dropdown-link,
+body[layout] .horizontal-header-right .el-dropdown-link {
+  height: 32px;
+  padding: 0 8px;
+  margin-right: 4px;
+  border-radius: 6px;
+  transition: background-color 0.15s ease;
+
+  &:hover {
+    background: var(--el-fill-color-light) !important;
+  }
+
+  p {
+    font-size: 13px;
+    line-height: 1;
+  }
+
+  img {
+    width: 24px;
+    height: 24px;
+  }
+}
+
+/* 右侧图标按钮统一 32×32、圆角 6：搜索 / 全屏 / 通知 / 设置 */
+body[layout] .navbar .search-container,
+body[layout] .navbar .fullscreen-icon,
+body[layout] .navbar .dropdown-badge,
+body[layout] .navbar .set-icon {
+  width: 32px !important;
+  height: 32px !important;
+  margin: 0 2px;
+  color: var(--el-text-color-regular);
+  border-radius: 6px;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+
+  &:hover {
+    color: var(--el-text-color-primary);
+    background: var(--el-fill-color-light) !important;
+  }
+}
+
+body[layout] .navbar .breadcrumb-container {
+  margin-left: 16px;
+
+  .el-breadcrumb__inner,
+  .el-breadcrumb__inner a {
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--el-text-color-secondary);
+  }
+
+  .el-breadcrumb__item:last-child .el-breadcrumb__inner {
+    color: var(--el-text-color-primary);
+    font-weight: 500;
+  }
+}
+
+/* ============================================================
+   3. 内容区
+   ============================================================ */
+
+/* body[layout] 前缀用于压过 sidebar.scss 里 mixin 生成的同权重规则 */
+body[layout] .main-container {
+  background: var(--el-bg-color-page);
+}
+
+/* 列表页：压缩 SearchForm 内部固定 20px 间距，让它像一条紧凑的页面头 */
+.main-container .card-content > form {
+  gap: 12px;
+}
+
+.main-container .card-content > form > div:first-child {
+  align-items: center;
+}
+
+.main-container .card-content > form > div:first-child > span {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--el-text-color-primary);
+}
+
+.main-container .card-content > form > div:nth-child(2) {
+  column-gap: 24px;
+  row-gap: 12px;
+}
+
+/* ============================================================
+   4. 侧栏菜单（vertical / mix）
+   ============================================================ */
+
+body[layout='vertical'],
+body[layout='mix'] {
+  .sidebar-container {
+    border-right: 1px solid var(--el-border-color-lighter);
+
+    .el-menu {
+      --el-menu-item-height: 38px;
+      --el-menu-sub-item-height: 38px;
+      --el-menu-base-level-padding: 12px;
+      --el-menu-level-padding: 12px;
+      --el-menu-hover-bg-color: transparent;
+      --el-menu-active-color: var(--el-color-primary);
+
+      padding: 6px 0;
+    }
+
+    .el-menu-item,
+    .el-sub-menu__title {
+      height: 38px;
+      margin: 2px 8px;
+      font-size: 13px;
+      line-height: 38px;
+      color: var(--el-text-color-regular);
+      border-radius: 6px;
+      transition:
+        background-color 0.15s ease,
+        color 0.15s ease;
+
+      div,
+      span {
+        height: 38px;
+        line-height: 38px;
+      }
+
+      &:hover {
+        color: var(--el-text-color-primary) !important;
+        background: var(--el-fill-color-light) !important;
+      }
+    }
+
+    /* 子菜单不再铺整行底色，与外层保持一致 */
+    .el-menu .el-menu--inline .el-sub-menu__title,
+    & .el-sub-menu .el-menu-item {
+      min-width: 0 !important;
+      font-size: 13px;
+      background: transparent !important;
+    }
+
+    /* 去掉 pure-admin 的整块主色选中态，改为浅主色底 + 主色文字 */
+    .is-active.submenu-title-noDropdown.outer-most::before,
+    .el-menu-item.is-active.nest-menu::before,
+    .is-active.submenu-title-noDropdown::before {
+      display: none !important;
+    }
+
+    .el-menu-item.is-active,
+    .is-active > .el-sub-menu__title,
+    .is-active.submenu-title-noDropdown,
+    .is-active.submenu-title-noDropdown.outer-most {
+      color: var(--el-color-primary) !important;
+      background: color-mix(in srgb, var(--el-color-primary) 10%, transparent) !important;
+    }
+
+    .el-menu-item.is-active > *,
+    .is-active > .el-sub-menu__title > * {
+      color: var(--el-color-primary) !important;
+    }
+
+    .sub-menu-icon {
+      margin-right: 8px;
+      font-size: 16px;
+
+      svg {
+        width: 16px;
+        height: 16px;
+      }
+    }
+  }
+}
+
+/* 折叠态：38px 方块居中，去掉文字后不留水平内边距 */
+body[layout='vertical'] .hideSidebar .sidebar-container,
+body[layout='mix'] .hideSidebar .sidebar-container {
+  .el-menu-item,
+  .el-sub-menu__title {
+    width: 38px;
+    padding: 0 !important;
+    margin: 2px 8px;
+    justify-content: center;
+  }
+
+  /* sidebar.scss 在折叠态把选中项底色清空了，这里恢复成同一套浅主色 */
+  .el-menu-item.is-active {
+    background: color-mix(in srgb, var(--el-color-primary) 10%, transparent) !important;
+  }
+
+  .sub-menu-icon {
+    margin-right: 0;
+  }
+}
+
+.sidebar-logo-container {
+  border-bottom: 1px solid var(--el-border-color-lighter);
+}
+
+/* ============================================================
+   5. 表格
+   ============================================================ */
+
+.vxe-table {
+  font-size: 13px;
+}
+
+.vxe-table .vxe-header--column {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--el-text-color-secondary);
+}

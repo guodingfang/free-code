@@ -1,20 +1,10 @@
 import { defineComponent } from 'vue';
 import type { PropType } from 'vue';
 import { useDrag, useDrop } from 'vue3-dnd';
-import { css } from '@emotion/css';
 import { GripVertical } from '@free-code/icons';
 
-const dragHandle = css({
-  display: 'inline-flex',
-  alignItems: 'center',
-  flexShrink: 0,
-  color: 'var(--foreground-color-secondary)',
-  cursor: 'grab',
-  opacity: '.7',
-  transition: 'opacity .15s, color .15s',
-  '&:hover': { opacity: 1, color: 'var(--foreground-color)' },
-  '&:active': { cursor: 'grabbing' },
-});
+const dragHandle =
+  'inline-flex items-center shrink-0 text-foreground-secondary cursor-grab opacity-70 transition-[opacity,color] duration-150 hover:opacity-100 hover:text-foreground active:cursor-grabbing';
 
 /**
  * 可拖拽排序的列表行外壳：drag 把手经默认插槽 scope.drag 交给父级，drop 落在整行。

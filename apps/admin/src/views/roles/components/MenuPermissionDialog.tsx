@@ -1,18 +1,8 @@
 import { defineComponent, ref, watch, nextTick, onMounted } from 'vue';
 import { ElTree, ElButton, ElEmpty, ElMessage } from 'element-plus';
-import { css } from '@emotion/css';
 import type { RoleItem, MenuItem } from '@free-code/types';
 import { getMenuListApi, updateRoleApi } from '@/api';
 import { Dialog } from '@free-code/ui';
-
-const treeWrapClass = css({ minHeight: '180px' });
-
-const loadingClass = css({
-  padding: '48px 0',
-  textAlign: 'center',
-  fontSize: '13px',
-  color: 'var(--el-text-color-secondary)',
-});
 
 /** 将扁平菜单列表转为 ElTree 数据格式 */
 function toTreeData(list: MenuItem[]) {
@@ -117,7 +107,7 @@ export default defineComponent({
       >
         {{
           default: () => (
-            <div class={treeWrapClass}>
+            <div class="min-h-45">
               {treeData.value.length > 0 ? (
                 <ElTree
                   ref={treeRef}
@@ -128,7 +118,7 @@ export default defineComponent({
                   props={{ label: 'label', children: 'children' }}
                 />
               ) : loading.value ? (
-                <div class={loadingClass}>加载中...</div>
+                <div class="py-12 text-center text-[13px] text-foreground-secondary">加载中...</div>
               ) : (
                 <ElEmpty description="暂无菜单数据" imageSize={80} />
               )}

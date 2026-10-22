@@ -4,9 +4,10 @@ import { bootstrapFromTicket, configureUserAuthApi } from '@free-code/store';
 import { currentUserApi, exchangeTicketApi, loginApi, logoutApi, requestTicketApi } from '@/api';
 import App from '@/App';
 import router from '@/router';
-import 'normalize.css';
-// Tailwind v4 入口（theme + utilities，无 preflight），见 src/style/tailwind.css
+// Tailwind v4 入口（theme + utilities + normalize 进 base 层），见 src/style/tailwind.css
 import './style/tailwind.css';
+// Element Plus 内部节点的皮肤层（普通 CSS，不进 @layer：需要压过 EP 自身的未分层样式）
+import './style/element-plus-skin.css';
 
 // `@free-code/store` 不依赖任何一端的 api 层，鉴权 HTTP 由各应用注入（见 store 的 UserAuthApi）。
 // 必须早于 bootstrapFromTicket —— 兑换票据会立刻用到它。

@@ -1,7 +1,6 @@
 import { defineComponent, ref, computed, onMounted, onBeforeUnmount } from 'vue';
 import { useFullscreen } from '@vueuse/core';
 import EditorFreeRender from '@/components/EditorFreeRender';
-import { css } from '@emotion/css';
 import { Tool, ToolBar } from './components';
 import { debounce } from 'lodash-es';
 import { useEditorStore, usePageStore } from '@free-code/store';
@@ -111,10 +110,7 @@ export default defineComponent({
     const handleRedo = () => editorStore.redo();
 
     return () => (
-      <div
-        ref={fullscreenTarget}
-        class="w-full h-full flex flex-col bg-background text-foreground"
-      >
+      <div ref={fullscreenTarget} class="w-full h-full flex flex-col bg-background text-foreground">
         <ToolBar
           class="mr-2"
           pageWidth={pageWidth.value}
@@ -129,14 +125,7 @@ export default defineComponent({
           onToggleFullscreen={toggleFullscreen}
         />
         <div class="flex flex-col items-center flex-1 min-h-0 overflow-y-auto">
-          <div
-            id="editor"
-            class={css({
-              position: 'relative',
-              width: pageWidth.value,
-              background: 'var(--background-color-emphasis)',
-            })}
-          >
+          <div id="editor" class="relative bg-background-emphasis" style={{ width: pageWidth.value }}>
             <Tool hoverTarget={hoverTarget.value} />
             <div
               class="h-full w-full box-border p-2"
@@ -150,10 +139,7 @@ export default defineComponent({
                 styleSets={styleSets.value}
                 styleSetIds={canvasStyleSetIds.value}
               >
-                <div
-                  class="flex flex-col w-full min-h-full mx-auto"
-                  style={pageStore.config.style}
-                >
+                <div class="flex flex-col w-full min-h-full mx-auto" style={pageStore.config.style}>
                   <EditorFreeRender class="flex-1" elements={pageStore.elements || []} />
                 </div>
               </ThemeProvider>

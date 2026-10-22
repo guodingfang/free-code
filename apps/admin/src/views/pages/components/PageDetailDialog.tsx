@@ -1,6 +1,6 @@
 import { computed, defineComponent, ref, watch } from 'vue';
 import { ElButton, ElMessage, ElOption, ElSelect, ElTag } from 'element-plus';
-import { css } from '@emotion/css';
+import { cn } from '@/utils/cn';
 import type { ModuleItem, PageMeta } from '@free-code/types';
 import { openPreview, getPreviewUrl } from '@/utils/open';
 import { setPageModuleApi } from '@/api';
@@ -9,115 +9,41 @@ import { Dialog } from '@free-code/ui';
 const STATUS_LABEL: Record<string, string> = { draft: '草稿', published: '已发布', offline: '已下线' };
 const STATUS_TAG: Record<string, string> = { draft: 'info', published: 'success', offline: 'warning' };
 
-const bodyClass = css({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: '14px',
-});
+const bodyClass = 'flex flex-col gap-3.5';
 
-const heroClass = css({
-  display: 'flex',
-  alignItems: 'flex-start',
-  justifyContent: 'space-between',
-  gap: '16px',
-  padding: '14px 16px',
-  borderRadius: '8px',
-  background: 'var(--el-fill-color-lighter)',
-});
+const heroClass = 'flex items-start justify-between gap-4 rounded-lg bg-background-subtle px-4 py-3.5';
 
-const heroMainClass = css({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: '4px',
-  minWidth: 0,
-});
+const heroMainClass = 'flex min-w-0 flex-col gap-1';
 
-const heroTitleClass = css({
-  fontSize: '16px',
-  fontWeight: 600,
-  lineHeight: '24px',
-  color: 'var(--el-text-color-primary)',
-  wordBreak: 'break-all',
-});
+const heroTitleClass = 'break-all text-[16px] font-semibold leading-6 text-foreground-emphasis';
 
-const heroDescClass = css({
-  fontSize: '12px',
-  lineHeight: '18px',
-  color: 'var(--el-text-color-secondary)',
-  wordBreak: 'break-word',
-});
+const heroDescClass = 'break-words text-[12px] leading-[18px] text-foreground-secondary';
 
-const heroTagClass = css({ flexShrink: 0 });
+const heroTagClass = 'shrink-0';
 
-const metaGridClass = css({
-  display: 'grid',
-  gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-  gap: '10px 12px',
-});
+const metaGridClass = 'grid grid-cols-2 gap-x-3 gap-y-2.5';
 
-const metaItemClass = css({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: '2px',
-  minWidth: 0,
-  padding: '8px 12px',
-  borderRadius: '8px',
-  border: '1px solid var(--el-border-color-lighter)',
-});
+const metaItemClass = 'flex min-w-0 flex-col gap-0.5 rounded-lg border border-border-light px-3 py-2';
 
-const metaLabelClass = css({
-  fontSize: '12px',
-  lineHeight: '16px',
-  color: 'var(--el-text-color-secondary)',
-});
+const metaLabelClass = 'text-[12px] leading-4 text-foreground-secondary';
 
-const metaValueClass = css({
-  fontSize: '13px',
-  lineHeight: '20px',
-  color: 'var(--el-text-color-primary)',
-  wordBreak: 'break-all',
-});
+const metaValueClass = 'break-all text-[13px] leading-5 text-foreground-emphasis';
 
-const monoClass = css({ fontFamily: 'monospace', fontSize: '12px' });
+const monoClass = 'font-mono text-[12px]';
 
-const moduleCardClass = css({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: '10px',
-  padding: '12px 14px 14px',
-  borderRadius: '8px',
-  border: '1px solid var(--el-border-color-lighter)',
-});
+const moduleCardClass = 'flex flex-col gap-3 rounded-lg border border-border-light p-5';
 
-const moduleHeaderClass = css({
-  display: 'flex',
-  alignItems: 'baseline',
-  flexWrap: 'wrap',
-  gap: '8px',
-});
+const moduleHeaderClass = 'flex flex-wrap items-baseline gap-2';
 
-const moduleTitleClass = css({
-  fontSize: '13px',
-  fontWeight: 600,
-  color: 'var(--el-text-color-primary)',
-});
+const moduleTitleClass = 'text-[15px] font-semibold text-foreground-emphasis';
 
-const moduleHintClass = css({
-  fontSize: '12px',
-  lineHeight: '16px',
-  color: 'var(--el-text-color-secondary)',
-});
+const moduleHintClass = 'text-[12px] leading-4 text-foreground-secondary';
 
-const moduleRowClass = css({ display: 'flex', alignItems: 'center', gap: '8px' });
+const moduleRowClass = 'flex items-center gap-2';
 
-const footerClass = css({
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'space-between',
-  gap: '12px',
-});
+const footerClass = 'flex items-center justify-between gap-3';
 
-const footerActionsClass = css({ display: 'flex', alignItems: 'center', gap: '8px' });
+const footerActionsClass = 'flex items-center gap-2';
 
 /** 页面详情弹窗：展示信息 + 设置归属模块（关联后渲染时应用该模块勾选的样式集主题），支持复制预览链接与预览 */
 export default defineComponent({
@@ -229,7 +155,7 @@ export default defineComponent({
                     </div>
                     <div class={metaItemClass}>
                       <span class={metaLabelClass}>页面 ID</span>
-                      <span class={[metaValueClass, monoClass]}>{page.id}</span>
+                      <span class={cn(metaValueClass, monoClass)}>{page.id}</span>
                     </div>
                   </div>
 
@@ -241,10 +167,10 @@ export default defineComponent({
                     <div class={moduleRowClass}>
                       <ElSelect
                         v-model={moduleId.value}
+                        class="min-w-0 flex-1"
                         placeholder="不关联模块（使用默认主题）"
                         clearable
                         filterable
-                        style={{ flex: 1, minWidth: 0 }}
                       >
                         {moduleOptions.value.map((option) => (
                           <ElOption key={option.id} label={option.name} value={option.id} />
