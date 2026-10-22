@@ -13,8 +13,13 @@ const dataCardClass = css({
   gap: '20px',
   padding: '20px',
   background: 'var(--background-color-white)',
-  borderRadius: '12px',
+  borderRadius: 'var(--border-radius-lg)',
   border: '1px solid var(--border-color)',
+  '.empty': {
+    fontSize: '12px',
+    lineHeight: '18px',
+    color: 'var(--foreground-color-disabled)',
+  },
   '.item': {
     marginTop: 'auto',
     marginBottom: 'auto',
@@ -46,12 +51,16 @@ export const DataCard = defineComponent({
   setup(props) {
     return () => (
       <div class={dataCardClass}>
-        {props.dataList.map((item, index) => (
-          <div class="item" key={index}>
-            <div class="label">{item.label}</div>
-            <div class="value">{item.value || '--'}</div>
-          </div>
-        ))}
+        {props.dataList.length ? (
+          props.dataList.map((item, index) => (
+            <div class="item" key={index}>
+              <div class="label">{item.label}</div>
+              <div class="value">{item.value || '--'}</div>
+            </div>
+          ))
+        ) : (
+          <div class="empty">暂无数据</div>
+        )}
       </div>
     );
   },

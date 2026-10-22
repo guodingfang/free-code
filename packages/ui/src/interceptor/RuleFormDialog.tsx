@@ -88,8 +88,8 @@ const errorHintCss = css({ fontSize: '12px', color: 'var(--el-color-danger)', li
 const editorBoxCss = css({
   width: '100%',
   height: '120px',
-  border: '1px solid var(--el-border-color-lighter)',
-  borderRadius: '4px',
+  border: '1px solid var(--border-color)',
+  borderRadius: '8px',
   overflow: 'hidden',
 });
 const insertBarCss = css({ marginTop: '4px' });

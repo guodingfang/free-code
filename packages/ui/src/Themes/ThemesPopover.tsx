@@ -101,7 +101,7 @@ const modeButtonActiveClass = css({
   background: 'var(--background-color-white)',
   color: 'var(--foreground-color-emphasis)',
   fontWeight: 600,
-  boxShadow: '0 1px 2px rgba(0, 0, 0, .12)',
+  boxShadow: 'var(--shadow-sm)',
   '&:hover': { background: 'var(--background-color-white)', color: 'var(--foreground-color-emphasis)' },
 });
 
@@ -118,13 +118,13 @@ const swatchClass = css({
   justifyContent: 'center',
   height: '28px',
   padding: 0,
-  border: '1px solid rgba(0, 0, 0, .06)',
+  border: '1px solid var(--border-color-light)',
   borderRadius: '7px',
   cursor: 'pointer',
   transition: 'transform .15s ease, box-shadow .15s ease',
-  '&:hover': { transform: 'translateY(-1px)', boxShadow: '0 4px 10px rgba(0, 0, 0, .18)' },
+  '&:hover': { transform: 'translateY(-1px)', boxShadow: 'var(--shadow-md)' },
   '&:active': { transform: 'translateY(0)' },
-  '&:focus-visible': { outline: '2px solid var(--el-color-primary-light-5)', outlineOffset: '2px' },
+  '&:focus-visible': { outline: '2px solid var(--border-color-focus)', outlineOffset: '2px' },
 });
 
 /** 选中态：用色块自身的颜色做外圈，背景色不同的主题下都成立 */
@@ -152,7 +152,7 @@ const customColorClass = css({
   display: 'inline-flex',
   alignItems: 'center',
   gap: '7px',
-  height: '26px',
+  height: '28px',
   padding: '0 8px 0 6px',
   borderRadius: '6px',
   fontSize: '12px',
@@ -168,7 +168,7 @@ const customDotClass = css({
   height: '12px',
   flexShrink: 0,
   borderRadius: '50%',
-  boxShadow: 'inset 0 0 0 1px rgba(0, 0, 0, .12)',
+  boxShadow: 'inset 0 0 0 1px var(--border-color-light)',
 });
 
 /** 原生取色器铺满整行，点文字也能唤起，且不会像弹层那样把 Popover 点关 */
@@ -187,7 +187,7 @@ const resetButtonClass = css({
   display: 'inline-flex',
   alignItems: 'center',
   gap: '4px',
-  height: '26px',
+  height: '28px',
   padding: '0 8px',
   border: 'none',
   borderRadius: '6px',

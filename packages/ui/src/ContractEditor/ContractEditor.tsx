@@ -1,6 +1,6 @@
 import { computed, defineComponent, ref, watch, type PropType } from 'vue';
 import { ElButton, ElCheckbox, ElIcon, ElInput, ElOption, ElPopover, ElSelect, ElSwitch } from 'element-plus';
-import { ArrowDown, ArrowUp, CaretBottom, CaretRight, Delete, Plus } from '@element-plus/icons-vue';
+import { ArrowDown, ArrowUp, CaretBottom, CaretRight, Delete, InfoFilled, Plus } from '@element-plus/icons-vue';
 import { css, cx } from '@emotion/css';
 import type { ApiContract, ContractField, ContractParam } from '@free-code/types';
 
@@ -15,13 +15,29 @@ const PARAM_INS: ContractParam['in'][] = ['query', 'path', 'header'];
 const PARAM_TYPES: ContractParam['type'][] = ['string', 'number', 'integer', 'boolean'];
 
 const ORIGIN_META: Record<string, { label: string; color: string; bg: string }> = {
-  consumed: { label: '消费', color: '#409eff', bg: 'rgba(64,158,255,.12)' },
-  sample: { label: '样例', color: '#909399', bg: 'rgba(144,147,153,.14)' },
-  manual: { label: '手工', color: '#e6a23c', bg: 'rgba(230,162,60,.14)' },
-  stale: { label: '失效', color: '#b1b3b8', bg: 'rgba(177,179,184,.18)' },
-  query: { label: 'query', color: '#409eff', bg: 'rgba(64,158,255,.12)' },
-  path: { label: 'path', color: '#67c23a', bg: 'rgba(103,194,58,.14)' },
-  header: { label: 'header', color: '#909399', bg: 'rgba(144,147,153,.14)' },
+  consumed: {
+    label: '消费',
+    color: 'var(--primary-color)',
+    bg: 'color-mix(in srgb, var(--primary-color) 12%, transparent)',
+  },
+  sample: { label: '样例', color: 'var(--foreground-color-secondary)', bg: 'var(--background-color-subtle)' },
+  manual: {
+    label: '手工',
+    color: 'var(--warning-color)',
+    bg: 'color-mix(in srgb, var(--warning-color) 14%, transparent)',
+  },
+  stale: { label: '失效', color: 'var(--foreground-color-disabled)', bg: 'var(--background-color-subtle)' },
+  query: {
+    label: 'query',
+    color: 'var(--primary-color)',
+    bg: 'color-mix(in srgb, var(--primary-color) 12%, transparent)',
+  },
+  path: {
+    label: 'path',
+    color: 'var(--success-color)',
+    bg: 'color-mix(in srgb, var(--success-color) 14%, transparent)',
+  },
+  header: { label: 'header', color: 'var(--foreground-color-secondary)', bg: 'var(--background-color-subtle)' },
 };
 
 const clone = <T,>(value: T): T => (value == null ? value : JSON.parse(JSON.stringify(value)));
@@ -34,40 +50,234 @@ function childListOf(field: ContractField): ContractField[] | null {
   return null;
 }
 
+/* ===== 容器：每个区块是一张卡片（次级面标题条 + 表面色内容区） ===== */
+const rootClass = css({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: '10px',
+});
+
+const cardClass = css({
+  border: '1px solid var(--border-color-light)',
+  borderRadius: '8px',
+  background: 'var(--background-color)',
+  overflow: 'hidden',
+});
+
+const cardHeadClass = css({
+  display: 'flex',
+  alignItems: 'center',
+  gap: '8px',
+  padding: '7px 12px',
+  background: 'var(--background-color-subtle)',
+  borderBottom: '1px solid var(--border-color-light)',
+});
+
+const cardTitleClass = css({
+  flexShrink: 0,
+  fontSize: '13px',
+  fontWeight: 600,
+  color: 'var(--foreground-color-emphasis)',
+});
+
+const cardHintClass = css({
+  flex: 1,
+  minWidth: 0,
+  overflow: 'hidden',
+  fontSize: '12px',
+  color: 'var(--foreground-color-secondary)',
+  textOverflow: 'ellipsis',
+  whiteSpace: 'nowrap',
+});
+
+const cardBodyClass = css({
+  padding: '6px 8px 8px',
+});
+
+const switchLabelClass = css({
+  display: 'inline-flex',
+  flexShrink: 0,
+  alignItems: 'center',
+  gap: '6px',
+  fontSize: '12px',
+  color: 'var(--foreground-color-secondary)',
+  cursor: 'pointer',
+});
+
+/* ===== 字段行 ===== */
+// 操作按钮默认隐藏，悬浮 / 键盘聚焦时出现，行内只留「名称 + 类型 + 必填 + 来源」
 const rowClass = css({
   display: 'flex',
   alignItems: 'center',
   gap: '6px',
-  padding: '4px 0',
-  '& + &': { borderTop: '1px solid var(--el-border-color-lighter)' },
+  minHeight: '36px',
+  padding: '3px 6px',
+  borderRadius: '6px',
+  transition: 'background-color 0.15s',
+  '&:hover': { background: 'var(--background-color-hover)' },
+  '&:hover .contract-row-actions, &:focus-within .contract-row-actions': {
+    opacity: 1,
+    pointerEvents: 'auto',
+  },
 });
+
 const subtreeClass = css({
-  marginLeft: '14px',
-  paddingLeft: '8px',
-  borderLeft: '1px dashed var(--el-border-color)',
+  marginLeft: '18px',
+  paddingLeft: '10px',
+  borderLeft: '1px solid var(--border-color-light)',
 });
+
+const toggleClass = css({
+  display: 'inline-flex',
+  flexShrink: 0,
+  alignItems: 'center',
+  justifyContent: 'center',
+  width: '18px',
+  height: '18px',
+  padding: 0,
+  border: 'none',
+  borderRadius: '4px',
+  background: 'transparent',
+  color: 'var(--foreground-color-secondary)',
+  cursor: 'pointer',
+  transition: 'background-color 0.15s, color 0.15s',
+  '&:hover': { background: 'var(--background-color-subtle)', color: 'var(--foreground-color-emphasis)' },
+});
+
+const caretPlaceholderClass = css({ width: '18px', flexShrink: 0 });
+
+const nameInputClass = css({ width: '160px', flexShrink: 0 });
+
+const typeSelectClass = css({ width: '110px', flexShrink: 0 });
+
+const requiredClass = css({
+  flexShrink: 0,
+  marginRight: 0,
+  '& .el-checkbox__label': {
+    paddingLeft: '4px',
+    fontSize: '12px',
+    color: 'var(--foreground-color-secondary)',
+  },
+});
+
+const scalarHintClass = css({
+  flexShrink: 0,
+  fontSize: '12px',
+  color: 'var(--foreground-color-disabled)',
+});
+
 const badgeClass = (origin: string) =>
   css({
     flexShrink: 0,
-    fontSize: '12px',
-    lineHeight: '18px',
-    borderRadius: '3px',
+    fontSize: '11px',
+    lineHeight: '16px',
+    borderRadius: '4px',
     padding: '0 5px',
-    color: ORIGIN_META[origin]?.color ?? '#909399',
-    background: ORIGIN_META[origin]?.bg ?? 'rgba(144,147,153,.14)',
+    color: ORIGIN_META[origin]?.color ?? 'var(--foreground-color-secondary)',
+    background: ORIGIN_META[origin]?.bg ?? 'var(--background-color-subtle)',
   });
-const ghost = css({ color: 'var(--el-text-color-placeholder)' });
-const opBtn = css({ padding: '0 2px', margin: '0' });
-const headCss = css({
+
+const actionsClass = css({
+  marginLeft: 'auto',
+  display: 'inline-flex',
+  flexShrink: 0,
+  alignItems: 'center',
+  gap: '2px',
+  opacity: 0,
+  // 隐藏时同时禁用指针事件，避免在空白处误点到看不见的删除按钮
+  pointerEvents: 'none',
+  transition: 'opacity 0.15s',
+});
+
+const iconBtnClass = css({
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  width: '22px',
+  height: '22px',
+  padding: 0,
+  border: 'none',
+  borderRadius: '5px',
+  background: 'transparent',
+  color: 'var(--foreground-color-secondary)',
+  cursor: 'pointer',
+  transition: 'background-color 0.15s, color 0.15s',
+  '&:hover:not(:disabled)': {
+    background: 'var(--background-color-subtle)',
+    color: 'var(--foreground-color-emphasis)',
+  },
+  '&:disabled': { color: 'var(--foreground-color-disabled)', cursor: 'not-allowed' },
+});
+
+const dangerIconBtnClass = css({
+  '&:hover:not(:disabled)': {
+    background: 'color-mix(in srgb, var(--danger-color) 12%, transparent)',
+    color: 'var(--danger-color)',
+  },
+});
+
+// 信息按钮常驻（提示该字段还带描述 / 示例），有描述时点亮主色
+const infoBtnClass = css({
+  flexShrink: 0,
+  '&:hover:not(:disabled)': {
+    background: 'color-mix(in srgb, var(--primary-color) 10%, transparent)',
+    color: 'var(--primary-color)',
+  },
+});
+
+const addRowClass = css({
   display: 'flex',
   alignItems: 'center',
-  gap: '8px',
-  color: 'var(--el-text-color-primary)',
-  margin: '6px 0 4px',
+  justifyContent: 'center',
+  gap: '4px',
+  width: '100%',
+  marginTop: '6px',
+  padding: '5px 8px',
+  border: '1px dashed var(--border-color)',
+  borderRadius: '6px',
+  background: 'transparent',
+  color: 'var(--foreground-color-secondary)',
+  fontSize: '12px',
+  cursor: 'pointer',
+  transition: 'background-color 0.15s, border-color 0.15s, color 0.15s',
+  '&:hover': {
+    borderColor: 'var(--primary-color)',
+    background: 'color-mix(in srgb, var(--primary-color) 8%, transparent)',
+    color: 'var(--primary-color)',
+  },
 });
-const addRowClass = css({ color: 'var(--el-color-primary)', cursor: 'pointer' });
-const staleRowClass = css({ opacity: 0.6 });
-const csTog = css({ display: 'inline-flex', alignItems: 'center', gap: '4px' });
+
+const staleRowClass = css({ opacity: 0.55 });
+
+const emptyClass = css({
+  padding: '12px 0',
+  fontSize: '12px',
+  color: 'var(--foreground-color-disabled)',
+  textAlign: 'center',
+});
+
+const paginationClass = css({
+  display: 'inline-flex',
+  alignItems: 'center',
+  marginTop: '6px',
+  padding: '1px 8px',
+  borderRadius: '10px',
+  background: 'var(--background-color-subtle)',
+  fontSize: '11px',
+  color: 'var(--foreground-color-secondary)',
+});
+
+const popoverClass = css({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: '8px',
+});
+
+const popoverLabelClass = css({
+  marginBottom: '4px',
+  fontSize: '12px',
+  color: 'var(--foreground-color-secondary)',
+});
 
 export default defineComponent({
   name: 'ContractEditor',
@@ -261,12 +471,12 @@ export default defineComponent({
         <div>
           {list.map((field, index) => renderRow(field, index, list, `${prefix}/${index}`))}
           {!isReadonly ? (
-            <div class={cx(rowClass, addRowClass)}>
-              <ElIcon size="12" class={css({ marginLeft: '22px' })}>
+            <button type="button" class={addRowClass} onClick={() => addChild(list)}>
+              <ElIcon size={12}>
                 <Plus />
               </ElIcon>
-              <span onClick={() => addChild(list)}>添加字段</span>
-            </div>
+              <span>添加字段</span>
+            </button>
           ) : null}
         </div>
       );
@@ -279,20 +489,15 @@ export default defineComponent({
           <div>
             <div class={cx(rowClass, field.origin === 'stale' ? staleRowClass : undefined)}>
               {children ? (
-                <ElButton link class={opBtn} onClick={() => toggle(key)}>
-                  <ElIcon size="12">{open ? <CaretBottom /> : <CaretRight />}</ElIcon>
-                </ElButton>
+                <button type="button" class={toggleClass} onClick={() => toggle(key)}>
+                  <ElIcon size={12}>{open ? <CaretBottom /> : <CaretRight />}</ElIcon>
+                </button>
               ) : (
-                <span class={css({ width: '16px', flexShrink: 0 })} />
+                <span class={caretPlaceholderClass} />
               )}
-              <span
-                class={badgeClass(field.origin)}
-                title={field.origin === 'stale' ? '页面已不使用此字段（保留供参考）' : `来源：${field.origin}`}
-              >
-                {ORIGIN_META[field.origin]?.label ?? field.origin}
-              </span>
               <ElInput
-                class={css({ width: '140px', flexShrink: 0 })}
+                class={nameInputClass}
+                size="small"
                 modelValue={field.name}
                 disabled={isReadonly}
                 placeholder="字段名"
@@ -302,7 +507,8 @@ export default defineComponent({
                 }}
               />
               <ElSelect
-                class={css({ width: '120px', flexShrink: 0 })}
+                class={typeSelectClass}
+                size="small"
                 modelValue={field.type}
                 disabled={isReadonly}
                 onChange={(value: ContractField['type']) => toggleType(field, value)}
@@ -313,7 +519,8 @@ export default defineComponent({
               </ElSelect>
               {field.origin !== 'stale' ? (
                 <ElCheckbox
-                  class={css({ flexShrink: 0, marginRight: '0' })}
+                  class={requiredClass}
+                  size="small"
                   modelValue={!!field.required}
                   disabled={isReadonly}
                   onChange={(value: boolean | string | number) => {
@@ -323,78 +530,55 @@ export default defineComponent({
                   label="必填"
                 />
               ) : null}
-              {scalarHint ? (
-                <span class={cx(ghost, css({ fontSize: '12px', flexShrink: 0 }))}>元素:{field.items?.type}</span>
-              ) : null}
+              {scalarHint ? <span class={scalarHintClass}>元素:{field.items?.type}</span> : null}
+              <span
+                class={badgeClass(field.origin)}
+                title={field.origin === 'stale' ? '页面已不使用此字段（保留供参考）' : `来源：${field.origin}`}
+              >
+                {ORIGIN_META[field.origin]?.label ?? field.origin}
+              </span>
               {!isReadonly ? (
                 <>
                   <ElPopover trigger="click" width="260">
                     {{
                       reference: () => (
-                        <ElButton link class={opBtn}>
-                          <span title="描述/示例/格式/enum">{field.description ? '🛈' : '·'}</span>
-                        </ElButton>
+                        <button type="button" class={cx(iconBtnClass, infoBtnClass)} title="描述 / 示例 / 格式 / enum">
+                          <ElIcon size={13} style={{ color: field.description ? 'var(--primary-color)' : undefined }}>
+                            <InfoFilled />
+                          </ElIcon>
+                        </button>
                       ),
                       default: () => (
-                        <div class={css({ display: 'flex', flexDirection: 'column', gap: '8px' })}>
+                        <div class={popoverClass}>
                           <div>
-                            <div
-                              class={css({
-                                fontSize: '13px',
-                                color: 'var(--el-text-color-secondary)',
-                                marginBottom: '4px',
-                              })}
-                            >
-                              描述
-                            </div>
+                            <div class={popoverLabelClass}>描述</div>
                             <ElInput
+                              size="small"
                               modelValue={field.description}
                               placeholder="给后端看的字段说明"
                               onUpdate:modelValue={(value: string) => setMeta(field, { description: value })}
                             />
                           </div>
                           <div>
-                            <div
-                              class={css({
-                                fontSize: '13px',
-                                color: 'var(--el-text-color-secondary)',
-                                marginBottom: '4px',
-                              })}
-                            >
-                              示例
-                            </div>
+                            <div class={popoverLabelClass}>示例</div>
                             <ElInput
+                              size="small"
                               modelValue={field.example == null ? '' : String(field.example)}
                               placeholder="示例值"
                               onUpdate:modelValue={(value: string) => setMeta(field, { example: value })}
                             />
                           </div>
                           <div>
-                            <div
-                              class={css({
-                                fontSize: '13px',
-                                color: 'var(--el-text-color-secondary)',
-                                marginBottom: '4px',
-                              })}
-                            >
-                              format（可选）
-                            </div>
+                            <div class={popoverLabelClass}>format（可选）</div>
                             <ElInput
+                              size="small"
                               modelValue={field.format}
                               placeholder="如 date-time / email / int64"
                               onUpdate:modelValue={(value: string) => setMeta(field, { format: value })}
                             />
                           </div>
                           <div>
-                            <div
-                              class={css({
-                                fontSize: '13px',
-                                color: 'var(--el-text-color-secondary)',
-                                marginBottom: '4px',
-                              })}
-                            >
-                              enum（每行一个）
-                            </div>
+                            <div class={popoverLabelClass}>enum（每行一个）</div>
                             <ElInput
                               type="textarea"
                               rows={3}
@@ -411,6 +595,7 @@ export default defineComponent({
                           </div>
                           {children ? (
                             <ElButton
+                              size="small"
                               disabled={!field.properties && field.type !== 'array'}
                               onClick={() => addChild(list, field)}
                             >
@@ -421,26 +606,40 @@ export default defineComponent({
                       ),
                     }}
                   </ElPopover>
-                  <ElButton link class={opBtn} disabled={index === 0} onClick={() => move(list, index, -1)}>
-                    <ElIcon size="12">
-                      <ArrowUp />
-                    </ElIcon>
-                  </ElButton>
-                  <ElButton
-                    link
-                    class={opBtn}
-                    disabled={index === list.length - 1}
-                    onClick={() => move(list, index, 1)}
-                  >
-                    <ElIcon size="12">
-                      <ArrowDown />
-                    </ElIcon>
-                  </ElButton>
-                  <ElButton link class={opBtn} type="danger" onClick={() => removeAt(list, index)}>
-                    <ElIcon size="12">
-                      <Delete />
-                    </ElIcon>
-                  </ElButton>
+                  <span class={cx(actionsClass, 'contract-row-actions')}>
+                    <button
+                      type="button"
+                      class={iconBtnClass}
+                      title="上移"
+                      disabled={index === 0}
+                      onClick={() => move(list, index, -1)}
+                    >
+                      <ElIcon size={12}>
+                        <ArrowUp />
+                      </ElIcon>
+                    </button>
+                    <button
+                      type="button"
+                      class={iconBtnClass}
+                      title="下移"
+                      disabled={index === list.length - 1}
+                      onClick={() => move(list, index, 1)}
+                    >
+                      <ElIcon size={12}>
+                        <ArrowDown />
+                      </ElIcon>
+                    </button>
+                    <button
+                      type="button"
+                      class={cx(iconBtnClass, dangerIconBtnClass)}
+                      title="删除字段"
+                      onClick={() => removeAt(list, index)}
+                    >
+                      <ElIcon size={12}>
+                        <Delete />
+                      </ElIcon>
+                    </button>
+                  </span>
                 </>
               ) : null}
             </div>
@@ -450,193 +649,238 @@ export default defineComponent({
       };
 
       const renderParams = () => (
-        <div>
-          <div class={headCss}>请求参数（DTO：query/path/header）</div>
-          {params.value.map((param, index) => (
-            <div class={rowClass} key={index}>
-              <span class={badgeClass(param.in)}>{param.in}</span>
-              <ElInput
-                class={css({ width: '130px', flexShrink: 0 })}
-                modelValue={param.name}
-                disabled={isReadonly}
-                placeholder="参数名"
-                onUpdate:modelValue={(value: string) => {
-                  param.name = value;
-                  commit();
-                }}
-              />
-              <ElSelect
-                class={css({ width: '90px', flexShrink: 0 })}
-                modelValue={param.in}
-                disabled={isReadonly}
-                onChange={(value: ContractParam['in']) => {
-                  param.in = value;
-                  commit();
-                }}
-              >
-                {PARAM_INS.map((type) => (
-                  <ElOption key={type} label={type} value={type} />
-                ))}
-              </ElSelect>
-              <ElSelect
-                class={css({ width: '120px', flexShrink: 0 })}
-                modelValue={param.type}
-                disabled={isReadonly}
-                onChange={(value: ContractParam['type']) => {
-                  param.type = value;
-                  commit();
-                }}
-              >
-                {PARAM_TYPES.map((type) => (
-                  <ElOption key={type} label={type} value={type} />
-                ))}
-              </ElSelect>
-              <ElCheckbox
-                class={css({ flexShrink: 0, marginRight: '0' })}
-                modelValue={!!param.required}
-                disabled={isReadonly}
-                onChange={(value: boolean | string | number) => {
-                  param.required = !!value;
-                  commit();
-                }}
-                label="必填"
-              />
-              {!isReadonly ? (
-                <>
-                  <ElPopover trigger="click" width="240">
-                    {{
-                      reference: () => (
-                        <ElButton link class={opBtn}>
-                          <span title="描述/示例">{param.description ? '🛈' : '·'}</span>
-                        </ElButton>
-                      ),
-                      default: () => (
-                        <div class={css({ display: 'flex', flexDirection: 'column', gap: '8px' })}>
-                          <ElInput
-                            modelValue={param.description}
-                            placeholder="说明"
-                            onUpdate:modelValue={(value: string) => {
-                              param.description = value;
-                              commit();
-                            }}
-                          />
-                          <ElInput
-                            modelValue={param.example == null ? '' : String(param.example)}
-                            placeholder="示例值"
-                            onUpdate:modelValue={(value: string) => {
-                              param.example = value;
-                              commit();
-                            }}
-                          />
-                        </div>
-                      ),
+        <section class={cardClass}>
+          <div class={cardHeadClass}>
+            <span class={cardTitleClass}>请求参数</span>
+            <span class={cardHintClass}>DTO：query / path / header</span>
+          </div>
+          <div class={cardBodyClass}>
+            {params.value.length ? (
+              params.value.map((param, index) => (
+                <div class={rowClass} key={index}>
+                  <span class={badgeClass(param.in)}>{param.in}</span>
+                  <ElInput
+                    class={nameInputClass}
+                    size="small"
+                    modelValue={param.name}
+                    disabled={isReadonly}
+                    placeholder="参数名"
+                    onUpdate:modelValue={(value: string) => {
+                      param.name = value;
+                      commit();
                     }}
-                  </ElPopover>
-                  <ElButton link class={opBtn} disabled={index === 0} onClick={() => moveParam(index, -1)}>
-                    <ElIcon size="12">
-                      <ArrowUp />
-                    </ElIcon>
-                  </ElButton>
-                  <ElButton
-                    link
-                    class={opBtn}
-                    disabled={index === params.value.length - 1}
-                    onClick={() => moveParam(index, 1)}
-                  >
-                    <ElIcon size="12">
-                      <ArrowDown />
-                    </ElIcon>
-                  </ElButton>
-                  <ElButton
-                    link
-                    class={opBtn}
-                    type="danger"
-                    onClick={() => {
-                      params.value.splice(index, 1);
+                  />
+                  <ElSelect
+                    class={css({ width: '90px', flexShrink: 0 })}
+                    size="small"
+                    modelValue={param.in}
+                    disabled={isReadonly}
+                    onChange={(value: ContractParam['in']) => {
+                      param.in = value;
                       commit();
                     }}
                   >
-                    <ElIcon size="12">
-                      <Delete />
-                    </ElIcon>
-                  </ElButton>
-                </>
-              ) : null}
-            </div>
-          ))}
-          {!isReadonly ? (
-            <div class={cx(rowClass, addRowClass)}>
-              <ElIcon size="12" class={css({ marginLeft: '22px' })}>
-                <Plus />
-              </ElIcon>
-              <span
+                    {PARAM_INS.map((type) => (
+                      <ElOption key={type} label={type} value={type} />
+                    ))}
+                  </ElSelect>
+                  <ElSelect
+                    class={typeSelectClass}
+                    size="small"
+                    modelValue={param.type}
+                    disabled={isReadonly}
+                    onChange={(value: ContractParam['type']) => {
+                      param.type = value;
+                      commit();
+                    }}
+                  >
+                    {PARAM_TYPES.map((type) => (
+                      <ElOption key={type} label={type} value={type} />
+                    ))}
+                  </ElSelect>
+                  <ElCheckbox
+                    class={requiredClass}
+                    size="small"
+                    modelValue={!!param.required}
+                    disabled={isReadonly}
+                    onChange={(value: boolean | string | number) => {
+                      param.required = !!value;
+                      commit();
+                    }}
+                    label="必填"
+                  />
+                  {!isReadonly ? (
+                    <>
+                      <ElPopover trigger="click" width="240">
+                        {{
+                          reference: () => (
+                            <button type="button" class={cx(iconBtnClass, infoBtnClass)} title="描述 / 示例">
+                              <ElIcon
+                                size={13}
+                                style={{ color: param.description ? 'var(--primary-color)' : undefined }}
+                              >
+                                <InfoFilled />
+                              </ElIcon>
+                            </button>
+                          ),
+                          default: () => (
+                            <div class={popoverClass}>
+                              <ElInput
+                                size="small"
+                                modelValue={param.description}
+                                placeholder="说明"
+                                onUpdate:modelValue={(value: string) => {
+                                  param.description = value;
+                                  commit();
+                                }}
+                              />
+                              <ElInput
+                                size="small"
+                                modelValue={param.example == null ? '' : String(param.example)}
+                                placeholder="示例值"
+                                onUpdate:modelValue={(value: string) => {
+                                  param.example = value;
+                                  commit();
+                                }}
+                              />
+                            </div>
+                          ),
+                        }}
+                      </ElPopover>
+                      <span class={cx(actionsClass, 'contract-row-actions')}>
+                        <button
+                          type="button"
+                          class={iconBtnClass}
+                          title="上移"
+                          disabled={index === 0}
+                          onClick={() => moveParam(index, -1)}
+                        >
+                          <ElIcon size={12}>
+                            <ArrowUp />
+                          </ElIcon>
+                        </button>
+                        <button
+                          type="button"
+                          class={iconBtnClass}
+                          title="下移"
+                          disabled={index === params.value.length - 1}
+                          onClick={() => moveParam(index, 1)}
+                        >
+                          <ElIcon size={12}>
+                            <ArrowDown />
+                          </ElIcon>
+                        </button>
+                        <button
+                          type="button"
+                          class={cx(iconBtnClass, dangerIconBtnClass)}
+                          title="删除参数"
+                          onClick={() => {
+                            params.value.splice(index, 1);
+                            commit();
+                          }}
+                        >
+                          <ElIcon size={12}>
+                            <Delete />
+                          </ElIcon>
+                        </button>
+                      </span>
+                    </>
+                  ) : null}
+                </div>
+              ))
+            ) : (
+              <div class={emptyClass}>暂无请求参数</div>
+            )}
+            {!isReadonly ? (
+              <button
+                type="button"
+                class={addRowClass}
                 onClick={() => {
                   params.value.push(blankParam());
                   commit();
                 }}
               >
-                添加参数
-              </span>
-            </div>
-          ) : null}
-        </div>
+                <ElIcon size={12}>
+                  <Plus />
+                </ElIcon>
+                <span>添加参数</span>
+              </button>
+            ) : null}
+          </div>
+        </section>
       );
 
       return (
-        <div>
-          <div class={cx(rowClass, css({ marginTop: '0' }))}>
-            <span class={css({ fontWeight: 600 })}>出参字段（渲染 VO）</span>
-            <span class={cx(ghost, css({ marginLeft: '8px', flex: '1' }))}>
-              作用在信封 {`{code, data, msg}`} 解包后的那一层
-            </span>
-            {!isReadonly ? (
-              <span class={csTog}>
-                <ElSwitch
-                  modelValue={isArray.value}
-                  onChange={(value: boolean | string | number) => {
-                    isArray.value = !!value;
-                    commit();
-                  }}
-                />
-                <span class={css({ marginLeft: '6px' })}>响应顶层即数组</span>
+        <div class={rootClass}>
+          <section class={cardClass}>
+            <div class={cardHeadClass}>
+              <span class={cardTitleClass}>出参字段</span>
+              <span class={cardHintClass}>
+                渲染 VO · 作用在信封 <code>{'{code, data, msg}'}</code> 解包后的那一层
               </span>
-            ) : null}
-          </div>
-          {renderList(fields.value, '')}
-          {pagination.value?.listField ? (
-            <div class={css({ fontSize: '13px', color: 'var(--el-text-color-secondary)', margin: '4px 0' })}>
-              分页：行列表 {pagination.value.listField}，总数 {pagination.value.totalField || '（未标）'}
+              {!isReadonly ? (
+                <label class={switchLabelClass}>
+                  <ElSwitch
+                    size="small"
+                    modelValue={isArray.value}
+                    onChange={(value: boolean | string | number) => {
+                      isArray.value = !!value;
+                      commit();
+                    }}
+                  />
+                  <span>响应顶层即数组</span>
+                </label>
+              ) : null}
             </div>
-          ) : null}
-          {props.showBody && (body.value || !isReadonly) ? (
-            <div>
-              <div class={cx(rowClass, css({ marginTop: '8px' }))}>
-                <span class={css({ fontWeight: 600 })}>请求体字段（Body DTO）</span>
-                <span class={cx(ghost, css({ marginLeft: '8px', flex: '1' }))}>POST/PUT/DELETE 请求体 JSON 结构</span>
+            <div class={cardBodyClass}>
+              {fields.value.length || !isReadonly ? (
+                renderList(fields.value, '')
+              ) : (
+                <div class={emptyClass}>暂无出参字段</div>
+              )}
+              {pagination.value?.listField ? (
+                <div class={paginationClass}>
+                  分页：行列表 {pagination.value.listField}，总数 {pagination.value.totalField || '（未标）'}
+                </div>
+              ) : null}
+            </div>
+          </section>
+
+          {props.showBody ? (
+            <section class={cardClass}>
+              <div class={cardHeadClass}>
+                <span class={cardTitleClass}>请求体字段</span>
+                <span class={cardHintClass}>Body DTO · POST / PUT / DELETE 请求体 JSON 结构</span>
                 {!isReadonly && body.value ? (
-                  <span class={csTog}>
+                  <label class={switchLabelClass}>
                     <ElSwitch
+                      size="small"
                       modelValue={bodyIsArray.value}
                       onChange={(value: boolean | string | number) => {
                         toggleBodyArray(value);
                       }}
                     />
-                    <span class={css({ marginLeft: '6px' })}>请求体顶层即数组</span>
-                  </span>
+                    <span>请求体顶层即数组</span>
+                  </label>
                 ) : null}
               </div>
-              {body.value ? (
-                renderList(bodyList(), 'b')
-              ) : (
-                <div class={cx(rowClass, addRowClass)}>
-                  <ElIcon size="12" class={css({ marginLeft: '22px' })}>
-                    <Plus />
-                  </ElIcon>
-                  <span onClick={addBodyField}>添加请求体字段</span>
-                </div>
-              )}
-            </div>
+              <div class={cardBodyClass}>
+                {body.value ? (
+                  renderList(bodyList(), 'b')
+                ) : isReadonly ? (
+                  <div class={emptyClass}>暂无请求体字段</div>
+                ) : (
+                  <button type="button" class={addRowClass} onClick={addBodyField}>
+                    <ElIcon size={12}>
+                      <Plus />
+                    </ElIcon>
+                    <span>添加请求体字段</span>
+                  </button>
+                )}
+              </div>
+            </section>
           ) : null}
+
           {params.value.length || !isReadonly ? renderParams() : null}
         </div>
       );

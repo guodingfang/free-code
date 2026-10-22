@@ -52,8 +52,8 @@ const defineToken = (
  * `Record<CoreTokenKey, TokenDef>` 会在编译期提示遗漏 —— 新增 token 必须同时登记。
  */
 const CORE_TOKEN_CATALOG: Record<CoreTokenKey, TokenDef> = {
-  // 品牌色（5）
-  '--primary-color': defineToken('--primary-color', '主题色', 'brand', 'color', '#3185dc', '#4a9eff'),
+  // 品牌色（5）：深色不需要另一套色相，提亮即可（白字在主色上的对比度保持 > 3.5）
+  '--primary-color': defineToken('--primary-color', '主题色', 'brand', 'color', '#3185dc', '#3b82f6'),
   '--primary-color-foreground': defineToken(
     '--primary-color-foreground',
     '主题色上的文字',
@@ -61,34 +61,34 @@ const CORE_TOKEN_CATALOG: Record<CoreTokenKey, TokenDef> = {
     'color',
     '#ffffff',
   ),
-  '--primary-color-hover': defineToken('--primary-color-hover', '主题色悬浮', 'brand', 'color', '#2b76c4', '#66adff'),
-  '--primary-color-active': defineToken('--primary-color-active', '主题色按下', 'brand', 'color', '#1f5f9e', '#82bcff'),
+  '--primary-color-hover': defineToken('--primary-color-hover', '主题色悬浮', 'brand', 'color', '#2b76c4', '#5b9cf7'),
+  '--primary-color-active': defineToken('--primary-color-active', '主题色按下', 'brand', 'color', '#1f5f9e', '#7ab2fa'),
   '--primary-color-disabled': defineToken(
     '--primary-color-disabled',
     '主题色禁用',
     'brand',
     'color',
     '#a8c8e8',
-    '#2f4a6b',
+    '#2b4563',
   ),
 
-  // 文字（7）
-  '--foreground-color': defineToken('--foreground-color', '默认文字', 'text', 'color', '#333333', '#cccccc'),
+  // 文字（7）：灰阶取自中性色（zinc），深色不使用纯白正文，避免长时间阅读刺眼
+  '--foreground-color': defineToken('--foreground-color', '默认文字', 'text', 'color', '#3f3f46', '#d4d4d8'),
   '--foreground-color-secondary': defineToken(
     '--foreground-color-secondary',
     '次要文字',
     'text',
     'color',
-    '#666666',
-    '#999999',
+    '#71717a',
+    '#a1a1aa',
   ),
   '--foreground-color-emphasis': defineToken(
     '--foreground-color-emphasis',
     '强调/标题',
     'text',
     'color',
-    '#000000',
-    '#ffffff',
+    '#18181b',
+    '#fafafa',
   ),
   '--foreground-color-active': defineToken(
     '--foreground-color-active',
@@ -96,43 +96,45 @@ const CORE_TOKEN_CATALOG: Record<CoreTokenKey, TokenDef> = {
     'text',
     'color',
     '#3185dc',
-    '#4a9eff',
+    '#60a5fa',
   ),
   '--foreground-color-disabled': defineToken(
     '--foreground-color-disabled',
     '禁用文字',
     'text',
     'color',
-    '#a8a8a8',
-    '#666666',
+    '#a1a1aa',
+    '#71717a',
   ),
   '--foreground-color-inverse': defineToken(
     '--foreground-color-inverse',
     '反色文字',
     'text',
     'color',
-    '#ffffff',
-    '#161e35',
+    '#fafafa',
+    '#18181b',
   ),
-  '--foreground-color-link': defineToken('--foreground-color-link', '链接文字', 'text', 'color', '#3185dc', '#4a9eff'),
+  '--foreground-color-link': defineToken('--foreground-color-link', '链接文字', 'text', 'color', '#3185dc', '#60a5fa'),
 
   // 背景（8）
-  '--background-color': defineToken('--background-color', '主背景', 'background', 'color', '#ffffff', '#161e35'),
+  // 语义：background / white = 卡片与面板表面；subtle = 栏位/表头/斑马纹；
+  // emphasis = 页面画布（比表面更暗一档，用来托起卡片）；hover/active = 交互态。
+  '--background-color': defineToken('--background-color', '主背景', 'background', 'color', '#ffffff', '#18181b'),
   '--background-color-subtle': defineToken(
     '--background-color-subtle',
     '浅背景',
     'background',
     'color',
-    '#f8f9fb',
-    '#1a2540',
+    '#f4f4f5',
+    '#232327',
   ),
   '--background-color-emphasis': defineToken(
     '--background-color-emphasis',
-    '深背景/表头',
+    '画布背景',
     'background',
     'color',
-    '#f8f9fb',
-    '#242b41',
+    '#ececee',
+    '#0c0c0e',
   ),
   '--background-color-white': defineToken(
     '--background-color-white',
@@ -140,47 +142,54 @@ const CORE_TOKEN_CATALOG: Record<CoreTokenKey, TokenDef> = {
     'background',
     'color',
     '#ffffff',
-    '#1a2540',
+    '#18181b',
   ),
   '--background-color-hover': defineToken(
     '--background-color-hover',
     '悬浮背景',
     'background',
     'color',
-    '#f2f5f9',
-    '#222c47',
+    '#f4f4f5',
+    '#2a2a2f',
   ),
   '--background-color-active': defineToken(
     '--background-color-active',
     '按下背景',
     'background',
     'color',
-    '#e9eef5',
-    '#2a3552',
+    '#e4e4e7',
+    '#34343a',
   ),
   '--background-color-disabled': defineToken(
     '--background-color-disabled',
     '禁用背景',
     'background',
     'color',
-    '#f0f0f0',
-    '#1b2338',
+    '#f4f4f5',
+    '#1d1d20',
   ),
   '--background-color-inverse': defineToken(
     '--background-color-inverse',
     '反色背景',
     'background',
     'color',
-    '#1f2937',
-    '#f5f7fb',
+    '#18181b',
+    '#fafafa',
   ),
 
   // 边框与遮罩（5）
-  '--border-color': defineToken('--border-color', '默认边框', 'border', 'color', '#c1c1c1', '#444444'),
-  '--border-color-light': defineToken('--border-color-light', '浅边框', 'border', 'color', '#dcdfe6', '#333333'),
-  '--border-color-strong': defineToken('--border-color-strong', '强边框', 'border', 'color', '#9a9a9a', '#5c5c5c'),
-  '--border-color-focus': defineToken('--border-color-focus', '聚焦边框', 'border', 'color', '#3185dc', '#4a9eff'),
-  '--overlay-color': defineToken('--overlay-color', '弹层遮罩', 'border', 'color', 'rgba(0,0,0,0.5)'),
+  '--border-color': defineToken('--border-color', '默认边框', 'border', 'color', '#e4e4e7', '#333338'),
+  '--border-color-light': defineToken('--border-color-light', '浅边框', 'border', 'color', '#ececee', '#2a2a2f'),
+  '--border-color-strong': defineToken('--border-color-strong', '强边框', 'border', 'color', '#d4d4d8', '#4a4a52'),
+  '--border-color-focus': defineToken('--border-color-focus', '聚焦边框', 'border', 'color', '#3185dc', '#60a5fa'),
+  '--overlay-color': defineToken(
+    '--overlay-color',
+    '弹层遮罩',
+    'border',
+    'color',
+    'rgba(0,0,0,0.5)',
+    'rgba(0,0,0,0.7)',
+  ),
 
   // 反馈色（8）
   '--success-color': defineToken('--success-color', '成功色', 'feedback', 'color', '#67c23a'),
@@ -260,18 +269,18 @@ const CORE_TOKEN_CATALOG: Record<CoreTokenKey, TokenDef> = {
   '--spacing-2xl': defineToken('--spacing-2xl', '间距 2XL', 'spacing', 'length', '32px'),
 
   // 圆角（4）
-  '--border-radius': defineToken('--border-radius', '基础圆角', 'radius', 'length', '5px'),
-  '--border-radius-sm': defineToken('--border-radius-sm', '小圆角', 'radius', 'length', '3px'),
+  '--border-radius': defineToken('--border-radius', '基础圆角', 'radius', 'length', '6px'),
+  '--border-radius-sm': defineToken('--border-radius-sm', '小圆角', 'radius', 'length', '4px'),
   '--border-radius-lg': defineToken('--border-radius-lg', '大圆角', 'radius', 'length', '8px'),
   '--border-radius-full': defineToken('--border-radius-full', '全圆角', 'radius', 'length', '9999px'),
 
-  // 阴影（4）
+  // 阴影（4）：浅色只用极轻的投影托起浮层；深色靠底色分档，投影只做补充
   '--shadow-sm': defineToken(
     '--shadow-sm',
     '小阴影',
     'shadow',
     'shadow',
-    '0 1px 2px rgba(0,0,0,.06), 0 1px 3px rgba(0,0,0,.10)',
+    '0 1px 2px rgba(0,0,0,.05), 0 1px 3px rgba(0,0,0,.06)',
     '0 1px 2px rgba(0,0,0,.40)',
   ),
   '--shadow-md': defineToken(
@@ -296,7 +305,7 @@ const CORE_TOKEN_CATALOG: Record<CoreTokenKey, TokenDef> = {
     'shadow',
     'shadow',
     '0 0 0 3px rgba(49,133,220,.25)',
-    '0 0 0 3px rgba(74,158,255,.35)',
+    '0 0 0 3px rgba(59,130,246,.35)',
   ),
 
   // 动效（4）

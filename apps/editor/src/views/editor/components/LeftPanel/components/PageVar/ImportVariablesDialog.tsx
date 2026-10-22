@@ -8,12 +8,14 @@ import { getModuleVariablesApi, getModulesApi } from '@/api';
 import type { ModuleItem, ModuleVariable } from '@free-code/types';
 
 const row =
-  'flex items-center gap-2 p-2 border border-border rounded cursor-pointer transition-[background] duration-150 hover:bg-[rgba(0,0,0,0.04)]';
-const rowDisabled = 'opacity-50 cursor-not-allowed hover:bg-transparent';
+  'flex items-center gap-2 rounded-lg border border-border-light bg-background p-2 outline-none transition-[background-color,border-color,box-shadow] duration-150';
+const rowEnabled =
+  'cursor-pointer hover:border-primary/35 hover:bg-background-subtle focus-visible:border-[var(--border-color-focus)] focus-visible:shadow-token-focus';
+const rowDisabled = 'cursor-not-allowed opacity-50';
 const content = 'flex-1 min-w-0 flex items-center gap-1.5';
-const nameText = 'inline-block max-w-40 overflow-hidden text-ellipsis whitespace-nowrap text-[14px]';
-const codeText = 'text-[12px] text-[#909399] font-mono';
-const emptyHint = 'text-[12px] text-[#c0c4cc] py-3 text-center';
+const nameText = 'inline-block max-w-40 overflow-hidden text-ellipsis whitespace-nowrap text-[13px]';
+const codeText = 'text-[12px] text-foreground-secondary font-mono';
+const emptyHint = 'text-[12px] text-foreground-disabled py-3 text-center';
 const headRow = 'flex items-center gap-2 mb-2';
 
 const VALUE_TYPE_LABEL: Record<string, string> = {
@@ -179,8 +181,17 @@ export default defineComponent({
               return (
                 <div
                   key={variable.id}
-                  class={cn(row, referenced && rowDisabled)}
+                  class={cn(row, referenced ? rowDisabled : rowEnabled)}
+                  role="checkbox"
+                  aria-checked={referenced ? false : !!checked[variable.id]}
+                  aria-disabled={referenced || undefined}
+                  tabindex={referenced ? -1 : 0}
                   onClick={referenced ? undefined : () => (checked[variable.id] = !checked[variable.id])}
+                  onKeydown={(event: KeyboardEvent) => {
+                    if (referenced || (event.key !== 'Enter' && event.key !== ' ')) return;
+                    event.preventDefault();
+                    checked[variable.id] = !checked[variable.id];
+                  }}
                 >
                   <ElCheckbox
                     modelValue={referenced ? false : !!checked[variable.id]}

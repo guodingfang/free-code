@@ -103,12 +103,12 @@ const rootClass = css({
   overflow: 'hidden',
   fontSize: '13px',
   lineHeight: 1.7,
-  background: '#fff',
-  '&:hover .json-viewer-expand': {
+  background: 'var(--background-color)',
+  '&:hover .json-viewer-expand, &:focus-within .json-viewer-expand': {
     opacity: 1,
     pointerEvents: 'auto',
   },
-  '&:hover .json-viewer-toolbar': {
+  '&:hover .json-viewer-toolbar, &:focus-within .json-viewer-toolbar': {
     opacity: 1,
     pointerEvents: 'auto',
   },
@@ -141,24 +141,30 @@ const expandBtnClass = css({
   padding: '4px',
   border: 'none',
   borderRadius: '6px',
-  // background: 'rgba(64, 158, 255, 0.9)',
-  color: '#fff',
+  background: 'var(--primary-color)',
+  color: 'var(--primary-color-foreground)',
   cursor: 'pointer',
-  boxShadow: '0 2px 6px rgba(0, 0, 0, 0.2)',
+  boxShadow: 'var(--shadow-md)',
   opacity: 0,
   pointerEvents: 'none',
   transition: 'opacity 0.2s',
   '&:hover': {
-    background: '#409eff',
+    background: 'var(--primary-color-hover)',
+  },
+  '&:focus-visible': {
+    opacity: 1,
+    pointerEvents: 'auto',
+    outline: '2px solid var(--border-color-focus)',
+    outlineOffset: '2px',
   },
 });
 
-// 右下角「展开 / 收起」工具栏：紧挨全屏按钮左侧，与它一样 hover 时才显示
+// 右下角「展开 / 收起」工具栏：紧挨全屏按钮左侧，与它一样 hover / 聚焦时才显示
 // right = 12（容器边距）+ 26（全屏按钮宽）+ 6（间距）
 const toolbarClass = css({
   position: 'absolute',
-  right: '32px',
-  bottom: '32px',
+  right: '44px',
+  bottom: '12px',
   zIndex: 10,
   display: 'inline-flex',
   gap: '4px',
@@ -176,31 +182,46 @@ const toolBtnClass = css({
   padding: '4px',
   border: 'none',
   borderRadius: '6px',
-  // background: 'rgba(64, 158, 255, 0.9)',
-  color: '#fff',
+  background: 'var(--primary-color)',
+  color: 'var(--primary-color-foreground)',
   cursor: 'pointer',
-  boxShadow: '0 2px 6px rgba(0, 0, 0, 0.2)',
+  boxShadow: 'var(--shadow-md)',
   '&:hover': {
-    background: '#409eff',
+    background: 'var(--primary-color-hover)',
+  },
+  '&:focus-visible': {
+    outline: '2px solid var(--border-color-focus)',
+    outlineOffset: '2px',
   },
 });
 
+const emptyClass = css({
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  width: '100%',
+  height: '100%',
+  minHeight: '40px',
+  fontSize: '12px',
+  color: 'var(--foreground-color-disabled)',
+});
+
 const boxedClass = css({
-  border: '1px solid #e4e7ed',
+  border: '1px solid var(--border-color-light)',
   borderRadius: '6px',
 });
 
 const darkClass = css({
-  background: '#1e1e1e',
-  borderColor: '#3c3c3c',
-  color: '#d4d4d4',
+  background: 'var(--background-color)',
+  borderColor: 'var(--border-color-light)',
+  color: 'var(--foreground-color)',
 });
 
 const indexClass = css({
   display: 'inline-block',
   minWidth: '30px',
   marginRight: '4px',
-  color: '#999',
+  color: 'var(--foreground-color-secondary)',
   fontStyle: 'italic',
   textAlign: 'right',
   userSelect: 'none',
@@ -211,7 +232,7 @@ const actionClass = css({
   marginLeft: '8px',
   padding: '0 6px',
   fontSize: '12px',
-  color: '#1890ff',
+  color: 'var(--foreground-color-active)',
   cursor: 'pointer',
   userSelect: 'none',
   '&:hover': { opacity: 0.8 },
@@ -307,6 +328,15 @@ const JsonViewer = defineComponent({
     // 展开深度：全部展开 > 预览模式（全部折叠） > 指定深度
     const deep = computed(() => (props.expanded ? Infinity : props.previewMode ? 0 : props.expandDepth));
 
+    /** null / 空对象 / 空数组：不渲染一棵空树，给出明确空态 */
+    const isEmpty = computed(() => {
+      const current = data.value;
+      if (current == null) return true;
+      if (Array.isArray(current)) return current.length === 0;
+      if (typeof current === 'object') return Object.keys(current).length === 0;
+      return false;
+    });
+
     // ===== 工具栏「展开 / 收起」=====
     // vue-json-pretty 内部用 hiddenPaths 响应式维护折叠态，deep 的 watch 只在新值为真值时重建
     // （`if (t) d.hiddenPaths = ...`），所以 deep=0 的「收起」动态切换不生效，必须配合 key 强制重建，
@@ -377,41 +407,47 @@ const JsonViewer = defineComponent({
         class={[rootClass, props.boxed ? boxedClass : null, isDark.value ? darkClass : null]}
         style={{ height: props.height }}
       >
-        <div class={scrollClass}>
-          <VueJsonPretty
-            key={viewKey.value}
-            data={data.value}
-            deep={effectiveDeep.value}
-            theme={isDark.value ? 'dark' : 'light'}
-            showDoubleQuotes={props.showDoubleQuotes}
-            showLength
-            showLineNumber={false}
-            showSelectController={false}
-            showIcon={false}
-            renderNodeValue={renderNodeValue.value}
-            renderNodeActions={renderNodeActions.value}
-            onNodeClick={(node: VjsNode) => {
-              if (node.type !== 'content') return;
-              emit('click', {
-                value: node.content,
-                path: node.path,
-                depth: node.level,
-                el: rootElement.value as HTMLElement,
-              } as JsonViewerValue);
-            }}
-            onBracketsClick={(collapsed: boolean) => {
-              emit('toggle', { event: undefined, open: !collapsed } as unknown as JsonViewerToggle);
-            }}
-          />
-        </div>
-        <div class={[toolbarClass, 'json-viewer-toolbar']}>
-          <button type="button" class={toolBtnClass} title="展开全部节点" onClick={() => applyToggle('expand')}>
-            <ChevronsDown size={14} />
-          </button>
-          <button type="button" class={toolBtnClass} title="收起全部节点" onClick={() => applyToggle('collapse')}>
-            <ChevronsUp size={14} />
-          </button>
-        </div>
+        {isEmpty.value ? (
+          <div class={emptyClass}>暂无数据</div>
+        ) : (
+          <div class={scrollClass}>
+            <VueJsonPretty
+              key={viewKey.value}
+              data={data.value}
+              deep={effectiveDeep.value}
+              theme={isDark.value ? 'dark' : 'light'}
+              showDoubleQuotes={props.showDoubleQuotes}
+              showLength
+              showLineNumber={false}
+              showSelectController={false}
+              showIcon={false}
+              renderNodeValue={renderNodeValue.value}
+              renderNodeActions={renderNodeActions.value}
+              onNodeClick={(node: VjsNode) => {
+                if (node.type !== 'content') return;
+                emit('click', {
+                  value: node.content,
+                  path: node.path,
+                  depth: node.level,
+                  el: rootElement.value as HTMLElement,
+                } as JsonViewerValue);
+              }}
+              onBracketsClick={(collapsed: boolean) => {
+                emit('toggle', { event: undefined, open: !collapsed } as unknown as JsonViewerToggle);
+              }}
+            />
+          </div>
+        )}
+        {isEmpty.value ? null : (
+          <div class={[toolbarClass, 'json-viewer-toolbar']}>
+            <button type="button" class={toolBtnClass} title="展开全部节点" onClick={() => applyToggle('expand')}>
+              <ChevronsDown size={14} />
+            </button>
+            <button type="button" class={toolBtnClass} title="收起全部节点" onClick={() => applyToggle('collapse')}>
+              <ChevronsUp size={14} />
+            </button>
+          </div>
+        )}
         {props.expandable ? (
           <>
             <button

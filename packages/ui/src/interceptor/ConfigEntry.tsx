@@ -112,8 +112,20 @@ export default defineComponent({
       <>
         {total.value > 0 && hasEnabledRules.value && (
           <>
-            {showBeforePhase.value && renderPhaseBadge('前置', enabledBefore.value, '#b25e09', 'rgba(230,162,60,.14)')}
-            {showAfterPhase.value && renderPhaseBadge('后置', enabledAfter.value, '#138a3e', 'rgba(103,194,58,.14)')}
+            {showBeforePhase.value &&
+              renderPhaseBadge(
+                '前置',
+                enabledBefore.value,
+                'var(--warning-color)',
+                'color-mix(in srgb, var(--warning-color) 14%, transparent)',
+              )}
+            {showAfterPhase.value &&
+              renderPhaseBadge(
+                '后置',
+                enabledAfter.value,
+                'var(--success-color)',
+                'color-mix(in srgb, var(--success-color) 14%, transparent)',
+              )}
           </>
         )}
         {total.value > 0 && !hasEnabledRules.value && (

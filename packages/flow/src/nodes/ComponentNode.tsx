@@ -2,7 +2,9 @@ import { defineComponent } from 'vue';
 import { Handle, Position } from '@vue-flow/core';
 import { RenderIcon } from '@free-code/icons';
 import { COMP_PORT_DEFS } from '../utils/ports';
+import { FLOW_COLORS, soft } from '../utils/flowColors';
 import {
+  FLOW_NODE_CARD_CLASS,
   nodeCard,
   nodeHead,
   nodeIconChip,
@@ -26,16 +28,21 @@ export default defineComponent({
   props: { data: { type: Object, required: true } },
   setup(props) {
     return () => {
-      const accent: string = props.data.accent || '#0ea5e9';
+      const accent: string = props.data.accent || FLOW_COLORS.leafAccent;
       const icon: string = props.data.icon || 'lucide:blocks';
       const triggers: string[] = Array.isArray(props.data.config?.triggers) ? props.data.config.triggers : [];
       // 构建器按「本组件实际用到哪些语义端口」下发，只渲染被连线引用的端口，保持节点干净
       const handleIds: string[] = Array.isArray(props.data.handles) ? props.data.handles : ['tree-in', 'tree-out'];
       // data-mapping 模式：结构化组件底部展开的字段级手柄（每槽位一个，错位分布）
-      const handleSpots: Array<{ id: string; side: 'top' | 'bottom' | 'left' | 'right'; offsetPct: string; color: string }> =
-        Array.isArray(props.data.handleSpots) ? props.data.handleSpots : [];
+      const handleSpots: Array<{
+        id: string;
+        side: 'top' | 'bottom' | 'left' | 'right';
+        offsetPct: string;
+        color: string;
+      }> = Array.isArray(props.data.handleSpots) ? props.data.handleSpots : [];
       return (
-        <div class={nodeCard} style={{ borderLeftColor: accent, minWidth: '128px', maxWidth: '190px' }}>
+        /* 固定 196px：buildPageOverview 的锚点 / 树右缘按这个宽度推导 */
+        <div class={[nodeCard, FLOW_NODE_CARD_CLASS]} style={{ borderLeftColor: accent, width: '196px' }}>
           {handleIds.map((handleId) => {
             const portDef = COMP_PORT_DEFS[handleId];
             if (!portDef) return null;
@@ -65,8 +72,8 @@ export default defineComponent({
             />
           ))}
           <div class={nodeHead}>
-            <span class={nodeIconChip} style={{ background: accent }}>
-              <RenderIcon icon={icon} size={12} />
+            <span class={nodeIconChip} style={{ background: soft(accent), color: accent }}>
+              <RenderIcon icon={icon} size={13} />
             </span>
             <span class={nodeName}>{props.data.label}</span>
           </div>
@@ -74,7 +81,8 @@ export default defineComponent({
             {props.data.config?.type ? <span class={nodeTag}>{props.data.config.type}</span> : null}
             {triggers.slice(0, 2).map((trigger) => (
               <span class={nodeEventTag} key={trigger}>
-                ⚡ {trigger}
+                <RenderIcon icon="lucide:zap" size={9} />
+                {trigger}
               </span>
             ))}
           </div>

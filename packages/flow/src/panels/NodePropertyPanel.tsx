@@ -1,35 +1,31 @@
-import { defineComponent, watch, ref } from 'vue';
-import { ElForm, ElFormItem, ElInput, ElSelect, ElOption, ElDivider } from 'element-plus';
-import { css } from '@emotion/css';
+import { defineComponent, watch, ref, computed } from 'vue';
+import { ElForm, ElFormItem, ElInput, ElSelect, ElOption } from 'element-plus';
+import { PanelEmpty } from '@free-code/ui';
 import { CodeEditor } from '@free-code/ui/src/CodeEditor';
-import { RenderIcon } from '@free-code/icons';
 import type { FlowNode } from '../types';
 import { ACTION_TYPE_LABELS } from '../types';
+import { FLOW_COLORS } from '../utils/flowColors';
+import PanelShell from './PanelShell';
+import { formClass, hint } from './panelStyles';
 
-const panel = css({
-  width: '300px',
-  flexShrink: '0',
-  padding: '16px',
-  borderLeft: '1px solid var(--el-border-color-lighter)',
-  background: 'var(--el-bg-color)',
-  overflowY: 'auto',
-  fontSize: '13px',
-  color: 'var(--el-text-color-primary)',
-});
-const title = css({
-  fontSize: '15px',
-  fontWeight: 600,
-  marginBottom: '16px',
-  display: 'flex',
-  alignItems: 'center',
-  gap: '6px',
-});
-const emptyHint = css({
-  color: 'var(--el-text-color-secondary)',
-  fontSize: '13px',
-  textAlign: 'center',
-  marginTop: '60px',
-});
+/** 节点类型 → 面板头标记 */
+const NODE_TYPE_LABELS: Record<string, string> = {
+  trigger: '触发',
+  action: '动作',
+  dataSource: '数据源',
+  transform: '转换',
+  component: '组件',
+  branch: '分支',
+};
+
+const NODE_TYPE_ICONS: Record<string, string> = {
+  trigger: 'lucide:zap',
+  action: 'lucide:play',
+  dataSource: 'lucide:database',
+  transform: 'lucide:shuffle',
+  component: 'lucide:blocks',
+  branch: 'lucide:git-branch',
+};
 
 export default defineComponent({
   name: 'NodePropertyPanel',
@@ -53,38 +49,51 @@ export default defineComponent({
       emit('update', { ...localConfig.value });
     };
 
+    const shell = computed(() => {
+      const data: any = props.node?.data;
+      const nodeType: string = data?.nodeType || '';
+      const icon =
+        typeof data?.icon === 'string' && data.icon ? data.icon : NODE_TYPE_ICONS[nodeType] || 'lucide:circle';
+      return {
+        title: String(data?.label ?? '节点属性'),
+        icon,
+        accent: (typeof data?.accent === 'string' && data.accent) || FLOW_COLORS.primary,
+        typeLabel: NODE_TYPE_LABELS[nodeType] || '',
+      };
+    });
+
     return () => {
       if (!props.node) {
         return (
-          <div class={panel}>
-            <div class={emptyHint}>点击节点查看属性</div>
-          </div>
+          <PanelShell title="节点属性" icon="lucide:mouse-pointer-click">
+            <PanelEmpty
+              icon="lucide:mouse-pointer-click"
+              title="未选中节点"
+              hint="在画布上点击任意节点，查看并编辑它的属性"
+            />
+          </PanelShell>
         );
       }
 
       const data = props.node.data;
       if (!data) {
         return (
-          <div class={panel}>
-            <div class={emptyHint}>节点数据为空</div>
-          </div>
+          <PanelShell title="节点属性" icon="lucide:mouse-pointer-click">
+            <PanelEmpty icon="lucide:circle-slash" title="节点数据为空" hint="该节点没有可编辑的数据，重新生成后再试" />
+          </PanelShell>
         );
       }
 
       return (
-        <div class={panel}>
-          <div class={title}>
-            {typeof data.icon === 'string' && data.icon ? (
-              <span style={{ display: 'inline-flex' }}>
-                <RenderIcon icon={data.icon} size={16} />
-              </span>
-            ) : null}
-            <span>{String(data.label ?? '')}</span>
-          </div>
-
+        <PanelShell
+          title={shell.value.title}
+          icon={shell.value.icon}
+          accent={shell.value.accent}
+          typeLabel={shell.value.typeLabel}
+        >
           {/* Trigger 节点 */}
           {data.nodeType === 'trigger' && (
-            <ElForm labelPosition="top">
+            <ElForm labelPosition="top" class={formClass}>
               <ElFormItem label="事件名称">
                 <ElInput modelValue={localConfig.value.eventName} disabled />
               </ElFormItem>
@@ -99,7 +108,7 @@ export default defineComponent({
 
           {/* Action 节点 */}
           {data.nodeType === 'action' && (
-            <ElForm labelPosition="top">
+            <ElForm labelPosition="top" class={formClass}>
               <ElFormItem label="动作类型">
                 <ElSelect
                   modelValue={localConfig.value.type}
@@ -140,7 +149,6 @@ export default defineComponent({
                   />
                 </ElFormItem>
               )}
-              <ElDivider />
               <ElFormItem label="参数 JSON">
                 <CodeEditor
                   height="180px"
@@ -159,7 +167,7 @@ export default defineComponent({
 
           {/* DataSource 节点 */}
           {data.nodeType === 'dataSource' && (
-            <ElForm labelPosition="top">
+            <ElForm labelPosition="top" class={formClass}>
               <ElFormItem label="数据源类型">
                 <ElInput modelValue={localConfig.value.sourceType} disabled />
               </ElFormItem>
@@ -176,7 +184,7 @@ export default defineComponent({
 
           {/* Transform 节点 */}
           {data.nodeType === 'transform' && (
-            <ElForm labelPosition="top">
+            <ElForm labelPosition="top" class={formClass}>
               <ElFormItem label="转换类型">
                 <ElSelect
                   modelValue={localConfig.value.transformType}
@@ -193,7 +201,7 @@ export default defineComponent({
 
           {/* Component 节点 */}
           {data.nodeType === 'component' && (
-            <ElForm labelPosition="top">
+            <ElForm labelPosition="top" class={formClass}>
               <ElFormItem label="组件类型">
                 <ElInput modelValue={data.label} disabled />
               </ElFormItem>
@@ -204,7 +212,12 @@ export default defineComponent({
               )}
             </ElForm>
           )}
-        </div>
+
+          {/* 未知节点类型：给一句说明，避免右侧出现一片空白 */}
+          {!['trigger', 'action', 'dataSource', 'transform', 'component'].includes(String(data.nodeType)) ? (
+            <div class={hint}>该节点没有可编辑属性。</div>
+          ) : null}
+        </PanelShell>
       );
     };
   },

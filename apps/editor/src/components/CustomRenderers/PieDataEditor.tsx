@@ -21,7 +21,7 @@ export default ({ formData }: { formData: any }) => {
   return (
     <div>
       {items.map((item: any, index: number) => (
-        <div key={index} class="mb-2 p-2 border border-[#ebeef5] rounded">
+        <div key={index} class="mb-2 p-2 border border-border-light rounded">
           <div class="flex justify-between mb-1">
             <span>数据项 {index + 1}</span>
             <Button size="small" type="danger" onClick={() => handleRemove(index)}>

@@ -7,7 +7,7 @@ import { dividerClass } from '../styles';
 
 /** 当前用户：头像 + 名称，过长省略 */
 const userClass =
-  'flex items-center gap-2 h-8 pl-1 pr-1.5 rounded-md max-w-45 cursor-pointer transition-colors duration-150 hover:bg-background-hover';
+  'flex items-center gap-2 h-8 pl-1 pr-1.5 rounded-md max-w-45 cursor-pointer border-0 bg-transparent font-[inherit] text-left transition-colors duration-150 hover:bg-background-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus';
 
 const userNameClass = 'overflow-hidden text-ellipsis whitespace-nowrap text-[12px] text-foreground-secondary';
 
@@ -50,13 +50,13 @@ export default defineComponent({
           <ElDropdown trigger="click" onCommand={handleCommand}>
             {{
               default: () => (
-                <div class={userClass} title={userName.value}>
+                <button type="button" class={userClass} title={userName.value} aria-haspopup="menu">
                   <ElAvatar size={26} src={userStore.userInfo?.avatar || undefined}>
                     {userInitial.value}
                   </ElAvatar>
                   <span class={userNameClass}>{userName.value}</span>
                   <ChevronDown size={14} class={chevronClass} />
-                </div>
+                </button>
               ),
               dropdown: () => (
                 <ElDropdownMenu>

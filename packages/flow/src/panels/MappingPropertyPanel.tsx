@@ -1,99 +1,77 @@
 import { computed, defineComponent } from 'vue';
-import { ElSelect, ElOption, ElButton, ElTooltip } from 'element-plus';
+import { ElSelect, ElOption, ElTooltip } from 'element-plus';
 import { css } from '@emotion/css';
-import { RenderIcon } from '@free-code/icons';
+import { ArrowDownLeft, ArrowUpRight, GitCompareArrows, Unlink } from '@free-code/icons';
+import { PanelEmpty } from '@free-code/ui';
 import type { FlowNode, FlowEdge, FieldMapping } from '../types';
+import { FLOW_COLORS, soft } from '../utils/flowColors';
+import PanelShell from './PanelShell';
+import { edgeKindOf, nodeKindLabel, relationMeta } from './relation';
+import { hint, kindPill, relationClickable, relationName, relationRow, relationSub, sectionTitle } from './panelStyles';
 
-const panel = css({
-  width: '300px',
-  flexShrink: '0',
-  padding: '14px 16px',
-  borderLeft: '1px solid var(--el-border-color-lighter)',
-  background: 'var(--el-bg-color)',
-  overflowY: 'auto',
-  fontSize: '13px',
-  color: 'var(--el-text-color-primary)',
+// 字段映射行专属（只在这个面板出现）
+const apiInfoBox = css({
+  marginBottom: '8px',
+  padding: '6px 8px',
+  borderRadius: '6px',
+  background: 'var(--background-color-subtle)',
+  fontSize: '11.5px',
+  lineHeight: '17px',
+  color: 'var(--foreground-color-secondary)',
 });
-const title = css({
-  fontSize: '14px',
-  fontWeight: 600,
-  marginBottom: '12px',
+const mapRow = css({
   display: 'flex',
   alignItems: 'center',
   gap: '6px',
+  marginBottom: '6px',
+  padding: '6px 8px',
+  border: '1px solid var(--border-color-light)',
+  borderRadius: '7px',
+  background: 'var(--background-color-white)',
 });
-const emptyHint = css({
-  color: 'var(--el-text-color-secondary)',
-  fontSize: '13px',
-  textAlign: 'center',
-  marginTop: '40px',
-  lineHeight: '22px',
-});
-const section = css({ marginTop: '6px' });
-const sectionTitle = css({ fontSize: '12px', color: 'var(--el-text-color-secondary)', margin: '12px 0 6px' });
-const tag = css({
-  display: 'inline-block',
-  padding: '1px 8px',
-  borderRadius: '10px',
-  fontSize: '11px',
-  lineHeight: '18px',
-  color: '#fff',
-  marginRight: '6px',
-  flexShrink: 0,
-});
-const relRow = css({
-  display: 'flex',
-  alignItems: 'center',
-  gap: '6px',
-  marginBottom: '4px',
-  padding: '3px 6px',
-  borderRadius: '4px',
-  cursor: 'pointer',
-  '&:hover': { background: 'var(--el-fill-color-light)' },
-});
-const relName = css({ flex: '1', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' });
-const relSub = css({ color: 'var(--el-text-color-secondary)', fontSize: '11px', flexShrink: 0 });
-const mapRow = css({ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '6px' });
 const mapLabel = css({
   flex: '1',
-  minWidth: 0,
-  overflow: 'hidden',
-  textOverflow: 'ellipsis',
-  whiteSpace: 'nowrap',
+  minWidth: '0',
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: '4px',
   fontSize: '12px',
-  color: 'var(--el-text-color-primary)',
+  color: 'var(--foreground-color)',
+  overflow: 'hidden',
 });
-const missDot = css({
-  width: '7px',
-  height: '7px',
-  borderRadius: '50%',
-  display: 'inline-block',
-  flexShrink: 0,
-  background: '#f56c6c',
-});
-const hint = css({ fontSize: '12px', color: 'var(--el-text-color-secondary)', lineHeight: '18px' });
-const coarseTag = css({
-  display: 'inline-block',
-  padding: '0 6px',
+const mapLabelText = css({ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' });
+const missTag = css({
+  flexShrink: '0',
+  padding: '0 4px',
   borderRadius: '4px',
-  fontSize: '11px',
-  lineHeight: '16px',
-  background: 'var(--el-fill-color)',
-  color: 'var(--el-text-color-secondary)',
+  background: FLOW_COLORS.dangerSoft,
+  color: FLOW_COLORS.danger,
+  fontSize: '10px',
+  lineHeight: '15px',
+  whiteSpace: 'nowrap',
 });
-
-// 关系种类（与 OverviewPropertyPanel 对齐的颜色/文案）
-const KIND_META: Record<string, { label: string; color: string }> = {
-  tree: { label: '嵌套', color: '#909399' },
-  bind: { label: '数据绑定', color: '#409eff' },
-  trigger: { label: '事件触发', color: '#e6a23c' },
-  varref: { label: '引用变量', color: '#13c2c2' },
-  apiref: { label: '读取数据', color: '#9b59b6' },
-};
-const edgeKind = (edge: FlowEdge): string => {
-  const prefix = String(edge.id || '').split('-')[0];
-  return KIND_META[prefix] ? prefix : '';
-};
+const mapSelect = css({ width: '96px', flexShrink: '0' });
+const unbindButton = css({
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  width: '24px',
+  height: '24px',
+  flexShrink: '0',
+  padding: 0,
+  border: '1px solid var(--border-color-light)',
+  borderRadius: '6px',
+  background: 'var(--background-color-white)',
+  color: 'var(--foreground-color-secondary)',
+  cursor: 'pointer',
+  transition: 'background-color .15s, border-color .15s, color .15s',
+  '&:hover': {
+    background: FLOW_COLORS.dangerSoft,
+    borderColor: soft(FLOW_COLORS.danger, 40),
+    color: FLOW_COLORS.danger,
+  },
+  '&:focus-visible': { outline: '2px solid var(--border-color-focus)', outlineOffset: '1px' },
+});
 
 interface RelItem {
   kind: string;
@@ -128,10 +106,6 @@ export default defineComponent({
       const node = props.node;
       return node && node.data?.nodeType === 'component' ? (node.data.config?.id as string) || '' : '';
     });
-    const apiIdOf = computed(() => {
-      const node = props.node;
-      return node && node.data?.sourceType === 'api' ? (node.data.config?.apiId as string) || '' : '';
-    });
     const apiInfo = computed<any>(() => props.node?.data?.config?.apiInfo || null);
 
     const jump = (id: string) => {
@@ -145,7 +119,7 @@ export default defineComponent({
       return props.edges
         .filter((edge) => edge.target === node.id)
         .map((edge) => ({
-          kind: edge.data?.mapping ? 'bind' : edgeKind(edge),
+          kind: edge.data?.mapping ? 'bind' : edgeKindOf(edge),
           other: labelById.value[edge.source] || edge.source,
           otherId: edge.source,
           mapping: edge.data?.mapping,
@@ -157,7 +131,7 @@ export default defineComponent({
       return props.edges
         .filter((edge) => edge.source === node.id)
         .map((edge) => ({
-          kind: edge.data?.mapping ? 'bind' : edgeKind(edge),
+          kind: edge.data?.mapping ? 'bind' : edgeKindOf(edge),
           other: labelById.value[edge.target] || edge.target,
           otherId: edge.target,
           mapping: edge.data?.mapping,
@@ -180,59 +154,61 @@ export default defineComponent({
       emit('unbind', { compId: mapping.compId, slotKey: mapping.slotKey });
     };
 
+    const renderRelations = (list: RelItem[]) =>
+      list.map((relation, index) => {
+        const meta = relationMeta(relation.kind);
+        return (
+          <button
+            type="button"
+            key={index}
+            class={[relationRow, relationClickable].join(' ')}
+            title={`跳转到「${relation.other}」`}
+            onClick={() => jump(relation.otherId)}
+          >
+            <span class={kindPill} style={{ background: meta.background, color: meta.color }}>
+              {meta.label}
+            </span>
+            <span class={relationName}>{relation.other}</span>
+            {relation.mapping ? (
+              <span class={relationSub}>{relation.mapping.slotLabel}</span>
+            ) : relation.summary ? (
+              <span class={relationSub}>{relation.summary}</span>
+            ) : null}
+          </button>
+        );
+      });
+
     return () => {
       const node = props.node;
       if (!node || !node.data) {
         return (
-          <div class={panel}>
-            <div class={emptyHint}>
-              点击数据源 / 组件节点，
-              <br />
-              查看与修改字段映射、双向跳转上下游。
-            </div>
-          </div>
+          <PanelShell title="字段映射" icon={GitCompareArrows}>
+            <PanelEmpty
+              icon="lucide:mouse-pointer-click"
+              title="未选中节点"
+              hint="点击数据源或组件节点，查看与修改字段映射、双向跳转上下游"
+            />
+          </PanelShell>
         );
       }
-      const meta = KIND_META;
-      const renderRel = (list: RelItem[]) =>
-        list.map((relation, index) => {
-          const kindMeta = meta[relation.kind];
-          return (
-            <div key={index} class={relRow} onClick={() => jump(relation.otherId)}>
-              <span class={tag} style={{ background: kindMeta ? kindMeta.color : '#909399' }}>
-                {kindMeta ? kindMeta.label : '关联'}
-              </span>
-              <span class={relName}>{relation.other}</span>
-              {relation.mapping ? (
-                <span class={relSub}>{relation.mapping.slotLabel}</span>
-              ) : relation.summary ? (
-                <span class={relSub}>{relation.summary}</span>
-              ) : null}
-            </div>
-          );
-        });
-
-      const isComponent = node.data.nodeType === 'component';
-      const isApi = node.data.sourceType === 'api';
+      const data: any = node.data;
+      const isComponent = data.nodeType === 'component';
+      const isApi = data.sourceType === 'api';
       const rows = mappingRows.value;
 
       return (
-        <div class={panel}>
-          <div class={title}>
-            {typeof node.data.icon === 'string' && node.data.icon ? (
-              <span style={{ display: 'inline-flex' }}>
-                <RenderIcon icon={node.data.icon} size={15} />
-              </span>
-            ) : null}
-            <span>{String(node.data.label ?? '-')}</span>
-          </div>
-
+        <PanelShell
+          title={String(data.label ?? '-')}
+          icon={typeof data.icon === 'string' && data.icon ? data.icon : GitCompareArrows}
+          accent={(typeof data.accent === 'string' && data.accent) || FLOW_COLORS.primary}
+          typeLabel={nodeKindLabel(data)}
+        >
           {/* 组件：整包数据源信息（只读摘要）+ 字段级映射（可编辑） */}
           {isComponent && (
-            <div class={section}>
-              <div class={sectionTitle}>数据映射（改后点右上「保存」写回页面）</div>
+            <>
+              <div class={sectionTitle}>字段映射 · 改后点右上「保存」写回页面</div>
               {apiInfo.value ? (
-                <div class={hint} style={{ marginBottom: '8px' }}>
+                <div class={apiInfoBox}>
                   数据源：{apiInfo.value.apiName}
                   {!apiInfo.value.structured
                     ? ` · 整包绑定${apiInfo.value.sourceField ? `，sourceField=${apiInfo.value.sourceField}` : ''}`
@@ -247,13 +223,13 @@ export default defineComponent({
                     <div key={row.slotKey} class={mapRow}>
                       <ElTooltip content={row.slotLabel} placement="top" show-after={300}>
                         <span class={mapLabel}>
-                          {row.slotLabel}
-                          {!row.resolved ? <span class={missDot} style={{ marginLeft: '4px' }} /> : null}
+                          <span class={mapLabelText}>{row.slotLabel}</span>
+                          {row.resolved ? null : <span class={missTag}>未命中</span>}
                         </span>
                       </ElTooltip>
                       <ElSelect
                         size="small"
-                        style={{ width: '96px', flexShrink: 0 }}
+                        class={mapSelect}
                         modelValue={row.field}
                         filterable
                         allow-create
@@ -265,9 +241,14 @@ export default defineComponent({
                         ))}
                       </ElSelect>
                       <ElTooltip content="解除该槽位映射（清空字段）" placement="top">
-                        <ElButton size="small" text type="danger" style={{ flexShrink: 0 }} onClick={() => unbind(row)}>
-                          ✕
-                        </ElButton>
+                        <button
+                          type="button"
+                          class={unbindButton}
+                          aria-label={`解除「${row.slotLabel}」的字段映射`}
+                          onClick={() => unbind(row)}
+                        >
+                          <Unlink size={13} strokeWidth={1.9} />
+                        </button>
                       </ElTooltip>
                     </div>
                   );
@@ -279,30 +260,39 @@ export default defineComponent({
               ) : (
                 <div class={hint}>该组件没有可编辑的字段槽位。</div>
               )}
-            </div>
+            </>
           )}
 
           {/* api：下游字段消费预览 */}
           {isApi && (
-            <div class={section}>
-              <div class={sectionTitle}>→ 我喂给谁（字段级）</div>
-              {downstream.value.length ? renderRel(downstream.value) : <div class={hint}>暂无下游消费</div>}
-            </div>
+            <>
+              <div class={sectionTitle}>
+                <ArrowUpRight size={12} strokeWidth={2} />
+                我喂给谁 · 字段级
+              </div>
+              {downstream.value.length ? renderRelations(downstream.value) : <div class={hint}>暂无下游消费</div>}
+            </>
           )}
 
           {!isComponent && (
             <>
               {upstream.value.length ? (
-                <div class={section}>
-                  <div class={sectionTitle}>← 上游</div>
-                  {renderRel(upstream.value)}
-                </div>
+                <>
+                  <div class={sectionTitle}>
+                    <ArrowDownLeft size={12} strokeWidth={2} />
+                    上游
+                  </div>
+                  {renderRelations(upstream.value)}
+                </>
               ) : null}
               {downstream.value.length && !isApi ? (
-                <div class={section}>
-                  <div class={sectionTitle}>→ 下游</div>
-                  {renderRel(downstream.value)}
-                </div>
+                <>
+                  <div class={sectionTitle}>
+                    <ArrowUpRight size={12} strokeWidth={2} />
+                    下游
+                  </div>
+                  {renderRelations(downstream.value)}
+                </>
               ) : null}
             </>
           )}
@@ -310,24 +300,34 @@ export default defineComponent({
           {isComponent && (
             <>
               {upstream.value.length ? (
-                <div class={section}>
-                  <div class={sectionTitle}>← 上游（数据提供）</div>
-                  {renderRel(upstream.value)}
-                </div>
+                <>
+                  <div class={sectionTitle}>
+                    <ArrowDownLeft size={12} strokeWidth={2} />
+                    上游 · 数据提供
+                  </div>
+                  {renderRelations(upstream.value)}
+                </>
               ) : null}
               {downstream.value.length ? (
-                <div class={section}>
-                  <div class={sectionTitle}>→ 下游</div>
-                  {renderRel(downstream.value)}
-                </div>
+                <>
+                  <div class={sectionTitle}>
+                    <ArrowUpRight size={12} strokeWidth={2} />
+                    下游
+                  </div>
+                  {renderRelations(downstream.value)}
+                </>
               ) : null}
             </>
           )}
 
           {!upstream.value.length && !downstream.value.length && !rows.length && !apiInfo.value ? (
-            <div class={emptyHint}>该节点暂无映射或关联</div>
+            <PanelEmpty
+              icon="lucide:unlink"
+              title="该节点暂无映射或关联"
+              hint="选中组件或接口节点后，这里会列出可编辑的字段映射"
+            />
           ) : null}
-        </div>
+        </PanelShell>
       );
     };
   },

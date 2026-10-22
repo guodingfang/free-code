@@ -18,7 +18,8 @@ export default createViteConfig({
   dirname: __dirname,
   port: 9539,
   // admin 的样式独立于 editor / renderer：不注入 `@free-code/ui` 的全局 SCSS。
-  // 它依赖的 `@free-code/ui` 组件语义 token 由 src/style/tokens.scss 自己定义。
+  // `@free-code/ui` 组件用的语义 token 由 ui 的 themeState 在运行时内联到 <html>
+  // （见 src/main.ts 的 useTheme() 调用），两端共用同一份 tokenCatalog。
   scssAdditionalData: false,
   // strictPort: 端口被占时直接报错，而不是静默顺延到 9540（避免误以为 9540 是 admin）
   server: {

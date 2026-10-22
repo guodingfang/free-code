@@ -1,6 +1,6 @@
 import { defineComponent, ref } from 'vue';
 import type { PropType } from 'vue';
-import { ElDialog } from 'element-plus';
+import { Dialog } from '../Dialog';
 import JsonViewer from './JsonViewer';
 
 /**
@@ -34,13 +34,15 @@ export default defineComponent({
     expose({ openDialog });
 
     return () => (
-      <ElDialog
+      <Dialog
         title={props.title}
         width={props.width}
         modelValue={visible.value}
-        onClose={() => {
-          visible.value = false;
-        }}
+        onUpdate:modelValue={(value: boolean) => (visible.value = value)}
+        appendToBody
+        autoHeight
+        contentHeight="72vh"
+        contentPadding="4px 0 8px 0"
       >
         <JsonViewer
           value={props.value}
@@ -54,7 +56,7 @@ export default defineComponent({
           height={props.height}
           expandable={false}
         />
-      </ElDialog>
+      </Dialog>
     );
   },
 });

@@ -34,10 +34,26 @@ interface LayerDef {
 }
 
 const LAYER_STYLE: Record<SourceKey, { color: string; bg: string; tag: string }> = {
-  module: { color: '#b25e09', bg: 'rgba(230,162,60,.14)', tag: '模块' },
-  page: { color: '#1f6feb', bg: 'rgba(64,158,255,.12)', tag: '页面' },
-  iface: { color: '#138a3e', bg: 'rgba(103,194,58,.14)', tag: '接口' },
-  overlay: { color: '#8a4bd6', bg: 'rgba(144,103,240,.14)', tag: '本页追加' },
+  module: {
+    color: 'var(--warning-color)',
+    bg: 'color-mix(in srgb, var(--warning-color) 14%, transparent)',
+    tag: '模块',
+  },
+  page: {
+    color: 'var(--primary-color)',
+    bg: 'color-mix(in srgb, var(--primary-color) 12%, transparent)',
+    tag: '页面',
+  },
+  iface: {
+    color: 'var(--success-color)',
+    bg: 'color-mix(in srgb, var(--success-color) 14%, transparent)',
+    tag: '接口',
+  },
+  overlay: {
+    color: 'var(--info-color)',
+    bg: 'color-mix(in srgb, var(--info-color) 14%, transparent)',
+    tag: '本页追加',
+  },
 };
 
 const isEnabled = (rule: any) => rule?.enabled !== false;
@@ -171,7 +187,7 @@ const chipCss = css({
 });
 const overlayChipCss = css({
   borderColor: LAYER_STYLE.overlay.color,
-  background: 'rgba(144,103,240,.06)',
+  background: 'color-mix(in srgb, var(--info-color) 6%, transparent)',
 });
 const condCss = css({
   flexShrink: 0,
@@ -179,13 +195,13 @@ const condCss = css({
   lineHeight: '16px',
   borderRadius: '3px',
   padding: '0 4px',
-  color: '#b25e09',
-  background: 'rgba(230,162,60,.16)',
+  color: 'var(--warning-color)',
+  background: 'color-mix(in srgb, var(--warning-color) 16%, transparent)',
   cursor: 'help',
 });
 const struckCss = css({ textDecoration: 'line-through', opacity: 0.75 });
 const disabledCss = css({ opacity: 0.5, fontStyle: 'italic' });
-const noteCss = css({ fontSize: '11px', lineHeight: '18px', color: '#f56c6c', whiteSpace: 'nowrap' });
+const noteCss = css({ fontSize: '11px', lineHeight: '18px', color: 'var(--danger-color)', whiteSpace: 'nowrap' });
 const emptyCss = css({
   fontSize: '11px',
   lineHeight: '18px',
@@ -319,7 +335,10 @@ export default defineComponent({
 
     const phaseHead = (phase: 'before' | 'after') => (
       <div class={phaseHeadCss}>
-        <span class={dotCss} style={{ background: phase === 'before' ? '#e6a23c' : '#67c23a' }} />
+        <span
+          class={dotCss}
+          style={{ background: phase === 'before' ? 'var(--warning-color)' : 'var(--success-color)' }}
+        />
         <span class={phaseTitleCss}>{phase === 'before' ? '前置（外 → 内）' : '后置（内 → 外）'}</span>
         <span class={phaseHintCss}>{phase === 'before' ? '请求发出前执行' : '响应 data 写回前加工'}</span>
       </div>

@@ -2,6 +2,7 @@ import type { FlowNode, FlowEdge } from '../types';
 import { componentIconMap } from '@free-code/icons/componentIconMap';
 import { isPropBinding } from '@free-code/types';
 import { COMP_PORT_DEFS } from './ports';
+import { FLOW_COLORS } from './flowColors';
 
 /**
  * 整页数据流总览：从「页面快照」纯函数推导出节点 + 连线（不依赖 Pinia / 组件注册表，
@@ -67,8 +68,8 @@ const UNDER_STEP = 72; // 底空带内不同数据线的纵向步长（= 节点�
 const TOP_GAP_BASE = 8; // 行间空隙内线距上行的起始间距
 const BOX_GAP = 8; // 数据节点框最小纵向间隔
 const COMP_FALLBACK_ICON = 'lucide:blocks';
-const CONTAINER_ACCENT = '#7c3aed';
-const LEAF_ACCENT = '#0ea5e9';
+const CONTAINER_ACCENT = FLOW_COLORS.containerAccent;
+const LEAF_ACCENT = FLOW_COLORS.leafAccent;
 
 /** 数据源 sourceType → lucide 图标 */
 const DATA_ICONS: Record<string, string> = {
@@ -459,7 +460,7 @@ export function buildPageOverview(source: PageOverviewSource = {}): PageOverview
         targetHandle,
         label: bind.sourceField || '',
         marker: 'url(#arrow-data)',
-        color: '#409eff',
+        color: FLOW_COLORS.primary,
         width: 1.6,
         railY: port.rail,
       });
@@ -477,7 +478,7 @@ export function buildPageOverview(source: PageOverviewSource = {}): PageOverview
         targetHandle: port.handle,
         label: bind.sourceField || '',
         marker: 'url(#arrow-data)',
-        color: '#409eff',
+        color: FLOW_COLORS.primary,
         width: 1.6,
         railY: port.rail,
       });
@@ -502,7 +503,7 @@ export function buildPageOverview(source: PageOverviewSource = {}): PageOverview
         targetHandle,
         label: '',
         marker: 'url(#arrow-ref)',
-        color: '#13c2c2',
+        color: FLOW_COLORS.ref,
         dash: '5 4',
         opacity: 0.85,
         railY: port.rail,
@@ -529,7 +530,7 @@ export function buildPageOverview(source: PageOverviewSource = {}): PageOverview
         targetHandle: port.handle,
         label: '',
         marker: 'url(#arrow-ref)',
-        color: '#9b59b6',
+        color: FLOW_COLORS.apiref,
         dash: '5 4',
         opacity: 0.8,
         railY: port.rail,
@@ -557,7 +558,7 @@ export function buildPageOverview(source: PageOverviewSource = {}): PageOverview
       targetHandle: 'trigger-in',
       label: `${trigger.kind === 'refresh' ? '刷新' : '调用'} · ${trigger.label}`,
       marker: 'url(#arrow-trigger)',
-      color: '#e6a23c',
+      color: FLOW_COLORS.trigger,
       width: 1.6,
     });
   });
@@ -764,7 +765,7 @@ export function buildPageOverview(source: PageOverviewSource = {}): PageOverview
   // ---- 8) 连线 ----
   const edges: FlowEdge[] = [];
   const edgeSeen = new Set<string>();
-  const labelStyle = { fontSize: '11px', fill: 'var(--el-text-color-primary)' } as any;
+  const labelStyle = { fontSize: '11px', fill: 'var(--foreground-color-secondary)' } as any;
 
   const addEdge = (edge: FlowEdge) => {
     const key = `${edge.source}->${edge.target}:${edge.sourceHandle || ''}:${edge.targetHandle || ''}`;
@@ -791,7 +792,7 @@ export function buildPageOverview(source: PageOverviewSource = {}): PageOverview
         labelShowBg: true,
         labelBgPadding: [3, 5] as any,
         labelBgBorderRadius: 3,
-        style: { stroke: '#c0c4cc', strokeWidth: 1.4, strokeDasharray: '4 4' },
+        style: { stroke: FLOW_COLORS.tree, strokeWidth: 1.4, strokeDasharray: '4 4' },
       });
     });
   });

@@ -6,12 +6,12 @@ import { css } from '@emotion/css';
 const cardContainerClass = css({
   background: 'var(--background-color)',
   border: '1px solid var(--border-color)',
-  /* 投影由主题层给：admin 深色用深投影拉开层级，未定义 token 时保持无阴影 */
-  boxShadow: 'var(--card-shadow, none)',
+  /* 投影由主题层给：admin 深色用深投影拉开层级，未定义 token 时退回通用浅投影 */
+  boxShadow: 'var(--card-shadow, var(--shadow-sm))',
   display: 'flex',
   flexDirection: 'column',
   '&.glass-card': {
-    background: 'var(--background-color-glass)',
+    background: 'var(--background-color-glass, color-mix(in srgb, var(--background-color-white) 68%, transparent))',
     border: '1px solid var(--primary-color)',
     padding: '20px',
     backdropFilter: 'blur(10px)',
@@ -31,12 +31,25 @@ const cardContainerClass = css({
         maxWidth: '100%',
       },
       '.collapse-btn': {
-        display: 'flex',
+        display: 'inline-flex',
         alignItems: 'center',
-        cursor: 'pointer',
         gap: '4px',
+        padding: 0,
+        border: 'none',
+        borderRadius: '4px',
+        background: 'transparent',
+        font: 'inherit',
         fontSize: '12px',
         color: 'var(--foreground-color)',
+        cursor: 'pointer',
+        transition: 'color 0.15s',
+        '&:hover': {
+          color: 'var(--primary-color)',
+        },
+        '&:focus-visible': {
+          outline: '2px solid var(--border-color-focus)',
+          outlineOffset: '2px',
+        },
         '.icon-collapse': {
           transform: 'rotate(270deg)',
           '&.collapse': {
@@ -62,9 +75,9 @@ const cardContainerClass = css({
         width: '14px',
         height: '2px',
         marginLeft: '4px',
-        '&.before-1': { backgroundColor: '#d39156' },
-        '&.before-2': { backgroundColor: '#608fce' },
-        '&.before-3': { backgroundColor: '#81c4c5' },
+        '&.before-1': { backgroundColor: 'var(--warning-color)' },
+        '&.before-2': { backgroundColor: 'var(--info-color)' },
+        '&.before-3': { backgroundColor: 'var(--success-color)' },
       },
     },
   },
@@ -125,12 +138,12 @@ export const Card = defineComponent({
             <div class="header-content">
               <div class="header-slot">{slots.header!()}</div>
               {props.allowCollapse ? (
-                <div class="collapse-btn" onClick={handleCollapse}>
+                <button type="button" class="collapse-btn" aria-expanded={!collapse.value} onClick={handleCollapse}>
                   <span>{collapse.value ? '展开' : '收起'}</span>
                   <ElIcon class={['icon-collapse', collapse.value ? 'collapse' : '']}>
                     <DArrowRight />
                   </ElIcon>
-                </div>
+                </button>
               ) : null}
             </div>
             {props.showHeaderSplitLine && !hideSplitLine.value ? (

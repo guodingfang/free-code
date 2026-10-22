@@ -2,6 +2,7 @@ import { ElForm, ElScrollbar } from 'element-plus';
 import { defineComponent, reactive, watch } from 'vue';
 import { useEditorStore, usePageStore } from '@free-code/store';
 import * as Components from '@free-code/components';
+import { PanelEmpty } from '@free-code/ui';
 import PropsRender from './Render';
 import { pick } from 'lodash-es';
 
@@ -61,9 +62,17 @@ export default defineComponent({
             <span class={typeChipClass}>{selected ? selected.type : 'Page'}</span>
           </div>
           <ElScrollbar class="flex-1 min-h-0">
-            <ElForm model={componentProps.formData} label-width="auto" label-position="left">
-              <PropsRender {...pick(componentProps.componentConfig, ['attrs'])} formData={componentProps.formData} />
-            </ElForm>
+            {componentProps.componentConfig?.attrs?.length ? (
+              <ElForm model={componentProps.formData} label-width="auto" label-position="left">
+                <PropsRender {...pick(componentProps.componentConfig, ['attrs'])} formData={componentProps.formData} />
+              </ElForm>
+            ) : (
+              <PanelEmpty
+                icon="lucide:sliders-horizontal"
+                title="无可配置属性"
+                hint="当前对象没有可在属性面板编辑的字段"
+              />
+            )}
           </ElScrollbar>
         </div>
       );

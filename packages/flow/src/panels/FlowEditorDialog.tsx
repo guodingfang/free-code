@@ -1,11 +1,14 @@
-import { defineComponent, ref, computed, watch, onUnmounted, type PropType } from 'vue';
+import { defineComponent, ref, computed, watch, onUnmounted, h, type PropType, type Component } from 'vue';
 import { VueFlow, useVueFlow } from '@vue-flow/core';
 import { Controls } from '@vue-flow/controls';
 import { MiniMap } from '@vue-flow/minimap';
 import { ElDialog } from 'element-plus';
 import { css } from '@emotion/css';
+import { MousePointerClick, Network, Workflow, Zap } from '@free-code/icons';
+import { PanelEmpty } from '@free-code/ui';
 
 import type { FlowMode, FlowNodeData } from '../types';
+import { FLOW_COLORS } from '../utils/flowColors';
 
 // 自定义节点：只注册当前模式实际用到的节点类型。
 // （vue-flow 通过 nodeTypes prop 解析自定义节点，slot key 需带 node- 前缀，
@@ -43,19 +46,33 @@ const MODE_BUILDERS: Record<FlowMode, (sourceData: any) => BuilderResult> = {
   'data-mapping': (sourceData) => buildDataMapping(sourceData),
 };
 
-/** 模式 → 弹窗标题 */
-const MODE_TITLES: Record<FlowMode, string> = {
-  'event-chain': '事件动作链编辑器',
-  'page-overview': '页面数据流总览',
-  'data-mapping': '页面数据流 · 双向映射',
+/** 模式 → 弹窗标题 + 标题图标 + 一句说明（说明同时承担「这张图能做什么」的引导） */
+const MODE_META: Record<FlowMode, { title: string; icon: Component; description: string }> = {
+  'event-chain': {
+    title: '事件动作链编辑器',
+    icon: Zap,
+    description: '按触发顺序编排动作，可拖线连接节点、按 Delete 删除选中节点',
+  },
+  'page-overview': {
+    title: '页面数据流总览',
+    icon: Network,
+    description: '只读血缘视图：组件树、数据来源与事件触发关系',
+  },
+  'data-mapping': {
+    title: '页面数据流 · 双向映射',
+    icon: Workflow,
+    description: '接口字段 → 组件消费槽位的字段级映射，改完点右上「保存」写回页面',
+  },
 };
 
 /** 总览边引用的箭头 marker（颜色与连线语义一一对应） */
 const EDGE_MARKERS = [
-  { id: 'arrow-data', color: '#409eff' },
-  { id: 'arrow-trigger', color: '#e6a23c' },
-  { id: 'arrow-ref', color: '#13c2c2' },
-  { id: 'arrow-miss', color: '#f56c6c' },
+  { id: 'arrow-data', color: FLOW_COLORS.primary },
+  { id: 'arrow-trigger', color: FLOW_COLORS.trigger },
+  { id: 'arrow-ref', color: FLOW_COLORS.ref },
+  { id: 'arrow-miss', color: FLOW_COLORS.danger },
+  { id: 'arrow-success', color: FLOW_COLORS.success },
+  { id: 'arrow-fail', color: FLOW_COLORS.danger },
 ];
 
 /**
@@ -75,19 +92,28 @@ const dialogClass = css({
   padding: '0 !important',
   borderRadius: '0',
   overflow: 'hidden !important',
+  background: 'var(--background-color)',
   '& .el-dialog__header': {
     flex: '0 0 auto',
     minHeight: '0',
     display: 'flex',
     alignItems: 'center',
-    height: '48px',
-    padding: '0 48px 0 16px',
+    height: '64px',
+    padding: '0 56px 0 16px',
     margin: '0',
-    borderBottom: '1px solid var(--el-border-color-lighter)',
+    borderBottom: '1px solid var(--border-color-light)',
+    background: 'var(--background-color-white)',
     cursor: 'default',
   },
-  '& .el-dialog__title': { fontSize: '15px', fontWeight: 600, color: 'var(--el-text-color-primary)' },
-  '& .el-dialog__headerbtn': { top: '0', right: '0', height: '48px', width: '48px' },
+  '& .el-dialog__headerbtn': {
+    top: '0',
+    right: '0',
+    height: '64px',
+    width: '48px',
+    '& .el-dialog__close': { fontSize: '18px', color: 'var(--foreground-color-secondary)' },
+    '&:hover .el-dialog__close': { color: 'var(--primary-color)' },
+    '&:focus-visible': { outline: '2px solid var(--border-color-focus)', outlineOffset: '-2px' },
+  },
   '& .el-dialog__body': {
     flex: '1 1 auto',
     minHeight: '0',
@@ -95,8 +121,35 @@ const dialogClass = css({
     flexDirection: 'column',
     overflow: 'hidden',
     padding: '0',
-    color: 'var(--el-text-color-primary)',
+    color: 'var(--foreground-color)',
   },
+});
+const headerContent = css({ display: 'flex', alignItems: 'center', gap: '10px', minWidth: '0' });
+const headerIcon = css({
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  width: '32px',
+  height: '32px',
+  flexShrink: '0',
+  borderRadius: '9px',
+  background: 'color-mix(in srgb, var(--primary-color) 12%, transparent)',
+  color: 'var(--primary-color)',
+});
+const headerText = css({ display: 'flex', flexDirection: 'column', gap: '1px', minWidth: '0' });
+const headerTitle = css({
+  fontSize: '14px',
+  fontWeight: 600,
+  lineHeight: '20px',
+  color: 'var(--foreground-color-emphasis)',
+});
+const headerDesc = css({
+  fontSize: '11.5px',
+  lineHeight: '16px',
+  color: 'var(--foreground-color-secondary)',
+  overflow: 'hidden',
+  textOverflow: 'ellipsis',
+  whiteSpace: 'nowrap',
 });
 const canvasArea = css({
   flex: '1 1 auto',
@@ -104,7 +157,7 @@ const canvasArea = css({
   minWidth: '0',
   display: 'flex',
   overflow: 'hidden',
-  background: 'var(--el-bg-color)',
+  background: 'var(--background-color-emphasis)',
 });
 const flowWrap = css({
   flex: '1 1 auto',
@@ -113,31 +166,105 @@ const flowWrap = css({
   position: 'relative',
   overflow: 'hidden',
   // 主题自适应点阵网格（替代 @vue-flow/background：其 fill 走 SVG 属性，CSS var 不生效）
-  backgroundImage: 'radial-gradient(var(--el-border-color-lighter) 1px, transparent 1.4px)',
+  backgroundImage:
+    'radial-gradient(color-mix(in srgb, var(--foreground-color) 13%, transparent) 1px, transparent 1.4px)',
   backgroundSize: '18px 18px',
   '& > .vue-flow': { position: 'absolute', top: '0', left: '0', right: '0', bottom: '0' },
   '& .vue-flow__panel': { zIndex: '10' },
 });
-const emptyHint = css({
+
+/** 空态卡片：只挡住中间一小块，不拦截画布拖拽 */
+const emptyCard = css({
   position: 'absolute',
   top: '50%',
   left: '50%',
   transform: 'translate(-50%, -50%)',
-  color: 'var(--el-text-color-secondary)',
-  fontSize: '14px',
+  width: '280px',
+  borderRadius: '12px',
+  border: '1px solid var(--border-color-light)',
+  background: 'var(--background-color-white)',
+  boxShadow: 'var(--shadow-md)',
+  pointerEvents: 'none',
   userSelect: 'none',
 });
 
-// 深色模式：@vue-flow 的 controls/minimap/edge 文本都是硬编码浅色，需在 html.dark 下用 EP 变量覆盖
-const darkFlowCss = css({
-  'html.dark & .vue-flow__controls-button': {
-    background: 'var(--el-fill-color)',
-    borderBottomColor: 'var(--el-border-color-lighter)',
+/** 图例：只读总览 / 字段映射里说明连线语义，浅深色共用一套 token */
+const legend = css({
+  position: 'absolute',
+  top: '12px',
+  left: '12px',
+  zIndex: '10',
+  display: 'flex',
+  flexWrap: 'wrap',
+  alignItems: 'center',
+  gap: '6px 12px',
+  maxWidth: '360px',
+  padding: '7px 11px',
+  borderRadius: '9px',
+  border: '1px solid var(--border-color-light)',
+  background: 'color-mix(in srgb, var(--background-color-white) 88%, transparent)',
+  backdropFilter: 'blur(6px)',
+  boxShadow: 'var(--shadow-sm)',
+  fontSize: '11px',
+  lineHeight: '16px',
+  color: 'var(--foreground-color-secondary)',
+  pointerEvents: 'none',
+  userSelect: 'none',
+});
+const legendItem = css({ display: 'inline-flex', alignItems: 'center', gap: '5px', whiteSpace: 'nowrap' });
+
+/**
+ * vue-flow 内置控件 / 小地图 / 连线文字都是浅色硬编码，这里统一换成 token 皮肤：
+ * 不再区分 html.dark，浅深色由 token 自己切换。
+ */
+const flowSkin = css({
+  '& .vue-flow__node': { fontFamily: 'var(--font-family-base)' },
+  '& .vue-flow__node.dragging .flow-node-card': { cursor: 'grabbing', boxShadow: 'var(--shadow-md)' },
+  '& .vue-flow__node.selected .flow-node-card': {
+    borderColor: 'var(--primary-color)',
+    boxShadow: '0 0 0 2px color-mix(in srgb, var(--primary-color) 18%, transparent), var(--shadow-md)',
   },
-  'html.dark & .vue-flow__controls-button svg': { fill: 'var(--el-text-color-primary)' },
-  'html.dark & .vue-flow__minimap': { background: 'var(--el-bg-color-overlay)' },
-  'html.dark & .vue-flow__edge-textbg': { fill: 'var(--el-bg-color-overlay)' },
-  'html.dark & .vue-flow__edge-text': { fill: 'var(--el-text-color-primary)' },
+  '& .vue-flow__handle': { transition: 'box-shadow .15s ease' },
+  '& .vue-flow__handle:hover': {
+    boxShadow: '0 0 0 3px color-mix(in srgb, var(--primary-color) 22%, transparent)',
+  },
+  '& .vue-flow__edge-path': {
+    // 事件链的默认边没有内联样式，这里补 token 皮肤；总览边的内联 stroke 会覆盖它
+    stroke: 'var(--border-color-strong)',
+    strokeWidth: '1.4',
+    transition: 'filter .15s ease, stroke .15s ease',
+  },
+  '& .vue-flow__edge:hover .vue-flow__edge-path': { stroke: 'var(--primary-color)' },
+  '& .vue-flow__edge.selected .vue-flow__edge-path': {
+    strokeWidth: '2.6 !important',
+    filter: 'drop-shadow(0 0 3px color-mix(in srgb, var(--primary-color) 60%, transparent))',
+  },
+  '& .vue-flow__edge-text': { fill: 'var(--foreground-color-secondary)', fontSize: '11px' },
+  '& .vue-flow__edge-textbg': { fill: 'var(--background-color-white)' },
+  '& .vue-flow__controls': {
+    borderRadius: '9px',
+    overflow: 'hidden',
+    border: '1px solid var(--border-color-light)',
+    boxShadow: 'var(--shadow-sm)',
+  },
+  '& .vue-flow__controls-button': {
+    width: '26px',
+    height: '26px',
+    background: 'var(--background-color-white)',
+    borderBottom: '1px solid var(--border-color-light)',
+    color: 'var(--foreground-color-secondary)',
+    '&:hover': { background: 'var(--background-color-hover)', color: 'var(--foreground-color-emphasis)' },
+  },
+  '& .vue-flow__controls-button svg': { fill: 'currentColor', maxWidth: '12px', maxHeight: '12px' },
+  '& .vue-flow__minimap': {
+    overflow: 'hidden',
+    borderRadius: '9px',
+    border: '1px solid var(--border-color-light)',
+    background: 'var(--background-color-white)',
+    boxShadow: 'var(--shadow-sm)',
+  },
+  '& .vue-flow__minimap-mask': { fill: 'color-mix(in srgb, var(--foreground-color) 7%, transparent)' },
+  '& .vue-flow__attribution': { background: 'transparent', color: 'var(--foreground-color-disabled)' },
 });
 
 import '@vue-flow/core/dist/style.css';
@@ -266,8 +393,8 @@ export default defineComponent({
           markerEnd: resolved ? 'url(#arrow-data)' : 'url(#arrow-miss)',
           data: { ...edge.data, mapping: { ...mapping, field, resolved } },
           style: resolved
-            ? { stroke: '#409eff', strokeWidth: 1.2 }
-            : { stroke: '#f56c6c', strokeWidth: 1.2, strokeDasharray: '5 4' },
+            ? { stroke: FLOW_COLORS.primary, strokeWidth: 1.2 }
+            : { stroke: FLOW_COLORS.danger, strokeWidth: 1.2, strokeDasharray: '5 4' },
         };
       });
     };
@@ -278,7 +405,13 @@ export default defineComponent({
     };
 
     // ---- vue-flow 实例（按 flowId 隔离）----
-    const { fitView, onConnect, onNodeClick, onEdgeClick, onPaneClick: onVueFlowPaneClick } = useVueFlow({
+    const {
+      fitView,
+      onConnect,
+      onNodeClick,
+      onEdgeClick,
+      onPaneClick: onVueFlowPaneClick,
+    } = useVueFlow({
       id: props.flowId,
     });
 
@@ -380,16 +513,43 @@ export default defineComponent({
     return () => {
       const canUndo = historyPast.value.length > 0;
       const canRedo = historyFuture.value.length > 0;
+      const modeMeta = MODE_META[props.mode];
+      const ModeIcon = modeMeta.icon;
+      // 总览 / 字段映射用连线表达语义，配一条图例；事件链靠节点顺序即可读懂，不需要
+      const legendEntries =
+        props.mode === 'event-chain'
+          ? []
+          : [
+              { label: '嵌套结构', color: FLOW_COLORS.tree, dashed: true },
+              { label: '数据绑定', color: FLOW_COLORS.primary, dashed: false },
+              { label: '事件触发', color: FLOW_COLORS.trigger, dashed: false },
+              { label: '引用变量', color: FLOW_COLORS.ref, dashed: true },
+              { label: '读取数据', color: FLOW_COLORS.apiref, dashed: true },
+              ...(props.mode === 'data-mapping'
+                ? [{ label: '字段未命中', color: FLOW_COLORS.danger, dashed: true }]
+                : []),
+            ];
 
       return (
         <ElDialog
           modelValue={props.modelValue}
           onUpdate:modelValue={(value: boolean) => emit('update:modelValue', value)}
           fullscreen
-          title={MODE_TITLES[props.mode]}
+          title={modeMeta.title}
           width="100%"
-          class={[dialogClass, darkFlowCss]}
+          class={[dialogClass, flowSkin]}
           destroyOnClose
+          v-slots={{
+            header: () => (
+              <div class={headerContent}>
+                <span class={headerIcon}>{h(ModeIcon, { size: 17, strokeWidth: 1.9 })}</span>
+                <div class={headerText}>
+                  <div class={headerTitle}>{modeMeta.title}</div>
+                  <div class={headerDesc}>{modeMeta.description}</div>
+                </div>
+              </div>
+            ),
+          }}
         >
           <FlowToolbar
             canUndo={canUndo}
@@ -422,10 +582,10 @@ export default defineComponent({
                 nodesConnectable={editable.value && props.mode !== 'data-mapping'}
               >
                 <Controls />
-                <MiniMap />
+                <MiniMap pannable zoomable />
               </VueFlow>
 
-              {/* 连线箭头 marker：url(#id) 由各构建器生成的边引用 */}
+              {/* 连线箭头 marker：url(#id) 由各构建器生成的边引用（fill 用 CSS 声明，presentation 属性不认 var()） */}
               <svg style={{ position: 'absolute', width: 0, height: 0 }}>
                 <defs>
                   {EDGE_MARKERS.map((marker) => (
@@ -439,14 +599,41 @@ export default defineComponent({
                       markerHeight="5"
                       orient="auto-start-reverse"
                     >
-                      <path d="M 0 0 L 10 5 L 0 10 z" fill={marker.color} />
+                      <path d="M 0 0 L 10 5 L 0 10 z" style={{ fill: marker.color }} />
                     </marker>
                   ))}
                 </defs>
               </svg>
 
+              {legendEntries.length ? (
+                <div class={legend}>
+                  {legendEntries.map((entry) => (
+                    <span class={legendItem} key={entry.label}>
+                      <span
+                        style={{
+                          width: '16px',
+                          height: '0',
+                          borderTop: `2px ${entry.dashed ? 'dashed' : 'solid'} ${entry.color}`,
+                        }}
+                      />
+                      {entry.label}
+                    </span>
+                  ))}
+                </div>
+              ) : null}
+
               {(props.mode === 'page-overview' || props.mode === 'data-mapping') && !nodes.value.length ? (
-                <div class={emptyHint}>当前页面没有可展示的组件 / 数据源 / 变量</div>
+                <div class={emptyCard}>
+                  <PanelEmpty
+                    icon={MousePointerClick}
+                    title="暂无可展示的数据流"
+                    hint={
+                      props.mode === 'data-mapping'
+                        ? '当前页面还没有组件或数据源，先在编辑器里绑定数据后再查看字段映射'
+                        : '当前页面还没有组件、数据源或变量，先在编辑器里搭建页面再打开总览'
+                    }
+                  />
+                </div>
               ) : null}
             </div>
 

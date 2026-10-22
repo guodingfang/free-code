@@ -22,6 +22,10 @@ const fullCardClass = css({
     display: 'flex',
     flexDirection: 'column',
   },
+  '.full-card-scroll': {
+    flex: 1,
+    minHeight: 0,
+  },
 });
 
 /**
@@ -46,8 +50,9 @@ export const FullCard = defineComponent({
 
     return () => (
       <div class={fullCardClass} style={contentStyle.value}>
-        <ElScrollbar max-height="100%">
-          {slots.header ? <div class="card-header">{slots.header!()}</div> : null}
+        {/* header 固定在滚动区外，长表格滚动时标题与操作仍然可见 */}
+        {slots.header ? <div class="card-header">{slots.header!()}</div> : null}
+        <ElScrollbar class="full-card-scroll" max-height="100%">
           <div class="card-table-content">{slots.default?.()}</div>
         </ElScrollbar>
       </div>

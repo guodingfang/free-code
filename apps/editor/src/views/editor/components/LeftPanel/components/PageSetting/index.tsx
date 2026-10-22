@@ -33,9 +33,6 @@ const rootClass =
 
 const sectionClass = 'flex flex-col gap-2.5 min-w-0 py-3';
 
-const descClass =
-  '[&_.el-descriptions__label]:w-20! [&_.el-descriptions__label]:min-w-20! [&_.el-descriptions__label]:overflow-hidden [&_.el-descriptions__label]:text-ellipsis [&_.el-descriptions__label]:whitespace-nowrap';
-
 const fieldClass = 'flex flex-col gap-1 min-w-0';
 
 const fieldLabelClass = 'text-[12px] leading-4 text-foreground-secondary';
@@ -66,77 +63,79 @@ export default defineComponent({
     };
 
     return () => (
-      <ElScrollbar class="flex flex-col h-full px-3">
-        <div class={rootClass}>
-          {/* 页面信息（只读，样式与右侧面板「页面信息」一致） */}
-          <div class={sectionClass}>
-            <SectionTitle>页面信息</SectionTitle>
-            <ElDescriptions column={1} border size="small" class={descClass}>
-              <ElDescriptionsItem label="页面ID">
-                <span class={monoClass}>{pageStore.pageId || '—'}</span>
-              </ElDescriptionsItem>
-              <ElDescriptionsItem label="页面名称">{pageStore.pageName || '—'}</ElDescriptionsItem>
-              <ElDescriptionsItem label="所属模块">{moduleName.value}</ElDescriptionsItem>
-              <ElDescriptionsItem label="模块ID">
-                <span class={monoClass}>{pageStore.moduleId || '—'}</span>
-              </ElDescriptionsItem>
-            </ElDescriptions>
-          </div>
-
-          {/* 页面样式集 */}
-          <div class={sectionClass}>
-            <SectionTitle>页面样式</SectionTitle>
-            <PageStyleSetConfig compact showHeader={false} />
-          </div>
-
-          {/* 环境配置（可编辑） */}
-          <div class={sectionClass}>
-            <SectionTitle>环境配置</SectionTitle>
-            <div class={fieldClass}>
-              <span class={fieldLabelClass}>当前环境</span>
-              <ElSelect
-                modelValue={config.value.env || ''}
-                onChange={(value: string) => updateConfig('env', value)}
-                size="small"
-                style={{ width: '100%' }}
-              >
-                {envOptions.map((option) => (
-                  <ElOption key={option.value} label={option.label} value={option.value} />
-                ))}
-              </ElSelect>
+      <ElScrollbar class="flex flex-col h-full">
+        <div class="px-3">
+          <div class={rootClass}>
+            {/* 页面信息（只读，样式与右侧面板「页面信息」一致） */}
+            <div class={sectionClass}>
+              <SectionTitle>页面信息</SectionTitle>
+              <ElDescriptions column={1} border size="small">
+                <ElDescriptionsItem label="页面ID">
+                  <span class={monoClass}>{pageStore.pageId || '—'}</span>
+                </ElDescriptionsItem>
+                <ElDescriptionsItem label="页面名称">{pageStore.pageName || '—'}</ElDescriptionsItem>
+                <ElDescriptionsItem label="所属模块">{moduleName.value}</ElDescriptionsItem>
+                <ElDescriptionsItem label="模块ID">
+                  <span class={monoClass}>{pageStore.moduleId || '—'}</span>
+                </ElDescriptionsItem>
+              </ElDescriptions>
             </div>
-            <div class={fieldClass}>
-              <span class={fieldLabelClass}>API 前缀</span>
-              <ElInput
-                modelValue={config.value.apiPrefix || ''}
-                onInput={(value: string) => updateConfig('apiPrefix', value)}
-                placeholder="如 /gateway"
-                size="small"
+
+            {/* 页面样式集 */}
+            <div class={sectionClass}>
+              <SectionTitle>页面样式</SectionTitle>
+              <PageStyleSetConfig compact showHeader={false} />
+            </div>
+
+            {/* 环境配置（可编辑） */}
+            <div class={sectionClass}>
+              <SectionTitle>环境配置</SectionTitle>
+              <div class={fieldClass}>
+                <span class={fieldLabelClass}>当前环境</span>
+                <ElSelect
+                  modelValue={config.value.env || ''}
+                  onChange={(value: string) => updateConfig('env', value)}
+                  size="small"
+                  style={{ width: '100%' }}
+                >
+                  {envOptions.map((option) => (
+                    <ElOption key={option.value} label={option.label} value={option.value} />
+                  ))}
+                </ElSelect>
+              </div>
+              <div class={fieldClass}>
+                <span class={fieldLabelClass}>API 前缀</span>
+                <ElInput
+                  modelValue={config.value.apiPrefix || ''}
+                  onInput={(value: string) => updateConfig('apiPrefix', value)}
+                  placeholder="如 /gateway"
+                  size="small"
+                />
+              </div>
+              <div class={fieldClass}>
+                <span class={fieldLabelClass}>请求超时（ms）</span>
+                <ElInputNumber
+                  modelValue={config.value.timeout || 0}
+                  onChange={(value: number | undefined) => updateConfig('timeout', value || 0)}
+                  min={0}
+                  max={60000}
+                  step={1000}
+                  size="small"
+                  style={{ width: '100%' }}
+                />
+              </div>
+            </div>
+
+            {/* 页面级请求拦截器 */}
+            <div class={sectionClass}>
+              <SectionTitle>页面级请求拦截器</SectionTitle>
+              <div class={hintClass}>对本页全部接口生效，整体生效链见接口弹窗的「拦截器」Tab。</div>
+              <InterceptorConfigEntry
+                compact
+                modelValue={config.value.interceptors ?? null}
+                onUpdate:modelValue={(value: RequestInterceptors | null) => updateConfig('interceptors', value)}
               />
             </div>
-            <div class={fieldClass}>
-              <span class={fieldLabelClass}>请求超时（ms）</span>
-              <ElInputNumber
-                modelValue={config.value.timeout || 0}
-                onChange={(value: number | undefined) => updateConfig('timeout', value || 0)}
-                min={0}
-                max={60000}
-                step={1000}
-                size="small"
-                style={{ width: '100%' }}
-              />
-            </div>
-          </div>
-
-          {/* 页面级请求拦截器 */}
-          <div class={sectionClass}>
-            <SectionTitle>页面级请求拦截器</SectionTitle>
-            <div class={hintClass}>对本页全部接口生效，整体生效链见接口弹窗的「拦截器」Tab。</div>
-            <InterceptorConfigEntry
-              compact
-              modelValue={config.value.interceptors ?? null}
-              onUpdate:modelValue={(value: RequestInterceptors | null) => updateConfig('interceptors', value)}
-            />
           </div>
         </div>
       </ElScrollbar>

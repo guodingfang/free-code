@@ -174,7 +174,7 @@ export default {
 - `packages/utils/src/createId.ts` — `createId(type)` 生成组件唯一 ID
 - `apps/editor/src/style/tailwind.css` — editor 的 Tailwind v4 入口（只引 theme + utilities，**不引 preflight**；语义 token 映射到运行时 CSS 变量）
 - `apps/editor/src/utils/cn.ts` — Tailwind 类名合并（过滤假值 + 空格连接；需要冲突消解时再换 tailwind-merge）
-- `apps/admin/src/style/tailwind.css` — admin 的 Tailwind v4 入口（分层模型与 editor 一致，`@source '../'` 扫 admin 源码；token 映射 `style/tokens.scss` 与 `@free-code/ui` 运行时变量）
+- `apps/admin/src/style/tailwind.css` — admin 的 Tailwind v4 入口（分层模型与 editor 一致，`@source '../'` 扫 admin 源码；语义 token 映射到 `@free-code/ui` 运行时注入的 CSS 变量）
 - `apps/admin/src/utils/cn.ts` — 与 editor 同实现的类名合并
 - `packages/utils/src/axios.ts` — Axios 实例（`HttpClient`，baseURL 读 `VITE_BASE_URL`，默认 `/api`）
 - `packages/utils/src/parseStyle.ts` — CSS 字符串 → CSS 对象（基于 style-to-object）
@@ -201,6 +201,8 @@ export default {
   - **被拖进画布的组件（`packages/components` 等渲染链）** → 保持原样，只用原生 `style` 对象或 Emotion，**不引入 Tailwind**
   - **共享包（ui / renderer / ai 等）与 renderer app** → 只用原生 `style` 对象或 Emotion，**不引入 Tailwind**（它们不经过 editor / admin 的 Tailwind 扫描）
   - 旧的 `cs` 原子样式对象（原 `packages/utils/src/style/`）已删除，**不要恢复**
+- **颜色只走语义 token**：唯一来源是 `packages/ui/src/Themes/tokenCatalog.ts`（浅 / 深成对，参考 shadcn-vue 的 zinc 灰阶），themeState 计算后内联到 `<html>`，EP / vxe / Tailwind / 业务组件全部取同一组变量。语义：`--background-color` = 表面（卡片/面板/外壳）、`--background-color-subtle` = 次级面（栏位/表头/条纹）、`--background-color-emphasis` = 画布；深色下由暗到亮依次是 画布 → 表面 → 次级面 → hover → active。**不要在 CSS 里用 `!important` 改 token 值**（内联样式永远赢，写了就是第二份真值），需要新颜色就进 catalog；外壳/页签/菜单也不写第二套深色配色，`dark.scss` 只留 EP dark css-vars 的引入与个别投影差异；admin 侧栏只保留 `data-theme="light"` 一套 token 皮肤（pure-admin 的多套彩色皮肤与 `setEpThemeColor` 已移除，主色只由 catalog 决定）；editor 的本地 token 覆盖只持久化与默认值不同的键（`free-code:theme-tokens-v2`），升级 catalog 后旧值不会残留
+- 组件里不要写 `dark:` 变体：浅深差异全部由 token 承担
 - ⚠️ Tailwind utilities 位于 `@layer utilities`，而 Element Plus / normalize / Emotion 的 CSS 未分层，**未分层规则无条件压过分层 utilities**。给 EP 组件调外层尺寸/间距时用 important 后缀（如 `mb-2!`、`w-19.5!`），或换掉带默认值的 EP 外壳元素；EP 内部节点（`.el-input__wrapper` 等）不要硬写任意变体，放进各自的 skin 文件（editor 用 `element-plus-skin.css`，admin 用 `element-plus.scss`）
 - ⚠️ 分层内的 utility 之间**没有「后写覆盖先写」**：同一属性（如 `bg-transparent` 与 `bg-primary/15`）同时挂在一个元素上时，胜负由 Tailwind 的生成顺序决定，与 class 书写顺序无关。条件互斥的样式要么拆成 `cn(base, active ? activeClass : idleClass)` 的互斥分支，要么把选中态写成 `data-[active=true]:` 变体（属性选择器权重更高）
 - ⚠️ `normalize.css` 已在 `apps/editor/src/style/tailwind.css` 里以 `@import 'normalize.css' layer(base)` 引入（**不要再从 main.ts 直接 import**）：未分层的 `button { font-size: 100% }` 会压掉按钮上的 `text-[12px]`。同理，覆盖 EP 时若选择器权重与 EP 打平（如 `.el-tabs--left .el-tabs__item.is-left`），靠加载顺序分胜负，需加一层选择器（`> .el-tabs__header`）稳定压住

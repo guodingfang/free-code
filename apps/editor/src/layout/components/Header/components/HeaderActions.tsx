@@ -8,9 +8,9 @@ import { dividerClass } from '../styles';
 
 const actionsClass = 'flex items-center gap-2 shrink-0';
 
-/** AI 助手入口：主色渐变 + 图标，和普通描边按钮区分开，一眼能找到 */
+/** AI 助手入口：浅主色底 + 主色描边，和普通描边按钮区分开，一眼能找到 */
 const assistantButtonClass =
-  'inline-flex items-center gap-1.5 h-8 px-3 border border-[var(--el-color-primary-light-7)] rounded-md bg-[linear-gradient(135deg,var(--el-color-primary-light-9),var(--el-color-primary-light-8))] text-primary font-[inherit] text-[13px] font-medium whitespace-nowrap cursor-pointer transition-[border-color,box-shadow] duration-150 hover:border-[var(--el-color-primary-light-5)] hover:shadow-[0_2px_8px_var(--el-color-primary-light-8)]';
+  'inline-flex items-center gap-1.5 h-8 px-3 border border-primary/25 rounded-md bg-primary/10 text-primary font-[inherit] text-[13px] font-medium whitespace-nowrap cursor-pointer transition-[background-color,border-color] duration-150 hover:border-primary/40 hover:bg-primary/15 active:bg-primary/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus';
 
 /** 顶栏右侧操作区：页面动作 / AI 助手 / 主题 / 当前用户 */
 export default defineComponent({

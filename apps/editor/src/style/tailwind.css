@@ -90,6 +90,36 @@
   --spacing-control-sm: var(--control-height-sm);
   --spacing-control: var(--control-height-base);
   --spacing-control-lg: var(--control-height-lg);
+
+  /* ===== shadcn 语义别名（新代码优先用这些，含义与 shadcn-vue 一致） ===== */
+  --color-card: var(--background-color);
+  --color-card-foreground: var(--foreground-color-emphasis);
+  --color-popover: var(--background-color-white);
+  --color-popover-foreground: var(--foreground-color-emphasis);
+  --color-muted: var(--background-color-subtle);
+  --color-muted-foreground: var(--foreground-color-secondary);
+  --color-accent: var(--background-color-hover);
+  --color-accent-foreground: var(--foreground-color-emphasis);
+  --color-destructive: var(--danger-color);
+  --color-destructive-foreground: var(--danger-color-foreground);
+  --color-input: var(--border-color-light);
+  --color-ring: var(--border-color-focus);
+}
+
+/* 页面底板 = 画布色；面板/卡片用表面色（--background-color），层级由底色差 + 边框表达 */
+@layer base {
+  html {
+    color-scheme: light;
+  }
+
+  html.dark {
+    color-scheme: dark;
+  }
+
+  body {
+    background-color: var(--background-color-emphasis);
+    color: var(--foreground-color);
+  }
 }
 
 @utility flex-c {

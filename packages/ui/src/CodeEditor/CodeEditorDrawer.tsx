@@ -38,8 +38,9 @@ export default defineComponent({
                 padding: 0,
               },
             })}
-            with-header={false}
+            title="代码编辑"
             size="50%"
+            append-to-body
             modelValue={visible.value}
             onClose={() => {
               visible.value = false;

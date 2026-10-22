@@ -24,7 +24,7 @@ const checkRow = 'cursor-pointer';
 /** 多选工具栏（全选 / 已选 N / 多选入口） */
 const argsToolbar = 'flex items-center gap-2 h-8';
 /** 参数区底部说明（参数名留空 = 展开对象） */
-const argsHint = 'text-[12px] text-[#909399] leading-[1.6]';
+const argsHint = 'text-[12px] text-foreground-secondary leading-[1.6]';
 
 /** 绑定候选：变量/表单字段/数据源，插入生成 {{ ... }} 表达式 */
 interface BindingCandidate {
@@ -342,7 +342,7 @@ export default defineComponent({
                 >
                   全选
                 </ElCheckbox>
-                <span style={{ fontSize: '12px', color: '#909399' }}>已选 {selectedCount()}</span>
+                <span style={{ fontSize: '12px', color: 'var(--foreground-color-secondary)' }}>已选 {selectedCount()}</span>
                 <div style={{ marginLeft: 'auto' }}>
                   <Button type="danger" plain disabled={selectedCount() === 0} onClick={removeSelectedArgs}>
                     删除选中

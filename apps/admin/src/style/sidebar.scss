@@ -48,7 +48,7 @@
     height: 100vh;
     min-height: 100%;
     margin-left: $sideBarWidth;
-    background: #f0f2f5;
+    background: var(--background-color-emphasis);
 
     /* main-content 属性动画 */
     transition: margin-left var(--pure-transition-duration);
@@ -627,7 +627,7 @@ body[layout="vertical"] {
   /* 设置 */
   .set-icon {
     &:hover {
-      background: #f6f6f6;
+      background: var(--background-color-hover);
     }
   }
 }

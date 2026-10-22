@@ -1,33 +1,45 @@
 import { defineComponent } from 'vue';
 import { Handle, Position } from '@vue-flow/core';
-import { css } from '@emotion/css';
+import { RenderIcon } from '@free-code/icons';
+import { FLOW_COLORS, soft } from '../utils/flowColors';
+import {
+  FLOW_NODE_CARD_CLASS,
+  nodeCard,
+  nodeHead,
+  nodeIconChip,
+  nodeMeta,
+  nodeName,
+  nodeTag,
+  nodeHandleStyle,
+} from './card';
 
-const container = css({
-  padding: '10px 16px',
-  borderRadius: '8px',
-  background: '#e67e22',
-  color: '#fff',
-  fontSize: '13px',
-  fontWeight: 500,
-  minWidth: '120px',
-  textAlign: 'center',
-  boxShadow: '0 2px 6px rgba(230, 126, 34, 0.3)',
-  cursor: 'grab',
-  userSelect: 'none',
-});
-const subText = css({ fontSize: '11px', opacity: 0.85, marginTop: '2px' });
+const TRANSFORM_COLOR = FLOW_COLORS.trigger;
 
 export default defineComponent({
   name: 'TransformNode',
   props: { data: { type: Object, required: true } },
   setup(props) {
-    return () => (
-      <div class={container}>
-        <Handle type="target" position={Position.Left} style={{ width: '10px', height: '10px', background: '#fff', border: '2px solid #e67e22' }} />
-        <div>{props.data.icon || '🔄'} {props.data.label}</div>
-        {props.data.config?.transformType ? <div class={subText}>{props.data.config.transformType}</div> : null}
-        <Handle type="source" position={Position.Right} style={{ width: '10px', height: '10px', background: '#fff', border: '2px solid #e67e22' }} />
-      </div>
-    );
+    return () => {
+      // 兼容历史数据里的 emoji 图标：RenderIcon 只认 iconify 名 / 组件引用
+      const rawIcon: unknown = props.data.icon;
+      const icon = typeof rawIcon === 'string' && rawIcon.includes(':') ? rawIcon : 'lucide:shuffle';
+      return (
+        <div class={[nodeCard, FLOW_NODE_CARD_CLASS]} style={{ borderLeftColor: TRANSFORM_COLOR, minWidth: '160px' }}>
+          <Handle type="target" position={Position.Left} style={nodeHandleStyle(TRANSFORM_COLOR)} />
+          <div class={nodeHead}>
+            <span class={nodeIconChip} style={{ background: soft(TRANSFORM_COLOR), color: TRANSFORM_COLOR }}>
+              <RenderIcon icon={icon} size={13} />
+            </span>
+            <span class={nodeName}>{props.data.label}</span>
+          </div>
+          {props.data.config?.transformType ? (
+            <div class={nodeMeta}>
+              <span class={nodeTag}>{props.data.config.transformType}</span>
+            </div>
+          ) : null}
+          <Handle type="source" position={Position.Right} style={nodeHandleStyle(TRANSFORM_COLOR)} />
+        </div>
+      );
+    };
   },
 });

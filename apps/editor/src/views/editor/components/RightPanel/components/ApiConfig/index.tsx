@@ -21,8 +21,8 @@ import { confirmDelete } from '@/utils/confirm';
 import TransformRuleDialog from './TransformRuleDialog';
 
 const box = 'p-3 flex flex-col gap-3';
-const label = 'text-[12px] text-[#909399]';
-const emptyHint = 'text-[12px] text-[#c0c4cc] py-1';
+const label = 'text-[12px] text-foreground-secondary';
+const emptyHint = 'text-[12px] text-foreground-disabled py-1';
 const ruleRow = 'h-8 flex items-center gap-2 bg-background rounded';
 const ruleSummary = 'flex-1 min-w-0 text-[12px] overflow-hidden text-ellipsis whitespace-nowrap w-full';
 

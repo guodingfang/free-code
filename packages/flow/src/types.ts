@@ -1,3 +1,5 @@
+import { FLOW_COLORS } from './utils/flowColors';
+
 /** 流程编辑器模式：仅保留有真实调用方的模式（事件动作链编辑 / 整页数据流总览 / 字段级数据映射） */
 export type FlowMode = 'event-chain' | 'page-overview' | 'data-mapping';
 
@@ -7,9 +9,7 @@ export type FlowMode = 'event-chain' | 'page-overview' | 'data-mapping';
  * - literalKey：config.props 下某具体属性存的是源字段字面量（TablePro columns[i].field、
  *   ChartPro xField / grids[].series[].field / rowKey），改映射 = 改这个字面量。
  */
-export type MappingTarget =
-  | { kind: 'sourceField' }
-  | { kind: 'literalKey'; propPath: Array<string | number> };
+export type MappingTarget = { kind: 'sourceField' } | { kind: 'literalKey'; propPath: Array<string | number> };
 
 /**
  * 一条「源字段 → 组件槽位」的映射（挂在字段级连边 data.mapping 上）。
@@ -90,14 +90,14 @@ export const ACTION_TYPE_LABELS: Record<string, string> = {
   custom: '自定义',
 };
 
-/** Action 类型颜色映射 */
+/** Action 类型颜色映射（语义状态走 token，跟随主题；分类色保持固定色相） */
 export const ACTION_TYPE_COLORS: Record<string, string> = {
-  callApi: '#409eff',
-  refresh: '#67c23a',
-  message: '#e6a23c',
-  navigate: '#9b59b6',
-  copy: '#909399',
-  custom: '#606266',
+  callApi: FLOW_COLORS.primary,
+  refresh: FLOW_COLORS.success,
+  message: FLOW_COLORS.trigger,
+  navigate: FLOW_COLORS.apiref,
+  copy: 'var(--info-color)',
+  custom: 'var(--foreground-color-secondary)',
 };
 
 /** Action 类型 → lucide 图标（与节点图标块共用，构建器只存字符串，由节点渲染） */
@@ -113,20 +113,20 @@ export const ACTION_TYPE_ICONS: Record<string, string> = {
 /** Action 类型 → 图标（未知类型回退「设置」图标） */
 export const getActionTypeIcon = (type: string): string => ACTION_TYPE_ICONS[type] || 'lucide:settings';
 
-/** 数据源类型颜色映射 */
+/** 数据源类型颜色映射（分类色：只表达类别，不随主题色变化） */
 export const SOURCE_TYPE_COLORS: Record<string, string> = {
-  api: '#409eff',
+  api: FLOW_COLORS.primary,
   database: '#00b894',
   static: '#e67e22',
-  expression: '#9b59b6',
+  expression: FLOW_COLORS.apiref,
   dict: '#e84393',
-  variable: '#13c2c2',
+  variable: FLOW_COLORS.ref,
 };
 
-/** 运行时状态颜色映射（数据源节点状态小圆点） */
+/** 运行时状态颜色映射（数据源节点状态小圆点，走反馈色 token） */
 export const SOURCE_STATUS_COLORS: Record<string, string> = {
-  success: '#67c23a',
-  loading: '#e6a23c',
-  error: '#f56c6c',
-  idle: '#909399',
+  success: FLOW_COLORS.success,
+  loading: FLOW_COLORS.trigger,
+  error: FLOW_COLORS.danger,
+  idle: 'var(--foreground-color-disabled)',
 };

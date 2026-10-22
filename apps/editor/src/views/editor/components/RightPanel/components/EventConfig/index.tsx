@@ -3,7 +3,8 @@ import { ElCheckbox, ElScrollbar, ElTooltip } from 'element-plus';
 import type { CheckboxValueType } from 'element-plus';
 import { useEditorStore } from '@free-code/store';
 import type { Action } from '@free-code/types';
-import { Button, JsonViewer } from '@free-code/ui';
+import { Button, JsonViewer, PanelEmpty } from '@free-code/ui';
+import { RenderIcon } from '@free-code/icons';
 import { FlowEditorDialog, flowToEvent } from '@free-code/flow';
 import type { FlowMode } from '@free-code/flow';
 import EventActionDialog from './EventActionDialog';
@@ -12,18 +13,18 @@ import { cn } from '@/utils/cn';
 import { confirmDelete } from '@/utils/confirm';
 
 const box = 'p-3 flex flex-col gap-3';
-const label = 'text-[12px] text-[#909399]';
-const card = 'border border-border rounded p-2.5 flex flex-col gap-2';
-const cardTitle = 'text-[14px] font-semibold';
+const label = 'text-[12px] text-foreground-secondary';
+const card = 'border border-border-light rounded-lg p-3 flex flex-col gap-2 bg-background';
+const cardTitle = 'text-[13px] font-semibold text-foreground-emphasis';
 const titleRow = 'flex items-center gap-2 h-8';
 const spacer = 'flex-1';
 const actionRow = 'h-8 flex items-center gap-2 bg-background rounded';
 /** 多选模式下的动作行：整行可点，hover 反馈 */
-const checkRow = 'cursor-pointer transition-[background] duration-150 hover:bg-[rgba(0,0,0,0.04)]';
+const checkRow = 'cursor-pointer transition-[background-color] duration-150 hover:bg-background-hover';
 const opRow = 'flex items-center';
 /** 动作摘要：单行、超长省略号（flex 弹性收缩由 tooltip 外层承担），不自动换行 */
 const summary = 'text-[12px] overflow-hidden text-ellipsis whitespace-nowrap w-full';
-const emptyHint = 'text-[12px] text-[#c0c4cc] py-1';
+const emptyHint = 'text-[12px] text-foreground-disabled py-1';
 
 /**
  * 事件配置面板：只做结构展示（事件卡片 + 动作摘要 + JsonViewer 总览），
@@ -195,17 +196,15 @@ export default defineComponent({
     return () => {
       if (!selected.value) {
         return (
-          <div class={box}>
-            <div class={label}>请先选中一个组件</div>
-          </div>
+          <PanelEmpty
+            icon="lucide:mouse-pointer-click"
+            title="未选中组件"
+            hint="在画布或页面大纲中选择组件后配置事件"
+          />
         );
       }
       if (!capEvents.value.length) {
-        return (
-          <div class={box}>
-            <div class={label}>该组件无可配置事件</div>
-          </div>
-        );
+        return <PanelEmpty icon="lucide:zap" title="该组件没有可配置事件" hint="组件声明的事件会出现在这里" />;
       }
       return (
         <ElScrollbar class="flex flex-col h-full">
@@ -290,18 +289,19 @@ export default defineComponent({
                       </Button>
                     </div>
                   ) : (
-                    <div style={{ display: 'flex', gap: '8px' }}>
+                    <div class="flex items-center gap-2">
                       <Button onClick={() => addAction(event)}>添加动作</Button>
                       {actions.length > 0 && (
                         <Button type="primary" plain onClick={() => openFlowEditor(event)}>
-                          🌊 可视化
+                          <RenderIcon icon="lucide:workflow" size={13} />
+                          可视化
                         </Button>
                       )}
                     </div>
                   )}
 
                   <div class={label}>结构</div>
-                  <div style={{ height: '200px' }}>
+                  <div class="h-45">
                     <JsonViewer value={findBinding(event.value)} expandDepth={1} boxed />
                   </div>
                 </div>

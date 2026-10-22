@@ -76,15 +76,14 @@ export default defineComponent({
         return {
           background:
             s === size.value ? useEpThemeStoreHook().epThemeColor : "",
-          color: s === size.value ? "#fff" : "var(--el-text-color-primary)"
+          color: s === size.value ? "var(--primary-color-foreground)" : "var(--el-text-color-primary)"
         };
       };
     });
 
     const iconClass = computed(() => {
       return [
-        "text-black",
-        "dark:text-white",
+        "text-foreground",
         "duration-100",
         "hover:text-primary!",
         "cursor-pointer",
@@ -100,8 +99,7 @@ export default defineComponent({
         "px-[11px]",
         "border-b-[1px]",
         "border-solid",
-        "border-[#dcdfe6]",
-        "dark:border-[#303030]"
+        "border-border-light"
       ];
     });
 

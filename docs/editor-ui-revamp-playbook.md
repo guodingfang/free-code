@@ -110,21 +110,33 @@ skin 文件不进任何 `@layer`，需要排在 Tailwind 之后、与 EP 自身�
 
 ### 4.1 取值（来自 `packages/ui/src/Themes/tokenCatalog.ts`）
 
-| Token                          | Light     | Dark      |
-| ------------------------------ | --------- | --------- |
-| `--primary-color`              | `#3185dc` | `#4a9eff` |
-| `--foreground-color`           | `#333333` | `#cccccc` |
-| `--foreground-color-secondary` | `#666666` | `#999999` |
-| `--foreground-color-emphasis`  | `#000000` | `#ffffff` |
-| `--background-color`           | `#ffffff` | `#161e35` |
-| `--background-color-subtle`    | `#f8f9fb` | `#1a2540` |
-| `--border-color-light`         | `#dcdfe6` | `#333333` |
+浅 / 深成对定义，参考 shadcn-vue 的中性灰阶（zinc），只有一组色相：
 
-- 圆角：`--border-radius` 5px、`-sm` 3px、`-lg` 8px、`-full` 9999px。
-- 阴影：sm 1px 级、md 4/12、lg 12/32、focus 3px 主色环。
+| Token                          | Light     | Dark      | 语义                           |
+| ------------------------------ | --------- | --------- | ------------------------------ |
+| `--primary-color`              | `#3185dc` | `#3b82f6` | 主色（深色只提亮，不换色相）   |
+| `--foreground-color`           | `#3f3f46` | `#d4d4d8` | 默认正文                       |
+| `--foreground-color-secondary` | `#71717a` | `#a1a1aa` | 次要文字 / 说明                |
+| `--foreground-color-emphasis`  | `#18181b` | `#fafafa` | 标题 / 强调                    |
+| `--background-color`           | `#ffffff` | `#18181b` | **表面**：卡片、面板、外壳     |
+| `--background-color-subtle`    | `#f4f4f5` | `#232327` | **次级面**：栏位、表头、斑马纹 |
+| `--background-color-emphasis`  | `#ececee` | `#0c0c0e` | **画布**：卡片背后的页面底色   |
+| `--background-color-hover`     | `#f4f4f5` | `#2a2a2f` | 悬浮态                         |
+| `--background-color-active`    | `#e4e4e7` | `#34343a` | 按下 / 选中态                  |
+| `--border-color`               | `#e4e4e7` | `#333338` | 默认边框                       |
+| `--border-color-light`         | `#ececee` | `#2a2a2f` | 发丝级分隔线                   |
+| `--border-color-strong`        | `#d4d4d8` | `#4a4a52` | 输入框 / 需要更清晰的分隔      |
+
+深色下的层次关系（由暗到亮）：画布 `#0c0c0e` → 表面 `#18181b` → 次级面 `#232327` → 悬浮 `#2a2a2f` → 按下 `#34343a`。
+浅色正好相反：画布 `#ececee` → 表面 `#ffffff` → 次级面 `#f4f4f5`（次级面在表面上略深一档）。
+**两侧都用「画布 ↔ 表面」的明暗差托起卡片，卡片本身不靠阴影。**
+
+- 圆角：`--border-radius` 6px、`-sm` 4px、`-lg` 8px、`-full` 9999px。
+- 阴影：sm 1px 级、md 4/12、lg 12/32、focus 3px 主色环；深色投影更重、只做补充。
 - 控件高度：sm 28 / base 32 / lg 40。
-- 字号阶梯：11 / 12 / 13 / 14 / 16 / 20 / 24；行高 1.25 / 1.5 / 1.75。
+- 字号阶梯：12 / 13 / 14 / 16 / 20 / 24；行高 1.25 / 1.5 / 1.75。
 - 过渡：120 / 200 / 320ms，缓动 `cubic-bezier(0.4, 0, 0.2, 1)`。
+- `color-scheme` 随 `html.dark` 切换，原生滚动条 / 表单控件自动跟随。
 
 ### 4.2 视觉语言
 
@@ -453,3 +465,66 @@ grep -rn  "\[&_\.el-" apps/admin/src   # 无输出
 | Prettier                        | 新增的 `admin-shell.scss` 已格式化；其余 7 个文件在 HEAD 上本就不合规（未顺手格式化）               |
 
 **未做（下一轮）**：各页面的 Form / Detail 弹窗内部排版、`modules/detail.tsx`、`stylesets/components/TokenEditor.tsx` 尚未做视觉细化；pure-admin 的三套布局骨架与 `dark.scss` 调色板继续不动。
+
+### A.9 第三轮：明暗统一（2026-10-22）
+
+**背景**：A.8 之后浅色已经对齐 editor，但深色仍是一套独立的「深空蓝」调色板：三套 token 互相打架（pure-admin 的 `--pure-theme-*`、Element Plus 的 `--el-*`、`@free-code/ui` 的语义 token），`admin/src/style/tokens.scss` 又用 40 多条 `!important` 把 admin 的 token 反向别名回 EP。结果是浅色好看、深色发蓝发闷，两边同名 token 的取值还不一致。
+
+**做法**：借鉴 shadcn-vue 的结构 —— **一套扁平语义 token、浅深成对、组件只引用 token**。不引入 Reka UI 组件，只借思想。
+
+| 落点                                         | 改动                                                                                                                           |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `packages/ui/src/Themes/tokenCatalog.ts`     | 唯一色彩来源改为 shadcn 风格的 zinc 灰阶；新增「画布 / 表面 / 次级面」语义与 hover / active / disabled 三档                    |
+| `packages/ui/src/Themes/varConfig.ts`        | `--el-bg-color` = 表面、`--el-bg-color-page` = 画布；`--el-fill-color*` 映射到次级面；vxe 表头 / 表尾改次级面                  |
+| `apps/admin/src/style/tokens.scss`           | 删掉全部 token 别名与 `!important`，只留 `--background-color-glass` 这种 catalog 之外的派生变量                                |
+| `apps/admin/src/style/dark.scss`             | 从约 200 行缩减到一条 ElMessage 投影：外壳 / 页签 / 菜单 / 搜索 / 滚动条全部交给 token                                         |
+| `apps/{admin,editor}/src/style/tailwind.css` | `@theme` 补 shadcn 别名（`card` / `popover` / `muted` / `accent` / `input` / `ring`）；base 层补 `color-scheme` 与 `body` 底色 |
+| admin 外壳与共享组件                         | 清除所有 `dark:` 变体与写死色（`#fff` / `#1f1f1f` / `#ccc` / `rgb(0 0 0 / 6%)` 等），统一换成 token 或 Tailwind 别名           |
+
+**关键决策**：
+
+1. **`--background-color` 是「表面」不是「画布」**：`packages/ui/src/Card/Card.tsx` 一直拿它当卡片底色，编辑器面板也这么用。画布交给 `--background-color-emphasis`，`--el-bg-color-page` 同步改指它。这样「卡片靠明暗差浮起」在两端一致，不需要阴影。
+2. **深色的 `--background-color-subtle` 比表面更亮**（`#232327` > `#18181b`）：次级面在深色里承担栏位、表头、EP hover 底色，若比表面更暗会和画布糊成一片。浅色则相反（`#f4f4f5` < `#ffffff`）。
+3. **`tokens.scss` 只能有 catalog 之外的派生值**：token 由 themeState 内联到 `<html>`，普通 `:root` 声明永远输，用 `!important` 反打就是在维护第二份真值。新增颜色必须进 `tokenCatalog`，两端才会同时生效。
+4. **`dark.scss` 只保留 EP dark css-vars 的引入 + 一处投影差异**：能靠 token 表达的都不该出现在这里；剩下的规则如果只在深色生效，就要先问「浅色为什么不需要」。
+5. **`data-theme` 配色与明暗正交**：`theme.scss` 的 `html[data-theme="light"]` 把 `--pure-theme-*` 映射到 token，其余 7 套 pure-admin 配色各自保留。原来 `html.dark` 里强行把侧栏刷成表面的写法会吞掉用户选的配色，已删除。
+6. **`html.dark` 是唯一开关**：admin 由 PureAdmin 切类，editor 由 `useTheme().isDark` 切类，themeState 的 `MutationObserver` 把两边同步到同一个 `apply()`。
+7. **`color-scheme` 必须跟着切**：否则深色下的原生滚动条、日期选择器、自动填充仍是浅色。
+
+**验收**：
+
+| 检查                                       | 结果                                                                                        |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------- |
+| `pnpm --filter admin typecheck` / `build`  | 通过                                                                                        |
+| `pnpm --filter editor typecheck` / `build` | 通过                                                                                        |
+| `grep -rn "dark:" apps/{admin,editor}/src` | 无结果                                                                                      |
+| 产物抽查                                   | `themeState` 已打进 bundle（`free-code:theme-tokens`）；`hover:bg-background-hover!` 已生成 |
+
+**未做**：pure-admin 其余 7 套侧栏配色没有逐套复核；富文本 / 图表类组件的画布内配色仍走 ECharts 默认主题。
+
+### A.10 第四轮：侧栏与编辑器的深色收口（2026-10-22）
+
+**背景**：A.9 之后 token 已经统一，但仍有两处"看起来还是旧的"：
+
+1. admin 侧栏仍带着 pure-admin 的多套彩色皮肤（`data-theme` 会持久化上一次选择），设置抽屉里的"主题色"会同时改写 `--el-color-primary`，与 tokenCatalog 抢同一个变量；horizontal 布局、折叠弹层、折叠按钮还留着旧版实心主色块 / 蓝色辉光。
+2. editor 深色下左栏、右栏、Header 仍显示旧配色。根因不在 CSS，而在 `themeState` 的持久化：v1 把"整套 token 快照"写进 localStorage，默认值后来升级成 zinc 灰阶，旧快照仍然逐键覆盖，于是所有引用 token 的区域都停在旧色。
+
+**改动**：
+
+| 落点                                                                              | 改动                                                                                                                           |
+| --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `packages/ui/src/Themes/themeState.ts`                                            | 存储改为 v2 且**只保存与默认值不同的键**；v1 快照只迁移用户唯一能改的 `--primary-color`，其余回到 catalog 新默认值             |
+| `apps/admin/src/layout/hooks/useDataThemeChange.ts`                               | 删除 8 套侧栏配色与 `setEpThemeColor`；`data-theme` 固定为 `light`，主色完全交给 themeState                                    |
+| `apps/admin/src/style/theme.scss`                                                 | 只保留一组 `--pure-theme-* → 语义 token` 映射，删除其余 7 套硬编码调色板                                                       |
+| `apps/admin/src/style/admin-shell.scss`                                           | 侧栏 / logo / horizontal 头部统一表面色 + 细边框；折叠弹层改卡片（表面 + 圆角 + 轻投影）；所有布局下停用旧版 `::before` 主色块 |
+| `apps/admin/src/style/index.scss`                                                 | 删除 `--pure-theme-*` 的旧兜底值（`none` / `initial`），避免覆盖 token 映射                                                    |
+| `lay-setting/index.vue`                                                           | 移除"主题色"选色区；导航模式缩略图改用 token，跟随明暗                                                                         |
+| `apps/admin/src/layout/components/lay-sidebar/components/SidebarLeftCollapse.vue` | 去掉主色辉光，改为细上边线 + token 悬浮                                                                                        |
+| `packages/ui/src/Dialog/Dialog.tsx`                                               | 弹窗表面 / 标题 / 关闭按钮 / 底部边框全部走 token，修正不存在的 `--foreground-color-black`                                     |
+| `packages/ui/src/{CodeEditor,JsonViewer}`                                         | 悬浮展开按钮由写死的 `#409eff` 改为主色 token                                                                                  |
+
+**关键决策**：
+
+1. **侧栏不再提供多配色**：shadcn 的思路是"一套中性色 + 一个强调色"，多套侧栏皮肤既破坏统一，也会反向改写 EP 主色。要换色只改 `tokenCatalog` 的 `--primary-color`。
+2. **默认值只能来自代码**：本地存储只放"用户改过的键"，否则每次调色板升级都要用户手动"恢复默认"才能看到。
+3. **旧快照按能力迁移**：界面上唯一可改的是主题色，所以 v1 只迁移 `--primary-color`；背景/文字/边框等一律以新版 catalog 为准。

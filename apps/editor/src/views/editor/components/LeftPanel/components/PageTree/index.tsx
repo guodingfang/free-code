@@ -4,7 +4,7 @@ import type Node from 'element-plus/es/components/tree/src/model/node';
 import { usePageStore, useEditorStore } from '@free-code/store';
 import { ArrowRightBold } from '@element-plus/icons-vue';
 import { ComItemType } from '@free-code/types';
-import { PanelHeader } from '@free-code/ui';
+import { PanelEmpty, PanelHeader } from '@free-code/ui';
 
 /** 可以接受子元素的容器组件类型 */
 const CONTAINER_TYPES = new Set([
@@ -197,6 +197,9 @@ export default defineComponent({
               onNode-click={handleSelectNode}
               onNode-drag-end={handleDragEnd}
             />
+            {treeKey.value === 0 ? (
+              <PanelEmpty icon="lucide:layout-grid" title="页面还没有组件" hint="从左侧「组件仓库」拖入组件开始搭建" />
+            ) : null}
           </ElScrollbar>
         </div>
       );

@@ -17,17 +17,11 @@
 
 :root {
   /*
-   * `@free-code/ui` 的 themeState 会把 token 默认值内联到 <html>（14px / 5px），
-   * 普通 :root 声明压不过内联样式，这里用 !important 收敛到 13px / 6px。
+   * `@free-code/ui` 的 themeState 会把 token 值内联到 <html>（基础字号 14px），
+   * 普通 :root 声明压不过内联样式，这里用 !important 把 admin 收敛到 13px。
+   * 圆角不需要覆盖：`--el-border-radius-base/small` 已由 varConfig 从 `--border-radius*` 派生。
    */
   --el-font-size-base: 13px !important;
-  --el-border-radius-base: 6px !important;
-  --el-border-radius-small: 4px !important;
-
-  /* vxe-table：浅色下用极浅表头 + 细边框；深色在 dark.scss 里另有 !important 覆盖 */
-  --vxe-ui-table-header-background-color: var(--el-fill-color-light);
-  --vxe-ui-table-row-hover-background-color: var(--el-fill-color-light);
-  --vxe-ui-table-border-color: var(--el-border-color-lighter);
 }
 
 .el-form-item__label {
@@ -104,8 +98,8 @@
    2. 顶部导航
    ============================================================ */
 
-/* 顶部导航：浅色下只保留一条极细下边线（深色沿用 dark.scss 的辉光） */
-html:not(.dark) .navbar {
+/* 顶部导航：明暗都用一条极细下边线分层，不做投影/辉光 */
+.navbar {
   border-bottom: 1px solid var(--el-border-color-lighter);
   box-shadow: none !important;
 }
@@ -301,6 +295,122 @@ body[layout='mix'] .hideSidebar .sidebar-container {
 
   .sub-menu-icon {
     margin-right: 0;
+  }
+}
+
+/* 侧栏本体与 logo 区：统一表面色，不再走 pure-admin 的第二套皮肤 */
+body[layout] .sidebar-container {
+  background: var(--el-bg-color) !important;
+  border-right: 1px solid var(--el-border-color-lighter);
+}
+
+body[layout] .sidebar-logo-container {
+  background: var(--el-bg-color);
+}
+
+/* 旧版的整块主色选中态（::before 色块 + 白字）在所有布局里都停用 */
+body[layout] .sidebar-container .is-active.submenu-title-noDropdown.outer-most::before,
+body[layout] .sidebar-container .el-menu-item.is-active.nest-menu::before,
+body[layout] .sidebar-container .is-active.submenu-title-noDropdown::before {
+  display: none !important;
+}
+
+body[layout] .sidebar-container .el-menu-item.is-active > *,
+body[layout] .sidebar-container .is-active > .el-sub-menu__title > * {
+  color: var(--el-color-primary) !important;
+}
+
+/* 折叠态弹出的二级菜单：与面板同一套卡片语言（表面 + 细边框 + 轻投影） */
+body[layout] .el-menu--popup {
+  min-width: 176px;
+  padding: 4px !important;
+  background: var(--el-bg-color-overlay) !important;
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 8px;
+  box-shadow: var(--el-box-shadow-light) !important;
+}
+
+body[layout] .el-menu--popup .el-menu-item,
+body[layout] .el-menu--popup .el-sub-menu__title {
+  height: 34px !important;
+  margin: 2px 0;
+  padding: 0 10px !important;
+  font-size: 13px;
+  line-height: 34px !important;
+  color: var(--el-text-color-regular);
+  background: transparent !important;
+  border-radius: 5px;
+
+  &:hover {
+    color: var(--el-text-color-primary) !important;
+    background: var(--el-fill-color-light) !important;
+  }
+}
+
+body[layout] .el-menu--popup .el-menu-item.is-active {
+  color: var(--el-color-primary) !important;
+  background: color-mix(in srgb, var(--el-color-primary) 10%, transparent) !important;
+}
+
+/* 弹层里的旧版实心主色块同样停用（sidebar.scss 对 vertical 弹层单独写过 ::before） */
+body[layout] .el-menu--popup .el-menu-item.is-active.nest-menu::before {
+  display: none !important;
+}
+
+body[layout] .el-menu--popup .el-menu-item.is-active > * {
+  color: var(--el-color-primary) !important;
+}
+
+/* ============================================================
+   4.1 侧栏菜单（horizontal）
+   ============================================================ */
+
+body[layout='horizontal'] {
+  .horizontal-header {
+    height: 48px;
+    background: var(--el-bg-color) !important;
+    border-bottom: 1px solid var(--el-border-color-lighter);
+  }
+
+  .horizontal-header-left span {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--el-text-color-primary);
+  }
+
+  .horizontal-header .el-menu {
+    --el-menu-horizontal-height: 48px;
+
+    background: transparent;
+    border-bottom: none !important;
+  }
+
+  .horizontal-header .el-menu-item,
+  .horizontal-header .el-sub-menu__title {
+    height: 32px !important;
+    margin: 8px 2px;
+    padding: 0 12px !important;
+    font-size: 13px;
+    line-height: 32px !important;
+    color: var(--el-text-color-regular);
+    background: transparent !important;
+    border-bottom: none !important;
+    border-radius: 6px;
+
+    &:hover {
+      color: var(--el-text-color-primary) !important;
+      background: var(--el-fill-color-light) !important;
+    }
+  }
+
+  .horizontal-header a > .el-menu-item.is-active,
+  .horizontal-header .el-sub-menu.is-active > .el-sub-menu__title {
+    color: var(--el-color-primary) !important;
+    background: color-mix(in srgb, var(--el-color-primary) 10%, transparent) !important;
+  }
+
+  .horizontal-header .el-menu-item.is-active > * {
+    color: var(--el-color-primary) !important;
   }
 }
 

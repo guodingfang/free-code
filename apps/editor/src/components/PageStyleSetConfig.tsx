@@ -1,5 +1,5 @@
 import { computed, defineComponent, ref } from 'vue';
-import { ElDialog, ElOption, ElRadioButton, ElRadioGroup, ElSelect, ElTabPane, ElTabs, ElTag } from 'element-plus';
+import { ElOption, ElRadioButton, ElRadioGroup, ElSelect, ElTabPane, ElTabs, ElTag } from 'element-plus';
 import { ArrowDown, ArrowUp, DataLine, Delete, Plus } from '@element-plus/icons-vue';
 import { usePageStore } from '@free-code/store';
 import { cn } from '@/utils/cn';
@@ -12,6 +12,7 @@ import {
 } from '@free-code/types';
 import {
   Button,
+  Dialog,
   JsonViewer,
   darkTokens,
   lightTokens,
@@ -27,23 +28,22 @@ type PageStyleSetMode = 'inherit' | 'none' | 'custom';
 const rootClass =
   'flex flex-col gap-2.5 [&_.el-radio-group]:flex! [&_.el-radio-group]:flex-wrap! [&_.el-radio-group]:gap-2!';
 
-const hintClass = 'text-[12px] leading-[1.6] text-[var(--el-text-color-secondary)]';
+const hintClass = 'text-[12px] leading-[1.6] text-foreground-secondary';
 
 const listClass = 'flex flex-col gap-1.5';
 
-const rowClass =
-  'flex items-center gap-2 px-2 py-1.5 border border-[var(--el-border-color-lighter)] rounded-md bg-[var(--el-bg-color)]';
+const rowClass = 'flex items-center gap-2 px-2 py-1.5 border border-border-light rounded-md bg-background';
 
 const priorityClass =
-  'shrink-0 w-4.5 h-4.5 rounded-full bg-[var(--el-fill-color)] text-[var(--el-text-color-secondary)] text-[11px] leading-4.5 text-center';
+  'shrink-0 w-4.5 h-4.5 rounded-full bg-background-subtle text-foreground-secondary text-[11px] leading-4.5 text-center';
 
 const rowMainClass = 'flex flex-col gap-0.5 flex-1 min-w-0';
 
 const rowNameClass = 'overflow-hidden text-[12px] leading-4 text-ellipsis whitespace-nowrap';
 
-const rowMetaClass = 'text-[11px] leading-3.5 text-[var(--el-text-color-secondary)]';
+const rowMetaClass = 'text-[11px] leading-3.5 text-foreground-secondary';
 
-const rowMetaWarnClass = 'text-[var(--el-color-warning)]';
+const rowMetaWarnClass = 'text-warning';
 
 const rowActionsClass = 'shrink-0 flex [&_.el-button]:h-5! [&_.el-button]:m-0! [&_.el-button]:px-1!';
 
@@ -51,7 +51,7 @@ const toolbarClass = 'flex items-center gap-2 [&_.el-select]:flex-1 [&_.el-selec
 
 const tokenButtonClass = 'flex items-center justify-between gap-2 [&_.el-button]:p-0!';
 
-const tokenDialogClass = 'flex flex-col gap-2 [&_.el-tabs__content]:overflow-visible!';
+const tokenDialogClass = 'flex flex-col gap-2 editor-token-tabs';
 
 /**
  * 页面级样式集三态配置：
@@ -254,12 +254,14 @@ export default defineComponent({
           <span class={hintClass}>{Object.keys(resolvedTokens.value).length} 个核心 token</span>
         </div>
 
-        <ElDialog
-          v-model={tokenDialogVisible.value}
+        <Dialog
+          modelValue={tokenDialogVisible.value}
+          onUpdate:modelValue={(value: boolean) => (tokenDialogVisible.value = value)}
           title="页面样式 Token（页面级）"
           width="760px"
-          align-center
-          destroy-on-close
+          alignCenter
+          destroyOnClose
+          contentPadding="4px 10px 8px 0"
         >
           <div class={tokenDialogClass}>
             <div class={hintClass}>
@@ -270,18 +272,18 @@ export default defineComponent({
               onUpdate:modelValue={(value: string | number) => (tokenTab.value = value === 'vars' ? 'vars' : 'tokens')}
             >
               <ElTabPane label={`核心 Token（${Object.keys(resolvedTokens.value).length}）`} name="tokens">
-                <div style={{ height: '52vh' }}>
+                <div class="h-[52vh]">
                   <JsonViewer value={resolvedTokens.value} height="100%" sort expandDepth={2} expandable={false} />
                 </div>
               </ElTabPane>
               <ElTabPane label={`CSS 变量（${Object.keys(resolvedVars.value).length}）`} name="vars">
-                <div style={{ height: '52vh' }}>
+                <div class="h-[52vh]">
                   <JsonViewer value={resolvedVars.value} height="100%" sort expandDepth={2} expandable={false} />
                 </div>
               </ElTabPane>
             </ElTabs>
           </div>
-        </ElDialog>
+        </Dialog>
       </div>
     );
   },

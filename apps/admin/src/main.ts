@@ -7,7 +7,12 @@ import { useElementPlus } from "@/plugins/elementPlus";
 import { injectResponsiveStorage } from "@/utils/responsive";
 import { usePermissionStoreHook } from "@/store/modules/permission";
 import { configureUserAuthApi } from "@free-code/store";
+import { useTheme } from "@free-code/ui/src/Themes/themeState";
 import { currentUserApi, exchangeTicketApi, loginApi, logoutApi, requestTicketApi } from "@/api";
+
+// 语义 token 由 themeState 在模块加载时内联到 <html>。显式引入一次，
+// 保证首屏（不经过 @free-code/ui 组件的页面，如登录页）也拿到完整的浅/深色变量。
+useTheme();
 
 // Tailwind 入口必须最先引入：@layer 顺序（theme/base/components/utilities）在这里声明，
 // 后面 reset.scss 的 `@layer base` 依赖它；放最后会让 base 层排到 utilities 之后。

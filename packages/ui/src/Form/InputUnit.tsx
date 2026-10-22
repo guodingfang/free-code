@@ -67,13 +67,25 @@ export default defineComponent<InputInstance['$props'] & { allowToken?: boolean 
     const inputUnit = ref('px');
     const mode = ref<InputMode>('unit');
     const tokenValue = ref('');
+    /**
+     * 自己 emit 出去的值会被父级回写成 modelValue，此时不能再按文本反推模式：
+     * 否则切到「原始 / Token」的空值或裸数值会立刻被解析回「单位」模式（控件自己弹回去）。
+     * 只跳过「和刚 emit 的完全一致」的那一次回写，避免漏掉真正的外部变更。
+     */
+    let lastEmitted: string | null = null;
 
     const tokenGroups = getTokenOptionGroups({ types: ['length', 'number'], excludeGroups: ['effect'] });
 
     watch(
       () => props.modelValue,
-      () => {
-        const parsed = parseValue(props.modelValue);
+      (value) => {
+        const next = value == null ? '' : String(value);
+        if (lastEmitted !== null && next === lastEmitted) {
+          lastEmitted = null;
+          return;
+        }
+        lastEmitted = null;
+        const parsed = parseValue(value);
         mode.value = parsed.mode;
         inputValue.value = parsed.value;
         inputUnit.value = parsed.unit || 'px';
@@ -82,17 +94,23 @@ export default defineComponent<InputInstance['$props'] & { allowToken?: boolean 
       { immediate: true },
     );
 
+    const emitValue = (value: string) => {
+      lastEmitted = value;
+      emit('update:modelValue', value);
+    };
+
     const emitUnitValue = () => {
-      emit('update:modelValue', `${inputValue.value}${inputUnit.value}`);
+      // 清空输入时不要留下一个孤零零的单位（"px"）
+      emitValue(inputValue.value === '' ? '' : `${inputValue.value}${inputUnit.value}`);
     };
 
     const emitCurrent = () => {
       if (mode.value === 'token') {
-        emit('update:modelValue', tokenValue.value);
+        emitValue(tokenValue.value);
         return;
       }
       if (mode.value === 'raw') {
-        emit('update:modelValue', inputValue.value);
+        emitValue(inputValue.value);
         return;
       }
       emitUnitValue();
@@ -101,19 +119,26 @@ export default defineComponent<InputInstance['$props'] & { allowToken?: boolean 
     const handleUnitChange = (value: string) => {
       if (value === UNIT_TOKEN) {
         if (!props.allowToken) return;
+        // 只切 UI 模式，不写值：用户还没选 Token 时保留原值，取消切换也不丢
         mode.value = 'token';
         tokenValue.value = '';
-        emit('update:modelValue', '');
         return;
       }
       if (value === UNIT_RAW) {
+        // 原始值模式沿用当前文本，不 emit（emit 后会被解析回单位模式）
         mode.value = 'raw';
-        emitCurrent();
         return;
       }
       mode.value = 'unit';
       inputUnit.value = value;
-      emitCurrent();
+      // 从 auto / calc(...) 等原始值切回单位时，不拼接成 "autopx"
+      const match = inputValue.value.match(LENGTH_PATTERN);
+      if (inputValue.value.trim() !== '' && !match) {
+        emitValue(inputValue.value);
+        return;
+      }
+      if (match) inputValue.value = match[1];
+      emitUnitValue();
     };
 
     const unitSelectValue = () => {

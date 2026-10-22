@@ -1,5 +1,5 @@
 import { defineComponent, ref } from 'vue';
-import { ElDialog } from 'element-plus';
+import { Dialog } from '../Dialog';
 import CodeEditor from './CodeEditor';
 
 export default defineComponent({
@@ -44,13 +44,15 @@ export default defineComponent({
 
     return () => {
       return (
-        <ElDialog
+        <Dialog
           title={props.title}
           width={props.width}
           modelValue={visible.value}
-          onClose={() => {
-            visible.value = false;
-          }}
+          onUpdate:modelValue={(value: boolean) => (visible.value = value)}
+          appendToBody
+          autoHeight
+          contentHeight="70vh"
+          contentPadding="4px 10px 8px 0"
         >
           <CodeEditor
             height={props.height}
@@ -60,7 +62,7 @@ export default defineComponent({
             readOnly={props.readOnly}
             onUpdate:modelValue={props.onEditorChange as any}
           />
-        </ElDialog>
+        </Dialog>
       );
     };
   },

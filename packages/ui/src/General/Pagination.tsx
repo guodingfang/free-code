@@ -32,7 +32,6 @@ const paginationBlockClass = css({
       '.el-select': {
         width: '96px',
         '.el-select__wrapper': {
-          backgroundColor: 'transparent !important',
           fontSize: '12px',
         },
       },
@@ -51,13 +50,12 @@ const paginationBlockClass = css({
       fontSize: '12px',
       color: 'var(--foreground-color-secondary)',
       '.el-pagination__editor.el-input': {
-        width: '30px',
+        width: '40px',
         '.el-input__wrapper': {
-          width: '30px',
-          padding: '0',
-          backgroundColor: 'transparent',
+          width: '40px',
+          padding: '0 4px',
           '.el-input__inner': {
-            width: '30px',
+            width: '100%',
             borderRadius: '4px',
           },
         },

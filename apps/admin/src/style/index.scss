@@ -12,20 +12,12 @@
   --pure-transition-duration: 0.3s;
 
   /* 常用border-color 需要时可取用 */
-  --pure-border-color: rgb(5 5 5 / 6%);
+  --pure-border-color: var(--border-color-light);
 
   /* switch关闭状态下的color 需要时可取用 */
-  --pure-switch-off-color: #a6a6a6;
+  --pure-switch-off-color: var(--foreground-color-disabled);
 
-  /** 主题色 */
-  --pure-theme-sub-menu-active-text: initial;
-  --pure-theme-menu-bg: none;
-  --pure-theme-menu-hover: none;
-  --pure-theme-sub-menu-bg: transparent;
-  --pure-theme-menu-text: initial;
-  --pure-theme-sidebar-logo: none;
-  --pure-theme-menu-title-hover: initial;
-  --pure-theme-menu-active-before: transparent;
+  /* 菜单皮肤变量由 theme.scss 映射到语义 token，这里不再写第二套默认值 */
 }
 
 /* 灰色模式 */

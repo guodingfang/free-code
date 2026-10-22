@@ -71,19 +71,19 @@ const dotCss = css({
       height: '8px',
     },
     '&.dot-blue': {
-      color: '#1655ad',
-      '&::before': { backgroundColor: '#1655ad' },
+      color: 'var(--primary-color)',
+      '&::before': { backgroundColor: 'var(--primary-color)' },
     },
     '&.dot-orange': {
-      '&::before': { backgroundColor: '#e6a23c' },
+      '&::before': { backgroundColor: 'var(--warning-color)' },
     },
     '&.dot-gray': {
-      color: '#999999',
-      '&::before': { backgroundColor: '#999999' },
+      color: 'var(--foreground-color-secondary)',
+      '&::before': { backgroundColor: 'var(--foreground-color-secondary)' },
     },
     '&.dot-red': {
-      color: '#f56c6c',
-      '&::before': { backgroundColor: '#f56c6c' },
+      color: 'var(--danger-color)',
+      '&::before': { backgroundColor: 'var(--danger-color)' },
     },
     '&.dot-green': {
       color: '#4da79f',

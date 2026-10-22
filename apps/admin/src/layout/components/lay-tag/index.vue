@@ -593,7 +593,7 @@ onBeforeUnmount(() => {
         >
           <template v-if="showModel !== 'chrome'">
             <span
-              class="tag-title dark:text-text_color_primary! dark:hover:text-primary!"
+              class="tag-title"
             >
               {{ item.meta.title }}
             </span>
@@ -665,7 +665,7 @@ onBeforeUnmount(() => {
       @command="handleCommand"
     >
       <span class="arrow-down">
-        <IconifyIconOffline :icon="ArrowDown" class="dark:text-white" />
+        <IconifyIconOffline :icon="ArrowDown" />
       </span>
       <template #dropdown>
         <el-dropdown-menu>

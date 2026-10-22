@@ -40,7 +40,9 @@ export default defineComponent({
         class={cn(
           leftRailClass,
           '[&>.el-tabs__content]:transition-opacity [&>.el-tabs__content]:duration-150',
-          props.isOpen ? '[&>.el-tabs__content]:opacity-100' : '[&>.el-tabs__content]:opacity-0',
+          props.isOpen
+            ? '[&>.el-tabs__content]:opacity-100'
+            : '[&>.el-tabs__content]:opacity-0 [&>.el-tabs__content]:pointer-events-none',
         )}
         v-model={editorStore.leftPanelTab}
         onTabClick={handleShowOpen}

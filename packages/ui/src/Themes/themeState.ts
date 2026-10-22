@@ -2,7 +2,9 @@ import { reactive, watch, ref, watchEffect } from 'vue';
 import { lightTokens, darkTokens, resolveTheme } from './varConfig';
 import type { CoreTokens } from './varConfig';
 
-const TOKENS_KEY = 'free-code:theme-tokens';
+const TOKENS_KEY = 'free-code:theme-tokens-v2';
+/** v1 把「当时的整套默认值」也写进了快照，见 readInitialOverrides 的迁移说明 */
+const LEGACY_TOKENS_KEY = 'free-code:theme-tokens';
 const DARK_STORAGE_KEY = 'vueuse-color-scheme';
 
 /**
@@ -66,31 +68,72 @@ watch(isDark, (value) => {
   }
 });
 
-function load(mode: 'light' | 'dark'): CoreTokens {
-  const base = mode === 'light' ? lightTokens : darkTokens;
-  if (typeof window === 'undefined') return { ...base };
+type TokenOverrides = Partial<Record<keyof CoreTokens, string>>;
+type StoredOverrides = { light: TokenOverrides; dark: TokenOverrides };
+
+function readStoredTokens(key: string): StoredOverrides {
+  if (typeof window === 'undefined') return { light: {}, dark: {} };
   try {
-    const raw = window.localStorage.getItem(TOKENS_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      const overrides = parsed?.[mode] || {};
-      return { ...base, ...overrides };
-    }
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return { light: {}, dark: {} };
+    const parsed = JSON.parse(raw);
+    return { light: parsed?.light || {}, dark: parsed?.dark || {} };
+  } catch {
+    return { light: {}, dark: {} };
+  }
+}
+
+/**
+ * 只保存与内置默认值不同的键。
+ * 早期版本保存的是整套 token 快照，导致 tokenCatalog 升级后旧值仍然生效；
+ * 现在默认值永远来自代码，本地只叠加用户真正改过的项。
+ */
+function diffFromDefaults(tokens: CoreTokens, defaults: CoreTokens): TokenOverrides {
+  return Object.fromEntries(
+    (Object.keys(defaults) as (keyof CoreTokens)[])
+      .filter((key) => tokens[key] !== defaults[key])
+      .map((key) => [key, tokens[key]]),
+  ) as TokenOverrides;
+}
+
+function readInitialOverrides(): StoredOverrides {
+  if (typeof window === 'undefined') return { light: {}, dark: {} };
+  let hasCurrentSnapshot = false;
+  try {
+    hasCurrentSnapshot = Boolean(window.localStorage.getItem(TOKENS_KEY));
   } catch {
     /* ignore */
   }
-  return { ...base };
+  if (hasCurrentSnapshot) return readStoredTokens(TOKENS_KEY);
+
+  // v1 迁移：快照里混着当年的默认值，无法区分「改过」和「没改过」。
+  // 用户在界面上唯一能改的是主题色，只迁移它，其余回到新版默认值。
+  const legacy = readStoredTokens(LEGACY_TOKENS_KEY);
+  const pickPrimary = (mode: 'light' | 'dark'): TokenOverrides => {
+    const color = legacy[mode]['--primary-color'];
+    return color ? { '--primary-color': color } : {};
+  };
+  return { light: pickPrimary('light'), dark: pickPrimary('dark') };
 }
 
-const light = reactive<CoreTokens>(load('light'));
-const dark = reactive<CoreTokens>(load('dark'));
+const initialOverrides = readInitialOverrides();
+const light = reactive<CoreTokens>({ ...lightTokens, ...initialOverrides.light });
+const dark = reactive<CoreTokens>({ ...darkTokens, ...initialOverrides.dark });
 
 let appliedKeys: string[] = [];
 
 function persistTokens() {
   if (typeof window === 'undefined') return;
   try {
-    window.localStorage.setItem(TOKENS_KEY, JSON.stringify({ light, dark }));
+    window.localStorage.setItem(
+      TOKENS_KEY,
+      JSON.stringify({
+        light: diffFromDefaults(light, lightTokens),
+        dark: diffFromDefaults(dark, darkTokens),
+      }),
+    );
+    // 迁移完成后旧快照不再需要，留着只会被下一次读取误用
+    window.localStorage.removeItem(LEGACY_TOKENS_KEY);
   } catch {
     /* ignore */
   }

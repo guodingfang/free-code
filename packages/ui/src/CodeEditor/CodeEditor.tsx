@@ -8,7 +8,7 @@ import CodeEditorDialog from './CodeEditorDialog';
 
 const wrapClass = css({
   position: 'relative',
-  '&:hover .code-editor-expand': {
+  '&:hover .code-editor-expand, &:focus-within .code-editor-expand': {
     opacity: 1,
     pointerEvents: 'auto',
   },
@@ -27,15 +27,21 @@ const expandBtnClass = css({
   padding: '4px',
   border: 'none',
   borderRadius: '6px',
-  // background: 'rgba(64, 158, 255, 0.9)',
-  color: '#fff',
+  background: 'var(--primary-color)',
+  color: 'var(--primary-color-foreground)',
   cursor: 'pointer',
-  boxShadow: '0 2px 6px rgba(0, 0, 0, 0.2)',
+  boxShadow: 'var(--shadow-md)',
   opacity: 0,
   pointerEvents: 'none',
   transition: 'opacity 0.2s',
   '&:hover': {
-    background: '#409eff',
+    background: 'var(--primary-color-hover)',
+  },
+  '&:focus-visible': {
+    opacity: 1,
+    pointerEvents: 'auto',
+    outline: '2px solid var(--border-color-focus)',
+    outlineOffset: '2px',
   },
 });
 

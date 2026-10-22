@@ -80,8 +80,8 @@ export default defineComponent({
         badges.push({
           label: `变量 · ${api.variableName}`,
           title: `接口返回的 data 写入页面变量「${api.variableName}」，每次加载成功都会更新；点击查看出参配置`,
-          color: '#0e7c66',
-          bg: 'rgba(16,163,127,.12)',
+          color: 'var(--success-color)',
+          bg: 'color-mix(in srgb, var(--success-color) 12%, transparent)',
           onClick: () => openApiTab(api, 'response'),
         });
       }
@@ -99,8 +99,8 @@ export default defineComponent({
         badges.push({
           label: `拦截器 · ${total}`,
           title: `生效链：${parts.join(' · ')}；点击查看该接口「拦截器」Tab 洋葱视图`,
-          color: '#8a4bd6',
-          bg: 'rgba(144,103,240,.12)',
+          color: 'var(--primary-color)',
+          bg: 'color-mix(in srgb, var(--primary-color) 12%, transparent)',
           onClick: () => openApiTab(api, 'interceptor'),
         });
       }
@@ -180,11 +180,7 @@ export default defineComponent({
 
         <ElScrollbar class="flex-1 min-h-0">
           {list.value.length === 0 ? (
-            <PanelEmpty
-              icon="lucide:plug"
-              title="暂无数据源"
-              hint="点击「新增数据源」配置接口，或从模块导入已有数据源"
-            />
+            <PanelEmpty icon="lucide:plug" title="暂无数据源" hint="点击「新增」配置接口，或从模块导入已有数据源" />
           ) : (
             <div class={listClass}>
               {list.value.map((api, index) => {

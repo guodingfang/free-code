@@ -65,8 +65,8 @@
         color 0.12s;
 
       &:hover {
-        color: rgb(0 0 0 / 88%) !important;
-        background-color: rgb(0 0 0 / 6%);
+        color: var(--foreground-color-emphasis) !important;
+        background-color: var(--background-color-hover);
       }
     }
   }
@@ -129,7 +129,7 @@
     white-space: nowrap;
     outline: 0;
     list-style-type: none;
-    background: #fff;
+    background: var(--el-bg-color-overlay);
     border-radius: 4px;
     box-shadow: 0 2px 8px rgb(0 0 0 / 15%);
 
@@ -169,8 +169,8 @@
 }
 
 .el-dropdown-menu__item:not(.is-disabled):hover {
-  color: #606266;
-  background: #f0f0f0;
+  color: var(--el-text-color-regular);
+  background: var(--el-fill-color-light);
 }
 
 :deep(.el-dropdown-menu__item) i {
@@ -191,8 +191,8 @@
 
 .scroll-item.is-active {
   position: relative;
-  color: #fff;
-  box-shadow: 0 0 0.7px #888;
+  color: var(--el-color-white);
+  box-shadow: 0 0 0.7px var(--el-border-color-strong);
 
   .chrome-tab {
     z-index: 10;
@@ -237,7 +237,7 @@
 }
 
 .arrow-left {
-  box-shadow: 5px 0 5px -6px #ccc;
+  box-shadow: 5px 0 5px -6px var(--el-border-color);
 
   &:hover {
     cursor: w-resize;
@@ -245,8 +245,8 @@
 }
 
 .arrow-right {
-  border-right: 0.5px solid #ccc;
-  box-shadow: -5px 0 5px -6px #ccc;
+  border-right: 0.5px solid var(--el-border-color);
+  box-shadow: -5px 0 5px -6px var(--el-border-color);
 
   &:hover {
     cursor: e-resize;
@@ -264,11 +264,11 @@
 
 /* 卡片模式下鼠标移出隐藏蓝色边框 */
 .card-out {
-  color: #666;
+  color: var(--el-text-color-secondary);
   border: none;
 
   .tag-title {
-    color: #666;
+    color: var(--el-text-color-secondary);
   }
 }
 
@@ -324,18 +324,18 @@
     right: 7px;
     width: 1px;
     height: 14px;
-    background-color: #2b2d2f;
+    background-color: var(--el-border-color-dark);
   }
 
   &:hover {
     z-index: 10;
 
     .chrome-tab__bg {
-      color: #dee1e6;
+      color: var(--el-fill-color-dark);
     }
 
     .tag-title {
-      color: #1f1f1f;
+      color: var(--el-text-color-primary);
     }
 
     .chrome-tab-divider {
@@ -360,12 +360,12 @@
     justify-content: center;
     width: 16px;
     height: 16px;
-    color: #666;
+    color: var(--el-text-color-secondary);
     border-radius: 50%;
 
     &:hover {
-      color: white;
-      background-color: #b1b3b8;
+      color: var(--el-color-white);
+      background-color: var(--el-fill-color-dark);
     }
   }
 }

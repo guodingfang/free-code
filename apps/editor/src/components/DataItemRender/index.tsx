@@ -10,11 +10,12 @@ const row =
 const checkRow = 'cursor-pointer transition-[background-color] duration-150 hover:bg-background-hover';
 const content = 'flex-1 min-w-0 flex flex-col gap-0.5';
 const nameLine = 'flex items-center gap-1 min-w-0';
-const nameText =
-  'text-[13px] leading-[18px] text-foreground overflow-hidden text-ellipsis whitespace-nowrap cursor-pointer transition-[color] duration-150 hover:text-primary';
+const nameText = 'text-[13px] leading-[18px] text-foreground overflow-hidden text-ellipsis whitespace-nowrap';
+const nameClickable =
+  'cursor-pointer transition-[color] duration-150 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus';
 const descText = 'text-[12px] leading-4 text-foreground-secondary overflow-hidden text-ellipsis whitespace-nowrap';
 const hoverZone =
-  'absolute top-0 right-0 bottom-0 flex items-center pr-2 pl-14 rounded-r-[7px] opacity-0 transition-opacity duration-150 pointer-events-none bg-[linear-gradient(to_left,var(--background-color-subtle)_55%,transparent)] group-hover:opacity-100 [&>*]:pointer-events-auto';
+  'absolute top-0 right-0 bottom-0 flex items-center pr-2 pl-14 rounded-r-lg opacity-0 transition-opacity duration-150 pointer-events-none bg-[linear-gradient(to_left,var(--background-color-subtle)_55%,transparent)] group-hover:opacity-100 [&>*]:pointer-events-auto';
 const badgeCss = 'shrink-0 cursor-pointer select-none active:opacity-80';
 
 /** 行内附加标签（列表徽标用：拦截器生效链统计，可点击直达对应编辑） */
@@ -46,7 +47,7 @@ export default defineComponent({
     multiMode: { type: Boolean, default: false },
     checked: { type: Boolean, default: false },
     onToggleCheck: { type: Function as PropType<() => void> },
-    onNameClick: { type: Function as PropType<(event: MouseEvent) => void> },
+    onNameClick: { type: Function as PropType<(event: Event) => void> },
     onEdit: { type: Function as PropType<() => void>, required: true },
     /** 名称后的附加标签（徽标） */
     extraTags: { type: Array as PropType<DataItemBadge[]>, default: () => [] },
@@ -74,7 +75,9 @@ export default defineComponent({
                   style={{ flex: '1', minWidth: '0' }}
                 >
                   <span
-                    class={nameText}
+                    class={cn(nameText, props.onNameClick && nameClickable)}
+                    role={props.onNameClick ? 'button' : undefined}
+                    tabindex={props.onNameClick ? 0 : undefined}
                     onClick={
                       props.onNameClick
                         ? (event: MouseEvent) => {
@@ -83,6 +86,12 @@ export default defineComponent({
                           }
                         : undefined
                     }
+                    onKeydown={(event: KeyboardEvent) => {
+                      if (!props.onNameClick || (event.key !== 'Enter' && event.key !== ' ')) return;
+                      event.preventDefault();
+                      event.stopPropagation();
+                      props.onNameClick(event);
+                    }}
                   >
                     {props.name}
                   </span>

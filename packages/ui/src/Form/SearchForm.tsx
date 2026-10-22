@@ -18,6 +18,10 @@ const headerClass = css({
 
 const titleClass = css({
   flex: 1,
+  fontSize: '13px',
+  fontWeight: 600,
+  lineHeight: '20px',
+  color: 'var(--foreground-color-emphasis)',
 });
 
 const headerAfterClass = css({
@@ -25,8 +29,11 @@ const headerAfterClass = css({
 });
 
 const buttonsClass = css({
+  display: 'flex',
+  alignItems: 'center',
+  gap: '8px',
   '.el-button + .el-button': {
-    marginLeft: '16px',
+    marginLeft: '0',
   },
 });
 

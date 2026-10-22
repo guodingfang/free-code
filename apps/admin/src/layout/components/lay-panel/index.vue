@@ -19,9 +19,7 @@ const iconClass = computed(() => {
     "rounded-[4px]",
     "cursor-pointer",
     "transition-colors",
-    "hover:bg-[#0000000f]",
-    "dark:hover:bg-[#ffffff1f]",
-    "dark:hover:text-[#ffffffd9]"
+    "hover:bg-background-hover"
   ];
 });
 
@@ -51,7 +49,7 @@ onBeforeUnmount(() => {
       <div
         class="project-configuration border-0 border-b-[1px] border-solid border-[var(--pure-border-color)]"
       >
-        <h4 class="dark:text-white">系统配置</h4>
+        <h4 class="text-foreground-emphasis">系统配置</h4>
         <span
           v-tippy="{
             content: '关闭配置',
@@ -61,7 +59,7 @@ onBeforeUnmount(() => {
           :class="iconClass"
         >
           <IconifyIconOffline
-            class="dark:text-white"
+            class="text-foreground"
             width="18px"
             height="18px"
             :icon="CloseIcon"

@@ -17,7 +17,6 @@ import {
   defineComponent
 } from "vue";
 import {
-  useDark,
   useGlobal,
   deviceDetection,
   useResizeObserver
@@ -32,7 +31,6 @@ import NavHorizontal from "./components/lay-sidebar/NavHorizontal.vue";
 import BackTopIcon from "@/assets/svg/back_top.svg?component";
 
 const appWrapperRef = ref();
-const { isDark } = useDark();
 const { layout } = useLayout();
 const isMobile = deviceDetection();
 const pureSetting = useSettingStoreHook();
@@ -133,9 +131,7 @@ const LayHeader = defineComponent({
         class: { "fixed-header": set.fixedHeader },
         style: [
           set.hideTabs && layout.value.includes("horizontal")
-            ? isDark.value
-              ? "box-shadow: 0 1px 4px #0d0d0d"
-              : "box-shadow: 0 1px 4px rgba(0, 21, 41, 0.08)"
+            ? "box-shadow: var(--shadow-sm)"
             : ""
         ]
       },

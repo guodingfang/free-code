@@ -55,10 +55,10 @@ export default defineComponent({
         <DndProvider backend={HTML5Backend}>
           <Splitpanes class="flex">
             <Pane
-              size="16"
+              size="20"
               minSize="16"
               maxSize="40"
-              class={cn(isOpen.value ? 'w-[20%] min-w-[310px]!' : 'w-[40px]! min-w-[40px]!')}
+              class={cn(isOpen.value ? 'min-w-[310px]!' : 'w-[40px]! min-w-[40px]!')}
             >
               <LeftPanel class="w-full h-full" onToggleOpen={handleToggleOpen} isOpen={isOpen.value} />
             </Pane>

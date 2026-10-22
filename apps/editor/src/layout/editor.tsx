@@ -5,11 +5,11 @@ import Header from './components/Header';
 export default defineComponent({
   setup() {
     return () => (
-      <div>
+      <div class="flex h-screen flex-col overflow-hidden">
         {/* Header 自身已带高度/背景；不要再从外部传 class —— 多根组件收不到透传属性，
             只会在控制台留下 Extraneous non-props attributes 警告 */}
         <Header />
-        <div class="h-[calc(100vh_-_64px)]">
+        <div class="min-h-0 flex-1">
           <RouterView
             class="h-full"
             v-slots={{

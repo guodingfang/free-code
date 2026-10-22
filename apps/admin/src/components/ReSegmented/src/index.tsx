@@ -84,7 +84,7 @@ export default defineComponent({
         segmentedItembg.value = "";
       } else {
         segmentedItembg.value = isDark.value
-          ? "#1f1f1f"
+          ? "var(--background-color-hover)"
           : "rgba(0, 0, 0, 0.06)";
       }
     }

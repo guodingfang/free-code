@@ -68,18 +68,18 @@ export function adaptElementPlus(tokens: CoreTokens): ThemeVars {
     '--el-text-color-placeholder': tokens['--foreground-color-secondary'],
     '--el-text-color-disabled': tokens['--foreground-color-disabled'],
 
-    // 背景
+    // 背景：bg-color 是「卡片/面板表面」，bg-color-page 是「页面画布」，比表面暗一档
     '--el-bg-color': tokens['--background-color'],
-    '--el-bg-color-page': tokens['--background-color'],
+    '--el-bg-color-page': tokens['--background-color-emphasis'],
     '--el-bg-color-overlay': tokens['--background-color-white'],
 
-    // 填充
+    // 填充：fill 是「次级面」，lighter / blank 回到表面，dark / darker 是悬浮/选中（比次级面强一档）
     '--el-fill-color': tokens['--background-color-subtle'],
     '--el-fill-color-light': tokens['--background-color-subtle'],
     '--el-fill-color-lighter': tokens['--background-color'],
     '--el-fill-color-extra-light': tokens['--background-color'],
-    '--el-fill-color-dark': tokens['--background-color-emphasis'],
-    '--el-fill-color-darker': tokens['--background-color-emphasis'],
+    '--el-fill-color-dark': tokens['--background-color-active'],
+    '--el-fill-color-darker': tokens['--background-color-active'],
     '--el-fill-color-blank': tokens['--background-color'],
 
     // 边框
@@ -102,7 +102,7 @@ export function adaptElementPlus(tokens: CoreTokens): ThemeVars {
 
     // 圆角
     '--el-border-radius-small': tokens['--border-radius-sm'],
-    '--el-border-radius-round': tokens['--border-radius-lg'],
+    '--el-border-radius-round': tokens['--border-radius-full'],
     '--el-border-radius-circle': tokens['--border-radius-full'],
 
     // 阴影
@@ -131,9 +131,10 @@ export function adaptVxe(tokens: CoreTokens): ThemeVars {
     '--vxe-ui-font-primary-hover-color': tokens['--primary-color-hover'],
     '--vxe-ui-font-primary-tinge-color': tokens['--primary-color-disabled'],
     '--vxe-ui-layout-background-color': tokens['--background-color'],
-    '--vxe-ui-table-header-background-color': tokens['--background-color-emphasis'],
+    // 表头/表尾用「浅背景」而不是画布色：它在卡片表面上要略深一档，深色下则是略亮一档
+    '--vxe-ui-table-header-background-color': tokens['--background-color-subtle'],
     '--vxe-ui-table-header-font-color': tokens['--foreground-color-emphasis'],
-    '--vxe-ui-table-footer-background-color': tokens['--background-color-emphasis'],
+    '--vxe-ui-table-footer-background-color': tokens['--background-color-subtle'],
     '--vxe-ui-table-border-color': tokens['--border-color'],
     '--vxe-ui-table-row-hover-background-color': tokens['--background-color-hover'],
     '--vxe-ui-table-row-striped-background-color': tokens['--background-color-subtle'],

@@ -1,6 +1,7 @@
 import type { FlowNode, FlowEdge, FieldMapping, MappingTarget, FlowNodeData } from '../types';
 import { buildPageOverview, type PageOverviewSource } from './buildPageOverview';
 import { contractCandidatesOf, scanConsumedPoints } from '@free-code/contract';
+import { FLOW_COLORS } from './flowColors';
 
 /**
  * data-mapping 建图（字段级数据映射）：
@@ -14,10 +15,10 @@ import { contractCandidatesOf, scanConsumedPoints } from '@free-code/contract';
  * 纯函数：输入页面快照，输出可在 FlowEditorDialog 直接渲染的图数据。
  */
 
-// 字段映射连边语义色（与 bind-#409eff 呼应；未命中用告警红）
-const MAP_OK = '#409eff';
-const MAP_MISS = '#f56c6c';
-const labelStyle = { fontSize: '11px', fill: 'var(--el-text-color-primary)' };
+// 字段映射连边语义色（与数据绑定边同色；未命中用告警红）
+const MAP_OK = FLOW_COLORS.primary;
+const MAP_MISS = FLOW_COLORS.danger;
+const labelStyle = { fontSize: '11px', fill: 'var(--foreground-color-secondary)' };
 
 export interface DataMappingResult {
   nodes: FlowNode[];

@@ -124,7 +124,7 @@ export default defineComponent({
             <PanelEmpty
               icon="lucide:book-open"
               title="暂无页面字典"
-              hint="点击「新增字典」创建；字典可用于 Select 等组件的选项"
+              hint="点击「新增」创建；字典可用于 Select 等组件的选项"
             />
           ) : (
             <div class={listClass}>

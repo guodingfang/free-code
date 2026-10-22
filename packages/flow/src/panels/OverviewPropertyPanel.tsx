@@ -1,66 +1,21 @@
 import { computed, defineComponent } from 'vue';
-import { css } from '@emotion/css';
-import { RenderIcon } from '@free-code/icons';
+import { ArrowDownLeft, ArrowUpRight, Network } from '@free-code/icons';
+import { PanelEmpty } from '@free-code/ui';
 import type { FlowNode, FlowEdge } from '../types';
-
-const panel = css({
-  width: '300px',
-  flexShrink: '0',
-  padding: '14px 16px',
-  borderLeft: '1px solid var(--el-border-color-lighter)',
-  background: 'var(--el-bg-color)',
-  overflowY: 'auto',
-  fontSize: '13px',
-  color: 'var(--el-text-color-primary)',
-});
-const title = css({
-  fontSize: '14px',
-  fontWeight: 600,
-  marginBottom: '12px',
-  display: 'flex',
-  alignItems: 'center',
-  gap: '6px',
-});
-const emptyHint = css({
-  color: 'var(--el-text-color-secondary)',
-  fontSize: '13px',
-  textAlign: 'center',
-  marginTop: '40px',
-  lineHeight: '22px',
-});
-const tag = css({
-  display: 'inline-block',
-  padding: '1px 8px',
-  borderRadius: '10px',
-  fontSize: '11px',
-  lineHeight: '18px',
-  color: '#fff',
-  marginRight: '6px',
-  flexShrink: 0,
-});
-const row = css({ display: 'flex', alignItems: 'flex-start', marginBottom: '7px', lineHeight: '20px' });
-const keyCell = css({ color: 'var(--el-text-color-secondary)', fontSize: '12px', width: '76px', flexShrink: 0 });
-const valueCell = css({ flex: 1, minWidth: 0, wordBreak: 'break-all' });
-const section = css({ marginTop: '6px' });
-const sectionTitle = css({ fontSize: '12px', color: 'var(--el-text-color-secondary)', margin: '10px 0 6px' });
-const relRow = css({ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px', padding: '2px 0' });
-
-// edge 前缀 → 关系中文 + 颜色
-const KIND_META: Record<string, { label: string; color: string }> = {
-  tree: { label: '嵌套', color: '#909399' },
-  bind: { label: '数据绑定', color: '#409eff' },
-  trigger: { label: '事件触发', color: '#e6a23c' },
-  varref: { label: '引用变量', color: '#13c2c2' },
-  apiref: { label: '读取数据', color: '#9b59b6' },
-};
-const edgeKind = (edge: FlowEdge): string => {
-  const prefix = String(edge.id || '').split('-')[0];
-  return KIND_META[prefix] ? prefix : '';
-};
-const edgeSummary = (edge: FlowEdge): string => {
-  const label = typeof edge.label === 'string' && edge.label ? edge.label : '';
-  return label;
-};
+import { FLOW_COLORS } from '../utils/flowColors';
+import PanelShell from './PanelShell';
+import { edgeKindOf, nodeKindLabel, relationMeta } from './relation';
+import {
+  cardBox,
+  infoKey,
+  infoRow,
+  infoValue,
+  kindPill,
+  relationName,
+  relationRow,
+  relationSub,
+  sectionTitle,
+} from './panelStyles';
 
 export default defineComponent({
   name: 'OverviewPropertyPanel',
@@ -115,8 +70,8 @@ export default defineComponent({
       return props.edges
         .filter((edge) => edge.target === node.id)
         .map((edge) => ({
-          kind: edgeKind(edge),
-          summary: edgeSummary(edge),
+          kind: edgeKindOf(edge),
+          summary: typeof edge.label === 'string' ? edge.label : '',
           other: labelById.value[edge.source] || edge.source,
         }));
     });
@@ -126,90 +81,84 @@ export default defineComponent({
       return props.edges
         .filter((edge) => edge.source === node.id)
         .map((edge) => ({
-          kind: edgeKind(edge),
-          summary: edgeSummary(edge),
+          kind: edgeKindOf(edge),
+          summary: typeof edge.label === 'string' ? edge.label : '',
           other: labelById.value[edge.target] || edge.target,
         }));
     });
+
+    const renderRelations = (list: Array<{ kind: string; summary: string; other: string }>) =>
+      list.map((relation, index) => {
+        const meta = relationMeta(relation.kind);
+        return (
+          <div key={index} class={relationRow}>
+            <span class={kindPill} style={{ background: meta.background, color: meta.color }}>
+              {meta.label}
+            </span>
+            <span class={relationName}>{relation.other}</span>
+            {relation.summary ? <span class={relationSub}>{relation.summary}</span> : null}
+          </div>
+        );
+      });
 
     return () => {
       const node = props.node;
       if (!node || !node.data) {
         return (
-          <div class={panel}>
-            <div class={emptyHint}>
-              点击左侧任意节点，
-              <br />
-              查看它的类型、数据绑定与上下游关系。
-            </div>
-          </div>
+          <PanelShell title="数据流总览" icon={Network}>
+            <PanelEmpty
+              icon="lucide:mouse-pointer-click"
+              title="未选中节点"
+              hint="点击左侧任意节点，查看它的类型、数据绑定与上下游关系"
+            />
+          </PanelShell>
         );
       }
-      const meta = KIND_META;
-      const renderRel = (list: Array<{ kind: string; summary: string; other: string }>) =>
-        list.map((relation, index) => {
-          const kindMeta = meta[relation.kind];
-          return (
-            <div key={index} class={relRow}>
-              {kindMeta ? (
-                <span class={tag} style={{ background: kindMeta.color }}>
-                  {kindMeta.label}
-                </span>
-              ) : (
-                <span class={tag} style={{ background: '#909399' }}>
-                  关联
-                </span>
-              )}
-              <span class={valueCell}>{relation.other}</span>
-              {relation.summary ? (
-                <span class={keyCell} style={{ width: 'auto' }}>
-                  {relation.summary}
-                </span>
-              ) : null}
-            </div>
-          );
-        });
+      const data: any = node.data;
+      const hasRelation = incoming.value.length > 0 || outgoing.value.length > 0;
 
       return (
-        <div class={panel}>
-          <div class={title}>
-            {typeof node.data.icon === 'string' && node.data.icon ? (
-              <span style={{ display: 'inline-flex' }}>
-                <RenderIcon icon={node.data.icon} size={15} />
-              </span>
-            ) : null}
-            <span>{String(node.data.label ?? '-')}</span>
-          </div>
-
+        <PanelShell
+          title={String(data.label ?? '-')}
+          icon={typeof data.icon === 'string' && data.icon ? data.icon : Network}
+          accent={(typeof data.accent === 'string' && data.accent) || FLOW_COLORS.primary}
+          typeLabel={nodeKindLabel(data)}
+        >
           {infoRows.value.length ? (
-            <div class={section}>
-              {infoRows.value.map((infoRow, index) => (
-                <div key={index} class={row}>
-                  <span class={keyCell}>{infoRow.k}</span>
-                  <span class={valueCell}>{infoRow.v}</span>
+            <div class={cardBox}>
+              {infoRows.value.map((infoRowData, index) => (
+                <div key={index} class={infoRow}>
+                  <span class={infoKey}>{infoRowData.k}</span>
+                  <span class={infoValue}>{infoRowData.v}</span>
                 </div>
               ))}
             </div>
           ) : null}
 
           {incoming.value.length ? (
-            <div class={section}>
-              <div class={sectionTitle}>← 上游（谁给它数据 / 谁包含它）</div>
-              {renderRel(incoming.value)}
-            </div>
+            <>
+              <div class={sectionTitle}>
+                <ArrowDownLeft size={12} strokeWidth={2} />
+                上游 · 谁给它数据 / 谁包含它
+              </div>
+              {renderRelations(incoming.value)}
+            </>
           ) : null}
 
           {outgoing.value.length ? (
-            <div class={section}>
-              <div class={sectionTitle}>→ 下游（它包含谁 / 触发谁 / 数据喂给谁）</div>
-              {renderRel(outgoing.value)}
-            </div>
+            <>
+              <div class={sectionTitle}>
+                <ArrowUpRight size={12} strokeWidth={2} />
+                下游 · 它喂给谁 / 触发谁
+              </div>
+              {renderRelations(outgoing.value)}
+            </>
           ) : null}
 
-          {!incoming.value.length && !outgoing.value.length && !infoRows.value.length ? (
-            <div class={emptyHint}>该节点暂无关联信息</div>
+          {!hasRelation && !infoRows.value.length ? (
+            <PanelEmpty icon="lucide:unlink" title="该节点暂无关联信息" hint="它既没有上下游连线，也没有可展示的配置" />
           ) : null}
-        </div>
+        </PanelShell>
       );
     };
   },

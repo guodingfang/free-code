@@ -1,14 +1,21 @@
 import { defineComponent } from 'vue';
 import { getBezierPath, EdgeLabelRenderer } from '@vue-flow/core';
 import { css } from '@emotion/css';
+import { FLOW_COLORS, soft } from '../utils/flowColors';
 
-const labelBg = css({
-  background: '#67c23a',
-  color: '#fff',
-  padding: '2px 8px',
-  borderRadius: '10px',
-  fontSize: '11px',
+const labelClass = css({
+  display: 'inline-flex',
+  alignItems: 'center',
+  padding: '1px 7px',
+  borderRadius: '9999px',
+  border: `1px solid ${soft(FLOW_COLORS.success, 45)}`,
+  background: 'var(--background-color-white)',
+  color: FLOW_COLORS.success,
+  fontSize: '10.5px',
+  lineHeight: '16px',
   fontWeight: 600,
+  boxShadow: 'var(--shadow-sm)',
+  whiteSpace: 'nowrap',
 });
 
 export default defineComponent({
@@ -25,7 +32,7 @@ export default defineComponent({
   },
   setup(props) {
     return () => {
-      const path = getBezierPath({
+      const [pathData, labelX, labelY] = getBezierPath({
         sourceX: props.sourceX!,
         sourceY: props.sourceY!,
         targetX: props.targetX!,
@@ -33,13 +40,17 @@ export default defineComponent({
         sourcePosition: props.sourcePosition as any,
         targetPosition: props.targetPosition as any,
       });
-      const [pathData, labelX, labelY] = path;
       return (
         <>
-          <path d={pathData} fill="none" stroke="#67c23a" stroke-width="2" marker-end="url(#arrow-success)" />
+          <path
+            d={pathData}
+            fill="none"
+            marker-end="url(#arrow-success)"
+            style={{ stroke: FLOW_COLORS.success, strokeWidth: 2 }}
+          />
           <EdgeLabelRenderer>
             <div
-              class={labelBg}
+              class={labelClass}
               style={{
                 position: 'absolute',
                 transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)`,

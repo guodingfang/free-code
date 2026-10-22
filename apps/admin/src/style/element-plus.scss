@@ -87,12 +87,12 @@
       color 0.2s;
 
     &:hover {
-      color: rgb(0 0 0 / 88%) !important;
+      color: var(--foreground-color-emphasis) !important;
       text-decoration: none;
-      background-color: rgb(0 0 0 / 6%);
+      background-color: var(--background-color-hover);
 
       .pure-dialog-svg {
-        color: rgb(0 0 0 / 88%) !important;
+        color: var(--foreground-color-emphasis) !important;
       }
     }
   }
@@ -100,7 +100,7 @@
 
 /* 克隆并自定义 ElMessage 样式，不会影响 ElMessage 原本样式，在 src/utils/message.ts 中调用自定义样式 ElMessage 方法即可，整体暗色风格在 src/style/dark.scss 文件进行了适配 */
 .pure-message {
-  background: #fff !important;
+  background: var(--background-color-white) !important;
   border-width: 0 !important;
   box-shadow:
     0 3px 6px -4px #0000001f,
@@ -108,7 +108,7 @@
     0 9px 28px 8px #0000000d !important;
 
   & .el-message__content {
-    color: #000000d9 !important;
+    color: var(--foreground-color-emphasis) !important;
     pointer-events: all !important;
     background-image: initial !important;
   }
@@ -121,7 +121,7 @@
       color 0.2s;
 
     &:hover {
-      background-color: rgb(0 0 0 / 6%);
+      background-color: var(--background-color-hover);
     }
   }
 }
@@ -152,15 +152,13 @@
     width: calc(100% + 32px);
     padding: 10px 20px;
     margin: auto -16px -16px;
-    box-shadow:
-      0 -1px 0 0 #e0e3e8,
-      0 -3px 6px 0 rgb(69 98 155 / 12%);
+    box-shadow: 0 -1px 0 0 var(--border-color-light);
   }
 }
 
 /* 仿 el-scrollbar 滚动条样式，支持大多数浏览器，如Chrome、Edge、Firefox、Safari等。整体暗色风格在 src/style/dark.scss 文件进行了适配 */
 .pure-scrollbar {
-  scrollbar-color: rgb(221 222 224) transparent; /* 滑块颜色、轨道颜色 */
+  scrollbar-color: var(--border-color-strong) transparent; /* 滑块颜色、轨道颜色 */
 
   /* Firefox */
   scrollbar-width: thin; /* 可选值为 'auto', 'thin', 'none' */
@@ -175,12 +173,12 @@
 
   /* 滚动条滑块 */
   ::-webkit-scrollbar-thumb {
-    background-color: rgb(221 222 224);
+    background-color: var(--border-color-strong);
     border-radius: 4px;
   }
 
   /* 滚动条滑块：hover状态 */
   ::-webkit-scrollbar-thumb:hover {
-    background: rgb(199 201 203); /* 滑块hover颜色 */
+    background: var(--foreground-color-disabled); /* 滑块hover颜色 */
   }
 }

@@ -10,12 +10,12 @@ import { countElements } from '../countElements';
 const statsClass = 'flex items-center gap-0.5 p-0.75 rounded-lg bg-background-subtle border border-border-light';
 
 const statClass =
-  'inline-flex items-center gap-1.5 h-6.5 px-2.5 border-none rounded-md bg-transparent text-foreground-secondary font-[inherit] text-[12px] whitespace-nowrap cursor-pointer transition-[background-color,color] duration-150 hover:bg-background-white hover:text-primary';
+  'inline-flex items-center gap-1.5 h-6.5 px-2.5 border-none rounded-md bg-transparent text-foreground-secondary font-[inherit] text-[12px] whitespace-nowrap cursor-pointer transition-[background-color,color] duration-150 hover:bg-background-white hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus';
 
 const statValueClass = 'font-semibold text-foreground-emphasis tabular-nums';
 
 /** 当前处于「页面」态（未选中任何组件）时的选中样式 */
-const statActiveClass = 'bg-background-white text-primary shadow-[0_1px_2px_rgba(0,0,0,0.08)] hover:text-primary';
+const statActiveClass = 'bg-background-white text-primary shadow-token-sm hover:text-primary';
 
 /** 顶栏中部：页面资产计数（页面 / 组件 / 接口 / 变量 / 字典） */
 export default defineComponent({
@@ -54,6 +54,7 @@ export default defineComponent({
         tab: LEFT_PANEL_TABS.outline,
         icon: LayoutGrid,
         tip: '查看页面大纲（组件结构）',
+        active: editorStore.leftPanelOpen && editorStore.leftPanelTab === LEFT_PANEL_TABS.outline,
       },
       {
         key: 'interfaces',
@@ -62,6 +63,7 @@ export default defineComponent({
         tab: LEFT_PANEL_TABS.interfaces,
         icon: Link,
         tip: '查看页面接口',
+        active: editorStore.leftPanelOpen && editorStore.leftPanelTab === LEFT_PANEL_TABS.interfaces,
       },
       {
         key: 'variables',
@@ -70,6 +72,7 @@ export default defineComponent({
         tab: LEFT_PANEL_TABS.variables,
         icon: Variable,
         tip: '查看页面变量',
+        active: editorStore.leftPanelOpen && editorStore.leftPanelTab === LEFT_PANEL_TABS.variables,
       },
       {
         key: 'dicts',
@@ -78,6 +81,7 @@ export default defineComponent({
         tab: LEFT_PANEL_TABS.dicts,
         icon: BookOpen,
         tip: '查看页面字典',
+        active: editorStore.leftPanelOpen && editorStore.leftPanelTab === LEFT_PANEL_TABS.dicts,
       },
     ]);
 

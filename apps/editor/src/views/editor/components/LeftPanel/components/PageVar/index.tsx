@@ -124,7 +124,7 @@ export default defineComponent({
             <PanelEmpty
               icon="lucide:variable"
               title="暂无页面变量"
-              hint="点击「新增变量」创建；事件参数里可用 {{ vars.xxx }} 引用"
+              hint="点击「新增」创建；事件参数里可用 {{ vars.xxx }} 引用"
             />
           ) : (
             <div class={listClass}>

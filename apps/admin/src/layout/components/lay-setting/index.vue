@@ -18,7 +18,6 @@ import Segmented, { type OptionsType } from "@/components/ReSegmented";
 import { useDataThemeChange } from "@/layout/hooks/useDataThemeChange";
 import { useDark, useGlobal, debounce, isNumber } from "@pureadmin/utils";
 
-import Check from "~icons/ep/check";
 import LeftArrow from "~icons/ri/arrow-left-s-line?width=20&height=20";
 import RightArrow from "~icons/ri/arrow-right-s-line?width=20&height=20";
 import DayIcon from "@/assets/svg/day.svg?component";
@@ -37,10 +36,8 @@ const {
   dataTheme,
   overallStyle,
   layoutTheme,
-  themeColors,
   toggleClass,
-  dataThemeChange,
-  setLayoutThemeColor
+  dataThemeChange
 } = useDataThemeChange();
 
 /* body添加layout属性，作用于src/style/sidebar.scss */
@@ -65,19 +62,6 @@ const settings = reactive({
   hideFooter: $storage.configure.hideFooter,
   multiTagsCache: $storage.configure.multiTagsCache,
   stretch: $storage.configure.stretch
-});
-
-const getThemeColorStyle = computed(() => {
-  return color => {
-    return { background: color };
-  };
-});
-
-/** 当网页整体为暗色风格时不显示亮白色主题配色切换选项 */
-const showThemeColors = computed(() => {
-  return themeColor => {
-    return themeColor === "light" && isDark.value ? false : true;
-  };
 });
 
 function storageConfigureChange<T>(key: string, val: T): void {
@@ -167,27 +151,8 @@ const stretchTypeChange = ({ option }) => {
   value === "custom" ? setStretch(1440) : setStretch(false);
 };
 
-/** 主题色 激活选择项 */
-const getThemeColor = computed(() => {
-  return current => {
-    if (
-      current === layoutTheme.value.theme &&
-      layoutTheme.value.theme !== "light"
-    ) {
-      return "#fff";
-    } else if (
-      current === layoutTheme.value.theme &&
-      layoutTheme.value.theme === "light"
-    ) {
-      return "#1d2b45";
-    } else {
-      return "transparent";
-    }
-  };
-});
-
 const pClass = computed(() => {
-  return ["mb-[12px]!", "font-medium", "text-sm", "dark:text-white"];
+  return ["mb-[12px]!", "font-medium", "text-sm"];
 });
 
 const themeOptions = computed<Array<OptionsType>>(() => {
@@ -333,25 +298,6 @@ onUnmounted(() => removeMatchMedia);
         "
       />
 
-      <p :class="['mt-5!', pClass]">主题色</p>
-      <ul class="theme-color">
-        <li
-          v-for="(item, index) in themeColors"
-          v-show="showThemeColors(item.themeColor)"
-          :key="index"
-          :style="getThemeColorStyle(item.color)"
-          @click="setLayoutThemeColor(item.themeColor)"
-        >
-          <el-icon
-            style="margin: 0.1em 0.1em 0 0"
-            :size="17"
-            :color="getThemeColor(item.themeColor)"
-          >
-            <IconifyIconOffline :icon="Check" />
-          </el-icon>
-        </li>
-      </ul>
-
       <p :class="['mt-5!', pClass]">导航模式</p>
       <ul class="pure-theme">
         <li
@@ -445,10 +391,10 @@ onUnmounted(() => removeMatchMedia);
         @change="onChange"
       />
 
-      <p class="mt-5! font-medium text-sm dark:text-white">界面显示</p>
+      <p class="mt-5! font-medium text-sm">界面显示</p>
       <ul class="setting">
         <li>
-          <span class="dark:text-white">灰色模式</span>
+          <span>灰色模式</span>
           <el-switch
             v-model="settings.greyVal"
             inline-prompt
@@ -458,7 +404,7 @@ onUnmounted(() => removeMatchMedia);
           />
         </li>
         <li>
-          <span class="dark:text-white">色弱模式</span>
+          <span>色弱模式</span>
           <el-switch
             v-model="settings.weakVal"
             inline-prompt
@@ -468,7 +414,7 @@ onUnmounted(() => removeMatchMedia);
           />
         </li>
         <li>
-          <span class="dark:text-white">隐藏标签页</span>
+          <span>隐藏标签页</span>
           <el-switch
             v-model="settings.tabsVal"
             inline-prompt
@@ -478,7 +424,7 @@ onUnmounted(() => removeMatchMedia);
           />
         </li>
         <li>
-          <span class="dark:text-white">隐藏页脚</span>
+          <span>隐藏页脚</span>
           <el-switch
             v-model="settings.hideFooter"
             inline-prompt
@@ -488,7 +434,7 @@ onUnmounted(() => removeMatchMedia);
           />
         </li>
         <li>
-          <span class="dark:text-white">Logo</span>
+          <span>Logo</span>
           <el-switch
             v-model="logoVal"
             inline-prompt
@@ -500,7 +446,7 @@ onUnmounted(() => removeMatchMedia);
           />
         </li>
         <li>
-          <span class="dark:text-white">页签持久化</span>
+          <span>页签持久化</span>
           <el-switch
             v-model="settings.multiTagsCache"
             inline-prompt
@@ -531,22 +477,6 @@ onUnmounted(() => removeMatchMedia);
   height: 14px;
 }
 
-.theme-color {
-  height: 20px;
-
-  li {
-    float: left;
-    height: 20px;
-    margin-right: 8px;
-    cursor: pointer;
-    border-radius: 4px;
-
-    &:nth-child(1) {
-      border: 1px solid #ddd;
-    }
-  }
-}
-
 .pure-theme {
   display: flex;
   gap: 12px;
@@ -557,16 +487,18 @@ onUnmounted(() => removeMatchMedia);
     height: 36px;
     overflow: hidden;
     cursor: pointer;
-    background: #f0f2f5;
-    border-radius: 4px;
-    box-shadow: 0 1px 2.5px 0 rgb(0 0 0 / 18%);
+    background: var(--background-color-emphasis);
+    border: 1px solid var(--border-color-light);
+    border-radius: 6px;
+    box-shadow: none;
 
     &:nth-child(1) {
       div {
         &:nth-child(1) {
           width: 30%;
           height: 100%;
-          background: #1b2a47;
+          background: var(--background-color);
+          border-right: 1px solid var(--border-color-light);
         }
 
         &:nth-child(2) {
@@ -575,8 +507,8 @@ onUnmounted(() => removeMatchMedia);
           right: 0;
           width: 70%;
           height: 30%;
-          background: #fff;
-          box-shadow: 0 0 1px #888;
+          background: var(--background-color);
+          border-bottom: 1px solid var(--border-color-light);
         }
       }
     }
@@ -586,8 +518,8 @@ onUnmounted(() => removeMatchMedia);
         &:nth-child(1) {
           width: 100%;
           height: 30%;
-          background: #1b2a47;
-          box-shadow: 0 0 1px #888;
+          background: var(--background-color);
+          border-bottom: 1px solid var(--border-color-light);
         }
       }
     }
@@ -597,8 +529,8 @@ onUnmounted(() => removeMatchMedia);
         &:nth-child(1) {
           width: 100%;
           height: 30%;
-          background: #1b2a47;
-          box-shadow: 0 0 1px #888;
+          background: var(--background-color);
+          border-bottom: 1px solid var(--border-color-light);
         }
 
         &:nth-child(2) {
@@ -607,8 +539,8 @@ onUnmounted(() => removeMatchMedia);
           left: 0;
           width: 30%;
           height: 70%;
-          background: #fff;
-          box-shadow: 0 0 1px #888;
+          background: var(--background-color);
+          border-right: 1px solid var(--border-color-light);
         }
       }
     }

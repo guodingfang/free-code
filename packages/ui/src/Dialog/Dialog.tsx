@@ -14,15 +14,15 @@ interface DialogProps {
 }
 
 const dialogClass = css({
-  // background: 'var(--background-color-white)',
-  // boxShadow: '0px 6px 20px 0px rgba(12, 63, 140, 0.11)',
+  // 与面板同一套表面色：浅色白面、深色表面，不另起一套弹窗底色
+  background: 'var(--background-color)',
   borderRadius: '10px',
   border: '1px solid var(--border-color)',
   padding: '20px !important',
   '.el-dialog__header': {
     '.el-dialog__title': {
       fontSize: '18px',
-      color: 'var(--foreground-color-black)',
+      color: 'var(--foreground-color-emphasis)',
       fontWeight: 600,
     },
   },
@@ -30,6 +30,10 @@ const dialogClass = css({
     top: '8px',
     '.el-dialog__close': {
       fontSize: '24px',
+      color: 'var(--foreground-color-secondary)',
+    },
+    '&:hover .el-dialog__close': {
+      color: 'var(--primary-color)',
     },
   },
 });
@@ -39,7 +43,7 @@ const contentClass = css({
 });
 
 const footerClass = css({
-  borderTop: '1px solid var(--border-color)',
+  borderTop: '1px solid var(--border-color-light)',
   paddingTop: '20px',
 });
 
@@ -95,7 +99,7 @@ export const Dialog = defineComponent({
       >
         {slots.default ? (
           <div class={contentClass} style={{ padding: props.contentPadding }}>
-            <ElScrollbar max-height={props.autoHeight ? props.contentHeight : 'auto'} style={{ paddingRight: '10px' }}>
+            <ElScrollbar max-height={props.autoHeight ? props.contentHeight : '70vh'} style={{ paddingRight: '10px' }}>
               {slots.default()}
             </ElScrollbar>
           </div>

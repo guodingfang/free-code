@@ -56,7 +56,8 @@ const sectionHeadCss = css({
   gap: '8px',
   minHeight: '38px',
   padding: '0 14px',
-  background: 'var(--el-fill-color-lighter)',
+  background: 'var(--background-color-subtle)',
+  borderBottom: '1px solid var(--border-color-light)',
 });
 const dotCss = css({ width: '6px', height: '6px', borderRadius: '50%', flexShrink: 0 });
 const sectionTitleCss = css({ fontSize: '13px', fontWeight: 600, color: 'var(--el-text-color-primary)' });
@@ -75,7 +76,7 @@ const rowCss = css({
   minHeight: '42px',
   transition: 'background-color .15s',
   '& + &': { borderTop: '1px solid var(--el-border-color-lighter)' },
-  '&:hover': { background: 'var(--el-fill-color-light)' },
+  '&:hover': { background: 'var(--background-color-hover)' },
   '&:hover .fc-rule-actions': { opacity: 1 },
 });
 const chipCss = css({
@@ -86,11 +87,21 @@ const chipCss = css({
   padding: '0 6px',
   whiteSpace: 'nowrap',
 });
-const chipBeforeCss = css({ color: '#b25e09', background: 'rgba(230,162,60,.14)' });
-const chipAfterCss = css({ color: '#138a3e', background: 'rgba(103,194,58,.14)' });
+const chipBeforeCss = css({
+  color: 'var(--warning-color)',
+  background: 'color-mix(in srgb, var(--warning-color) 14%, transparent)',
+});
+const chipAfterCss = css({
+  color: 'var(--success-color)',
+  background: 'color-mix(in srgb, var(--success-color) 14%, transparent)',
+});
 const summaryCss = css({
   flex: '1 1 auto',
   minWidth: 0,
+  padding: 0,
+  border: 'none',
+  background: 'transparent',
+  textAlign: 'left',
   fontFamily: "'JetBrains Mono', Consolas, Menlo, monospace",
   fontSize: '12px',
   color: 'var(--el-text-color-regular)',
@@ -98,6 +109,9 @@ const summaryCss = css({
   overflow: 'hidden',
   textOverflow: 'ellipsis',
   cursor: 'pointer',
+  transition: 'color .15s',
+  '&:hover': { color: 'var(--primary-color)' },
+  '&:focus-visible': { outline: '2px solid var(--border-color-focus)', outlineOffset: '2px', borderRadius: '3px' },
 });
 const disabledCss = css({ opacity: 0.55, fontStyle: 'italic' });
 const condCss = css({
@@ -106,8 +120,8 @@ const condCss = css({
   lineHeight: '16px',
   borderRadius: '3px',
   padding: '0 4px',
-  color: '#b25e09',
-  background: 'rgba(230,162,60,.16)',
+  color: 'var(--warning-color)',
+  background: 'color-mix(in srgb, var(--warning-color) 16%, transparent)',
   cursor: 'help',
 });
 const actionsCss = css({
@@ -124,7 +138,7 @@ const emptyCss = css({
   color: 'var(--el-text-color-placeholder)',
   textAlign: 'center',
 });
-const addRowCss = css({ padding: '2px 10px 6px', borderTop: '1px solid var(--el-border-color-lighter)' });
+const addRowCss = css({ padding: '6px 10px 8px', borderTop: '1px solid var(--border-color-light)' });
 
 /**
  * InterceptorRuleList —— 某一层拦截器的规则列表（可编辑 / 只读）。
@@ -230,9 +244,14 @@ export default defineComponent({
           />
           <span class={cx(chipCss, phase === 'before' ? chipBeforeCss : chipAfterCss)}>{meta?.label ?? row.op}</span>
           <ElTooltip content={tooltip} placement="top">
-            <span class={cx(summaryCss, isDisabled && disabledCss)} onClick={() => openForm(phase, index)}>
+            <button
+              type="button"
+              class={cx(summaryCss, isDisabled && disabledCss)}
+              title={rowSummary(row)}
+              onClick={() => openForm(phase, index)}
+            >
               {rowSummary(row)}
-            </span>
+            </button>
           </ElTooltip>
           {row.when.trim() ? (
             <span class={condCss} title={`生效条件：${row.when}`}>
@@ -290,7 +309,7 @@ export default defineComponent({
       return (
         <div class={sectionCss}>
           <div class={sectionHeadCss}>
-            <span class={dotCss} style={{ background: isBefore ? '#e6a23c' : '#67c23a' }} />
+            <span class={dotCss} style={{ background: isBefore ? 'var(--warning-color)' : 'var(--success-color)' }} />
             <span class={sectionTitleCss}>{isBefore ? '前置拦截' : '后置拦截'}</span>
             <span class={countCss}>{rows.length} 条</span>
             <span class={headHintCss}>{isBefore ? '请求发出前执行，可短路' : '响应 data 写回前加工'}</span>

@@ -4,7 +4,7 @@ import type { DataCardItem } from './DataCard';
 
 const dataImageCardClass = css({
   background: 'var(--background-color-white)',
-  borderRadius: '10px',
+  borderRadius: 'var(--border-radius-lg)',
   border: '1px solid var(--border-color)',
   display: 'inline-flex',
   alignItems: 'center',
@@ -24,6 +24,11 @@ const dataImageCardClass = css({
     display: 'flex',
     flexDirection: 'column',
     gap: '20px',
+    '.empty': {
+      fontSize: '12px',
+      lineHeight: '18px',
+      color: 'var(--foreground-color-disabled)',
+    },
     '.item': {
       display: 'flex',
       justifyContent: 'space-between',
@@ -68,12 +73,16 @@ export const DataImageCard = defineComponent({
           <img class="icon" style={{ width: props.iconSize, height: props.iconSize }} src={props.icon} alt="" />
         ) : null}
         <div class="content">
-          {props.dataList.map((item, index) => (
-            <div class="item" key={index}>
-              <div class="label">{item.label}</div>
-              <div class="value">{item.value || '--'}</div>
-            </div>
-          ))}
+          {props.dataList.length ? (
+            props.dataList.map((item, index) => (
+              <div class="item" key={index}>
+                <div class="label">{item.label}</div>
+                <div class="value">{item.value || '--'}</div>
+              </div>
+            ))
+          ) : (
+            <div class="empty">暂无数据</div>
+          )}
         </div>
       </div>
     );

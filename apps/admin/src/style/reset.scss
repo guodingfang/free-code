@@ -179,7 +179,7 @@
 
   input::placeholder,
   textarea::placeholder {
-    color: #9ca3af;
+    color: var(--el-text-color-placeholder);
     opacity: 1;
   }
 

@@ -43,7 +43,7 @@ interface FormState {
 
 const mappingRow = 'flex items-center gap-1.5 mb-2';
 
-const arrow = 'text-[#909399] text-[12px] shrink-0';
+const arrow = 'text-foreground-secondary text-[12px] shrink-0';
 
 const addMappingBtn = 'mt-0.5';
 /** 多选态行：整行可点击勾选 */
@@ -274,7 +274,7 @@ export default defineComponent({
               >
                 全选
               </ElCheckbox>
-              <span style={{ fontSize: '12px', color: '#909399' }}>已选 {selectedCount()}</span>
+              <span style={{ fontSize: '12px', color: 'var(--foreground-color-secondary)' }}>已选 {selectedCount()}</span>
 
               <div class="ml-auto">
                 <Button type="danger" plain disabled={selectedCount() === 0} onClick={removeSelectedMapping}>
