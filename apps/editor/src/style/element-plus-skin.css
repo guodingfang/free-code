@@ -88,11 +88,122 @@
   height: 100%;
 }
 
+/* ==================== 左侧面板控件（按钮 / 输入） ==================== */
+
+/*
+ * 左栏比右栏更窄，EP 的 small 尺寸（24px 高、4px 圆角）在这里显得碎；
+ * 统一到 28px 控件高度（--control-height-sm）+ 6px 圆角，与右侧配置面板同一口径。
+ * 选择器都带上组件根类（.el-input / .el-select）提高权重，
+ * 稳压 EP 自带的 `.el-input--small` / `.el-select--small` 尺寸规则。
+ */
+
+.editor-left-rail .el-button,
+.editor-left-rail .el-button--small {
+  height: var(--control-height-sm, 28px);
+  padding: 0 10px;
+  border-radius: var(--border-radius);
+  font-size: 12px;
+}
+
+/* 文本 / 链接按钮没有边框，左右留白收一点才和实心按钮对齐 */
+.editor-left-rail .el-button.is-text,
+.editor-left-rail .el-button.is-link {
+  padding: 0 6px;
+}
+
+.editor-left-rail .el-button.is-text:not(.is-disabled):hover {
+  background: var(--background-color-hover);
+}
+
+/* 批量删除：默认用淡红底表达「危险但低频」，hover 才落成实心红，避免列表底部压一块大色块 */
+.editor-left-rail .el-button--danger:not(.is-text):not(.is-link):not(.is-plain) {
+  --el-button-bg-color: color-mix(in srgb, var(--danger-color) 8%, transparent);
+  --el-button-border-color: color-mix(in srgb, var(--danger-color) 35%, transparent);
+  --el-button-text-color: var(--danger-color);
+  --el-button-hover-bg-color: var(--danger-color);
+  --el-button-hover-border-color: var(--danger-color);
+  --el-button-hover-text-color: var(--danger-color-foreground);
+  --el-button-active-bg-color: var(--danger-color);
+  --el-button-active-border-color: var(--danger-color);
+  --el-button-active-text-color: var(--danger-color-foreground);
+}
+
+/* 输入 / 选择：白底细描边；hover 加深、聚焦切主题色 */
+.editor-left-rail .el-input--small {
+  --el-input-height: var(--control-height-sm, 28px);
+}
+
+.editor-left-rail .el-input .el-input__wrapper,
+.editor-left-rail .el-select .el-select__wrapper {
+  min-height: var(--control-height-sm, 28px);
+  border-radius: var(--border-radius);
+  background: var(--background-color-white);
+  box-shadow: 0 0 0 1px var(--border-color-light) inset;
+  transition: box-shadow 0.15s;
+}
+
+.editor-left-rail .el-input--small .el-input__wrapper {
+  padding: 1px 9px;
+}
+
+.editor-left-rail .el-select--small .el-select__wrapper {
+  gap: 4px;
+  padding: 3px 9px;
+  font-size: 12px;
+  line-height: 20px;
+}
+
+.editor-left-rail .el-input .el-input__wrapper:hover,
+.editor-left-rail .el-select .el-select__wrapper:hover {
+  box-shadow: 0 0 0 1px var(--border-color-strong) inset;
+}
+
+.editor-left-rail .el-input .el-input__wrapper.is-focus,
+.editor-left-rail .el-select .el-select__wrapper.is-focused {
+  box-shadow: 0 0 0 1px var(--primary-color) inset;
+}
+
+.editor-left-rail .el-input .el-input__inner {
+  font-size: 12px;
+}
+
+/* 数字输入：步进按钮宽度、输入区留白随 28px 高度一起收敛 */
+.editor-left-rail .el-input-number {
+  line-height: calc(var(--control-height-sm, 28px) - 2px);
+}
+
+.editor-left-rail .el-input-number .el-input__wrapper {
+  padding-left: 32px;
+  padding-right: 32px;
+}
+
+.editor-left-rail .el-input-number__decrease,
+.editor-left-rail .el-input-number__increase {
+  width: 26px;
+  background: var(--background-color-subtle);
+  border-color: var(--border-color-light);
+}
+
+/* 工具栏里的「全选」：去掉 EP 的 30px 右外边距（间距由容器 gap 负责） */
+.editor-left-rail .el-checkbox {
+  height: var(--control-height-sm, 28px);
+  margin-right: 0;
+  font-size: 12px;
+}
+
+/* 列表行的类型标签：小圆角，和行内控件节奏一致 */
+.editor-left-rail .el-tag {
+  border-radius: var(--border-radius-sm);
+  font-size: 11px;
+}
+
 /* ==================== 右侧面板页签 ==================== */
 
-/* 右侧面板顶部用分段控件，替代默认下划线页签，读起来更接近 Header 的控件 */
+/* 右侧面板顶部用分段控件，替代默认下划线页签，读起来更接近 Header 的控件。
+   高度交给父级 flex（面板头部 + 页签 + 内容三段），不写 height: 100%。 */
 .editor-panel-tabs {
-  height: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
   display: flex;
   flex-direction: column;
 }
@@ -113,12 +224,14 @@
 }
 
 .editor-panel-tabs > .el-tabs__header > .el-tabs__nav-wrap > .el-tabs__nav-scroll > .el-tabs__nav {
-  margin: 0 auto;
+  width: 100%;
+  margin: 0;
   padding: 3px;
   gap: 2px;
   border: 1px solid var(--border-color-light);
   border-radius: 9px;
   background: var(--background-color-subtle);
+  box-sizing: border-box;
 }
 
 .editor-panel-tabs > .el-tabs__header .el-tabs__active-bar {
@@ -126,35 +239,19 @@
 }
 
 .editor-panel-tabs > .el-tabs__header .el-tabs__item {
+  flex: 1 1 0;
+  justify-content: center;
+  min-width: 0;
   height: 28px;
-  padding: 0 14px;
+  padding: 0 6px;
   border-radius: 7px;
   font-size: 12px;
+  white-space: nowrap;
   color: var(--foreground-color-secondary);
   transition:
     background-color 0.15s,
     color 0.15s,
     box-shadow 0.15s;
-}
-
-/* Element Plus 会把首尾页签的贴边 padding 清零（:nth-child(2) / :last-child），
-   在分段控件里会让左右内边距不对称；这里用更高优先级恢复。 */
-.editor-panel-tabs
-  > .el-tabs__header
-  > .el-tabs__nav-wrap
-  > .el-tabs__nav-scroll
-  > .el-tabs__nav
-  > .el-tabs__item:nth-child(2) {
-  padding-left: 14px;
-}
-
-.editor-panel-tabs
-  > .el-tabs__header
-  > .el-tabs__nav-wrap
-  > .el-tabs__nav-scroll
-  > .el-tabs__nav
-  > .el-tabs__item:last-child {
-  padding-right: 14px;
 }
 
 .editor-panel-tabs > .el-tabs__header .el-tabs__item:hover {
@@ -355,6 +452,21 @@
   font-size: 12px;
   font-weight: 400;
   color: var(--foreground-color-secondary);
+}
+
+/* 配置面板表单：标签在上、控件吃满整行（右栏窄，左侧标签会把控件挤到放不下 select） */
+.editor-panel-form.el-form--label-top .el-form-item .el-form-item__label {
+  display: block;
+  height: auto;
+  margin: 0;
+  padding: 0 0 4px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--foreground-color-secondary);
+}
+
+.editor-panel-form .el-form-item__content {
+  line-height: normal;
 }
 
 /* 只读信息：标签列固定 80px，避免左/右面板宽度不同导致换行抖动 */

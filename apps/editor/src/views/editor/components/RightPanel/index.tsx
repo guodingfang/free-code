@@ -2,6 +2,7 @@ import { computed, defineComponent, ref, watch } from 'vue';
 import { Tabs, TabPaneProps } from '@free-code/ui/src/Tabs';
 import { useEditorStore } from '@free-code/store';
 import { PropsConfig, StyleConfig, EventConfig, ApiConfig, PageInfo } from './components';
+import { PanelHeader } from './components/common';
 import { panelTabsClass } from '../../styles/editorUi';
 
 const pageTabs: TabPaneProps[] = [
@@ -39,6 +40,12 @@ export default defineComponent({
       }
     });
 
-    return () => <Tabs v-model={currentTabIndex.value} class={panelTabsClass} options={tabList.value} />;
+    return () => (
+      <div class="flex flex-col h-full min-h-0">
+        {/* 身份栏常驻：三个页签共用同一选中对象，切换页签时上下文不跳 */}
+        <PanelHeader />
+        <Tabs v-model={currentTabIndex.value} class={[panelTabsClass, 'flex-1 min-h-0']} options={tabList.value} />
+      </div>
+    );
   },
 });

@@ -1,12 +1,8 @@
 import { computed, defineComponent } from 'vue';
-import { ElFormItem, ElOption, ElSelect, ElTag } from 'element-plus';
+import { ElOption, ElSelect } from 'element-plus';
 import { useEditorStore, usePageStore } from '@free-code/store';
-import { Title } from '../common';
+import { Title, Field, rowClass } from '../common';
 import { useStyleSetCatalog } from '@/composables/useStyleSetCatalog';
-
-const FormItemStyle = 'pl-4 pr-4 mb-2!';
-
-const hintClass = 'text-[12px] leading-[1.6] text-[var(--el-text-color-secondary)]';
 
 /**
  * 元素级样式集选择：只作用于该元素子树，优先级高于页面/模块级。
@@ -26,6 +22,12 @@ export default defineComponent({
       return `页面级 ${pageStyleSetIds.value.length} 个`;
     });
 
+    const hint = computed(() =>
+      currentStyleSetId.value
+        ? '该元素及其子树使用所选样式集，未定义的 token 继续继承页面。'
+        : `未选择时继承${pageSummary.value}。`,
+    );
+
     const handleChange = (value: string) => {
       const elementId = editorStore.selectedElement?.id;
       if (!elementId) return;
@@ -35,28 +37,23 @@ export default defineComponent({
     return () => (
       <>
         <Title label="样式集" />
-        <ElFormItem class={FormItemStyle} label={'元素样式集'}>
-          <ElSelect
-            modelValue={currentStyleSetId.value || undefined}
-            clearable
-            placeholder="继承页面样式集"
-            style={{ width: '100%' }}
-            onChange={handleChange}
-          >
-            {styleSets.value.map((styleSet) => (
-              <ElOption key={styleSet.id} label={styleSet.name} value={styleSet.id}>
-                <span>{styleSet.name}</span>
-                <ElTag size="small" type="info" style={{ marginLeft: '8px' }}>
-                  {styleSet.code}
-                </ElTag>
-              </ElOption>
-            ))}
-          </ElSelect>
-        </ElFormItem>
-        <div class={hintClass} style={{ padding: '0 16px 8px' }}>
-          {currentStyleSetId.value
-            ? '该元素及其子树使用所选样式集，未定义的 token 继续继承页面。'
-            : `未选择时继承${pageSummary.value}。`}
+        <div class={rowClass}>
+          <Field label="元素样式集" hint={hint.value} note={currentStyleSetId.value ? '' : '继承页面'}>
+            <ElSelect
+              modelValue={currentStyleSetId.value || undefined}
+              clearable
+              placeholder="继承页面样式集"
+              style={{ width: '100%' }}
+              onChange={handleChange}
+            >
+              {styleSets.value.map((styleSet) => (
+                <ElOption key={styleSet.id} label={styleSet.name} value={styleSet.id}>
+                  <span>{styleSet.name}</span>
+                  <span class="ml-2 font-mono text-[11px] text-foreground-disabled">{styleSet.code}</span>
+                </ElOption>
+              ))}
+            </ElSelect>
+          </Field>
         </div>
       </>
     );

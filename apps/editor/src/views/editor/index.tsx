@@ -55,7 +55,7 @@ export default defineComponent({
         <DndProvider backend={HTML5Backend}>
           <Splitpanes class="flex">
             <Pane
-              size="20"
+              size="18"
               minSize="16"
               maxSize="40"
               class={cn(isOpen.value ? 'min-w-[310px]!' : 'w-[40px]! min-w-[40px]!')}
@@ -65,7 +65,7 @@ export default defineComponent({
             <Pane class="flex-1">
               <Editor />
             </Pane>
-            <Pane size="17" minSize="17" maxSize="40">
+            <Pane size="18" minSize="16" maxSize="40">
               <RightPanel class="w-full h-full" />
             </Pane>
           </Splitpanes>

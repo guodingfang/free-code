@@ -109,7 +109,8 @@ export default defineComponent({
           {docSource.value?.apiPrefix ? ` · server 前缀 ${docSource.value.apiPrefix}` : ''}
         </div>
         <CodeEditor
-          class="w-full h-130"
+          class="w-full"
+          height="520px"
           language="json"
           expandable={false}
           modelValue={jsonText.value}

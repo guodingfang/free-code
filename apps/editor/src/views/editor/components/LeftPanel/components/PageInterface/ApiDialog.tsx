@@ -792,10 +792,15 @@ export default defineComponent({
                           labelWidth="120px"
                           v-slots={{
                             params: () => (
-                              <CodeEditor class="w-full h-30" v-model={form.params} readOnly={props.readonly} />
+                              <CodeEditor
+                                class="w-full"
+                                height="120px"
+                                v-model={form.params}
+                                readOnly={props.readonly}
+                              />
                             ),
                             body: () => (
-                              <CodeEditor class="w-full h-40" v-model={form.body} readOnly={props.readonly} />
+                              <CodeEditor class="w-full" height="160px" v-model={form.body} readOnly={props.readonly} />
                             ),
                           }}
                         />
@@ -898,13 +903,21 @@ export default defineComponent({
                         schema={extraSchema.value}
                         labelWidth="120px"
                         v-slots={{
-                          data: () => <CodeEditor class="w-full h-30" v-model={form.data} readOnly={props.readonly} />,
+                          data: () => (
+                            <CodeEditor class="w-full" height="120px" v-model={form.data} readOnly={props.readonly} />
+                          ),
                           expression: () => (
-                            <CodeEditor class="w-full h-30" v-model={form.expression} readOnly={props.readonly} />
+                            <CodeEditor
+                              class="w-full"
+                              height="120px"
+                              v-model={form.expression}
+                              readOnly={props.readonly}
+                            />
                           ),
                           sql: () => (
                             <CodeEditor
-                              class="w-full h-30"
+                              class="w-full"
+                              height="120px"
                               language="sql"
                               v-model={form.sql}
                               readOnly={props.readonly}

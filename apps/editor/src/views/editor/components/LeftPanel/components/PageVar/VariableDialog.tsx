@@ -202,11 +202,7 @@ export default defineComponent({
             ...(draft.type === 'object'
               ? {
                   defaultValue: () => (
-                    <CodeEditor
-                      class="w-full h-30"
-                      language="json"
-                      v-model={draft.defaultValue}
-                    />
+                    <CodeEditor class="w-full" height="120px" language="json" v-model={draft.defaultValue} />
                   ),
                 }
               : {}),

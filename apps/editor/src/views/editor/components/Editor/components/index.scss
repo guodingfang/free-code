@@ -34,11 +34,14 @@
       gap: 4px;
       height: 30px;
       padding: 0 4px 0 8px;
-      border: 1px solid var(--border-color-light);
+      // 悬浮操作条常驻显示：底色取「主题色的浅色版」（主色混进当前表面），
+      // 但文字/图标不能再用中性灰 —— 灰字压在主色底上会糊成一片，
+      // 所以整套前景色也走同一色调（主色混进前景色），浅深主题下都能读清
+      border: 1px solid color-mix(in srgb, var(--primary-color) 26%, transparent);
       border-radius: 8px;
-      background: var(--background-color-white);
-      color: var(--foreground-color);
-      box-shadow: var(--shadow-sm);
+      background: color-mix(in srgb, var(--primary-color) 10%, var(--background-color));
+      color: color-mix(in srgb, var(--primary-color) 80%, var(--foreground-color));
+      box-shadow: var(--shadow-md);
       white-space: nowrap;
       pointer-events: auto;
 
@@ -48,7 +51,7 @@
         overflow: hidden;
         font-size: 11px;
         line-height: 16px;
-        color: var(--foreground-color-secondary);
+        color: color-mix(in srgb, var(--primary-color) 55%, var(--foreground-color));
         text-overflow: ellipsis;
         white-space: nowrap;
       }
@@ -57,6 +60,22 @@
         display: inline-flex;
         align-items: center;
         gap: 2px;
+
+        // IconButton 自带「灰字 + 中性 hover」，盖在主色底上偏浑浊；
+        // 这里用更高权重换同色系：常态继承操作条文字色，hover/按下用主色透明层
+        button:not(:disabled) {
+          color: inherit;
+
+          &:hover {
+            background: color-mix(in srgb, var(--primary-color) 12%, transparent);
+            color: inherit;
+          }
+
+          &:active {
+            background: color-mix(in srgb, var(--primary-color) 18%, transparent);
+            color: inherit;
+          }
+        }
       }
 
       // 选中元素贴近画布顶部时，工具栏翻到元素下方

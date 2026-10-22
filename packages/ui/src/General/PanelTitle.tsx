@@ -25,7 +25,7 @@ const sectionClass = css({
   alignItems: 'center',
   gap: '8px',
   height: '34px',
-  margin: '0 0 8px',
+  margin: '4px 0 8px',
   padding: '0 16px',
   borderTop: '1px solid var(--border-color-light)',
   background: 'var(--background-color)',
@@ -43,6 +43,7 @@ const sectionClass = css({
     background: 'var(--primary-color)',
   },
   '&:first-child': {
+    marginTop: 0,
     borderTop: 'none',
   },
 });

@@ -8,14 +8,6 @@ import PageStyleSetConfig from '@/components/PageStyleSetConfig';
 
 const rootClass = 'px-4 pt-3 pb-5';
 
-const summaryClass =
-  'flex flex-col gap-1 mb-4 px-3.5 py-3 border border-border-light rounded-[10px] bg-background-subtle';
-
-const summaryNameClass =
-  'text-[14px] font-semibold leading-5 text-foreground-emphasis overflow-hidden text-ellipsis whitespace-nowrap';
-
-const summaryMetaClass = 'flex items-center gap-2 min-w-0 text-[11px] leading-4 text-foreground-secondary';
-
 const monoClass = 'overflow-hidden font-mono text-ellipsis whitespace-nowrap';
 
 const sectionClass = 'flex flex-col gap-2 mb-4 last:mb-0';
@@ -42,22 +34,6 @@ export default defineComponent({
     return () => (
       <ElScrollbar class="h-full">
         <div class={rootClass}>
-          {/* 页面概览：名称 + ID，一眼确认当前在编辑哪个页面 */}
-          <div class={summaryClass}>
-            <span class={summaryNameClass} title={pageStore.pageName}>
-              {pageStore.pageName || '未命名页面'}
-            </span>
-            <span class={summaryMetaClass}>
-              <span class={monoClass} title={pageStore.pageId}>
-                {pageStore.pageId || '—'}
-              </span>
-              <span>·</span>
-              <span class={monoClass} title={moduleName.value}>
-                {moduleName.value}
-              </span>
-            </span>
-          </div>
-
           {/* 页面信息 */}
           <div class={sectionClass}>
             <SectionTitle>页面信息</SectionTitle>

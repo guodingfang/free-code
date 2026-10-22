@@ -102,7 +102,9 @@ export default defineComponent({
       }
     };
 
-    const handleChangePageWidth = (width: number) => {
+    const handleChangePageWidth = (width?: number) => {
+      // ElInputNumber 清空时给的是 undefined，直接写进 pageWidth 会让画布宽度变成非法值
+      if (typeof width !== 'number' || !Number.isFinite(width)) return;
       pageWidth.value = width;
     };
 
@@ -125,7 +127,9 @@ export default defineComponent({
           onToggleFullscreen={toggleFullscreen}
         />
         <div class="flex flex-col items-center flex-1 min-h-0 overflow-y-auto">
-          <div id="editor" class="relative bg-background-emphasis" style={{ width: pageWidth.value }}>
+          {/* 内联宽度必须带单位：Vue 不会给数值补 px，纯数字会被浏览器当成非法值丢弃，
+              画布就退回 fit-content，表现为「画布宽度设置了没生效」 */}
+          <div id="editor" class="relative bg-background-emphasis" style={{ width: `${pageWidth.value}px` }}>
             <Tool hoverTarget={hoverTarget.value} />
             <div
               class="h-full w-full box-border p-2"
