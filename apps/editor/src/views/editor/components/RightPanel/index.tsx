@@ -1,4 +1,4 @@
-import { computed, defineComponent, ref, watch } from 'vue';
+import { computed, defineComponent, PropType, ref, watch } from 'vue';
 import { Tabs, TabPaneProps } from '@free-code/ui/src/Tabs';
 import { useEditorStore } from '@free-code/store';
 import { PropsConfig, StyleConfig, EventConfig, ApiConfig, PageInfo } from './components';
@@ -11,7 +11,11 @@ const pageTabs: TabPaneProps[] = [
 ];
 
 export default defineComponent({
-  setup() {
+  props: {
+    /** 仅全屏悬浮坞传入：头部多一个「收起面板」按钮（三栏布局下面板常驻，不需要） */
+    onClose: { type: Function as PropType<() => void>, default: null },
+  },
+  setup(props) {
     const editorStore = useEditorStore();
     const currentTabIndex = ref('props');
 
@@ -43,7 +47,7 @@ export default defineComponent({
     return () => (
       <div class="flex flex-col h-full min-h-0">
         {/* 身份栏常驻：三个页签共用同一选中对象，切换页签时上下文不跳 */}
-        <PanelHeader />
+        <PanelHeader onClose={props.onClose} />
         <Tabs v-model={currentTabIndex.value} class={[panelTabsClass, 'flex-1 min-h-0']} options={tabList.value} />
       </div>
     );

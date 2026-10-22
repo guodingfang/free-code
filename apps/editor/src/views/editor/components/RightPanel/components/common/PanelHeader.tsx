@@ -1,6 +1,6 @@
-import { defineComponent } from 'vue';
+import { defineComponent, PropType } from 'vue';
 import { ElTooltip } from 'element-plus';
-import { FileText, RenderIcon, X } from '@free-code/icons';
+import { FileText, PanelRightClose, RenderIcon, X } from '@free-code/icons';
 import { useEditorStore, usePageStore } from '@free-code/store';
 import { getComponentMeta } from '@/config/componentMeta';
 
@@ -29,7 +29,11 @@ const closeClass =
  */
 export default defineComponent({
   name: 'PanelHeader',
-  setup() {
+  props: {
+    /** 传入时在身份栏右侧多一个「收起面板」按钮（全屏悬浮坞用） */
+    onClose: { type: Function as PropType<() => void>, default: null },
+  },
+  setup(props) {
     const editorStore = useEditorStore();
     const pageStore = usePageStore();
 
@@ -72,6 +76,14 @@ export default defineComponent({
               </button>
             </ElTooltip>
           )}
+          {/* 全屏悬浮坞：面板打开后悬浮球收起，收起入口留在这里 */}
+          {props.onClose ? (
+            <ElTooltip content="收起面板" placement="bottom" showAfter={200}>
+              <button type="button" class={closeClass} aria-label="收起面板" onClick={() => props.onClose?.()}>
+                <PanelRightClose size={14} strokeWidth={2} />
+              </button>
+            </ElTooltip>
+          ) : null}
         </div>
       );
     };

@@ -1,0 +1,71 @@
+/**
+ * 全屏编辑的悬浮坞：只有关键帧和过渡需要普通 CSS，
+ * 布局/配色仍在 index.tsx 里用 Tailwind 表达（见组件注释）。
+ */
+
+/* 全屏作用在 <html> 上（见 views/editor/index.tsx），顶栏不属于编辑器视图，
+   靠这个类名在进入全屏时收起，退出时自动恢复 */
+html.editor-fullscreen [data-editor-header] {
+  display: none;
+}
+
+@keyframes dock-halo {
+  0% {
+    opacity: 0.5;
+    transform: scale(0.85);
+  }
+  70% {
+    opacity: 0;
+    transform: scale(1.55);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.55);
+  }
+}
+
+@keyframes dock-ball-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.dock-halo {
+  transform-origin: center;
+  animation: dock-halo 2.8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+/* 第二圈晚半拍，两圈错开才有连续扩散的呼吸感 */
+.dock-halo--delayed {
+  animation-delay: 1.4s;
+}
+
+/* 进全屏时球淡入；只动 opacity，避免和 hover 的 scale 抢 transform */
+.dock-ball {
+  animation: dock-ball-in 0.35s ease-out both;
+}
+
+/* 抽屉进出场：左侧从左边滑入、右侧从右边滑入，同一条缓动曲线 */
+.dock-left-enter-active,
+.dock-left-leave-active,
+.dock-right-enter-active,
+.dock-right-leave-active {
+  transition:
+    opacity 0.18s ease,
+    transform 0.26s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.dock-left-enter-from,
+.dock-left-leave-to {
+  opacity: 0;
+  transform: translateX(-16px) scale(0.985);
+}
+
+.dock-right-enter-from,
+.dock-right-leave-to {
+  opacity: 0;
+  transform: translateX(16px) scale(0.985);
+}
