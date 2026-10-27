@@ -1,5 +1,6 @@
 import { ElCollapse, ElCollapseItem, ElFormItem, ElInput } from 'element-plus';
 import SeriesEditor from './SeriesEditor';
+import StructureScriptField from './StructureScriptField';
 import { Button } from '@free-code/ui';
 import { confirmDelete } from '@/utils/confirm';
 
@@ -83,6 +84,10 @@ export default ({ formData }: { formData: any }) => {
       <Button class="w-4/5" type="primary" plain onClick={handleAdd}>
         + 添加图表
       </Button>
+      {/* 结构脚本属于「图表数据」：脚本生成的就是 grids，放在图表列表之后最贴近它的语义 */}
+      <div class="w-full">
+        <StructureScriptField formData={formData} target="chart" />
+      </div>
     </div>
   );
 };

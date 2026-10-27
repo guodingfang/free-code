@@ -14,16 +14,24 @@ import DataCardItems from './DataCardItems';
 /** 自定义渲染器：第二个参数是当前 schema item，需要按属性名读写的控件（如 FieldNameSelect）会用到 */
 export const customRenderers: Record<string, (formData: any, item: SchemaType) => VNode> = {
   TabSetting: (formData: any) => <TabSetting formData={formData} />,
-  TableColumns: (formData: any) => <TableColumns v-model={formData.columns} {...formData.props} />,
+  TableColumns: (formData: any) => <TableColumns v-model={formData.columns} formData={formData} />,
   SeriesEditor: (formData: any) => <SeriesEditor formData={formData} />,
   DataArrayEditor: (formData: any) => <DataArrayEditor formData={formData} />,
   PieDataEditor: (formData: any) => <PieDataEditor formData={formData} />,
   ChartGridEditor: (formData: any) => <ChartGridEditor formData={formData} />,
   ConfigFieldEditor: (formData: any, item: SchemaType) => (
-    <ConfigFieldEditor formData={formData} target={item.props?.target === 'chart' ? 'chart' : 'table'} />
+    <ConfigFieldEditor
+      formData={formData}
+      target={item.props?.target === 'chart' ? 'chart' : 'table'}
+      help={item.help}
+    />
   ),
   ResponseFieldSelect: (formData: any, item: SchemaType) => (
-    <ResponseFieldSelect formData={formData} field={item.props?.field === 'xField' ? 'xField' : 'dataField'} />
+    <ResponseFieldSelect
+      formData={formData}
+      field={item.props?.field === 'xField' ? 'xField' : 'dataField'}
+      help={item.help}
+    />
   ),
   FieldNameSelect: (formData: any, item: SchemaType) => <FieldNameSelect formData={formData} item={item} />,
   DataCardItems: (formData: any) => <DataCardItems formData={formData} />,

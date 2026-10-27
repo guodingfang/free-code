@@ -6,10 +6,28 @@ export default {
     { type: 'Switch', label: '标注线', name: 'showMark' },
     { type: 'Title', label: '字段映射', key: 'dataMap' },
     // 先定数据数组，再定 X 轴字段（X 轴的候选来自数据行的字段）
-    { type: 'function', key: 'dataField', rendererName: 'ResponseFieldSelect', props: { field: 'dataField' } },
-    { type: 'function', key: 'xField', rendererName: 'ResponseFieldSelect', props: { field: 'xField' } },
+    {
+      type: 'function',
+      key: 'dataField',
+      rendererName: 'ResponseFieldSelect',
+      props: { field: 'dataField' },
+      help: '接口返回中承载数据数组的字段名：表格的行、图表系列的数值与 X 轴都取自这个数组。示例：返回 { "list": [...] } 时选 list。',
+    },
+    {
+      type: 'function',
+      key: 'xField',
+      rendererName: 'ResponseFieldSelect',
+      props: { field: 'xField' },
+      help: 'X 轴取数据行里的哪个字段。候选来自接口返回的数据行；留空则沿用「图表数据」里配置的固定 X 轴。',
+    },
     // 字段名下拉 + 接口返回只读预览：生效条件、键的取值、当前显隐状态都在控件里说明
-    { type: 'function', key: 'configField', rendererName: 'ConfigFieldEditor', props: { target: 'chart' } },
+    {
+      type: 'function',
+      key: 'configField',
+      rendererName: 'ConfigFieldEditor',
+      props: { target: 'chart' },
+      help: '接口返回中承载「数据项显隐」的字段名。它的值是对象，键取系列的「数据字段」：{ "字段名": { "visible": false } } 表示隐藏，未出现的保持显示。留空不启用。',
+    },
     { type: 'Title', label: '图表数据', key: 'grids' },
     { type: 'function', key: 'gridEditor', rendererName: 'ChartGridEditor' },
   ],
@@ -22,6 +40,7 @@ export default {
       xField: '',
       dataField: '',
       configField: '',
+      gridsScript: '',
       grids: [
         {
           title: '销售额与增长率',

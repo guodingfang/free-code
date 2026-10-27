@@ -51,7 +51,9 @@ const sectionClass = css({
 const stickyClass = css({
   position: 'sticky',
   top: 0,
-  zIndex: 2,
+  // ElScrollbar 的滚动条是覆盖在内容上的绝对定位条（z-index: 1，且在 wrap 之后），
+  // 标题压到 2 会盖住滑块、拖不动；保持 1 让滚动条按 DOM 顺序压在标题上面。
+  zIndex: 1,
 });
 
 /**

@@ -42,3 +42,6 @@ export const segmentTabsClass = 'editor-segment-tabs';
 // ==================== 面板内 Element Plus 口径 ====================
 
 export const editorSurfaceClass = 'editor-surface bg-background text-foreground';
+
+/** 属性面板字段帮助 tooltip：说明含示例结构，需要限宽换行（样式在 element-plus-skin.css） */
+export const fieldHelpPopperClass = 'field-help-popper';

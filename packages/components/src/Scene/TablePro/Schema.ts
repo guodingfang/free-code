@@ -76,9 +76,21 @@ export default {
       key: 'dataMap',
     },
     // 字段名下拉 + 接口返回说明：候选来自绑定的接口，状态行说明为什么取不到数据
-    { type: 'function', key: 'dataField', rendererName: 'ResponseFieldSelect', props: { field: 'dataField' } },
+    {
+      type: 'function',
+      key: 'dataField',
+      rendererName: 'ResponseFieldSelect',
+      props: { field: 'dataField' },
+      help: '接口返回中承载数据数组的字段名：表格的行、图表系列的数值与 X 轴都取自这个数组。示例：返回 { "list": [...] } 时选 list。',
+    },
     // 字段名下拉 + 接口返回只读预览：生效条件、键的取值、当前显隐状态都在控件里说明
-    { type: 'function', key: 'configField', rendererName: 'ConfigFieldEditor', props: { target: 'table' } },
+    {
+      type: 'function',
+      key: 'configField',
+      rendererName: 'ConfigFieldEditor',
+      props: { target: 'table' },
+      help: '接口返回中承载「数据项显隐」的字段名。它的值是对象，键取列的「字段名」：{ "字段名": { "visible": false } } 表示隐藏，未出现的保持显示。留空不启用。',
+    },
     {
       type: 'Title',
       label: '列配置',
@@ -204,6 +216,7 @@ export default {
       dataField: '',
       configField: '',
       columns: [{ field: 'id', title: 'ID', width: 80, align: 'center', visible: true, sortable: false }],
+      columnsScript: '',
       showSlotHeader: false,
       showSlotFooter: false,
     },

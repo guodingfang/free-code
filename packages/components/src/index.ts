@@ -11,6 +11,7 @@ export * from './BasicComp';
 export { Composite, CompositeConfig } from './Composite';
 export { default as FreeRender } from './FreeRender/FreeRender';
 export { resolveConfig, collectApiIds, collectDictTypes, collectDictTypesFromProps } from './FreeRender/resolveConfig';
+export { extractRows } from './FreeRender/structure';
 export { applyTransforms } from './FreeRender/transform';
 export { buildEventHandlers, runActions } from './events/dispatcher';
 export type { EventContext } from './events/dispatcher';

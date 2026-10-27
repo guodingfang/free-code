@@ -1,7 +1,8 @@
 # 业务表格 / 业务图表：显示项与结构动态化（实现方案）
 
 > 面向：前端（组件运行时 / 编辑器） / 产品设计
-> **状态：实现方案，待评审（2026-10-27）。代码已回退到改动前，评审通过后再实施。**
+> **状态：已被 [structure-script.md](./structure-script.md) 取代（2026-10-27）。本文所述 `visibleWhen` /
+> `columnsMode` / `seriesFilter` / `skipKeys` 等均未实现，正文仅作历史记录。实际方案见《结构脚本》。**
 > 关联：`packages/components/src/Scene/TablePro`、`packages/components/src/Scene/ChartPro`、
 > `packages/components/src/FreeRender/resolveConfig.ts`（数据注入与表达式求值）、
 > `packages/utils/src/expression.ts`（表达式引擎）、

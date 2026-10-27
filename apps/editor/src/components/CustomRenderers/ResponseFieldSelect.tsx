@@ -1,6 +1,7 @@
 import { computed, defineComponent, type PropType } from 'vue';
 import { ElFormItem, ElOption, ElSelect } from 'element-plus';
 import { useApiResponseFields } from '@/composables/useApiResponseFields';
+import FieldLabel from '@/components/FieldLabel';
 import { cn } from '@/utils/cn';
 
 /**
@@ -15,7 +16,6 @@ import { cn } from '@/utils/cn';
  * 颜色口径：绿色 = 配置正确、无需处理；黄色 = 需要你补一步；灰色 = 还判断不了（未绑定 / 未加载）。
  */
 const FormItemStyle = 'pl-4 pr-4 mb-2!';
-const HintStyle = 'mt-1 text-[12px] leading-5 text-muted-foreground';
 const StatusStyle = 'mt-1 text-[12px] leading-5';
 
 type StatusTone = 'ok' | 'warn' | 'muted';
@@ -32,6 +32,8 @@ export default defineComponent({
     formData: { type: Object as PropType<any>, required: true },
     /** 要读写的属性名：dataField | xField */
     field: { type: String as PropType<'dataField' | 'xField'>, default: 'dataField' },
+    /** 字段说明：来自 Schema attrs.help，展示在 label 右侧的提示图标里 */
+    help: { type: String, default: '' },
   },
   setup(props) {
     const { apiId, payload, payloadObject, dataField, dataRows, rowKeys, candidateKeys, optionKeysOf } =
@@ -107,15 +109,8 @@ export default defineComponent({
       return { tone: 'ok', text: `已按数据行的「${currentValue.value}」取 X 轴。` };
     });
 
-    const hintText = computed(() => {
-      if (isAxisField.value) {
-        return 'X 轴取数据行里的哪个字段。候选来自接口返回的数据行；留空则沿用「图表数据」里配置的固定 X 轴。';
-      }
-      return '接口返回中承载数据数组的字段名：表格的行、图表系列的数值与 X 轴都取自这个数组。示例：返回 { "list": [...] } 时选 list。';
-    });
-
     return () => (
-      <ElFormItem class={FormItemStyle} label={label.value}>
+      <ElFormItem class={FormItemStyle} v-slots={{ label: () => <FieldLabel label={label.value} help={props.help} /> }}>
         <ElSelect
           modelValue={currentValue.value}
           filterable
@@ -131,7 +126,6 @@ export default defineComponent({
             <ElOption key={key} label={key} value={key} />
           ))}
         </ElSelect>
-        <div class={HintStyle}>{hintText.value}</div>
         {status.value ? <div class={cn(StatusStyle, toneClass(status.value.tone))}>{status.value.text}</div> : null}
       </ElFormItem>
     );

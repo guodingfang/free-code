@@ -2,6 +2,7 @@ import { computed, defineComponent, type PropType } from 'vue';
 import { ElFormItem, ElOption, ElSelect, ElTag } from 'element-plus';
 import { isPlainObject } from '@free-code/contract';
 import { useApiResponseFields } from '@/composables/useApiResponseFields';
+import FieldLabel from '@/components/FieldLabel';
 import { cn } from '@/utils/cn';
 
 /**
@@ -19,7 +20,6 @@ import { cn } from '@/utils/cn';
  * 预览只读：这份配置由接口返回提供，编辑器不改写它。
  */
 const FormItemStyle = 'pl-4 pr-4 mb-2!';
-const HintStyle = 'mt-1 text-[12px] leading-5 text-muted-foreground';
 const CardStyle = 'mt-2 w-full rounded-md border border-border-light p-2';
 const RowStyle = 'flex items-start justify-between gap-2 py-1';
 
@@ -57,6 +57,8 @@ export default defineComponent({
   props: {
     formData: { type: Object as PropType<any>, required: true },
     target: { type: String as PropType<Target>, default: 'table' },
+    /** 字段说明：来自 Schema attrs.help，展示在 label 右侧的提示图标里 */
+    help: { type: String, default: '' },
   },
   setup(props) {
     const { apiId, payload, payloadObject, optionKeysOf } = useApiResponseFields();
@@ -159,15 +161,6 @@ export default defineComponent({
       return { tone: 'ok', text: `已读取接口返回的「${currentField.value}」。` };
     });
 
-    const hintText = computed(() => {
-      const keyName = isTable.value ? '列的「字段名」' : '系列的「数据字段」';
-      return (
-        '接口返回中承载「数据项显隐」的字段名。它的值是对象，键取' +
-        keyName +
-        '：{ "字段名": { "visible": false } } 表示隐藏，未出现的保持显示。留空不启用。'
-      );
-    });
-
     const uncontrolledText = computed(() => {
       if (!uncontrolledItems.value.length) return '';
       const itemName = isTable.value ? '列' : '系列';
@@ -177,7 +170,7 @@ export default defineComponent({
     });
 
     return () => (
-      <ElFormItem class={FormItemStyle} label="配置字段">
+      <ElFormItem class={FormItemStyle} v-slots={{ label: () => <FieldLabel label="配置字段" help={props.help} /> }}>
         <ElSelect
           modelValue={currentField.value}
           filterable
@@ -193,7 +186,6 @@ export default defineComponent({
             <ElOption key={key} label={key} value={key} />
           ))}
         </ElSelect>
-        <div class={HintStyle}>{hintText.value}</div>
         {status.value ? (
           <div class={cn('mt-1 text-[12px] leading-5', toneClass(status.value.tone))}>{status.value.text}</div>
         ) : null}

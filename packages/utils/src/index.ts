@@ -35,5 +35,7 @@ export {
 } from './apiForm';
 export type { ApiMethod, HeaderRow, ApiResultMapping, ApiResultMappingModel } from './apiForm';
 export { hasExpression, evaluateExpression, evaluateCondition, resolveExpressions } from './expression';
+export { compileStructureScript, runStructureScript, clearStructureScriptCache } from './structureScript';
+export type { StructureScriptContext, StructureScriptResult } from './structureScript';
 export { localStorageReader, sessionStorageReader } from './storage';
 export type { StorageReader } from './storage';

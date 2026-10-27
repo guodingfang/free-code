@@ -12,6 +12,7 @@ import { defineComponent, PropType } from 'vue';
 import { useDrag, useDrop } from 'vue3-dnd';
 import { Button } from '@free-code/ui';
 import { confirmDelete } from '@/utils/confirm';
+import StructureScriptField from './StructureScriptField';
 
 const FormItemStyle = 'pl-4 pr-4 mb-2!';
 
@@ -187,6 +188,11 @@ export default defineComponent({
       type: Array,
       default: () => [],
     },
+    /** 当前组件的 props：结构脚本要读写 columnsScript，因此需要拿到完整对象 */
+    formData: {
+      type: Object as PropType<any>,
+      default: () => ({}),
+    },
   },
   emits: ['update:modelValue'],
   setup(props, { emit }) {
@@ -239,6 +245,10 @@ export default defineComponent({
         <Button class="w-4/5" type="primary" plain onClick={handleAdd}>
           + 添加列
         </Button>
+        {/* 结构脚本属于「列配置」：脚本生成的就是 columns，放在列表之后最贴近它的语义 */}
+        <div class="w-full">
+          <StructureScriptField formData={props.formData} target="table" />
+        </div>
       </div>
     );
   },

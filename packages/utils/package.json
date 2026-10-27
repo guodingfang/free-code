@@ -11,6 +11,7 @@
     "./authRefresh": "./src/authRefresh.ts",
     "./authTicket": "./src/authTicket.ts",
     "./expression": "./src/expression.ts",
+    "./structureScript": "./src/structureScript.ts",
     "./storage": "./src/storage.ts"
   },
   "scripts": {

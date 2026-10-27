@@ -731,6 +731,8 @@ export interface SchemaType {
   name: string | (string | number)[];
   // tooltips
   tooltip?: string;
+  // 字段帮助说明：在 label 右侧显示提示图标，鼠标悬浮时展示
+  help?: string;
   // Switch节点值
   valuePropName?: string;
   // 表单验证规则

@@ -10,6 +10,10 @@ const parseXAxis = (xAxis: unknown): string[] => {
   return (xAxis as string[]) || [];
 };
 
+/** 只保留对象项：结构脚本产出的数组来自用户代码，null / 标量项不该让渲染链抛错 */
+const safeArray = (value: unknown): any[] =>
+  Array.isArray(value) ? value.filter((item: any) => item && typeof item === 'object') : [];
+
 /**
  * 「保留结构，API 填数」（对齐 TablePro）：不替换已配置的 grids，
  * 仅对配置了 field 的系列，按 API 记录取 row[field] 填入 data；
@@ -19,7 +23,7 @@ const fillSeriesFromData = (grids: any[], list: any[]): any[] => {
   const hasData = Array.isArray(list);
   return grids.map((grid: any) => ({
     ...grid,
-    series: (grid.series || []).map((series: any) =>
+    series: safeArray(grid.series).map((series: any) =>
       series.field
         ? { ...series, data: hasData ? list.map((row: any) => Number(row?.[series.field] ?? 0)) : [] }
         : series,
@@ -47,7 +51,8 @@ export default defineComponent<ComponentType & { componentRef: any }>({
       const dataField = (configProps.dataField || '') as string;
 
       let xAxis = parseXAxis(configProps.xAxis);
-      let grids = configProps.grids || [];
+      // 结构脚本理论上只会产出数组（非数组已在 resolveConfig 回落），这里再兜一层防止页面数据被手改
+      let grids = safeArray(configProps.grids);
       const list = extractList(apiData, dataField);
 
       if (hasApi) {
@@ -66,7 +71,7 @@ export default defineComponent<ComponentType & { componentRef: any }>({
         if (configData && typeof configData === 'object') {
           grids = grids.map((grid: any) => ({
             ...grid,
-            series: (grid.series || []).filter((series: any) => {
+            series: safeArray(grid.series).filter((series: any) => {
               const seriesConfig = configData[series.field];
               return !seriesConfig || seriesConfig.visible !== false;
             }),
@@ -77,7 +82,7 @@ export default defineComponent<ComponentType & { componentRef: any }>({
       const chartData = (grids || []).map((grid: any) => ({
         title: grid.title || undefined,
         unit: grid.unit?.filter(Boolean).length ? grid.unit : undefined,
-        series: (grid.series || []).map((series: any) => ({
+        series: safeArray(grid.series).map((series: any) => ({
           type: series.type || 'bar',
           name: series.name,
           data: series.data || [],

@@ -517,6 +517,14 @@
   padding-right: 18px;
 }
 
+/* ==================== 属性面板字段帮助 ==================== */
+
+/* label 旁帮助图标的 tooltip：说明通常含示例结构，限宽并允许换行 */
+.field-help-popper.el-popper {
+  max-width: 280px;
+  line-height: 1.6;
+}
+
 /* ==================== AI 助手弹框 ==================== */
 
 .editor-ai-dialog .el-dialog__header {

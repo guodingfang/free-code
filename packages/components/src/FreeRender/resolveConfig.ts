@@ -4,6 +4,7 @@ import { resolveExpressions } from '@free-code/utils';
 import { buildExpressionContext, useDictStore } from '@free-code/store';
 import { cloneDeep, get } from 'lodash-es';
 import { applyTransforms } from './transform';
+import { applyStructureScripts } from './structure';
 
 /** resolveConfig 仅依赖 DataStore 的状态与幂等加载能力，用结构化类型解耦 */
 interface DataStoreLike {
@@ -16,6 +17,7 @@ interface DataStoreLike {
  * 1) 声明式绑定 config.api = { apiId, sourceField } → 注入 data / loading / error 到 props
  * 2) 表达式求值 props 中 "{{ … }}"（context 含 apis / vars）
  * 3) 属性绑定解析（P0 §2）：props 中的 PropBinding 描述符（字典/变量/数据源字段）→ 实际值
+ * 4) 结构脚本（columnsScript / gridsScript）：按页面变量生成 columns / grids，失败回落可视化配置
  * 纯函数（无生命周期钩子），供 FreeRender / EditorFreeRender 在 computed 中调用以保持响应式。
  *
  * ⚠️ 已知限制：绑定到 `data` 属性的值会被 config.api 整组件注入覆盖（注入优先），
@@ -54,11 +56,17 @@ export function resolveConfig(mapItem: ComponentEntryType | undefined, dataStore
     }
   }
 
+  // —— 结构脚本源码先摘出：脚本里可能出现 {{ }}，不能被表达式引擎求值；运行时也不残留源码 ——
+  const { columnsScript = '', gridsScript = '', ...propsWithoutScripts } = (config.props || {}) as Record<string, any>;
+
   // —— 表达式求值（在声明式注入之后，避免覆盖已注入的 data/loading/error）——
-  config.props = resolveExpressions(config.props, baseContext) as any;
+  config.props = resolveExpressions(propsWithoutScripts, baseContext) as any;
 
   // —— 属性绑定解析（在表达式之后：描述符无 {{ }} 不受表达式遍历影响，解析结果不再二次求值）——
   config.props = resolveBindingsDeep(config.props, baseContext, dictStore);
+
+  // —— 结构脚本：按页面变量生成 columns / grids（在数据注入与表达式之后、组件消费之前）——
+  applyStructureScripts(config, { columnsScript, gridsScript }, baseContext);
 
   return config;
 }

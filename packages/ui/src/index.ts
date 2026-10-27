@@ -11,6 +11,7 @@ export * from './Form';
 export * from './IconPicker';
 export * from './Card';
 export * from './Page';
+export * from './StructureScript';
 export * from './ContractEditor';
 export * from './interceptor';
 export * from './InterceptorOnion';

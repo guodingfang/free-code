@@ -1,5 +1,6 @@
 import { FormType, SchemaType } from '@free-code/types';
 import { ElFormItem } from 'element-plus';
+import FieldLabel from '@/components/FieldLabel';
 import { Title } from '../common';
 import { customRenderers } from '@/components/CustomRenderers';
 import { toPropName } from '@/utils/nestedModel';
@@ -23,6 +24,18 @@ export default ({ attrs, formData }: { attrs: SchemaType[]; formData: any }) => 
             return customRenderers[item.rendererName](formData, item);
           }
           return null;
+        }
+        if (item.help) {
+          return (
+            <ElFormItem
+              class={FormItemStyle}
+              prop={toPropName(item.name)}
+              key={key}
+              v-slots={{ label: () => <FieldLabel label={item.label} help={item.help} /> }}
+            >
+              <StaticControl item={item} formData={formData} />
+            </ElFormItem>
+          );
         }
         return (
           <ElFormItem class={FormItemStyle} prop={toPropName(item.name)} key={key} label={item.label}>
