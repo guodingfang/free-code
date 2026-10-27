@@ -39,9 +39,12 @@ export default defineComponent({
 
     const isTable = computed(() => props.target !== 'chart');
     const sourceKey = computed(() => (isTable.value ? 'columnsScript' : 'gridsScript'));
+    const enabledKey = computed(() => (isTable.value ? 'columnsScriptEnabled' : 'gridsScriptEnabled'));
     const valueKey = computed(() => (isTable.value ? 'columns' : 'grids'));
 
     const savedSource = computed(() => String(props.formData?.[sourceKey.value] ?? ''));
+    /** 缺省视为启用：本次改动之前保存的页面没有这个键 */
+    const scriptEnabled = computed(() => props.formData?.[enabledKey.value] !== false);
 
     /**
      * 试运行用的 props：把脚本键清空后走一遍运行时解析链（数据注入 / sourceField / transforms /
@@ -79,7 +82,14 @@ export default defineComponent({
       <StructureScriptEditor
         modelValue={savedSource.value}
         onUpdate:modelValue={(value: string) => {
+          const previous = String(props.formData?.[sourceKey.value] ?? '');
           props.formData[sourceKey.value] = value;
+          // 从「空脚本」写出新脚本 = 用户就是在启用它；已显式停用的脚本，编辑保存后仍保持停用
+          if (value.trim() && !previous.trim()) props.formData[enabledKey.value] = true;
+        }}
+        enabled={scriptEnabled.value}
+        onUpdate:enabled={(value: boolean) => {
+          props.formData[enabledKey.value] = value;
         }}
         target={props.target}
         context={scriptContext.value}

@@ -95,9 +95,15 @@ export const useFlowDialog = (options: FlowDialogOptions) => {
     setTimeout(() => fitView({ padding: 0.2 }), 150);
   };
 
-  watch(options.modelValue, (open) => {
-    if (open) initFlow();
-  });
+  // immediate：调用方通常用 `v-if` 懒挂载弹窗（首屏不拉 vue-flow），挂载时 modelValue 已经是 true，
+  // 只靠值变化监听会漏掉首次打开 —— 弹窗打开却没有任何节点。
+  watch(
+    options.modelValue,
+    (open) => {
+      if (open) initFlow();
+    },
+    { immediate: true },
+  );
 
   // ---- 快捷键：只在弹窗打开时挂载；焦点在输入框内时不拦截（避免吞表单撤销 / 误删节点）----
   const handleKeydown = (event: KeyboardEvent) => {
@@ -117,10 +123,15 @@ export const useFlowDialog = (options: FlowDialogOptions) => {
       }
     }
   };
-  watch(options.modelValue, (open) => {
-    if (open) document.addEventListener('keydown', handleKeydown);
-    else document.removeEventListener('keydown', handleKeydown);
-  });
+  // 同上：懒挂载时挂载即打开，需要立刻挂上快捷键监听
+  watch(
+    options.modelValue,
+    (open) => {
+      if (open) document.addEventListener('keydown', handleKeydown);
+      else document.removeEventListener('keydown', handleKeydown);
+    },
+    { immediate: true },
+  );
   onUnmounted(() => document.removeEventListener('keydown', handleKeydown));
 
   // ---- 面板动作 ----

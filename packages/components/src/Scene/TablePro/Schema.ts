@@ -217,6 +217,7 @@ export default {
       configField: '',
       columns: [{ field: 'id', title: 'ID', width: 80, align: 'center', visible: true, sortable: false }],
       columnsScript: '',
+      columnsScriptEnabled: true,
       showSlotHeader: false,
       showSlotFooter: false,
     },

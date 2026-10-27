@@ -46,6 +46,13 @@ export const statusTextClass = css({
   lineHeight: '20px',
 });
 
+/** 启停开关：紧贴标题，与「已启用 / 已停用」标签组成一句可读的状态 */
+export const switchWrapClass = css({
+  display: 'inline-flex',
+  alignItems: 'center',
+  flexShrink: 0,
+});
+
 export const toneOkClass = css({ color: 'var(--success-color)' });
 export const toneWarnClass = css({ color: 'var(--warning-color)' });
 export const toneMutedClass = css({ color: 'var(--foreground-color-secondary)' });

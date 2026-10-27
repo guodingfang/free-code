@@ -1,5 +1,5 @@
 import { computed, defineAsyncComponent, defineComponent, ref, type PropType } from 'vue';
-import { ElScrollbar, ElTag } from 'element-plus';
+import { ElScrollbar, ElSwitch, ElTag } from 'element-plus';
 import {
   compileStructureScript,
   runStructureScript,
@@ -35,6 +35,7 @@ import {
   sectionHeaderClass,
   sectionTitleClass,
   statusTextClass,
+  switchWrapClass,
   tagClass,
   templateHintClass,
   titleClass,
@@ -118,8 +119,10 @@ export const StructureScriptEditor = defineComponent({
     title: { type: String, default: '结构脚本' },
     /** 标题下方的一句说明（宿主按所在区块写，例如放在「列配置」里时说明与列的关系） */
     hint: { type: String, default: '' },
+    /** 启停开关：`false` = 停用（脚本保留、不执行）；缺省视为启用（老页面没有这个键） */
+    enabled: { type: Boolean, default: true },
   },
-  emits: ['update:modelValue'],
+  emits: ['update:modelValue', 'update:enabled'],
   setup(props, { emit }) {
     const isTable = computed(() => props.target !== 'chart');
     const valueKey = computed<'columns' | 'grids'>(() => (isTable.value ? 'columns' : 'grids'));
@@ -127,6 +130,9 @@ export const StructureScriptEditor = defineComponent({
 
     const savedSource = computed(() => String(props.modelValue ?? ''));
     const hasScript = computed(() => Boolean(savedSource.value.trim()));
+    /** 有脚本 + 未停用 = 真正参与渲染 */
+    const enabledFlag = computed(() => props.enabled !== false);
+    const active = computed(() => hasScript.value && enabledFlag.value);
     const visible = ref(false);
     const draft = ref('');
     const codeEditorRef = ref<{ insertAtCursor: (text: string) => void }>();
@@ -161,11 +167,29 @@ export const StructureScriptEditor = defineComponent({
     const savedValidation = computed(() => validate(savedSource.value, context.value));
     const draftValidation = computed(() => (visible.value ? validate(draft.value, context.value) : null));
 
-    const tagOf = (validation: ValidationState): { type: 'success' | 'warning' | 'info'; text: string } => {
-      if (validation.tone === 'ok') return { type: 'success', text: '已启用' };
-      if (validation.tone === 'warn') return { type: 'warning', text: '有错误' };
-      return { type: 'info', text: '未启用' };
-    };
+    /**
+     * 面板状态：未填写 / 已停用 / 启用（成功或报错）。
+     * 停用时不再试运行 —— 脚本不参与渲染，报错没有意义；错误仍在弹窗里实时校验。
+     */
+    const savedState = computed<{ type: 'success' | 'warning' | 'info'; tag: string; tone: StatusTone; text: string }>(
+      () => {
+        if (!hasScript.value) {
+          return { type: 'info', tag: '未启用', tone: 'muted', text: '未启用：留空时使用上面的可视化配置。' };
+        }
+        if (!enabledFlag.value) {
+          return {
+            type: 'info',
+            tag: '已停用',
+            tone: 'muted',
+            text: '已停用：脚本保留但不执行，使用上面的可视化配置。',
+          };
+        }
+        const validation = savedValidation.value;
+        if (validation.tone === 'ok') return { type: 'success', tag: '已启用', tone: 'ok', text: validation.text };
+        if (validation.tone === 'warn') return { type: 'warning', tag: '有错误', tone: 'warn', text: validation.text };
+        return { type: 'info', tag: '未启用', tone: 'muted', text: validation.text };
+      },
+    );
 
     const openDialog = () => {
       draft.value = savedSource.value;
@@ -183,6 +207,11 @@ export const StructureScriptEditor = defineComponent({
 
     const clearScript = () => {
       emit('update:modelValue', '');
+    };
+
+    /** 启停只动开关，不碰脚本源码：停用后源码仍在页面数据里 */
+    const setEnabled = (value: boolean) => {
+      emit('update:enabled', value);
     };
 
     const insert = (text: string) => {
@@ -258,6 +287,9 @@ export const StructureScriptEditor = defineComponent({
             写一个表达式，求值结果就是最终的{isTable.value ? '列数组' : '图表数组'}，例如{' '}
             <code class={dialogIntroCodeClass}>vars.isPrice ? [ … ] : [ … ]</code>
             ；需要 if / else 时也可以写函数体（用 return）。留空 = 使用可视化配置。
+            {hasScript.value && !enabledFlag.value ? (
+              <span> 当前已停用：保存只更新脚本内容，回到面板重新启用后才生效。</span>
+            ) : null}
           </div>
           <div class={editorWrapClass}>
             <CodeEditor
@@ -351,10 +383,27 @@ export const StructureScriptEditor = defineComponent({
       <div class={panelClass} data-structure-script>
         <div class={headClass}>
           <span class={titleClass}>{props.title}</span>
-          <ElTag size="small" type={tagOf(savedValidation.value).type} class={tagClass}>
-            {tagOf(savedValidation.value).text}
+          <span
+            class={switchWrapClass}
+            title={
+              !hasScript.value
+                ? '先编辑并保存脚本，才能启用'
+                : active.value
+                  ? '停用：保留脚本，但不再参与渲染'
+                  : '启用：按脚本生成结构'
+            }
+          >
+            <ElSwitch
+              modelValue={active.value}
+              size="small"
+              disabled={!hasScript.value}
+              onUpdate:modelValue={(value: string | number | boolean) => setEnabled(Boolean(value))}
+            />
+          </span>
+          <ElTag size="small" type={savedState.value.type} class={tagClass}>
+            {savedState.value.tag}
           </ElTag>
-          <span class={[statusTextClass, toneClassOf(savedValidation.value.tone)]}>{savedValidation.value.text}</span>
+          <span class={[statusTextClass, toneClassOf(savedState.value.tone)]}>{savedState.value.text}</span>
         </div>
         {props.hint ? <div class={hintClass}>{props.hint}</div> : null}
         <div class={actionsClass}>

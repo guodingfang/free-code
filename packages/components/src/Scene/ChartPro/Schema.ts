@@ -41,6 +41,7 @@ export default {
       dataField: '',
       configField: '',
       gridsScript: '',
+      gridsScriptEnabled: true,
       grids: [
         {
           title: '销售额与增长率',

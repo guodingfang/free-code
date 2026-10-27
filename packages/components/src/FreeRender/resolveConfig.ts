@@ -56,8 +56,14 @@ export function resolveConfig(mapItem: ComponentEntryType | undefined, dataStore
     }
   }
 
-  // —— 结构脚本源码先摘出：脚本里可能出现 {{ }}，不能被表达式引擎求值；运行时也不残留源码 ——
-  const { columnsScript = '', gridsScript = '', ...propsWithoutScripts } = (config.props || {}) as Record<string, any>;
+  // —— 结构脚本源码与启停开关先摘出：脚本里可能出现 {{ }}，不能被表达式引擎求值；运行时也不残留 ——
+  const {
+    columnsScript = '',
+    gridsScript = '',
+    columnsScriptEnabled,
+    gridsScriptEnabled,
+    ...propsWithoutScripts
+  } = (config.props || {}) as Record<string, any>;
 
   // —— 表达式求值（在声明式注入之后，避免覆盖已注入的 data/loading/error）——
   config.props = resolveExpressions(propsWithoutScripts, baseContext) as any;
@@ -66,7 +72,7 @@ export function resolveConfig(mapItem: ComponentEntryType | undefined, dataStore
   config.props = resolveBindingsDeep(config.props, baseContext, dictStore);
 
   // —— 结构脚本：按页面变量生成 columns / grids（在数据注入与表达式之后、组件消费之前）——
-  applyStructureScripts(config, { columnsScript, gridsScript }, baseContext);
+  applyStructureScripts(config, { columnsScript, gridsScript, columnsScriptEnabled, gridsScriptEnabled }, baseContext);
 
   return config;
 }
