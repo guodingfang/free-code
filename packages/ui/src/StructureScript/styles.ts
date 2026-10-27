@@ -36,6 +36,7 @@ export const tagClass = css({
     flexShrink: 0,
     height: '18px',
     padding: '0 6px',
+    borderRadius: '999px',
     fontSize: '11px',
     lineHeight: '16px',
   },
@@ -125,15 +126,36 @@ export const rightPanelClass = css({
   flexShrink: 0,
   width: '320px',
   borderLeft: '1px solid var(--border-color-light)',
+  background: 'var(--background-color-subtle)',
 });
 
 export const scrollContentClass = css({
   padding: '0 16px 20px',
 });
 
+/** 右栏顶部标题区：图标徽标 + 标题 */
+export const panelHeaderClass = css({
+  display: 'flex',
+  alignItems: 'center',
+  gap: '8px',
+  paddingTop: '14px',
+});
+
+export const panelHeaderIconClass = css({
+  display: 'inline-flex',
+  flexShrink: 0,
+  alignItems: 'center',
+  justifyContent: 'center',
+  width: '22px',
+  height: '22px',
+  borderRadius: '6px',
+  background: 'color-mix(in srgb, var(--primary-color) 12%, transparent)',
+  color: 'var(--primary-color)',
+});
+
 export const contextTitleClass = css({
   fontSize: '13px',
-  fontWeight: 500,
+  fontWeight: 600,
   color: 'var(--foreground-color-emphasis)',
 });
 
@@ -141,23 +163,76 @@ export const hintSpacingClass = css({
   marginTop: '4px',
 });
 
-export const sectionClass = css({
-  marginTop: '16px',
-  paddingTop: '12px',
+/** 右栏的数据项按类型收进折叠面板：面板头紧凑、无底色，分隔线用 token */
+export const collapseClass = css({
+  marginTop: '12px',
   borderTop: '1px solid var(--border-color-light)',
+  borderBottom: 'none',
+  '--el-collapse-border-color': 'var(--border-color-light)',
+  '& .el-collapse-item__header': {
+    minHeight: '34px',
+    lineHeight: '34px',
+    padding: '0',
+    fontSize: '12px',
+    background: 'transparent',
+  },
+  '& .el-collapse-item__arrow': {
+    flexShrink: 0,
+    marginLeft: '6px',
+    fontSize: '12px',
+    color: 'var(--foreground-color-secondary)',
+  },
+  // 悬停 / 展开时标题与图标转主色，给可点击的行一点反馈
+  '& .el-collapse-item__header:hover .structure-script-section-title, & .el-collapse-item__header:hover .structure-script-section-icon, & .el-collapse-item__header.is-active .structure-script-section-icon':
+    {
+      color: 'var(--primary-color)',
+    },
+  '& .el-collapse-item__wrap': {
+    background: 'transparent',
+  },
+  '& .el-collapse-item__content': {
+    paddingBottom: '12px',
+    fontSize: '12px',
+    lineHeight: '1.5',
+  },
 });
 
-export const sectionHeaderClass = css({
+/** 折叠面板头：类型图标 + 标题 + 右侧计数（箭头由 EP 渲染在最右） */
+export const collapseHeaderClass = css({
   display: 'flex',
-  alignItems: 'baseline',
-  justifyContent: 'space-between',
-  gap: '8px',
+  flex: 1,
+  alignItems: 'center',
+  gap: '6px',
+  minWidth: 0,
 });
 
-export const sectionTitleClass = css({
+export const collapseIconClass = css({
+  display: 'inline-flex',
+  flexShrink: 0,
+  alignItems: 'center',
+  justifyContent: 'center',
+  color: 'var(--foreground-color-secondary)',
+  transition: 'color 150ms',
+});
+
+export const collapseTitleClass = css({
   fontSize: '12px',
   fontWeight: 500,
   color: 'var(--foreground-color-emphasis)',
+  whiteSpace: 'nowrap',
+  transition: 'color 150ms',
+});
+
+/** 计数做成小胶囊：不抢标题，但比一行灰字更容易一眼扫到 */
+export const collapseMetaClass = css({
+  marginLeft: 'auto',
+  padding: '0 6px',
+  borderRadius: '999px',
+  background: 'var(--background-color-white)',
+  fontSize: '11px',
+  lineHeight: '16px',
+  color: 'var(--foreground-color-secondary)',
+  whiteSpace: 'nowrap',
 });
 
 export const cardListClass = css({
@@ -183,11 +258,13 @@ export const cardClass = css({
   fontFamily: 'inherit',
   transition: 'border-color 150ms, background-color 150ms',
   ':hover': {
-    borderColor: 'color-mix(in srgb, var(--primary-color) 35%, var(--border-color-light))',
-    background: 'var(--background-color-subtle)',
+    borderColor: 'color-mix(in srgb, var(--primary-color) 45%, var(--border-color-light))',
+    // 面板底色就是次级面，hover 不能再落到 subtle（会和背景糊在一起），改用主色淡染
+    background: 'color-mix(in srgb, var(--primary-color) 5%, var(--background-color-white))',
   },
   '&:hover .structure-script-chip': {
     opacity: 1,
+    transform: 'none',
   },
 });
 
@@ -211,7 +288,8 @@ export const cardMetaClass = css({
   overflow: 'hidden',
   textOverflow: 'ellipsis',
   whiteSpace: 'nowrap',
-  fontSize: '12px',
+  fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+  fontSize: '11px',
   lineHeight: '16px',
   color: 'var(--foreground-color-secondary)',
 });
@@ -229,24 +307,33 @@ export const insertChipClass = css({
   position: 'absolute',
   right: '8px',
   top: '8px',
-  borderRadius: '6px',
+  borderRadius: '999px',
   background: 'color-mix(in srgb, var(--primary-color) 10%, transparent)',
-  padding: '2px 6px',
+  padding: '2px 8px',
   fontSize: '11px',
   lineHeight: '16px',
   color: 'var(--primary-color)',
   opacity: 0,
-  transition: 'opacity 150ms',
+  transform: 'translateX(3px)',
+  transition: 'opacity 150ms, transform 150ms',
 });
 
 export const emptyHintClass = css({
+  display: 'flex',
+  alignItems: 'flex-start',
+  gap: '6px',
   marginTop: '8px',
   borderRadius: '6px',
-  background: 'var(--background-color-subtle)',
+  border: '1px dashed var(--border-color-light)',
+  background: 'var(--background-color-white)',
   padding: '6px 8px',
   fontSize: '11px',
   lineHeight: '16px',
   color: 'var(--foreground-color-secondary)',
+  '& svg': {
+    flexShrink: 0,
+    marginTop: '2px',
+  },
 });
 
 export const templateHintClass = css({

@@ -1,5 +1,6 @@
-import { computed, defineAsyncComponent, defineComponent, ref, type PropType } from 'vue';
-import { ElScrollbar, ElSwitch, ElTag } from 'element-plus';
+import { computed, defineAsyncComponent, defineComponent, ref, type PropType, type VNode } from 'vue';
+import { ElCollapse, ElCollapseItem, ElScrollbar, ElSwitch, ElTag } from 'element-plus';
+import { Braces, Info, Layers, Rows3, Sparkles, Variable } from '@free-code/icons';
 import {
   compileStructureScript,
   runStructureScript,
@@ -15,6 +16,11 @@ import {
   cardListClass,
   cardMetaClass,
   cardNameClass,
+  collapseClass,
+  collapseHeaderClass,
+  collapseIconClass,
+  collapseMetaClass,
+  collapseTitleClass,
   contextTitleClass,
   dialogIntroClass,
   dialogIntroCodeClass,
@@ -29,11 +35,10 @@ import {
   hintSpacingClass,
   insertChipClass,
   panelClass,
+  panelHeaderClass,
+  panelHeaderIconClass,
   rightPanelClass,
   scrollContentClass,
-  sectionClass,
-  sectionHeaderClass,
-  sectionTitleClass,
   statusTextClass,
   switchWrapClass,
   tagClass,
@@ -254,6 +259,22 @@ export const StructureScriptEditor = defineComponent({
 
     const rowsHint = computed(() => (props.rowKeys.length ? '' : '暂无数据行：rows 为 undefined，使用前请先判空。'));
 
+    /** 右栏折叠面板：变量与数据行最常用，默认展开；固定对象与片段按需展开 */
+    const openPanels = ref<string[]>(['vars', 'rows']);
+
+    const updateOpenPanels = (value: string | number | Array<string | number>) => {
+      openPanels.value = (Array.isArray(value) ? value : [value]).map(String);
+    };
+
+    /** 折叠面板头：类型图标 + 标题 + 右侧计数（箭头由 EP 渲染在最右） */
+    const panelTitle = (label: string, meta: string, icon: VNode) => (
+      <span class={collapseHeaderClass}>
+        <span class={[collapseIconClass, 'structure-script-section-icon']}>{icon}</span>
+        <span class={[collapseTitleClass, 'structure-script-section-title']}>{label}</span>
+        <span class={collapseMetaClass}>{meta}</span>
+      </span>
+    );
+
     const contextCard = (
       key: string,
       title: string,
@@ -304,65 +325,91 @@ export const StructureScriptEditor = defineComponent({
         <div class={rightPanelClass} data-structure-panel>
           <ElScrollbar style="position: absolute; inset: 0;" always data-structure-scroll>
             <div class={scrollContentClass} data-structure-context>
-              <div class={contextTitleClass}>可用上下文</div>
-              <div class={[hintClass, hintSpacingClass]}>点击卡片把名字插入到光标处；也可以直接写 ctx.vars.xxx。</div>
+              <div class={panelHeaderClass}>
+                <span class={panelHeaderIconClass}>
+                  <Braces size={14} />
+                </span>
+                <span class={contextTitleClass}>可用上下文</span>
+              </div>
+              <div class={[hintClass, hintSpacingClass]}>点击卡片把名字插入到光标处；也可以直接写 vars.变量名。</div>
 
-              <div class={[sectionHeaderClass, sectionClass]}>
-                <span class={sectionTitleClass}>页面变量</span>
-                <span class={hintClass}>vars · {variableItems.value.length} 项</span>
-              </div>
-              <div class={[hintClass, hintSpacingClass]}>脚本里写 vars.变量名 读当前值；变量变化会自动重算结构。</div>
-              {variablesHint.value ? <div class={emptyHintClass}>{variablesHint.value}</div> : null}
-              <div class={cardListClass}>
-                {variableItems.value.map((item) =>
-                  contextCard(
-                    item.name,
-                    item.name,
-                    `vars.${item.name} = ${item.preview}`,
-                    item.type,
-                    `vars.${item.name}`,
-                  ),
-                )}
-              </div>
+              <ElCollapse class={collapseClass} modelValue={openPanels.value} onUpdate:modelValue={updateOpenPanels}>
+                <ElCollapseItem
+                  name="vars"
+                  v-slots={{
+                    title: () => panelTitle('页面变量', `vars · ${variableItems.value.length}`, <Variable size={13} />),
+                  }}
+                >
+                  <div class={hintClass}>脚本里写 vars.变量名 读当前值；变量变化会自动重算结构。</div>
+                  {variablesHint.value ? (
+                    <div class={emptyHintClass}>
+                      <Info size={12} />
+                      <span>{variablesHint.value}</span>
+                    </div>
+                  ) : null}
+                  <div class={cardListClass}>
+                    {variableItems.value.map((item) =>
+                      contextCard(
+                        item.name,
+                        item.name,
+                        `vars.${item.name} = ${item.preview}`,
+                        item.type,
+                        `vars.${item.name}`,
+                      ),
+                    )}
+                  </div>
+                </ElCollapseItem>
 
-              <div class={[sectionHeaderClass, sectionClass]}>
-                <span class={sectionTitleClass}>数据行字段</span>
-                <span class={hintClass}>rows · {props.rowKeys.length} 项</span>
-              </div>
-              <div class={[hintClass, hintSpacingClass]}>
-                rows 是接口返回里按 dataField 取出的行数组；点字段插入 rows[0].字段名。
-              </div>
-              {rowsHint.value ? <div class={emptyHintClass}>{rowsHint.value}</div> : null}
-              <div class={cardListClass}>
-                {props.rowKeys.map((key) => contextCard(key, key, `rows[0].${key}`, '', `rows[0].${key}`))}
-              </div>
+                <ElCollapseItem
+                  name="rows"
+                  v-slots={{
+                    title: () => panelTitle('数据行字段', `rows · ${props.rowKeys.length}`, <Rows3 size={13} />),
+                  }}
+                >
+                  <div class={hintClass}>rows 是接口返回里按 dataField 取出的行数组；点字段插入 rows[0].字段名。</div>
+                  {rowsHint.value ? (
+                    <div class={emptyHintClass}>
+                      <Info size={12} />
+                      <span>{rowsHint.value}</span>
+                    </div>
+                  ) : null}
+                  <div class={cardListClass}>
+                    {props.rowKeys.map((key) => contextCard(key, key, `rows[0].${key}`, '', `rows[0].${key}`))}
+                  </div>
+                </ElCollapseItem>
 
-              <div class={[sectionHeaderClass, sectionClass]}>
-                <span class={sectionTitleClass}>上下文对象</span>
-                <span class={hintClass}>固定名字</span>
-              </div>
-              <div class={cardListClass}>
-                {contextObjects.value.map((item) =>
-                  contextCard(item.name, item.name, '', item.kind, item.name, item.description),
-                )}
-              </div>
+                <ElCollapseItem
+                  name="objects"
+                  v-slots={{
+                    title: () => panelTitle('上下文对象', `${contextObjects.value.length} 项`, <Layers size={13} />),
+                  }}
+                >
+                  <div class={cardListClass}>
+                    {contextObjects.value.map((item) =>
+                      contextCard(item.name, item.name, '', item.kind, item.name, item.description),
+                    )}
+                  </div>
+                </ElCollapseItem>
 
-              <div class={[sectionHeaderClass, sectionClass]}>
-                <span class={sectionTitleClass}>插入片段</span>
-              </div>
-              <div class={hintSpacingClass}>
-                <Button size="small" onClick={insertTemplate}>
-                  生成{isTable.value ? '列' : '图表'}模板
-                </Button>
-              </div>
-              <div class={templateHintClass}>
-                {isTable.value
-                  ? '表达式求值（或 return）的结果就是最终列；base 是上面可视化配置的列数组。'
-                  : '表达式求值（或 return）的结果就是最终结构；base 是上面可视化配置的图表数组。'}
-              </div>
-              <div class={[hintClass, hintSpacingClass]}>
-                脚本里还能用 data（接口原始返回）与 props（组件其它属性）。
-              </div>
+                <ElCollapseItem
+                  name="snippets"
+                  v-slots={{ title: () => panelTitle('插入片段', '模板', <Sparkles size={13} />) }}
+                >
+                  <div class={actionsClass}>
+                    <Button size="small" onClick={insertTemplate}>
+                      生成{isTable.value ? '列' : '图表'}模板
+                    </Button>
+                  </div>
+                  <div class={templateHintClass}>
+                    {isTable.value
+                      ? '表达式求值（或 return）的结果就是最终列；base 是上面可视化配置的列数组。'
+                      : '表达式求值（或 return）的结果就是最终结构；base 是上面可视化配置的图表数组。'}
+                  </div>
+                  <div class={[hintClass, hintSpacingClass]}>
+                    脚本里还能用 data（接口原始返回）与 props（组件其它属性）。
+                  </div>
+                </ElCollapseItem>
+              </ElCollapse>
             </div>
           </ElScrollbar>
         </div>
