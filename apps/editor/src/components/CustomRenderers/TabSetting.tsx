@@ -3,7 +3,7 @@ import { computed, defineComponent } from 'vue';
 import { createId } from '@free-code/utils';
 import { useEditorStore, usePageStore } from '@free-code/store';
 import { findNodeById } from '@free-code/store/src/modules/editor/treeUtils';
-import { TabConfig } from '@free-code/components';
+import { configRegistry } from '@free-code/components';
 import type { ComItemType } from '@free-code/types';
 import { Button } from '@free-code/ui';
 
@@ -52,7 +52,7 @@ export default defineComponent({
     };
 
     const handleCreate = () => {
-      const { config, events, methods = [] }: any = TabConfig || {};
+      const { config, events, methods = [] }: any = configRegistry.Tab || {};
       const tabIndex = nextTabIndex();
 
       editorStore.addChildElements({

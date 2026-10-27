@@ -12,6 +12,7 @@ import {
   ElSelect,
   ElSwitch,
 } from 'element-plus';
+import IconPicker from '../IconPicker/IconPicker';
 import type { FormSchemaItem } from './types';
 
 type FormModel = Record<string, any>;
@@ -110,6 +111,16 @@ const NumberInput = (form: FormModel, props: FormSchemaItem) => (
   <ElInputNumber {...(props.props || {})} v-model={form[props.value]} controls-position="right" />
 );
 
+/** 图标选择器：`props.props` 可透传 prefix / icons / autoFetch / pageSize（见 IconPicker） */
+const Icon = (form: FormModel, props: FormSchemaItem) => (
+  <IconPicker
+    {...(props.props || {})}
+    modelValue={form[props.value] || ''}
+    onUpdate:modelValue={(value: string) => (form[props.value] = value)}
+    onChange={props.change}
+  />
+);
+
 /** 根据 type 渲染对应的控件 */
 export const renderItem = (form: FormModel, props: FormSchemaItem, fullPlaceholder: boolean) => {
   switch (props.type) {
@@ -133,6 +144,8 @@ export const renderItem = (form: FormModel, props: FormSchemaItem, fullPlacehold
       return Color(form, props);
     case 'number':
       return NumberInput(form, props);
+    case 'icon':
+      return Icon(form, props);
     default:
       return null;
   }

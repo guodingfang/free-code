@@ -27,8 +27,8 @@ export const usePageActions = () => {
     saving.value = true;
     try {
       const schema = JSON.parse(JSON.stringify(toRaw(pageStore.$state)));
-      // moduleName 是后端按 moduleId 派生的只读展示字段，不写回页面 JSON：
-      // 落库只会有模块改名后留下的旧名字，读取时后端还会再覆盖一次。
+      // moduleName 来自 modules/detail 的只读展示字段，不写回页面 JSON：
+      // 落库只会有模块改名后留下的旧名字。
       delete schema.moduleName;
       const meta = await savePageSchemaApi({ pageId, schema, operator: userStore.name });
       if (meta) ElMessage.success('已保存');

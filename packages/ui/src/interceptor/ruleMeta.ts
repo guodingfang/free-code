@@ -10,7 +10,13 @@
  * when 条件为单行文本（桶导出组件不承载 monaco CodeEditor）。
  * enabled 开关默认 true；关闭时存 enabled:false（运行时跳过该规则）。
  */
-import type { AfterRequestRule, BeforeRequestRule, RequestInterceptors } from '@free-code/types';
+import {
+  ENV_KEYS,
+  type AfterRequestRule,
+  type BeforeRequestRule,
+  type EnvKey,
+  type RequestInterceptors,
+} from '@free-code/types';
 
 export type Phase = 'before' | 'after';
 
@@ -172,6 +178,8 @@ export interface EditableRow {
   value: string;
   message: string;
   when: string;
+  /** 分环境取值（文本态；键存在 = 覆盖，空文本不落键 = 继承 value / message） */
+  valueByEnv: Partial<Record<EnvKey, string>>;
 }
 
 export const emptyRow = (phase: Phase): EditableRow => ({
@@ -183,6 +191,7 @@ export const emptyRow = (phase: Phase): EditableRow => ({
   value: '',
   message: '',
   when: '',
+  valueByEnv: {},
 });
 
 const NUMBER_LITERAL_RE = /^-?\d+(\.\d+)?([eE][+-]?\d+)?/;
@@ -265,6 +274,46 @@ export function stringifyValue(value: unknown): string {
   }
 }
 
+/**
+ * 分环境值 → 文本（raw JSON → 可编辑文本）。
+ *
+ * 与 stringifyValue 的差别是必须能**无损往返**：显式 `''` 要写成 `""`、`null` 要写成 `null`，
+ * 否则再次打开表单时会被当成「未覆盖」或改型。字符串做一次 parseValueText 往返校验，
+ * 会被改型（如 `"null"`、`"1.5"`、带首尾空格）时改用 JSON 字符串字面量保原样。
+ */
+export function stringifyEnvValue(value: unknown): string {
+  if (value === null) return 'null';
+  if (typeof value === 'string') return parseValueText(value) === value ? value : JSON.stringify(value);
+  return stringifyValue(value);
+}
+
+/** 分环境 raw 映射 → 文本映射（未知环境键原样保留，UI 只渲染 ENV_KEYS） */
+export function stringifyEnvMap(source?: Record<string, unknown> | null): Partial<Record<EnvKey, string>> {
+  const result: Partial<Record<EnvKey, string>> = {};
+  if (!source || typeof source !== 'object' || Array.isArray(source)) return result;
+  Object.keys(source).forEach((key) => {
+    if (source[key] !== undefined) result[key as EnvKey] = stringifyEnvValue(source[key]);
+  });
+  return result;
+}
+
+/** 文本映射 → 分环境 raw 映射；留空 = 不覆盖，全部留空返回 undefined（不落键） */
+export function parseEnvMap(source?: Partial<Record<EnvKey, string>> | null): Record<string, unknown> | undefined {
+  const result: Record<string, unknown> = {};
+  Object.keys(source || {}).forEach((key) => {
+    const text = source?.[key as EnvKey];
+    if (typeof text !== 'string' || !text.trim()) return;
+    result[key] = parseValueText(text);
+  });
+  return Object.keys(result).length ? result : undefined;
+}
+
+/** 实际被覆盖的环境（按 ENV_KEYS 顺序；供徽标 / tooltip） */
+export function envOverrideKeys(source?: Partial<Record<EnvKey, unknown>> | null): EnvKey[] {
+  if (!source || typeof source !== 'object' || Array.isArray(source)) return [];
+  return ENV_KEYS.filter((env) => Object.prototype.hasOwnProperty.call(source, env) && source[env] !== undefined);
+}
+
 /** 生成存储读取表达式；key 用 JSON.stringify 转义，含引号 / 反斜杠也不会写坏表达式 */
 export function storageExpr(ref: StorageRef): string {
   const method = ref.asJson ? 'json' : 'getItem';
@@ -304,6 +353,7 @@ export function rowFromRule(phase: Phase, rule: any): EditableRow {
     value: stringifyValue(rule?.value),
     message: rule?.message ?? '',
     when: rule?.when ?? '',
+    valueByEnv: stringifyEnvMap(rule?.valueByEnv),
   };
 }
 
@@ -349,6 +399,9 @@ export function buildRule(row: EditableRow): Record<string, unknown> | undefined
   if (needMessage(row.op)) rule.message = row.message.trim();
   if (row.path.trim()) rule.path = row.path.trim();
   if (hasValueField(row.op)) rule.value = parseValueText(row.value);
+  // 分环境覆盖：普通 op 覆盖 value，fail 覆盖 message（运行时同一套选择逻辑）
+  const valueByEnv = parseEnvMap(row.valueByEnv);
+  if (valueByEnv && (hasValueField(row.op) || row.op === 'fail')) rule.valueByEnv = valueByEnv;
   if (row.when.trim()) rule.when = row.when.trim();
   if (row.enabled === false) rule.enabled = false;
   return rule;

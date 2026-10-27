@@ -25,6 +25,7 @@ import {
   type EffectType,
 } from '@free-code/types';
 import { Title, addButtonClass, iconButtonClass } from '../common';
+import { confirmDelete } from '@/utils/confirm';
 
 const rootClass = 'pb-1';
 
@@ -128,10 +129,16 @@ export default defineComponent({
       if (target instanceof HTMLElement) playEffectOnce(target, effect);
     };
 
-    const handleEffectCommand = (command: string, index: number) => {
-      if (command === 'up') moveEffect(index, -1);
-      else if (command === 'down') moveEffect(index, 1);
-      else if (command === 'remove') removeEffect(index);
+    const handleEffectCommand = async (command: string, effectIndex: number) => {
+      if (command === 'up') moveEffect(effectIndex, -1);
+      else if (command === 'down') moveEffect(effectIndex, 1);
+      else if (command === 'remove') {
+        const effect = effects.value[effectIndex];
+        if (!effect) return;
+        const ok = await confirmDelete(`确定删除「${EFFECT_PRESET_META[effect.type].label}」效果吗？`);
+        if (!ok) return;
+        removeEffect(effectIndex);
+      }
     };
 
     const renderTrigger = (effect: EffectConfig, index: number) => {

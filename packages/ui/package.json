@@ -7,6 +7,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./Form": "./src/Form/index.ts",
+    "./IconPicker": "./src/IconPicker/index.ts",
     "./Dialog": "./src/Dialog/index.ts",
     "./JsonViewer": "./src/JsonViewer/index.ts",
     "./src/Themes": "./src/Themes/index.ts",

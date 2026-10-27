@@ -2,8 +2,8 @@ import { defineComponent, ref, watch, onMounted, onUnmounted } from 'vue';
 import * as monaco from 'monaco-editor';
 import { editor } from 'monaco-editor';
 import { css } from '@emotion/css';
-import { useDark } from '@vueuse/core';
 import { Maximize2 } from '@free-code/icons';
+import { useTheme } from '../Themes';
 import CodeEditorDialog from './CodeEditorDialog';
 
 const wrapClass = css({
@@ -82,7 +82,10 @@ export default defineComponent({
   setup: (props, { emit, expose }) => {
     const editorContainer = ref();
     const dialogRef = ref<{ openDialog: () => void }>();
-    const isDark = useDark();
+    // 主题用共享的 isDark，不用 vueuse 的 useDark()：
+    // 后者只在初始化时读 localStorage，主题切换是同标签页写入，
+    // useStorage 监听不到（storage 事件只在其它标签页触发），表现就是必须刷新才换主题。
+    const { isDark } = useTheme();
     let editor: editor.IStandaloneCodeEditor | null = null;
     let contentDisposable: monaco.IDisposable | null = null;
 

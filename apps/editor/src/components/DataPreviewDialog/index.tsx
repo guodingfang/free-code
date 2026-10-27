@@ -25,6 +25,7 @@ export default defineComponent({
         contentPadding="0"
         autoHeight
         contentHeight="62vh"
+        scrollable={false}
         align-center
       >
         <JsonViewer

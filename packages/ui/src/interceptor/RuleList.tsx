@@ -3,8 +3,17 @@ import { ElButton, ElIcon, ElPopconfirm, ElSwitch, ElTooltip } from 'element-plu
 import { ArrowDown, ArrowUp, Delete, EditPen, Plus } from '@element-plus/icons-vue';
 import { css, cx } from '@emotion/css';
 import type { RequestInterceptors } from '@free-code/types';
+import { ENV_SHORT_LABELS } from '@free-code/types';
 import RuleFormDialog from './RuleFormDialog';
-import { OP_META, normalizeInterceptors, rowFromRule, rowSummary, type EditableRow, type Phase } from './ruleMeta';
+import {
+  OP_META,
+  envOverrideKeys,
+  normalizeInterceptors,
+  rowFromRule,
+  rowSummary,
+  type EditableRow,
+  type Phase,
+} from './ruleMeta';
 import type { ContextCandidate } from './contextCandidates';
 
 const rootCss = css({
@@ -124,6 +133,17 @@ const condCss = css({
   background: 'color-mix(in srgb, var(--warning-color) 16%, transparent)',
   cursor: 'help',
 });
+/** 分环境取值徽标（哪些环境单独覆盖了值） */
+const envCss = css({
+  flexShrink: 0,
+  fontSize: '10px',
+  lineHeight: '16px',
+  borderRadius: '3px',
+  padding: '0 4px',
+  color: 'var(--info-color)',
+  background: 'color-mix(in srgb, var(--info-color) 16%, transparent)',
+  cursor: 'help',
+});
 const actionsCss = css({
   display: 'flex',
   alignItems: 'center',
@@ -227,8 +247,11 @@ export default defineComponent({
       const isReadonly = props.readonly;
       const rows = rowsOf(phase);
       const isDisabled = !row.enabled;
+      const envKeys = envOverrideKeys(row.valueByEnv);
+      const envSummary = envKeys.map((env) => `${env}=${row.valueByEnv[env]}`).join('；');
       const tooltip = [
         rowSummary(row),
+        envKeys.length ? `（分环境值：${envSummary}）` : '',
         row.when.trim() ? '（含生效条件，运行期判定）' : '',
         isDisabled ? '（已停用）' : '',
       ]
@@ -258,42 +281,55 @@ export default defineComponent({
               条件
             </span>
           ) : null}
+          {envKeys.length ? (
+            <span class={envCss} title={`分环境值：${envSummary}`}>
+              分环境 {envKeys.map((env) => ENV_SHORT_LABELS[env]).join('/')}
+            </span>
+          ) : null}
           <div class={cx(actionsCss, 'fc-rule-actions')}>
-            <ElButton text size="small" class={opBtnCss} onClick={() => openForm(phase, index)}>
-              <ElIcon size={13}>
-                <EditPen />
-              </ElIcon>
-            </ElButton>
+            <ElTooltip content={isReadonly ? '查看规则' : '编辑规则'} placement="top">
+              <ElButton text size="small" class={opBtnCss} onClick={() => openForm(phase, index)}>
+                <ElIcon size={13}>
+                  <EditPen />
+                </ElIcon>
+              </ElButton>
+            </ElTooltip>
             {isReadonly ? null : (
               <>
-                <ElButton
-                  text
-                  size="small"
-                  class={opBtnCss}
-                  disabled={index === 0}
-                  onClick={() => move(phase, index, -1)}
-                >
-                  <ElIcon size={13}>
-                    <ArrowUp />
-                  </ElIcon>
-                </ElButton>
-                <ElButton
-                  text
-                  size="small"
-                  class={opBtnCss}
-                  disabled={index === rows.length - 1}
-                  onClick={() => move(phase, index, 1)}
-                >
-                  <ElIcon size={13}>
-                    <ArrowDown />
-                  </ElIcon>
-                </ElButton>
-                <ElPopconfirm title="删除该规则？" width="160px" onConfirm={() => removeRow(phase, index)}>
-                  <ElButton text size="small" type="danger" class={opBtnCss}>
+                <ElTooltip content="上移" placement="top">
+                  <ElButton
+                    text
+                    size="small"
+                    class={opBtnCss}
+                    disabled={index === 0}
+                    onClick={() => move(phase, index, -1)}
+                  >
                     <ElIcon size={13}>
-                      <Delete />
+                      <ArrowUp />
                     </ElIcon>
                   </ElButton>
+                </ElTooltip>
+                <ElTooltip content="下移" placement="top">
+                  <ElButton
+                    text
+                    size="small"
+                    class={opBtnCss}
+                    disabled={index === rows.length - 1}
+                    onClick={() => move(phase, index, 1)}
+                  >
+                    <ElIcon size={13}>
+                      <ArrowDown />
+                    </ElIcon>
+                  </ElButton>
+                </ElTooltip>
+                <ElPopconfirm title="删除该规则？" width="160px" onConfirm={() => removeRow(phase, index)}>
+                  <ElTooltip content="删除规则" placement="top">
+                    <ElButton text size="small" type="danger" class={opBtnCss}>
+                      <ElIcon size={13}>
+                        <Delete />
+                      </ElIcon>
+                    </ElButton>
+                  </ElTooltip>
                 </ElPopconfirm>
               </>
             )}
@@ -353,6 +389,9 @@ export default defineComponent({
           contextCandidates={props.contextCandidates}
           onUpdate:modelValue={(visible: boolean) => (formVisible.value = visible)}
           onSubmit={onFormSubmit}
+          onDelete={() => {
+            if (formIndex.value >= 0) removeRow(formPhase.value, formIndex.value);
+          }}
         />
       </>
     );

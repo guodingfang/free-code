@@ -3,7 +3,46 @@ import type { VxeGridPropTypes, VxeTablePropTypes, VxeTableDefines } from 'vxe-t
 import { VxeGrid } from 'vxe-table';
 import 'vxe-table/lib/style.css';
 import 'vxe-pc-ui/lib/style.css';
-import { css } from '@emotion/css';
+import { css, keyframes } from '@emotion/css';
+
+/** 加载环旋转 / 遮罩淡入：vxe 默认的字体图标弹跳在表格上观感太重 */
+const loadingSpin = keyframes({
+  from: { transform: 'rotate(0deg)' },
+  to: { transform: 'rotate(360deg)' },
+});
+
+const loadingFadeIn = keyframes({
+  from: { opacity: 0 },
+  to: { opacity: 1 },
+});
+
+/**
+ * 加载态内容：自带的旋转环 + 文案。
+ * 不用 vxe 的默认加载内容 —— 它依赖图标字体和 i18n 注册，admin 没注册时
+ * 只剩一个遮罩（图标字形为空、文案为空），看起来就是「黑幕，没有提示」。
+ */
+const loadingContentCss = css({
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'center',
+  gap: '8px',
+});
+
+const loadingRingCss = css({
+  width: '22px',
+  height: '22px',
+  border: '2px solid color-mix(in srgb, var(--primary-color) 18%, transparent)',
+  borderTopColor: 'var(--primary-color)',
+  borderRadius: '50%',
+  animation: `${loadingSpin} 0.75s linear infinite`,
+});
+
+const loadingTextCss = css({
+  fontSize: '12px',
+  lineHeight: '16px',
+  letterSpacing: '0.04em',
+  color: 'var(--foreground-color-secondary)',
+});
 
 const containerCss = css({
   width: '100%',
@@ -40,6 +79,34 @@ const containerCss = css({
     },
     '::-webkit-scrollbar-thumb': {
       borderRadius: '2px',
+    },
+
+    /**
+     * 加载遮罩：取当前作用域的主题表面（72%）+ 毛玻璃，代替 vxe 默认的黑罩。
+     * 内容由下方 `loading` 插槽提供，这里只管遮罩本身。
+     */
+    '.vxe-loading': {
+      backgroundColor: 'color-mix(in srgb, var(--background-color) 72%, transparent)',
+      backdropFilter: 'blur(2px)',
+      '&.is--visible': {
+        animation: `${loadingFadeIn} 0.18s ease-out`,
+      },
+    },
+
+    /**
+     * 没有注册 `VxeLoading` 组件时（本项目只引了 vxe 的样式），vxe 会把 loading 插槽
+     * 渲染进这个退化容器：`display:block` 的全尺寸绝对定位壳，既没有居中也没有背景，
+     * 内容会贴在左上角。背景此时由 `.vxe-grid.is--loading::before` 提供，
+     * 这里只补居中与淡入，不再叠一层底色。
+     */
+    '.vxe-loading--custom-wrapper': {
+      backdropFilter: 'blur(2px)',
+      '&.is--visible': {
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        animation: `${loadingFadeIn} 0.18s ease-out`,
+      },
     },
   },
 });
@@ -90,8 +157,7 @@ export default defineComponent({
       getFullData: () => vxeTableRef.value?.getFullData(),
       getCheckboxRecords: () => vxeTableRef.value?.getCheckboxRecords(),
       reloadData: (data: VxeTablePropTypes.Data) => vxeTableRef.value?.reloadData(data),
-      setMergeCells: (mergeCells: VxeTableDefines.MergeOptions[]) =>
-        vxeTableRef.value?.setMergeCells(mergeCells),
+      setMergeCells: (mergeCells: VxeTableDefines.MergeOptions[]) => vxeTableRef.value?.setMergeCells(mergeCells),
       reloadRequest: () => vxeTableRef.value?.commitProxy('reload'),
       queryRequest: () => vxeTableRef.value?.commitProxy('query'),
     });
@@ -102,7 +168,16 @@ export default defineComponent({
           ref={vxeTableRef}
           columns={props.columns}
           data={props.tableData}
-          v-slots={columnSlots.value}
+          v-slots={{
+            ...columnSlots.value,
+            // 自定义加载内容：vxe 默认内容依赖图标字体/i18n，缺注册时只剩黑罩
+            loading: () => (
+              <div class={loadingContentCss}>
+                <span class={loadingRingCss}></span>
+                <span class={loadingTextCss}>加载中…</span>
+              </div>
+            ),
+          }}
           {...props.gridOptions}
           {...props.gridEvents}
           {...({ class: 'table-grid' } as any)}

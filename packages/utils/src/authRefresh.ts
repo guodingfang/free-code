@@ -1,5 +1,7 @@
-import axios, { AxiosHeaders } from 'axios';
-import type { AxiosInstance, AxiosResponse, InternalAxiosRequestConfig } from 'axios';
+import axios from 'axios';
+import type { AxiosInstance } from 'axios';
+import type { RequestClient } from '@free-code/request';
+import { authenticateResponseInterceptor } from '@free-code/request';
 import type { ApiResponse, RefreshResult } from '@free-code/types';
 
 /**
@@ -8,9 +10,9 @@ import type { ApiResponse, RefreshResult } from '@free-code/types';
  *
  * 改动本文件前务必先读三条**承重**结构：
  *
- * 1. **按 URL 排除，不按 code。** 业务码 1002 是双语义的：`/auth/exchange` 的 1002 表示
- *    "兑换失败，照常启动"（契约 §4.9 明确要求，**绝不能**触发刷新），而普通请求的 1002
- *    才是"该刷新了"。所以判定依据必须是 URL，不是 code。
+ * 1. **code 只用来识别失效，URL 才决定要不要刷新。** 业务码 1002 是双语义的：`/auth/exchange`
+ *    的 1002 表示"兑换失败，照常启动"（契约 §4.9 明确要求，**绝不能**触发刷新），而普通请求的
+ *    1002 才是"该刷新了"。所以识别出 1002（或 401）之后，必须再过一遍 URL 排除名单。
  * 2. **单飞（single-flight）。** 模块级 refreshPromise，并发请求共享同一次刷新。若 N 个请求
  *    各自去换令牌，服务端会把第 2 个起的旋转判成令牌泄露（复用检测），吊销整个 family
  *    → 用户被踢下线。这是"不做单飞"的真实后果，不是优化项。
@@ -21,6 +23,9 @@ import type { ApiResponse, RefreshResult } from '@free-code/types';
  *
  * 刻意不做：主动/静默刷新（`expiresIn` 只落契约，前端不消费——按点刷新会造出
  * "所有标签页同时苏醒去刷新"的新竞态）；把 refresh token 挪进 HttpOnly Cookie。
+ *
+ * 失效识别、换牌、重放本身在 `@free-code/request` 的 `authenticateResponseInterceptor`；
+ * 本文件只留策略：令牌存取、单飞（模块级 refreshPromise）、跨标签页协调、失败语义。
  */
 
 export const ACCESS_TOKEN_KEY = 'token';
@@ -37,12 +42,8 @@ const REFRESH_EXCLUDED_URLS = ['/auth/login', '/auth/logout', '/auth/exchange', 
 /** 刷新请求必须带超时：单飞的 Promise 若永不 settle，所有并发请求会一起挂住 */
 const REFRESH_TIMEOUT = 10_000;
 
-/** 重放标记，防"重放 → 又 1002 → 再刷新"的死循环 */
-const REPLAY_FLAG = '__authReplayed';
-
-interface RetriableConfig extends InternalAxiosRequestConfig {
-  [REPLAY_FLAG]?: boolean;
-}
+/** 业务码 1002 = 缺少/过期认证信息（HTTP 200 + 非零 code，见 `authenticateResponseInterceptor`） */
+const AUTH_EXPIRED_CODE = 1002;
 
 const storage = (): Storage | null => (typeof localStorage !== 'undefined' ? localStorage : null);
 
@@ -52,6 +53,14 @@ export function getAccessToken(): string {
 
 export function getRefreshToken(): string {
   return storage()?.getItem(REFRESH_TOKEN_KEY) || '';
+}
+
+/**
+ * 统一的 Authorization 头格式。请求拦截器（挂令牌）与刷新后的重放共用同一份，
+ * 避免「重放用 Bearer、正常请求用别的拼法」这种两处各写一遍的漂移（invest-pro 的 `formatToken`）。
+ */
+export function formatAccessToken(token: string): string {
+  return `Bearer ${token}`;
 }
 
 export function clearTokens(): void {
@@ -182,13 +191,6 @@ function refreshOnce(bare: AxiosInstance): Promise<string> {
   return refreshPromise;
 }
 
-/** 用新令牌重放原请求；打标防循环 */
-function replay(client: AxiosInstance, config: RetriableConfig, token: string): Promise<AxiosResponse> {
-  const headers = AxiosHeaders.from(config.headers);
-  headers.set('authorization', 'Bearer ' + token);
-  return client.request({ ...config, headers, [REPLAY_FLAG]: true } as RetriableConfig);
-}
-
 /**
  * 已挂过刷新的实例集合。
  *
@@ -199,47 +201,39 @@ function replay(client: AxiosInstance, config: RetriableConfig, token: string): 
 const installedClients = new WeakSet<AxiosInstance>();
 
 /**
- * 把刷新逻辑挂到 axios 实例上（本包 axios.ts 的 HttpClient 调用）。
+ * 把刷新策略挂到请求客户端上（本包 axios.ts 的 HttpClient 与各 app 的 RequestClient 调用）。
  *
- * 两个分支都要挂：mock 的失效是 HTTP 200 + code 1002（成功分支），
- * 真实网关对过期 token 可能直接回 HTTP 401（失败分支）——契约没定死，所以两条都实现。
+ * 机制（识别失效 → 排队换牌 → 重放一次）在 `@free-code/request` 的 `authenticateResponseInterceptor`，
+ * 本文件只负责策略：令牌存哪、怎么换（单飞）、哪些 URL 不碰、彻底失效后通知谁。
+ *
+ * ⚠️ 必须挂在 `defaultResponseInterceptor` **之前**（调用点见各 app 的 `api/request.ts`）：
+ * 解包之后业务码 1002 就没了，排在后面等于没有刷新。
  */
-export function installAuthRefresh(client: AxiosInstance): void {
-  if (installedClients.has(client)) return;
-  installedClients.add(client);
+export function installAuthRefresh(client: RequestClient): void {
+  const axiosInstance = client.instance;
+  if (installedClients.has(axiosInstance)) return;
+  installedClients.add(axiosInstance);
 
   // 刷新自己必须走裸实例：否则又会走进本文件的拦截器（refresh 虽在排除名单里，但重放逻辑
   // 不该被嵌套触发）。baseURL 直接取被包装实例的，保证只有一处真相。
-  const bare = axios.create({ baseURL: client.defaults.baseURL, timeout: REFRESH_TIMEOUT });
+  const bare = axios.create({ baseURL: axiosInstance.defaults.baseURL, timeout: REFRESH_TIMEOUT });
 
   const shouldRefresh = (url?: string): boolean =>
     !!url && !REFRESH_EXCLUDED_URLS.some((excluded) => url.includes(excluded));
 
-  client.interceptors.response.use(
-    async (response) => {
-      const config = response.config as RetriableConfig;
-      // mock 走这条：HTTP 200 + code 1002
-      if ((response.data as ApiResponse<unknown> | undefined)?.code !== 1002) return response;
-      if (config[REPLAY_FLAG] || !shouldRefresh(config.url)) return response;
-      try {
-        return await replay(client, config, await refreshOnce(bare));
-      } catch {
-        // 刷新失败：凭据已清（网络问题则保留）。把原始响应交回调用方，
-        // 各端照旧走自己的未登录分支（如 fetchUserInfo → logout → 守卫跳登录）。
-        return response;
-      }
-    },
-    async (error) => {
-      const config = error?.config as RetriableConfig | undefined;
-      // 真实网关走这条：HTTP 401
-      if (config && error?.response?.status === 401 && !config[REPLAY_FLAG] && shouldRefresh(config.url)) {
-        try {
-          return await replay(client, config, await refreshOnce(bare));
-        } catch {
-          // 落到下面 reject 原始错误
-        }
-      }
-      return Promise.reject(error);
-    },
-  );
+  const { fulfilled, rejected } = authenticateResponseInterceptor({
+    client,
+    // 单飞留在本文件（模块级 refreshPromise）：同一页面里可能有多个客户端（HttpClient + 各端
+    // RequestClient），单飞必须是进程级的，不能每个客户端各换一次牌 —— 服务端会把第 2 次起的
+    // 旋转判成令牌复用并吊销整个 family。拦截器负责的是**同一个客户端内**的排队。
+    doRefreshToken: () => refreshOnce(bare),
+    doReAuthenticate: () => onExpired(),
+    formatToken: formatAccessToken,
+    expiredCode: AUTH_EXPIRED_CODE,
+    isRefreshExcluded: (url) => !shouldRefresh(url),
+  });
+
+  // 直接在实例上 use，而不是走 client.addResponseInterceptor —— 后者只能保证「同一实例内」的
+  // 注册顺序，而这里依赖的是「先于 defaultResponseInterceptor」，由调用点保证（见上方注释）。
+  axiosInstance.interceptors.response.use(fulfilled, rejected);
 }

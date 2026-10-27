@@ -1,4 +1,4 @@
-import { defineComponent, reactive, ref, onMounted } from 'vue';
+import { defineComponent, reactive, ref, onMounted, computed } from 'vue';
 import { ElButton, ElMessage, ElMessageBox, ElSpace, ElTag } from 'element-plus';
 import { Plus } from '@element-plus/icons-vue';
 import type { ModuleItem, ModuleVariable, ModuleVariableType } from '@free-code/types';
@@ -40,7 +40,7 @@ export default defineComponent({
 
     const pagination = reactive({ page: 1, total: 0, pageSize: 10 });
 
-    const searchForm = reactive({ keyword: '', moduleId: '', valueType: '' as ModuleVariableType | '' });
+    const searchForm = reactive({ keyword: '', moduleIds: [] as string[], valueType: '' as ModuleVariableType | '' });
 
     const dialogVisible = ref(false);
     const editing = ref<ModuleVariable | null>(null);
@@ -97,11 +97,17 @@ export default defineComponent({
       }
     };
 
-    const searchProps = reactive<FormSchemaItem[]>([
+    /**
+     * 搜索项 schema：模块是 onMounted 里异步拉回来的，所以必须是 computed ——
+     * 原先用 reactive 在 setup 里一次性建好，「所属模块」下拉只会在模块还没加载时
+     * 算一次，结果永远只剩下一个「全部」。default 写死空串（而不是读 searchForm 当前值），
+     * 否则重新计算后 SearchForm 的「重置」会把当前值当成默认值。
+     */
+    const searchProps = computed<FormSchemaItem[]>(() => [
       {
         label: '编码/名称',
         value: 'keyword',
-        default: searchForm.keyword,
+        default: '',
         type: 'input',
         width: '220px',
         props: {
@@ -114,15 +120,14 @@ export default defineComponent({
       },
       {
         label: '所属模块',
-        value: 'moduleId',
-        default: searchForm.moduleId,
+        value: 'moduleIds',
+        default: [],
         type: 'select',
         width: '180px',
-        options: [
-          { label: '全部', value: 'all' },
-          ...modules.value.map((module) => ({ label: module.name, value: module.id })),
-        ],
+        options: modules.value.map((module) => ({ label: module.name, value: module.id })),
         props: {
+          multiple: true,
+          collapseTags: true,
           clearable: true,
           filterable: true,
           placeholder: '全部',
@@ -132,7 +137,7 @@ export default defineComponent({
       {
         label: '值类型',
         value: 'valueType',
-        default: searchForm.valueType,
+        default: '',
         type: 'select',
         width: '130px',
         options: [
@@ -152,7 +157,7 @@ export default defineComponent({
     const columns: ITableColumn[] = [
       { field: 'code', title: '变量编码', width: 150 },
       { field: 'name', title: '变量名称', width: 140 },
-      { field: 'moduleId', title: '所属模块', width: 150, slots: { default: 'moduleId' } },
+      { field: 'moduleIds', title: '所属模块', width: 150, slots: { default: 'moduleIds' } },
       { field: 'valueType', title: '值类型', width: 90, slots: { default: 'valueType' } },
       { field: 'value', title: '默认值', minWidth: 160, align: 'left', slots: { default: 'value' } },
       { field: 'status', title: '状态', width: 90, slots: { default: 'status' } },
@@ -178,7 +183,7 @@ export default defineComponent({
         v-slots={{
           header: () => (
             <Card padding="16px">
-              <SearchForm title="页面变量" modelValue={searchForm} schema={searchProps} onSearch={onSearch} />
+              <SearchForm title="页面变量" modelValue={searchForm} schema={searchProps.value} onSearch={onSearch} />
             </Card>
           ),
         }}
@@ -207,11 +212,18 @@ export default defineComponent({
               default: ({ dynamicColumns, dynamicData, dynamicOptions }: any) => (
                 <TableGrid columns={dynamicColumns} tableData={dynamicData} gridOptions={dynamicOptions}>
                   {{
-                    moduleId: ({ row }: any) => (
-                      <ElTag size="small" type="primary">
-                        {moduleName(row.moduleId)}
-                      </ElTag>
-                    ),
+                    moduleIds: ({ row }: any) =>
+                      row.moduleIds?.length ? (
+                        <div class="flex flex-wrap items-center gap-1">
+                          {row.moduleIds.map((id: string) => (
+                            <ElTag key={id} size="small" type="primary">
+                              {moduleName(id)}
+                            </ElTag>
+                          ))}
+                        </div>
+                      ) : (
+                        <span>—</span>
+                      ),
                     valueType: ({ row }: any) => (
                       <ElTag size="small" type={VALUE_TYPE_TAG[row.valueType] || 'info'}>
                         {VALUE_TYPE_LABEL[row.valueType] || row.valueType}

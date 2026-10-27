@@ -9,6 +9,9 @@ export {
   valueSources,
   storageExpr,
   parseStorageExpr,
+  envOverrideKeys,
+  stringifyEnvMap,
+  parseEnvMap,
   countAll,
   countEnabled,
 } from './ruleMeta';

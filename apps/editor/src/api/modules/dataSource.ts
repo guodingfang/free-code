@@ -1,7 +1,7 @@
 import type { DataSource, DataSourceListResult, ModuleItem, ModuleListResult } from '@free-code/types';
 import { requestClient } from '@/api/request';
 import type { WirePage } from '../normalize';
-import { toEnabledStatus, toStringArray, toStringId, withTotal } from '../normalize';
+import { toEnabledStatus, toStringArray, toStringId, toStringIds, withTotal } from '../normalize';
 
 export namespace ModuleApi {
   /**
@@ -32,7 +32,7 @@ export namespace ModuleApi {
 export namespace DataSourceApi {
   /**
    * 后端 PgDataSource（快照 #/components/schemas/PgDataSource）里编辑器用得到的字段：
-   * `id` / `moduleId` 是 integer，`status` 是 integer（域类型是 `'enabled' | 'disabled'`）。
+   * `id` / `moduleIds[]` 的元素是 integer，`status` 是 integer（域类型是 `'enabled' | 'disabled'`）。
    *
    * `sourceType` 在快照里是**裸 string、没有任何 enum**（域类型是 `api | database | static | expression`）——
    * 后端认哪些值没核实过，**原样透传**（凭空猜一个白名单会把 `database` 静默改成 `api`，那是编数据）。
@@ -44,7 +44,8 @@ export namespace DataSourceApi {
     id: number | string;
     code: string;
     name: string;
-    moduleId: number | string;
+    /** 归属模块：与模块多对多 */
+    moduleIds: Array<number | string> | null;
     description: string;
     sourceType: string;
     status: number;
@@ -58,12 +59,12 @@ export namespace DataSourceApi {
  *
  *  1. `POST /modules/list` 返回**裸数组** `ModuleVO[]`，不是 `{ list, total }`；
  *     且 `ModuleVO.status` 是 integer（1 启用 / 0 停用），前端是 `'enabled' | 'disabled'`。
- *  2. `POST /dataSources/list` 的请求体只有 page/pageSize/keyword/moduleId ——
+ *  2. `POST /dataSources/list` 的请求体只有 page/pageSize/keyword/moduleIds ——
  *     这里传的 `status: 'enabled'` 后端**收不到也不认**。所以「已启用」在入口筛，
  *     不筛的话禁用数据源会照样出现在导入弹窗里（调用方不看 status）。
  *     该接口虽然是服务端分页，但这是**选择器**不是分页表格：一次取该模块的全量（100 条足够）
  *     再筛，结果集就是用户期望的那几个，不会有「总数对不上」的错觉。
- *  3. `PgDataSource` 的 id / moduleId 是 integer，status 是 integer，前端类型都是 string / 枚举。
+ *  3. `PgDataSource` 的 id / moduleIds 是 integer（数组），status 是 integer，前端类型都是 string / string[] / 枚举。
  *     跨实体比较（如 `modules.some((module) => module.id === pageStore.moduleId)`）要求两侧同型。
  */
 function toModuleItem(module: ModuleApi.ModuleVO): ModuleItem {
@@ -90,12 +91,12 @@ function toModuleItem(module: ModuleApi.ModuleVO): ModuleItem {
  * 在那里同为假值，行为不变。
  */
 function toDataSourceItem(dataSource: DataSourceApi.PgDataSource): DataSource {
-  const raw: { status?: unknown; moduleId?: unknown } = dataSource;
+  const rawStatus: unknown = dataSource.status;
   return {
     ...dataSource,
     id: toStringId(dataSource.id),
-    moduleId: toStringId(raw.moduleId),
-    status: toEnabledStatus(raw.status),
+    moduleIds: toStringArray(dataSource.moduleIds),
+    status: toEnabledStatus(rawStatus),
     // `sourceType` 快照没给白名单（见 PgDataSource 注释），前端四态直接对上，不猜
     sourceType: dataSource.sourceType as unknown as DataSource['sourceType'],
     autoLoad: false,
@@ -114,10 +115,10 @@ export async function getModulesApi(): Promise<ModuleListResult> {
   return { list, total: list.length };
 }
 
-/** 指定模块已启用的数据源（导入后快照进页面 apis） */
+/** 指定模块已启用的数据源（导入后快照进页面 apis；数据源与模块多对多 → moduleIds 单元素查询） */
 export async function getModuleDataSourcesApi(moduleId: string): Promise<DataSourceListResult> {
   const page = await requestClient.post<WirePage<DataSourceApi.PgDataSource> | null>('/dataSources/list', {
-    moduleId,
+    moduleIds: toStringIds([moduleId]),
     page: 1,
     pageSize: 100,
   });

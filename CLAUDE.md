@@ -115,8 +115,10 @@ packages/components/src/
 ├── Functional/                  # 功能组件: Tabs, Tab, Button
 ├── BasicComp/                   # 基础组件: Image, Title, Text, Link
 ├── Scene/                       # 场景组件: SearchForm, TablePro, ChartPro
-└── index.ts                     # 统一导出所有组件 (供 FreeRender 按 type 动态查找)
+└── index.ts                     # 桶入口：导出轻量组件 + 注册表；不导出 Scene / Charts 运行时组件
 ```
+
+⚠️ **`Scene`（vxe-table）与 `Charts`（echarts）不进桶入口**，只用 `componentRegistry`（异步 loader）取运行时组件、`configRegistry`（纯数据 Schema）取配置。桶入口一旦 `export *` 它们，任何 `import { … } from '@free-code/components'` 的模块（renderer 的 RendererRoot、editor 的画布 EditorFreeRender / PropsConfig / DragElementItem）都会在首屏把 vxe + echarts 整包拽进来（dev 下约 12MB）。同理：**不要 `import * as Components`**——静态 `import *` 无法被裁剪；也不要从 `@free-code/flow`、`@free-code/ui` 的桶入口取重依赖（`@free-code/flow` 桶带 vue-flow + monaco，`CodeEditor` 走 `@free-code/ui/src/CodeEditor` 深导入 + `defineAsyncComponent`）。
 
 **Schema.ts 结构**（以 `{Component}Config` 导出）：
 
@@ -180,6 +182,15 @@ export default {
 - `packages/utils/src/parseStyle.ts` — CSS 字符串 → CSS 对象（基于 style-to-object）
 - `packages/utils/src/color.ts` — 颜色工具（hex/rgb 互转、明暗色）
 - `packages/icons/src/index.ts` — `RenderIcon` + 重导出 `lucide-vue-next` 图标
+
+## 生产构建分块
+
+`packages/internal/vite-config` 的 `codeSplitting` 只给 **vue 家族 / element-plus / dnd** 建组，三组都保持默认的 `includeDependenciesRecursively: true`：
+
+- **不要设 `includeDependenciesRecursively: false`**（旧配置）：组内模块的依赖会被甩到别的 chunk，反过来形成 chunk 之间的循环 import。生产包里模块初始化顺序被打乱，`BaseComponent` 顶层调用 `defineComponent` 时 `isFunction` 还没赋值 → 启动即白屏 `TypeError: isFunction is not a function`（dev 下看不出来）。
+- **不要给 monaco 建组**：递归会把 vite 的 `\0vite/preload-helper.js` 吞进 monaco 组，而入口静态 import 这个 helper → monaco 被迫首屏加载。`CodeEditor` 走 `defineAsyncComponent` + `v-if` 门控，交给自动分块即可。
+
+验证生产包：`npx vite build` → `npx vite preview` → 打开页面确认 `#app` 有内容且无异常；editor 首屏不应出现 `echarts` / `TablePro` / monaco chunk。
 
 ## 后端接口
 

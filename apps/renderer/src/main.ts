@@ -1,6 +1,7 @@
 import { createApp } from 'vue';
 import { createPinia } from 'pinia';
 import { bootstrapFromTicket, configureUserAuthApi } from '@free-code/store';
+import { dismissAppLoading } from '@free-code/utils';
 import { currentUserApi, exchangeTicketApi, loginApi, logoutApi, requestTicketApi } from '@/api';
 import App from './App';
 import router from './router';
@@ -38,4 +39,15 @@ document.documentElement.setAttribute('data-vxe-ui-theme', 'dark');
   app.use(pinia).use(router);
   await bootstrapFromTicket(pinia);
   app.mount('#app');
+  /**
+   * 首屏加载层（`index.html` 的 `#app-loading`）正常由视图在页面数据到位后收掉；
+   * 下面两条只是兜底：没有匹配到路由（视图不会挂载）时立刻收，其它异常路径最多留 15s。
+   */
+  void router
+    .isReady()
+    .then(() => {
+      if (!router.currentRoute.value.matched.length) dismissAppLoading();
+    })
+    .catch(() => dismissAppLoading());
+  window.setTimeout(dismissAppLoading, 15000);
 })();

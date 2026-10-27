@@ -1,6 +1,7 @@
 import { defineComponent, ref, computed, onMounted } from 'vue';
 import { ElButton, ElMessage, ElMessageBox, ElSpace, ElSwitch, ElTable, ElTableColumn, ElTag } from 'element-plus';
 import { Plus, Edit, Delete } from '@element-plus/icons-vue';
+import { IconifyIconOffline, IconifyIconOnline } from '@/components/ReIcon';
 import type { MenuItem } from '@free-code/types';
 import { getMenuListApi, deleteMenuApi, updateMenuApi } from '@/api';
 import { Card, Page } from '@free-code/ui';
@@ -112,14 +113,19 @@ export default defineComponent({
                 ),
               }}
             </ElTableColumn>
-            <ElTableColumn prop="icon" label="图标" width={140}>
+            <ElTableColumn prop="icon" label="图标" width={160}>
               {{
-                default: ({ row }: any) =>
-                  row.icon ? (
-                    <span class="font-mono text-[12px]">{row.icon}</span>
-                  ) : (
-                    <span class="text-[var(--el-text-color-placeholder)]">—</span>
-                  ),
+                default: ({ row }: any) => {
+                  const icon = String(row.icon || '');
+                  if (!icon) return <span class="text-[var(--el-text-color-placeholder)]">—</span>;
+                  // 与 useRenderIcon 同一判定：含冒号走在线 iconify，斜杠名走本地离线集
+                  return (
+                    <span class="inline-flex items-center gap-1.5">
+                      {icon.includes(':') ? <IconifyIconOnline icon={icon} /> : <IconifyIconOffline icon={icon} />}
+                      <span class="font-mono text-[12px]">{icon}</span>
+                    </span>
+                  );
+                },
               }}
             </ElTableColumn>
             <ElTableColumn prop="path" label="路由路径" minWidth={180}>

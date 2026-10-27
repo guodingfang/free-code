@@ -1,4 +1,5 @@
-import { defineComponent } from 'vue';
+import { defineComponent, onMounted } from 'vue';
+import { dismissAppLoading } from '@free-code/utils';
 import { AiChat } from '@free-code/ai';
 
 /**
@@ -8,6 +9,8 @@ import { AiChat } from '@free-code/ai';
 export default defineComponent({
   name: 'AiDemo',
   setup() {
+    // 演示页没有数据要等，挂载即可收掉首屏加载层
+    onMounted(dismissAppLoading);
     return () => (
       <div class="h-screen flex items-center justify-center bg-background-emphasis">
         <div class="w-130 h-180 max-w-[calc(100vw_-_32px)] max-h-[calc(100vh_-_32px)] flex flex-col bg-background rounded-xl shadow-token-lg overflow-hidden">

@@ -1,4 +1,4 @@
-import type { ModuleItem, ModuleListResult, ModuleStatus } from '@free-code/types';
+import type { ModuleItem, ModuleListResult, ModuleStatus, RequestInterceptors } from '@free-code/types';
 import { requestClient } from '@/api/request';
 import { toEnabledStatus, toEnabledStatusCode, toStringArray } from '../normalize';
 
@@ -13,6 +13,8 @@ export namespace ModuleApi {
    *     入口按原样透传，不在边界猜结构；
    *  4. `defaultDictScopes` 在快照里也是 **object**（不是 `string[]`），与域类型对不上，原样透传
    *     （见计划「只记录在案」#4）。
+   *  5. `interceptors` 是模块级 L1 拦截器，后端按单个 Object 存储，不分环境；
+   *     入口原样透传给域类型。
    */
   export interface ModuleVO {
     id: string;
@@ -23,6 +25,8 @@ export namespace ModuleApi {
     leader: string;
     icon: string;
     envs: Record<string, unknown>;
+    /** 模块级 L1 请求拦截器（单个 Object，不随环境） */
+    interceptors?: RequestInterceptors;
     styleSetIds: Array<number | string>;
     defaultDictScopes: Record<string, unknown>;
     createdAt: string;
@@ -60,6 +64,8 @@ export namespace ModuleApi {
   export interface UpdateDTO extends Partial<CreateDTO> {
     id: string;
     envs?: ModuleItem['envs'];
+    /** 模块级 L1 拦截器；`null` / `{}` 表示清空（保存时用 `{}`，见 views/modules/detail.tsx） */
+    interceptors?: RequestInterceptors | null;
     styleSetIds?: string[];
     defaultDictScopes?: string[];
   }
@@ -137,7 +143,10 @@ export async function updateModuleApi(
       ModuleItem,
       'name' | 'description' | 'status' | 'leader' | 'icon' | 'envs' | 'styleSetIds' | 'defaultDictScopes'
     >
-  >,
+  > & {
+    /** 模块级 L1 拦截器；`null` / `{}` 表示清空（与 env 解耦，单独提交） */
+    interceptors?: RequestInterceptors | null;
+  },
 ): Promise<ModuleItem> {
   const { status, ...rest } = partial;
   const body: Omit<ModuleApi.UpdateDTO, 'id'> = {

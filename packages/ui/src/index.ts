@@ -8,6 +8,7 @@ export * from './Themes';
 export * from './Dialog';
 export * from './JsonViewer';
 export * from './Form';
+export * from './IconPicker';
 export * from './Card';
 export * from './Page';
 export * from './ContractEditor';

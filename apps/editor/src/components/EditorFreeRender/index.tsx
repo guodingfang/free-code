@@ -1,9 +1,15 @@
 import { defineComponent, PropType, computed, watchEffect, withDirectives } from 'vue';
 import type { VNode } from 'vue';
 import type { ComItemType, ComponentSlotDef, IDragTargetItem } from '@free-code/types';
-import * as Components from '@free-code/components';
+import {
+  buildEventHandlers,
+  collectDictTypesFromProps,
+  resolveComponent,
+  resolveComponentConfig,
+  resolveConfig,
+  vEffect,
+} from '@free-code/components';
 import { ThemeProvider } from '@free-code/ui/src/Themes/ThemeProvider';
-import { vEffect } from '@free-code/components';
 import { usePageStore, useEditorStore, useDataStore, useDictStore, useComponentStore } from '@free-code/store';
 import { useDrop } from 'vue3-dnd';
 import { omit } from 'lodash-es';
@@ -25,15 +31,17 @@ const DropElement = defineComponent({
     const dictStore = useDictStore();
     const componentStore = useComponentStore();
     const elementMap = computed(() => pageStore.elementsMap[props.element.id]);
-    const Component: any = Components[props.element.type as keyof typeof Components];
-    const ComponentConfig: any = Components[(props.element.type + 'Config') as keyof typeof Components];
+    // 组件与 Schema 都从注册表取：组件是异步 loader（vxe / echarts 等只在真的渲染时才下载），
+    // Schema 是纯数据（同步，来自 configRegistry）。不要再 `import * as Components`。
+    const Component: any = resolveComponent(props.element.type);
+    const ComponentConfig: any = resolveComponentConfig(props.element.type);
 
     // 声明式数据注入 + 幂等加载（apiId 整组件数据源；dictType 属性绑定字典，深扫本元素 props）
-    const resolvedConfig = computed(() => Components.resolveConfig(elementMap.value, dataStore));
+    const resolvedConfig = computed(() => resolveConfig(elementMap.value, dataStore));
     watchEffect(() => {
       const apiId = elementMap.value?.config?.api?.apiId;
       if (apiId) dataStore.ensureLoaded(apiId);
-      Components.collectDictTypesFromProps(elementMap.value?.config?.props).forEach((dictType) =>
+      collectDictTypesFromProps(elementMap.value?.config?.props).forEach((dictType) =>
         dictStore.ensureLoaded(dictType),
       );
     });
@@ -86,11 +94,7 @@ const DropElement = defineComponent({
             editorStore.addSubTree({ parentId: props.element.id, targetSlot: slotDef.name, tree, component });
             return;
           }
-          const {
-            config,
-            events,
-            methods = [],
-          }: any = Components[(item.type + 'Config') as keyof typeof Components] || {};
+          const { config, events, methods = [] }: any = resolveComponentConfig(item.type) || {};
           editorStore.addChildElements({
             type: item.type,
             name: item.name,
@@ -131,11 +135,7 @@ const DropElement = defineComponent({
           editorStore.addSubTree({ parentId: props.element.id, targetSlot: 'default', tree, component });
           return;
         }
-        const {
-          config,
-          events,
-          methods = [],
-        }: any = Components[(item.type + 'Config') as keyof typeof Components] || {};
+        const { config, events, methods = [] }: any = resolveComponentConfig(item.type) || {};
         editorStore.addChildElements({
           type: item.type,
           name: item.name,
@@ -220,11 +220,14 @@ const DropElement = defineComponent({
 
     return () => {
       const config = resolvedConfig.value;
+      // 挂载型自动加载：画布里的元素挂载 / 卸载同样通知数据引擎（与 FreeRender 同一套语义）
       const content = (
         <Component
           componentRef={dropRefs['default']}
           {...omit(props.element, ['elements', 'slots'])}
-          {...Components.buildEventHandlers(config?.events, dataStore)}
+          {...buildEventHandlers(config?.events, dataStore)}
+          onVnodeMounted={() => dataStore.markElementMounted(props.element.id)}
+          onVnodeUnmounted={() => dataStore.markElementUnmounted(props.element.id)}
           config={config}
           v-slots={buildSlots()}
         />
@@ -260,11 +263,7 @@ const RootDropZone = defineComponent({
           editorStore.addSubTree({ parentId: undefined, targetSlot: 'default', tree, component });
           return;
         }
-        const {
-          config,
-          events,
-          methods = [],
-        }: any = Components[(item.type + 'Config') as keyof typeof Components] || {};
+        const { config, events, methods = [] }: any = resolveComponentConfig(item.type) || {};
         editorStore.addElement({
           type: item.type,
           name: item.name,

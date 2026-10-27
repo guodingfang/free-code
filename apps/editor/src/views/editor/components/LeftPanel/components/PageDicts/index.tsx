@@ -40,14 +40,16 @@ export default defineComponent({
       dialogVisible.value = true;
     };
 
-    /** 点击字典名称：打开 JSON 预览（本地 / 快照字典自带条目，纯引用字典从运行时 store 补齐） */
+    /** 点击字典名称：打开 JSON 预览（本地 / 快照字典自带条目，纯引用字典按来源模块现拉） */
     let previewToken = 0;
     const openPreview = async (dict: PageDictRef) => {
       const token = ++previewToken;
       previewValue.value = { ...dict };
       previewVisible.value = true;
       if (dict.items !== undefined) return;
-      await dictStore.ensureLoaded(dict.dictType);
+      // 不能用 ensureLoaded：/dicts/list 没有 dictType 过滤，按 type 单查会拿到别的字典。
+      // resolveReferences 会按 source.moduleId 拉取并精确匹配 dictType。
+      await dictStore.resolveReferences([dict]);
       // 等待期间已经切到别的字典就丢弃这次结果
       if (token !== previewToken) return;
       previewValue.value = { ...dict, items: dictStore.dicts[dict.dictType]?.items || [] };

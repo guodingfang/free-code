@@ -11,6 +11,7 @@ import {
   ElOption,
   ElSelect,
   ElTag,
+  ElTooltip,
 } from 'element-plus';
 import {
   ArrowDown,
@@ -20,6 +21,7 @@ import {
   Brush,
   Coin,
   Collection,
+  Connection,
   DataLine,
   Delete,
   InfoFilled,
@@ -31,14 +33,23 @@ import type {
   ComponentAsset,
   DataSource,
   DictItem,
+  EnvKey,
   ModuleItem,
   ModuleStatus,
   ModuleVariable,
   RequestInterceptors,
   StyleSet,
 } from '@free-code/types';
-import { readStyleSetMode, sanitizeStyleSetTokens, STYLE_SET_MODE_LABELS } from '@free-code/types';
+import {
+  ENV_KEYS,
+  ENV_LABELS as ENV_LABEL,
+  ENV_SHORT_LABELS as ENV_SHORT,
+  readStyleSetMode,
+  sanitizeStyleSetTokens,
+  STYLE_SET_MODE_LABELS,
+} from '@free-code/types';
 import { cn } from '@/utils/cn';
+import { confirmDelete } from '@/utils/confirm';
 import {
   getComponentListApi,
   getDataSourceListApi,
@@ -49,25 +60,14 @@ import {
   updateModuleApi,
 } from '@/api';
 import { VxeGridWrap, TableGrid, type ITableColumn } from '@free-code/plugins/vxe-grid';
-import { Card, Page, InterceptorConfigEntry } from '@free-code/ui';
-
-type EnvKey = 'dev' | 'stg' | 'pre' | 'prd';
-const ENV_KEYS: EnvKey[] = ['dev', 'stg', 'pre', 'prd'];
-const ENV_LABEL: Record<EnvKey, string> = {
-  dev: '开发环境',
-  stg: '测试环境',
-  pre: '预发布环境',
-  prd: '生产环境',
-};
-const ENV_SHORT: Record<EnvKey, string> = { dev: '开发', stg: '测试', pre: '预发布', prd: '生产' };
+import { Card, Page, InterceptorConfigEntry, IconPicker } from '@free-code/ui';
+import { OFFLINE_ICON_NAMES } from '@/components/ReIcon/src/offlineIcon';
 
 interface EnvForm {
   apiPrefix: string;
   baseUrl: string;
   timeout: number | undefined;
   headerRows: { key: string; value: string }[];
-  /** 模块级全局请求拦截器（L1；该模块 reference 数据源运行时按当前 env 生效） */
-  interceptors: RequestInterceptors | null;
 }
 
 const clone = <T,>(value: T): T => (value == null ? value : JSON.parse(JSON.stringify(value)));
@@ -76,7 +76,6 @@ const emptyEnv = (): EnvForm => ({
   baseUrl: '',
   timeout: undefined,
   headerRows: [],
-  interceptors: null,
 });
 
 /* ======================== 样式 ======================== */
@@ -156,21 +155,29 @@ const headerRowClass = 'mb-2 flex gap-2';
 
 /** 关联样式：有序列表，越靠后优先级越高 */
 const styleSetRowClass =
-  'flex items-center gap-3 rounded-lg border border-border-light bg-background-white px-3.5 py-2.5';
+  'flex items-center gap-3 rounded-lg border border-border-light bg-background-subtle px-3.5 py-2.5 transition-colors hover:border-primary/30';
 
 const styleSetPriorityClass =
-  'size-5.5 shrink-0 rounded-full bg-background-emphasis text-center text-xs leading-5.5 tabular-nums text-foreground-secondary';
-const styleSetMainClass = 'flex min-w-0 flex-1 items-center gap-2';
-const styleSetDescClass = 'truncate text-xs text-foreground-secondary';
-const styleSetActionsClass = 'flex shrink-0 gap-0.5';
+  'flex size-6 shrink-0 items-center justify-center rounded-md bg-primary/10 text-xs font-semibold tabular-nums text-primary';
+/** 两行结构：第一行名称 / 编码 / 模式，第二行条目数与描述 —— 名称不再被长描述挤成多行 */
+const styleSetMainClass = 'flex min-w-0 flex-1 flex-col gap-1';
+const styleSetTitleRowClass = 'flex min-w-0 items-center gap-2';
+const styleSetNameClass = 'truncate text-[13px] font-medium text-foreground-emphasis';
+const styleSetMetaClass = 'flex min-w-0 items-center gap-1.5 text-xs leading-4.5 text-foreground-secondary';
+const styleSetDescClass = 'truncate';
+const styleSetActionsClass = 'flex shrink-0 items-center gap-0.5';
 
-/** 关联样式工具条：ElSelect 自带宽度（EP 样式未分层），用 `!` 覆盖 */
-const styleSetToolbarClass = 'mt-4 flex items-center gap-2.5 border-t border-border-light pt-4';
+/** 未关联时的占位：纯文字，避免和下面的虚线「添加」框抢视觉 */
+const styleSetPlaceholderClass = 'px-4 py-6 text-center text-xs text-foreground-secondary';
+
+/** 关联样式工具条（虚线框 = 可添加）：ElSelect 自带宽度（EP 样式未分层），用 `!` 覆盖 */
+const styleSetToolbarClass =
+  'mt-3 flex flex-wrap items-center gap-2.5 rounded-lg border border-dashed border-border bg-background-subtle/50 p-3';
 const styleSetSelectClass = 'w-65!';
 
 /* ======================== 页面 ======================== */
 
-type SectionKey = 'basic' | 'env' | 'dicts' | 'stylesets' | 'datasources' | 'variables' | 'components';
+type SectionKey = 'basic' | 'env' | 'interceptors' | 'dicts' | 'stylesets' | 'datasources' | 'variables' | 'components';
 
 interface SectionDef {
   key: SectionKey;
@@ -209,6 +216,10 @@ export default defineComponent({
       pre: emptyEnv(),
       prd: emptyEnv(),
     });
+
+    /** 模块级 L1 拦截器草稿（单个 Object，不区分环境） */
+    const interceptorDraft = ref<RequestInterceptors | null>(null);
+    const interceptorSaving = ref(false);
 
     const dictList = ref<DictItem[]>([]);
     const dictLoading = ref(false);
@@ -249,8 +260,9 @@ export default defineComponent({
           // 显式标成 Record<string, string>：`env?.headers || {}` 的联合类型会把 Object.entries 推成 unknown
           const headers: Record<string, string> = env?.headers || {};
           envForm[envKey].headerRows = Object.entries(headers).map(([key, value]) => ({ key, value }));
-          envForm[envKey].interceptors = env?.interceptors ? clone(env.interceptors) : null;
         });
+        // L1 只在模块顶层，不存在 envs[env].interceptors 的写法
+        interceptorDraft.value = module.interceptors ? clone(module.interceptors) : null;
       } catch {
         /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
       }
@@ -259,8 +271,8 @@ export default defineComponent({
     const loadDicts = async () => {
       dictLoading.value = true;
       try {
-        const { list } = await getDictListApi({ moduleId, page: 1, pageSize: 100 });
-        dictList.value = list.filter((dict) => dict.moduleId === moduleId);
+        const { list } = await getDictListApi({ moduleIds: [moduleId], page: 1, pageSize: 100 });
+        dictList.value = list.filter((dict) => dict.moduleIds.includes(moduleId));
       } catch {
         /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
       } finally {
@@ -282,7 +294,7 @@ export default defineComponent({
     const loadDataSources = async () => {
       dataSourceLoading.value = true;
       try {
-        dataSources.value = (await getDataSourceListApi({ moduleId, page: 1, pageSize: 100 })).list;
+        dataSources.value = (await getDataSourceListApi({ moduleIds: [moduleId], page: 1, pageSize: 100 })).list;
       } catch {
         /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
       } finally {
@@ -304,7 +316,7 @@ export default defineComponent({
     const loadVariables = async () => {
       variableLoading.value = true;
       try {
-        variables.value = (await getVariableListApi({ moduleId, page: 1, pageSize: 100 })).list;
+        variables.value = (await getVariableListApi({ moduleIds: [moduleId], page: 1, pageSize: 100 })).list;
       } catch {
         /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
       } finally {
@@ -327,8 +339,11 @@ export default defineComponent({
       pendingStyleSetId.value = '';
     };
 
-    const removeStyleSet = (id: string) => {
-      styleSetIds.value = styleSetIds.value.filter((styleSetId) => styleSetId !== id);
+    const removeStyleSet = async (styleSetId: string) => {
+      const targetLink = linkedStyleSets.value.find((link) => link.id === styleSetId);
+      const ok = await confirmDelete(`确定移除样式集「${targetLink?.styleSet?.name || styleSetId}」吗？`);
+      if (!ok) return;
+      styleSetIds.value = styleSetIds.value.filter((styleSetIdValue) => styleSetIdValue !== styleSetId);
     };
 
     const moveStyleSet = (index: number, offset: number) => {
@@ -391,8 +406,6 @@ export default defineComponent({
             timeout: env.timeout ?? undefined,
             headers,
           };
-          // 拦截器清空则不带（避免残留旧值覆盖运行时）
-          if (env.interceptors) block.interceptors = env.interceptors;
           envs[envKey] = block;
         });
         const updated = await updateModuleApi(moduleId, { envs });
@@ -400,6 +413,19 @@ export default defineComponent({
         detail.value = { ...detail.value!, ...updated };
       } finally {
         envSaving.value = false;
+      }
+    };
+
+    /** 模块级 L1 拦截器：与 env 分区解耦，只提交顶层 interceptors */
+    const saveInterceptors = async () => {
+      interceptorSaving.value = true;
+      try {
+        // 清空时送 `{}` 而不是 null：`null` 可能被后端当成「不修改」，清不掉已有配置。
+        const updated = await updateModuleApi(moduleId, { interceptors: interceptorDraft.value ?? {} });
+        ElMessage.success('请求拦截器已保存');
+        detail.value = { ...detail.value!, ...updated };
+      } finally {
+        interceptorSaving.value = false;
       }
     };
 
@@ -472,7 +498,13 @@ export default defineComponent({
         icon: InfoFilled,
         description: '模块的基础信息，将展示在模块列表与选择器中。',
       },
-      { key: 'env', label: '环境配置', icon: SetUp, description: '按环境配置接口前缀、请求头与拦截器。' },
+      { key: 'env', label: '环境配置', icon: SetUp, description: '按环境配置接口前缀、请求头与超时。' },
+      {
+        key: 'interceptors',
+        label: '请求拦截器',
+        icon: Connection,
+        description: '模块级 L1 请求拦截器，对该模块的 reference 数据源生效，不区分环境。',
+      },
       {
         key: 'dicts',
         label: '关联字典',
@@ -537,6 +569,15 @@ export default defineComponent({
           </div>
         );
       }
+      if (activeTab.value === 'interceptors') {
+        return (
+          <div class={footerClass}>
+            <ElButton type="primary" loading={interceptorSaving.value} onClick={saveInterceptors}>
+              保存请求拦截器
+            </ElButton>
+          </div>
+        );
+      }
       if (activeTab.value === 'stylesets') {
         return (
           <div class={footerClass}>
@@ -568,7 +609,13 @@ export default defineComponent({
             <ElInput v-model={basicForm.leader} placeholder="负责人姓名" maxlength={50} />
           </ElFormItem>
           <ElFormItem label="图标">
-            <ElInput v-model={basicForm.icon} placeholder="图标名（可选，如 ep/box）" maxlength={50} />
+            <IconPicker
+              v-model={basicForm.icon}
+              prefix="ep"
+              icons={OFFLINE_ICON_NAMES}
+              placeholder="图标名（可选，如 ep:box）"
+              clearable
+            />
           </ElFormItem>
           <ElFormItem label="描述" class="col-span-full">
             <ElInput
@@ -606,7 +653,15 @@ export default defineComponent({
                     icon={Delete}
                     text
                     type="danger"
-                    onClick={() => envForm[activeEnv.value].headerRows.splice(index, 1)}
+                    onClick={async () => {
+                      const targetHeader = envForm[activeEnv.value].headerRows[index];
+                      if (!targetHeader) return;
+                      const ok = await confirmDelete(
+                        `确定删除请求头「${targetHeader.key || `第 ${index + 1} 项`}」吗？`,
+                      );
+                      if (!ok) return;
+                      envForm[activeEnv.value].headerRows.splice(index, 1);
+                    }}
                   />
                 </div>
               ))}
@@ -620,16 +675,25 @@ export default defineComponent({
               </ElButton>
             </div>
           </ElFormItem>
-          <ElFormItem label="请求拦截器">
-            <InterceptorConfigEntry
-              caption={`L1 模块级（${ENV_LABEL[activeEnv.value]}）`}
-              modelValue={envForm[activeEnv.value].interceptors}
-              onUpdate:modelValue={(value: RequestInterceptors | null) => {
-                envForm[activeEnv.value].interceptors = value;
-              }}
-            />
-          </ElFormItem>
         </ElForm>
+      </div>
+    );
+
+    const renderInterceptors = () => (
+      <div class={formBodyClass}>
+        <div class="flex max-w-180 flex-col gap-3">
+          <div class="space-y-1 text-xs leading-4.5 text-foreground-secondary">
+            <div>模块级 L1 拦截器，对引用本模块数据源（reference）的页面生效，所有环境共用一套。</div>
+            <div>运行时按「L1 模块 → L2 页面 → L3 接口」顺序执行，后置拦截反向折返。</div>
+          </div>
+          <InterceptorConfigEntry
+            caption="L1 模块级"
+            modelValue={interceptorDraft.value}
+            onUpdate:modelValue={(value: RequestInterceptors | null) => {
+              interceptorDraft.value = value;
+            }}
+          />
+        </div>
       </div>
     );
 
@@ -675,57 +739,81 @@ export default defineComponent({
       <div class={formBodyClass}>
         <div class="max-w-190">
           {linkedStyleSets.value.length > 0 ? (
-            <div class="space-y-2">
+            <div class="flex flex-col gap-2">
               {linkedStyleSets.value.map((link, index) => (
                 <div key={link.id} class={styleSetRowClass}>
                   <span class={styleSetPriorityClass}>{index + 1}</span>
                   <div class={styleSetMainClass}>
-                    <span class="font-medium">{link.styleSet?.name || link.id}</span>
-                    {link.styleSet && <span class={codeChipClass}>{link.styleSet.code}</span>}
-                    {link.styleSet ? (
-                      <ElTag size="small" type={readStyleSetMode(link.styleSet.tokens) === 'both' ? 'info' : 'warning'}>
-                        {STYLE_SET_MODE_LABELS[readStyleSetMode(link.styleSet.tokens)]}
-                      </ElTag>
-                    ) : (
-                      <ElTag size="small" type="danger">
-                        已失效
-                      </ElTag>
-                    )}
-                    <span class={styleSetDescClass}>
-                      {link.styleSet
-                        ? `${Object.keys(sanitizeStyleSetTokens(link.styleSet.tokens)).length} 项 · ${link.styleSet.description || '—'}`
-                        : '样式集不存在，请移除'}
-                    </span>
+                    <div class={styleSetTitleRowClass}>
+                      <span class={styleSetNameClass}>{link.styleSet?.name || link.id}</span>
+                      {link.styleSet && <span class={cn(codeChipClass, 'shrink-0')}>{link.styleSet.code}</span>}
+                      {link.styleSet ? (
+                        <ElTag
+                          size="small"
+                          class="shrink-0"
+                          type={readStyleSetMode(link.styleSet.tokens) === 'both' ? 'info' : 'warning'}
+                        >
+                          {STYLE_SET_MODE_LABELS[readStyleSetMode(link.styleSet.tokens)]}
+                        </ElTag>
+                      ) : (
+                        <ElTag size="small" type="danger" class="shrink-0">
+                          已失效
+                        </ElTag>
+                      )}
+                    </div>
+                    <div class={styleSetMetaClass}>
+                      {link.styleSet ? (
+                        <>
+                          <span class="shrink-0">
+                            {Object.keys(sanitizeStyleSetTokens(link.styleSet.tokens)).length} 项
+                          </span>
+                          <span class="shrink-0 text-foreground-disabled">·</span>
+                          <span class={styleSetDescClass}>{link.styleSet.description || '—'}</span>
+                        </>
+                      ) : (
+                        <span>样式集不存在，请移除</span>
+                      )}
+                    </div>
                   </div>
                   <div class={styleSetActionsClass}>
-                    <ElButton
-                      size="small"
-                      text
-                      icon={ArrowUp}
-                      disabled={index === 0}
-                      onClick={() => moveStyleSet(index, -1)}
-                    />
-                    <ElButton
-                      size="small"
-                      text
-                      icon={ArrowDown}
-                      disabled={index === linkedStyleSets.value.length - 1}
-                      onClick={() => moveStyleSet(index, 1)}
-                    />
-                    <ElButton size="small" text type="danger" icon={Delete} onClick={() => removeStyleSet(link.id)} />
+                    <ElTooltip content="上移（降低优先级）" placement="top">
+                      <ElButton
+                        size="small"
+                        text
+                        icon={ArrowUp}
+                        disabled={index === 0}
+                        onClick={() => moveStyleSet(index, -1)}
+                      />
+                    </ElTooltip>
+                    <ElTooltip content="下移（提高优先级）" placement="top">
+                      <ElButton
+                        size="small"
+                        text
+                        icon={ArrowDown}
+                        disabled={index === linkedStyleSets.value.length - 1}
+                        onClick={() => moveStyleSet(index, 1)}
+                      />
+                    </ElTooltip>
+                    <ElTooltip content="移除" placement="top">
+                      <ElButton size="small" text type="danger" icon={Delete} onClick={() => removeStyleSet(link.id)} />
+                    </ElTooltip>
                   </div>
                 </div>
               ))}
             </div>
-          ) : (
-            <ElEmpty description="暂未关联样式集" imageSize={72} />
+          ) : styleSets.value.length > 0 ? (
+            <div class={styleSetPlaceholderClass}>还没有关联样式集，从下方选择后点击「添加」</div>
+          ) : null}
+          {styleSets.value.length === 0 && !styleSetLoading.value && (
+            <ElEmpty description="暂无样式集，请先在「样式集管理」中创建" imageSize={72} />
           )}
-          {availableStyleSets.value.length > 0 && (
+          {styleSets.value.length > 0 && (
             <div class={styleSetToolbarClass}>
               <ElSelect
                 v-model={pendingStyleSetId.value}
-                placeholder="选择要关联的样式集"
+                placeholder={availableStyleSets.value.length ? '选择要关联的样式集' : '全部样式集已关联'}
                 clearable
+                disabled={availableStyleSets.value.length === 0}
                 class={styleSetSelectClass}
               >
                 {availableStyleSets.value.map((styleSet) => (
@@ -735,11 +823,10 @@ export default defineComponent({
               <ElButton type="primary" plain icon={Plus} disabled={!pendingStyleSetId.value} onClick={addStyleSet}>
                 添加
               </ElButton>
-              <span class="text-xs text-foreground-secondary">新添加的样式集排在末尾，优先级更高</span>
+              <span class="text-xs text-foreground-secondary">
+                {availableStyleSets.value.length ? '新添加的样式集排在末尾，优先级更高' : '已关联全部可用样式集'}
+              </span>
             </div>
-          )}
-          {styleSets.value.length === 0 && !styleSetLoading.value && (
-            <ElEmpty description="暂无样式集，请先在「样式集管理」中创建" imageSize={72} />
           )}
         </div>
       </div>
@@ -751,6 +838,8 @@ export default defineComponent({
           return renderBasic();
         case 'env':
           return renderEnv();
+        case 'interceptors':
+          return renderInterceptors();
         case 'dicts':
           return renderGrid(
             dictColumns,

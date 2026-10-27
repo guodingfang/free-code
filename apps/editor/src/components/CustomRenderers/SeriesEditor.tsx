@@ -1,6 +1,7 @@
 import { ElColorPicker, ElFormItem, ElInput, ElSelect } from 'element-plus';
 import { SortableRow, DragHandle } from '@/components/SortableRow';
 import { Button } from '@free-code/ui';
+import { confirmDelete } from '@/utils/confirm';
 
 const FormItemStyle = 'pl-4 pr-4 mb-2!';
 
@@ -21,8 +22,12 @@ export default ({ formData }: { formData: any }) => {
     series.push({ name: '系列' + (series.length + 1), type: 'bar', data: [], yAxis: 'left', stack: '', field: '' });
   };
 
-  const handleRemove = (index: number) => {
-    series.splice(index, 1);
+  const handleRemove = async (seriesIndex: number) => {
+    const targetSeries = series[seriesIndex];
+    if (!targetSeries) return;
+    const ok = await confirmDelete(`确定删除「${targetSeries.name || `系列 ${seriesIndex + 1}`}」吗？`);
+    if (!ok) return;
+    series.splice(seriesIndex, 1);
   };
 
   const handleReorder = (from: number, to: number) => {

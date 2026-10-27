@@ -100,7 +100,20 @@ export function buildDependencies(
     const metaParts = [SOURCE_TYPE_LABELS[definition?.sourceType] || definition?.sourceType];
     if (definition?.url) metaParts.push(`${definition.method || 'GET'} ${definition.url}`);
     if (definition?.autoLoad) metaParts.push('自动加载');
-    if (definition?.writeToVariable && definition?.variableName) metaParts.push(`回写变量 ${definition.variableName}`);
+    // 回写变量：字段级映射按变量去重列出；存量单变量写法同样展示
+    const writeVariables = Array.from(
+      new Set(
+        (definition?.variableWrites?.length
+          ? definition.variableWrites
+          : definition?.writeToVariable && definition?.variableName
+            ? [{ variable: definition.variableName }]
+            : []
+        )
+          .map((rule) => (rule.variable || '').trim())
+          .filter(Boolean),
+      ),
+    );
+    if (writeVariables.length) metaParts.push(`回写变量 ${writeVariables.join('、')}`);
     return {
       key: apiId,
       label: definition?.name || apiId,

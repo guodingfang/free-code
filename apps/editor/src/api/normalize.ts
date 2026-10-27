@@ -39,6 +39,26 @@ export function toStringArray(raw: unknown): string[] {
 }
 
 /**
+ * 写方向的 id 数组：**原样按字符串送**，不做数值转换。
+ *
+ * 规格里 `moduleIds` 是 `array<integer(int64)>`，但那是 Java 侧的类型：Jackson 默认允许把
+ * 数字字符串（`"3"`）反序列化成 Long，所以 `["3"]` 与 `[3]` 后端都认。反过来 `Number(id)`
+ * 是**会改数据**的：JS 的安全整数只到 2^53-1（16 位），雪花 id 有 19 位，
+ * `Number("1789…")` 会静默改掉末几位 —— 后端收到的是另一个 id，前端毫无察觉。
+ * 与 `apps/admin/src/api/modules/user.ts` 的 `roleIds`（DTO 里是 `int64[]`，两个方向都不转）同一做法。
+ *
+ * 空值/空串直接丢弃：它们送过去只会换来一个业务失败。
+ */
+export function toStringIds(raw: unknown): string[] {
+  return Array.isArray(raw)
+    ? raw
+        .filter((item) => item !== null && item !== undefined)
+        .map((item) => String(item))
+        .filter((value) => value.trim() !== '')
+    : [];
+}
+
+/**
  * 后端分页信封 `{ list, total }`。
  *
  * `total` 在规格里是 `integer(int64)`，而快照 README 的已知限制 5 说 Long 会序列化成**字符串**

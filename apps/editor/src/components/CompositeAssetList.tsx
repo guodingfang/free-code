@@ -5,8 +5,8 @@ import { useDrag } from 'vue3-dnd';
 import { useEditorStore } from '@free-code/store';
 import { createId } from '@free-code/utils';
 import { AssetCard, PanelEmpty } from '@free-code/ui';
-import { getPublishedComponentsApi } from '@/api';
 import { materializeComposite } from '@/utils/composite';
+import { usePublishedComponents } from '@/composables/usePublishedComponents';
 import type { ComponentAsset } from '@free-code/types';
 
 const metaRowClass =
@@ -83,19 +83,12 @@ export default defineComponent({
     emptyHint: { type: String, default: '在画布中选中组件后使用「存为组件」，发布后会出现在这里' },
   },
   setup(props) {
-    const list = ref<ComponentAsset[]>([]);
-    const loading = ref(false);
+    // 两个页签共享同一份列表与在途请求（见 composables/usePublishedComponents）
+    const { list, loading, load } = usePublishedComponents();
 
-    onMounted(async () => {
-      loading.value = true;
-      try {
-        const result = await getPublishedComponentsApi();
-        list.value = result.list;
-      } catch {
-        // 传输层错误已由 errorMessageResponseInterceptor 提示，面板退回空状态
-      } finally {
-        loading.value = false;
-      }
+    onMounted(() => {
+      // 传输层错误已由 errorMessageResponseInterceptor 提示，面板退回空状态
+      void load().catch(() => undefined);
     });
 
     return () => (

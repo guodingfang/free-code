@@ -1,11 +1,15 @@
-import { computed, defineComponent, reactive, ref, watch } from 'vue';
+import { computed, defineAsyncComponent, defineComponent, reactive, ref, watch } from 'vue';
 import type { PropType } from 'vue';
 import { Button, Dialog } from '@free-code/ui';
 import { FormList } from '@free-code/ui/Form';
 import type { FormSchemaItem } from '@free-code/ui/Form';
-import { CodeEditor } from '@free-code/ui/src/CodeEditor';
 import { usePageStore } from '@free-code/store';
 import type { PageVariable } from '@free-code/types';
+
+/** monaco 静态依赖（dev 下单文件 17MB+）首屏用不到，第一次真正渲染编辑器时才下载 */
+const CodeEditor = defineAsyncComponent(() =>
+  import('@free-code/ui/src/CodeEditor').then((module) => module.CodeEditor),
+);
 
 const VAR_TYPES = [
   { value: 'string', label: '字符串 string' },

@@ -50,12 +50,16 @@ export default defineComponent({
     const form = reactive({
       code: '',
       name: '',
-      moduleId: '',
+      moduleIds: [] as string[],
       valueType: 'string' as ModuleVariableType,
       valueText: '',
       description: '',
       status: 'enabled' as 'enabled' | 'disabled',
-      [Symbol.toStringTag]: '',
+      // ⚠️ 不要给这个对象加 `[Symbol.toStringTag]`（历史上为绕类型检查加过）：
+      // Vue 的 reactive() 用 Object.prototype.toString 判类型，带上这个 symbol 后
+      // 得到 `'[object ]'`，目标类型被判为 INVALID，reactive() 直接原样返回**非响应式**对象。
+      // 表现：输入框能敲字（DOM 自己留着），但下拉选中不显示、值类型切换不换控件 ——
+      // 因为父组件根本没重渲染。
     });
     const submitting = ref(false);
 
@@ -69,7 +73,7 @@ export default defineComponent({
           const variable = props.variable;
           form.code = variable.code;
           form.name = variable.name;
-          form.moduleId = variable.moduleId;
+          form.moduleIds = [...(variable.moduleIds || [])];
           form.valueType = variable.valueType || 'string';
           form.valueText = initValueText(variable);
           form.description = variable.description || '';
@@ -77,7 +81,7 @@ export default defineComponent({
         } else {
           form.code = '';
           form.name = '';
-          form.moduleId = '';
+          form.moduleIds = [];
           form.valueType = 'string';
           form.valueText = '';
           form.description = '';
@@ -107,12 +111,13 @@ export default defineComponent({
         props: { placeholder: '如 站点名称', maxlength: 50 },
       },
       {
-        value: 'moduleId',
+        value: 'moduleIds',
         label: '归属模块',
         type: 'select',
         required: true,
-        props: { filterable: true, placeholder: '选择模块' },
-        options: props.modules.map((module) => ({ label: `${module.name}（${module.code}）`, value: module.id })),
+        props: { multiple: true, collapseTags: true, filterable: true, placeholder: '选择模块（可多选）' },
+        // 与数据源 / 字典弹窗保持一致：模块只显示名称（编码列另有展示，选项里不重复）
+        options: props.modules.map((module) => ({ label: module.name, value: module.id })),
       },
       {
         value: 'valueType',
@@ -121,7 +126,14 @@ export default defineComponent({
         options: VALUE_TYPE_OPTIONS,
         change: onTypeChange,
       },
-      // valueText 通过 slot 自定义渲染
+      {
+        // 这一项本身不渲染控件：FormList 发现同名插槽（valueText）时会用插槽内容替换，
+        // 由下方 valueText 插槽按值类型渲染（文本 / 数字 / 布尔 / JSON）。
+        // ⚠️ 曾经漏掉这一项，插槽永远匹配不到字段名，弹窗里根本没有「默认值」控件。
+        value: 'valueText',
+        label: '默认值',
+        type: 'input',
+      },
       {
         value: 'status',
         label: '状态',
@@ -146,14 +158,14 @@ export default defineComponent({
         ElMessage.warning('请填写变量编码和名称');
         return;
       }
-      if (!form.moduleId) {
+      if (!form.moduleIds.length) {
         ElMessage.warning('请选择归属模块');
         return;
       }
       const payload = {
         code: form.code.trim(),
         name: form.name.trim(),
-        moduleId: form.moduleId,
+        moduleIds: [...form.moduleIds],
         valueType: form.valueType,
         value: coerceValue(String(form.valueText ?? ''), form.valueType),
         description: form.description.trim() || undefined,
@@ -211,7 +223,7 @@ export default defineComponent({
                       class="font-mono text-[12px]"
                     />
                   ) : (
-                    <ElInput v-model={form.valueText} placeholder="默认值（字符串）" />
+                    <ElInput v-model={form.valueText} clearable placeholder="默认值（字符串）" />
                   ),
               }}
             </FormList>

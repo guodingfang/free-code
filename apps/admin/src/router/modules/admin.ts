@@ -118,7 +118,12 @@ export default [
     },
     children: [
       {
-        path: "dicts",
+        // 子路由必须写**绝对路径**（与 Home 下 /admin/dashboard 一致）：
+        // 侧边栏的菜单 index 走 posix.resolve(basePath, child.path)，写成相对路径时
+        // 会解析成 /datasources 这类顶层路径；而 formatTwoStageRoutes 拍平后路由记录里的
+        // path 仍是相对写法，`dynamicRouteTag` 按 route.path（/datasources）就找不到记录，
+        // 标签页 / 面包屑因此不显示。
+        path: "/admin/assets/dicts",
         name: "DictManage",
         component: () => import("@/views/dicts"),
         meta: {
@@ -129,7 +134,7 @@ export default [
         },
       },
       {
-        path: "stylesets",
+        path: "/admin/assets/stylesets",
         name: "StyleSetManage",
         component: () => import("@/views/stylesets"),
         meta: {
@@ -140,7 +145,7 @@ export default [
         },
       },
       {
-        path: "datasources",
+        path: "/admin/assets/datasources",
         name: "DataSourceManage",
         component: () => import("@/views/datasources"),
         meta: {
@@ -151,7 +156,7 @@ export default [
         },
       },
       {
-        path: "variables",
+        path: "/admin/assets/variables",
         name: "VariableManage",
         component: () => import("@/views/variables"),
         meta: {
@@ -174,8 +179,9 @@ export default [
       rank: 6,
     },
     children: [
+      // 子路由同样用绝对路径，原因见「资产管理」分组上的注释
       {
-        path: "users",
+        path: "/admin/system/users",
         name: "UserManage",
         component: () => import("@/views/users"),
         meta: {
@@ -186,7 +192,7 @@ export default [
         },
       },
       {
-        path: "roles",
+        path: "/admin/system/roles",
         name: "RoleManage",
         component: () => import("@/views/roles"),
         meta: {
@@ -197,7 +203,7 @@ export default [
         },
       },
       {
-        path: "menus",
+        path: "/admin/system/menus",
         name: "MenuManage",
         component: () => import("@/views/menus"),
         meta: {
@@ -208,7 +214,7 @@ export default [
         },
       },
       {
-        path: "logs",
+        path: "/admin/system/logs",
         name: "LogManage",
         component: () => import("@/views/logs"),
         meta: {
@@ -219,7 +225,7 @@ export default [
         },
       },
       {
-        path: "settings",
+        path: "/admin/system/settings",
         name: "SystemSettings",
         component: () => import("@/views/settings"),
         meta: {

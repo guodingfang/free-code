@@ -1,6 +1,5 @@
 import type { StyleSet } from '@free-code/types';
 import { requestClient } from '@/api/request';
-import type { ModuleApi } from './dataSource';
 import { toEnabledStatus, toStringId } from '../normalize';
 
 export namespace StyleSetApi {
@@ -25,40 +24,23 @@ export namespace StyleSetApi {
   }
 }
 
-/** PgStyleSet → 域类型 StyleSet：id 收成 string、status 收成 'enabled' | 'disabled' */
-function toStyleSetItem(styleSet: StyleSetApi.PgStyleSet): StyleSet {
+/** PgStyleSet → 域类型 StyleSet：id 收成 string、status 收成 'enabled' | 'disabled'（聚合接口也复用） */
+export function toStyleSetItem(styleSet: StyleSetApi.PgStyleSet): StyleSet {
   const rawStatus: unknown = styleSet.status;
   return { ...styleSet, id: toStringId(styleSet.id), status: toEnabledStatus(rawStatus) };
 }
 
 /**
- * 按模块取样式集：`POST /styleSets/list` **没有请求体**（`moduleId` 后端收不到也认不到），
- * 所以路径是「模块详情 → styleSetIds → 逐个取 detail」，与 `apps/renderer/src/api/styleSet.ts` 同一写法。
+ * 全量样式集目录。
  *
- * 三条注意事项：
- *  1. 模块详情是 `GET /modules/detail?id=`（注意是 GET + query，不是 POST body），
- *     响应形状复用 `ModuleApi.ModuleVO`（与 `modules/dataSource.ts` 同一份快照，这里只用 `styleSetIds`）；
- *  2. 模块取不到时返回空列表（等价于今天判 `code !== 0` 就走人），选择器空着而不是报错；
- *  3. 单个 id 不存在（如已被软删）时**静默跳过** —— 一个坏 id 不该让整个选择器空掉。
- *     这里用 try/catch 而不是判 code，是为了让它**在 `preset-interceptors` 那个兼容分支被修好
- *     之后行为不变**（修好后业务失败会抛出来，而不是给一个空 data）。
+ * `POST /styleSets/list` **没有请求体**，返回**裸数组** `PgStyleSet[]`（不分页、不筛选，
+ * 与 `apps/admin/src/api/modules/styleSet.ts` 同一口径）。编辑器里要的只是「按 id 查表」，
+ * 所以不在这里做筛选 —— 调用方按模块 `styleSetIds` 的顺序取，缺失的跳过。
+ *
+ * 之前是「模块详情 → styleSetIds → 逐个 /styleSets/detail」，N 个样式集就是 N 次请求；
+ * 这里 1 次拿全，模块详情也就不用为了拿 styleSetIds 再请求一遍。
  */
-export async function getStyleSetsByModuleApi(moduleId: string): Promise<StyleSet[]> {
-  const module = await requestClient.get<ModuleApi.ModuleVO | null>('/modules/detail', { params: { id: moduleId } });
-  if (!module) return [];
-
-  const styleSetIds = Array.isArray(module.styleSetIds) ? module.styleSetIds : [];
-  const styleSets: StyleSet[] = [];
-  for (const styleSetId of styleSetIds) {
-    try {
-      const styleSet = await requestClient.post<StyleSetApi.PgStyleSet | null>('/styleSets/detail', {
-        id: styleSetId,
-      });
-      if (styleSet) styleSets.push(toStyleSetItem(styleSet));
-    } catch {
-      // 这一条取不到就跳过：样式集是叠加用的，缺一条只影响观感，不该让整个下拉空掉。
-      // 传输层错误本身另由 errorMessageResponseInterceptor 提示，这里只是不让它中断整批。
-    }
-  }
-  return styleSets;
+export async function getStyleSetListApi(): Promise<StyleSet[]> {
+  const styleSets = await requestClient.post<StyleSetApi.PgStyleSet[] | null>('/styleSets/list');
+  return Array.isArray(styleSets) ? styleSets.map(toStyleSetItem) : [];
 }

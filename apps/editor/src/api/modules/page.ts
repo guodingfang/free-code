@@ -1,6 +1,11 @@
-import type { PageConfig, PageMeta, PageSchema } from '@free-code/types';
+import type { ComponentConfigItem, PageConfig, PageMeta, PageSchema, StyleSet, SystemSettings } from '@free-code/types';
+import type { ModuleContext } from '@free-code/store';
 import { createDefaultPageConfig } from '@free-code/types';
 import { requestClient } from '@/api/request';
+import { toStyleSetItem } from './styleSet';
+import type { StyleSetApi } from './styleSet';
+import { toSystemSettings } from './system';
+import type { SystemApi } from './system';
 
 export namespace PageApi {
   /**
@@ -32,6 +37,20 @@ export namespace PageApi {
    * 出参一律过 `toPageSchema` 补齐。
    */
   export type PageSchemaWire = Omit<PageSchema, 'config'> & { config?: unknown };
+
+  /**
+   * `GET /pages/bootstrap` 的 data（快照 #/components/schemas/PageBootstrapVO）。
+   *
+   * 规格里 `page` / `settings` 是裸 object、`module` 是 ModuleVO，这里按实际消费到的
+   * 字段收窄；非页面资源由后端降级成 `null` / `[]`，所以都可空。
+   */
+  export interface PageBootstrapVO {
+    page?: PageApi.PageSchemaWire | null;
+    module?: unknown;
+    styleSets?: StyleSetApi.PgStyleSet[] | null;
+    componentConfigs?: ComponentConfigItem[] | null;
+    settings?: SystemApi.SysSettings | null;
+  }
 }
 
 /**
@@ -115,4 +134,53 @@ export async function publishPageApi(pageId: string, operator?: string): Promise
 export async function getDemoPageApi(): Promise<PageSchema | null> {
   const schema = await requestClient.get<PageApi.PageSchemaWire | null>('/demo');
   return toPageSchema(schema);
+}
+
+/**
+ * 编辑器启动聚合数据（归一后的形状）。
+ *
+ * `page` 与 `GET /pages/detail` 同源；`module` 与 `GET /modules/detail` 的 `ModuleVO` 同源，
+ * 编辑器只消费其中 `name / envs / interceptors / styleSetIds` 四项。
+ */
+export interface PageBootstrap {
+  page: PageSchema;
+  /** 页面归属模块；页面未关联模块 / 模块已被删时是 null（后端降级，不是业务失败） */
+  module: ModuleContext | null;
+  /** 模块关联的样式集，顺序与 `module.styleSetIds` 一致；不存在的 id 后端已跳过 */
+  styleSets: StyleSet[];
+  /** 全量组件配置；线上 id / disabled 是 integer，由 store 的 setConfigs 统一归一 */
+  componentConfigs: ComponentConfigItem[];
+  /** 系统设置；后端这一步降级时为 null，调用方保留默认值 */
+  settings: SystemSettings | null;
+}
+
+/** 模块详情透传：字段与 `ModuleVO` 同源，只做形状守卫（null / 数组都不算模块） */
+function toBootstrapModule(raw: unknown): ModuleContext | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  return raw as ModuleContext;
+}
+
+/**
+ * 编辑器启动聚合数据（`GET /pages/bootstrap`）。
+ *
+ * 一次拿齐页面工作副本、归属模块、模块关联样式集、全量组件配置与系统设置，
+ * 取代启动时的 5 条请求。**只有页面本身取不到才是业务失败**（抛错，调用方回落演示页）；
+ * 其余资源后端已降级成 `null` / `[]`，不影响页面打开。
+ */
+export async function getPageBootstrapApi(pageId: string): Promise<PageBootstrap | null> {
+  const data = await requestClient.get<PageApi.PageBootstrapVO | null>('/pages/bootstrap', {
+    params: { id: pageId },
+  });
+  const page = toPageSchema(data?.page ?? null);
+  if (!page) return null;
+  const styleSets = data?.styleSets;
+  const componentConfigs = data?.componentConfigs;
+  const settings = data?.settings;
+  return {
+    page,
+    module: toBootstrapModule(data?.module),
+    styleSets: Array.isArray(styleSets) ? styleSets.map(toStyleSetItem) : [],
+    componentConfigs: Array.isArray(componentConfigs) ? componentConfigs : [],
+    settings: settings ? toSystemSettings(settings) : null,
+  };
 }

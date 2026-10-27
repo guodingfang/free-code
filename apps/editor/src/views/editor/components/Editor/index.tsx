@@ -5,6 +5,11 @@ import { debounce } from 'lodash-es';
 import { useEditorStore, usePageStore } from '@free-code/store';
 import { darkTokens, lightTokens, ThemeProvider, useTheme } from '@free-code/ui';
 import { useStyleSetCatalog } from '@/composables/useStyleSetCatalog';
+import { useCanvasViewport } from '@/composables/useCanvasViewport';
+import { cn } from '@/utils/cn';
+
+/** 画布外点阵的基准间距（布局像素）；缩放时按 zoom 等比放大，跟随画布一起动 */
+const CANVAS_GRID_SIZE = 20;
 
 export default defineComponent({
   props: {
@@ -17,6 +22,8 @@ export default defineComponent({
   setup(props) {
     const editorRef = ref();
     const hoverTarget = ref<HTMLElement | null>(null);
+    // 画布视口：缩放/平移只改 transform，画布仍是布局坐标（见 composable 注释）
+    const viewport = useCanvasViewport(() => props.pageWidth);
 
     const editorStore = useEditorStore();
     const pageStore = usePageStore();
@@ -59,6 +66,11 @@ export default defineComponent({
         event.preventDefault();
         editorStore.redo();
       }
+      // Ctrl/⌘ + 0：缩放复位到 100% 并居中
+      if (event.key === '0') {
+        event.preventDefault();
+        viewport.resetZoom();
+      }
     };
 
     onMounted(() => {
@@ -71,6 +83,8 @@ export default defineComponent({
 
     const handleMouseover = debounce((event: MouseEvent) => {
       if (editorStore.isPreview) return;
+      // 拖动画布时不要顺手改悬停高亮
+      if (viewport.isPanning.value) return;
       event.stopPropagation();
       const target = event.target as HTMLElement;
       const targetDom = target.closest('[data-id]') as HTMLElement;
@@ -89,6 +103,8 @@ export default defineComponent({
     const handleClick = (event: MouseEvent) => {
       // 预览模式下页面交互归组件本身，不再切换选中
       if (editorStore.isPreview) return;
+      // 拖动平移画布松手时浏览器补的 click，不当作选中/取消选中
+      if (viewport.consumeSuppressedClick()) return;
       event.stopPropagation();
       const target = event.target as HTMLElement;
       const targetDom = target.closest('[data-id]') as HTMLElement;
@@ -120,30 +136,67 @@ export default defineComponent({
           canRedo={canRedo.value}
           historyList={historyList.value}
           jumpToHistory={handleJumpToHistory}
+          zoom={viewport.zoom.value}
+          canZoomIn={viewport.canZoomIn.value}
+          canZoomOut={viewport.canZoomOut.value}
+          onZoomIn={viewport.zoomIn}
+          onZoomOut={viewport.zoomOut}
+          onResetZoom={viewport.resetZoom}
+          onFitWidth={viewport.fitWidth}
           isFullscreen={props.isFullscreen}
           onToggleFullscreen={props.onToggleFullscreen}
         />
-        <div class="flex flex-col items-center flex-1 min-h-0 overflow-y-auto">
-          {/* 内联宽度必须带单位：Vue 不会给数值补 px，纯数字会被浏览器当成非法值丢弃，
-              画布就退回 fit-content，表现为「画布宽度设置了没生效」 */}
-          <div id="editor" class="relative bg-background-emphasis" style={{ width: `${props.pageWidth}px` }}>
-            <Tool hoverTarget={hoverTarget.value} />
+        {/* 画布舞台：定尺寸 + overflow-hidden，缩放/平移由内层 transform 承担。
+            背景点阵跟随画布：间距乘 zoom、原点对齐 pan，视觉上和画布是同一张「纸」 */}
+        <div
+          ref={viewport.stageRef}
+          class={cn(
+            'relative flex-1 min-h-0 overflow-hidden bg-background',
+            viewport.isPointerPressed.value ? 'select-none' : '',
+            viewport.isPanning.value ? 'cursor-grabbing' : viewport.isSpaceHeld.value ? 'cursor-grab' : '',
+          )}
+          style={{
+            backgroundImage: 'radial-gradient(circle, var(--border-color-strong) 1px, transparent 1px)',
+            backgroundSize: `${CANVAS_GRID_SIZE * viewport.zoom.value}px ${CANVAS_GRID_SIZE * viewport.zoom.value}px`,
+            backgroundPosition: `${viewport.panX.value}px ${viewport.panY.value}px`,
+          }}
+          onPointerdown={viewport.handlePointerDown}
+          onPointermove={viewport.handlePointerMove}
+          onPointerup={viewport.handlePointerUp}
+          onPointercancel={viewport.handlePointerCancel}
+        >
+          <div
+            class="absolute left-0 top-0 origin-top-left"
+            style={{
+              transform: `translate(${viewport.panX.value}px, ${viewport.panY.value}px) scale(${viewport.zoom.value})`,
+            }}
+          >
+            {/* 内联宽度必须带单位：Vue 不会给数值补 px，纯数字会被浏览器当成非法值丢弃，
+                画布就退回 fit-content，表现为「画布宽度设置了没生效」 */}
             <div
-              class="h-full w-full box-border p-2"
-              ref={editorRef}
-              onMouseover={handleMouseover}
-              onClick={handleClick}
+              id="editor"
+              ref={viewport.canvasRef}
+              class="relative bg-background-emphasis"
+              style={{ width: `${props.pageWidth}px` }}
             >
-              <ThemeProvider
-                mode={isDark.value ? 'dark' : 'light'}
-                tokens={isDark.value ? darkTokens : lightTokens}
-                styleSets={styleSets.value}
-                styleSetIds={canvasStyleSetIds.value}
+              <Tool hoverTarget={hoverTarget.value} />
+              <div
+                class="h-full w-full box-border p-2"
+                ref={editorRef}
+                onMouseover={handleMouseover}
+                onClick={handleClick}
               >
-                <div class="flex flex-col w-full min-h-full mx-auto" style={pageStore.config.style}>
-                  <EditorFreeRender class="flex-1" elements={pageStore.elements || []} />
-                </div>
-              </ThemeProvider>
+                <ThemeProvider
+                  mode={isDark.value ? 'dark' : 'light'}
+                  tokens={isDark.value ? darkTokens : lightTokens}
+                  styleSets={styleSets.value}
+                  styleSetIds={canvasStyleSetIds.value}
+                >
+                  <div class="flex flex-col w-full min-h-full mx-auto" style={pageStore.config.style}>
+                    <EditorFreeRender class="flex-1" elements={pageStore.elements || []} />
+                  </div>
+                </ThemeProvider>
+              </div>
             </div>
           </div>
         </div>

@@ -22,6 +22,7 @@ import {
 } from '@free-code/ui';
 import type { CoreTokens } from '@free-code/ui';
 import { useStyleSetCatalog } from '@/composables/useStyleSetCatalog';
+import { confirmDelete } from '@/utils/confirm';
 
 type PageStyleSetMode = 'inherit' | 'none' | 'custom';
 
@@ -130,8 +131,11 @@ export default defineComponent({
       pendingStyleSetId.value = '';
     };
 
-    const removeStyleSet = (id: string) => {
-      pageStore.setPageStyleSetIds(currentIds.value.filter((styleSetId) => styleSetId !== id));
+    const removeStyleSet = async (styleSetId: string) => {
+      const targetRow = currentRows.value.find((row) => row.id === styleSetId);
+      const ok = await confirmDelete(`确定移除样式集「${targetRow?.styleSet?.name || styleSetId}」吗？`);
+      if (!ok) return;
+      pageStore.setPageStyleSetIds(currentIds.value.filter((id) => id !== styleSetId));
     };
 
     const moveStyleSet = (index: number, offset: number) => {

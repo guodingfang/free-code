@@ -37,9 +37,18 @@ function toNumber(value: any): number | undefined {
   return Number.isFinite(numericValue) ? numericValue : undefined;
 }
 
-export default defineComponent<ComponentType & { componentRef: any }>({
+/** 分页变化事件负载：页码 / 每页条数变化落定后的值 */
+export interface PaginationChangePayload {
+  currentPage: number;
+  pageSize: number;
+}
+
+export default defineComponent<
+  ComponentType & { componentRef: any; onChange?: (payload: PaginationChangePayload) => void }
+>({
   props: {
     ...BaseComponent.props,
+    onChange: Function,
   },
   setup(props, { slots }) {
     const pageStore = usePageStore();
@@ -77,6 +86,9 @@ export default defineComponent<ComponentType & { componentRef: any }>({
           <ElPagination
             {...rest}
             total={toNumber(total)}
+            // EP 的 change 在 flush: post 合并一次，页码 / 每页条数变化后只触发一次；
+            // 改每页条数导致的页码回退也只会带出最终值，不会先发一次旧页码。
+            onChange={(currentPage: number, pageSize: number) => props.onChange?.({ currentPage, pageSize })}
             v-models={[
               [currentPageModel.value, 'currentPage'],
               [pageSizeModel.value, 'pageSize'],

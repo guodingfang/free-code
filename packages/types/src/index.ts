@@ -1,9 +1,11 @@
 import type { VNode, CSSProperties } from 'vue';
 import type { EffectConfig } from './effect';
+import type { EnvKey } from './env';
 
 export * from './styleSet';
 export * from './effect';
 export * from './theme';
+export * from './env';
 /**
  * 可拖拽的目标组件
  * @param icon 组件图片
@@ -161,7 +163,7 @@ export interface ApiConfig {
 /**
  * 动作类型（action-based 事件系统的动作标识）
  */
-export type ActionType = 'callApi' | 'refresh' | 'message';
+export type ActionType = 'callApi' | 'refresh' | 'message' | 'resetVariable';
 
 /**
  * 事件动作（顺序执行，continueOnError 控制异常是否中断）
@@ -172,18 +174,39 @@ export interface Action {
   continueOnError?: boolean; // 默认 false：异常中断后续动作
 }
 
-/** callApi 动作参数 */
-export interface CallApiParams {
-  apiId: string;
+/** 动态参数归置通道：query 走 URL 查询串，body 走请求体 */
+export type ApiArgMode = 'query' | 'body';
+
+/**
+ * 动态参数集合（事件 callApi 与接口自动加载共用，apiId 除外）。
+ * 值均可含 {{ }} 表达式，由运行期按各自上下文求值。
+ */
+export interface ApiArgs {
   args?: Record<string, any>;
   /** 逐参数归置（query/body）；缺省按请求方法默认（GET→query、POST/PUT/DELETE→body） */
-  argModes?: Record<string, 'query' | 'body'>;
+  argModes?: Record<string, ApiArgMode>;
   /**
    * 「展开对象」参数：每项的 value 在运行期求值后须为普通对象，
    * 其字段按 mode 并入请求参数；与显式 args 同名时显式参数优先。
    * 编辑器里由「参数名留空」的行产生。
    */
-  spreadArgs?: Array<{ value: any; mode?: 'query' | 'body' }>;
+  spreadArgs?: Array<{ value: any; mode?: ApiArgMode }>;
+}
+
+/** callApi 动作参数 */
+export interface CallApiParams extends ApiArgs {
+  apiId: string;
+}
+
+/** resetVariable 动作参数 */
+export interface ResetVariableParams {
+  /**
+   * 要重置的变量完整路径（点号分隔，与 `{{ vars.xxx }}` 对应），可同时重置多个：
+   * - `searchParams` → 整个变量恢复默认值（对象会整体重置）
+   * - `searchParams.size` → 只把该属性恢复默认值中对应属性的值
+   * 同时选了祖先与后代时，后代被祖先覆盖（运行时自动去掉）。
+   */
+  paths: string[];
 }
 
 /**
@@ -381,6 +404,19 @@ export interface ApiContract {
 }
 
 /**
+ * 接口返回数据写入页面变量的一条规则（`ApiDefinition.variableWrites`）。
+ * 路径写法与表达式一致：对象用点号（`query.size`），数组下标用 `[0]` 或 `.0`。
+ */
+export interface VariableWriteRule {
+  /** 从解包后的 data 取值：`page` / `records.0.id`；留空 = 整个 data */
+  source?: string;
+  /** 目标页面变量名 */
+  variable: string;
+  /** 变量内的字段路径：`page` / `query.size`；留空 = 覆盖整个变量 */
+  target?: string;
+}
+
+/**
  * 页面级数据源定义
  * 改造自 ApiType：sourceType 归一为四类型，保留全部丰富字段，新增 autoLoad / mockData 等
  */
@@ -391,6 +427,25 @@ export interface ApiDefinition {
   sourceType: ApiSourceType;
   /** 页面加载后是否自动请求 */
   autoLoad: boolean;
+  /**
+   * 接口级请求参数（仅 sourceType === 'api' 有效）。
+   * **接口是请求参数的默认来源**：自动加载、组件绑定加载、事件「调用接口」都用这一份，
+   * 发请求前用 buildExpressionContext（vars / apis / storage）求值 {{ }}，再合并展开对象。
+   * 与 params / body（静态 query/body 基础值）同名时以这里的值为准；
+   * 事件动作自带的 args 只覆盖该次调用（`load` 里调用点参数最后合并，优先级最高）。
+   */
+  requestArgs?: ApiArgs;
+  /**
+   * @deprecated 旧字段，等价于 requestArgs。运行时按 `requestArgs ?? autoLoadParams` 兼容读取，
+   * 编辑器保存时会写入 requestArgs 并自然淘汰该字段。
+   */
+  autoLoadParams?: ApiArgs;
+  /**
+   * 自动加载挂载组件 id（elements 树中的元素 id）。
+   * 未设置 / 空 = 页面初始化后进入页面队列；设置后等该组件挂载再加载（每个页面会话只触发一次）。
+   * 组件被删除后 id 悬空：运行时跳过，编辑器与页面检查给出提示。
+   */
+  autoLoadElementId?: string;
   /** 兜底 mock 数据：api 源未配置端点或真实请求失败时回退；亦是契约样例推断的来源 */
   mockData?: any;
 
@@ -414,10 +469,24 @@ export interface ApiDefinition {
   result?: { code: string; codeValue: number; data: string; msg: string };
   tips?: { success: string; fail: string; isError: boolean };
 
-  /** 接口返回的 data 节点是否写入页面变量（每次加载成功后覆盖） */
+  /**
+   * 接口返回的 data 节点是否写入页面变量（每次加载成功后覆盖）。
+   * @deprecated 只支持「整体写入一个变量」，请用 `variableWrites`（支持字段级映射与多条）。
+   * 运行时在 `variableWrites` 为空时仍兼容读取它。
+   */
   writeToVariable?: boolean;
-  /** 目标页面变量名（writeToVariable 为 true 时生效；页面中不存在则保存时自动创建） */
+  /**
+   * 目标页面变量名（writeToVariable 为 true 时生效；页面中不存在则保存时自动创建）。
+   * @deprecated 见 `variableWrites`。
+   */
   variableName?: string;
+  /**
+   * 返回数据写入页面变量：**字段级映射**，可多条，按顺序执行。
+   * - `source` 留空 = 整个 data；`target` 留空 = 覆盖整个变量
+   * - 写入的是解包 + 后置拦截器加工后的 data（与组件消费到的是同一份）
+   * - 与 `writeToVariable / variableName` 同时存在时以这里为准
+   */
+  variableWrites?: VariableWriteRule[];
 
   // ===== sourceType === 'static' 专属（原 ApiType.source）=====
   data?: any;
@@ -442,6 +511,9 @@ export interface ApiDefinition {
   interceptorAfter?: AfterRequestRule[];
 }
 
+/** 按环境覆盖的载荷：键存在且不为 undefined 才覆盖；缺键回落主值 */
+export type EnvValueMap = Partial<Record<EnvKey, unknown>>;
+
 /** 规则公共位：when 可选条件表达式；enabled 启用开关（默认 true，false=临时停用，运行时跳过） */
 export interface RequestInterceptRuleBase {
   /**
@@ -451,11 +523,21 @@ export interface RequestInterceptRuleBase {
   when?: string;
   /** 启用开关（缺省视为 true） */
   enabled?: boolean;
+  /**
+   * 按环境取值：命中当前 env 且该键存在时优先于主值，否则回落 `value`。
+   *
+   * - 只对**选中的槽位**做 `{{ }}` 求值，其他环境的值不读取、不求值；
+   * - `null` / `''` / `0` / `false` 都是显式覆盖，不能按假值回落；
+   * - `fail` 规则没有 value，这里的槽位覆盖的是 `message`；
+   * - `delHeader` / `delParam` / `pick` 不读该字段（运行时忽略）。
+   */
+  valueByEnv?: EnvValueMap;
 }
 
 /**
  * 前置拦截规则：请求发出前对「已组好的请求」顺序加工；可短路（mock / fail）。
  * value 存 raw JSON：字符串含 {{ }} 经 resolveExpressions 求值，其余按常量；规则命中集合见下。
+ * 分环境取值见 `RequestInterceptRuleBase.valueByEnv`（未配置的环境回落 value；fail 覆盖 message）。
  * 表达式 context：{ apis, vars, sessionStorage, localStorage } + env（前/后置通用），
  * 后置另含 data / raw，计算列行内含 row / index；storage 为只读（无 setItem / removeItem）。
  */
@@ -471,6 +553,7 @@ export type BeforeRequestRule =
 
 /**
  * 后置拦截规则：对将写入 st.data 的结果顺序加工（st.rawData 保持原始不加工）。
+ * 分环境取值同前置：valueByEnv 覆盖 value，未配置回落 value。
  */
 export type AfterRequestRule =
   | (RequestInterceptRuleBase & { op: 'pick'; path: string }) // data = get(data, path)
@@ -482,7 +565,7 @@ export type AfterRequestRule =
       value: unknown;
     });
 
-/** 一组前置 + 后置拦截规则（模块 / 页面 / 接口三层共用同一结构） */
+/** 一组前置 + 后置拦截规则（模块 / 页面 / 接口三层共用同一结构，均支持按环境取值） */
 export interface RequestInterceptors {
   before?: BeforeRequestRule[];
   after?: AfterRequestRule[];
@@ -577,7 +660,8 @@ export interface PageDictRef {
   description?: string;
   /**
    * 页面本地 / 快照字典的条目；随页面 JSON 保存，不请求 /dicts/list。
-   * 缺省表示纯引用：运行时按 dictType 从后端实时拉取。
+   * 缺省表示纯引用：运行时按 `source.moduleId` 从模块拉取后精确匹配 dictType
+   * （`/dicts/list` 没有 dictType 过滤条件，不能按 type 单查）。
    */
   items?: DictEntry[];
   /** 导入来源（从模块导入时标记；缺省视为页面自建） */
@@ -589,9 +673,15 @@ export interface PageDictRef {
  */
 export interface PageConfigProps {
   theme?: string; // 页面画布主题主色
-  apiPrefix?: string; // API 公共前缀（相对路径，如 /gateway）
-  env?: '' | 'stg' | 'pre' | 'prd'; // API 环境
-  timeout?: number; // 请求超时 ms
+  /**
+   * 页面回退用的 API 前缀（相对路径，如 /gateway）。
+   * 模块环境配置（`modules/detail` 的 `envs[当前环境]`）命中时以模块为准；模块没配这个环境才用它。
+   * 编辑器里已改为只读展示，存量页面里的值仍参与组包。
+   */
+  apiPrefix?: string;
+  env?: '' | EnvKey; // API 环境（'' = 跟随构建期 VITE_ENV，再回落到 dev）
+  /** 请求超时 ms（模块环境配置没给超时时的回退值；编辑器里已改为只读展示） */
+  timeout?: number;
   /** 页面级全局请求拦截器（L2；对本页全部 api 型数据源生效，见 RequestInterceptors） */
   interceptors?: RequestInterceptors;
   /** 页面根组件等透传的任意 props（如 showSlotHeader），向后兼容 */
@@ -793,19 +883,45 @@ export function createDefaultPageConfig(): PageConfig {
   };
 }
 
+/**
+ * 页面详情附带的归属模块信息。
+ *
+ * @deprecated 页面详情（`/pages/detail`）**不再承载任何模块数据**：模块名称 / L1 拦截器 /
+ * 多环境配置一律从 `GET /modules/detail` 取。保留这个类型只为兼容存量响应与外部调用方，
+ * 前端运行时（store / 编辑器 / 渲染器）不应再读它。
+ */
+export interface PageModuleInfo {
+  /** 模块名称（替代早期的 moduleName 平铺字段） */
+  name?: string;
+  /** 模块级 L1 拦截器（单个 Object，不按环境分片；规则内可用 valueByEnv 按环境取值） */
+  interceptors?: RequestInterceptors;
+}
+
 /** 页面 Schema（editor 生成/消费的完整页面 JSON） */
 export interface PageSchema {
   pageId: string;
   pageName: string;
   /** 归属模块（关联后渲染时应用该模块勾选的样式集主题） */
   moduleId?: string | null;
-  /** 归属模块名称（后端随详情一并返回，由 moduleId 派生；不要写回页面 JSON） */
+  /**
+   * @deprecated 归属模块名称。页面详情已不再作为模块数据来源，运行时从 `GET /modules/detail` 取。
+   */
   moduleName?: string | null;
+  /**
+   * @deprecated 归属模块详情。页面详情不再承载模块数据（L1 拦截器 / envs / 名称都走
+   * `GET /modules/detail`），运行时不要再读这个字段。
+   */
+  module?: PageModuleInfo | null;
   preview_img?: string;
   config: PageConfig;
   events: Array<{ name: string; value: string }>;
   apis?: Record<string, ApiDefinition>;
   variables?: PageVariable[];
+  /**
+   * 页面字典列表：编辑器的「页面字典」面板导入 / 自建的字典随页面 JSON 一起保存。
+   * 缺省当空数组；引用模式（无 items）由运行时按来源模块拉取。
+   */
+  dicts?: PageDictRef[];
   /** 页面级样式集；undefined 跟随模块，[] 表示不使用 */
   styleSetIds?: string[];
   elements: ComItemType[];
@@ -963,8 +1079,6 @@ export interface ModuleEnvConfig {
   baseUrl: string;
   timeout?: number;
   headers?: Record<string, string>;
-  /** 模块级全局请求拦截器（L1；对该模块 reference 数据源生效；按当前 env 选取本块） */
-  interceptors?: RequestInterceptors;
 }
 
 /** 模块：业务域隔离，环境/样式/字典按模块生效 */
@@ -977,12 +1091,9 @@ export interface ModuleItem {
   leader?: string;
   icon?: string;
   /** 多环境配置：dev/stg/pre/prd（页面级可继承+覆盖） */
-  envs: {
-    dev?: ModuleEnvConfig;
-    stg?: ModuleEnvConfig;
-    pre?: ModuleEnvConfig;
-    prd?: ModuleEnvConfig;
-  };
+  envs: Partial<Record<EnvKey, ModuleEnvConfig>>;
+  /** 模块级全局请求拦截器（L1；单个 Object，不分环境分片；规则内可用 valueByEnv 按环境取值） */
+  interceptors?: RequestInterceptors;
   /** 关联样式集 id 列表（勾选生效） */
   styleSetIds?: string[];
   /** 默认字典范围：模块级字典 type 列表 */
@@ -1005,12 +1116,13 @@ export interface DictEntry {
   ext?: Record<string, any>;
 }
 
-/** 字典类型（一个 dictType 含多条 item；可关联 moduleId 或空=全局） */
+/** 字典类型（一个 dictType 含多条 item；moduleIds 与模块多对多，空数组 = 全局） */
 export interface DictItem {
   id: string;
   dictType: string;
   dictTypeName: string;
-  moduleId?: string | null;
+  /** 归属模块（多对多；空数组 = 全局字典） */
+  moduleIds: string[];
   items: DictEntry[];
   remark?: string;
   createdAt: string;
@@ -1035,8 +1147,8 @@ export interface DataSource extends Omit<ApiDefinition, 'id'> {
   id: string; // 即 apiId（页面按此引用）
   /** 唯一编码（如 user_list） */
   code: string;
-  /** 归属模块（模块级注册） */
-  moduleId: string;
+  /** 归属模块（与模块多对多） */
+  moduleIds: string[];
   status: DataSourceStatus;
   description?: string;
   createdAt: string;
@@ -1091,7 +1203,8 @@ export interface ModuleVariable {
   /** varKey：表达式/绑定引用 {{ vars.code }}，导入时映射为页面变量 name */
   code: string;
   name: string;
-  moduleId: string;
+  /** 归属模块（与模块多对多，至少一个） */
+  moduleIds: string[];
   valueType: ModuleVariableType;
   /** 默认值（静态值） */
   value: any;

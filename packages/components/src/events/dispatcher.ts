@@ -1,4 +1,4 @@
-import { useDataStore, buildExpressionContext } from '@free-code/store';
+import { useDataStore, useVariableStore, buildExpressionContext, mergeSpreadArgs } from '@free-code/store';
 import { resolveExpressions } from '@free-code/utils';
 import { ElMessage } from 'element-plus';
 import type { Action, EventType } from '@free-code/types';
@@ -8,35 +8,6 @@ export interface EventContext {
   $event: any;
   apis: Record<string, any>;
   vars: Record<string, any>;
-}
-
-/**
- * 合并「展开对象」参数：spreadArgs 每项的 value 已由 resolveExpressions 求值，
- * 若为普通对象则把它的每个字段并入请求参数，归置沿用该项的 mode。
- * 与显式 args 同名时显式参数优先 —— 逐项配置比整体展开更具体。
- * 非对象（变量不存在 / 是数组或标量）只告警不阻断：展开是可选增强，不能拖垮整个动作。
- */
-function mergeSpreadArgs(payload: any): { args?: Record<string, any>; argModes?: Record<string, 'query' | 'body'> } {
-  const spreadArgs: any[] = Array.isArray(payload?.spreadArgs) ? payload.spreadArgs : [];
-  if (!spreadArgs.length) return { args: payload?.args, argModes: payload?.argModes };
-  const args: Record<string, any> = {};
-  const argModes: Record<string, 'query' | 'body'> = {};
-  spreadArgs.forEach((spreadArg) => {
-    const value = spreadArg?.value;
-    if (value === undefined || value === null || value === '') return;
-    if (typeof value !== 'object' || Array.isArray(value)) {
-      console.warn('[ActionDispatcher] 展开参数不是普通对象，已忽略：', value);
-      return;
-    }
-    const mode = spreadArg.mode === 'query' || spreadArg.mode === 'body' ? spreadArg.mode : undefined;
-    Object.entries(value).forEach(([key, fieldValue]) => {
-      args[key] = fieldValue;
-      if (mode) argModes[key] = mode;
-    });
-  });
-  Object.assign(args, payload?.args || {});
-  Object.assign(argModes, payload?.argModes || {});
-  return { args, argModes };
 }
 
 /** 动作执行器：type → 执行函数（params 已做表达式求值） */
@@ -55,6 +26,12 @@ const executors: Record<string, (payload: any, context: EventContext) => void | 
     const handler = (ElMessage as any)[payload.type || 'success'];
     if (typeof handler === 'function') handler(payload.content);
     else ElMessage(payload.content);
+  },
+  // 重置页面变量：paths 为完整变量路径数组，选到属性级时只重置该属性（默认值见变量面板）；
+  // 兼容单值写法 path（可视化编排里手写参数时可能出现）
+  resetVariable: (payload) => {
+    const paths = Array.isArray(payload.paths) ? payload.paths : payload.path ? [payload.path] : [];
+    useVariableStore().resetPaths(paths);
   },
 };
 

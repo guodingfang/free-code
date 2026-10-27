@@ -1,7 +1,7 @@
 import type { RequestClientOptions } from '@free-code/request';
 
 import { ElMessage } from 'element-plus';
-import { getAccessToken } from '@free-code/utils';
+import { formatAccessToken, getAccessToken } from '@free-code/utils';
 import { installAuthRefresh } from '@free-code/utils/authRefresh';
 import { RequestClient, defaultResponseInterceptor, errorMessageResponseInterceptor } from '@free-code/request';
 
@@ -27,7 +27,7 @@ function createRequestClient(baseURL: string, options?: RequestClientOptions) {
       // 每个组件数据源请求都把平台凭证发到外部系统。见 docs/F1票据登录态实施方案.md §6、
       // docs/组件数据源凭证传递方案.md §5.2。
       if (token && !config.headers.has('authorization')) {
-        config.headers.set('authorization', `Bearer ${token}`);
+        config.headers.set('authorization', formatAccessToken(token));
       }
       return config;
     },
@@ -39,7 +39,7 @@ function createRequestClient(baseURL: string, options?: RequestClientOptions) {
    * （axios 的响应拦截器按注册顺序执行）。挪到它后面时 response 已经是 data 节点、`.code` 恒为
    * undefined，1002 这条分支会**静默失效** —— 而它正是「token 过期后无感续期」的入口。
    */
-  installAuthRefresh(client.instance);
+  installAuthRefresh(client);
 
   client.addResponseInterceptor(
     defaultResponseInterceptor({

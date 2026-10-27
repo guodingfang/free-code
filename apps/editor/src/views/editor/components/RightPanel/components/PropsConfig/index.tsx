@@ -1,7 +1,9 @@
 import { ElForm, ElScrollbar } from 'element-plus';
 import { defineComponent, reactive, watch } from 'vue';
 import { useEditorStore, usePageStore } from '@free-code/store';
-import * as Components from '@free-code/components';
+// 只取 Schema 注册表（纯数据）；不要 `import * as Components` —— 桶入口的 import * 语义
+// 不能静态裁剪，会把 vxe / echarts 一起拽进首屏。
+import { configRegistry, PageConfig } from '@free-code/components';
 import { PanelEmpty } from '@free-code/ui';
 import PropsRender from './Render';
 import { pick } from 'lodash-es';
@@ -22,11 +24,10 @@ export default defineComponent({
       () => [editorStore.selectedElement, editorStore.isUpdateToolbar],
       () => {
         if (editorStore.selectedElement?.id) {
-          componentProps.componentConfig =
-            Components[(editorStore.selectedElement.type + 'Config') as keyof typeof Components];
+          componentProps.componentConfig = configRegistry[editorStore.selectedElement.type];
           componentProps.formData = editorStore.selectElementMap?.config.props || {};
         } else {
-          componentProps.componentConfig = Components['PageConfig' as keyof typeof Components];
+          componentProps.componentConfig = PageConfig;
           componentProps.formData = pageStore.config.props || {};
         }
       },

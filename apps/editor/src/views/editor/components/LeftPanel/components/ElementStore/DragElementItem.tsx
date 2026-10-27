@@ -2,7 +2,8 @@ import { createId } from '@free-code/utils';
 import { ElTooltip } from 'element-plus';
 import { defineComponent, ref, computed } from 'vue';
 import { useDrag, DragSourceMonitor } from 'vue3-dnd';
-import * as Components from '@free-code/components';
+// 只取 Schema 注册表（纯数据）；桶入口 `import *` 无法静态裁剪，会把 vxe / echarts 拽进首屏
+import { configRegistry } from '@free-code/components';
 import { MessageWarning } from '@free-code/ui';
 import { RenderIcon } from '@free-code/icons';
 import { useEditorStore, useComponentStore } from '@free-code/store';
@@ -63,13 +64,7 @@ export default defineComponent({
     }));
 
     const handleClick = () => {
-      const {
-        config,
-        events,
-        methods = [],
-        elements = [],
-        api,
-      }: any = Components[(props.type + 'Config') as keyof typeof Components] || {};
+      const { config, events, methods = [], elements = [], api }: any = configRegistry[props.type] || {};
       const newId = createId(props.type);
       if (!checkComponentType(props.type, editorStore.selectedElement?.type)) {
         MessageWarning(`${props.name}组件不支持添加到${editorStore.selectedElement?.type || '页面'}中`);
@@ -77,12 +72,7 @@ export default defineComponent({
       }
       const childElement =
         elements.map((child: any) => {
-          const {
-            config,
-            events,
-            methods = [],
-            api,
-          }: any = Components[(child.type + 'Config') as keyof typeof Components] || {};
+          const { config, events, methods = [], api }: any = configRegistry[child.type] || {};
           return {
             id: child.id || createId(child.type),
             name: child.name,

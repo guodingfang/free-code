@@ -27,12 +27,10 @@ export default defineComponent({
         // JSON.parse 天然生成全新引用，setPageData 赋值必然触发响应式重渲染。
         const data = JSON.parse(codeValue.value);
         pageStore.setPageData(data);
-        // setPageData 内的 syncApis → ensureLoaded 对已存在状态幂等跳过（data.ts:81），
-        // 需强制 reload 自动加载的数据源，图表/表格等数据型组件才会显示最新数据
-        const dataStore = useDataStore();
-        Object.values(data.apis || {}).forEach((definition: any) => {
-          if (definition.autoLoad) dataStore.reload(definition.id);
-        });
+        // setPageData 内的 syncApis 只排自动加载队列（data.ts 的 scheduleAutoLoad），且队列对
+        // 已存在状态幂等跳过；应用 JSON 属于整页重新初始化，用 forceAutoLoad 让 autoLoad 数据源
+        // 全部按最新定义 + 自动加载参数重放，仍走同一个 gate 与串行队列（不会双发）。
+        useDataStore().forceAutoLoad();
         // 应用成功后以当前内容为新基线，「还原」回到这里
         appliedValue.value = codeValue.value;
         ElMessage.success('已应用页面数据');

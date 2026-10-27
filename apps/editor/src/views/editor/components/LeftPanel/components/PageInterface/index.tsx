@@ -70,23 +70,39 @@ export default defineComponent({
 
     /**
      * 接口列表行徽标：
-     * - 变量目标：返回 data 写入页面变量时显示，点击落到「出参」Tab
+     * - 变量目标：返回 data 写入页面变量时显示（可多条字段级映射，合并成一条徽标），点击落到「出参」Tab
      * - 拦截器生效链：按该接口有效链统计模块(L1)/页面(L2)/本接口(L3)/页面追加，
-     *   任一启用规则即显示；点击打开「拦截器」Tab 洋葱。moduleL1 仅 reference 参与（自建无模块层）。
+     *   任一启用规则即显示；点击打开「拦截器」Tab 洋葱。
+     *   L1 对所有接口生效：reference 用自己 source.moduleId，自建接口用页面归属模块。
      */
     const badgesOf = (api: ApiDefinition): DataItemBadge[] => {
       const badges: DataItemBadge[] = [];
-      if (api.writeToVariable && api.variableName?.trim()) {
+      // 存量单变量写法（writeToVariable + variableName）与新的字段级映射统一展示
+      const writeTargets = (
+        api.variableWrites?.length
+          ? api.variableWrites
+          : api.writeToVariable && api.variableName?.trim()
+            ? [{ variable: api.variableName.trim() }]
+            : []
+      ).filter((rule) => rule.variable?.trim());
+      if (writeTargets.length) {
+        const variableNames = Array.from(new Set(writeTargets.map((rule) => rule.variable.trim())));
+        // 左侧面板窄：徽标只显示第一个变量名（过长截断）+ 其余数量，完整清单放在 tooltip 里
+        const shortName = variableNames[0].length > 10 ? `${variableNames[0].slice(0, 10)}…` : variableNames[0];
+        const restCount = variableNames.length - 1;
         badges.push({
-          label: `变量 · ${api.variableName}`,
-          title: `接口返回的 data 写入页面变量「${api.variableName}」，每次加载成功都会更新；点击查看出参配置`,
+          label: restCount > 0 ? `变量 · ${shortName} +${restCount}` : `变量 · ${shortName}`,
+          title: `接口返回的 data 写入页面变量「${variableNames.join('、')}」（${writeTargets.length} 条映射），每次加载成功都会更新；点击查看出参配置`,
           color: 'var(--success-color)',
           bg: 'color-mix(in srgb, var(--success-color) 12%, transparent)',
           onClick: () => openApiTab(api, 'response'),
         });
       }
       const isReference = api.source?.mode === 'reference';
-      const moduleInterceptors = isReference ? dataStore.moduleInterceptors[api.source!.moduleId!] : undefined;
+      // L1 归属模块：reference 用自己的模块；自建接口用页面归属模块（模块数据来自 modules/detail）。
+      // 取舍与 data.ts 的 effectiveInterceptors 一致：reference 缺 moduleId 时回落页面模块。
+      const moduleId = isReference && api.source!.moduleId ? api.source!.moduleId : pageStore.moduleId;
+      const moduleInterceptors = moduleId ? dataStore.moduleInterceptors[moduleId] : undefined;
       const pageInterceptors = pageStore.config?.props?.interceptors;
       const moduleRules = countInterceptorRules(moduleInterceptors);
       const pageRules = countInterceptorRules(pageInterceptors);
@@ -203,7 +219,8 @@ export default defineComponent({
                       event.stopPropagation();
                       openPreview(api);
                     }}
-                    extraTags={multiMode.value ? [] : badgesOf(api)}
+                    // 多选态同样保留变量 / 拦截器徽标：批量选择时也要能看清每条接口的配置
+                    extraTags={badgesOf(api)}
                   />
                 );
               })}

@@ -2,7 +2,8 @@ import { defineComponent, reactive, ref, watch } from 'vue';
 import { ElButton, ElForm, ElFormItem, ElInput, ElMessage, ElOption, ElSelect } from 'element-plus';
 import type { ModuleStatus } from '@free-code/types';
 import { createModuleApi } from '@/api';
-import { Dialog } from '@free-code/ui';
+import { OFFLINE_ICON_NAMES } from '@/components/ReIcon/src/offlineIcon';
+import { Dialog, IconPicker } from '@free-code/ui';
 
 interface ModuleForm {
   code: string;
@@ -100,7 +101,13 @@ export default defineComponent({
                 <ElInput v-model={form.leader} placeholder="负责人姓名" maxlength={50} />
               </ElFormItem>
               <ElFormItem label="图标">
-                <ElInput v-model={form.icon} placeholder="图标名（可选，如 ep/box）" maxlength={50} />
+                <IconPicker
+                  v-model={form.icon}
+                  prefix="ep"
+                  icons={OFFLINE_ICON_NAMES}
+                  placeholder="图标名（可选，如 ep:box）"
+                  clearable
+                />
               </ElFormItem>
               <ElFormItem label="描述">
                 <ElInput v-model={form.description} type="textarea" rows={2} placeholder="模块描述" maxlength={200} />

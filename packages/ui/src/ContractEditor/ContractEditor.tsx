@@ -1,5 +1,15 @@
 import { computed, defineComponent, ref, watch, type PropType } from 'vue';
-import { ElButton, ElCheckbox, ElIcon, ElInput, ElOption, ElPopover, ElSelect, ElSwitch } from 'element-plus';
+import {
+  ElButton,
+  ElCheckbox,
+  ElIcon,
+  ElInput,
+  ElMessageBox,
+  ElOption,
+  ElPopover,
+  ElSelect,
+  ElSwitch,
+} from 'element-plus';
 import { ArrowDown, ArrowUp, CaretBottom, CaretRight, Delete, InfoFilled, Plus } from '@element-plus/icons-vue';
 import { css, cx } from '@emotion/css';
 import type { ApiContract, ContractField, ContractParam } from '@free-code/types';
@@ -13,6 +23,17 @@ import type { ApiContract, ContractField, ContractParam } from '@free-code/types
 const FIELD_TYPES: ContractField['type'][] = ['string', 'number', 'integer', 'boolean', 'object', 'array'];
 const PARAM_INS: ContractParam['in'][] = ['query', 'path', 'header'];
 const PARAM_TYPES: ContractParam['type'][] = ['string', 'number', 'integer', 'boolean'];
+
+/** 删除二次确认：确认返回 true，取消（ElMessageBox reject）返回 false */
+const confirmRemove = (message: string): Promise<boolean> =>
+  ElMessageBox.confirm(message, '删除确认', {
+    type: 'warning',
+    confirmButtonText: '删除',
+    cancelButtonText: '取消',
+    confirmButtonClass: 'el-button--danger',
+  })
+    .then(() => true)
+    .catch(() => false);
 
 const ORIGIN_META: Record<string, { label: string; color: string; bg: string }> = {
   consumed: {
@@ -391,7 +412,16 @@ export default defineComponent({
       commit();
     };
 
-    const removeAt = (list: ContractField[], index: number) => {
+    const removeAt = async (list: ContractField[], index: number) => {
+      const targetField = list[index];
+      if (!targetField) return;
+      const childCount = targetField.properties?.length ?? targetField.items?.properties?.length ?? 0;
+      const ok = await confirmRemove(
+        childCount
+          ? `确定删除字段「${targetField.name || '未命名字段'}」及其下 ${childCount} 个子字段吗？`
+          : `确定删除字段「${targetField.name || '未命名字段'}」吗？`,
+      );
+      if (!ok) return;
       list.splice(index, 1);
       commit();
     };
@@ -774,7 +804,13 @@ export default defineComponent({
                           type="button"
                           class={cx(iconBtnClass, dangerIconBtnClass)}
                           title="删除参数"
-                          onClick={() => {
+                          onClick={async () => {
+                            const targetParam = params.value[index];
+                            if (!targetParam) return;
+                            const ok = await confirmRemove(
+                              `确定删除参数「${targetParam.name || `第 ${index + 1} 个参数`}」吗？`,
+                            );
+                            if (!ok) return;
                             params.value.splice(index, 1);
                             commit();
                           }}

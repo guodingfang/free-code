@@ -1,10 +1,12 @@
 export { default as HttpClient, requestClient } from './axios';
 export { API_ERROR_MESSAGES, NON_ENVELOPE_CODE, ApiError, isApiResponse, unwrap, messageOf } from './apiEnvelope';
+export { dismissAppLoading } from './appLoading';
 export {
   ACCESS_TOKEN_KEY,
   REFRESH_TOKEN_KEY,
   AUTH_REFRESHED_EVENT,
   clearTokens,
+  formatAccessToken,
   getAccessToken,
   getRefreshToken,
   installAuthRefresh,

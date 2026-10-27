@@ -138,4 +138,6 @@ export default {
       backgroundColor: 'var(--background-color)',
     },
   },
+  // 组件事件：页码或每页条数变化后触发，$event = { currentPage, pageSize }
+  events: [{ value: 'onChange', name: '分页变化事件' }],
 };

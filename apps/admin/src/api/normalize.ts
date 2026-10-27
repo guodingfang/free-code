@@ -8,7 +8,7 @@
  * 转换必须做，不是洁癖：
  *  - `ElSwitch` 拿到非严格布尔的 modelValue 会在**挂载时**自己 emit 一次 change，
  *    绑写操作就等于进页面即批量写（详见 `api/menu.ts` 的注释）。
- *  - 跨实体比较（`modules.find((module) => module.id === moduleId)`）要求两侧同型，
+ *  - 跨实体比较（`modules.find((module) => moduleIds.includes(module.id))`）要求两侧同型，
  *    否则永远匹配不上、下拉框显示成一串裸 id。
  */
 
@@ -38,6 +38,26 @@ export function toNumber(raw: unknown, fallback = 0): number {
 /** 后端可能给 null 的数组字段 → 数组 */
 export function toStringArray(raw: unknown): string[] {
   return Array.isArray(raw) ? raw.map((item) => String(item)) : [];
+}
+
+/**
+ * 写方向的 id 数组：**原样按字符串送**，不做数值转换。
+ *
+ * 规格里 `moduleIds` 是 `array<integer(int64)>`，但那是 Java 侧的类型：Jackson 默认允许把
+ * 数字字符串（`"3"`）反序列化成 Long，所以 `["3"]` 与 `[3]` 后端都认。反过来 `Number(id)`
+ * 是**会改数据**的：JS 的安全整数只到 2^53-1（16 位），雪花 id 有 19 位，
+ * `Number("1789…")` 会静默改掉末几位 —— 后端收到的是另一个 id，前端毫无察觉。
+ * 与 `modules/user.ts` 的 `roleIds`（DTO 里是 `int64[]`，两个方向都不转）同一做法。
+ *
+ * 空值/空串直接丢弃：它们送过去只会换来一个业务失败。
+ */
+export function toStringIds(raw: unknown): string[] {
+  return Array.isArray(raw)
+    ? raw
+        .filter((item) => item !== null && item !== undefined)
+        .map((item) => String(item))
+        .filter((value) => value.trim() !== '')
+    : [];
 }
 
 /**

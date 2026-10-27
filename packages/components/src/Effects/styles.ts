@@ -68,8 +68,15 @@ const EFFECT_STYLES = `
 .fc-glow-border--hover {
   --fc-glow-current-opacity: 0;
 }
+/*
+ * 悬浮触发：显隐与旋转都要挂到 hover 态上。
+ * 之前只在 --always 上挂了动画，hover 态只切了不透明度 —— 边框能亮，但角度恒为初值，看起来「不动」。
+ * 动画不放在基础类上：透明度为 0 时仍在逐帧重绘 conic-gradient（@property 自定义属性动画），
+ * 页面上每个挂载了悬浮流光的元素都要白跑一次合成。
+ */
 [data-effect-glow='hover']:hover > .fc-glow-border--hover {
   --fc-glow-current-opacity: var(--effect-glow-opacity, 0.9);
+  animation: fc-glow-rotate var(--effect-glow-duration, 3s) var(--effect-glow-easing, linear) infinite;
 }
 @keyframes fc-glow-rotate {
   to {
@@ -83,6 +90,9 @@ const EFFECT_STYLES = `
     animation-duration: 1ms;
   }
   .fc-glow-border--always {
+    animation: none;
+  }
+  [data-effect-glow='hover']:hover > .fc-glow-border--hover {
     animation: none;
   }
 }

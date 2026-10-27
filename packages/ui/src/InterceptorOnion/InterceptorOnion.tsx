@@ -2,7 +2,8 @@ import { defineComponent, computed, type PropType } from 'vue';
 import { ElTooltip } from 'element-plus';
 import { css, cx } from '@emotion/css';
 import type { AfterRequestRule, BeforeRequestRule, RequestInterceptors } from '@free-code/types';
-import { OP_META } from '../interceptor/ruleMeta';
+import { ENV_SHORT_LABELS } from '@free-code/types';
+import { OP_META, envOverrideKeys } from '../interceptor/ruleMeta';
 
 /**
  * InterceptorOnion —— 拦截器「生效链」紧凑视图（只读，@free-code/ui 展示层）。
@@ -199,6 +200,17 @@ const condCss = css({
   background: 'color-mix(in srgb, var(--warning-color) 16%, transparent)',
   cursor: 'help',
 });
+/** 分环境取值徽标（chip 只显示默认值摘要，此处标出哪些环境单独覆盖） */
+const envCss = css({
+  flexShrink: 0,
+  fontSize: '10px',
+  lineHeight: '16px',
+  borderRadius: '3px',
+  padding: '0 4px',
+  color: 'var(--info-color)',
+  background: 'color-mix(in srgb, var(--info-color) 16%, transparent)',
+  cursor: 'help',
+});
 const struckCss = css({ textDecoration: 'line-through', opacity: 0.75 });
 const disabledCss = css({ opacity: 0.5, fontStyle: 'italic' });
 const noteCss = css({ fontSize: '11px', lineHeight: '18px', color: 'var(--danger-color)', whiteSpace: 'nowrap' });
@@ -233,8 +245,6 @@ const dividerCss = css({
 export default defineComponent({
   name: 'InterceptorOnion',
   props: {
-    /** L1 当前环境名（dev/stg/pre/prd），用于模块层徽标 */
-    env: { type: String, default: '' },
     moduleL1: { type: Object as PropType<RequestInterceptors | null>, default: null },
     pageL2: { type: Object as PropType<RequestInterceptors | null>, default: null },
     defL3: { type: Object as PropType<RequestInterceptors | null>, default: null },
@@ -277,11 +287,8 @@ export default defineComponent({
     /** 前置规则 id → struck 标注；不可推演的规则不出现在结果里 */
     const deduced = computed(() => deduceBefore(beforeLayers.value));
 
-    const layerName = (layer: LayerDef) => {
-      if (layer.key === 'iface') return props.ifaceName;
-      if (layer.key === 'module') return `模块 · ${props.env || '?'}`;
-      return LAYER_STYLE[layer.key].tag;
-    };
+    /** 层标签：L1 模块拦截器不区分环境，不再按 env 拼徽标 */
+    const layerName = (layer: LayerDef) => (layer.key === 'iface' ? props.ifaceName : LAYER_STYLE[layer.key].tag);
 
     const renderRule = (layer: LayerDef, phase: 'before' | 'after', raw: any, ruleIndex: number) => {
       const id = `${layer.key}-${ruleIndex}`;
@@ -289,8 +296,18 @@ export default defineComponent({
       const struck = meta?.struck;
       const disabled = !isEnabled(raw);
       const conditional = isConditional(raw);
+      const envKeys = envOverrideKeys(raw?.valueByEnv as Record<string, unknown> | undefined);
+      // 分环境值是 raw JSON，这里只做展示摘要（与 chip 的默认值摘要同一截断口径）
+      const envSummary = envKeys
+        .map((env) => {
+          const value = raw.valueByEnv[env];
+          const text = typeof value === 'string' ? value : JSON.stringify(value);
+          return `${env}=${text.length > 30 ? text.slice(0, 29) + '…' : text}`;
+        })
+        .join('；');
       const full = [
         summarize(raw),
+        envKeys.length ? `（分环境值：${envSummary}）` : '',
         conditional ? '（含条件，运行期判定）' : '',
         disabled ? '（已停用）' : '',
         struck ? `【${struck}】` : '',
@@ -314,6 +331,11 @@ export default defineComponent({
           {conditional && (
             <span class={condCss} title={full}>
               条件
+            </span>
+          )}
+          {envKeys.length > 0 && (
+            <span class={envCss} title={full}>
+              分环境 {envKeys.map((env) => ENV_SHORT_LABELS[env]).join('/')}
             </span>
           )}
           {struck && <span class={noteCss}>{struck}</span>}

@@ -6,6 +6,47 @@ import axios from 'axios';
 
 import { InterceptorManager } from './modules/interceptor';
 
+type ParamsFormat = 'brackets' | 'comma' | 'indices' | 'repeat';
+
+/**
+ * 四种数组格式的查询串序列化（与 invest-pro 用 qs 的语义一致，本包不为此引依赖）：
+ * - brackets: `ids[]=1&ids[]=2`
+ * - comma:    `ids=1,2`
+ * - indices:  `ids[0]=1&ids[1]=2`
+ * - repeat:   `ids=1&ids=2`
+ *
+ * 只处理数组这一层。嵌套对象请调用方自己 `JSON.stringify` 后再传 —— 不做隐式深序列化，
+ * 免得「到底是 a[b]=1 还是 a={"b":1}」这种约定只存在于序列化器里。
+ */
+function serializeParams(params: Record<string, unknown>, format: ParamsFormat): string {
+  const search = new URLSearchParams();
+  const append = (key: string, value: unknown) => {
+    if (value !== null && value !== undefined) search.append(key, String(value));
+  };
+
+  for (const [key, value] of Object.entries(params ?? {})) {
+    if (!Array.isArray(value)) {
+      append(key, value);
+      continue;
+    }
+    if (format === 'comma') {
+      if (value.length > 0) append(key, value.join(','));
+      continue;
+    }
+    value.forEach((item, index) => {
+      const itemKey = format === 'indices' ? `${key}[${index}]` : format === 'brackets' ? `${key}[]` : key;
+      append(itemKey, item);
+    });
+  }
+  return search.toString();
+}
+
+/** 字符串预设转成函数；调用方自己给的函数原样透传 */
+function getParamsSerializer(paramsSerializer: RequestClientOptions['paramsSerializer']) {
+  if (typeof paramsSerializer !== 'string') return paramsSerializer;
+  return (params: Record<string, unknown>) => serializeParams(params, paramsSerializer);
+}
+
 class RequestClient {
   public addRequestInterceptor: InterceptorManager['addRequestInterceptor'];
 
@@ -17,6 +58,18 @@ class RequestClient {
    */
   public readonly instance: AxiosInstance;
 
+  /**
+   * 是否正在刷新令牌 —— `authenticateResponseInterceptor` 用它决定「自己换牌」还是「排队等这一轮」。
+   * 放在客户端上而不是拦截器闭包里：一个客户端可能装多个拦截器/多个入口，状态得只有一份。
+   */
+  public isRefreshing = false;
+
+  /**
+   * 等这一轮换牌结果的请求：resolve 新令牌；`null` 表示这一轮没换到，等待者各自走自己的失败分支。
+   * 不用 `''` 表示失败（invest-pro 的做法）：空令牌重放只会再吃一个 401，还多绕一圈。
+   */
+  public refreshTokenQueue: Array<(token: string | null) => void> = [];
+
   constructor(options: RequestClientOptions = {}) {
     const defaultConfig: RequestClientOptions = {
       headers: {
@@ -25,6 +78,7 @@ class RequestClient {
     };
     const { ...axiosConfig } = options;
     const requestConfig = { ...defaultConfig, ...axiosConfig };
+    requestConfig.paramsSerializer = getParamsSerializer(requestConfig.paramsSerializer);
     this.instance = axios.create(requestConfig);
 
     const interceptorManager = new InterceptorManager(this.instance);
@@ -41,6 +95,11 @@ class RequestClient {
    */
   public get<T = any>(url: string, config?: RequestClientConfig): Promise<T> {
     return this.request<T>(url, { ...config, method: 'GET' });
+  }
+
+  /** 基础地址（相对路径请求与裸刷新实例都以它为准） */
+  public getBaseUrl(): string | undefined {
+    return this.instance.defaults.baseURL;
   }
 
   /**
@@ -65,6 +124,8 @@ class RequestClient {
       const response: AxiosResponse<T> = await this.instance({
         url,
         ...config,
+        // 单次请求可以覆盖实例级预设；函数形式原样透传
+        ...(config.paramsSerializer ? { paramsSerializer: getParamsSerializer(config.paramsSerializer) } : {}),
       });
       return response as T;
     } catch (error: any) {

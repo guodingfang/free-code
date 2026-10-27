@@ -10,15 +10,14 @@ import LeftPanel from './components/LeftPanel';
 import RightPanel from './components/RightPanel';
 import FullscreenPanels from './components/FullscreenPanels';
 import Editor from './components/Editor';
-import { usePageStore, useComponentStore, useEditorStore } from '@free-code/store';
-import { getDemoPageApi, getPageApi } from '@/api';
+import { useEditorStore } from '@free-code/store';
+import { dismissAppLoading } from '@free-code/utils';
+import { bootstrapEditor } from '@/composables/editorBootstrap';
 import { cn } from '@/utils/cn';
 import { editorSurfaceClass } from './styles/editorUi';
 
 export default defineComponent({
   setup: () => {
-    const pageStore = usePageStore();
-    const componentStore = useComponentStore();
     const editorStore = useEditorStore();
     const route = useRoute();
     // 全屏作用在 <html> 上而不是编辑器根节点：Element Plus 的下拉/日期/颜色/弹框都
@@ -46,28 +45,19 @@ export default defineComponent({
       editorStore.setLeftPanelOpen(status);
     };
     onMounted(async () => {
-      // 并行拉取组件配置（不阻塞页面加载）
-      componentStore.fetchConfigs();
+      // 启动数据统一走 bootstrapEditor：有 pageId 时是一条 pages/bootstrap 聚合请求，
+      // 「模块上下文先于 setPageData」的顺序也在那里保证
       const pageId = route.query.pageId as string | undefined;
-      if (pageId) {
-        // 管理端跳转编辑：加载该页面工作副本
-        try {
-          const pageData = await getPageApi(pageId);
-          if (pageData) {
-            pageStore.setPageData(pageData);
-            return;
-          }
-        } catch {
-          // 传输层错误已由 errorMessageResponseInterceptor 提示，这里只管走回落分支
-        }
-        ElMessage.warning('页面加载失败，使用演示数据');
-      }
-      // 无 pageId（演示模式）或加载失败：从后端拉演示页面
       try {
-        const demo = await getDemoPageApi();
-        if (demo) pageStore.setPageData(demo);
-      } catch {
-        // 演示数据也拿不到就保持空画布：onMounted 里抛穿没有任何人接，等于静默白屏
+        const payload = await bootstrapEditor(pageId);
+        // 指定了 pageId 却拿不到工作副本（回落演示数据或连演示数据都没有）时才提示，
+        // 与改造前的提示时机一致
+        if (pageId && (!payload || payload.source === 'demo')) {
+          ElMessage.warning('页面加载失败，使用演示数据');
+        }
+      } finally {
+        // 首屏加载层等这一轮数据到位再收：mount 完就收的话，用户看到的是空白画布
+        dismissAppLoading();
       }
     });
     const renderEditor = () => (
@@ -92,11 +82,16 @@ export default defineComponent({
           ) : (
             <Splitpanes class="flex">
               <Pane size="18" minSize="16" maxSize="40" class={cn(isOpen.value ? 'min-w-77.5!' : 'w-10! min-w-10!')}>
-                <LeftPanel class="w-full h-full" onToggleOpen={handleToggleOpen} isOpen={isOpen.value} />
+                {/* 面板与画布同为表面色，靠这条例边框把分界画出来；box-border 防止 1px 边框把面板撑出 Pane */}
+                <LeftPanel
+                  class="w-full h-full box-border border-r border-border"
+                  onToggleOpen={handleToggleOpen}
+                  isOpen={isOpen.value}
+                />
               </Pane>
               <Pane class="flex-1">{renderEditor()}</Pane>
               <Pane size="18" minSize="16" maxSize="40">
-                <RightPanel class="w-full h-full" />
+                <RightPanel class="w-full h-full box-border border-l border-border" />
               </Pane>
             </Splitpanes>
           )}

@@ -11,10 +11,12 @@ import {
 import { defineComponent, PropType } from 'vue';
 import { useDrag, useDrop } from 'vue3-dnd';
 import { Button } from '@free-code/ui';
+import { confirmDelete } from '@/utils/confirm';
 
 const FormItemStyle = 'pl-4 pr-4 mb-2!';
 
-const DragHandleStyle = 'cursor-grab mr-2 text-foreground-secondary text-[14px] select-none active:cursor-grabbing';
+const DragHandleStyle =
+  'cursor-grab mr-2 text-foreground-secondary text-[14px] select-none shrink-0 active:cursor-grabbing';
 
 /** 列配置项默认值 */
 const createColumn = () => ({
@@ -74,12 +76,23 @@ const DraggableColumn = defineComponent({
       >
         {{
           title: () => (
-            <div class="flex justify-between items-center w-full">
-              <div ref={attachRef} class="flex items-center">
+            // 列标题固定单行：窄面板下「列7 · cap · 持仓加权均价（元/MWh）」会折成两行，
+            // 所以文本走 truncate（需要 min-w-0 才能压到内容宽度以下），删除按钮固定不收缩。
+            // 完整标题放原生 title，折掉的部分悬停可见。
+            <div class="flex justify-between items-center gap-1 w-full min-w-0">
+              <div ref={attachRef} class="flex items-center min-w-0 flex-1">
                 <span class={DragHandleStyle}>⠿</span>
-                <span>{headerLabel(props.column, props.index)}</span>
+                <span class="truncate" title={headerLabel(props.column, props.index)}>
+                  {headerLabel(props.column, props.index)}
+                </span>
               </div>
-              <Button class="mr-2" type="danger" plain size="small" onClick={() => props.onRemove(props.index)}>
+              <Button
+                class="mr-2 shrink-0"
+                type="danger"
+                plain
+                size="small"
+                onClick={() => props.onRemove(props.index)}
+              >
                 删除
               </Button>
             </div>
@@ -188,9 +201,17 @@ export default defineComponent({
       emit('update:modelValue', [...(props.modelValue as any[]), createColumn()]);
     };
 
-    const handleRemove = (index: number) => {
+    const handleRemove = async (columnIndex: number) => {
+      const currentColumns = props.modelValue as any[];
+      const targetColumn = currentColumns[columnIndex];
+      if (!targetColumn) return;
+      const ok = await confirmDelete(
+        `确定删除「${targetColumn.title || targetColumn.field || `列${columnIndex + 1}`}」列吗？`,
+      );
+      if (!ok) return;
+      // 弹窗期间列表可能已被改动，按当前列表重新定位再删
       const columns = [...(props.modelValue as any[])];
-      columns.splice(index, 1);
+      columns.splice(columnIndex, 1);
       emit('update:modelValue', columns);
     };
 

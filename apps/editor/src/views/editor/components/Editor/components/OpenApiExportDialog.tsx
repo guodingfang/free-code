@@ -1,10 +1,14 @@
-import { computed, defineComponent, ref, watch } from 'vue';
+import { computed, defineAsyncComponent, defineComponent, ref, watch } from 'vue';
 import { ElMessage } from 'element-plus';
 import { Button, Dialog } from '@free-code/ui';
-import { CodeEditor } from '@free-code/ui/src/CodeEditor';
 import { usePageStore } from '@free-code/store';
 import { buildOpenApi3 } from '@free-code/contract';
 import type { ApiDefinition } from '@free-code/types';
+
+/** monaco 静态依赖（dev 下单文件 17MB+）首屏用不到，弹窗真正渲染编辑器时才下载 */
+const CodeEditor = defineAsyncComponent(() =>
+  import('@free-code/ui/src/CodeEditor').then((module) => module.CodeEditor),
+);
 
 /**
  * 导出 OpenAPI：读取 pageStore 的 apis + config（apiPrefix/env），调 buildOpenApi3 纯函数生成

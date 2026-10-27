@@ -29,8 +29,8 @@ function toBooleanFlag(value: unknown): boolean {
   return value === 1 || value === '1' || value === true;
 }
 
-/** SysSettings → 域类型：两个开关转布尔，`theme` 收成联合类型 */
-function toSystemSettings(settings: SystemApi.SysSettings): SystemSettings {
+/** SysSettings → 域类型：两个开关转布尔，`theme` 收成联合类型（聚合接口也复用） */
+export function toSystemSettings(settings: SystemApi.SysSettings): SystemSettings {
   return {
     id: settings.id,
     siteName: settings.siteName,
@@ -52,7 +52,37 @@ function toSystemSettings(settings: SystemApi.SysSettings): SystemSettings {
  * `null` = 后端没给数据，调用方按「保持默认值」处理 —— 与今天 `if (!response.data) return response`
  * 之后视图那边 `code === 0` 不成立、什么都不覆盖，落点一致。
  */
-export async function getSettingsApi(): Promise<SystemSettings | null> {
-  const settings = await requestClient.get<SystemApi.SysSettings | null>('/system');
-  return settings ? toSystemSettings(settings) : null;
+let settingsCache: SystemSettings | null = null;
+let settingsRequest: Promise<SystemSettings | null> | null = null;
+
+export async function getSettingsApi(force = false): Promise<SystemSettings | null> {
+  if (force) {
+    settingsCache = null;
+    settingsRequest = null;
+  }
+  if (settingsCache) return settingsCache;
+  if (settingsRequest) return settingsRequest;
+  const request = (async () => {
+    try {
+      const settings = await requestClient.get<SystemApi.SysSettings | null>('/system');
+      const resolved = settings ? toSystemSettings(settings) : null;
+      // 只缓存成功拿到的值：`null` 表示这次没拿到（业务失败），下次调用应重试
+      if (resolved) settingsCache = resolved;
+      return resolved;
+    } finally {
+      // 在途标记只负责并发去重，结算后清空；缓存值由 settingsCache 接管
+      settingsRequest = null;
+    }
+  })();
+  settingsRequest = request;
+  return request;
+}
+
+/**
+ * 用聚合接口（`pages/bootstrap`）带回的设置播种，启动时不再单独请求 `GET /system`。
+ *
+ * `null` = 后端这一步降级了：不写缓存，页面信息面板下次调用 `getSettingsApi()` 仍会真实请求。
+ */
+export function primeSettings(settings: SystemSettings | null) {
+  if (settings) settingsCache = settings;
 }

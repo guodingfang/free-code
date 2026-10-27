@@ -2,7 +2,7 @@ import { defineComponent, ref, computed, watch, onUnmounted, h, type PropType, t
 import { VueFlow, useVueFlow } from '@vue-flow/core';
 import { Controls } from '@vue-flow/controls';
 import { MiniMap } from '@vue-flow/minimap';
-import { ElDialog } from 'element-plus';
+import { ElDialog, ElMessageBox } from 'element-plus';
 import { css } from '@emotion/css';
 import { MousePointerClick, Network, Workflow, Zap } from '@free-code/icons';
 import { PanelEmpty } from '@free-code/ui';
@@ -37,6 +37,17 @@ const nodeTypes: Record<string, any> = {
   dataSourceNode: DataSourceNode,
   componentNode: ComponentNode,
 };
+
+/** 删除二次确认：确认返回 true，取消（ElMessageBox reject）返回 false */
+const confirmRemove = (message: string): Promise<boolean> =>
+  ElMessageBox.confirm(message, '删除确认', {
+    type: 'warning',
+    confirmButtonText: '删除',
+    cancelButtonText: '取消',
+    confirmButtonClass: 'el-button--danger',
+  })
+    .then(() => true)
+    .catch(() => false);
 
 /** 模式 → 节点/连线构建器（data-mapping 额外返回 apiFields 供面板下拉） */
 type BuilderResult = { nodes: any[]; edges: any[]; apiFields?: Record<string, string[]> };
@@ -345,7 +356,11 @@ export default defineComponent({
     };
 
     // ---- 图结构变更（仅可编辑模式触发） ----
-    const removeNode = (id: string) => {
+    const removeNode = async (id: string) => {
+      const targetNode = nodes.value.find((node) => node.id === id);
+      if (!targetNode) return;
+      const ok = await confirmRemove(`确定删除节点「${targetNode.data?.label || id}」吗？`);
+      if (!ok) return;
       snapshot();
       nodes.value = nodes.value.filter((node) => node.id !== id);
       edges.value = edges.value.filter((edge: any) => edge.source !== id && edge.target !== id);
@@ -365,8 +380,12 @@ export default defineComponent({
     const mappingEdgeByKey = (compId: string, slotKey: string) =>
       edges.value.find((edge: any) => edge.data?.mapping?.compId === compId && edge.data?.mapping?.slotKey === slotKey);
 
-    const removeMappingEdgeById = (id: string) => {
-      if (!mappingEdge(id)) return;
+    const removeMappingEdgeById = async (id: string) => {
+      const targetEdge = mappingEdge(id);
+      if (!targetEdge) return;
+      const mappingLabel = targetEdge?.data?.mapping?.slotLabel || targetEdge?.data?.mapping?.slotKey || '该槽位';
+      const ok = await confirmRemove(`确定解除「${mappingLabel}」的数据映射吗？`);
+      if (!ok) return;
       snapshot();
       edges.value = edges.value.filter((edge: any) => edge.id !== id);
       selectedEdgeId.value = null;
@@ -478,9 +497,9 @@ export default defineComponent({
       } else if (event.key === 'Delete' || event.key === 'Backspace') {
         if (props.mode === 'data-mapping') {
           // 数据映射里 Delete 只作用于「选中的映射边」（解除该槽位映射），不允许删节点
-          if (selectedEdgeId.value) removeMappingEdgeById(selectedEdgeId.value);
+          if (selectedEdgeId.value) void removeMappingEdgeById(selectedEdgeId.value);
         } else if (selectedNodeId.value) {
-          removeNode(selectedNodeId.value);
+          void removeNode(selectedNodeId.value);
         }
       }
     };

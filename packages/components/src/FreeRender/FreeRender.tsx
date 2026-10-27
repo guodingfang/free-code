@@ -110,11 +110,16 @@ export default defineComponent({
       };
 
       const config = resolvedConfigs.value[element.id];
+      // 挂载型自动加载：元素真正挂载 / 卸载时通知数据引擎，由它并入统一队列。
+      // 用 vnode 钩子而不是指令：不依赖组件根节点类型（Fragment / 异步组件也生效），
+      // 也不会透传到 DOM 或组件 attrs。
       const content = (
         <Component
           key={element.id}
           {...omit(element, ['elements', 'slots'])}
           {...buildEventHandlers(config?.events, dataStore)}
+          onVnodeMounted={() => dataStore.markElementMounted(element.id)}
+          onVnodeUnmounted={() => dataStore.markElementUnmounted(element.id)}
           config={config}
           v-slots={buildSlots()}
         />

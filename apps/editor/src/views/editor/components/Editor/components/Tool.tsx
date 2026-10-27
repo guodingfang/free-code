@@ -1,5 +1,6 @@
 import { defineComponent, PropType, ref, computed, watch, nextTick, CSSProperties } from 'vue';
 import { getBoundingClientRect } from '@/utils/editor';
+import { confirmDelete } from '@/utils/confirm';
 import { useEditorStore } from '@free-code/store';
 import { IconButton } from '@free-code/ui';
 import { ArrowUp, ArrowDown, Copy, Trash2 } from '@free-code/icons';
@@ -112,12 +113,16 @@ export default defineComponent({
                   size={22}
                   tip="删除"
                   placement="top"
-                  onClick={(event: MouseEvent) => {
+                  onClick={async (event: MouseEvent) => {
                     event.stopPropagation();
-                    if (editorStore.selectedElement?.id) {
-                      editorStore.removeElement(editorStore.selectedElement.id);
-                      editorStore.setSelectedElement(null);
-                    }
+                    // 删除前先记下目标：确认弹窗期间的选中变化不应影响这次删除
+                    const elementId = editorStore.selectedElement?.id;
+                    if (!elementId) return;
+                    const elementName = editorStore.selectElementMap?.name || '该组件';
+                    const ok = await confirmDelete(`确定删除「${elementName}」吗？删除后可 Ctrl+Z 撤销。`);
+                    if (!ok) return;
+                    editorStore.removeElement(elementId);
+                    editorStore.setSelectedElement(null);
                   }}
                 >
                   <Trash2 size={14} />

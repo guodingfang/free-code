@@ -1,12 +1,32 @@
-import { computed, defineComponent, ref } from 'vue';
+import { computed, defineAsyncComponent, defineComponent, ref } from 'vue';
 import { ElInputNumber, ElPopover } from 'element-plus';
-import { Boxes, FileCode2, History, Maximize2, Minimize2, Monitor, Redo2, Undo2, Workflow } from '@free-code/icons';
+import {
+  Boxes,
+  FileCode2,
+  History,
+  Maximize2,
+  Minimize2,
+  Minus,
+  Monitor,
+  Plus,
+  Redo2,
+  Scaling,
+  Undo2,
+  Workflow,
+} from '@free-code/icons';
 import { IconButton, PanelDivider, ToolButton } from '@free-code/ui';
 import { useEditorStore, usePageStore, useDataStore } from '@free-code/store';
-import { FlowEditorDialog, extractMappingEntries, diffMappingEntries, applyMappingOps } from '@free-code/flow';
+// 只取纯函数（写回算法），不要从包桶入口取：桶里带着 FlowEditorDialog → @vue-flow/* + monaco，
+// 静态引用会把 20MB+ 的编辑器拽进首屏。
+import { extractMappingEntries, diffMappingEntries, applyMappingOps } from '@free-code/flow/utils/mappingWriteback';
 import { cn } from '@/utils/cn';
 import SaveCompositeDialog from './SaveCompositeDialog';
 import OpenApiExportDialog from './OpenApiExportDialog';
+
+/** 流程编辑器（vue-flow + monaco）首屏用不到，点开按钮时才下载 */
+const FlowEditorDialog = defineAsyncComponent(() =>
+  import('@free-code/flow').then((module) => module.FlowEditorDialog),
+);
 
 export interface HistoryItem {
   label: string;
@@ -20,6 +40,10 @@ const toolbarRootClass =
 const groupClass = 'flex items-center gap-0.5 shrink-0';
 
 const widthLabelClass = 'shrink-0 pl-1.5 text-[12px] leading-4 text-foreground-secondary';
+
+/** 缩放百分比：点击复位 100%，所以做成按钮而不是纯文本 */
+const zoomValueClass =
+  'shrink-0 min-w-12 h-7 px-1.5 border-0 rounded-md bg-transparent font-[inherit] text-[12px] leading-4 tabular-nums text-foreground cursor-pointer transition-colors duration-150 hover:bg-background-hover focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--border-color-focus)]';
 
 /**
  * 画布宽度输入框的 Element Plus 内部节点覆盖，规则在 style/element-plus-skin.css。
@@ -76,6 +100,35 @@ export default defineComponent({
       default: () => [],
     },
     jumpToHistory: {
+      type: Function,
+      default: null,
+    },
+    /** 画布缩放比例（1 = 100%） */
+    zoom: {
+      type: Number,
+      default: 1,
+    },
+    canZoomIn: {
+      type: Boolean,
+      default: true,
+    },
+    canZoomOut: {
+      type: Boolean,
+      default: true,
+    },
+    onZoomIn: {
+      type: Function,
+      default: null,
+    },
+    onZoomOut: {
+      type: Function,
+      default: null,
+    },
+    onResetZoom: {
+      type: Function,
+      default: null,
+    },
+    onFitWidth: {
       type: Function,
       default: null,
     },
@@ -199,6 +252,29 @@ export default defineComponent({
               ),
             }}
           />
+          <PanelDivider />
+          <IconButton
+            tip="缩小画布"
+            placement="bottom"
+            disabled={!props.canZoomOut}
+            onClick={() => props.onZoomOut?.()}
+          >
+            <Minus size={15} />
+          </IconButton>
+          <button
+            type="button"
+            class={zoomValueClass}
+            title="重置为 100%（Ctrl+0）"
+            onClick={() => props.onResetZoom?.()}
+          >
+            {Math.round(props.zoom * 100)}%
+          </button>
+          <IconButton tip="放大画布" placement="bottom" disabled={!props.canZoomIn} onClick={() => props.onZoomIn?.()}>
+            <Plus size={15} />
+          </IconButton>
+          <IconButton tip="适应宽度" placement="bottom" onClick={() => props.onFitWidth?.()}>
+            <Scaling size={15} />
+          </IconButton>
         </div>
 
         <div class={groupClass}>
@@ -266,16 +342,18 @@ export default defineComponent({
             exportVisible.value = value;
           }}
         />
-        <FlowEditorDialog
-          modelValue={flowVisible.value}
-          onUpdate:modelValue={(value: boolean) => {
-            flowVisible.value = value;
-          }}
-          mode="data-mapping"
-          flowId="page-data-mapping"
-          sourceData={flowSource.value}
-          onSave={handleDataMappingSave}
-        />
+        {flowVisible.value && (
+          <FlowEditorDialog
+            modelValue={flowVisible.value}
+            onUpdate:modelValue={(value: boolean) => {
+              flowVisible.value = value;
+            }}
+            mode="data-mapping"
+            flowId="page-data-mapping"
+            sourceData={flowSource.value}
+            onSave={handleDataMappingSave}
+          />
+        )}
       </div>
     );
   },

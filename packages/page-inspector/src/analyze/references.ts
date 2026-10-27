@@ -21,6 +21,7 @@ function collectText(value: any): string {
  * - 表达式 `{{ vars.name }}` / `{{ vars["中文名"] }}` / `{{ apis.id }}`（点号与下标两种写法）；
  * - 表单字段 `config.props.formItem.name ↔ vars[name]`（见 useFieldValue 的约定）；
  * - 事件动作 `callApi` / `refresh` 的 `params.apiId`；
+ * - 挂载型自动加载 `api.autoLoadElementId`（接口 → 组件，由该组件挂载触发）；
  * - 元素级 / 页面级样式集。
  */
 export function collectReferences(snapshot: PageInspectorSnapshot, scan: PageScanResult): ReferenceRecord[] {
@@ -107,11 +108,24 @@ export function collectReferences(snapshot: PageInspectorSnapshot, scan: PageSca
       addReference('variable', rootName, node, '表单字段');
     }
 
-    // 5) 事件动作里的接口调用 / 刷新
+    // 5) 事件动作里的接口调用 / 刷新 / 变量重置
     const events = Array.isArray(config.events) ? config.events : [];
     events.forEach((event) => {
       const actions = Array.isArray(event?.actions) ? event.actions : [];
       actions.forEach((action) => {
+        if (action?.type === 'resetVariable') {
+          const paths: unknown[] = Array.isArray(action?.params?.paths)
+            ? action.params.paths
+            : action?.params?.path
+              ? [action.params.path]
+              : [];
+          paths.forEach((path) => {
+            if (typeof path === 'string' && path.trim()) {
+              addReference('variable', path.trim().split('.')[0], node, '重置变量');
+            }
+          });
+          return;
+        }
         if (action?.type !== 'callApi' && action?.type !== 'refresh') return;
         const apiId = action?.params?.apiId;
         if (typeof apiId !== 'string' || !apiId) return;
@@ -124,11 +138,33 @@ export function collectReferences(snapshot: PageInspectorSnapshot, scan: PageSca
   });
 
   // —— 页面级引用：页面事件、页面表达式、页面样式集 ——
+  // 另：挂载型自动加载——接口绑定到某个组件，由该组件挂载触发（只靠它触发的接口不应算「未被引用」）
+  Object.entries(snapshot.apis || {}).forEach(([apiId, definition]) => {
+    const elementId = definition?.autoLoadElementId?.trim();
+    if (!definition?.autoLoad || !elementId) return;
+    const node = scan.nodeById.get(elementId);
+    if (!node) return; // 悬空绑定由 issues 单独报警
+    addReference('api', apiId, node, '自动加载挂载');
+  });
+
   const pageConfig = snapshot.config;
   const pageEvents = Array.isArray(pageConfig?.events) ? pageConfig.events : [];
   pageEvents.forEach((event) => {
     const actions = Array.isArray(event?.actions) ? event.actions : [];
     actions.forEach((action) => {
+      if (action?.type === 'resetVariable') {
+        const paths: unknown[] = Array.isArray(action?.params?.paths)
+          ? action.params.paths
+          : action?.params?.path
+            ? [action.params.path]
+            : [];
+        paths.forEach((path) => {
+          if (typeof path === 'string' && path.trim()) {
+            addReference('variable', path.trim().split('.')[0], null, '页面事件重置变量');
+          }
+        });
+        return;
+      }
       if (action?.type !== 'callApi' && action?.type !== 'refresh') return;
       const apiId = action?.params?.apiId;
       if (typeof apiId !== 'string' || !apiId) return;

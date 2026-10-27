@@ -8,15 +8,20 @@ import { Button } from '@free-code/ui';
 const row =
   'group relative flex items-center gap-2 px-2.5 py-2 border border-border-light rounded-lg bg-background-white transition-[border-color,background-color,box-shadow] duration-150 hover:border-[color-mix(in_srgb,var(--primary-color)_35%,var(--border-color-light))] hover:bg-background-subtle';
 const checkRow = 'cursor-pointer transition-[background-color] duration-150 hover:bg-background-hover';
-const content = 'flex-1 min-w-0 flex flex-col gap-0.5';
+const content = 'flex-1 min-w-0 flex flex-col gap-1';
 const nameLine = 'flex items-center gap-1 min-w-0';
+/** 次行：备注（可截断）+ 徽标，徽标不再和名称抢宽度 */
+const metaLine = 'flex items-center gap-1.5 min-w-0';
+const badgeLine = 'flex items-center gap-1 shrink-0';
 const nameText = 'text-[13px] leading-[18px] text-foreground overflow-hidden text-ellipsis whitespace-nowrap';
 const nameClickable =
   'cursor-pointer transition-[color] duration-150 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus';
-const descText = 'text-[12px] leading-4 text-foreground-secondary overflow-hidden text-ellipsis whitespace-nowrap';
+const descText =
+  'flex-1 min-w-0 text-[12px] leading-4 text-foreground-secondary overflow-hidden text-ellipsis whitespace-nowrap';
 const hoverZone =
   'absolute top-0 right-0 bottom-0 flex items-center pr-2 pl-14 rounded-r-lg opacity-0 transition-opacity duration-150 pointer-events-none bg-[linear-gradient(to_left,var(--background-color-subtle)_55%,transparent)] group-hover:opacity-100 [&>*]:pointer-events-auto';
-const badgeCss = 'shrink-0 cursor-pointer select-none active:opacity-80';
+/** 徽标压到 18px 高：次行跟备注同高，两行行也不会比原来的单行+备注更松 */
+const badgeCss = 'shrink-0 cursor-pointer select-none active:opacity-80 h-[18px]! px-1.5! text-[11px]! leading-[16px]!';
 
 /** 行内附加标签（列表徽标用：拦截器生效链统计，可点击直达对应编辑） */
 export interface DataItemBadge {
@@ -106,34 +111,45 @@ export default defineComponent({
                     引用
                   </ElTag>
                 ) : null}
-                {props.extraTags.map((badge) => (
-                  <ElTooltip
-                    key={badge.label}
-                    content={badge.title || badge.label}
-                    effect="dark"
-                    placement="top"
-                    show-after={200}
-                  >
-                    <ElTag
-                      size="small"
-                      class={badgeCss}
-                      style={badge.color ? { color: badge.color, background: badge.bg || 'transparent' } : undefined}
-                      onClick={(event: MouseEvent) => {
-                        if (badge.onClick) {
-                          event.stopPropagation();
-                          badge.onClick();
-                        }
-                      }}
-                    >
-                      {badge.label}
-                    </ElTag>
-                  </ElTooltip>
-                ))}
               </div>
-              {props.description ? (
-                <ElTooltip content={props.description} effect="dark" placement="top" show-after={300}>
-                  <div class={descText}>{props.description}</div>
-                </ElTooltip>
+              {/* 徽标与备注放在次行：名称始终独占首行，不会因为类型 / 变量 / 拦截器标签被挤没 */}
+              {props.description || props.extraTags.length ? (
+                <div class={metaLine}>
+                  {props.description ? (
+                    <ElTooltip content={props.description} effect="dark" placement="top" show-after={300}>
+                      <div class={descText}>{props.description}</div>
+                    </ElTooltip>
+                  ) : null}
+                  {props.extraTags.length ? (
+                    <div class={badgeLine}>
+                      {props.extraTags.map((badge) => (
+                        <ElTooltip
+                          key={badge.label}
+                          content={badge.title || badge.label}
+                          effect="dark"
+                          placement="top"
+                          show-after={200}
+                        >
+                          <ElTag
+                            size="small"
+                            class={badgeCss}
+                            style={
+                              badge.color ? { color: badge.color, background: badge.bg || 'transparent' } : undefined
+                            }
+                            onClick={(event: MouseEvent) => {
+                              // 多选态整行就是勾选操作：徽标不再抢点击，点上去等同点行
+                              if (props.multiMode || !badge.onClick) return;
+                              event.stopPropagation();
+                              badge.onClick();
+                            }}
+                          >
+                            {badge.label}
+                          </ElTag>
+                        </ElTooltip>
+                      ))}
+                    </div>
+                  ) : null}
+                </div>
               ) : null}
             </div>
             {!props.multiMode ? (

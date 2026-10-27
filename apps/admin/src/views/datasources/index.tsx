@@ -1,4 +1,4 @@
-import { defineComponent, reactive, ref, onMounted } from 'vue';
+import { defineComponent, reactive, ref, onMounted, computed } from 'vue';
 import { ElButton, ElMessage, ElMessageBox, ElSpace, ElTag } from 'element-plus';
 import { Plus } from '@element-plus/icons-vue';
 import type { DataSource, DataSourceStatus, ModuleItem } from '@free-code/types';
@@ -34,7 +34,7 @@ export default defineComponent({
     const pagination = reactive({ page: 1, total: 0, pageSize: 10 });
 
     // 搜索表单（SearchForm 封装，schema 驱动，只存查询字段）
-    const searchForm = reactive({ keyword: '', moduleId: '', status: '' as DataSourceStatus | '' });
+    const searchForm = reactive({ keyword: '', moduleIds: [] as string[], status: '' as DataSourceStatus | '' });
 
     // 弹窗状态（内容封装在独立组件中）
     const dialogVisible = ref(false);
@@ -92,11 +92,17 @@ export default defineComponent({
       }
     };
 
-    const searchProps = reactive<FormSchemaItem[]>([
+    /**
+     * 搜索项 schema：模块是 onMounted 里异步拉回来的，所以必须是 computed ——
+     * 在 setup 里一次性建好的话，「所属模块」下拉只会在模块还没加载时算一次，结果永远为空。
+     * default 写死字面量（而不是读 searchForm 当前值），否则重新计算后 SearchForm 的「重置」
+     * 会把当前值当成默认值。
+     */
+    const searchProps = computed<FormSchemaItem[]>(() => [
       {
         label: '编码/名称',
         value: 'keyword',
-        default: searchForm.keyword,
+        default: '',
         type: 'input',
         width: '220px',
         props: {
@@ -109,15 +115,14 @@ export default defineComponent({
       },
       {
         label: '所属模块',
-        value: 'moduleId',
-        default: searchForm.moduleId,
+        value: 'moduleIds',
+        default: [],
         type: 'select',
         width: '180px',
-        options: [
-          { label: '全部', value: 'all' },
-          ...modules.value.map((module) => ({ label: module.name, value: module.id })),
-        ],
+        options: modules.value.map((module) => ({ label: module.name, value: module.id })),
         props: {
+          multiple: true,
+          collapseTags: true,
           clearable: true,
           filterable: true,
           placeholder: '全部',
@@ -127,7 +132,7 @@ export default defineComponent({
       {
         label: '状态',
         value: 'status',
-        default: searchForm.status,
+        default: '',
         type: 'select',
         width: '130px',
         options: [
@@ -146,7 +151,7 @@ export default defineComponent({
       { field: 'code', title: '数据源编码', width: 150 },
       { field: 'name', title: '数据源名称', width: 160 },
       { field: 'sourceType', title: '类型', width: 120, slots: { default: 'sourceType' } },
-      { field: 'moduleId', title: '所属模块', width: 160, slots: { default: 'moduleId' } },
+      { field: 'moduleIds', title: '所属模块', width: 160, slots: { default: 'moduleIds' } },
       { field: 'status', title: '状态', width: 90, slots: { default: 'status' } },
       { field: 'description', title: '描述', minWidth: 180, align: 'left', slots: { default: 'description' } },
       { field: 'updatedAt', title: '更新时间', width: 175 },
@@ -170,7 +175,7 @@ export default defineComponent({
         v-slots={{
           header: () => (
             <Card padding="16px">
-              <SearchForm title="数据源" modelValue={searchForm} schema={searchProps} onSearch={onSearch} />
+              <SearchForm title="数据源" modelValue={searchForm} schema={searchProps.value} onSearch={onSearch} />
             </Card>
           ),
         }}
@@ -204,11 +209,18 @@ export default defineComponent({
                         {SOURCE_TYPE_LABEL[row.sourceType] || row.sourceType}
                       </ElTag>
                     ),
-                    moduleId: ({ row }: any) => (
-                      <ElTag size="small" type="primary">
-                        {moduleName(row.moduleId)}
-                      </ElTag>
-                    ),
+                    moduleIds: ({ row }: any) =>
+                      row.moduleIds?.length ? (
+                        <div class="flex flex-wrap items-center gap-1">
+                          {row.moduleIds.map((id: string) => (
+                            <ElTag key={id} size="small" type="primary">
+                              {moduleName(id)}
+                            </ElTag>
+                          ))}
+                        </div>
+                      ) : (
+                        <span>—</span>
+                      ),
                     status: ({ row }: any) => (
                       <ElTag size="small" type={STATUS_TAG[row.status] || 'info'}>
                         {STATUS_LABEL[row.status] || row.status}

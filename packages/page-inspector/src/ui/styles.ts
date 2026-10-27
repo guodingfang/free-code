@@ -1,14 +1,11 @@
 import { css } from '@emotion/css';
 
-/** 弹框外壳：头部底边线 + 压缩滚动条右侧留白 */
+/** 弹框外壳：头部底边线（滚动条的占位由 Dialog 的滚动容器自己负责） */
 export const dialogClass = css({
   '.el-dialog__header': {
     paddingBottom: '14px',
     marginRight: 0,
     borderBottom: '1px solid var(--border-color-light)',
-  },
-  '.el-dialog__body .el-scrollbar': {
-    paddingRight: '4px !important',
   },
 });
 

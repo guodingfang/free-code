@@ -152,7 +152,11 @@ export function collectIssues(
       .filter((item) => item.unused)
       .forEach((item) => {
         const autoLoadNote =
-          group.kind === 'api' && apis[item.key]?.autoLoad ? '，且它开启了自动加载，页面打开时仍会发起请求' : '';
+          group.kind === 'api' && apis[item.key]?.autoLoad
+            ? apis[item.key]?.autoLoadElementId
+              ? '；它开启了自动加载，但挂载组件已不存在，接口不会自动请求'
+              : '，且它开启了自动加载，页面打开时仍会发起请求'
+            : '';
         const what = group.kind === 'api' ? '接口' : group.kind === 'variable' ? '变量' : '字典';
         addIssue({
           id: `unused-${group.kind}:${item.key}`,
@@ -175,24 +179,42 @@ export function collectIssues(
         detail: `接口「${definition.name || apiId}」（${apiId}）的源类型是接口，但没有填写请求地址，调用时会失败。`,
       });
     }
-    if (definition?.writeToVariable) {
-      if (!definition.variableName) {
+    // 回写变量：字段级映射（variableWrites）逐条校验；存量单变量写法等价于一条「整体写入」
+    const writeRules = definition?.variableWrites?.length
+      ? definition.variableWrites
+      : definition?.writeToVariable
+        ? [{ variable: definition.variableName || '' }]
+        : [];
+    if (writeRules.some((rule) => !(rule.variable || '').trim())) {
+      addIssue({
+        id: `api-write-variable-missing:${apiId}`,
+        severity: 'warning',
+        category: 'config',
+        title: '接口回写变量未指定目标',
+        detail: `接口「${definition?.name || apiId}」有映射规则没有选择目标变量，这条规则不会写入任何变量。`,
+      });
+    }
+    Array.from(new Set(writeRules.map((rule) => (rule.variable || '').trim()).filter(Boolean)))
+      .filter((variable) => !variableNames.has(variable))
+      .forEach((variable) => {
         addIssue({
-          id: `api-write-variable-missing:${apiId}`,
-          severity: 'warning',
-          category: 'config',
-          title: '接口回写变量未指定目标',
-          detail: `接口「${definition.name || apiId}」开启了回写变量，但没有选择目标变量，返回数据不会写入任何变量。`,
-        });
-      } else if (!variableNames.has(definition.variableName)) {
-        addIssue({
-          id: `api-write-variable-unknown:${apiId}:${definition.variableName}`,
+          id: `api-write-variable-unknown:${apiId}:${variable}`,
           severity: 'warning',
           category: 'config',
           title: '接口回写的变量不存在',
-          detail: `接口「${definition.name || apiId}」配置回写到变量「${definition.variableName}」，但页面中没有这个变量。`,
+          detail: `接口「${definition?.name || apiId}」配置回写到变量「${variable}」，但页面中没有这个变量。`,
         });
-      }
+      });
+    // 挂载型自动加载：绑定的组件必须在组件树里，否则运行时会跳过，接口永远不会自动请求
+    const autoLoadElementId = definition?.autoLoadElementId?.trim();
+    if (definition?.autoLoad && autoLoadElementId && !scan.nodeById.get(autoLoadElementId)) {
+      addIssue({
+        id: `api-auto-load-element-missing:${apiId}`,
+        severity: 'warning',
+        category: 'config',
+        title: '自动加载挂载组件不存在',
+        detail: `接口「${definition.name || apiId}」（${apiId}）配置为挂载到组件 ${autoLoadElementId}，但组件树里没有这个组件，自动加载会被跳过；请改回「页面加载（默认）」或重新选择组件。`,
+      });
     }
   });
 

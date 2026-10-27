@@ -17,7 +17,7 @@ const DARK_STORAGE_KEY = 'vueuse-color-scheme';
  * - 初始值优先读当前 DOM 类，避免模块加载时用过期持久化覆盖外部已设置的暗色
  * - `isDark.value` 程序写入会同步改写 `html.dark` 类（供 ThemesPopover 切换）
  * - 外部改写 `html.dark` 类（如 PureAdmin 设置抽屉）通过 MutationObserver 同步回 isDark
- * - 仅在 isDark 变化时写回 `vueuse-color-scheme`（与 CodeEditor 的 useDark() 共享，保证 editor 恢复）
+ * - 仅在 isDark 变化时写回 `vueuse-color-scheme`（仍在使用 vueuse useDark 的组件，以及下次启动从 localStorage 恢复）
  *
  * token 覆盖仍走本地 reactive + localStorage。
  */

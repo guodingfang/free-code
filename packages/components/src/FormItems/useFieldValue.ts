@@ -1,5 +1,5 @@
 import { computed } from 'vue';
-import { get, set } from 'lodash-es';
+import { cloneDeep, get, set } from 'lodash-es';
 import { useVariableStore } from '@free-code/store';
 
 /**
@@ -25,9 +25,12 @@ export function useFieldValue(getConfig: () => any) {
         (item) => name === item.name || name.startsWith(`${item.name}.`),
       );
       if (!rootDefinition) return undefined;
-      return name === rootDefinition.name
-        ? rootDefinition.defaultValue
-        : get(rootDefinition.defaultValue, name.slice(rootDefinition.name.length + 1));
+      // 兜底值也深拷贝：直接把定义里的默认值对象交给组件，组件原地改写就会污染页面变量定义
+      return cloneDeep(
+        name === rootDefinition.name
+          ? rootDefinition.defaultValue
+          : get(rootDefinition.defaultValue, name.slice(rootDefinition.name.length + 1)),
+      );
     },
     set: (value: any) => {
       if (fieldName.value) set(varStore.values, fieldName.value, value);

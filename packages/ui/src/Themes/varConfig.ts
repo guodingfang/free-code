@@ -142,7 +142,9 @@ export function adaptVxe(tokens: CoreTokens): ThemeVars {
     '--vxe-ui-table-row-current-background-color': tokens['--background-color-active'],
     '--vxe-ui-table-row-hover-current-background-color': tokens['--background-color-active'],
     '--vxe-ui-table-row-checkbox-checked-background-color': tokens['--background-color-active'],
-    '--vxe-ui-loading-background-color': tokens['--overlay-color'],
+    // 加载遮罩取「表面色的 72%」而不是弹窗遮罩色 overlay：
+    // overlay 是 50% 黑，压在表格上像整块灰幕；加载态只需要轻轻压住内容
+    '--vxe-ui-loading-background-color': `color-mix(in srgb, ${tokens['--background-color']} 72%, transparent)`,
   };
 }
 

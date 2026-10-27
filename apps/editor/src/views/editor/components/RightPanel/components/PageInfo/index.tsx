@@ -22,7 +22,7 @@ export default defineComponent({
     const pageStore = usePageStore();
     const systemSettings = ref<SystemSettings | null>(null);
 
-    // 模块名称随页面详情由后端返回（schema.moduleName）；没有就退回模块 ID
+    // 模块名称来自 modules/detail（页面详情不再带模块数据）；没有就退回模块 ID
     const moduleName = computed(() => pageStore.moduleName || pageStore.moduleId || '—');
 
     onMounted(async () => {

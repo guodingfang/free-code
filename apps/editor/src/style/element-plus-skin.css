@@ -400,6 +400,13 @@
   color: var(--foreground-color-secondary);
 }
 
+/* 标题槽容器默认 min-width: auto（flex 项的最小尺寸取内容宽度），长标题会把整行撑出面板：
+   面板出现横向滚动、右侧按钮位置随文字长短漂移。归零后标题宽度由面板决定，
+   行内的 truncate 才能生效、右侧按钮才能固定贴边。 */
+.editor-surface .el-collapse-item__title {
+  min-width: 0;
+}
+
 .editor-surface .el-collapse-item__header:hover {
   color: var(--foreground-color);
 }
@@ -516,9 +523,4 @@
   padding-bottom: 16px;
   margin-right: 0;
   border-bottom: 1px solid var(--border-color-light);
-}
-
-/* 通用 Dialog 默认给滚动条留 10px 内边距；聊天区自管滚动，这里去掉避免右侧留白 */
-.editor-ai-dialog .el-dialog__body .el-scrollbar {
-  padding-right: 0 !important;
 }

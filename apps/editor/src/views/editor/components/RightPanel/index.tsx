@@ -4,6 +4,7 @@ import { useEditorStore } from '@free-code/store';
 import { PropsConfig, StyleConfig, EventConfig, ApiConfig, PageInfo } from './components';
 import { PanelHeader } from './components/common';
 import { panelTabsClass } from '../../styles/editorUi';
+import { resolveCapabilityEvents } from '@/utils/componentEvents';
 
 const pageTabs: TabPaneProps[] = [
   { label: '页面信息', name: 'pageInfo', component: PageInfo },
@@ -19,10 +20,9 @@ export default defineComponent({
     const editorStore = useEditorStore();
     const currentTabIndex = ref('props');
 
-    const hasEvents = computed(() => {
-      const events = editorStore.selectElementMap?.events;
-      return Array.isArray(events) && events.length > 0;
-    });
+    // 能力事件以 Schema 声明为准：存量组件条目里的 events 是添加时的快照，
+    // 组件新增事件后仍要能配置（见 resolveCapabilityEvents）
+    const hasEvents = computed(() => resolveCapabilityEvents(editorStore.selectElementMap).length > 0);
 
     const tabList = computed(() => {
       if (!editorStore.selectedElement) return pageTabs;

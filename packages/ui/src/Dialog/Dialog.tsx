@@ -10,6 +10,8 @@ interface DialogProps {
   autoHeight?: boolean;
   contentPadding?: string;
   contentHeight?: string;
+  /** 正文是否由 Dialog 提供滚动容器。内容自管滚动（聊天区 / JsonViewer）时传 false */
+  scrollable?: boolean;
   [key: string]: any;
 }
 
@@ -19,7 +21,16 @@ const dialogClass = css({
   borderRadius: '10px',
   border: '1px solid var(--border-color)',
   padding: '20px !important',
+  /**
+   * 弹窗整体不越过视口：EP 默认 `margin: 15vh auto 50px`，扣掉上下留白后剩下 `85dvh - 50px`。
+   * 超出时由正文滚动，页头页脚始终留在弹窗内 —— 避免「整页滚动 + 正文滚动」两条滚动条，
+   * 也避免 align-center 时变高的弹窗把头部顶出视口。
+   */
+  display: 'flex',
+  flexDirection: 'column',
+  maxHeight: 'calc(85dvh - 50px)',
   '.el-dialog__header': {
+    flexShrink: '0',
     '.el-dialog__title': {
       fontSize: '18px',
       color: 'var(--foreground-color-emphasis)',
@@ -36,10 +47,64 @@ const dialogClass = css({
       color: 'var(--primary-color)',
     },
   },
+  // body 让出剩余高度，内部正文容器才有确定的可收缩高度（minHeight 0 是 flex 收缩的前提）
+  '.el-dialog__body': {
+    flex: '1 1 auto',
+    minHeight: '0',
+    display: 'flex',
+    flexDirection: 'column',
+  },
+  '.el-dialog__footer': {
+    flexShrink: '0',
+  },
 });
 
 const contentClass = css({
+  display: 'flex',
+  flexDirection: 'column',
+  flex: '1 1 auto',
+  minHeight: '0',
   overflow: 'hidden',
+});
+
+/**
+ * 正文滚动区（仍用 EP 的 `ElScrollbar`，与项目其它滚动区视觉一致）。
+ *
+ * 两件事都要在这里处理：
+ *
+ * 1. **高度必须用 flex 传递，不能用 `height: 100%`。** EP 的 `.el-scrollbar` 和
+ *    `.el-scrollbar__wrap` 默认都是 `height: 100%`，而弹窗是靠 `max-height`
+ *    封顶的（高度仍是 auto）—— 百分比在这种链上解析不到确定高度，wrap 会停在
+ *    `max-height`（60vh / 70vh），比被压缩后的 body 还高，多出来的部分被上层
+ *    `overflow: hidden` 裁掉，于是「滚到底也看不到最后一段」。改成 root 做纵向 flex
+ *    容器、wrap 用 `flex: 1 1 auto` + `min-height: 0` 跟随实际可用高度，收缩就正常了。
+ * 2. **滚动条要留槽位。** EP 的 `.el-scrollbar__bar` 是绝对定位的浮层（距边 2px、
+ *    宽/高 6px），给 `.el-scrollbar__view` 常驻预留 8px 右侧与 8px 底部，
+ *    滚动条就不会压住内容，出现/消失也不会让内容跳（等价于 `scrollbar-gutter: stable`）。
+ *    预留加在 view（内容层）而不是根节点：根部加内边距会在 `height: 100%` 下把容器撑高。
+ *
+ * ⚠️ 两条规则都必须是**直接子代**（`>`）：这里的 class 挂在正文滚动区自己的 `.el-scrollbar`
+ *    根节点上。写成后代选择器会连带命中内容里嵌套的滚动区（如 ApiDialog 的左导航 / 右面板），
+ *    把它们的 wrap 也改成 `height: auto` —— 那些滚动区靠 flex 拿到确定高度，wrap 一旦按内容撑开
+ *    就被 `.el-scrollbar { overflow: hidden }` 裁掉，「内容超出却滚不动」。
+ */
+const scrollAreaClass = css({
+  flex: '1 1 auto',
+  minHeight: '0',
+  display: 'flex',
+  flexDirection: 'column',
+  '& > .el-scrollbar__wrap': {
+    flex: '1 1 auto',
+    minHeight: '0',
+    // 覆盖 EP 的 height: 100%（同上：max-height 链上解析不到确定高度）
+    height: 'auto',
+    // 滚到边界后不要把滚轮事件继续传给背后的页面
+    overscrollBehavior: 'contain',
+  },
+  '& > .el-scrollbar__wrap > .el-scrollbar__view': {
+    paddingRight: '8px',
+    paddingBottom: '8px',
+  },
 });
 
 const footerClass = css({
@@ -52,6 +117,7 @@ const footerClass = css({
  * - modelValue 控制显隐（v-model）
  * - 其余属性（width / append-to-body / destroy-on-close 等）通过 attrs 透传给 el-dialog
  * - 支持 header / footer 具名插槽，footer 自动带顶部分隔线
+ * - 正文默认包一层滚动容器；`scrollable={false}` 时交给内容自己滚动
  */
 export const Dialog = defineComponent({
   name: 'Dialog',
@@ -77,6 +143,10 @@ export const Dialog = defineComponent({
       type: String,
       default: '520px',
     },
+    scrollable: {
+      type: Boolean,
+      default: true,
+    },
   },
   emits: ['update:modelValue'],
   setup(props, { emit, attrs, slots }) {
@@ -99,9 +169,13 @@ export const Dialog = defineComponent({
       >
         {slots.default ? (
           <div class={contentClass} style={{ padding: props.contentPadding }}>
-            <ElScrollbar max-height={props.autoHeight ? props.contentHeight : '70vh'} style={{ paddingRight: '10px' }}>
-              {slots.default()}
-            </ElScrollbar>
+            {props.scrollable ? (
+              <ElScrollbar class={scrollAreaClass} maxHeight={props.autoHeight ? props.contentHeight : '70vh'}>
+                {slots.default()}
+              </ElScrollbar>
+            ) : (
+              slots.default()
+            )}
           </div>
         ) : null}
       </ElDialog>

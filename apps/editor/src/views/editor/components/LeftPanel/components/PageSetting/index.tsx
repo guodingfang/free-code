@@ -1,15 +1,7 @@
 import { defineComponent, computed } from 'vue';
-import {
-  ElDescriptions,
-  ElDescriptionsItem,
-  ElInput,
-  ElInputNumber,
-  ElOption,
-  ElScrollbar,
-  ElSelect,
-} from 'element-plus';
-import { usePageStore } from '@free-code/store';
-import type { RequestInterceptors } from '@free-code/types';
+import { ElDescriptions, ElDescriptionsItem, ElOption, ElScrollbar, ElSelect } from 'element-plus';
+import { resolveActiveEnv, useDataStore, usePageStore } from '@free-code/store';
+import { ENV_KEYS, ENV_LABELS, isEnvKey, type RequestInterceptors } from '@free-code/types';
 import { InterceptorConfigEntry, SectionTitle } from '@free-code/ui';
 import PageStyleSetConfig from '@/components/PageStyleSetConfig';
 
@@ -22,7 +14,7 @@ import PageStyleSetConfig from '@/components/PageStyleSetConfig';
  * 只保留编辑页面时真正要改的东西：
  * - 页面信息（名称 / 归属模块）
  * - 页面样式（样式集三态配置，token 由样式集统一管理）
- * - 环境配置（env / apiPrefix / timeout）
+ * - 环境配置（只有「当前环境」可切换；前缀 / 地址 / 超时 / 请求头来自模块，只读）
  * - 页面级请求拦截器
  *
  * 已移除：站点名称 / 系统主题 / 默认语言（系统级只读信息）、主题色 / 文字颜色 / 背景色 / 内边距
@@ -45,17 +37,35 @@ export default defineComponent({
   name: 'PageSetting',
   setup() {
     const pageStore = usePageStore();
+    const dataStore = useDataStore();
 
     const config = computed(() => pageStore.config.props);
 
-    // 模块名称随页面详情由后端返回（schema.moduleName）；没有就退回模块 ID
+    // 模块名称来自 modules/detail（页面详情不再带模块数据）；没有就退回模块 ID
     const moduleName = computed(() => pageStore.moduleName || pageStore.moduleId || '—');
 
+    /** 当前生效环境：页面显式选择 > 构建期 VITE_ENV > dev（与发请求时的口径一致） */
+    const activeEnv = computed(() => resolveActiveEnv(config.value.env));
+
+    /**
+     * 当前环境对应的模块配置（GET /modules/detail 的 envs）。
+     * 无归属模块 / 当前环境没配 → undefined，请求退回页面级 apiPrefix / 超时（过去的行为）。
+     */
+    const moduleEnv = computed(() => {
+      const moduleId = pageStore.moduleId ? String(pageStore.moduleId) : '';
+      const env = activeEnv.value;
+      if (!moduleId || !isEnvKey(env)) return undefined;
+      return dataStore.moduleEnvs[moduleId]?.[env];
+    });
+
+    const headerText = computed(() => {
+      const headers = moduleEnv.value?.headers;
+      return headers && Object.keys(headers).length ? JSON.stringify(headers) : '';
+    });
+
     const envOptions = [
-      { label: '默认', value: '' },
-      { label: '测试环境 (stg)', value: 'stg' },
-      { label: '预发布 (pre)', value: 'pre' },
-      { label: '生产环境 (prd)', value: 'prd' },
+      { label: '默认（跟随构建环境）', value: '' },
+      ...ENV_KEYS.map((env) => ({ label: `${ENV_LABELS[env]} (${env})`, value: env })),
     ];
 
     const updateConfig = (key: string, value: any) => {
@@ -87,7 +97,7 @@ export default defineComponent({
               <PageStyleSetConfig compact showHeader={false} />
             </div>
 
-            {/* 环境配置（可编辑） */}
+            {/* 环境配置：只有环境可切换，其余参数是模块侧配置的只读展示 */}
             <div class={sectionClass}>
               <SectionTitle>环境配置</SectionTitle>
               <div class={fieldClass}>
@@ -103,27 +113,31 @@ export default defineComponent({
                   ))}
                 </ElSelect>
               </div>
-              <div class={fieldClass}>
-                <span class={fieldLabelClass}>API 前缀</span>
-                <ElInput
-                  modelValue={config.value.apiPrefix || ''}
-                  onInput={(value: string) => updateConfig('apiPrefix', value)}
-                  placeholder="如 /gateway"
-                  size="small"
-                />
+              <div class={hintClass}>
+                {pageStore.moduleId
+                  ? `以下参数来自「${moduleName.value}」的模块环境配置，只读；修改请到管理端模块管理。`
+                  : '页面未归属模块，没有可展示的环境配置。'}
               </div>
-              <div class={fieldClass}>
-                <span class={fieldLabelClass}>请求超时（ms）</span>
-                <ElInputNumber
-                  modelValue={config.value.timeout || 0}
-                  onChange={(value: number | undefined) => updateConfig('timeout', value || 0)}
-                  min={0}
-                  max={60000}
-                  step={1000}
-                  size="small"
-                  style={{ width: '100%' }}
-                />
-              </div>
+              <ElDescriptions column={1} border size="small">
+                <ElDescriptionsItem label="API 前缀">
+                  {moduleEnv.value?.apiPrefix ? <span class={monoClass}>{moduleEnv.value.apiPrefix}</span> : '—'}
+                </ElDescriptionsItem>
+                <ElDescriptionsItem label="基础地址">
+                  {moduleEnv.value?.baseUrl ? <span class={monoClass}>{moduleEnv.value.baseUrl}</span> : '—'}
+                </ElDescriptionsItem>
+                <ElDescriptionsItem label="请求超时">
+                  {moduleEnv.value?.timeout ? `${moduleEnv.value.timeout} ms` : '—'}
+                </ElDescriptionsItem>
+                <ElDescriptionsItem label="请求头">
+                  {headerText.value ? <span class={monoClass}>{headerText.value}</span> : '—'}
+                </ElDescriptionsItem>
+              </ElDescriptions>
+              {moduleEnv.value?.apiPrefix && moduleEnv.value?.baseUrl ? (
+                <div class={hintClass}>
+                  接口地址以 <span class={monoClass}>{moduleEnv.value.apiPrefix}</span> 开头时，将映射到{' '}
+                  <span class={monoClass}>{moduleEnv.value.baseUrl}</span>。
+                </div>
+              ) : null}
             </div>
 
             {/* 页面级请求拦截器 */}

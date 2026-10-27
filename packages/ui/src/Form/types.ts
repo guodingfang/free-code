@@ -6,7 +6,8 @@ export interface FormSchemaItem {
   label?: string;
   /**
    * 控件类型：
-   * input / textarea / select / radio / radio-button / cascader / datePicker / switch / color / number
+   * input / textarea / select / radio / radio-button / cascader / datePicker / switch / color / number / icon
+   * （icon 为图标选择器，见 IconPicker；`props` 可透传 prefix / icons / autoFetch / pageSize）
    */
   type?: string;
   /** 是否必填（自动生成 required 校验规则） */

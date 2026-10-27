@@ -4,6 +4,7 @@ import { ElForm, ElFormItem, ElInput, ElMessage, ElOption, ElSelect } from 'elem
 import { Button, Dialog } from '@free-code/ui';
 import { usePageStore, useUserStore } from '@free-code/store';
 import { createComponentApi, getModulesApi } from '@/api';
+import { usePublishedComponents } from '@/composables/usePublishedComponents';
 import { serializeSelection } from '@/utils/composite';
 import type { ModuleItem } from '@free-code/types';
 
@@ -21,6 +22,7 @@ export default defineComponent({
   setup(props, { emit }) {
     const pageStore = usePageStore();
     const userStore = useUserStore();
+    const { invalidate: invalidatePublishedComponents } = usePublishedComponents();
     const modules = ref<ModuleItem[]>([]);
     const saving = ref(false);
     const form = reactive({ code: '', name: '', moduleId: '', description: '' });
@@ -70,6 +72,8 @@ export default defineComponent({
           operator: userStore.userInfo?.username || 'admin',
         });
         if (component) {
+          // 已发布列表在另一个面板里缓存着，标记过期：下次打开组合/业务页签重新取
+          invalidatePublishedComponents();
           ElMessage.success(`已保存为组合组件「${component.name}」`);
           handleClose();
         } else {

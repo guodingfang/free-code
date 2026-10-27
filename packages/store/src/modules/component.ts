@@ -59,23 +59,50 @@ export const useComponentStore = defineStore('component', () => {
     };
   }
 
-  /** 从后端拉取全量组件配置 */
-  async function fetchConfigs() {
-    if (loading.value) return;
+  /**
+   * 在途请求：启动预热与画布挂载会同时调用，只发一次。
+   * 只在途去重、不缓存失败 —— 失败后清空，下次挂载还能重试。
+   */
+  let configRequest: Promise<void> | null = null;
+
+  /**
+   * 从后端拉取全量组件配置。
+   * 已加载（含空列表）直接返回；`force` 强制重取（管理端改完配置后需要时用）。
+   */
+  function fetchConfigs(force = false): Promise<void> {
+    if (force) configRequest = null;
+    if (!force && (loaded.value || configRequest)) return configRequest ?? Promise.resolve();
     loading.value = true;
-    try {
-      const response = await HttpClient.post('/component-configs/list', {});
-      // response.data 是 ApiResponse 包装层，response.data.data 才是真正的数组
-      const list = response.data?.data ?? response.data;
-      if (Array.isArray(list)) {
-        configs.value = list.map(normalizeConfig);
-        loaded.value = true;
+    const request = (async () => {
+      try {
+        const response = await HttpClient.post('/component-configs/list', {});
+        // response.data 是 ApiResponse 包装层，response.data.data 才是真正的数组
+        const list = response.data?.data ?? response.data;
+        if (Array.isArray(list)) {
+          configs.value = list.map(normalizeConfig);
+          loaded.value = true;
+        }
+      } catch (error) {
+        configRequest = null;
+        console.warn('[ComponentConfigStore] fetchConfigs failed:', error);
+      } finally {
+        loading.value = false;
       }
-    } catch (error) {
-      console.warn('[ComponentConfigStore] fetchConfigs failed:', error);
-    } finally {
-      loading.value = false;
-    }
+    })();
+    configRequest = request;
+    return request;
+  }
+
+  /**
+   * 用聚合接口（`pages/bootstrap`）带回的配置播种。
+   *
+   * 归一与 `fetchConfigs` 同一套（id → string、disabled → boolean、childTypes → string[]）；
+   * 播种后 `loaded = true`，组件仓库挂载时不会再为同一份数据发一次 `/component-configs/list`。
+   */
+  function setConfigs(list: ComponentConfigItem[]) {
+    if (!Array.isArray(list)) return;
+    configs.value = list.map(normalizeConfig);
+    loaded.value = true;
   }
 
   /** 单条更新（PATCH） */
@@ -98,6 +125,7 @@ export const useComponentStore = defineStore('component', () => {
     isDisabled,
     isChildAllowed,
     fetchConfigs,
+    setConfigs,
     updateConfig,
   };
 });

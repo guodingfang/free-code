@@ -1,6 +1,8 @@
 export { usePageStore } from './modules/page';
+export type { ModuleContext } from './modules/page';
 export { useEditorStore } from './modules/editor';
-export { useDataStore, buildExpressionContext } from './modules/data';
+export { useDataStore, buildExpressionContext, resolveActiveEnv } from './modules/data';
+export { mergeSpreadArgs } from './utils/apiArgs';
 export { useVariableStore } from './modules/variable';
 export { useDictStore } from './modules/dict';
 export { useUserStore, bootstrapFromTicket, configureUserAuthApi } from './modules/user';

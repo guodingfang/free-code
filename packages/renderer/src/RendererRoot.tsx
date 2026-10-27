@@ -1,8 +1,9 @@
-import { defineComponent, PropType } from 'vue';
+import { defineComponent, PropType, watchEffect } from 'vue';
 import type {
   ComItemType,
   ComponentEntryType,
   ApiDefinition,
+  ModuleItem,
   PageVariable,
   PageDictRef,
   PageConfigProps,
@@ -39,6 +40,9 @@ export default defineComponent({
       type: Object as PropType<{ props?: PageConfigProps } & Record<string, any>>,
       default: () => ({}),
     },
+    // 页面归属模块详情（GET /modules/detail，调用方预取）。渲染器不自己请求，
+    // 只把它带进 store：L1 拦截器 + 多环境配置（envs）都必须在首屏请求发出前就位。
+    module: { type: Object as PropType<ModuleItem | null>, default: null },
     // —— 样式集 / 主题 ——
     styleSets: { type: Array as PropType<StyleSet[]>, default: undefined },
     styleSetIds: { type: Array as PropType<string[]>, default: undefined },
@@ -51,27 +55,32 @@ export default defineComponent({
   },
   setup(props) {
     // 引导页面运行时：同步数据源/变量/请求配置到 store。
-    // syncApis 会对 autoLoad 的数据源立即触发加载；FreeRender 再对引用的 apiId 幂等 ensureLoaded。
+    // syncApis 只登记定义并排一个「挂载后按页面接口顺序串行加载」的队列（data.ts 的
+    // scheduleAutoLoad）；FreeRender 再对引用的 apiId 幂等 ensureLoaded，autoLoad 的同样归队列。
     const pageStore = usePageStore();
-    // 顺序有讲究：**先**同步请求配置 / 变量，**再**同步数据源。
-    // syncApis 会对 autoLoad 的数据源立即发请求，而 assembleRequest 与拦截器表达式
-    // （含页面级 setHeader 的 {{ vars.xxx }}）都是在这一刻读 requestConfig / vars 的；
-    // 反过来的话，首屏这批请求会拿不到页面配的 apiPrefix / env / timeout / 拦截器 / 变量。
+    // 顺序有讲究：**先**同步模块上下文 / 请求配置 / 变量，**再**同步数据源。
+    // 队列真正发请求时，assembleRequest（模块 envs 的地址映射、超时、请求头）与拦截器表达式
+    //（含模块 L1 / 页面级 setHeader 的 {{ vars.xxx }}）读的就是此处写入的
+    // moduleEnvs / moduleInterceptors / requestConfig / vars；
+    // 反过来的话，首屏这批请求会拿不到模块环境地址、apiPrefix / env / timeout / 拦截器 / 变量。
     // 另外 setConfigProps 在拦截器变化时会重放已加载数据源，此时 states 还是空的，正好不会重复发一轮。
+    if (props.module?.id) pageStore.setModuleContext(String(props.module.id), props.module);
     pageStore.setConfigProps(props.config?.props || {});
     if (props.variables.length) pageStore.setVariables(props.variables);
     if (Object.keys(props.apis).length) pageStore.setApis(props.apis);
-    // 预加载页面字典：本地 / 快照字典直接写入条目；纯引用按 dictType 从 API 拉取
+    // 页面字典：本地 / 快照直接写入条目；纯引用按来源模块解析。
+    // 不要逐个调 ensureLoaded —— `/dicts/list` 没有 dictType 过滤条件，按 type 单查会拿到
+    // 全局第一条（错误的字典），预览里绑定的选项就会串成别的字典。
     if (props.dicts.length) {
-      const dictStore = useDictStore();
-      props.dicts.forEach((dict) => {
-        if (dict.items !== undefined && dict.source?.mode !== 'reference') {
-          dictStore.setItems(dict.dictType, dict.items);
-        } else {
-          dictStore.ensureLoaded(dict.dictType);
-        }
-      });
+      void useDictStore().resolveReferences(props.dicts);
     }
+    // 元素配置写回：分页这类组件把「传入值」的变化写回**原始** config（见 Pagination.writeBack），
+    // 编辑器画布读的是 pageStore，渲染器只有 props。这里把同一份 elements / elementsMap
+    // 对象引用交给 store —— 不复制、不归一，组件写回与上游页数据是同一个对象。
+    // 不走 setPageData：引用解析 / 变量播种 / 自动加载排队在渲染器里各由 props 完成。
+    watchEffect(() => {
+      pageStore.setElements(props.elements, props.elementsMap);
+    });
 
     return () => (
       <ThemeProvider

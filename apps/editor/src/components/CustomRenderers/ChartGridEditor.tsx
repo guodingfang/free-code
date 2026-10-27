@@ -1,6 +1,7 @@
 import { ElCollapse, ElCollapseItem, ElFormItem, ElInput } from 'element-plus';
 import SeriesEditor from './SeriesEditor';
 import { Button } from '@free-code/ui';
+import { confirmDelete } from '@/utils/confirm';
 
 const FormItemStyle = 'pl-2 pr-2 mb-2!';
 
@@ -19,8 +20,12 @@ export default ({ formData }: { formData: any }) => {
     });
   };
 
-  const handleRemove = (index: number) => {
-    grids.splice(index, 1);
+  const handleRemove = async (gridIndex: number) => {
+    const targetGrid = grids[gridIndex];
+    if (!targetGrid) return;
+    const ok = await confirmDelete(`确定删除「${targetGrid.title || `图表 ${gridIndex + 1}`}」吗？`);
+    if (!ok) return;
+    grids.splice(gridIndex, 1);
   };
 
   return (

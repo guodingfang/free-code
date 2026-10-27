@@ -1,16 +1,23 @@
-import { computed, defineComponent, reactive, ref } from 'vue';
+import { computed, defineAsyncComponent, defineComponent, reactive, ref } from 'vue';
 import { ElCheckbox, ElScrollbar, ElTooltip } from 'element-plus';
 import type { CheckboxValueType } from 'element-plus';
 import { useEditorStore } from '@free-code/store';
 import type { Action } from '@free-code/types';
 import { Button, JsonViewer, PanelEmpty } from '@free-code/ui';
 import { RenderIcon } from '@free-code/icons';
-import { FlowEditorDialog, flowToEvent } from '@free-code/flow';
+// 转换函数走深导入（纯函数）；编辑弹窗从桶入口动态取 —— 桶里带 vue-flow + monaco，不能静态引用
+import { flowToEvent } from '@free-code/flow/utils/flowConverter';
 import type { FlowMode } from '@free-code/flow';
 import EventActionDialog from './EventActionDialog';
 import { SortableRow, DragHandle } from '@/components/SortableRow';
+import { resolveCapabilityEvents } from '@/utils/componentEvents';
 import { cn } from '@/utils/cn';
 import { confirmDelete } from '@/utils/confirm';
+
+/** 动作链编辑器，点「可视化编排」时才下载 */
+const FlowEditorDialog = defineAsyncComponent(() =>
+  import('@free-code/flow').then((module) => module.FlowEditorDialog),
+);
 
 const box = 'p-3 flex flex-col gap-3';
 const label = 'text-[12px] text-foreground-secondary';
@@ -64,9 +71,7 @@ export default defineComponent({
     };
 
     const selected = computed(() => editorStore.selectElementMap);
-    const capEvents = computed<Array<{ value: string; name: string }>>(
-      () => (selected.value?.events as Array<{ value: string; name: string }>) || [],
-    );
+    const capEvents = computed<Array<{ value: string; name: string }>>(() => resolveCapabilityEvents(selected.value));
 
     const findBinding = (eventName: string) =>
       (selected.value?.config?.events || []).find((eventBinding) => eventBinding.eventName === eventName);
@@ -190,6 +195,12 @@ export default defineComponent({
     const actionSummary = (action: any): string => {
       const params = action?.params || {};
       if (action?.type === 'message') return `消息提示 · ${params.content || '(空)'}`;
+      if (action?.type === 'resetVariable') {
+        const paths: string[] = Array.isArray(params.paths) ? params.paths : params.path ? [params.path] : [];
+        if (!paths.length) return '重置变量 · (未选变量)';
+        const shown = paths.slice(0, 3).join('、');
+        return `重置变量 · ${shown}${paths.length > 3 ? ` 等 ${paths.length} 项` : ''}`;
+      }
       return `${action?.type === 'refresh' ? '刷新接口' : '调用接口'} · ${params.apiId || '(未选数据源)'}`;
     };
 
@@ -318,15 +329,17 @@ export default defineComponent({
               onSaved={onSaved}
             />
 
-            <FlowEditorDialog
-              modelValue={flowVisible.value}
-              onUpdate:modelValue={(value: boolean) => {
-                flowVisible.value = value;
-              }}
-              mode="event-chain"
-              sourceData={flowSource.value}
-              onSave={handleFlowSave}
-            />
+            {flowVisible.value && (
+              <FlowEditorDialog
+                modelValue={flowVisible.value}
+                onUpdate:modelValue={(value: boolean) => {
+                  flowVisible.value = value;
+                }}
+                mode="event-chain"
+                sourceData={flowSource.value}
+                onSave={handleFlowSave}
+              />
+            )}
           </div>
         </ElScrollbar>
       );

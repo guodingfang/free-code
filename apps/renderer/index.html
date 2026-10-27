@@ -1,12 +1,126 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-app-loading="dark">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/vite.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Free Code</title>
+    <style>
+      /* 首屏加载层：样式必须内联（外链 CSS 要等主包之后再取，救不了首屏）。
+         渲染端固定深色（main.ts 会注入暗色 token 并给 <html> 加 dark 类），
+         所以这里没有浅色分支，色值取 tokenCatalog 的暗色一列。 */
+      #app-loading {
+        --loading-surface: #09090b;
+        --loading-foreground: #fafafa;
+        --loading-muted: #a1a1aa;
+        --loading-accent: #3b82f6;
+        --loading-track: #2a2a2e;
+
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--loading-surface);
+        color: var(--loading-foreground);
+        font-family:
+          system-ui,
+          -apple-system,
+          'Segoe UI',
+          'PingFang SC',
+          'Microsoft YaHei',
+          sans-serif;
+        transition:
+          opacity 220ms ease,
+          visibility 220ms ease;
+      }
+      /* 收尾类由 @free-code/utils 的 dismissAppLoading() 添加，时长与那边常量保持一致 */
+      #app-loading.is-dismissed {
+        opacity: 0;
+        visibility: hidden;
+      }
+      .app-loading__inner {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 16px;
+      }
+      .app-loading__mark {
+        width: 48px;
+        height: 48px;
+        animation: app-loading-pulse 1800ms ease-in-out infinite;
+      }
+      .app-loading__title {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+      }
+      .app-loading__hint {
+        margin: 0;
+        font-size: 12px;
+        color: var(--loading-muted);
+      }
+      .app-loading__bar {
+        width: 160px;
+        height: 2px;
+        border-radius: 999px;
+        background: var(--loading-track);
+        overflow: hidden;
+      }
+      .app-loading__bar::after {
+        content: '';
+        display: block;
+        width: 40%;
+        height: 100%;
+        border-radius: inherit;
+        background: var(--loading-accent);
+        animation: app-loading-slide 1200ms ease-in-out infinite;
+      }
+      @keyframes app-loading-pulse {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.65;
+        }
+      }
+      @keyframes app-loading-slide {
+        0% {
+          transform: translateX(-100%);
+        }
+        100% {
+          transform: translateX(350%);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .app-loading__mark {
+          animation: none;
+        }
+        .app-loading__bar::after {
+          width: 100%;
+          opacity: 0.6;
+          animation: none;
+        }
+      }
+    </style>
   </head>
   <body>
+    <div id="app-loading" role="status" aria-live="polite">
+      <div class="app-loading__inner">
+        <svg class="app-loading__mark" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+          <rect x="5" y="5" width="17" height="17" rx="5" fill="var(--loading-accent)" opacity="0.95" />
+          <rect x="26" y="5" width="17" height="17" rx="5" fill="var(--loading-accent)" opacity="0.55" />
+          <rect x="5" y="26" width="17" height="17" rx="5" fill="var(--loading-accent)" opacity="0.55" />
+          <rect x="26" y="26" width="17" height="17" rx="5" fill="var(--loading-accent)" opacity="0.32" />
+        </svg>
+        <p class="app-loading__title">Free Code</p>
+        <p class="app-loading__hint">页面加载中…</p>
+        <div class="app-loading__bar" aria-hidden="true"></div>
+      </div>
+    </div>
     <div id="app"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>

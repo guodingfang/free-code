@@ -1,5 +1,6 @@
 import { ElFormItem, ElInput, ElInputNumber } from 'element-plus';
 import { Button } from '@free-code/ui';
+import { confirmDelete } from '@/utils/confirm';
 
 const FormItemStyle = 'pl-4 pr-4 mb-2!';
 
@@ -14,8 +15,12 @@ export default ({ formData }: { formData: any }) => {
     items.push({ name: '', value: 0 });
   };
 
-  const handleRemove = (index: number) => {
-    items.splice(index, 1);
+  const handleRemove = async (itemIndex: number) => {
+    const targetItem = items[itemIndex];
+    if (!targetItem) return;
+    const ok = await confirmDelete(`确定删除「${targetItem.name || `数据项 ${itemIndex + 1}`}」吗？`);
+    if (!ok) return;
+    items.splice(itemIndex, 1);
   };
 
   return (

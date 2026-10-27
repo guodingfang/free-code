@@ -4,6 +4,7 @@ import { Delete, Plus } from '@element-plus/icons-vue';
 import type { ApiSourceType, DataSource, DataSourceStatus, ModuleItem, RequestInterceptors } from '@free-code/types';
 import { createDataSourceApi, updateDataSourceApi } from '@/api';
 import { cn } from '@/utils/cn';
+import { confirmDelete } from '@/utils/confirm';
 import { Dialog, InterceptorConfigEntry } from '@free-code/ui';
 
 type Method = 'GET' | 'POST' | 'PUT' | 'DELETE';
@@ -31,7 +32,7 @@ interface HeaderRow {
 interface DataSourceForm {
   code: string;
   name: string;
-  moduleId: string;
+  moduleIds: string[];
   status: DataSourceStatus;
   sourceType: ApiSourceType;
   autoLoad: boolean;
@@ -46,6 +47,7 @@ interface DataSourceForm {
   prdApi: string;
   headerRows: HeaderRow[];
   paramsText: string;
+  bodyText: string;
   mockDataText: string;
   resultCode: string;
   resultCodeValue: string;
@@ -63,7 +65,7 @@ interface DataSourceForm {
 const createEmptyForm = (): DataSourceForm => ({
   code: '',
   name: '',
-  moduleId: '',
+  moduleIds: [],
   status: 'enabled',
   sourceType: 'api',
   autoLoad: true,
@@ -77,6 +79,7 @@ const createEmptyForm = (): DataSourceForm => ({
   prdApi: '',
   headerRows: [],
   paramsText: '',
+  bodyText: '',
   mockDataText: '',
   resultCode: 'code',
   resultCodeValue: '0',
@@ -153,6 +156,12 @@ export default defineComponent({
 
     const isEdit = () => !!props.dataSource;
 
+    /**
+     * body 型请求方法：与编辑器 `ApiDialog` 的 `isBodyMethod` 同口径（POST / PUT / DELETE）。
+     * GET 没有请求体概念，只展示 Query 参数。
+     */
+    const isBodyMethod = computed(() => ['POST', 'PUT', 'DELETE'].includes(form.method));
+
     // 每次打开按 dataSource 初始化表单（编辑填充 / 新建清空）
     watch(
       () => props.modelValue,
@@ -164,7 +173,7 @@ export default defineComponent({
         if (!dataSource) return;
         form.code = dataSource.code;
         form.name = dataSource.name;
-        form.moduleId = dataSource.moduleId;
+        form.moduleIds = [...(dataSource.moduleIds || [])];
         form.status = dataSource.status;
         form.sourceType = dataSource.sourceType;
         form.autoLoad = dataSource.autoLoad ?? true;
@@ -178,6 +187,7 @@ export default defineComponent({
         form.prdApi = dataSource.prdApi || '';
         form.headerRows = Object.entries(dataSource.headers || {}).map(([key, value]) => ({ key, value }));
         form.paramsText = stringify(dataSource.params);
+        form.bodyText = stringify(dataSource.body);
         form.mockDataText = stringify(dataSource.mockData);
         form.resultCode = dataSource.result?.code || 'code';
         form.resultCodeValue = dataSource.result ? String(dataSource.result.codeValue) : '0';
@@ -198,7 +208,7 @@ export default defineComponent({
       const payload: Partial<DataSource> = {
         code: form.code.trim(),
         name: form.name.trim(),
-        moduleId: form.moduleId,
+        moduleIds: [...form.moduleIds],
         status: form.status,
         sourceType: form.sourceType,
         autoLoad: form.autoLoad,
@@ -218,6 +228,9 @@ export default defineComponent({
         payload.prdApi = form.prdApi.trim() || undefined;
         payload.headers = headers;
         payload.params = parseJson(form.paramsText);
+        // Body 只在 body 型方法下携带（与编辑器 ApiDialog 的 toDef 一致；GET 没有请求体概念）。
+        // 留空 = 不落 body 键，避免把空字符串当成请求体送出去。
+        if (isBodyMethod.value && form.bodyText.trim()) payload.body = parseJson(form.bodyText);
         payload.mockData = parseJson(form.mockDataText);
         payload.result = {
           code: form.resultCode.trim() || 'code',
@@ -243,7 +256,7 @@ export default defineComponent({
         ElMessage.warning('请填写数据源编码和名称');
         return;
       }
-      if (!form.moduleId) {
+      if (!form.moduleIds.length) {
         ElMessage.warning('请选择归属模块');
         return;
       }
@@ -335,7 +348,14 @@ export default defineComponent({
                 )}
                 {renderField(
                   '归属模块',
-                  <ElSelect v-model={form.moduleId} style={{ width: '100%' }} filterable placeholder="选择模块">
+                  <ElSelect
+                    v-model={form.moduleIds}
+                    style={{ width: '100%' }}
+                    multiple
+                    collapseTags
+                    filterable
+                    placeholder="选择模块（可多选）"
+                  >
                     {props.modules.map((module) => (
                       <ElOption key={module.id} label={module.name} value={module.id} />
                     ))}
@@ -428,7 +448,15 @@ export default defineComponent({
                               link
                               type="danger"
                               icon={Delete}
-                              onClick={() => form.headerRows.splice(index, 1)}
+                              onClick={async () => {
+                                const targetHeader = form.headerRows[index];
+                                if (!targetHeader) return;
+                                const ok = await confirmDelete(
+                                  `确定删除请求头「${targetHeader.key || `第 ${index + 1} 项`}」吗？`,
+                                );
+                                if (!ok) return;
+                                form.headerRows.splice(index, 1);
+                              }}
                             />
                           </div>
                         ))
@@ -451,7 +479,7 @@ export default defineComponent({
                   )}
 
                   {renderSection(
-                    '查询参数',
+                    isBodyMethod.value ? 'Query 参数' : '请求参数（Query）',
                     <ElInput
                       v-model={form.paramsText}
                       type="textarea"
@@ -459,7 +487,21 @@ export default defineComponent({
                       placeholder='JSON 对象，如 {"page":1,"pageSize":20}'
                       class={codeTextareaClass}
                     />,
+                    { meta: '始终拼在 URL 查询串上' },
                   )}
+
+                  {isBodyMethod.value &&
+                    renderSection(
+                      'Body 请求体',
+                      <ElInput
+                        v-model={form.bodyText}
+                        type="textarea"
+                        rows={4}
+                        placeholder='JSON 请求体，如 {"id":1,"name":"张三"}'
+                        class={codeTextareaClass}
+                      />,
+                      { meta: `仅 ${form.method} 携带，留空则不发送请求体` },
+                    )}
 
                   {renderSection(
                     'Mock 数据',
@@ -510,10 +552,10 @@ export default defineComponent({
                     '请求拦截器',
                     <div>
                       <div class="mb-2 text-xs leading-[18px] text-foreground-secondary">
-                        L3 数据源级：页面引用本模块数据源时，前置/后置为模块权威（页面只读，仅可追加页面后置）。
+                        接口级（L3）：页面引用本模块数据源时，前置/后置为模块权威（页面只读，仅可追加页面后置）。
                       </div>
                       <InterceptorConfigEntry
-                        caption="L3 数据源拦截器"
+                        caption="接口级拦截器"
                         modelValue={interceptorsDraft.value}
                         onUpdate:modelValue={(value: RequestInterceptors | null) => {
                           interceptorsDraft.value = value;

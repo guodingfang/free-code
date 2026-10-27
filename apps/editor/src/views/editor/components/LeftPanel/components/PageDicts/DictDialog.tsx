@@ -5,6 +5,7 @@ import { ArrowDown, ArrowUp, Delete, Plus } from '@element-plus/icons-vue';
 import { Button, Dialog } from '@free-code/ui';
 import { usePageStore, useDictStore } from '@free-code/store';
 import type { DictEntry, PageDictRef } from '@free-code/types';
+import { confirmDelete } from '@/utils/confirm';
 
 interface ItemRow {
   code: string;
@@ -91,10 +92,11 @@ export default defineComponent({
         itemRows.value = data.items.map((item) => ({ code: item.code, label: item.label }));
         return;
       }
-      // 纯引用字典：条目不在页面 JSON，从运行时 store / 接口补齐（查看模式用）
+      // 纯引用字典：条目不在页面 JSON，按来源模块现拉（查看模式用）。
+      // 不能用 ensureLoaded：/dicts/list 没有 dictType 过滤，按 type 单查会拿回别的字典的条目。
       loadingItems.value = true;
       try {
-        await dictStore.ensureLoaded(data.dictType);
+        await dictStore.resolveReferences([data]);
         if (token !== initToken) return;
         itemRows.value = (dictStore.dicts[data.dictType]?.items || []).map((item) => ({
           code: item.code,
@@ -115,7 +117,15 @@ export default defineComponent({
     const close = () => emit('update:modelValue', false);
 
     const addRow = () => itemRows.value.push({ code: '', label: '' });
-    const removeRow = (index: number) => itemRows.value.splice(index, 1);
+    const removeRow = async (rowIndex: number) => {
+      const targetRow = itemRows.value[rowIndex];
+      if (!targetRow) return;
+      const ok = await confirmDelete(
+        `确定删除字典项「${targetRow.label || targetRow.code || `第 ${rowIndex + 1} 行`}」吗？`,
+      );
+      if (!ok) return;
+      itemRows.value.splice(rowIndex, 1);
+    };
     const moveUp = (index: number) => {
       if (index <= 0) return;
       const [row] = itemRows.value.splice(index, 1);

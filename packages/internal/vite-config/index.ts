@@ -51,29 +51,32 @@ export function createViteConfig({ dirname, port, server, plugins = [], scssAddi
     build: {
       rollupOptions: {
         output: {
-          // 用 Rolldown 原生 codeSplitting 替代 manualChunks。
-          // 关键点：includeDependenciesRecursively 默认 true 会把组内模块的依赖（如 element-plus
-          // 依赖的 vue reactivity、lodash）递归吞进同一 chunk，导致入口因需要这些共享依赖而被迫
-          // 首屏加载 element 等大 chunk。设为 false 后共享依赖回到独立 chunk，大 chunk 只在真正
-          // 用到时按需加载（与 apps/editor 的配置保持一致）。
+          // 只把三方库按「必须打平的几套」分块：vue 家族 / element-plus / dnd。
+          // 两个关键点（曾经踩过）：
+          // 1. `includeDependenciesRecursively` 保持默认 true。设成 false 时组内模块的依赖会落到
+          //    别的 chunk 里，反过来形成 chunk 循环 import；生产构建下模块初始化顺序被打乱，
+          //    BaseComponent 顶层调用 defineComponent 时 `isFunction` 还没赋值，直接白屏
+          //    （TypeError: isFunction is not a function）。
+          // 2. 不给 monaco 建组：递归会把 vite 的 `\0vite/preload-helper.js` 吞进 monaco 组，
+          //    而入口静态 import 这个 helper → monaco 被迫首屏加载。交给自动分块即可，
+          //    monaco 只在打开 CodeEditor 时按需下载。
           codeSplitting: {
-            includeDependenciesRecursively: false,
             groups: [
               {
-                name: (id: string) => {
-                  if (!id.includes('node_modules')) return null;
-                  // 精确匹配 pnpm 展开路径，杜绝 element-plus/@vueuse/vue3-dnd 因 peer 后缀 vue@x.x.x 被误并进 vue chunk
-                  if (
-                    id.includes('/node_modules/vue/') ||
-                    id.includes('/node_modules/pinia/') ||
-                    id.includes('/node_modules/vue-router/')
-                  )
-                    return 'vue';
-                  if (id.includes('element-plus') || id.includes('@element-plus')) return 'element';
-                  if (id.includes('monaco-editor')) return 'monaco_editor';
-                  if (id.includes('vue3-dnd')) return 'dnd';
-                  return null;
-                },
+                // vue 家族连同 @vue/* 子包一起收，避免被 element 组递归吞走后与 vue chunk 互引
+                name: 'vue',
+                test: /[\\/]node_modules[\\/](?:vue|@vue|pinia|vue-router|vue-demi)[\\/]/,
+                priority: 30,
+              },
+              {
+                name: 'element',
+                test: /[\\/]node_modules[\\/](?:element-plus|@element-plus)[\\/]/,
+                priority: 20,
+              },
+              {
+                name: 'dnd',
+                test: /[\\/]node_modules[\\/](?:vue3-dnd|react-dnd(?:[^\\/]*)|dnd-core)[\\/]/,
+                priority: 10,
               },
             ],
           },

@@ -26,9 +26,9 @@ export namespace MenuApi {
     updatedAt: string;
   }
 
-  /** 后端 MenuCreateDTO（required: code + label） */
+  /** 后端 MenuCreateDTO（required: code + label）。`parentId` 按字符串送，见 `toWriteBody` */
   export interface CreateDTO {
-    parentId?: number;
+    parentId?: string;
     code: string;
     label: string;
     icon?: string;
@@ -79,7 +79,8 @@ function toWriteBody(input: {
 }): Pick<MenuApi.UpdateDTO, 'visible' | 'parentId'> {
   return {
     ...(input.visible === undefined ? {} : { visible: input.visible ? 1 : 0 }),
-    ...(input.parentId == null ? {} : { parentId: Number(input.parentId) }),
+    // id 一律按字符串送：`Number("1789…")` 会因超过 2^53-1 静默改掉末几位（见 `normalize.ts`）
+    ...(input.parentId == null ? {} : { parentId: input.parentId }),
   };
 }
 

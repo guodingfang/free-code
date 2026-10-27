@@ -4,6 +4,7 @@ import { ArrowDown, ArrowUp, Delete, Plus } from '@element-plus/icons-vue';
 import type { DictEntry, DictItem, ModuleItem } from '@free-code/types';
 import { createDictApi, updateDictApi } from '@/api';
 import { Dialog } from '@free-code/ui';
+import { confirmDelete } from '@/utils/confirm';
 
 interface ItemRow {
   code: string;
@@ -13,7 +14,7 @@ interface ItemRow {
 interface DictForm {
   dictType: string;
   dictTypeName: string;
-  moduleId: string;
+  moduleIds: string[];
   remark: string;
   [key: string]: any;
 }
@@ -36,7 +37,7 @@ export default defineComponent({
   },
   emits: ['update:modelValue', 'saved'],
   setup(props, { emit }) {
-    const form = reactive<DictForm>({ dictType: '', dictTypeName: '', moduleId: '', remark: '' });
+    const form = reactive<DictForm>({ dictType: '', dictTypeName: '', moduleIds: [], remark: '' });
     const itemRows = ref<ItemRow[]>([]);
     const submitting = ref(false);
 
@@ -47,7 +48,7 @@ export default defineComponent({
         const dict = props.dict;
         form.dictType = dict?.dictType || '';
         form.dictTypeName = dict?.dictTypeName || '';
-        form.moduleId = dict?.moduleId || '';
+        form.moduleIds = [...(dict?.moduleIds || [])];
         form.remark = dict?.remark || '';
         itemRows.value = dict?.items?.length ? dict.items.map((item) => ({ code: item.code, label: item.label })) : [];
       },
@@ -56,7 +57,15 @@ export default defineComponent({
     const isEdit = () => !!props.dict;
 
     const addRow = () => itemRows.value.push({ code: '', label: '' });
-    const removeRow = (index: number) => itemRows.value.splice(index, 1);
+    const removeRow = async (rowIndex: number) => {
+      const targetRow = itemRows.value[rowIndex];
+      if (!targetRow) return;
+      const ok = await confirmDelete(
+        `确定删除字典项「${targetRow.label || targetRow.code || `第 ${rowIndex + 1} 行`}」吗？`,
+      );
+      if (!ok) return;
+      itemRows.value.splice(rowIndex, 1);
+    };
     const moveUp = (index: number) => {
       if (index <= 0) return;
       const [row] = itemRows.value.splice(index, 1);
@@ -81,7 +90,7 @@ export default defineComponent({
       const payload = {
         dictType: form.dictType.trim(),
         dictTypeName: form.dictTypeName.trim(),
-        moduleId: form.moduleId || null,
+        moduleIds: [...form.moduleIds],
         remark: form.remark.trim(),
         items,
       };
@@ -136,7 +145,14 @@ export default defineComponent({
                 </label>
                 <div class={fieldClass}>
                   <span class={fieldLabelClass}>所属模块</span>
-                  <ElSelect v-model={form.moduleId} placeholder="不选 = 全局字典" clearable>
+                  <ElSelect
+                    v-model={form.moduleIds}
+                    multiple
+                    collapseTags
+                    filterable
+                    clearable
+                    placeholder="不选 = 全局字典"
+                  >
                     {props.modules.map((module) => (
                       <ElOption key={module.id} label={module.name} value={module.id} />
                     ))}

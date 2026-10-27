@@ -68,6 +68,7 @@ export default defineComponent({
         autoHeight
         contentPadding="0"
         contentHeight="72vh"
+        scrollable={false}
         class={dialogClass}
         v-slots={{
           header: () => (

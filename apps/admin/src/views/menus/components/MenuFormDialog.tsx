@@ -4,7 +4,24 @@ import { ElButton, ElMessage } from 'element-plus';
 import { Dialog, FormList } from '@free-code/ui';
 import type { FormSchema } from '@free-code/ui';
 import { createMenuApi, updateMenuApi } from '@/api';
+import { OFFLINE_ICON_NAMES } from '@/components/ReIcon/src/offlineIcon';
 import type { MenuItem } from '@free-code/types';
+
+/**
+ * 菜单图标在后端存 `ep/document`（斜杠）：`useRenderIcon` 据此走**本地离线**图标集，
+ * 冒号写法则走在线 iconify。IconPicker 统一用标准名 `ep:document`，所以只在这层读写时
+ * 做转换，`MenuItem.icon` 的契约不变。
+ */
+const toPickerIcon = (icon?: string) => (icon || '').replace('/', ':');
+const offlineIconNames = new Set(OFFLINE_ICON_NAMES);
+/**
+ * 只有本地注册过的图标才转回斜杠（离线可渲染）；其余的保持冒号走在线。
+ * 全部转斜杠会让 27 个以外的图标在侧边栏渲染不出来 —— 它们不在本地集里。
+ */
+const toServerIcon = (icon: string) => {
+  const name = icon.trim();
+  return offlineIconNames.has(name) ? name.replace(':', '/') : name;
+};
 
 interface MenuForm {
   parentId: string | null;
@@ -54,7 +71,7 @@ export default defineComponent({
             parentId: props.menu.parentId,
             code: props.menu.code,
             label: props.menu.label,
-            icon: props.menu.icon || '',
+            icon: toPickerIcon(props.menu.icon),
             path: props.menu.path || '',
             sort: props.menu.sort,
             visible: props.menu.visible,
@@ -83,7 +100,7 @@ export default defineComponent({
         props: { placeholder: '如 pages、pages.trash' },
       },
       { value: 'label', label: '显示名称', type: 'input', required: true, props: { placeholder: '如 页面管理' } },
-      { value: 'icon', label: '图标', type: 'input', props: { placeholder: '如 ep/document' } },
+      { value: 'icon', label: '图标', type: 'icon', props: { prefix: 'ep', icons: OFFLINE_ICON_NAMES } },
       { value: 'path', label: '路由路径', type: 'input', props: { placeholder: '如 /admin/pages（分组留空）' } },
       { value: 'sort', label: '排序', type: 'number', props: { min: 0, max: 999 } },
       { value: 'visible', label: '菜单可见', type: 'switch' },
@@ -102,7 +119,7 @@ export default defineComponent({
           parentId: form.parentId || null,
           code: form.code.trim(),
           label: form.label.trim(),
-          icon: form.icon.trim() || undefined,
+          icon: toServerIcon(form.icon) || undefined,
           path: form.path.trim() || undefined,
           sort: form.sort,
           visible: form.visible,
