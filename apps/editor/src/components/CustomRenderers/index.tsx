@@ -6,6 +6,8 @@ import SeriesEditor from './SeriesEditor';
 import DataArrayEditor from './DataArrayEditor';
 import PieDataEditor from './PieDataEditor';
 import ChartGridEditor from './ChartGridEditor';
+import ConfigFieldEditor from './ConfigFieldEditor';
+import ResponseFieldSelect from './ResponseFieldSelect';
 import FieldNameSelect from './FieldNameSelect';
 import DataCardItems from './DataCardItems';
 
@@ -17,6 +19,12 @@ export const customRenderers: Record<string, (formData: any, item: SchemaType) =
   DataArrayEditor: (formData: any) => <DataArrayEditor formData={formData} />,
   PieDataEditor: (formData: any) => <PieDataEditor formData={formData} />,
   ChartGridEditor: (formData: any) => <ChartGridEditor formData={formData} />,
+  ConfigFieldEditor: (formData: any, item: SchemaType) => (
+    <ConfigFieldEditor formData={formData} target={item.props?.target === 'chart' ? 'chart' : 'table'} />
+  ),
+  ResponseFieldSelect: (formData: any, item: SchemaType) => (
+    <ResponseFieldSelect formData={formData} field={item.props?.field === 'xField' ? 'xField' : 'dataField'} />
+  ),
   FieldNameSelect: (formData: any, item: SchemaType) => <FieldNameSelect formData={formData} item={item} />,
   DataCardItems: (formData: any) => <DataCardItems formData={formData} />,
 };

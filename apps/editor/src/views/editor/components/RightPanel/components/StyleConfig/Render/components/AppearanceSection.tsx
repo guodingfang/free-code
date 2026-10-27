@@ -1,0 +1,85 @@
+import { defineComponent } from 'vue';
+import type { CSSProperties, PropType } from 'vue';
+import { ElInput, ElInputNumber, ElSelect } from 'element-plus';
+import { InputUnit } from '@free-code/ui/Form';
+import { Title, Field } from '../../../common';
+import { rowClass, pairClass } from '../../../common/panelUi';
+import ThemeColorInput from '../../ThemeColorInput';
+import { BORDER_STYLE_OPTIONS } from '../../constants';
+import { COLOR_TOKEN_OPTIONS } from '../constants';
+
+/** 外观分区：背景、圆角、边框、透明度与阴影 */
+export default defineComponent({
+  name: 'StyleAppearanceSection',
+  props: {
+    formData: { type: Object as PropType<CSSProperties>, default: () => ({}) },
+  },
+  setup(props) {
+    return () => {
+      const formData = props.formData;
+
+      return (
+        <>
+          <Title label="外观" />
+          <div class={rowClass}>
+            <Field label="背景色">
+              <ThemeColorInput
+                modelValue={(formData['backgroundColor'] as string) || ''}
+                onUpdateModelValue={(value: string) => (formData['backgroundColor'] = value)}
+                options={COLOR_TOKEN_OPTIONS}
+              />
+            </Field>
+          </div>
+          <div class={rowClass}>
+            <Field label="圆角">
+              <InputUnit v-model={formData['borderRadius']} />
+            </Field>
+          </div>
+          <div class={rowClass}>
+            <Field label="边框宽度">
+              <InputUnit v-model={formData['borderWidth']} />
+            </Field>
+          </div>
+          <div class={pairClass}>
+            <Field label="边框样式">
+              <ElSelect
+                modelValue={(formData['borderStyle'] as string) || 'none'}
+                onUpdate:modelValue={(value: any) => (formData['borderStyle'] = value)}
+                options={BORDER_STYLE_OPTIONS}
+              />
+            </Field>
+            <Field label="透明度">
+              <ElInputNumber
+                modelValue={formData['opacity'] as number}
+                min={0}
+                max={1}
+                step={0.05}
+                controlsPosition="right"
+                style={{ width: '100%' }}
+                onUpdate:modelValue={(value: number | undefined) => (formData['opacity'] = value)}
+              />
+            </Field>
+          </div>
+          <div class={rowClass}>
+            <Field label="边框颜色">
+              <ThemeColorInput
+                modelValue={(formData['borderColor'] as string) || ''}
+                onUpdateModelValue={(value: string) => (formData['borderColor'] = value)}
+                options={COLOR_TOKEN_OPTIONS}
+              />
+            </Field>
+          </div>
+          <div class={rowClass}>
+            <Field label="阴影">
+              <ElInput
+                modelValue={(formData['boxShadow'] as string) || ''}
+                placeholder="2px 2px 4px rgba(0,0,0,.2) 或 var(--shadow-md)"
+                onUpdate:modelValue={(value: any) => (formData['boxShadow'] = value)}
+              />
+            </Field>
+          </div>
+        </>
+      );
+    };
+  },
+});

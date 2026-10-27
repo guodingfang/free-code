@@ -16,6 +16,24 @@ export { readTicketFromHash, takeTicketFromHash, clearTicketFromHash, openWithTi
 export { hexToRgb, rgbToHex, getDarkColor, getLightColor, mixColor } from './color';
 export { createId } from './createId';
 export { parseStyle } from './parseStyle';
+export { cloneJson, parseJsonLoose, stringifyJson } from './json';
+export {
+  VARIABLE_TYPE_OPTIONS,
+  VARIABLE_TYPE_LABEL,
+  emptyVariableValueText,
+  coerceVariableValue,
+  initVariableValueText,
+} from './variable';
+export type { VariableValueType } from './variable';
+export {
+  API_METHODS,
+  isBodyMethod,
+  headerRowsFromRecord,
+  headerRowsToRecord,
+  apiResultMappingToModel,
+  apiResultMappingFromModel,
+} from './apiForm';
+export type { ApiMethod, HeaderRow, ApiResultMapping, ApiResultMappingModel } from './apiForm';
 export { hasExpression, evaluateExpression, evaluateCondition, resolveExpressions } from './expression';
 export { localStorageReader, sessionStorageReader } from './storage';
 export type { StorageReader } from './storage';

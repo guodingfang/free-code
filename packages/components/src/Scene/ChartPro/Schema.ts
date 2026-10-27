@@ -5,19 +5,11 @@ export default {
     { type: 'Switch', label: '提示框', name: 'showTooltip' },
     { type: 'Switch', label: '标注线', name: 'showMark' },
     { type: 'Title', label: '字段映射', key: 'dataMap' },
-    { type: 'Input', label: 'X轴字段', name: 'xField', props: { placeholder: '如 month，绑定数据源后作为 X 轴' } },
-    {
-      type: 'Input',
-      label: '数据字段',
-      name: 'dataField',
-      props: { placeholder: '如 list，API 返回中数据数组的字段名' },
-    },
-    {
-      type: 'Input',
-      label: '配置字段',
-      name: 'configField',
-      props: { placeholder: '如 config，API 返回中控制系列显隐的字段名' },
-    },
+    // 先定数据数组，再定 X 轴字段（X 轴的候选来自数据行的字段）
+    { type: 'function', key: 'dataField', rendererName: 'ResponseFieldSelect', props: { field: 'dataField' } },
+    { type: 'function', key: 'xField', rendererName: 'ResponseFieldSelect', props: { field: 'xField' } },
+    // 字段名下拉 + 接口返回只读预览：生效条件、键的取值、当前显隐状态都在控件里说明
+    { type: 'function', key: 'configField', rendererName: 'ConfigFieldEditor', props: { target: 'chart' } },
     { type: 'Title', label: '图表数据', key: 'grids' },
     { type: 'function', key: 'gridEditor', rendererName: 'ChartGridEditor' },
   ],

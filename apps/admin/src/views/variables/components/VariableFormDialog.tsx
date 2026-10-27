@@ -4,39 +4,13 @@ import type { ModuleItem, ModuleVariable, ModuleVariableType } from '@free-code/
 import { createVariableApi, updateVariableApi } from '@/api';
 import { Dialog, FormList } from '@free-code/ui';
 import type { FormSchema } from '@free-code/ui';
-
-const VALUE_TYPE_OPTIONS: { label: string; value: ModuleVariableType }[] = [
-  { label: '字符串 string', value: 'string' },
-  { label: '数字 number', value: 'number' },
-  { label: '布尔 boolean', value: 'boolean' },
-  { label: '对象 object', value: 'object' },
-];
-
-const coerceValue = (raw: string, type: ModuleVariableType): any => {
-  if (raw.trim() === '') return type === 'string' ? '' : undefined;
-  switch (type) {
-    case 'number':
-      return Number(raw);
-    case 'boolean':
-      return raw === 'true' || raw === '1';
-    case 'object':
-      try {
-        return JSON.parse(raw);
-      } catch {
-        return raw;
-      }
-    default:
-      return raw;
-  }
-};
-
-const initValueText = (variable: ModuleVariable): string => {
-  const raw = variable.value;
-  if (raw == null || raw === '')
-    return variable.valueType === 'boolean' ? 'false' : variable.valueType === 'object' ? '{}' : '';
-  if (typeof raw === 'object') return JSON.stringify(raw, null, 2);
-  return String(raw);
-};
+import {
+  VARIABLE_TYPE_OPTIONS,
+  coerceVariableValue,
+  emptyVariableValueText,
+  initVariableValueText,
+} from '@free-code/utils';
+import type { VariableValueType } from '@free-code/utils';
 
 export default defineComponent({
   name: 'VariableFormDialog',
@@ -75,7 +49,7 @@ export default defineComponent({
           form.name = variable.name;
           form.moduleIds = [...(variable.moduleIds || [])];
           form.valueType = variable.valueType || 'string';
-          form.valueText = initValueText(variable);
+          form.valueText = initVariableValueText(variable.value, variable.valueType);
           form.description = variable.description || '';
           form.status = variable.status || 'enabled';
         } else {
@@ -92,7 +66,7 @@ export default defineComponent({
 
     const onTypeChange = (valueType: any) => {
       form.valueType = valueType as ModuleVariableType;
-      form.valueText = valueType === 'boolean' ? 'false' : valueType === 'object' ? '{}' : '';
+      form.valueText = emptyVariableValueText(valueType as VariableValueType);
     };
 
     const schema = computed<FormSchema>(() => [
@@ -123,7 +97,7 @@ export default defineComponent({
         value: 'valueType',
         label: '值类型',
         type: 'select',
-        options: VALUE_TYPE_OPTIONS,
+        options: VARIABLE_TYPE_OPTIONS,
         change: onTypeChange,
       },
       {
@@ -167,7 +141,7 @@ export default defineComponent({
         name: form.name.trim(),
         moduleIds: [...form.moduleIds],
         valueType: form.valueType,
-        value: coerceValue(String(form.valueText ?? ''), form.valueType),
+        value: coerceVariableValue(String(form.valueText ?? ''), form.valueType),
         description: form.description.trim() || undefined,
         status: form.status,
       };

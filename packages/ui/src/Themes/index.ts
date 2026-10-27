@@ -26,6 +26,8 @@ export {
   darkVars,
 } from './varConfig';
 
+export { getModeInitialValue, isTokenOverridden, getTokenDefaultHint } from './tokenHelpers';
+
 export type { ThemeVars } from './varConfig';
 
 export type { ThemeContext } from './ThemeProvider';

@@ -1,22 +1,18 @@
-import { computed, defineComponent, reactive, ref } from 'vue';
+import { computed, defineComponent, ref } from 'vue';
 import { ElCheckbox, ElScrollbar } from 'element-plus';
 import type { CheckboxValueType } from 'element-plus';
 import { useDataStore, usePageStore } from '@free-code/store';
-import type { ApiDefinition, RequestInterceptors } from '@free-code/types';
+import type { ApiDefinition } from '@free-code/types';
 import ApiDialog from './ApiDialog';
 import ImportDataSourceDialog from './ImportDataSourceDialog';
+import { countInterceptorRules, countRules } from './utils';
 import DataItemRender from '@/components/DataItemRender';
 import type { DataItemBadge } from '@/components/DataItemRender';
 import DataPreviewDialog from '@/components/DataPreviewDialog';
 import { Button, PanelEmpty, PanelToolbar } from '@free-code/ui';
 import { confirmDelete } from '@/utils/confirm';
+import { useMultiSelect } from '@/composables/useMultiSelect';
 import { hintTextClass } from '../../../../styles/editorUi';
-
-/** 启用规则计数（enabled !== false 才算） */
-const countRules = (rules?: Array<{ enabled?: boolean }> | null) =>
-  (rules || []).filter((rule) => rule && rule.enabled !== false).length;
-const countInterceptorRules = (interceptors?: RequestInterceptors | null) =>
-  countRules(interceptors?.before) + countRules(interceptors?.after);
 
 const grow = 'flex-1';
 const listClass = 'flex flex-col gap-2 pt-2.5 px-3 pb-4';
@@ -124,34 +120,27 @@ export default defineComponent({
     };
 
     // ===== 多选删除（与 EventConfig 同模式：删除按钮平时不显示，列表头部「多选」进入勾选态）=====
-    const multiMode = ref(false);
-    const checked = reactive<Record<number, boolean>>({});
+    const {
+      multiMode,
+      toggleMulti,
+      cancelMulti,
+      isChecked,
+      toggleCheck,
+      selectedCount,
+      isAllChecked,
+      toggleAll,
+      checkedIndexes,
+    } = useMultiSelect(() => list.value);
 
-    const clearChecked = () => {
-      Object.keys(checked).forEach((key) => delete checked[Number(key)]);
-    };
-    const toggleMulti = () => {
-      multiMode.value = !multiMode.value;
-      if (!multiMode.value) clearChecked();
-    };
-    const cancelMulti = () => {
-      multiMode.value = false;
-      clearChecked();
-    };
-    const isChecked = (index: number) => !!checked[index];
-    const toggleCheck = (index: number) => (checked[index] = !checked[index]);
-    const selectedCount = () => Object.values(checked).filter(Boolean).length;
-    const isAllChecked = () => list.value.length > 0 && list.value.every((_, index) => !!checked[index]);
-    const toggleAll = (value: boolean) => {
-      list.value.forEach((_, index) => (checked[index] = value));
-    };
     /** 批量删除勾选数据源（带二次确认），删除后退出多选 */
     const removeSelected = async () => {
       const count = selectedCount();
       if (!count) return;
       const ok = await confirmDelete(`确定删除选中的 ${count} 个数据源吗？删除后不可恢复。`);
       if (!ok) return;
-      list.value.filter((_, index) => checked[index]).forEach((api) => pageStore.removeApi(api.id));
+      checkedIndexes()
+        .map((index) => list.value[index])
+        .forEach((api) => pageStore.removeApi(api.id));
       cancelMulti();
     };
 

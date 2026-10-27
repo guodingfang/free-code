@@ -1,77 +1,15 @@
 import { computed, defineComponent } from 'vue';
 import type { ComponentType } from '@free-code/types';
-import { css } from '@emotion/css';
-import { get } from 'lodash-es';
+import { cardCss, contentCss, emptyCss, iconCss, itemCss, labelCss, overlayCss, valueCss } from './styles';
 import { BaseComponent } from '../../Abstract';
+import { readField } from '../shared/fieldAccess';
 
 /**
- * 数据卡片：左侧图标 + 右侧「标签 / 数值」行。
- * 数据来源两种：
+ * 数据卡片：左侧图标 + 右侧「标签 / 数值」行。 * 数据来源两种：
  * - 未绑数据源：使用面板配置的 dataList
  * - 绑定数据源（config.api）：从接口数据按 dataField 取数组，再用 labelField / valueField
  *   把每条记录映射成一行（对齐 TablePro / ChartPro 的「保留结构，API 填数」）
  */
-
-const cardCss = css({
-  display: 'inline-flex',
-  alignItems: 'center',
-  gap: '30px',
-  position: 'relative',
-  boxSizing: 'border-box',
-  borderRadius: '10px',
-});
-
-const iconCss = css({
-  display: 'block',
-  flex: '0 0 auto',
-  objectFit: 'contain',
-});
-
-const contentCss = css({
-  flex: 1,
-  display: 'flex',
-  flexDirection: 'column',
-  gap: '20px',
-});
-
-const itemCss = css({
-  display: 'flex',
-  justifyContent: 'space-between',
-  alignItems: 'center',
-  gap: '24px',
-});
-
-const labelCss = css({
-  fontSize: '14px',
-  fontWeight: 400,
-  color: 'var(--el-text-color-regular)',
-});
-
-const valueCss = css({
-  fontSize: '20px',
-  fontWeight: 600,
-  color: 'var(--el-text-color-primary)',
-});
-
-const emptyCss = css({
-  fontSize: '14px',
-  color: 'var(--el-text-color-secondary)',
-});
-
-const overlayCss: Record<string, string> = {
-  position: 'absolute',
-  inset: '0',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  fontSize: '13px',
-  color: '#909399',
-  background: 'rgba(255, 255, 255, 0.6)',
-  borderRadius: '10px',
-};
-
-/** 按字段路径取值（支持 a.b / [0]）；无字段或取不到返回 undefined */
-const readField = (source: any, field: string): any => (field ? get(source, field) : undefined);
 
 /** 数值展示：0 / false 正常展示，仅空值回落 '--' */
 const displayValue = (value: any): string | number =>
@@ -90,7 +28,7 @@ export default defineComponent<ComponentType & { componentRef: any }>({
     /** 接口数据体：dataField 支持路径，留空表示 data 本身即数据 */
     const apiData = computed(() => {
       const { data, dataField } = settings.value;
-      return dataField ? get(data, dataField) : data;
+      return dataField ? readField(data, dataField) : data;
     });
 
     const rows = computed<Array<{ label: any; value: any }>>(() => {

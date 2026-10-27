@@ -9,7 +9,7 @@
  * `packages/ui` 刻意**不依赖** `@free-code/store`（保持低层包不反向依赖 store），
  * 所以页面候选由宿主构造后透传；拿不到就只显示静态候选，功能降级但可用。
  *
- * 存储读取不在这里 —— 那是「值类型 = 存储」的专属控件，生成 / 解析成对放在 ruleMeta.ts
+ * 存储读取不在这里 —— 那是「值类型 = 存储」的专属控件，生成 / 解析成对放在 ruleMeta/env.ts
  * （storageExpr / parseStorageExpr），避免同一个表达式形状在两处各写一遍。
  */
 import type { Phase } from './ruleMeta';

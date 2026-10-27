@@ -5,47 +5,20 @@ import { FormList } from '@free-code/ui/Form';
 import type { FormSchemaItem } from '@free-code/ui/Form';
 import { usePageStore } from '@free-code/store';
 import type { PageVariable } from '@free-code/types';
+import {
+  VARIABLE_TYPE_OPTIONS,
+  coerceVariableValue,
+  emptyVariableValueText,
+  initVariableValueText,
+} from '@free-code/utils';
+import type { VariableValueType } from '@free-code/utils';
 
 /** monaco 静态依赖（dev 下单文件 17MB+）首屏用不到，第一次真正渲染编辑器时才下载 */
 const CodeEditor = defineAsyncComponent(() =>
   import('@free-code/ui/src/CodeEditor').then((module) => module.CodeEditor),
 );
 
-const VAR_TYPES = [
-  { value: 'string', label: '字符串 string' },
-  { value: 'number', label: '数字 number' },
-  { value: 'boolean', label: '布尔 boolean' },
-  { value: 'object', label: '对象 object' },
-];
-
 const createEmpty = (): PageVariable => ({ name: '', defaultValue: '', type: 'string', description: '' });
-
-/** 按类型把 defaultValue 文本转换为对应 JS 值 */
-const coerceDefault = (raw: string, type: string): any => {
-  if (raw.trim() === '') return type === 'string' ? '' : undefined;
-  switch (type) {
-    case 'number':
-      return Number(raw);
-    case 'boolean':
-      return raw === 'true' || raw === '1';
-    case 'object':
-      try {
-        return JSON.parse(raw);
-      } catch {
-        return raw;
-      }
-    default:
-      return raw;
-  }
-};
-
-/** 编辑时把已有 defaultValue 转为与类型匹配的文本形式（boolean → 'false'，object → 缩进 JSON 字符串） */
-const initDefault = (variable: PageVariable): string => {
-  const raw = variable.defaultValue;
-  if (raw == null || raw === '') return variable.type === 'boolean' ? 'false' : variable.type === 'object' ? '{}' : '';
-  if (typeof raw === 'object') return JSON.stringify(raw, null, 2);
-  return String(raw);
-};
 
 /**
  * 页面变量新增/编辑弹框。
@@ -70,7 +43,7 @@ export default defineComponent({
     // 切换变量类型时重置默认值，保证与控件类型匹配
     const onTypeChange = (value: any) => {
       draft.type = value;
-      draft.defaultValue = value === 'boolean' ? 'false' : value === 'object' ? '{}' : '';
+      draft.defaultValue = emptyVariableValueText(value as VariableValueType);
     };
 
     /** 默认值控件随类型切换：string/number 用输入框，boolean 用下拉，object 用 CodeEditor 插槽渲染 */
@@ -114,7 +87,7 @@ export default defineComponent({
           label: '类型',
           type: 'select',
           required: true,
-          options: VAR_TYPES,
+          options: VARIABLE_TYPE_OPTIONS,
           change: onTypeChange,
           props: { disabled: props.readonly },
         },
@@ -138,7 +111,7 @@ export default defineComponent({
       if (props.data) {
         Object.assign(draft, {
           name: props.data.name,
-          defaultValue: initDefault(props.data),
+          defaultValue: initVariableValueText(props.data.defaultValue, props.data.type || 'string'),
           type: props.data.type || 'string',
           description: props.data.description || '',
         });
@@ -168,7 +141,7 @@ export default defineComponent({
       }
       const variable: PageVariable = {
         name: draft.name.trim(),
-        defaultValue: coerceDefault(String(draft.defaultValue ?? ''), draft.type),
+        defaultValue: coerceVariableValue(String(draft.defaultValue ?? ''), draft.type),
         type: draft.type,
         description: draft.description || '',
       };

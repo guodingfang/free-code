@@ -1,0 +1,36 @@
+import type { ApiSourceType, DataSourceStatus } from '@free-code/types';
+import type { ApiMethod, HeaderRow } from '@free-code/utils';
+
+/** 数据源类型切换后的动态表单草稿（全部以字符串编辑，保存时再解析 JSON / 转数字） */
+export interface DataSourceForm {
+  code: string;
+  name: string;
+  moduleIds: string[];
+  status: DataSourceStatus;
+  sourceType: ApiSourceType;
+  autoLoad: boolean;
+  description: string;
+  // sourceType === 'api'
+  url: string;
+  method: ApiMethod;
+  timeout: number | undefined;
+  baseApi: string;
+  stgApi: string;
+  preApi: string;
+  prdApi: string;
+  headerRows: HeaderRow[];
+  paramsText: string;
+  bodyText: string;
+  mockDataText: string;
+  resultCode: string;
+  resultCodeValue: string;
+  resultData: string;
+  resultMsg: string;
+  // sourceType === 'static'
+  dataText: string;
+  // sourceType === 'expression'
+  expressionText: string;
+  // sourceType === 'database'
+  connection: string;
+  sqlText: string;
+}

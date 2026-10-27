@@ -1,0 +1,164 @@
+import { computed, defineComponent, watchEffect, withDirectives } from 'vue';
+import type { PropType, VNode } from 'vue';
+import type { ComItemType, ComponentSlotDef } from '@free-code/types';
+import {
+  buildEventHandlers,
+  collectDictTypesFromProps,
+  resolveComponent,
+  resolveComponentConfig,
+  resolveConfig,
+  vEffect,
+} from '@free-code/components';
+import { ThemeProvider } from '@free-code/ui/src/Themes/ThemeProvider';
+import { usePageStore, useEditorStore, useDataStore, useDictStore } from '@free-code/store';
+import { omit } from 'lodash-es';
+import { useDropTargets } from '../composables/useDropTargets';
+import { dropZoneStyle } from '../styles';
+import SlotDropZone from './SlotDropZone';
+
+/**
+ * 画布里的单个元素：解析组件/配置，声明式注入数据，并为每个插槽建拖入区。
+ * 递归渲染子元素（default 与具名插槽）。
+ */
+const DropElement = defineComponent({
+  name: 'EditorDropElement',
+  props: {
+    element: {
+      type: Object as PropType<ComItemType>,
+      required: true,
+    },
+  },
+  setup(props) {
+    const pageStore = usePageStore();
+    const editorStore = useEditorStore();
+    const dataStore = useDataStore();
+    const dictStore = useDictStore();
+    const elementMap = computed(() => pageStore.elementsMap[props.element.id]);
+    // 组件与 Schema 都从注册表取：组件是异步 loader（vxe / echarts 等只在真的渲染时才下载），
+    // Schema 是纯数据（同步，来自 configRegistry）。不要再 `import * as Components`。
+    const Component: any = resolveComponent(props.element.type);
+    const ComponentConfig: any = resolveComponentConfig(props.element.type);
+
+    // 声明式数据注入 + 幂等加载（apiId 整组件数据源；dictType 属性绑定字典，深扫本元素 props）
+    const resolvedConfig = computed(() => resolveConfig(elementMap.value, dataStore));
+    watchEffect(() => {
+      const apiId = elementMap.value?.config?.api?.apiId;
+      if (apiId) dataStore.ensureLoaded(apiId);
+      collectDictTypesFromProps(elementMap.value?.config?.props).forEach((dictType) =>
+        dictStore.ensureLoaded(dictType),
+      );
+    });
+
+    /** 当前组件支持的插槽列表（包含 default），过滤掉 virtual 条目 */
+    const supportedSlots = computed((): ComponentSlotDef[] => {
+      const configSlots: ComponentSlotDef[] = ComponentConfig?.slots || [];
+      return [{ name: 'default', label: '内容', required: true }, ...configSlots.filter((slot) => !slot.virtual)];
+    });
+
+    const getDropStyle = (isCompact: boolean = false) => dropZoneStyle(ComponentConfig?.slots || [], isCompact);
+
+    /** 获取某个插槽的子组件数组 */
+    const getSlotElements = (slotName: string): ComItemType[] => {
+      if (slotName === 'default') {
+        return props.element.elements || [];
+      }
+      return props.element.slots?.find((slot) => slot.name === slotName)?.elements || [];
+    };
+
+    const { dropRefs, dropStates, trailingDrop, trailingState } = useDropTargets({
+      element: () => props.element,
+      slots: () => supportedSlots.value,
+    });
+
+    /** 构建 v-slots 对象 */
+    const buildSlots = (): Record<string, () => VNode> => {
+      const slotVNodes: Record<string, () => VNode> = {};
+      const parentLabel = String(props.element.name || props.element.type);
+
+      // default 插槽：子组件 + 末尾拖入区域
+      const defaultElements = getSlotElements('default');
+      const slotDropZoneStyle = getDropStyle(defaultElements.length > 0);
+      const defaultLabel = `${parentLabel}内容`;
+      slotVNodes['default'] = () => (
+        <>
+          {defaultElements.map((child) => (
+            <DropElement key={child.id} element={child} />
+          ))}
+          {!editorStore.isPreview && (
+            <SlotDropZone
+              dropRef={trailingDrop}
+              style={slotDropZoneStyle}
+              placeholder={`拖入到${defaultLabel}`}
+              dragName={trailingState.value?.dragItem?.name}
+              isOver={trailingState.value?.isOver}
+              canDrop={trailingState.value?.canDrop}
+              parentLabel={defaultLabel}
+            />
+          )}
+        </>
+      );
+
+      // 非 default 插槽：子组件 + 末尾拖入区域
+      supportedSlots.value
+        .filter((slot) => slot.name !== 'default')
+        .forEach((slotDef) => {
+          const slotName = slotDef.name;
+          const slotLabel = `${parentLabel}${slotDef.label}`;
+          const slotElements = getSlotElements(slotName);
+          const slotDropZoneStyle = getDropStyle(slotElements.length > 0);
+
+          slotVNodes[slotName] = () => (
+            <>
+              {slotElements.map((child) => (
+                <DropElement key={child.id} element={child} />
+              ))}
+              {!editorStore.isPreview && (
+                <SlotDropZone
+                  dropRef={dropRefs[slotName]}
+                  slotName={slotName}
+                  style={slotDropZoneStyle}
+                  placeholder={slotDef.placeholder || `拖入到${slotLabel}`}
+                  dragName={dropStates[slotName]?.value?.dragItem?.name}
+                  isOver={dropStates[slotName]?.value?.isOver}
+                  canDrop={dropStates[slotName]?.value?.canDrop}
+                  parentLabel={slotLabel}
+                />
+              )}
+            </>
+          );
+        });
+
+      return slotVNodes;
+    };
+
+    return () => {
+      const config = resolvedConfig.value;
+      // 挂载型自动加载：画布里的元素挂载 / 卸载同样通知数据引擎（与 FreeRender 同一套语义）
+      const content = (
+        <Component
+          componentRef={dropRefs['default']}
+          {...omit(props.element, ['elements', 'slots'])}
+          {...buildEventHandlers(config?.events, dataStore)}
+          onVnodeMounted={() => dataStore.markElementMounted(props.element.id)}
+          onVnodeUnmounted={() => dataStore.markElementUnmounted(props.element.id)}
+          config={config}
+          v-slots={buildSlots()}
+        />
+      );
+
+      // 有配置就始终挂指令；画布编辑态也播放效果（纯视觉，不影响拖拽/选中），
+      // 让用户在右侧面板配置后立刻看到反馈。
+      const withEffects = config?.effects?.length
+        ? withDirectives(content, [[vEffect, { effects: config.effects, enabled: true }]])
+        : content;
+
+      return config?.styleSetId ? (
+        <ThemeProvider styleSetIds={[config.styleSetId]}>{withEffects}</ThemeProvider>
+      ) : (
+        withEffects
+      );
+    };
+  },
+});
+
+export default DropElement;

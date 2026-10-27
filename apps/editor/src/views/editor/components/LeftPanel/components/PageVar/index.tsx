@@ -1,4 +1,4 @@
-import { computed, defineComponent, reactive, ref } from 'vue';
+import { computed, defineComponent, ref } from 'vue';
 import { ElCheckbox, ElScrollbar } from 'element-plus';
 import type { CheckboxValueType } from 'element-plus';
 import { usePageStore } from '@free-code/store';
@@ -9,6 +9,7 @@ import { Button, PanelEmpty, PanelToolbar } from '@free-code/ui';
 import DataItemRender from '@/components/DataItemRender';
 import DataPreviewDialog from '@/components/DataPreviewDialog';
 import { confirmDelete } from '@/utils/confirm';
+import { useMultiSelect } from '@/composables/useMultiSelect';
 import { hintTextClass } from '../../../../styles/editorUi';
 
 const grow = 'flex-1';
@@ -48,35 +49,26 @@ export default defineComponent({
     };
 
     // ===== 多选删除（与 EventConfig 同模式：删除按钮平时不显示，列表头部「多选」进入勾选态）=====
-    const multiMode = ref(false);
-    const checked = reactive<Record<number, boolean>>({});
+    const {
+      multiMode,
+      toggleMulti,
+      cancelMulti,
+      isChecked,
+      toggleCheck,
+      selectedCount,
+      isAllChecked,
+      toggleAll,
+      checkedIndexes,
+    } = useMultiSelect(() => variables.value);
 
-    const clearChecked = () => {
-      Object.keys(checked).forEach((key) => delete checked[Number(key)]);
-    };
-    const toggleMulti = () => {
-      multiMode.value = !multiMode.value;
-      if (!multiMode.value) clearChecked();
-    };
-    const cancelMulti = () => {
-      multiMode.value = false;
-      clearChecked();
-    };
-    const isChecked = (index: number) => !!checked[index];
-    const toggleCheck = (index: number) => (checked[index] = !checked[index]);
-    const selectedCount = () => Object.values(checked).filter(Boolean).length;
-    const isAllChecked = () => variables.value.length > 0 && variables.value.every((_, index) => !!checked[index]);
-    const toggleAll = (value: boolean) => {
-      variables.value.forEach((_, index) => (checked[index] = value));
-    };
     /** 批量删除勾选变量（带二次确认），删除后退出多选 */
     const removeSelected = async () => {
       const count = selectedCount();
       if (!count) return;
       const ok = await confirmDelete(`确定删除选中的 ${count} 个变量吗？删除后不可恢复。`);
       if (!ok) return;
-      variables.value
-        .filter((_, index) => checked[index])
+      checkedIndexes()
+        .map((index) => variables.value[index])
         .forEach((variable) => pageStore.removeVariable(variable.name));
       cancelMulti();
     };

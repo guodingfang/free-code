@@ -51,7 +51,7 @@ export default defineComponent<ComponentType & { componentRef: any }>({
             if (headerRef.value && headerRef.value.offsetHeight !== headerHeight.value) {
               calcContentHeight();
             }
-          }, 300)
+          }, 300),
         );
         headerObserver.observe(headerRef.value);
       }

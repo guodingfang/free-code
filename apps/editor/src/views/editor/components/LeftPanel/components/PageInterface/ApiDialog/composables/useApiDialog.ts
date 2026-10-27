@@ -1,0 +1,193 @@
+import { computed, ref, watch } from 'vue';
+import { usePageStore } from '@free-code/store';
+import type { ApiDefinition } from '@free-code/types';
+import type { ApiDialogApi, ApiDialogProps } from '../types';
+import { clone } from '../utils';
+import { useApiForm } from './useApiForm';
+import { useApiMountTree } from './useApiMountTree';
+import { useApiSchemas } from './useApiSchemas';
+import { useApiContract } from './useApiContract';
+import { useApiInterceptors } from './useApiInterceptors';
+import { useApiNavigation } from './useApiNavigation';
+import { useApiVariableWrites } from './useApiVariableWrites';
+
+type FormValidateRef = { validate: () => Promise<any> } | undefined;
+
+/**
+ * 数据源弹框的组合根：把表单 / 挂载树 / 分段 Schema / 契约 / 拦截器 / 变量写入各自的 composable
+ * 组装成面板共享的一份状态与动作，并负责初始化与保存。
+ */
+export function useApiDialog(
+  props: ApiDialogProps,
+  emit: (event: 'update:modelValue', value: boolean) => void,
+): ApiDialogApi {
+  const pageStore = usePageStore();
+
+  const formRefCommon = ref<FormValidateRef>();
+  const formRefRequest = ref<FormValidateRef>();
+  const formRefResponse = ref<FormValidateRef>();
+  const formRefExtra = ref<FormValidateRef>();
+
+  /** 生效链预览默认收起 —— 配置主入口是同 Tab 内的内嵌规则列表 */
+  const onionOpen = ref(false);
+  /** 静态参数（原 Query / Body JSON）默认收起 —— 绝大多数接口只配请求参数 */
+  const staticArgsOpen = ref(false);
+
+  const formApi = useApiForm({ data: () => props.data });
+  const mountTree = useApiMountTree({
+    autoLoad: () => formApi.form.autoLoad,
+    autoLoadElementId: () => formApi.form.autoLoadElementId,
+  });
+  const schemas = useApiSchemas({
+    readonly: () => props.readonly,
+    autoLoad: () => formApi.form.autoLoad,
+    sourceType: () => formApi.form.sourceType,
+    method: () => formApi.form.method,
+  });
+  const interceptors = useApiInterceptors({ data: () => props.data });
+  const contract = useApiContract({
+    data: () => props.data,
+    toDef: formApi.toDef,
+    isBodyMethod: formApi.isBodyMethod,
+  });
+  const navigation = useApiNavigation({
+    readonly: () => props.readonly,
+    editableContract: () => props.editableContract,
+    initialTab: () => props.initialTab,
+    isEdit: () => formApi.isEdit.value,
+    sourceType: () => formApi.form.sourceType,
+    resultData: () => formApi.form.resultData,
+    interceptorRuleCount: interceptors.interceptorRuleCount,
+    contractFieldCount: contract.contractFieldCount,
+  });
+  const variableWrites = useApiVariableWrites({
+    data: () => props.data,
+    responseSample: () => contract.responseSample.value,
+    writes: () => formApi.form.variableWrites,
+  });
+
+  const init = () => {
+    navigation.resetTab();
+    if (props.data) formApi.fillFromData(props.data);
+    else formApi.resetForCreate();
+    contract.resetContract();
+    interceptors.resetInterceptors();
+    // 初始分区兜底：入参/出参等只对 api 存在；非 api 直接落到数据内容
+    navigation.ensureTab();
+  };
+
+  // 打开时初始化草稿
+  watch(
+    () => props.modelValue,
+    (visible) => {
+      if (!visible) return;
+      init();
+      interceptors.refreshModuleL1();
+    },
+  );
+
+  const handleClose = () => emit('update:modelValue', false);
+
+  const handleSave = async () => {
+    // 校验不通过时展示错误并停留在弹框；各段失败时自动切到左侧对应分区，把红字露出来。
+    const validate = async (formRef?: FormValidateRef, failTab?: string) => {
+      try {
+        await formRef?.validate();
+      } catch {
+        if (failTab) navigation.activeTab.value = failTab;
+        throw new Error('invalid');
+      }
+    };
+    try {
+      // 基础信息现在也是左侧分区之一，校验失败时要切过去把红字露出来
+      await validate(formRefCommon.value, 'basic');
+      if (formApi.form.sourceType === 'api') {
+        await validate(formRefRequest.value, 'request');
+        await validate(formRefResponse.value, 'response');
+      } else {
+        await validate(formRefExtra.value, 'content');
+      }
+    } catch {
+      return;
+    }
+    const contractValue = contract.resolveContract();
+    let definition: ApiDefinition;
+    if (formApi.form.sourceType === 'api' && props.data?.source?.mode === 'reference') {
+      // reference：入参/出参（wire）跟随模块，表单只读不可漂移——保存只回写页面契约 + 本页追加后置。
+      // 以模块解析快照为底仅覆盖上述两项，避免重建丢 source 引用标记与模块 wire 扩展键
+      //（env 地址 / headers / mockData 等），也避免误删模块侧刚更新的字段。
+      definition = { ...clone(props.data), contract: contractValue };
+      // overlay：页面本地「追加后置」；清空则移除旧键（overlay 被 _resolveReferences 保留、不走模块）
+      if (interceptors.overlayAfterDraft.value?.length) {
+        definition.interceptorAfter = clone(interceptors.overlayAfterDraft.value);
+      } else delete definition.interceptorAfter;
+    } else {
+      definition = formApi.toDef();
+      // 关键：handleSave 重建 definition，契约/拦截器必须显式带出（保存弹窗丢键修复）
+      if (contractValue) definition.contract = contractValue;
+      if (interceptors.interceptorsDraft.value) definition.interceptors = interceptors.interceptorsDraft.value;
+      else delete definition.interceptors;
+    }
+    variableWrites.applyVariableWrites(definition);
+    pageStore.upsertApi(definition);
+    handleClose();
+  };
+
+  return {
+    form: formApi.form,
+    isEdit: formApi.isEdit,
+    readonly: props.readonly,
+    title: navigation.title,
+    sections: navigation.sections,
+    activeSection: navigation.activeSection,
+    activeTab: navigation.activeTab,
+    setActiveTab: navigation.setActiveTab,
+    panelScrollRef: navigation.panelScrollRef,
+    viewOnly: navigation.viewOnly,
+    isReference: interceptors.isReference,
+    isSnapshot: interceptors.isSnapshot,
+    contractReadonly: navigation.contractReadonly,
+    handleClose,
+    handleSave,
+
+    commonSchema: schemas.commonSchema,
+    autoLoadElementTree: mountTree.autoLoadElementTree,
+    autoLoadElementMissing: mountTree.autoLoadElementMissing,
+    currentAutoLoadElementId: formApi.currentAutoLoadElementId,
+
+    apiRequestSchema: schemas.apiRequestSchema,
+    staticArgsSchema: schemas.staticArgsSchema,
+    staticArgsOpen,
+    isBodyMethod: schemas.isBodyMethod,
+    setRequestArgs: (rows) => (formApi.form.requestArgs = rows),
+
+    apiResponseSchema: schemas.apiResponseSchema,
+    variables: computed(() => pageStore.variables || []),
+    sourceOptions: contract.sourceOptions,
+    setVariableWrites: (rules) => (formApi.form.variableWrites = rules),
+
+    onionOpen,
+    moduleInterceptors: interceptors.moduleInterceptors,
+    pageInterceptors: interceptors.pageInterceptors,
+    interfaceInterceptors: interceptors.interfaceInterceptors,
+    overlayAfterDraft: interceptors.overlayAfterDraft,
+    overlayModel: interceptors.overlayModel,
+    setOverlay: interceptors.setOverlay,
+    setInterceptors: interceptors.setInterceptors,
+    moduleL1Hint: interceptors.moduleL1Hint,
+    interceptorContextCandidates: interceptors.interceptorContextCandidates,
+
+    contractDraft: contract.contractDraft,
+    setContract: contract.setContract,
+    inferSample: contract.inferSample,
+    inferConsumed: contract.inferConsumed,
+    clearContract: contract.clearContract,
+
+    extraSchema: schemas.extraSchema,
+
+    formRefCommon,
+    formRefRequest,
+    formRefResponse,
+    formRefExtra,
+  };
+}

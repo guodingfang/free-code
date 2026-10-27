@@ -1,4 +1,4 @@
-import { computed, defineComponent, reactive, ref } from 'vue';
+import { computed, defineComponent, ref } from 'vue';
 import { ElCheckbox, ElScrollbar } from 'element-plus';
 import type { CheckboxValueType } from 'element-plus';
 import { usePageStore, useDictStore } from '@free-code/store';
@@ -7,6 +7,7 @@ import DataItemRender from '@/components/DataItemRender';
 import DataPreviewDialog from '@/components/DataPreviewDialog';
 import { Button, PanelEmpty, PanelToolbar } from '@free-code/ui';
 import { confirmDelete } from '@/utils/confirm';
+import { useMultiSelect } from '@/composables/useMultiSelect';
 import DictDialog from './DictDialog';
 import ImportDictsDialog from './ImportDictsDialog';
 import { hintTextClass } from '../../../../styles/editorUi';
@@ -61,28 +62,25 @@ export default defineComponent({
     });
 
     // 多选删除
-    const multiMode = ref(false);
-    const checked = reactive<Record<number, boolean>>({});
-    const clearChecked = () => Object.keys(checked).forEach((key) => delete checked[Number(key)]);
-    const toggleMulti = () => {
-      multiMode.value = !multiMode.value;
-      if (!multiMode.value) clearChecked();
-    };
-    const cancelMulti = () => {
-      multiMode.value = false;
-      clearChecked();
-    };
-    const isChecked = (index: number) => !!checked[index];
-    const toggleCheck = (index: number) => (checked[index] = !checked[index]);
-    const selectedCount = () => Object.values(checked).filter(Boolean).length;
-    const isAllChecked = () => dicts.value.length > 0 && dicts.value.every((_, index) => !!checked[index]);
-    const toggleAll = (value: boolean) => dicts.value.forEach((_, index) => (checked[index] = value));
+    const {
+      multiMode,
+      toggleMulti,
+      cancelMulti,
+      isChecked,
+      toggleCheck,
+      selectedCount,
+      isAllChecked,
+      toggleAll,
+      checkedIndexes,
+    } = useMultiSelect(() => dicts.value);
     const removeSelected = async () => {
       const count = selectedCount();
       if (!count) return;
       const ok = await confirmDelete(`确定删除选中的 ${count} 个字典吗？删除后不可恢复。`);
       if (!ok) return;
-      dicts.value.filter((_, index) => checked[index]).forEach((dict) => pageStore.removeDict(dict.dictType));
+      checkedIndexes()
+        .map((index) => dicts.value[index])
+        .forEach((dict) => pageStore.removeDict(dict.dictType));
       cancelMulti();
     };
 

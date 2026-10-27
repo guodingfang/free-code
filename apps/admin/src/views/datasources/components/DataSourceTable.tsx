@@ -1,0 +1,87 @@
+import { defineComponent } from 'vue';
+import type { PropType } from 'vue';
+import { ElButton, ElSpace, ElTag } from 'element-plus';
+import { Plus } from '@element-plus/icons-vue';
+import type { DataSource } from '@free-code/types';
+import { TableGrid, VxeGridWrap } from '@free-code/plugins/vxe-grid';
+import { Pagination } from '@free-code/ui';
+import { SOURCE_TYPE_LABEL, SOURCE_TYPE_TAG, STATUS_LABEL, STATUS_TAG, dataSourceColumns } from '../constants';
+import { descriptionTextClass, moduleTagListClass } from '../styles';
+import type { DataSourceRowActions } from '../types';
+
+/** 数据源表格：类型 / 模块 / 状态列 + 底部分页 */
+export default defineComponent({
+  name: 'DataSourceTable',
+  props: {
+    rows: { type: Array as PropType<DataSource[]>, required: true },
+    loading: { type: Boolean, default: false },
+    pagination: {
+      type: Object as PropType<{ page: number; total: number; pageSize: number }>,
+      required: true,
+    },
+    actions: { type: Object as PropType<DataSourceRowActions>, required: true },
+    moduleName: { type: Function as PropType<(id?: string | null) => string>, required: true },
+    onPageChange: { type: Function as PropType<(page: number, pageSize: number) => void>, required: true },
+  },
+  setup(props) {
+    return () => (
+      <VxeGridWrap columns={dataSourceColumns} data={props.rows} loading={props.loading} autoHeight>
+        {{
+          'grid-header': () => (
+            <ElButton type="primary" onClick={() => props.actions.create()}>
+              <Plus />
+              新建数据源
+            </ElButton>
+          ),
+          'grid-footer': () => (
+            <Pagination
+              modelValue={props.pagination}
+              pageSizes={[10, 20, 50]}
+              layout="total, sizes, prev, pager, next, jumper"
+              onChange={(page: number, pageSize: number) => props.onPageChange(page, pageSize)}
+            />
+          ),
+          default: ({ dynamicColumns, dynamicData, dynamicOptions }: any) => (
+            <TableGrid columns={dynamicColumns} tableData={dynamicData} gridOptions={dynamicOptions}>
+              {{
+                sourceType: ({ row }: any) => (
+                  <ElTag size="small" type={SOURCE_TYPE_TAG[row.sourceType] || 'info'}>
+                    {SOURCE_TYPE_LABEL[row.sourceType] || row.sourceType}
+                  </ElTag>
+                ),
+                moduleIds: ({ row }: any) =>
+                  row.moduleIds?.length ? (
+                    <div class={moduleTagListClass}>
+                      {row.moduleIds.map((id: string) => (
+                        <ElTag key={id} size="small" type="primary">
+                          {props.moduleName(id)}
+                        </ElTag>
+                      ))}
+                    </div>
+                  ) : (
+                    <span>—</span>
+                  ),
+                status: ({ row }: any) => (
+                  <ElTag size="small" type={STATUS_TAG[row.status] || 'info'}>
+                    {STATUS_LABEL[row.status] || row.status}
+                  </ElTag>
+                ),
+                description: ({ row }: any) => <span class={descriptionTextClass}>{row.description || '—'}</span>,
+                action: ({ row }: any) => (
+                  <ElSpace>
+                    <ElButton size="small" link type="primary" onClick={() => props.actions.edit(row)}>
+                      编辑
+                    </ElButton>
+                    <ElButton size="small" link type="danger" onClick={() => props.actions.remove(row)}>
+                      删除
+                    </ElButton>
+                  </ElSpace>
+                ),
+              }}
+            </TableGrid>
+          ),
+        }}
+      </VxeGridWrap>
+    );
+  },
+});
