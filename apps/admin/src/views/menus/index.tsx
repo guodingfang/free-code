@@ -1,6 +1,8 @@
 import { defineComponent, ref, computed, onMounted } from 'vue';
 import { ElButton, ElMessage, ElMessageBox, ElSpace, ElSwitch, ElTable, ElTableColumn, ElTag } from 'element-plus';
-import { Plus, Edit, Delete } from '@element-plus/icons-vue';
+import Plus from '~icons/lucide/plus';
+import Edit from '~icons/lucide/pencil';
+import Delete from '~icons/lucide/trash-2';
 import { IconifyIconOffline, IconifyIconOnline } from '@/components/ReIcon';
 import type { MenuItem } from '@free-code/types';
 import { getMenuListApi, deleteMenuApi, updateMenuApi } from '@/api';

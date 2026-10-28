@@ -1,7 +1,8 @@
 import { defineComponent } from 'vue';
 import type { PropType } from 'vue';
 import { ElButton, ElIcon, ElInput, ElScrollbar, ElSwitch } from 'element-plus';
-import { RefreshLeft, Search } from '@element-plus/icons-vue';
+import RefreshLeft from '~icons/lucide/rotate-ccw';
+import Search from '~icons/lucide/search';
 import { STYLE_SET_TOKEN_KEYS, type StyleSetMode, type StyleSetTokenKey } from '@free-code/types';
 import TokenCard from './components/TokenCard';
 import TokenNav from './components/TokenNav';

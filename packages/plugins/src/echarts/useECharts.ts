@@ -1,4 +1,4 @@
-import { ref, watch, onMounted, onUnmounted, shallowRef, type Ref } from 'vue';
+import { ref, watch, onMounted, onUnmounted, onActivated, shallowRef, type Ref } from 'vue';
 import { useDark } from '@vueuse/core';
 import { useResizeObserver } from '@vueuse/core';
 import echarts from './setup';
@@ -64,6 +64,8 @@ export function useECharts(getOption: () => EChartsOption) {
   let rawOption: EChartsOption = {};
   let currentMode: ChartMode = 'light';
   let observer: MutationObserver | null = null;
+  /** 容器脱离文档期间被推迟的渲染（见 renderChart 里的说明） */
+  let renderPending = false;
 
   const buildOption = (option: EChartsOption): EChartsOption => {
     const container = containerRef.value;
@@ -87,6 +89,16 @@ export function useECharts(getOption: () => EChartsOption) {
   const renderChart = (nextOption: EChartsOption) => {
     if (!containerRef.value) return;
     rawOption = nextOption;
+    /*
+     * 被 KeepAlive 缓存时容器已脱离文档，此时 getComputedStyle 读不到 :root 上的 token，
+     * `var(--primary-color)` 原样留在配置里，ECharts 解析不了就画成灰色。
+     * 所以脱离文档期间只记下待画，等 onActivated 挂回文档后再画。
+     */
+    if (!containerRef.value.isConnected) {
+      renderPending = true;
+      return;
+    }
+    renderPending = false;
     const mode = readScopeMode(containerRef.value);
     if (!chartRef.value || mode !== currentMode) {
       createChart(mode);
@@ -123,14 +135,22 @@ export function useECharts(getOption: () => EChartsOption) {
     { deep: true },
   );
 
-  // 自适应尺寸
+  // 自适应尺寸；顺带兜底：脱离文档期间被推迟的渲染，等容器回到文档且有尺寸后补上
   useResizeObserver(containerRef, () => {
-    chartRef.value?.resize?.();
+    const container = containerRef.value;
+    if (!container) return;
+    if (renderPending && container.isConnected) renderChart(rawOption);
+    else chartRef.value?.resize?.();
   });
 
   onMounted(() => {
     renderChart(getOption());
     observeScope();
+  });
+
+  // KeepAlive 重新挂回文档：补画被推迟的那一次
+  onActivated(() => {
+    if (renderPending) renderChart(rawOption);
   });
 
   onUnmounted(() => {

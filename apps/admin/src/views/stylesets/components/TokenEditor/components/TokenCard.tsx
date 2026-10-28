@@ -1,6 +1,6 @@
 import { defineComponent } from 'vue';
 import type { PropType } from 'vue';
-import { RefreshLeft } from '@element-plus/icons-vue';
+import RefreshLeft from '~icons/lucide/rotate-ccw';
 import { cn } from '@/utils/cn';
 import type { StyleSetMode, StyleSetTokenKey } from '@free-code/types';
 import { TOKEN_CATALOG } from '@free-code/ui';

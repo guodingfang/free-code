@@ -1,18 +1,16 @@
-import {
-  Brush,
-  Coin,
-  Crop,
-  EditPen,
-  Grid,
-  MagicStick,
-  MoonNight,
-  Picture,
-  Reading,
-  Search,
-  Setting,
-  Timer,
-  Warning,
-} from '@element-plus/icons-vue';
+import Brush from '~icons/lucide/palette';
+import Coin from '~icons/lucide/coins';
+import Crop from '~icons/lucide/crop';
+import EditPen from '~icons/lucide/pencil';
+import Grid from '~icons/lucide/layout-grid';
+import MagicStick from '~icons/lucide/sparkles';
+import MoonNight from '~icons/lucide/moon';
+import Picture from '~icons/lucide/image';
+import Reading from '~icons/lucide/type';
+import Search from '~icons/lucide/search';
+import Setting from '~icons/lucide/settings-2';
+import Timer from '~icons/lucide/timer';
+import Warning from '~icons/lucide/triangle-alert';
 import type { StyleSetTokenKey } from '@free-code/types';
 import type { TokenGroupId } from '@free-code/ui';
 

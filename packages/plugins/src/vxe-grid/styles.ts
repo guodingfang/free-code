@@ -117,6 +117,27 @@ export const loadingTextCss = css({
   color: 'var(--foreground-color-secondary)',
 });
 
+// ---- TableGrid 空数据占位 ----
+
+export const emptyCss = css({
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'center',
+  justifyContent: 'center',
+  gap: '8px',
+  padding: '28px 0',
+  color: 'var(--foreground-color-secondary)',
+});
+
+export const emptyIconCss = css({
+  opacity: 0.5,
+});
+
+export const emptyTextCss = css({
+  fontSize: '12px',
+  lineHeight: '16px',
+});
+
 export const containerCss = css({
   width: '100%',
   height: '100%',

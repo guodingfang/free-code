@@ -1,6 +1,6 @@
 import { getCurrentInstance, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import Close from '~icons/ep/close';
+import Close from '~icons/lucide/x';
 import { createContentFullScreen, createTagActiveChecks, createTagInteractions } from './actions';
 import { useTagState } from './state';
 

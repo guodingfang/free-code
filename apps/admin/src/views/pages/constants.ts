@@ -23,5 +23,5 @@ export const pageColumns: ITableColumn[] = [
   { field: 'version', title: '版本', width: 80 },
   { field: 'author', title: '作者', width: 110 },
   { field: 'updatedAt', title: '更新时间', width: 175 },
-  { field: 'action', title: '操作', width: 400, fixed: 'right', slots: { default: 'action' } },
+  { field: 'action', title: '操作', width: 240, fixed: 'right', slots: { default: 'action' } },
 ];

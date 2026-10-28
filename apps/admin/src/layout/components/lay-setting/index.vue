@@ -17,9 +17,18 @@ import { useMultiTagsStoreHook } from "@/store/modules/multiTags";
 import Segmented, { type OptionsType } from "@/components/ReSegmented";
 import { useDataThemeChange } from "@/layout/hooks/useDataThemeChange";
 import { useDark, useGlobal, debounce, isNumber } from "@pureadmin/utils";
+import {
+  PRESET_COLORS,
+  darkTokens,
+  lightTokens,
+  normalizeHex,
+  useTheme
+} from "@free-code/ui/src/Themes";
 
-import LeftArrow from "~icons/ri/arrow-left-s-line?width=20&height=20";
-import RightArrow from "~icons/ri/arrow-right-s-line?width=20&height=20";
+import LeftArrow from "~icons/lucide/chevron-left?width=20&height=20";
+import RightArrow from "~icons/lucide/chevron-right?width=20&height=20";
+import CheckIcon from "~icons/lucide/check";
+import ResetIcon from "~icons/lucide/rotate-ccw";
 import DayIcon from "@/assets/svg/day.svg?component";
 import DarkIcon from "@/assets/svg/dark.svg?component";
 import SystemIcon from "@/assets/svg/system.svg?component";
@@ -27,6 +36,47 @@ import SystemIcon from "@/assets/svg/system.svg?component";
 const { device } = useNav();
 const { isDark } = useDark();
 const { $storage } = useGlobal<GlobalPropertiesApi>();
+
+/**
+ * 主题色：与编辑器端主题气泡共用同一套色板和持久化（themeState 的 --primary-color）。
+ * 主色一旦是语义 token，Element Plus 色阶、Tailwind token、业务组件会一起变，
+ * 不再是 pure-admin 原来那套只改侧栏的独立皮肤。
+ */
+const {
+  isDark: themeDark,
+  light: lightTheme,
+  dark: darkTheme,
+  setToken: setThemeToken,
+  reset: resetThemeTokens
+} = useTheme();
+
+const currentPrimary = computed(
+  () =>
+    (themeDark.value ? darkTheme : lightTheme)["--primary-color"] || "#409eff"
+);
+const normalizedPrimary = computed(() => normalizeHex(currentPrimary.value));
+const customColorValue = computed(() => normalizedPrimary.value || "#409eff");
+const defaultPrimary = computed(
+  () => (themeDark.value ? darkTokens : lightTokens)["--primary-color"]
+);
+const themeColorOptions = computed(() => [
+  defaultPrimary.value,
+  ...PRESET_COLORS
+]);
+
+function setPrimaryColor(color: string) {
+  setThemeToken("--primary-color", color);
+}
+
+function onCustomColorInput(event: Event) {
+  const value = (event.target as HTMLInputElement)?.value;
+  if (value) setPrimaryColor(value);
+}
+
+/** 与编辑器主题气泡一致：恢复内置默认值（浅深两套一起回到 catalog 默认） */
+function resetPrimaryColor() {
+  resetThemeTokens();
+}
 
 const mixRef = ref();
 const verticalRef = ref();
@@ -150,10 +200,6 @@ const stretchTypeChange = ({ option }) => {
   const { value } = option;
   value === "custom" ? setStretch(1440) : setStretch(false);
 };
-
-const pClass = computed(() => {
-  return ["mb-[12px]!", "font-medium", "text-sm"];
-});
 
 const themeOptions = computed<Array<OptionsType>>(() => {
   return [
@@ -279,8 +325,8 @@ onUnmounted(() => removeMatchMedia);
 
 <template>
   <LayPanel>
-    <div class="p-5">
-      <p :class="pClass">整体风格</p>
+    <div class="setting-panel">
+      <p class="setting-label">整体风格</p>
       <Segmented
         resize
         class="select-none"
@@ -298,7 +344,60 @@ onUnmounted(() => removeMatchMedia);
         "
       />
 
-      <p :class="['mt-5!', pClass]">导航模式</p>
+      <p class="setting-label">
+        <span>主题色</span>
+        <span class="setting-value">{{ currentPrimary.toUpperCase() }}</span>
+      </p>
+      <div class="theme-swatches">
+        <button
+          v-for="(color, index) in themeColorOptions"
+          :key="color"
+          type="button"
+          class="theme-swatch"
+          :class="{
+            'is-active': normalizeHex(color) === normalizedPrimary
+          }"
+          :style="{ background: color, '--swatch-color': color }"
+          :title="
+            index === 0
+              ? `默认主题色 ${color.toUpperCase()}`
+              : color.toUpperCase()
+          "
+          :aria-label="
+            index === 0
+              ? `使用默认主题色 ${color.toUpperCase()}`
+              : `使用主题色 ${color.toUpperCase()}`
+          "
+          :aria-pressed="normalizeHex(color) === normalizedPrimary"
+          @click="setPrimaryColor(color)"
+        >
+          <CheckIcon
+            v-if="normalizeHex(color) === normalizedPrimary"
+            class="theme-swatch-check"
+          />
+        </button>
+      </div>
+      <div class="theme-footer">
+        <label class="theme-custom" title="自定义主题色">
+          <span
+            class="theme-custom-dot"
+            :style="{ background: currentPrimary }"
+          />
+          <span>自定义颜色</span>
+          <input
+            type="color"
+            :value="customColorValue"
+            aria-label="自定义主题色"
+            @input="onCustomColorInput"
+          />
+        </label>
+        <button type="button" class="theme-reset" @click="resetPrimaryColor">
+          <ResetIcon class="theme-reset-icon" />
+          <span>恢复默认</span>
+        </button>
+      </div>
+
+      <p class="setting-label">导航模式</p>
       <ul class="pure-theme">
         <li
           ref="verticalRef"
@@ -340,11 +439,11 @@ onUnmounted(() => removeMatchMedia);
         </li>
       </ul>
 
-      <span v-if="useAppStoreHook().getViewportWidth > 1280">
-        <p :class="['mt-5!', pClass]">页宽</p>
+      <template v-if="useAppStoreHook().getViewportWidth > 1280">
+        <p class="setting-label">页宽</p>
         <Segmented
           resize
-          class="mb-2 select-none"
+          class="select-none"
           :modelValue="isNumber(settings.stretch) ? 1 : 0"
           :options="stretchTypeOptions"
           @change="stretchTypeChange"
@@ -352,37 +451,29 @@ onUnmounted(() => removeMatchMedia);
         <el-input-number
           v-if="isNumber(settings.stretch)"
           v-model="settings.stretch as number"
+          class="stretch-input"
           :min="1280"
           :max="1600"
           controls-position="right"
           @change="value => setStretch(value)"
         />
-        <button
-          v-else
-          v-ripple="{ class: 'text-gray-300' }"
-          class="bg-transparent flex-c w-full h-20 rounded-md border border-[var(--pure-border-color)]"
-          @click="setStretch(!settings.stretch)"
-        >
+        <button v-else type="button" class="stretch-preview" @click="setStretch(!settings.stretch)">
           <div
-            class="flex-bc transition-all duration-300"
-            :class="[settings.stretch ? 'w-[24%]' : 'w-[50%]']"
-            style="color: var(--el-color-primary)"
+            class="stretch-preview-inner"
+            :style="{ width: settings.stretch ? '48%' : '80%' }"
           >
             <IconifyIconOffline
               :icon="settings.stretch ? RightArrow : LeftArrow"
             />
-            <div
-              class="grow border-0 border-b border-dashed"
-              style="border-color: var(--el-color-primary)"
-            />
+            <span class="stretch-line" />
             <IconifyIconOffline
               :icon="settings.stretch ? LeftArrow : RightArrow"
             />
           </div>
         </button>
-      </span>
+      </template>
 
-      <p :class="['mt-4!', pClass]">页签风格</p>
+      <p class="setting-label">页签风格</p>
       <Segmented
         resize
         class="select-none"
@@ -391,7 +482,7 @@ onUnmounted(() => removeMatchMedia);
         @change="onChange"
       />
 
-      <p class="mt-5! font-medium text-sm">界面显示</p>
+      <p class="setting-label">界面显示</p>
       <ul class="setting">
         <li>
           <span>灰色模式</span>
@@ -479,18 +570,31 @@ onUnmounted(() => removeMatchMedia);
 
 .pure-theme {
   display: flex;
-  gap: 12px;
+  gap: 10px;
 
   li {
     position: relative;
-    width: 46px;
-    height: 36px;
+    width: 60px;
+    height: 40px;
     overflow: hidden;
     cursor: pointer;
     background: var(--background-color-emphasis);
     border: 1px solid var(--border-color-light);
-    border-radius: 6px;
+    border-radius: 8px;
     box-shadow: none;
+    transition:
+      border-color 0.15s ease,
+      box-shadow 0.15s ease;
+
+    &:hover {
+      border-color: var(--border-color-strong);
+    }
+
+    &.is-select {
+      border-color: var(--el-color-primary);
+      box-shadow: 0 0 0 2px
+        color-mix(in srgb, var(--el-color-primary) 20%, transparent);
+    }
 
     &:nth-child(1) {
       div {
@@ -547,17 +651,217 @@ onUnmounted(() => removeMatchMedia);
   }
 }
 
-.is-select {
-  border: 2px solid var(--el-color-primary);
+/* ===== 面板排版：分节标题 + 控件 ===== */
+
+.setting-panel {
+  padding: 20px;
 }
 
+.setting-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 22px 0 10px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--foreground-color-emphasis);
+
+  &:first-child {
+    margin-top: 0;
+  }
+}
+
+.setting-value {
+  font-family: var(--font-family-mono);
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  color: var(--foreground-color-secondary);
+}
+
+/* ===== 主题色：与编辑器主题气泡同一套色块语言（6 列、选中打勾、自身色描边） ===== */
+
+.theme-swatches {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.theme-swatch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  padding: 0;
+  cursor: pointer;
+  border: 1px solid var(--border-color-light);
+  border-radius: 7px;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
+
+  &:hover {
+    box-shadow: var(--shadow-md);
+    transform: translateY(-1px);
+  }
+
+  &:active {
+    transform: translateY(0);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--border-color-focus);
+    outline-offset: 2px;
+  }
+
+  &.is-active {
+    outline: 2px solid var(--swatch-color);
+    outline-offset: 2px;
+  }
+}
+
+.theme-swatch-check {
+  width: 14px;
+  height: 14px;
+  color: #fff;
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 45%));
+}
+
+.theme-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 12px;
+  margin-top: 14px;
+  border-top: 1px solid var(--border-color-light);
+}
+
+.theme-custom,
+.theme-reset {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  font-size: 12px;
+  color: var(--foreground-color-secondary);
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+
+  &:hover {
+    color: var(--foreground-color-emphasis);
+    background: var(--background-color-hover);
+  }
+}
+
+.theme-custom {
+  position: relative;
+  gap: 7px;
+  padding: 0 8px 0 6px;
+
+  &:focus-within {
+    outline: 2px solid var(--border-color-focus);
+    outline-offset: 1px;
+  }
+
+  /* 原生取色器铺满整行，点文字也能唤起 */
+  input[type="color"] {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    cursor: pointer;
+    border: none;
+    opacity: 0;
+  }
+}
+
+.theme-custom-dot {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px var(--border-color-light);
+}
+
+.theme-reset {
+  gap: 4px;
+  padding: 0 8px;
+}
+
+.theme-reset-icon {
+  width: 12px;
+  height: 12px;
+}
+
+/* ===== 页宽：自定义档位的虚线预览条 ===== */
+
+.stretch-input {
+  width: 100% !important;
+  margin-top: 10px;
+}
+
+.stretch-preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 64px;
+  margin-top: 10px;
+  color: var(--el-color-primary);
+  cursor: pointer;
+  background: transparent;
+  border: 1px dashed var(--border-color);
+  border-radius: 8px;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s;
+
+  &:hover {
+    background: var(--background-color-hover);
+    border-color: var(--el-color-primary);
+  }
+}
+
+.stretch-preview-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  transition: width 0.3s ease;
+}
+
+.stretch-line {
+  flex: 1;
+  height: 0;
+  border-bottom: 1px dashed currentcolor;
+}
+
+/* ===== 界面显示：一行一个开关，行间用发丝线分隔 ===== */
+
 .setting {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
   li {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 3px 0;
-    font-size: 14px;
+    height: 38px;
+    font-size: 13px;
+    color: var(--foreground-color);
+
+    & + li {
+      border-top: 1px solid var(--border-color-light);
+    }
   }
 }
 </style>

@@ -1,6 +1,7 @@
 import { defineComponent, reactive, ref, onMounted } from 'vue';
 import { ElButton, ElMessage, ElMessageBox, ElSpace, ElTag } from 'element-plus';
-import { MagicStick, Plus } from '@element-plus/icons-vue';
+import MagicStick from '~icons/lucide/sparkles';
+import Plus from '~icons/lucide/plus';
 import type { StyleSet, StyleSetStatus } from '@free-code/types';
 import { readStyleSetMode, sanitizeStyleSetTokens, STYLE_SET_MODE_LABELS } from '@free-code/types';
 import { getStyleSetListApi, deleteStyleSetApi } from '@/api';

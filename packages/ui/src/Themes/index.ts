@@ -28,6 +28,10 @@ export {
 
 export { getModeInitialValue, isTokenOverridden, getTokenDefaultHint } from './tokenHelpers';
 
+/** 主题色预设与十六进制归一化：设置面板 / 主题气泡共用同一份色板 */
+export { PRESET_COLORS } from './ThemesPopover/constants';
+export { normalizeHex } from './ThemesPopover/utils';
+
 export type { ThemeVars } from './varConfig';
 
 export type { ThemeContext } from './ThemeProvider';

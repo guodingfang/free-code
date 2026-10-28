@@ -3,7 +3,7 @@ import { computed } from "vue";
 import { useGlobal } from "@pureadmin/utils";
 import { useNav } from "@/layout/hooks/useNav";
 
-import ArrowLeft from "~icons/ri/arrow-left-double-fill";
+import ArrowLeft from "~icons/lucide/chevrons-left";
 
 interface Props {
   isActive?: boolean;

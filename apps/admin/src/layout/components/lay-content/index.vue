@@ -36,23 +36,19 @@ const stretch = computed(() => {
   return $storage?.configure.stretch;
 });
 
-const layout = computed(() => {
-  return $storage?.layout.layout === 'vertical';
-});
-
 const getMainWidth = computed(() => {
   return isNumber(stretch.value) ? stretch.value + 'px' : stretch.value ? '1440px' : '100%';
 });
 
 const getSectionStyle = computed(() => {
+  // 顶部导航 56px；页签条本身 33px（chrome 风格 37px），与 lay-tag/index.scss、lay-navbar 保持一致
+  const navbarHeight = 56;
+  const tagsHeight = showModel.value == 'chrome' ? 37 : 33;
+  const paddingTop = hideTabs.value ? navbarHeight : navbarHeight + tagsHeight;
+  const minHeight = hideTabs.value ? navbarHeight : navbarHeight + 38;
   return [
-    hideTabs.value && layout ? 'padding-top: 48px;' : '',
-    !hideTabs.value && layout ? (showModel.value == 'chrome' ? 'padding-top: 85px;' : 'padding-top: 81px;') : '',
-    hideTabs.value && !layout.value ? 'padding-top: 48px;' : '',
-    !hideTabs.value && !layout.value ? (showModel.value == 'chrome' ? 'padding-top: 85px;' : 'padding-top: 81px;') : '',
-    props.fixedHeader
-      ? ''
-      : `padding-top: 0;${hideTabs.value ? 'min-height: calc(100vh - 48px);' : 'min-height: calc(100vh - 86px);'}`,
+    `padding-top: ${paddingTop}px;`,
+    props.fixedHeader ? '' : `padding-top: 0;min-height: calc(100vh - ${minHeight}px);`,
   ];
 });
 

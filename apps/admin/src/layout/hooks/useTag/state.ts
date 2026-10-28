@@ -4,13 +4,13 @@ import { useSettingStoreHook } from '@/store/modules/settings';
 import { useMultiTagsStoreHook } from '@/store/modules/multiTags';
 import { storageLocal } from '@pureadmin/utils';
 import type { tagsViewsType } from '../../types';
-import Fullscreen from '~icons/ri/fullscreen-fill';
-import CloseAllTags from '~icons/ri/subtract-line';
-import CloseOtherTags from '~icons/ri/text-spacing';
-import CloseRightTags from '~icons/ri/text-direction-l';
-import CloseLeftTags from '~icons/ri/text-direction-r';
-import RefreshRight from '~icons/ep/refresh-right';
-import Close from '~icons/ep/close';
+import Fullscreen from '~icons/lucide/maximize';
+import CloseAllTags from '~icons/lucide/x';
+import CloseOtherTags from '~icons/lucide/copy-x';
+import CloseRightTags from '~icons/lucide/chevron-right';
+import CloseLeftTags from '~icons/lucide/chevron-left';
+import RefreshRight from '~icons/lucide/refresh-cw';
+import Close from '~icons/lucide/x';
 
 /** 标签页面板的状态：位置、滚动、显示模式与右键菜单项 */
 export function useTagState() {

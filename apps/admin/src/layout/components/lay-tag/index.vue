@@ -18,11 +18,11 @@ import {
   useResizeObserver
 } from "@pureadmin/utils";
 
-import ExitFullscreen from "~icons/ri/fullscreen-exit-fill";
-import Fullscreen from "~icons/ri/fullscreen-fill";
-import ArrowDown from "~icons/ri/arrow-down-s-line";
-import ArrowRightSLine from "~icons/ri/arrow-right-s-line";
-import ArrowLeftSLine from "~icons/ri/arrow-left-s-line";
+import ExitFullscreen from "~icons/lucide/minimize";
+import Fullscreen from "~icons/lucide/maximize";
+import ArrowDown from "~icons/lucide/chevron-down";
+import ArrowRightSLine from "~icons/lucide/chevron-right";
+import ArrowLeftSLine from "~icons/lucide/chevron-left";
 
 const {
   Close,

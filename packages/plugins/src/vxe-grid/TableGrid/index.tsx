@@ -5,6 +5,7 @@ import 'vxe-table/lib/style.css';
 import 'vxe-pc-ui/lib/style.css';
 import { containerCss } from '../styles';
 import LoadingIndicator from './components/LoadingIndicator';
+import EmptyIndicator from './components/EmptyIndicator';
 import { useColumnSlots } from './composables/useColumnSlots';
 
 export default defineComponent({
@@ -39,6 +40,8 @@ export default defineComponent({
             ...columnSlots.value,
             // 自定义加载内容：vxe 默认内容依赖图标字体/i18n，缺注册时只剩黑罩
             loading: () => <LoadingIndicator />,
+            // 空数据占位：默认文本太单薄，调用方传了 empty 插槽则优先用调用方的
+            empty: slots.empty ?? (() => <EmptyIndicator />),
           }}
           {...props.gridOptions}
           {...props.gridEvents}

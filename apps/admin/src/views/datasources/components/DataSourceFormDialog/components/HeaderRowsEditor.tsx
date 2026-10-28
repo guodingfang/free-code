@@ -1,7 +1,8 @@
 import { defineComponent } from 'vue';
 import type { PropType } from 'vue';
 import { ElButton, ElInput } from 'element-plus';
-import { Delete, Plus } from '@element-plus/icons-vue';
+import Delete from '~icons/lucide/trash-2';
+import Plus from '~icons/lucide/plus';
 import type { HeaderRow } from '@free-code/utils';
 import { confirmDelete } from '@/utils/confirm';
 import {

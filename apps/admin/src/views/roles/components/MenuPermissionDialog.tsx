@@ -1,8 +1,9 @@
 import { defineComponent, ref, watch, nextTick, onMounted } from 'vue';
-import { ElTree, ElButton, ElEmpty, ElMessage } from 'element-plus';
+import { ElTree, ElButton, ElMessage } from 'element-plus';
 import type { RoleItem, MenuItem } from '@free-code/types';
 import { getMenuListApi, updateRoleApi } from '@/api';
 import { Dialog } from '@free-code/ui';
+import EmptyState from '@/components/EmptyState';
 
 /** 将扁平菜单列表转为 ElTree 数据格式 */
 function toTreeData(list: MenuItem[]) {
@@ -120,7 +121,7 @@ export default defineComponent({
               ) : loading.value ? (
                 <div class="py-12 text-center text-[13px] text-foreground-secondary">加载中...</div>
               ) : (
-                <ElEmpty description="暂无菜单数据" imageSize={80} />
+                <EmptyState description="暂无菜单数据" />
               )}
             </div>
           ),

@@ -1,10 +1,14 @@
 import { defineComponent } from 'vue';
 import type { PropType } from 'vue';
-import { ElButton, ElEmpty, ElOption, ElSelect, ElTag, ElTooltip } from 'element-plus';
-import { ArrowDown, ArrowUp, Delete, Plus } from '@element-plus/icons-vue';
+import { ElButton, ElOption, ElSelect, ElTag, ElTooltip } from 'element-plus';
+import ArrowDown from '~icons/lucide/chevron-down';
+import ArrowUp from '~icons/lucide/chevron-up';
+import Delete from '~icons/lucide/trash-2';
+import Plus from '~icons/lucide/plus';
 import type { StyleSet } from '@free-code/types';
 import { readStyleSetMode, sanitizeStyleSetTokens, STYLE_SET_MODE_LABELS } from '@free-code/types';
 import { cn } from '@/utils/cn';
+import EmptyState from '@/components/EmptyState';
 import {
   codeChipClass,
   formBodyClass,
@@ -111,7 +115,7 @@ export default defineComponent({
             <div class={styleSetPlaceholderClass}>还没有关联样式集，从下方选择后点击「添加」</div>
           ) : null}
           {props.styleSets.length === 0 && !props.styleSetLoading && (
-            <ElEmpty description="暂无样式集，请先在「样式集管理」中创建" imageSize={72} />
+            <EmptyState description="暂无样式集" hint="请先在「样式集管理」中创建" />
           )}
           {props.styleSets.length > 0 && (
             <div class={styleSetToolbarClass}>

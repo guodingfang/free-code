@@ -3,7 +3,7 @@ import { ref, computed } from "vue";
 import { Tabs } from "@free-code/ui";
 import { noticesData } from "./data";
 import NoticeList from "./components/NoticeList.vue";
-import BellIcon from "~icons/ep/bell";
+import BellIcon from "~icons/lucide/bell";
 
 const noticesNum = ref(0);
 const notices = ref(noticesData);
@@ -24,7 +24,7 @@ const getLabel = computed(
     >
       <el-badge :value="Number(noticesNum) === 0 ? '' : noticesNum" :max="99">
         <span class="header-notice-icon">
-          <IconifyIconOffline :icon="BellIcon" />
+          <BellIcon />
         </span>
       </el-badge>
     </span>

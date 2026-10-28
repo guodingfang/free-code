@@ -3,20 +3,20 @@ import { emitter } from "@/utils/mitt";
 import { onClickOutside } from "@vueuse/core";
 import { ref, computed, onMounted, onBeforeUnmount } from "vue";
 import { useDataThemeChange } from "@/layout/hooks/useDataThemeChange";
-import CloseIcon from "~icons/ep/close";
+import CloseIcon from "~icons/lucide/x";
 
 const target = ref(null);
 const show = ref<Boolean>(false);
 
 const iconClass = computed(() => {
   return [
-    "w-[22px]",
-    "h-[22px]",
+    "w-[28px]",
+    "h-[28px]",
     "flex",
     "justify-center",
     "items-center",
     "outline-hidden",
-    "rounded-[4px]",
+    "rounded-[6px]",
     "cursor-pointer",
     "transition-colors",
     "hover:bg-background-hover"
@@ -46,9 +46,7 @@ onBeforeUnmount(() => {
   <div :class="{ show }">
     <div class="right-panel-background" />
     <div ref="target" class="right-panel bg-bg_color">
-      <div
-        class="project-configuration border-0 border-b-[1px] border-solid border-[var(--pure-border-color)]"
-      >
+      <div class="panel-header">
         <h4 class="text-foreground-emphasis">系统配置</h4>
         <span
           v-tippy="{
@@ -71,9 +69,7 @@ onBeforeUnmount(() => {
         <slot />
       </el-scrollbar>
 
-      <div
-        class="flex justify-end p-3 border-0 border-t-[1px] border-solid border-[var(--pure-border-color)]"
-      >
+      <div class="panel-footer">
         <el-button
           v-tippy="{
             content: '清空缓存并返回登录页',
@@ -83,6 +79,7 @@ onBeforeUnmount(() => {
           type="danger"
           text
           bg
+          size="small"
           @click="onReset"
         >
           清空缓存
@@ -94,7 +91,7 @@ onBeforeUnmount(() => {
 
 <style lang="scss" scoped>
 :deep(.el-scrollbar) {
-  height: calc(100vh - 110px);
+  height: calc(100vh - 112px);
 }
 
 .right-panel-background {
@@ -113,8 +110,9 @@ onBeforeUnmount(() => {
   right: 0;
   z-index: 40000;
   width: 100%;
-  max-width: 280px;
-  box-shadow: 0 0 15px 0 rgb(0 0 0 / 5%);
+  max-width: 300px;
+  border-left: 1px solid var(--border-color-light);
+  box-shadow: var(--shadow-lg);
   transform: translate(100%);
   transition: all 0.25s cubic-bezier(0.7, 0.3, 0.1, 1);
 }
@@ -134,10 +132,28 @@ onBeforeUnmount(() => {
   }
 }
 
-.project-configuration {
+.panel-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 14px 20px;
+  height: 56px;
+  padding: 0 16px 0 20px;
+  border-bottom: 1px solid var(--border-color-light);
+
+  h4 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1;
+  }
+}
+
+.panel-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  height: 56px;
+  padding: 0 16px;
+  border-top: 1px solid var(--border-color-light);
 }
 </style>

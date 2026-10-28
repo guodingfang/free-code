@@ -1,6 +1,6 @@
 import { defineComponent, reactive, ref, onMounted } from 'vue';
 import { ElButton, ElMessage, ElMessageBox, ElSpace, ElTag } from 'element-plus';
-import { Plus } from '@element-plus/icons-vue';
+import Plus from '~icons/lucide/plus';
 import type { UserItem, RoleItem } from '@free-code/types';
 import { deleteUserApi, getRoleListApi, getUserListApi } from '@/api';
 import { VxeGridWrap, TableGrid, type ITableColumn } from '@free-code/plugins/vxe-grid';

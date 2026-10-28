@@ -87,7 +87,7 @@ export default defineComponent({
 
     // Page 自带 gap:10px，用 important 覆盖为 12px；高度 / flex 列布局由 Page 自身提供
     return () => (
-      <Page class="gap-3!" v-loading={loading.value}>
+      <Page class="gap-3!" v-loading={loading.value} element-loading-text="加载中…">
         <div class="flex items-center justify-between gap-4">
           <div>
             <div class="text-[16px] font-semibold text-foreground-emphasis">系统设置</div>

@@ -1,12 +1,17 @@
 import { defineComponent } from 'vue';
 import type { PropType } from 'vue';
-import { ElButton, ElSpace, ElTag } from 'element-plus';
+import { ElButton, ElDropdown, ElDropdownItem, ElDropdownMenu, ElSpace, ElTag } from 'element-plus';
 import type { PageMeta } from '@free-code/types';
 import { TableGrid, VxeGridWrap } from '@free-code/plugins/vxe-grid';
 import { Pagination } from '@free-code/ui';
+import ChevronDown from '~icons/lucide/chevron-down';
 import { STATUS_LABEL, STATUS_TAG, pageColumns } from '../constants';
 import type { PageRowActions } from '../types';
 import PageToolbar from './PageToolbar';
+
+/** 「更多」下拉里的次要操作：命令名 → 行操作 */
+const MORE_ACTIONS = ['detail', 'copy', 'template', 'versions', 'remove'] as const;
+type MoreAction = (typeof MORE_ACTIONS)[number];
 
 /** 页面列表表格：虚拟表格 + 状态 / 操作列 + 底部分页 */
 export default defineComponent({
@@ -23,6 +28,27 @@ export default defineComponent({
     onPageChange: { type: Function as PropType<(page: number, pageSize: number) => void>, required: true },
   },
   setup(props) {
+    /** 高频操作（编辑 / 预览 / 发布状态）留在行内，其余收进「更多」，避免操作列铺成一面按钮墙 */
+    const handleMoreCommand = (command: MoreAction, row: PageMeta) => {
+      switch (command) {
+        case 'detail':
+          props.actions.openDetail(row);
+          break;
+        case 'copy':
+          props.actions.copy(row);
+          break;
+        case 'template':
+          props.actions.saveAsTemplate(row);
+          break;
+        case 'versions':
+          props.actions.openVersions(row);
+          break;
+        case 'remove':
+          props.actions.remove(row);
+          break;
+      }
+    };
+
     return () => (
       <VxeGridWrap columns={pageColumns} data={props.rows} loading={props.loading} autoHeight>
         {{
@@ -35,18 +61,12 @@ export default defineComponent({
                   </ElTag>
                 ),
                 action: ({ row }: any) => (
-                  <ElSpace>
-                    <ElButton size="small" link onClick={() => props.actions.openDetail(row)}>
-                      查看
-                    </ElButton>
+                  <ElSpace size={4}>
                     <ElButton size="small" link type="primary" onClick={() => props.actions.edit(row)}>
                       编辑
                     </ElButton>
                     <ElButton size="small" link onClick={() => props.actions.preview(row)}>
                       预览
-                    </ElButton>
-                    <ElButton size="small" link onClick={() => props.actions.copy(row)}>
-                      复制
                     </ElButton>
                     {row.status === 'published' ? (
                       <ElButton size="small" link type="warning" onClick={() => props.actions.offline(row)}>
@@ -57,23 +77,32 @@ export default defineComponent({
                         发布
                       </ElButton>
                     )}
-                    {row.status === 'published' && (
-                      <ElButton size="small" link onClick={() => props.actions.saveAsTemplate(row)}>
-                        存模板
-                      </ElButton>
-                    )}
-                    <ElButton size="small" link onClick={() => props.actions.openVersions(row)}>
-                      版本
-                    </ElButton>
-                    <ElButton
-                      size="small"
-                      link
-                      type="danger"
-                      v-auth="'pages.delete'"
-                      onClick={() => props.actions.remove(row)}
+                    <ElDropdown
+                      trigger="click"
+                      onCommand={(command: MoreAction) => handleMoreCommand(command, row)}
                     >
-                      删除
-                    </ElButton>
+                      {{
+                        default: () => (
+                          <ElButton size="small" link>
+                            更多
+                            <ChevronDown class="action-more-icon" />
+                          </ElButton>
+                        ),
+                        dropdown: () => (
+                          <ElDropdownMenu>
+                            <ElDropdownItem command="detail">查看详情</ElDropdownItem>
+                            <ElDropdownItem command="copy">复制页面</ElDropdownItem>
+                            <ElDropdownItem command="template" disabled={row.status !== 'published'}>
+                              存为模板
+                            </ElDropdownItem>
+                            <ElDropdownItem command="versions">版本记录</ElDropdownItem>
+                            <ElDropdownItem command="remove" divided class="is-danger" v-auth="'pages.delete'">
+                              删除
+                            </ElDropdownItem>
+                          </ElDropdownMenu>
+                        ),
+                      }}
+                    </ElDropdown>
                   </ElSpace>
                 ),
               }}

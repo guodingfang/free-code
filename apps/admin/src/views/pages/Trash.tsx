@@ -1,7 +1,9 @@
 import { defineComponent, reactive, ref, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { ElButton, ElMessage, ElMessageBox, ElSpace, ElTag } from 'element-plus';
-import { Back, Delete, RefreshLeft } from '@element-plus/icons-vue';
+import Back from '~icons/lucide/arrow-left';
+import Delete from '~icons/lucide/trash-2';
+import RefreshLeft from '~icons/lucide/rotate-ccw';
 import type { PageMeta } from '@free-code/types';
 import { getPageListApi, restorePageApi, hardDeletePageApi } from '@/api';
 import { VxeGridWrap, TableGrid, type ITableColumn } from '@free-code/plugins/vxe-grid';

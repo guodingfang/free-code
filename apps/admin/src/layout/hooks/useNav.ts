@@ -1,7 +1,6 @@
 import { storeToRefs } from "pinia";
 import { getConfig } from "@/config";
 import { emitter } from "@/utils/mitt";
-import Avatar from "@/assets/user.jpg";
 import { getTopMenu } from "@/router/utils";
 import { useFullscreen } from "@vueuse/core";
 import type { routeMetaType } from "../types";
@@ -15,8 +14,8 @@ import { store } from "@/store";
 import { routerArrays } from "@/layout/types";
 import { useGlobal, isAllEmpty } from "@pureadmin/utils";
 import { usePermissionStoreHook } from "@/store/modules/permission";
-import ExitFullscreen from "~icons/ri/fullscreen-exit-fill";
-import Fullscreen from "~icons/ri/fullscreen-fill";
+import ExitFullscreen from "~icons/lucide/minimize";
+import Fullscreen from "~icons/lucide/maximize";
 
 const errorInfo =
   "The current routing configuration is incorrect, please check the configuration";
@@ -40,20 +39,10 @@ export function useNav() {
     };
   });
 
-  /** 头像（如果头像为空则使用 src/assets/user.jpg ） */
-  const userAvatar = computed(() => {
-    const avatar = useUserStore(store).userInfo?.avatar;
-    return isAllEmpty(avatar) ? Avatar : avatar;
-  });
-
   /** 昵称（如果昵称为空则显示用户名） */
   const username = computed(() => {
     const { nickname, username } = useUserStore(store).userInfo ?? {};
     return isAllEmpty(nickname) ? username : nickname;
-  });
-
-  const avatarsStyle = computed(() => {
-    return username.value ? { marginRight: "10px" } : "";
   });
 
   const isCollapse = computed(() => {
@@ -157,8 +146,6 @@ export function useNav() {
     isCollapse,
     pureApp,
     username,
-    userAvatar,
-    avatarsStyle,
     tooltipEffect
   };
 }

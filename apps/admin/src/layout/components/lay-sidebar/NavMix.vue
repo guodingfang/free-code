@@ -10,8 +10,9 @@ import { usePermissionStoreHook } from "@/store/modules/permission";
 import LaySidebarExtraIcon from "../lay-sidebar/components/SidebarExtraIcon.vue";
 import LaySidebarFullScreen from "../lay-sidebar/components/SidebarFullScreen.vue";
 
-import LogoutCircleRLine from "~icons/ri/logout-circle-r-line";
-import Setting from "~icons/ri/settings-3-line";
+import LogOut from "~icons/lucide/log-out";
+import ChevronDown from "~icons/lucide/chevron-down";
+import Settings from "~icons/lucide/settings";
 
 const menuRef = ref();
 const defaultActive = ref(null);
@@ -23,9 +24,7 @@ const {
   onPanel,
   resolvePath,
   username,
-  userAvatar,
-  getDivStyle,
-  avatarsStyle
+  getDivStyle
 } = useNav();
 
 function getDefaultActive(routePath) {
@@ -73,10 +72,7 @@ watch(
         :index="resolvePath(route) || route.redirect"
       >
         <template #title>
-          <div
-            v-if="toRaw(route.meta.icon)"
-            :class="['sub-menu-icon', route.meta.icon]"
-          >
+          <div v-if="toRaw(route.meta.icon)" class="sub-menu-icon">
             <component
               :is="useRenderIcon(route.meta && toRaw(route.meta.icon))"
             />
@@ -97,20 +93,18 @@ watch(
       <LaySidebarFullScreen id="full-screen" />
       <!-- 消息通知 -->
       <LayNotice id="header-notice" />
-      <!-- 退出登录 -->
-      <el-dropdown trigger="click">
+      <span class="navbar-divider" />
+      <!-- 用户 -->
+      <el-dropdown trigger="click" placement="bottom-end">
         <span class="el-dropdown-link navbar-bg-hover select-none">
-          <img :src="userAvatar" :style="avatarsStyle" />
-          <p v-if="username">{{ username }}</p>
+          <p v-if="username" class="user-name">{{ username }}</p>
+          <ChevronDown class="user-chevron" />
         </span>
         <template #dropdown>
           <el-dropdown-menu class="logout">
             <el-dropdown-item @click="logout">
-              <IconifyIconOffline
-                :icon="LogoutCircleRLine"
-                style="margin: 5px"
-              />
-              退出系统
+              <LogOut class="logout-icon" />
+              退出登录
             </el-dropdown-item>
           </el-dropdown-menu>
         </template>
@@ -120,7 +114,7 @@ watch(
         title="打开系统配置"
         @click="onPanel"
       >
-        <IconifyIconOffline :icon="Setting" />
+        <Settings />
       </span>
     </div>
   </div>

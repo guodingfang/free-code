@@ -119,6 +119,12 @@
   body {
     background-color: var(--background-color-emphasis);
     color: var(--foreground-color);
+    /*
+     * 字体取语义 token（themeState 内联到 <html>），和 EP 组件（`--el-font-family`）、
+     * 画布 ThemeProvider、首屏加载层是同一份值。不写这行时自绘界面会落回浏览器默认字体，
+     * 与 EP 节点内的文字不是同一套。
+     */
+    font-family: var(--font-family-base);
   }
 }
 

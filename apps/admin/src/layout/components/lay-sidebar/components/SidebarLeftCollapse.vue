@@ -3,7 +3,7 @@ import { computed } from "vue";
 import { useGlobal } from "@pureadmin/utils";
 import { useNav } from "@/layout/hooks/useNav";
 
-import MenuFold from "~icons/ri/menu-fold-fill";
+import MenuFold from "~icons/lucide/panel-left-close";
 
 interface Props {
   isActive?: boolean;

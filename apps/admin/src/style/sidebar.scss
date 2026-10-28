@@ -39,7 +39,7 @@
     align-items: center;
     justify-content: center;
     width: 40px;
-    height: 48px;
+    height: 56px;
     cursor: pointer;
   }
 
@@ -108,13 +108,13 @@
 
     &.has-logo {
       .el-scrollbar.pc {
-        /* logo: 48px、leftCollapse: 40px、leftCollapse-shadow: 4px */
-        height: calc(100% - 92px);
+        /* logo: 56px、leftCollapse: 40px、leftCollapse-shadow: 4px */
+        height: calc(100% - 100px);
       }
 
-      /* logo: 48px */
+      /* logo: 56px */
       .el-scrollbar.mobile {
-        height: calc(100% - 48px);
+        height: calc(100% - 56px);
       }
     }
 
@@ -400,7 +400,7 @@
     align-items: center;
     justify-content: space-around;
     width: 100%;
-    height: 48px;
+    height: 56px;
     background: var(--pure-theme-menu-bg) !important;
 
     .horizontal-header-left {
@@ -462,7 +462,7 @@
       }
 
       .dropdown-badge {
-        height: 48px;
+        height: 56px;
         color: var(--pure-theme-sub-menu-active-text);
       }
 
@@ -470,7 +470,7 @@
         display: flex;
         align-items: center;
         justify-content: space-around;
-        height: 48px;
+        height: 56px;
         padding: 10px;
         color: var(--pure-theme-sub-menu-active-text);
         cursor: pointer;
@@ -506,8 +506,8 @@
 
     .submenu-title-noDropdown,
     .el-sub-menu__title {
-      height: 48px;
-      line-height: 48px;
+      height: 56px;
+      line-height: 56px;
       background: var(--pure-theme-menu-bg) !important;
 
       svg {

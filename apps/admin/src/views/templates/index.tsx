@@ -1,6 +1,7 @@
 import { defineComponent, reactive, ref, onMounted } from 'vue';
 import { ElButton, ElMessage, ElMessageBox, ElSpace } from 'element-plus';
-import { Delete, Download } from '@element-plus/icons-vue';
+import Delete from '~icons/lucide/trash-2';
+import Download from '~icons/lucide/download';
 import type { TemplateItem } from '@free-code/types';
 import { getTemplateListApi, deleteTemplateApi, createPageFromTemplateApi } from '@/api';
 import { VxeGridWrap, TableGrid, type ITableColumn } from '@free-code/plugins/vxe-grid';

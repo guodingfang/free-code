@@ -3,6 +3,60 @@
   font-weight: 400;
 }
 
+/**
+ * 局部刷新加载态（v-loading）：对齐表格（vxe-grid / TableGrid）的加载观感。
+ *
+ * EP 默认拿 `--el-mask-color`（即 `--overlay-color`，深色下是 70% 黑）铺满整块区域，
+ * 页面刷新时像是被黑幕盖住；表格那边是「表面色 72% + 毛玻璃 + 主色环 + 加载中…」。
+ * 这里把 v-loading 改成同一套：只改 loading 遮罩，不影响 el-dialog / el-drawer 的弹层遮罩。
+ */
+.el-loading-mask {
+  /* EP 的底色是 `background-color: var(--el-mask-color)`，且它的样式表在本文件之后加载：
+     直接覆盖 background-color 会因为顺序输给它，所以在本元素上把变量改掉 */
+  --el-mask-color: color-mix(in srgb, var(--background-color) 72%, transparent);
+
+  backdrop-filter: blur(2px);
+
+  .el-loading-spinner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    margin-top: 0;
+    transform: translateY(-50%);
+  }
+
+  /* EP 自带的虚线弧在深色下又细又跳，换成和表格一致的 2px 圆环。
+     选择器要比 EP 的 `.el-loading-spinner .circular` 多一层，它的样式表后加载 */
+  .el-loading-spinner .circular {
+    display: none;
+  }
+
+  .el-loading-spinner::before {
+    content: '';
+    width: 22px;
+    height: 22px;
+    border: 2px solid color-mix(in srgb, var(--primary-color) 18%, transparent);
+    border-top-color: var(--primary-color);
+    border-radius: 50%;
+    animation: admin-loading-spin 0.75s linear infinite;
+  }
+
+  .el-loading-text {
+    margin: 0;
+    font-size: 12px;
+    line-height: 16px;
+    letter-spacing: 0.04em;
+    color: var(--foreground-color-secondary);
+  }
+}
+
+@keyframes admin-loading-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 .el-breadcrumb__inner,
 .el-breadcrumb__inner a {
   font-weight: 400 !important;

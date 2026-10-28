@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import MenuFold from "~icons/ri/menu-fold-fill";
-import MenuUnfold from "~icons/ri/menu-unfold-fill";
+import MenuFold from "~icons/lucide/panel-left-close";
+import MenuUnfold from "~icons/lucide/panel-right-open";
 
 interface Props {
   isActive?: boolean;

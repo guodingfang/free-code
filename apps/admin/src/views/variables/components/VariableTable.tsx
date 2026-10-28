@@ -1,7 +1,7 @@
 import { defineComponent } from 'vue';
 import type { PropType } from 'vue';
 import { ElButton, ElSpace, ElTag } from 'element-plus';
-import { Plus } from '@element-plus/icons-vue';
+import Plus from '~icons/lucide/plus';
 import type { ModuleVariable } from '@free-code/types';
 import { TableGrid, VxeGridWrap } from '@free-code/plugins/vxe-grid';
 import { Pagination } from '@free-code/ui';

@@ -15,14 +15,11 @@
    1. 全局排版与控件尺寸
    ============================================================ */
 
-:root {
-  /*
-   * `@free-code/ui` 的 themeState 会把 token 值内联到 <html>（基础字号 14px），
-   * 普通 :root 声明压不过内联样式，这里用 !important 把 admin 收敛到 13px。
-   * 圆角不需要覆盖：`--el-border-radius-base/small` 已由 varConfig 从 `--border-radius*` 派生。
-   */
-  --el-font-size-base: 13px !important;
-}
+/*
+ * 字号不在这里覆盖：`--el-font-size-base` 由 varConfig 从 `--font-size-base` 派生（14px），
+ * 与 editor 取同一个 token。admin 的紧凑感交给各处的显式 `font-size`（12 / 13px）表达，
+ * 不要再改基础值 —— 那会让表单 / 按钮 / 弹窗整体比 editor 小一号。
+ */
 
 .el-form-item__label {
   font-size: 13px;
@@ -40,6 +37,25 @@
 
 .el-button.is-link {
   padding: 0 2px;
+}
+
+/*
+ * 按钮里的 lucide 图标是 unplugin-icons 生成的裸 svg，没有 `el-icon` 类，
+ * Element Plus 那条 `.el-button [class*=el-icon] + span { margin-left }` 匹配不到它，
+ * 图标和文字会贴在一起。按钮内容本身已经是 `span { display: inline-flex }`，
+ * 用 gap 补间距，值抄 EP 的 `$button-icon-span-gap`（large 8 / default 6 / small 4）。
+ * 单图标按钮只有一个 flex 子项，gap 不会生效，不会把图标顶偏。
+ */
+.el-button > span {
+  gap: 6px;
+}
+
+.el-button--small > span {
+  gap: 4px;
+}
+
+.el-button--large > span {
+  gap: 8px;
 }
 
 .el-tag {
@@ -60,6 +76,17 @@
   padding: 6px 10px;
   font-size: 13px;
   border-radius: 4px;
+
+  /* 危险操作（删除）在下拉里用危险色，和普通项区分开 */
+  &.is-danger {
+    color: var(--el-color-danger);
+  }
+}
+
+/* 行内「更多」按钮的折叠箭头 */
+.action-more-icon {
+  width: 12px;
+  height: 12px;
 }
 
 .el-pagination {
@@ -107,6 +134,9 @@
 /* 带 body[layout] 前缀是为了压过 sidebar.scss 里同名的悬浮规则（权重更高，且带 !important） */
 body[layout] .navbar .vertical-header-right .el-dropdown-link,
 body[layout] .horizontal-header-right .el-dropdown-link {
+  display: flex;
+  gap: 4px;
+  align-items: center;
   height: 32px;
   padding: 0 8px;
   margin-right: 4px;
@@ -121,21 +151,54 @@ body[layout] .horizontal-header-right .el-dropdown-link {
     font-size: 13px;
     line-height: 1;
   }
-
-  img {
-    width: 24px;
-    height: 24px;
-  }
 }
 
-/* 右侧图标按钮统一 32×32、圆角 6：搜索 / 全屏 / 通知 / 设置 */
+/* 顶部用户区：只显示昵称 + 折叠箭头，不再使用头像（与编辑器端一致） */
+.user-name {
+  max-width: 160px;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.user-chevron {
+  width: 14px;
+  height: 14px;
+  color: var(--el-text-color-secondary);
+}
+
+.navbar-divider {
+  width: 1px;
+  height: 20px;
+  margin: 0 6px;
+  background: var(--el-border-color-lighter);
+}
+
+/* 退出登录下拉项的图标 */
+.logout-icon {
+  width: 14px;
+  height: 14px;
+  margin-right: 6px;
+}
+
+/* 右侧图标按钮统一 32×32、圆角 6：搜索 / 全屏 / 通知 / 设置（vertical 与 horizontal 两套头部） */
 body[layout] .navbar .search-container,
 body[layout] .navbar .fullscreen-icon,
 body[layout] .navbar .dropdown-badge,
-body[layout] .navbar .set-icon {
+body[layout] .navbar .set-icon,
+body[layout] .horizontal-header-right .search-container,
+body[layout] .horizontal-header-right .fullscreen-icon,
+body[layout] .horizontal-header-right .dropdown-badge,
+body[layout] .horizontal-header-right .set-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 32px !important;
   height: 32px !important;
   margin: 0 2px;
+  font-size: 16px;
   color: var(--el-text-color-regular);
   border-radius: 6px;
   transition:
@@ -277,15 +340,63 @@ body[layout='mix'] {
   }
 }
 
-/* 折叠态：38px 方块居中，去掉文字后不留水平内边距 */
+/*
+ * 折叠态：logo / 菜单图标 / 底部折叠按钮共用同一条垂直中轴。
+ *
+ * 展开态下这三处的对齐由各自的左内边距决定（logo 12px、菜单 8px 外边距、折叠按钮 ml-4），
+ * 折叠后侧栏只剩 54px，谁都没有重新对齐，于是各画各的。这里把三者统一收到 `margin: auto` /
+ * `justify-content: center` 的中轴线上，并且不依赖「54 - 38 === 16」这种恰好相等的关系。
+ */
 body[layout='vertical'] .hideSidebar .sidebar-container,
 body[layout='mix'] .hideSidebar .sidebar-container {
+  /* logo：去掉展开态的 12px 左内边距，标题在折叠态不再参与布局 */
+  .sidebar-logo-container {
+    .sidebar-logo-link {
+      justify-content: center;
+      padding: 0;
+    }
+
+    .sidebar-title {
+      display: none;
+    }
+  }
+
+  /* 菜单本体宽度固定，38px 方块居中 */
+  .el-menu,
+  .el-menu--collapse {
+    width: 54px !important;
+  }
+
   .el-menu-item,
   .el-sub-menu__title {
     width: 38px;
+    height: 38px;
+    margin: 2px auto;
     padding: 0 !important;
-    margin: 2px 8px;
     justify-content: center;
+  }
+
+  /*
+   * EP 折叠时把条目内容包进绝对定位的 `.el-menu-tooltip__trigger`，
+   * 这一层自带 `padding: 0 12px`（`--el-menu-base-level-padding`），且默认 flex-start，
+   * 图标会在 38px 方块里偏右约 2px。折叠态不需要这层内边距，直接清零并居中。
+   */
+  .el-menu-tooltip__trigger {
+    justify-content: center;
+    padding: 0 !important;
+  }
+
+  /*
+   * 图标容器在折叠态由组件内联 `margin: 0 auto` 控制（内联样式压过样式表），
+   * 居中改为交给上面的触发层，这里用 !important 收回内联边距，避免两份居中互相打架。
+   */
+  .sub-menu-icon {
+    margin: 0 !important;
+
+    svg {
+      width: 16px;
+      height: 16px;
+    }
   }
 
   /* sidebar.scss 在折叠态把选中项底色清空了，这里恢复成同一套浅主色 */
@@ -293,8 +404,15 @@ body[layout='mix'] .hideSidebar .sidebar-container {
     background: color-mix(in srgb, var(--el-color-primary) 10%, transparent) !important;
   }
 
-  .sub-menu-icon {
-    margin-right: 0;
+  /* 底部折叠条：图标居中对齐菜单中轴，去掉内联的 ml-4 / mb-1 */
+  .left-collapse {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    svg {
+      margin: 0 !important;
+    }
   }
 }
 
@@ -367,7 +485,7 @@ body[layout] .el-menu--popup .el-menu-item.is-active > * {
 
 body[layout='horizontal'] {
   .horizontal-header {
-    height: 48px;
+    height: 56px;
     background: var(--el-bg-color) !important;
     border-bottom: 1px solid var(--el-border-color-lighter);
   }
@@ -379,7 +497,7 @@ body[layout='horizontal'] {
   }
 
   .horizontal-header .el-menu {
-    --el-menu-horizontal-height: 48px;
+    --el-menu-horizontal-height: 56px;
 
     background: transparent;
     border-bottom: none !important;
@@ -407,6 +525,16 @@ body[layout='horizontal'] {
   .horizontal-header .el-sub-menu.is-active > .el-sub-menu__title {
     color: var(--el-color-primary) !important;
     background: color-mix(in srgb, var(--el-color-primary) 10%, transparent) !important;
+  }
+
+  .horizontal-header .sub-menu-icon {
+    margin-right: 6px;
+    font-size: 16px;
+
+    svg {
+      width: 16px;
+      height: 16px;
+    }
   }
 
   .horizontal-header .el-menu-item.is-active > * {

@@ -1,6 +1,6 @@
 import { computed, defineComponent, ref, watch } from 'vue';
 import { ElButton, ElIcon, ElInput, ElTag } from 'element-plus';
-import { MagicStick } from '@element-plus/icons-vue';
+import MagicStick from '~icons/lucide/sparkles';
 import { STYLE_SET_MODE_LABELS } from '@free-code/types';
 import type { StyleSetMode } from '@free-code/types';
 import { Dialog, getBaseTokens, TOKEN_CATALOG } from '@free-code/ui';

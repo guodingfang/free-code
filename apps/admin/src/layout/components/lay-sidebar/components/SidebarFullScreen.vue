@@ -25,6 +25,6 @@ watch(
 
 <template>
   <span class="fullscreen-icon navbar-bg-hover" @click="toggle">
-    <IconifyIconOffline :icon="screenIcon" />
+    <component :is="screenIcon" />
   </span>
 </template>

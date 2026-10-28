@@ -7,8 +7,9 @@ import LaySidebarFullScreen from "../lay-sidebar/components/SidebarFullScreen.vu
 import LaySidebarBreadCrumb from "../lay-sidebar/components/SidebarBreadCrumb.vue";
 import LaySidebarTopCollapse from "../lay-sidebar/components/SidebarTopCollapse.vue";
 
-import LogoutCircleRLine from "~icons/ri/logout-circle-r-line";
-import Setting from "~icons/ri/settings-3-line";
+import LogOut from "~icons/lucide/log-out";
+import ChevronDown from "~icons/lucide/chevron-down";
+import Settings from "~icons/lucide/settings";
 
 const {
   layout,
@@ -17,8 +18,6 @@ const {
   onPanel,
   pureApp,
   username,
-  userAvatar,
-  avatarsStyle,
   toggleSideBar
 } = useNav();
 </script>
@@ -46,20 +45,18 @@ const {
       <LaySidebarFullScreen id="full-screen" />
       <!-- 消息通知 -->
       <LayNotice id="header-notice" />
-      <!-- 退出登录 -->
-      <el-dropdown trigger="click">
+      <span class="navbar-divider" />
+      <!-- 用户 -->
+      <el-dropdown trigger="click" placement="bottom-end">
         <span class="el-dropdown-link navbar-bg-hover select-none">
-          <img :src="userAvatar" :style="avatarsStyle" />
-          <p v-if="username">{{ username }}</p>
+          <p v-if="username" class="user-name">{{ username }}</p>
+          <ChevronDown class="user-chevron" />
         </span>
         <template #dropdown>
           <el-dropdown-menu class="logout">
             <el-dropdown-item @click="logout">
-              <IconifyIconOffline
-                :icon="LogoutCircleRLine"
-                style="margin: 5px"
-              />
-              退出系统
+              <LogOut class="logout-icon" />
+              退出登录
             </el-dropdown-item>
           </el-dropdown-menu>
         </template>
@@ -69,7 +66,7 @@ const {
         title="打开系统配置"
         @click="onPanel"
       >
-        <IconifyIconOffline :icon="Setting" />
+        <Settings />
       </span>
     </div>
   </div>
@@ -78,13 +75,13 @@ const {
 <style lang="scss" scoped>
 .navbar {
   width: 100%;
-  height: 48px;
+  height: 56px;
   overflow: hidden;
 
   .hamburger-container {
     float: left;
     height: 100%;
-    line-height: 48px;
+    line-height: 56px;
     cursor: pointer;
   }
 
@@ -93,28 +90,8 @@ const {
     align-items: center;
     justify-content: flex-end;
     min-width: 280px;
-    height: 48px;
+    height: 56px;
     color: var(--el-text-color-regular);
-
-    .el-dropdown-link {
-      display: flex;
-      align-items: center;
-      justify-content: space-around;
-      height: 48px;
-      padding: 10px;
-      color: var(--el-text-color-regular);
-      cursor: pointer;
-
-      p {
-        font-size: 13px;
-      }
-
-      img {
-        width: 24px;
-        height: 24px;
-        border-radius: 50%;
-      }
-    }
   }
 
   .breadcrumb-container {

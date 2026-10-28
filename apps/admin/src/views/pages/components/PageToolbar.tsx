@@ -2,7 +2,8 @@ import { defineComponent } from 'vue';
 import type { PropType } from 'vue';
 import { useRouter } from 'vue-router';
 import { ElButton } from 'element-plus';
-import { Delete, Plus } from '@element-plus/icons-vue';
+import Delete from '~icons/lucide/trash-2';
+import Plus from '~icons/lucide/plus';
 
 /** 表格工具条：新建页面 / 回收站 */
 export default defineComponent({

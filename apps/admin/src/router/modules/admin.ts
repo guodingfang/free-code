@@ -12,7 +12,7 @@ export default [
     component: Layout,
     redirect: "/admin/dashboard",
     meta: {
-      icon: "ep/monitor",
+      icon: "lucide:layout-dashboard",
       title: "工作台",
       rank: 0,
     },
@@ -24,7 +24,7 @@ export default [
         meta: {
           title: "数据看板",
           menuCode: "dashboard",
-          icon: "ep/monitor",
+          icon: "lucide:layout-dashboard",
           keepAlive: true,
         },
       },
@@ -38,7 +38,7 @@ export default [
     meta: {
       title: "页面管理",
       menuCode: "pages",
-      icon: "ep/document",
+      icon: "lucide:file-text",
       rank: 1,
       keepAlive: true,
     },
@@ -50,7 +50,7 @@ export default [
     meta: {
       title: "回收站",
       menuCode: "pages.trash",
-      icon: "ep/delete",
+      icon: "lucide:trash-2",
       rank: 2,
       showLink: false,
       keepAlive: true,
@@ -64,7 +64,7 @@ export default [
     meta: {
       title: "组件管理",
       menuCode: "components",
-      icon: "ep/cpu",
+      icon: "lucide:blocks",
       rank: 2,
       keepAlive: true,
     },
@@ -77,7 +77,7 @@ export default [
     meta: {
       title: "模块管理",
       menuCode: "modules",
-      icon: "ep/box",
+      icon: "lucide:package",
       rank: 3,
       keepAlive: true,
     },
@@ -101,7 +101,7 @@ export default [
     meta: {
       title: "模板管理",
       menuCode: "templates",
-      icon: "ep/files",
+      icon: "lucide:layout-template",
       rank: 4,
       keepAlive: true,
     },
@@ -112,7 +112,7 @@ export default [
     name: "AssetManage",
     redirect: "/admin/assets/dicts",
     meta: {
-      icon: "ep/briefcase",
+      icon: "lucide:folder-open",
       title: "资产管理",
       rank: 5,
     },
@@ -129,7 +129,7 @@ export default [
         meta: {
           title: "字典管理",
           menuCode: "dicts",
-          icon: "ep/collection",
+          icon: "lucide:book-open",
           keepAlive: true,
         },
       },
@@ -140,7 +140,7 @@ export default [
         meta: {
           title: "样式集管理",
           menuCode: "styleSets",
-          icon: "ep/brush",
+          icon: "lucide:palette",
           keepAlive: true,
         },
       },
@@ -151,7 +151,7 @@ export default [
         meta: {
           title: "数据源管理",
           menuCode: "dataSources",
-          icon: "ep/connection",
+          icon: "lucide:database",
           keepAlive: true,
         },
       },
@@ -162,7 +162,7 @@ export default [
         meta: {
           title: "变量管理",
           menuCode: "variables",
-          icon: "ep/operation",
+          icon: "lucide:variable",
           keepAlive: true,
         },
       },
@@ -174,7 +174,7 @@ export default [
     name: "SystemManage",
     redirect: "/admin/system/users",
     meta: {
-      icon: "ep/setting",
+      icon: "lucide:settings-2",
       title: "系统管理",
       rank: 6,
     },
@@ -187,7 +187,7 @@ export default [
         meta: {
           title: "用户管理",
           menuCode: "users",
-          icon: "ep/user",
+          icon: "lucide:users",
           keepAlive: true,
         },
       },
@@ -198,7 +198,7 @@ export default [
         meta: {
           title: "角色管理",
           menuCode: "roles",
-          icon: "ep/user-filled",
+          icon: "lucide:shield-check",
           keepAlive: true,
         },
       },
@@ -209,7 +209,7 @@ export default [
         meta: {
           title: "菜单管理",
           menuCode: "menus",
-          icon: "ep/menu",
+          icon: "lucide:menu",
           keepAlive: true,
         },
       },
@@ -220,7 +220,7 @@ export default [
         meta: {
           title: "操作日志",
           menuCode: "logs",
-          icon: "ep/document",
+          icon: "lucide:scroll-text",
           keepAlive: true,
         },
       },
@@ -231,7 +231,7 @@ export default [
         meta: {
           title: "系统设置",
           menuCode: "settings",
-          icon: "ep/tools",
+          icon: "lucide:sliders-horizontal",
           keepAlive: true,
         },
       },

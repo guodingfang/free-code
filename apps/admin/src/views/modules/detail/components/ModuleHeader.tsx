@@ -1,7 +1,7 @@
 import { defineComponent } from 'vue';
 import type { PropType } from 'vue';
 import { ElButton, ElTag } from 'element-plus';
-import { ArrowLeft } from '@element-plus/icons-vue';
+import ArrowLeft from '~icons/lucide/arrow-left';
 import { Icon } from '@iconify/vue';
 import { Card } from '@free-code/ui';
 import type { ModuleItem } from '@free-code/types';

@@ -1,9 +1,10 @@
 import { defineComponent, ref, watch } from 'vue';
-import { ElButton, ElMessage, ElMessageBox, ElTable, ElTableColumn, ElTag, ElSpace, ElEmpty } from 'element-plus';
+import { ElButton, ElMessage, ElMessageBox, ElTable, ElTableColumn, ElTag, ElSpace } from 'element-plus';
 import { getPageVersionsApi, rollbackPageApi } from '@/api';
 import type { PageVersionRecord } from '@free-code/types';
 import { useUserStore } from '@free-code/store';
 import { Dialog } from '@free-code/ui';
+import EmptyState from '@/components/EmptyState';
 
 /**
  * 版本历史弹窗：列表 + 回滚（回滚覆盖工作副本并置草稿）。
@@ -78,7 +79,7 @@ export default defineComponent({
           default: () => (
             <div>
               {versions.value.length === 0 && !loading.value ? (
-                <ElEmpty description="暂无版本记录" />
+                <EmptyState description="暂无版本记录" />
               ) : (
                 <ElTable data={versions.value} v-loading={loading.value} border>
                   <ElTableColumn prop="version" label="版本" width="80">

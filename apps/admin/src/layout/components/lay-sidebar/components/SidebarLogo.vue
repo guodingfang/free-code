@@ -40,7 +40,7 @@ const { title, getLogo } = useNav();
 .sidebar-logo-container {
   position: relative;
   width: 100%;
-  height: 48px;
+  height: 56px;
   overflow: hidden;
 
   .sidebar-logo-link {
@@ -52,18 +52,18 @@ const { title, getLogo } = useNav();
 
     img {
       display: inline-block;
-      height: 26px;
+      height: 30px;
     }
 
     .sidebar-title {
       display: inline-block;
-      height: 26px;
+      height: 30px;
       margin: 0 0 0 10px;
       overflow: hidden;
       text-overflow: ellipsis;
       font-size: 15px;
       font-weight: 600;
-      line-height: 26px;
+      line-height: 30px;
       color: var(--pure-theme-sub-menu-active-text);
       white-space: nowrap;
     }

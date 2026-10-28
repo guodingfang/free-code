@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useBoolean } from "../../hooks/useBoolean";
 import SearchModal from "./components/SearchModal.vue";
+import Search from "~icons/lucide/search";
 
 const { bool: show, toggle } = useBoolean();
 function handleSearch() {
@@ -14,7 +15,7 @@ function handleSearch() {
       class="search-container flex-c cursor-pointer navbar-bg-hover"
       @click="handleSearch"
     >
-      <IconifyIconOffline icon="ri/search-line" />
+      <Search />
     </div>
     <SearchModal v-model:value="show" />
   </div>

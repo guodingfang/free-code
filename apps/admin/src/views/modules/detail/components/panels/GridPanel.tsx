@@ -1,8 +1,8 @@
 import { defineComponent } from 'vue';
 import type { PropType } from 'vue';
-import { ElEmpty } from 'element-plus';
 import { TableGrid, VxeGridWrap } from '@free-code/plugins/vxe-grid';
 import type { ITableColumn } from '@free-code/plugins/vxe-grid';
+import EmptyState from '@/components/EmptyState';
 import { emptyStateClass, tableBodyClass, tableWrapClass } from '../../styles';
 
 /** 表格类分区共用外壳：撑满剩余高度，空数据时给引导文案 */
@@ -19,7 +19,7 @@ export default defineComponent({
       <div class={tableBodyClass}>
         {props.data.length === 0 && !props.loading ? (
           <div class={emptyStateClass}>
-            <ElEmpty description={props.hint} imageSize={72} />
+            <EmptyState description={props.hint} />
           </div>
         ) : (
           <div class={tableWrapClass}>

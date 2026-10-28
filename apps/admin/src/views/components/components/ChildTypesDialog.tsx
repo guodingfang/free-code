@@ -1,8 +1,9 @@
 import { defineComponent, computed } from 'vue';
-import { ElButton, ElSpace, ElTag, ElDivider, ElEmpty, ElAlert } from 'element-plus';
+import { ElButton, ElSpace, ElTag, ElDivider, ElAlert } from 'element-plus';
 import type { ComponentConfigItem } from '@free-code/types';
 import { configRegistry } from '@free-code/components';
 import { Dialog } from '@free-code/ui';
+import EmptyState from '@/components/EmptyState';
 
 /** 区块小标题：两处复用 */
 const sectionLabelClass = 'mb-2 text-[13px] text-foreground-secondary';
@@ -64,7 +65,7 @@ export default defineComponent({
 
               <div class={sectionLabelClass}>允许拖入的子组件类型</div>
               {allowedTypes.value.length === 0 ? (
-                <ElEmpty description="不限制（任何组件都可拖入）" imageSize={80} />
+                <EmptyState description="不限制" hint="任何组件都可以拖入" />
               ) : (
                 <ElSpace wrap>
                   {allowedTypes.value.map((type) => (

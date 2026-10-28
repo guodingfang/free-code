@@ -1,6 +1,7 @@
 import type { iconType } from "./types";
 import { h, defineComponent, type Component } from "vue";
 import { FontIcon, IconifyIconOnline, IconifyIconOffline } from "../index";
+import { resolveMenuIcon } from "./menuIcons";
 
 /**
  * 支持 `iconfont`、自定义 `svg` 以及 `iconify` 中所有的图标
@@ -10,6 +11,19 @@ import { FontIcon, IconifyIconOnline, IconifyIconOffline } from "../index";
  * @returns Component
  */
 export function useRenderIcon(icon: any, attrs?: iconType): Component {
+  // 菜单图标：优先用本地 lucide 图标表（见 menuIcons.ts），解析不出来再走下面的老逻辑
+  if (typeof icon === "string") {
+    const localIcon = resolveMenuIcon(icon);
+    if (localIcon) {
+      return defineComponent({
+        name: "LocalIcon",
+        render() {
+          return h(localIcon, { ...attrs });
+        }
+      });
+    }
+  }
+
   // iconfont
   const ifReg = /^IF-/;
   // typeof icon === "function" 属于SVG

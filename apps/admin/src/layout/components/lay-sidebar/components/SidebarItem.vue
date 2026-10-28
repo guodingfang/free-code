@@ -16,10 +16,10 @@ import {
   useAttrs
 } from "vue";
 
-import ArrowUp from "~icons/ep/arrow-up-bold";
-import EpArrowDown from "~icons/ep/arrow-down-bold";
-import ArrowLeft from "~icons/ep/arrow-left-bold";
-import ArrowRight from "~icons/ep/arrow-right-bold";
+import ArrowUp from "~icons/lucide/chevron-up";
+import ArrowDown from "~icons/lucide/chevron-down";
+import ArrowLeft from "~icons/lucide/chevron-left";
+import ArrowRight from "~icons/lucide/chevron-right";
 
 const attrs = useAttrs();
 const { layout, isCollapse, tooltipEffect, getDivStyle } = useNav();
@@ -78,7 +78,7 @@ const textClass = computed(() => {
 const expandCloseIcon = computed(() => {
   if (!getConfig()?.MenuArrowIconNoTransition) return "";
   return {
-    "expand-close-icon": useRenderIcon(EpArrowDown),
+    "expand-close-icon": useRenderIcon(ArrowDown),
     "expand-open-icon": useRenderIcon(ArrowUp),
     "collapse-close-icon": useRenderIcon(ArrowRight),
     "collapse-open-icon": useRenderIcon(ArrowLeft)

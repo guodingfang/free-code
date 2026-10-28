@@ -1,6 +1,9 @@
 import { defineComponent, reactive, ref, watch } from 'vue';
 import { ElButton, ElInput, ElMessage, ElOption, ElSelect } from 'element-plus';
-import { ArrowDown, ArrowUp, Delete, Plus } from '@element-plus/icons-vue';
+import ArrowDown from '~icons/lucide/chevron-down';
+import ArrowUp from '~icons/lucide/chevron-up';
+import Delete from '~icons/lucide/trash-2';
+import Plus from '~icons/lucide/plus';
 import type { DictEntry, DictItem, ModuleItem } from '@free-code/types';
 import { createDictApi, updateDictApi } from '@/api';
 import { Dialog } from '@free-code/ui';

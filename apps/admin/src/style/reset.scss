@@ -15,21 +15,27 @@
     box-sizing: border-box;
     width: 100%;
     height: 100%;
-    line-height: 1.5;
+    /* 基线行高跟 editor 的 normalize 保持一致（1.15）：不带 leading-* 的自定义字号文本
+       在两个端上是同一个行盒高度，视觉密度才对得上 */
+    line-height: 1.15;
     tab-size: 4;
     text-size-adjust: 100%;
   }
 
+  /*
+   * 字体只取语义 token：`--font-family-base` 由 themeState 内联到 <html>，
+   * 与 Element Plus（`--el-font-family`）、编辑器画布（ThemeProvider）同一份值。
+   * 以前这里硬编码 Helvetica Neue 一套，页面上「EP 组件」和「自绘文本」会是两种字体。
+   *
+   * 也不加 -webkit-font-smoothing / text-rendering：editor 没有这两条，
+   * 加上去会让文本渲染（字形粗细、字偶间距）和 editor 不一致。
+   */
   body {
     width: 100%;
     height: 100%;
     margin: 0;
-    font-family:
-      'Helvetica Neue', Helvetica, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', '微软雅黑', Arial, sans-serif;
+    font-family: var(--font-family-base);
     line-height: inherit;
-    -moz-osx-font-smoothing: grayscale;
-    -webkit-font-smoothing: antialiased;
-    text-rendering: optimizelegibility;
   }
 
   hr {

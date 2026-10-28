@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type { optionsItem } from "../types";
 import { useRenderIcon } from "@/components/ReIcon/src/hooks";
-import StarIcon from "~icons/ep/star";
-import CloseIcon from "~icons/ep/close";
+import StarIcon from "~icons/lucide/star";
+import CloseIcon from "~icons/lucide/x";
 
 interface Props {
   item: optionsItem;

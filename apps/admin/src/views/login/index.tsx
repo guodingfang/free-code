@@ -1,7 +1,8 @@
 import { defineComponent, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { ElForm, ElFormItem, ElInput, ElButton, ElMessage } from 'element-plus';
-import { User, Lock } from '@element-plus/icons-vue';
+import User from '~icons/lucide/user';
+import Lock from '~icons/lucide/lock';
 import { useUserStore } from '@free-code/store';
 import { usePermissionStoreHook } from '@/store/modules/permission';
 
@@ -34,14 +35,27 @@ export default defineComponent({
       }
     };
 
-    // 登录页保持独立的深色背板（不跟随主题），背板用主题色辉光做出层次
+    // 登录页保持独立的深色背板（不跟随主题），但辉光取主题色 token：
+    // 用户在设置里换主色后，这里的光晕会跟着变，不会永远是那层蓝。
     return () => (
       <div class="relative flex h-screen items-center justify-center overflow-hidden [background:linear-gradient(160deg,#0a1626_0%,#10263c_55%,#0b1a2b_100%)]">
-        <div class="pointer-events-none absolute inset-0 [background:radial-gradient(900px_500px_at_18%_-10%,rgb(64_158_255/28%),transparent_60%),radial-gradient(700px_420px_at_100%_105%,rgb(19_194_194/16%),transparent_55%)]" />
-        <div class="relative w-95 rounded-xl border border-border-light bg-background-white px-8 pt-8 pb-6 shadow-token-lg">
-          <div class="mb-1 text-center text-[20px] font-semibold text-foreground-emphasis">智能组件库平台</div>
-          <div class="mb-7 text-center text-xs text-foreground-secondary">低代码页面搭建与发布</div>
-          <ElForm labelPosition="top">
+        <div
+          class="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              'radial-gradient(900px 500px at 18% -10%, color-mix(in srgb, var(--primary-color) 30%, transparent), transparent 60%), radial-gradient(700px 420px at 100% 105%, color-mix(in srgb, var(--primary-color) 14%, transparent), transparent 55%)',
+          }}
+        />
+        <div class="relative w-95 rounded-2xl border border-border-light bg-background-white px-8 pt-9 pb-6 shadow-token-lg">
+          {/* logo 自带深色描边，垫一层固定白底，深色主题下也不会糊掉 */}
+          <div class="mb-6 flex flex-col items-center">
+            <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-white shadow-token-sm">
+              <img src="/logo.svg" alt="智能组件库平台" class="h-7 w-7" />
+            </div>
+            <div class="mt-4 text-[20px] font-semibold leading-none text-foreground-emphasis">智能组件库平台</div>
+            <div class="mt-2 text-xs text-foreground-secondary">低代码页面搭建与发布</div>
+          </div>
+          <ElForm labelPosition="top" size="large">
             <ElFormItem label="账号">
               <ElInput v-model={form.value.username} placeholder="请输入账号" v-slots={{ prefix: () => <User /> }} />
             </ElFormItem>
@@ -55,11 +69,11 @@ export default defineComponent({
                 v-slots={{ prefix: () => <Lock /> }}
               />
             </ElFormItem>
-            <ElButton type="primary" loading={loading.value} onClick={handleLogin} class="mt-2 w-full">
+            <ElButton type="primary" size="large" loading={loading.value} onClick={handleLogin} class="mt-2 w-full">
               登 录
             </ElButton>
           </ElForm>
-          <div class="mt-5 text-center text-[12px] leading-[1.8] text-foreground-secondary">
+          <div class="mt-5 rounded-lg bg-background-subtle px-3 py-2 text-center text-[12px] leading-[1.7] text-foreground-secondary">
             演示账号：admin / admin123
             <br />
             普通账号：user / user123

@@ -1,4 +1,11 @@
-import { Box, Brush, Coin, Collection, Connection, DataLine, InfoFilled, SetUp } from '@element-plus/icons-vue';
+import Box from '~icons/lucide/package';
+import Brush from '~icons/lucide/palette';
+import Coin from '~icons/lucide/coins';
+import Collection from '~icons/lucide/book-open';
+import Connection from '~icons/lucide/database';
+import DataLine from '~icons/lucide/chart-line';
+import InfoFilled from '~icons/lucide/info';
+import SetUp from '~icons/lucide/sliders-horizontal';
 import type { ITableColumn } from '@free-code/plugins/vxe-grid';
 import type { SectionDef } from './types';
 
