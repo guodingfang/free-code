@@ -178,7 +178,8 @@ export default {
 - `apps/editor/src/utils/cn.ts` — Tailwind 类名合并（过滤假值 + 空格连接；需要冲突消解时再换 tailwind-merge）
 - `apps/admin/src/style/tailwind.css` — admin 的 Tailwind v4 入口（分层模型与 editor 一致，`@source '../'` 扫 admin 源码；语义 token 映射到 `@free-code/ui` 运行时注入的 CSS 变量）
 - `apps/admin/src/utils/cn.ts` — 与 editor 同实现的类名合并
-- `packages/utils/src/axios.ts` — Axios 实例（`HttpClient`，baseURL 读 `VITE_BASE_URL`，默认 `/api`）
+- `packages/utils/src/pageApiRequest.ts` — 页面接口专用的 Axios 实例（`pageApiClient`，baseURL 读 `VITE_BASE_URL`，默认 `/api`）
+- `packages/utils/src/platformRequest.ts` — 平台请求客户端工厂（`createPlatformRequestClient`：token 注入 / 1002 换牌 / 解包 / 错误提示），editor / admin / renderer / store 共用
 - `packages/utils/src/parseStyle.ts` — CSS 字符串 → CSS 对象（基于 style-to-object）
 - `packages/utils/src/color.ts` — 颜色工具（hex/rgb 互转、明暗色）
 - `packages/icons/src/index.ts` — `RenderIcon` + 重导出 `lucide-vue-next` 图标

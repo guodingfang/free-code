@@ -1,4 +1,5 @@
 import type { AfterRequestRule, BeforeRequestRule, EnvValueMap, RequestInterceptors } from '@free-code/types';
+import type { ApiResultMapping } from '@free-code/utils';
 import { evaluateCondition, resolveExpressions } from '@free-code/utils';
 import { get, set as lodashSet } from 'lodash-es';
 
@@ -12,7 +13,7 @@ import { get, set as lodashSet } from 'lodash-es';
  * 可追加 env / data / raw / row / index）—— 见 data.ts 的 buildExpressionContext / buildRuleContext。
  */
 
-/** 已组好的请求（before 仅加工 headers/params/timeout/data；url/baseURL/method 只读不动） */
+/** 已组好的请求（before 仅加工 headers/params/timeout/data；url/baseURL/method/apiResult 只读不动） */
 export interface PendingRequest {
   url: string;
   baseURL?: string;
@@ -21,6 +22,20 @@ export interface PendingRequest {
   params: Record<string, any>;
   timeout?: number;
   data?: any;
+  /**
+   * 该接口配置的响应包络映射，原样透传给 `@free-code/utils` 的 pageApiClient：
+   * 成功码校验与失败提示在它的响应拦截器里做（见 `packages/utils/src/pageApiRequest.ts`）。
+   * 拦截器规则不加工它 —— 改包络形状是接口配置的事，不是请求规则的事。
+   */
+  apiResult?: ApiResultMapping;
+  /**
+   * 失败时不弹全局提示（只抛错），由数据引擎在请求发起时决定。
+   *
+   * 目前只有运行时自检在置位：自检把失败原文收进报告，全局提示既重复又会刷屏。
+   * 拦截器规则不加工它，理由同 `apiResult` —— 这是「这次请求怎么报错」的运行时标记，
+   * 不是接口配置。
+   */
+  silentError?: boolean;
 }
 
 /** 前置短路结果 */

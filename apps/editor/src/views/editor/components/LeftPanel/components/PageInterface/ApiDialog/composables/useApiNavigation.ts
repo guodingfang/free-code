@@ -65,14 +65,6 @@ export function useApiNavigation(options: ApiNavigationOptions): ApiNavigationAp
           icon: Upload,
         },
         {
-          key: 'mock',
-          label: 'Mock 数据',
-          description: '配置 mock 数据，并决定运行时是否使用（开启后不再发送真实请求）。',
-          icon: MagicStick,
-          // 开启时导航上标出状态，列表里一眼看出该接口运行时走 mock
-          suffix: options.useMock() ? '已启用' : undefined,
-        },
-        {
           key: 'response',
           label: '出参',
           description: '响应信封如何解包，以及返回 data 的哪些字段写入页面变量。',
@@ -91,6 +83,14 @@ export function useApiNavigation(options: ApiNavigationOptions): ApiNavigationAp
           description: `作用于信封「${options.resultData() || 'data'}」解包后的那一层。`,
           icon: Document,
           count: options.contractFieldCount.value,
+        },
+        {
+          key: 'mock',
+          label: 'Mock 数据',
+          description: '配置 mock 数据，并决定运行时是否使用（开启后不再发送真实请求）。',
+          icon: MagicStick,
+          // 开启时导航上标出状态，列表里一眼看出该接口运行时走 mock
+          suffix: options.useMock() ? '已启用' : undefined,
         },
       );
     } else {

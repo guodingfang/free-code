@@ -34,6 +34,15 @@ export function createViteConfig({ dirname, port, server, plugins = [], scssAddi
       host: '0.0.0.0',
       cors: true,
       port,
+      /**
+       * 端口被占时直接报错，不静默顺延到下一个端口。
+       *
+       * 四个应用是固定端口（editor 9538 / admin 9539 / renderer 9540 / playground 9541），
+       * admin、renderer 又按这些端口互相跳转。顺延会正好顶掉下一个应用：残留一个 editor
+       * dev server 时，新起的 editor 悄悄跑到 9539，admin 再启动就报
+       * "Port 9539 is already in use"，看起来像 admin 坏了。宁可在这里失败，报出真正的冲突端口。
+       */
+      strictPort: true,
       ...server,
     },
     ...(globalScss === false

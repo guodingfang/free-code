@@ -33,8 +33,8 @@
   ],
   "dynamicCallSites": [
     {
-      "match": "packages/store/src/modules/data.ts:210",
-      "reason": "不是本项目后端接口：这是数据源引擎用 HttpClient.request 打用户自配的**外部**地址（URL 与方法来自页面数据源配置），且自带可配的信封映射（parseResult）。不参与本项目契约比对，也是 packages/utils/src/axios.ts 不许改的原因。",
+      "match": "packages/store/src/modules/data/requestPipeline.ts",
+      "reason": "不是本项目后端接口：这是数据源引擎用 pageApiClient.request 打用户自配的**外部**地址（URL 与方法来自页面数据源配置），且自带可配的信封映射（parseResult）。不参与本项目契约比对，也是 packages/utils/src/pageApiRequest.ts 不许改的原因。",
       "since": "2026-09-24"
     }
   ]

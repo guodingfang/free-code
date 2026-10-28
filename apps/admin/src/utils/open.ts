@@ -1,5 +1,5 @@
 import type { TicketTarget } from '@free-code/types';
-// 走子路径而不是 barrel：authTicket 零依赖，barrel 会把 HttpClient / emotion 一起拖进 admin 的这个工具模块
+// 走子路径而不是 barrel：authTicket 零依赖，barrel 会把 pageApiClient / emotion 一起拖进 admin 的这个工具模块
 import { openWithTicket } from '@free-code/utils/authTicket';
 import { requestTicketApi } from '@/api';
 

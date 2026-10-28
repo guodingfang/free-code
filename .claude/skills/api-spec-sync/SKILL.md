@@ -52,7 +52,7 @@ node .claude/skills/api-spec-sync/scripts/sync-api-spec.mjs
 | ✗ 前端在调规格里不存在的接口 | **真故障**，运行时会 404 或落到错误的 handler       | 必须改：删函数、或改路径、或确认后端漏导出            |
 | ○ 规格里有、前端没用的接口   | 可能是缺口，也可能是「后端给了但前端不需要」        | 二选一：**要么补调用，要么写进 allowlist 并写明理由** |
 | ⚠ 动态拼接的调用点           | 路径不是字面量，抽不出来，**已排除出比对**          | 人工看一眼是不是打本项目后端                          |
-| ⚠ 扫描根之外的调用点         | 工具可能已失真（有人在扫描根外直接用了 HttpClient） | 把该目录加进 `SCAN_ROOTS`                             |
+| ⚠ 扫描根之外的调用点         | 工具可能已失真（有人在扫描根外直接用了 pageApiClient） | 把该目录加进 `SCAN_ROOTS`                             |
 
 ### 2. 改前先确认真实契约
 
@@ -137,12 +137,12 @@ node .claude/skills/api-spec-sync/scripts/sync-api-spec.mjs --markdown > api.md
 | 反例                                                    | 正则的下场                 |
 | ------------------------------------------------------- | -------------------------- |
 | `post<ListResult<TemplateItem>>('/templates/list')`     | `<[^>]*>` 停在里层 `>`，漏 |
-| `HttpClient.post(\n  '/auth/exchange', ...)` 跨行       | 按行扫会漏                 |
+| `pageApiClient.post(\n  '/auth/exchange', ...)` 跨行       | 按行扫会漏                 |
 | `packages/components` 里的 `get(data, path)`（lodash）  | 按名字匹配会大量假阳性     |
 | `apps/renderer/src/api/styleSet.ts` 的 JSDoc 里提到路径 | 重复计数                   |
 
 脚本走 AST，并且**只看 import 来源不看名字**：只有从 `./request` 引入的 `get`/`post` 才算信封辅助函数，
-只有从 `@free-code/utils`(`/axios`) 引入的 `HttpClient` 才算 HTTP 客户端。这是区分 lodash `get` 与 API `get` 的唯一可靠依据。
+只有从 `@free-code/utils`(`/pageApiRequest`) 引入的 `pageApiClient` 才算 HTTP 客户端。这是区分 lodash `get` 与 API `get` 的唯一可靠依据。
 
 ## 常见问题
 
@@ -155,7 +155,7 @@ node .claude/skills/api-spec-sync/scripts/sync-api-spec.mjs --markdown > api.md
 **前端的 `get`/`post` 调用没被抽到** → 检查那个文件是否从 `./request` 引入（而不是别处），
 以及路径是不是字面量（模板串会被归到「动态」）。
 
-**`escapedCallSites` 非空** → 有人在扫描根外直接用了 HttpClient。把那个目录加进脚本的 `SCAN_ROOTS`，
+**`escapedCallSites` 非空** → 有人在扫描根外直接用了 pageApiClient。把那个目录加进脚本的 `SCAN_ROOTS`，
 否则审计会随代码增长而悄悄失真。
 
 **拉不到规格（退出 2）** → 确认 free-system(8081) / free-page(8082) 在运行、本机能访问；换了机器或端口用 `API_SPEC_SERVICES` 覆盖。**不要**去找一份本地 JSON 顶上 —— 没有这种东西，也不该有。
@@ -174,5 +174,5 @@ docker exec free-page   curl -s localhost:8080/v3/api-docs > page.json
   `packages/utils/src/apiEnvelope.ts`。
 - **不落盘规格。** 规格只从后端实时拉取；本仓不维护任何规格副本，`--markdown` 的输出也只是给 stdout。
 - **扫描范围是硬编码的 5 个根**（`apps/{admin,editor,renderer}/src`、`packages/store/src`、`packages/utils/src`）。
-  `packages/store` 必须在列 —— `store/src/modules/*.ts` 绕过各 app 的 `get`/`post` 包装直接用裸 HttpClient。
+  `packages/store` 必须在列 —— `store/src/modules/*.ts` 绕过各 app 的 `get`/`post` 包装直接用裸 pageApiClient。
   新增目录时记得同步 `SCAN_ROOTS`，`escapedCallSites` 段会提醒你。

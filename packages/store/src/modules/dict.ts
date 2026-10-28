@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia';
 import { reactive } from 'vue';
 import type { DictEntry, PageDictRef } from '@free-code/types';
-import { HttpClient } from '@free-code/utils';
+import { storeRequestClient } from '../request';
 
 interface DictState {
   items: DictEntry[];
@@ -126,13 +126,12 @@ export const useDictStore = defineStore('dict', {
     /** 按模块拉一页字典，逐个精确匹配 dictType 后写入 */
     async _loadModuleDicts(moduleId: string, dicts: PageDictRef[]): Promise<void> {
       try {
-        const response: any = await HttpClient.post('/dicts/list', {
+        const body = await storeRequestClient.post<{ list?: any[] }>('/dicts/list', {
           moduleIds: [moduleId],
           page: 1,
           pageSize: MODULE_DICT_PAGE_SIZE,
         });
-        const body = response?.data ?? response;
-        const list: any[] = body?.data?.list || [];
+        const list: any[] = body?.list || [];
         dicts.forEach((dictItem) => {
           const remote = list.find((record: any) => record?.dictType === dictItem.dictType);
           // 模块里找不到（字典被删 / 多对多关系改了）就收敛成空列表，别让组件永远停在加载态
@@ -150,9 +149,11 @@ export const useDictStore = defineStore('dict', {
      */
     async _loadDictByType(dictType: string): Promise<void> {
       try {
-        const response: any = await HttpClient.post('/dicts/list', { page: 1, pageSize: SCAN_DICT_PAGE_SIZE });
-        const body = response?.data ?? response;
-        const list: any[] = body?.data?.list || [];
+        const body = await storeRequestClient.post<{ list?: any[] }>('/dicts/list', {
+          page: 1,
+          pageSize: SCAN_DICT_PAGE_SIZE,
+        });
+        const list: any[] = body?.list || [];
         const remote = list.find((record: any) => record?.dictType === dictType);
         this._apply(dictType, toItems(remote?.items));
       } catch (error) {

@@ -13,6 +13,8 @@ export default defineConfig({
     host: '0.0.0.0',
     cors: true,
     port: 9541,
+    // 端口被占直接报错：顺延会顶掉相邻应用固定分配的端口（见 @internal/vite-config）
+    strictPort: true,
   },
   plugins: [vue(), vueJsx({})],
 });

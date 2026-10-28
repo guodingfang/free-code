@@ -195,13 +195,14 @@ function refreshOnce(bare: AxiosInstance): Promise<string> {
  * 已挂过刷新的实例集合。
  *
  * 用 WeakSet 而不是模块级 boolean：boolean 是**全局**的，第一个调用的实例会永久占位，
- * 之后所有实例（本包的 HttpClient、各 app 自建的 RequestClient）都静默拿不到刷新能力 ——
+ * 之后所有实例（本包的 pageApiClient、各 app 自建的 RequestClient）都静默拿不到刷新能力 ——
  * 而"谁先调用"取决于 import 求值顺序，出问题时毫无线索。
  */
 const installedClients = new WeakSet<AxiosInstance>();
 
 /**
- * 把刷新策略挂到请求客户端上（本包 axios.ts 的 HttpClient 与各 app 的 RequestClient 调用）。
+ * 把刷新策略挂到请求客户端上（`platformRequest.ts` 的 `createPlatformRequestClient` 调用，
+ * 各 app 与 store 共用同一份）。
  *
  * 机制（识别失效 → 排队换牌 → 重放一次）在 `@free-code/request` 的 `authenticateResponseInterceptor`，
  * 本文件只负责策略：令牌存哪、怎么换（单飞）、哪些 URL 不碰、彻底失效后通知谁。
@@ -223,7 +224,7 @@ export function installAuthRefresh(client: RequestClient): void {
 
   const { fulfilled, rejected } = authenticateResponseInterceptor({
     client,
-    // 单飞留在本文件（模块级 refreshPromise）：同一页面里可能有多个客户端（HttpClient + 各端
+    // 单飞留在本文件（模块级 refreshPromise）：同一页面里可能有多个客户端（pageApiClient + 各端
     // RequestClient），单飞必须是进程级的，不能每个客户端各换一次牌 —— 服务端会把第 2 次起的
     // 旋转判成令牌复用并吊销整个 family。拦截器负责的是**同一个客户端内**的排队。
     doRefreshToken: () => refreshOnce(bare),

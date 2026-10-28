@@ -8,6 +8,8 @@ export interface EventContext {
   $event: any;
   apis: Record<string, any>;
   vars: Record<string, any>;
+  /** 静默模式：自检演练事件时不弹提示（避免一次自检刷出一屏 toast） */
+  silent?: boolean;
 }
 
 /** 动作执行器：type → 执行函数（params 已做表达式求值） */
@@ -21,8 +23,9 @@ const executors: Record<string, (payload: any, context: EventContext) => void | 
   refresh: (payload) => {
     useDataStore().load(payload.apiId);
   },
-  // 消息提示
-  message: (payload) => {
+  // 消息提示（自检演练时静默）
+  message: (payload, context) => {
+    if (context.silent) return;
     const handler = (ElMessage as any)[payload.type || 'success'];
     if (typeof handler === 'function') handler(payload.content);
     else ElMessage(payload.content);
@@ -35,18 +38,34 @@ const executors: Record<string, (payload: any, context: EventContext) => void | 
   },
 };
 
+/** 单条动作的执行结果回调：自检据此记录「哪条动作失败 / 被跳过」 */
+export type ActionResultListener = (
+  action: Action,
+  result: { outcome: 'ok' | 'failed' | 'skipped'; message?: string },
+) => void;
+
 /** 顺序执行动作链；默认异常中断，continueOnError 可继续 */
-export async function runActions(actions: Action[], context: EventContext): Promise<void> {
+export async function runActions(
+  actions: Action[],
+  context: EventContext,
+  onActionResult?: ActionResultListener,
+): Promise<void> {
   for (const action of actions || []) {
     try {
       const executor = executors[action.type];
       if (!executor) {
         console.warn(`[ActionDispatcher] 未实现的动作类型: ${action.type}`);
+        onActionResult?.(action, { outcome: 'skipped', message: `未实现的动作类型: ${action.type}` });
         continue;
       }
       await executor(resolveExpressions(action.params, context), context);
+      onActionResult?.(action, { outcome: 'ok' });
     } catch (error) {
       console.error(`[ActionDispatcher] 动作 ${action.type} 执行失败:`, error);
+      onActionResult?.(action, {
+        outcome: 'failed',
+        message: error instanceof Error ? error.message : String(error),
+      });
       if (!action.continueOnError) break;
     }
   }

@@ -23,9 +23,7 @@ export default mergeConfig(
     // `@free-code/ui` 组件用的语义 token 由 ui 的 themeState 在运行时内联到 <html>
     // （见 src/main.ts 的 useTheme() 调用），两端共用同一份 tokenCatalog。
     scssAdditionalData: false,
-    // strictPort: 端口被占时直接报错，而不是静默顺延到 9540（避免误以为 9540 是 admin）
     server: {
-      strictPort: true,
       proxy: {
         '/api': {
           // 正式后端（Spring Cloud 网关）

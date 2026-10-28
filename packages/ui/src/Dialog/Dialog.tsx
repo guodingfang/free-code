@@ -1,4 +1,4 @@
-import { defineComponent } from 'vue';
+import { defineComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import type { DefineComponent } from 'vue';
 import { ElDialog, ElScrollbar } from 'element-plus';
 import { css } from '@emotion/css';
@@ -12,6 +12,8 @@ interface DialogProps {
   contentHeight?: string;
   /** 正文是否由 Dialog 提供滚动容器。内容自管滚动（聊天区 / JsonViewer）时传 false */
   scrollable?: boolean;
+  /** 正文一旦溢出（出现滚动条）就把高度钉住，之后内容变矮（切页签 / 加载完成）不再回缩 */
+  stableHeight?: boolean;
   [key: string]: any;
 }
 
@@ -118,6 +120,8 @@ const footerClass = css({
  * - 其余属性（width / append-to-body / destroy-on-close 等）通过 attrs 透传给 el-dialog
  * - 支持 header / footer 具名插槽，footer 自动带顶部分隔线
  * - 正文默认包一层滚动容器；`scrollable={false}` 时交给内容自己滚动
+ * - 正文溢出后高度即钉住（`stableHeight`，默认开）：切页签、数据到位都不会让弹框忽高忽低；
+ *   从未溢出的短内容仍按内容撑开
  */
 export const Dialog = defineComponent({
   name: 'Dialog',
@@ -147,10 +151,89 @@ export const Dialog = defineComponent({
       type: Boolean,
       default: true,
     },
+    stableHeight: {
+      type: Boolean,
+      default: true,
+    },
   },
   emits: ['update:modelValue'],
   setup(props, { emit, attrs, slots }) {
     const { class: customClass, ...restAttrs } = attrs;
+
+    /**
+     * 稳定高度：正文一旦溢出（滚动条出现），就把当时可用的高度记下来，用固定高度钉住。
+     *
+     * 只靠 `max-height` 的话，弹框高度始终跟着内容走 —— 切页签（页面体检的概览 → 检查）、
+     * 加载完成前后都会让整块弹框跳动。钉住之后内容再变矮也不会回缩；短内容（从来没溢出过）
+     * 依旧按内容撑开，不会为了统一高度留一大片空白。
+     */
+    const scrollbarRef = ref<any>(null);
+    const lockedHeight = ref<string | null>(null);
+    let viewObserver: ResizeObserver | null = null;
+    let observedView: HTMLElement | null = null;
+
+    const resolveWrap = (): HTMLElement | null => {
+      const instance = scrollbarRef.value;
+      if (!instance) return null;
+      // 组件 expose 里的 wrapRef 经 proxyRefs 透出，两种形态都兜住
+      const exposed = instance.wrapRef;
+      const wrap = (exposed?.value ?? exposed) as HTMLElement | undefined;
+      if (wrap instanceof HTMLElement) return wrap;
+      const root = instance.$el as HTMLElement | undefined;
+      return (root?.querySelector('.el-scrollbar__wrap') as HTMLElement | null) ?? null;
+    };
+
+    const measure = () => {
+      if (lockedHeight.value || !props.stableHeight || !props.scrollable) return;
+      const wrap = resolveWrap();
+      // 关闭状态下（display:none）高度是 0，量了会把高度钉成 0
+      if (!wrap || wrap.clientHeight <= 0) return;
+      // flex 布局取整可能差 1px，留 1px 容差
+      if (wrap.scrollHeight - wrap.clientHeight > 1) {
+        lockedHeight.value = `${wrap.clientHeight}px`;
+      }
+    };
+
+    /** 监听内容层尺寸：切页签、异步数据到位都会改它的高度 */
+    const observeView = () => {
+      const view = resolveWrap()?.firstElementChild as HTMLElement | null | undefined;
+      if (!view || view === observedView) return;
+      viewObserver?.disconnect();
+      observedView = view;
+      viewObserver = new ResizeObserver(() => measure());
+      viewObserver.observe(view);
+    };
+
+    onMounted(async () => {
+      await nextTick();
+      observeView();
+      measure();
+    });
+
+    watch(
+      () => props.modelValue,
+      async (open) => {
+        if (!open) return;
+        await nextTick();
+        observeView();
+        if (lockedHeight.value) {
+          // 沿用上次钉住的高度：内容仍然溢出就不动（避免重开时先闪一帧矮高度），
+          // 只有内容确实变短了才允许回缩
+          const wrap = resolveWrap();
+          if (wrap && wrap.clientHeight > 0 && wrap.scrollHeight - wrap.clientHeight <= 1) {
+            lockedHeight.value = null;
+          }
+          return;
+        }
+        measure();
+      },
+    );
+
+    onBeforeUnmount(() => {
+      viewObserver?.disconnect();
+      viewObserver = null;
+      observedView = null;
+    });
 
     return () => (
       <ElDialog
@@ -170,7 +253,12 @@ export const Dialog = defineComponent({
         {slots.default ? (
           <div class={contentClass} style={{ padding: props.contentPadding }}>
             {props.scrollable ? (
-              <ElScrollbar class={scrollAreaClass} maxHeight={props.autoHeight ? props.contentHeight : '70vh'}>
+              <ElScrollbar
+                ref={scrollbarRef}
+                class={scrollAreaClass}
+                height={lockedHeight.value ?? undefined}
+                maxHeight={props.autoHeight ? props.contentHeight : '70vh'}
+              >
                 {slots.default()}
               </ElScrollbar>
             ) : (

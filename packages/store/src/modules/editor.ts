@@ -46,6 +46,15 @@ export interface EditorState {
    * 不必深度 watch 整棵结构。
    */
   schemaRevision: number;
+  /**
+   * 画布挂载版本：运行时自检开始 / 结束时各 +1，让 EditorFreeRender 整体重挂载
+   * （重放挂载型 autoLoad，结束后按恢复后的状态重新渲染）。
+   */
+  runtimeSelfCheckRevision: number;
+  /** 自检进行中：画布遮罩、快捷键与编辑器交互都要让路 */
+  runtimeSelfCheckRunning: boolean;
+  /** 自检进度（autoLoad 阶段是已结束的数据源数，event 阶段是已演练的事件数） */
+  runtimeSelfCheckProgress: { finished: number; total: number; phase: 'autoLoad' | 'event' };
   _historyPast: HistorySnapshot[];
   _historyFuture: HistorySnapshot[];
   _undoing: boolean;
@@ -62,6 +71,9 @@ export const useEditorStore = defineStore('editor', {
       leftPanelTab: '1',
       aiAssistantOpen: false,
       schemaRevision: 0,
+      runtimeSelfCheckRevision: 0,
+      runtimeSelfCheckRunning: false,
+      runtimeSelfCheckProgress: { finished: 0, total: 0, phase: 'autoLoad' },
       _historyPast: [],
       _historyFuture: [],
       _undoing: false,

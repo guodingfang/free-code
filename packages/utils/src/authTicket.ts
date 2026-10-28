@@ -62,7 +62,7 @@ export function takeTicketFromHash(): string {
  * - `getTicket` 返回 null / 抛错 → **降级为不带票据打开**：申领失败不该把"打开窗口"这个动作
  *   一起吞掉（§7：editor 仍可用，只是未登录；renderer 对外分享态本来就没有票据）。
  * - `getTicket` 超过 `TICKET_TIMEOUT_MS` 不返回 → 同样降级。没有这条兜底，接口挂起时
- *   用户会盯着一个停在 `about:blank` 的空白标签页，且**没有任何反馈**（`HttpClient` 没设超时）。
+ *   用户会盯着一个停在 `about:blank` 的空白标签页，且**没有任何反馈**（`pageApiClient` 没设超时）。
  * - 占位窗自己也被拦（如调用方不在点击手势内）→ 再 `window.open` 兜底试一次。
  * - `url` 不带 `#ticket=`，由本函数统一追加 —— fragment 约定只有这一处实现。
  *   票据做 `encodeURIComponent`：不然值里出现 `+`（base64 变体）时，读取端的

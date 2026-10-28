@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
-import { HttpClient } from '@free-code/utils';
 import type { ComponentConfigItem } from '@free-code/types';
+import { storeRequestClient } from '../request';
 
 export const useComponentStore = defineStore('component', () => {
   /** 全量组件配置列表 */
@@ -75,9 +75,8 @@ export const useComponentStore = defineStore('component', () => {
     loading.value = true;
     const request = (async () => {
       try {
-        const response = await HttpClient.post('/component-configs/list', {});
-        // response.data 是 ApiResponse 包装层，response.data.data 才是真正的数组
-        const list = response.data?.data ?? response.data;
+        // storeRequestClient 已解信封：成功时直接拿到 data 节点（数组）
+        const list = await storeRequestClient.post<ComponentConfigItem[]>('/component-configs/list', {});
         if (Array.isArray(list)) {
           configs.value = list.map(normalizeConfig);
           loaded.value = true;
@@ -107,12 +106,13 @@ export const useComponentStore = defineStore('component', () => {
 
   /** 单条更新（PATCH） */
   async function updateConfig(id: string, patch: Partial<ComponentConfigItem>) {
-    const response = await HttpClient.post('/component-configs/update', { id, ...patch });
-    if (response.data) {
+    const updated = await storeRequestClient.post<ComponentConfigItem>('/component-configs/update', { id, ...patch });
+    if (updated) {
       const index = configs.value.findIndex((configItem) => configItem.id === id);
-      if (index !== -1) configs.value[index] = response.data;
+      // 后端返回的 id 是整数、disabled 是 0/1，入 store 前统一归一
+      if (index !== -1) configs.value[index] = normalizeConfig(updated);
     }
-    return response.data;
+    return updated;
   }
 
   return {

@@ -10,10 +10,10 @@ import {
   createDefaultPageConfig,
 } from '@free-code/types';
 import type { EnvKey, ImportSource, ModuleEnvConfig, RequestInterceptors } from '@free-code/types';
-import { HttpClient } from '@free-code/utils';
 import { cloneDeep } from 'lodash-es';
 import { shallowRef } from 'vue';
 import type { CSSProperties } from 'vue';
+import { storeRequestClient } from '../request';
 import { normalizeElementsMap } from './editor/cloneUtils';
 import { useDataStore } from './data';
 import { useVariableStore } from './variable';
@@ -365,7 +365,7 @@ export const usePageStore = defineStore('page', {
      *
      * 同一个模块的并发调用共享一次请求；结算即清标记 —— **不缓存解析结果**，
      * ApiDialog 打开时要能看到 admin 里刚改的 L1 / 环境配置。
-     * 失败 / 业务失败（HTTP 200 + code≠0 + data=null）返回 `null`，由调用方决定是否写。
+     * 失败 / 业务失败（HTTP 200 + code≠0）返回 `null`，由调用方决定是否写。
      */
     async fetchModuleContext(moduleId: string): Promise<ModuleContext | null> {
       const id = String(moduleId);
@@ -373,16 +373,10 @@ export const usePageStore = defineStore('page', {
       if (pending) return pending;
       const request = (async (): Promise<ModuleContext | null> => {
         try {
-          const response: any = await HttpClient.get('/modules/detail', { params: { id } });
-          // axios 响应 → 信封；若调用链已把信封拆掉，拿到的直接就是模块对象。
-          // 用 `code + data` 两个键判断信封：ModuleVO 自己也有 code 字段，只看 code 会误判。
-          const envelope = response?.data ?? response;
-          const detail =
-            envelope && typeof envelope === 'object' && 'code' in envelope && 'data' in envelope
-              ? envelope.data
-              : envelope;
+          // storeRequestClient 已解信封：成功时拿到的直接就是模块对象
+          const detail = await storeRequestClient.get<ModuleContext | null>('/modules/detail', { params: { id } });
           if (!detail || typeof detail !== 'object' || Array.isArray(detail)) return null;
-          return detail as ModuleContext;
+          return detail;
         } catch (error) {
           console.warn(`[PageStore] 模块详情解析失败 (module=${id}):`, error);
           return null;
@@ -450,14 +444,13 @@ export const usePageStore = defineStore('page', {
         await Promise.all(
           [...byModule].map(async ([moduleId, variables]) => {
             try {
-              const response: any = await HttpClient.post('/variables/list', {
+              const body = await storeRequestClient.post<{ list?: any[] }>('/variables/list', {
                 moduleIds: [moduleId],
                 status: 'enabled',
                 page: 1,
                 pageSize: 100,
               });
-              const body = response?.data ?? response;
-              const list: any[] = body?.data?.list || [];
+              const list: any[] = body?.list || [];
               variables.forEach((variableItem) => {
                 // 切页 / 重新加载后，旧页面在途解析的回包不能写进新页（定义、基准、运行时值都不行）。
                 // variables 是发起解析时这一版页面变量数组里的对象，新页数组中不存在即代表已过代。
@@ -503,14 +496,13 @@ export const usePageStore = defineStore('page', {
             // 失败仅 warn 不阻塞：无 L1 / 无 envs 时行为与过去一致。
             if (!moduleContextLoaded.has(moduleId)) await this.refreshModuleContext(moduleId);
             try {
-              const response: any = await HttpClient.post('/dataSources/list', {
+              const body = await storeRequestClient.post<{ list?: any[] }>('/dataSources/list', {
                 moduleIds: [moduleId],
                 status: 'enabled',
                 page: 1,
                 pageSize: 100,
               });
-              const body = response?.data ?? response;
-              const list: any[] = body?.data?.list || [];
+              const list: any[] = body?.list || [];
               apis.forEach((apiItem) => {
                 // 两侧必须同型再比：`PgDataSource.id` 后端是 integer，而页面里存的 apiId 是 string
                 // （旧数据从整数拷贝来的也可能还是 number）。直接用 === 永远匹配不上，

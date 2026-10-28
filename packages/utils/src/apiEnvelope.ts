@@ -10,10 +10,12 @@ import type { ApiResponse } from '@free-code/types';
  * 本模块把这些重复判断收敛成 `unwrap()`：成功返回 `data`，失败抛 `ApiError`，
  * 让调用点用 `try/catch` 表达"成功路径"。
  *
- * ⚠️ **不能把它塞进 axios 拦截器。** 同一个 `HttpClient` 实例还在给"外部系统数据源"用
- * （`packages/store/src/modules/data.ts` 的 `HttpClient.request(pendingRequest)`，
- * URL 是用户配的外部地址，信封形状由引擎自带的 `parseResult` 映射），
- * 在拦截器里解信封会打爆每一个数据源。渲染器预览也靠"不抛"活着
+ * ⚠️ **不能把它（平台信封 `code === 0`）塞进 axios 拦截器。** 同一个 `pageApiClient` 实例还在给
+ * "外部系统数据源"用（`packages/store/src/modules/data/requestPipeline.ts` 的
+ * `pageApiClient.request(pendingRequest)`，URL 是用户配的外部地址，信封形状由接口自己配置的
+ * `result` 映射决定）。在拦截器里按平台信封解包会打爆每一个数据源 —— pageApiClient 里只做
+ * **按请求携带的 `apiResult` 映射**做成功码校验，
+ * 与本模块的平台信封无关。渲染器预览也靠"不抛"活着
  * （`apps/renderer/src/views/demo/index.tsx` 的 `getPage` 失败回落演示页）。
  * 所以这里只提供**函数**，由调用点显式选择要不要用。
  */

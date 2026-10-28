@@ -628,6 +628,63 @@ export interface ApiState {
   error: any;
 }
 
+// ==================== 运行时自检 ====================
+
+/** 自检期间单个数据源的加载记录（由 DataEngine 的 load 写入） */
+export interface RuntimeSelfCheckProbeRequest {
+  apiId: string;
+  startedAt: number;
+  finishedAt?: number;
+  status: 'pending' | 'ok' | 'failed';
+  message?: string;
+  /** 原始错误名（如 AxiosError / Error），用于区分网络失败与业务失败 */
+  errorName?: string;
+  /** axios 抛出的传输层错误（网络 / HTTP 非 2xx），与业务 code 失败区分 */
+  isAxiosError?: boolean;
+}
+
+/** 自检期间被跳过或失败的变量写入规则（load 内原本只 console.warn） */
+export interface RuntimeSelfCheckProbeVariableWrite {
+  apiId: string;
+  variable: string;
+  target?: string;
+  outcome: 'skipped' | 'failed';
+  message?: string;
+}
+
+/** 事件动作的执行结果（自检期间逐条记录，runActions 平时会吞掉这些错误） */
+export interface RuntimeSelfCheckProbeAction {
+  type: ActionType;
+  /** callApi / refresh 的目标数据源 */
+  apiId?: string;
+  outcome: 'ok' | 'failed' | 'skipped';
+  message?: string;
+}
+
+/** 一次事件演练：按元素上声明的 config.events 逐条执行动作 */
+export interface RuntimeSelfCheckProbeEvent {
+  elementId: string;
+  elementName?: string;
+  eventName: string;
+  /** 事件中文名（EventType.nickName），展示用 */
+  nickName?: string;
+  startedAt: number;
+  finishedAt?: number;
+  outcome: 'ok' | 'failed';
+  actions: RuntimeSelfCheckProbeAction[];
+}
+
+/** 运行时自检探针：只有非空时才记录，结束后由调用方取走 */
+export interface RuntimeSelfCheckProbe {
+  startedAt: number;
+  /** 本次要重放的 autoLoad apiId（按 definitions 顺序） */
+  apiIds: string[];
+  requests: Record<string, RuntimeSelfCheckProbeRequest>;
+  variableWrites: RuntimeSelfCheckProbeVariableWrite[];
+  /** 事件演练记录（只有勾选「触发事件动作」时才会有内容） */
+  events: RuntimeSelfCheckProbeEvent[];
+}
+
 /**
  * 请求响应接口类型
  * @param {number} code 状态码（0 成功）

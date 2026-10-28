@@ -10,8 +10,10 @@
     "clean": "rm -rf dist"
   },
   "dependencies": {
+    "@free-code/request": "workspace:*",
     "@free-code/types": "workspace:*",
     "@free-code/utils": "workspace:*",
+    "element-plus": "catalog:",
     "lodash-es": "catalog:"
   },
   "peerDependencies": {

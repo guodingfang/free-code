@@ -67,6 +67,8 @@ export default defineComponent({
 
     // 键盘快捷键
     const handleKeydown = (event: KeyboardEvent) => {
+      // 自检期间画布正在重放，撤销 / 重做会改结构，直接禁用
+      if (editorStore.runtimeSelfCheckRunning) return;
       if (!event.ctrlKey && !event.metaKey) return;
       if (event.key === 'z' && !event.shiftKey) {
         event.preventDefault();
@@ -135,7 +137,7 @@ export default defineComponent({
     const handleRedo = () => editorStore.redo();
 
     return () => (
-      <div class="w-full h-full flex flex-col bg-background text-foreground">
+      <div class="relative w-full h-full flex flex-col bg-background text-foreground">
         <ToolBar
           class="mr-2"
           pageWidth={props.pageWidth}
@@ -203,13 +205,30 @@ export default defineComponent({
                   styleSetIds={canvasStyleSetIds.value}
                 >
                   <div class="flex flex-col w-full min-h-full mx-auto" style={pageStore.config.style}>
-                    <EditorFreeRender class="flex-1" elements={pageStore.elements || []} />
+                    <EditorFreeRender
+                      key={editorStore.runtimeSelfCheckRevision}
+                      class="flex-1"
+                      elements={pageStore.elements || []}
+                    />
                   </div>
                 </ThemeProvider>
               </div>
             </div>
           </div>
         </div>
+        {/* 自检期间挡住画布交互：拖拽 / 点击会在重放中途改结构，报告就不可信了 */}
+        {editorStore.runtimeSelfCheckRunning ? (
+          <div class="absolute inset-0 z-30 flex flex-col items-center justify-center gap-1.5 bg-background/80 select-none">
+            <span class="text-[13px] font-medium text-foreground-emphasis">运行时自检中…</span>
+            <span class="text-[12px] text-foreground-secondary">
+              {editorStore.runtimeSelfCheckProgress.total
+                ? editorStore.runtimeSelfCheckProgress.phase === 'event'
+                  ? `已演练 ${editorStore.runtimeSelfCheckProgress.finished}/${editorStore.runtimeSelfCheckProgress.total} 个事件`
+                  : `已重放 ${editorStore.runtimeSelfCheckProgress.finished}/${editorStore.runtimeSelfCheckProgress.total} 个数据源`
+                : '正在重新挂载画布…'}
+            </span>
+          </div>
+        ) : null}
       </div>
     );
   },

@@ -16,6 +16,9 @@
     "@free-code/types": "workspace:*",
     "@free-code/ui": "workspace:*"
   },
+  "devDependencies": {
+    "vite": "catalog:"
+  },
   "peerDependencies": {
     "@emotion/css": "catalog:",
     "element-plus": "catalog:",

@@ -23,6 +23,7 @@
     "@free-code/request": "workspace:*",
     "@free-code/types": "workspace:*",
     "axios": "catalog:",
+    "element-plus": "catalog:",
     "lodash-es": "catalog:",
     "style-to-object": "catalog:"
   },

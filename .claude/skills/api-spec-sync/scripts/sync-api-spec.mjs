@@ -13,13 +13,13 @@
  *
  *  1. **调用点抽取必须走 TypeScript 编译器 AST，不能用正则。** 本仓里正则已被证明会错：
  *     - `post<ListResult<TemplateItem>>('/x')` 嵌套泛型，`<[^>]*>` 会停在里层 `>`
- *     - `HttpClient.post(\n  '/auth/exchange', ...)` 跨行，按行扫会漏
+ *     - `pageApiClient.post(\n  '/auth/exchange', ...)` 跨行，按行扫会漏
  *     - `packages/components` / `interceptors.ts` 里的 `get(data, path)` 是 lodash 的，
  *       按名字正则匹配会大量假阳性
  *     AST 还能顺带拿到「函数名 + 行号」，正则做不到。
  *
  *  2. **只看 import 来源，不看名字。** 只有从 `./request` 引入的 get/post 才算信封辅助函数，
- *     只有从 `@free-code/utils`(/axios) 引入的 HttpClient 才算 HTTP 客户端。这是区分
+ *     只有从 `@free-code/utils`(/pageApiRequest) 引入的 pageApiClient 才算 HTTP 客户端。这是区分
  *     lodash `get` 与 API `get` 的唯一可靠依据。
  *
  *  3. **只报告，不改代码。** 没有 --fix，也不会有。本脚本的职责是给出事实和位置，
@@ -73,7 +73,7 @@ const PUBLIC_PATH_PREFIXES = ['/api/demo'];
 /**
  * 前端调用点的扫描根。
  * 注意 packages/store 是必需的 —— `store/src/modules/*.ts` 绕过了各 app 的 get/post 包装，
- * 直接用裸 HttpClient（dict.ts / page.ts / user.ts / component.ts 都是），漏掉它会大面积漏报。
+ * 直接用裸 pageApiClient（dict.ts / page.ts / user.ts / component.ts 都是），漏掉它会大面积漏报。
  */
 const SCAN_ROOTS = [
   'apps/admin/src',
@@ -92,9 +92,9 @@ const HELPER_METHODS = new Map([
   ['get', 'GET'],
   ['post', 'POST'],
 ]);
-/** 引入 HttpClient 的模块 */
-const HTTP_CLIENT_MODULE_PATTERN = /^@free-code\/utils(\/axios)?$/;
-/** HttpClient 上走字面量路径的方法 */
+/** 引入 pageApiClient 的模块 */
+const HTTP_CLIENT_MODULE_PATTERN = /^@free-code\/utils(\/pageApiRequest)?$/;
+/** pageApiClient 上走字面量路径的方法 */
 const HTTP_CLIENT_METHODS = new Map([
   ['get', 'GET'],
   ['post', 'POST'],
@@ -335,7 +335,7 @@ function collectSourceFiles(rootDir) {
 }
 
 /**
- * 从 import 声明里认出「哪些本地名字是信封辅助函数」「哪些是 HttpClient」。
+ * 从 import 声明里认出「哪些本地名字是信封辅助函数」「哪些是 pageApiClient」。
  * 只看来源模块，不看名字 —— 这是区分 lodash `get` 与 API `get` 的唯一可靠依据。
  */
 function readImports(sourceFile) {
@@ -351,13 +351,13 @@ function readImports(sourceFile) {
     if (!importClause) continue;
 
     const isRequestModule = REQUEST_MODULE_PATTERN.test(moduleName);
-    const isHttpClientModule = HTTP_CLIENT_MODULE_PATTERN.test(moduleName);
+    const isPageApiClientModule = HTTP_CLIENT_MODULE_PATTERN.test(moduleName);
 
-    // 默认导入：import HttpClient from '@free-code/utils/axios'
-    if (importClause.name && isHttpClientModule) {
+    // 默认导入：import pageApiClient from '@free-code/utils/pageApiRequest'
+    if (importClause.name && isPageApiClientModule) {
       httpClientNames.add(importClause.name.text);
     }
-    // 具名导入：import { get, post } from './request' / import { HttpClient } from '@free-code/utils'
+    // 具名导入：import { get, post } from './request' / import { pageApiClient } from '@free-code/utils'
     const namedBindings = importClause.namedBindings;
     if (namedBindings && ts.isNamedImports(namedBindings)) {
       for (const element of namedBindings.elements) {
@@ -366,7 +366,7 @@ function readImports(sourceFile) {
         if (isRequestModule && HELPER_METHODS.has(importedName)) {
           helperMethods.set(localName, HELPER_METHODS.get(importedName));
         }
-        if (isHttpClientModule && importedName === 'HttpClient') {
+        if (isPageApiClientModule && importedName === 'pageApiClient') {
           httpClientNames.add(localName);
         }
       }
@@ -447,7 +447,7 @@ function extractCallSites(filePath, relativePath) {
           raw: firstArg ? firstArg.getText(sourceFile) : '(无参数)',
         };
         if (isDynamicClient || literalPath === null) {
-          record.reason = isDynamicClient ? 'HttpClient.request —— 请求配置在运行时拼装' : '路径不是字面量';
+          record.reason = isDynamicClient ? 'pageApiClient.request —— 请求配置在运行时拼装' : '路径不是字面量';
           dynamicSites.push(record);
         } else {
           staticSites.push(record);
@@ -526,7 +526,7 @@ function runAudit(spec, options) {
     }
   }
 
-  // 扫描根之外是否还有直连 HttpClient 的文件 —— 防工具随代码增长而失真
+  // 扫描根之外是否还有直连 pageApiClient 的文件 —— 防工具随代码增长而失真
   const escapedSites = [];
   for (const scanRoot of ['apps', 'packages']) {
     for (const filePath of collectSourceFiles(join(REPO_ROOT, scanRoot))) {
@@ -535,7 +535,7 @@ function runAudit(spec, options) {
         .split('\\')
         .join('/');
       if (SCAN_ROOTS.some((root) => relativePath.startsWith(`${root}/`))) continue;
-      if (/\/api\/request\.ts$/.test(relativePath)) continue; // 包装函数自身，本来就用 HttpClient
+      if (/\/api\/request\.ts$/.test(relativePath)) continue; // 包装函数自身，本来就用 pageApiClient
       const extracted = extractCallSites(filePath, relativePath);
       escapedSites.push(...extracted.static, ...extracted.dynamic);
     }

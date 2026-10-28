@@ -158,7 +158,7 @@ export interface PageMetrics {
 // ==================== 检查项 ====================
 
 export type IssueSeverity = 'error' | 'warning' | 'info';
-export type IssueCategory = 'structure' | 'reference' | 'binding' | 'config';
+export type IssueCategory = 'structure' | 'reference' | 'binding' | 'config' | 'runtime';
 
 export interface PageIssue {
   id: string;

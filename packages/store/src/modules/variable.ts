@@ -123,6 +123,16 @@ export const useVariableStore = defineStore('variable', {
         .forEach((path) => this.resetPath(path));
     },
 
+    /** 运行时值快照（深拷贝：运行时写值会就地改 values，浅拷贝无法还原） */
+    snapshotValues(): Record<string, any> {
+      return cloneDeep(this.values);
+    },
+
+    /** 按快照还原运行时值（运行时自检结束后恢复自检前的变量） */
+    restoreValues(values: Record<string, any>): void {
+      this.values = cloneDeep(values || {});
+    },
+
     /** 清理（切页时重置） */
     clear() {
       this.definitions = [];

@@ -1,50 +1,13 @@
-import type { RequestClientOptions } from '@free-code/request';
-
+import { createPlatformRequestClient } from '@free-code/utils';
 import { message } from '@/utils/message';
-import { installAuthRefresh } from '@free-code/utils/authRefresh';
-import { RequestClient, defaultResponseInterceptor, errorMessageResponseInterceptor } from '@free-code/request';
-import { formatAccessToken, getAccessToken } from '@free-code/utils';
 
 /**
- * 建立请求客户端。传输层用 `@free-code/request`，本文件负责把它按本仓的约定配好。
+ * 平台接口请求客户端（admin）。
+ *
+ * 与 editor / renderer 共用 `@free-code/utils` 的 `createPlatformRequestClient`；
+ * 唯一差别是错误提示走本端的 `message()`（pure-message 皮肤），而不是 ElMessage 默认样式。
  */
-function createRequestClient(baseURL: string, options?: RequestClientOptions) {
-  const client = new RequestClient({ ...options, timeout: 60_000, baseURL });
-
-  client.addRequestInterceptor({
-    fulfilled: (config) => {
-      const token = getAccessToken();
-
-      if (token && !config.headers.has('authorization')) {
-        config.headers.set('authorization', formatAccessToken(token));
-      }
-      return config;
-    },
-  });
-
-  installAuthRefresh(client);
-
-  client.addResponseInterceptor(
-    defaultResponseInterceptor({
-      codeField: 'code',
-      dataField: 'data',
-      successCode: 0,
-    }),
-  );
-
-  client.addResponseInterceptor(
-    errorMessageResponseInterceptor((fallbackMessage: string, error) => {
-      const responseData = error?.response?.data ?? {};
-      console.log('🚀 ~ createRequestClient ~ responseData:', responseData);
-      message(responseData?.message ?? responseData?.error ?? fallbackMessage, { type: 'error' });
-    }),
-  );
-
-  return client;
-}
-
-export const requestClient = createRequestClient(import.meta.env.VITE_BASE_URL || '/api', {
+export const requestClient = createPlatformRequestClient({
   responseReturn: 'data',
+  notifyError: (text) => message(text, { type: 'error' }),
 });
-
-export const baseRequestClient = new RequestClient({ baseURL: import.meta.env.VITE_BASE_URL || '/api' });

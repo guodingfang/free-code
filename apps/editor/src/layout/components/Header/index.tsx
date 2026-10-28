@@ -1,4 +1,4 @@
-import { computed, defineComponent, nextTick, onMounted, onUnmounted, ref } from 'vue';
+import { computed, defineComponent, getCurrentInstance, nextTick, onMounted, onUnmounted, ref } from 'vue';
 import { PageInspectorDialog } from '@free-code/page-inspector';
 import type { PageInspectorLocatePayload } from '@free-code/page-inspector';
 import { useEditorStore, usePageStore } from '@free-code/store';
@@ -7,6 +7,7 @@ import PageStats from './components/PageStats';
 import HeaderActions from './components/HeaderActions';
 import AiAssistantDialog from '@/components/AiAssistantDialog';
 import { useStyleSetCatalog } from '@/composables/useStyleSetCatalog';
+import { useRuntimeSelfCheck } from '@/runtime-check/useRuntimeSelfCheck';
 import { usePageActions } from './usePageActions';
 import { headerClass } from './styles';
 
@@ -28,6 +29,8 @@ export default defineComponent({
       set: (value: boolean) => editorStore.setAiAssistantOpen(value),
     });
     const inspectorVisible = ref(false);
+    // 运行时自检需要往 app.config.errorHandler 上挂采集器，app 只能从当前组件实例拿
+    const runtimeSelfCheck = useRuntimeSelfCheck(getCurrentInstance()?.appContext.app ?? null);
 
     /** 体检项定位：关掉弹框 → 选中组件 → 滚动到画布可见区域 */
     const handleLocate = (payload: PageInspectorLocatePayload) => {
@@ -78,8 +81,14 @@ export default defineComponent({
           modelValue={inspectorVisible.value}
           page={pageStore}
           styleSets={styleSets.value.length ? styleSets.value : undefined}
+          runtimeEnv={runtimeSelfCheck.env.value}
+          runtimeReport={runtimeSelfCheck.report.value}
+          runtimeRunning={runtimeSelfCheck.running.value}
+          runtimeError={runtimeSelfCheck.errorMessage.value}
+          runtimeProgress={runtimeSelfCheck.progress.value}
           onUpdate:modelValue={(value: boolean) => (inspectorVisible.value = value)}
           onLocate={handleLocate}
+          onRun-runtime={runtimeSelfCheck.run}
         />
       </>
     );

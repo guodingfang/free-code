@@ -12,7 +12,7 @@ import type {
 } from './types';
 
 const SEVERITY_ORDER: Record<IssueSeverity, number> = { error: 0, warning: 1, info: 2 };
-const CATEGORY_ORDER: Record<IssueCategory, number> = { structure: 0, reference: 1, binding: 2, config: 3 };
+const CATEGORY_ORDER: Record<IssueCategory, number> = { structure: 0, reference: 1, binding: 2, config: 3, runtime: 4 };
 
 const KIND_LABELS: Record<ReferenceRecord['kind'], string> = {
   api: '接口',
@@ -21,7 +21,8 @@ const KIND_LABELS: Record<ReferenceRecord['kind'], string> = {
   styleSet: '样式集',
 };
 
-function hasDataContent(value: any): boolean {
+/** 数据是否有内容：运行时自检判断「接口成功但数据为空」也用它 */
+export function hasDataContent(value: any): boolean {
   if (value == null) return false;
   if (typeof value === 'string') return value.trim().length > 0;
   if (Array.isArray(value)) return value.length > 0;
