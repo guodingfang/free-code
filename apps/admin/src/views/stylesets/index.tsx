@@ -1,12 +1,14 @@
 import { defineComponent, reactive, ref, onMounted } from 'vue';
 import { ElButton, ElMessage, ElMessageBox, ElSpace, ElTag } from 'element-plus';
-import { Plus } from '@element-plus/icons-vue';
+import { MagicStick, Plus } from '@element-plus/icons-vue';
 import type { StyleSet, StyleSetStatus } from '@free-code/types';
 import { readStyleSetMode, sanitizeStyleSetTokens, STYLE_SET_MODE_LABELS } from '@free-code/types';
 import { getStyleSetListApi, deleteStyleSetApi } from '@/api';
 import { VxeGridWrap, TableGrid, type ITableColumn } from '@free-code/plugins/vxe-grid';
 import { Card, Page, Pagination, SearchForm, type FormSchemaItem } from '@free-code/ui';
 import StyleSetFormDialog from './components/StyleSetFormDialog';
+import AiStyleSetDialog from './components/AiStyleSetDialog';
+import type { StyleSetAiDraft } from './ai/styleSetAi';
 
 const STATUS_LABEL: Record<string, string> = { enabled: '启用', disabled: '停用' };
 const STATUS_TAG: Record<StyleSetStatus, 'success' | 'info'> = { enabled: 'success', disabled: 'info' };
@@ -25,6 +27,10 @@ export default defineComponent({
 
     const dialogVisible = ref(false);
     const editing = ref<StyleSet | null>(null);
+
+    // AI 生成：先出草稿，再带着草稿打开新建表单（保存仍由用户确认）
+    const aiVisible = ref(false);
+    const aiDraft = ref<StyleSetAiDraft | null>(null);
 
     const load = async () => {
       loading.value = true;
@@ -50,11 +56,20 @@ export default defineComponent({
 
     const openCreate = () => {
       editing.value = null;
+      aiDraft.value = null;
       dialogVisible.value = true;
     };
 
     const openEdit = (row: StyleSet) => {
       editing.value = row;
+      aiDraft.value = null;
+      dialogVisible.value = true;
+    };
+
+    const handleAiApply = (draft: StyleSetAiDraft) => {
+      editing.value = null;
+      aiDraft.value = draft;
+      aiVisible.value = false;
       dialogVisible.value = true;
     };
 
@@ -135,10 +150,16 @@ export default defineComponent({
           <VxeGridWrap columns={columns} data={list.value} loading={loading.value} autoHeight>
             {{
               'grid-header': () => (
-                <ElButton type="primary" onClick={openCreate}>
-                  <Plus />
-                  新建样式集
-                </ElButton>
+                <div class="flex items-center gap-2">
+                  <ElButton onClick={() => (aiVisible.value = true)}>
+                    <MagicStick />
+                    AI 生成样式集
+                  </ElButton>
+                  <ElButton type="primary" onClick={openCreate}>
+                    <Plus />
+                    新建样式集
+                  </ElButton>
+                </div>
               ),
               'grid-footer': () => (
                 <Pagination
@@ -184,7 +205,13 @@ export default defineComponent({
           </VxeGridWrap>
         </Card>
 
-        <StyleSetFormDialog v-model={dialogVisible.value} styleSet={editing.value} onSaved={load} />
+        <StyleSetFormDialog
+          v-model={dialogVisible.value}
+          styleSet={editing.value}
+          draft={aiDraft.value}
+          onSaved={load}
+        />
+        <AiStyleSetDialog v-model={aiVisible.value} onApply={handleAiApply} />
       </Page>
     );
   },

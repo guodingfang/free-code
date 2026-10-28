@@ -1,4 +1,4 @@
-import { defineComponent, ref, computed, onMounted, onBeforeUnmount, PropType } from 'vue';
+import { defineComponent, ref, computed, onMounted, onBeforeUnmount, watch, PropType } from 'vue';
 import EditorFreeRender from '@/components/EditorFreeRender';
 import { Tool, ToolBar } from './components';
 import { debounce } from 'lodash-es';
@@ -54,6 +54,16 @@ export default defineComponent({
     const handleJumpToHistory = (index: number) => {
       editorStore.jumpToHistory(index);
     };
+
+    // AI 应用 / 撤销 / 重做会整体换掉 DOM：旧的 hover 节点已脱离文档，
+    // 不清掉会在画布上残留一个空高亮框
+    watch(
+      () => editorStore.schemaRevision,
+      () => {
+        hoverTarget.value = null;
+      },
+      { flush: 'post' },
+    );
 
     // 键盘快捷键
     const handleKeydown = (event: KeyboardEvent) => {

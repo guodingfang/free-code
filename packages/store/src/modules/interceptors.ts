@@ -28,7 +28,7 @@ export interface InterceptShort {
   kind: 'mock' | 'fail';
   /** mock：直接作为成功 data（不发请求） */
   data?: any;
-  /** fail：错误信息（走失败路径；有 mockData 则照常回退） */
+  /** fail：错误信息（走失败路径；加载报错，不回退 mock） */
   message?: string;
 }
 

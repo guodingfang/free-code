@@ -22,6 +22,13 @@ export interface HistorySnapshot {
   apis: Record<string, ApiDefinition>;
 }
 
+/** AI 应用的页面结构：结构 + 扁平数据 + 需要新增的接口定义（接口只增不改） */
+export interface ApplyPageSchemaPayload {
+  elements: ComItemType[];
+  elementsMap: Record<string, ComponentEntryType>;
+  apis?: Record<string, ApiDefinition>;
+}
+
 export interface EditorState {
   selectedElement: { type: string; id: string } | null;
   isUpdateToolbar: boolean;
@@ -29,8 +36,16 @@ export interface EditorState {
   isPreview: boolean;
   /** 左侧面板是否展开（Header 统计入口与编辑器页面共用，跨组件保持同步） */
   leftPanelOpen: boolean;
+  /** AI 助手弹框是否打开（顶栏入口与画布浮动工具条共用，跨组件保持同步） */
+  aiAssistantOpen: boolean;
   /** 左侧面板当前 Tab（取值见 apps/editor/src/config/leftPanel.ts 的 LEFT_PANEL_TABS） */
   leftPanelTab: string;
+  /**
+   * 页面结构的「代」计数：AI 应用 / 撤销 / 重做 / 历史跳转都会 +1。
+   * 依赖整个 elements 树的外部面板（PageData 的 JSON 基线、画布 hover 指示器）按它刷新，
+   * 不必深度 watch 整棵结构。
+   */
+  schemaRevision: number;
   _historyPast: HistorySnapshot[];
   _historyFuture: HistorySnapshot[];
   _undoing: boolean;
@@ -45,6 +60,8 @@ export const useEditorStore = defineStore('editor', {
       isPreview: false,
       leftPanelOpen: true,
       leftPanelTab: '1',
+      aiAssistantOpen: false,
+      schemaRevision: 0,
       _historyPast: [],
       _historyFuture: [],
       _undoing: false,
@@ -78,6 +95,11 @@ export const useEditorStore = defineStore('editor', {
       this.leftPanelOpen = open;
     },
 
+    /** AI 助手弹框开关：顶栏按钮、选中元素的浮动工具条都走这里 */
+    setAiAssistantOpen(open: boolean) {
+      this.aiAssistantOpen = open;
+    },
+
     // ========== History（撤销/重做） ==========
 
     _captureHistory(label: string = '操作') {
@@ -109,6 +131,7 @@ export const useEditorStore = defineStore('editor', {
       pageStore.apis = snapshot.apis;
       useDataStore().syncApis(pageStore.apis);
       this._undoing = false;
+      this.schemaRevision += 1;
     },
 
     redo() {
@@ -127,6 +150,7 @@ export const useEditorStore = defineStore('editor', {
       pageStore.apis = snapshot.apis;
       useDataStore().syncApis(pageStore.apis);
       this._undoing = false;
+      this.schemaRevision += 1;
     },
 
     jumpToHistory(index: number) {
@@ -152,9 +176,37 @@ export const useEditorStore = defineStore('editor', {
       pageStore.apis = snapshot.apis;
       useDataStore().syncApis(pageStore.apis);
       this._undoing = false;
+      this.schemaRevision += 1;
     },
 
     // ========== 添加 ==========
+
+    /**
+     * 应用 AI 返回的整页结构（编辑器「应用到画布」的唯一入口）。
+     *
+     * - 结构 + 数据整体替换：`elements` 与 `elementsMap` 来自同一份归一化结果，不能拆开写；
+     * - 接口**只增不改不删**：出站投影已脱敏/裁剪，覆盖已有定义会丢掉 headers / requestArgs 等；
+     * - 先拍历史快照，Ctrl+Z 可整体回滚这三项（`HistorySnapshot` 正好覆盖它们）；
+     * - 不自动保存、不 `forceAutoLoad`：新元素挂载时自行 `ensureLoaded`。
+     */
+    applyPageSchema({ elements, elementsMap, apis }: ApplyPageSchemaPayload) {
+      const pageStore = usePageStore();
+      this._captureHistory('应用 AI 页面结构');
+      pageStore.elements = elements;
+      pageStore.elementsMap = elementsMap;
+      if (apis && Object.keys(apis).length) {
+        const merged: Record<string, ApiDefinition> = { ...(pageStore.apis || {}) };
+        Object.keys(apis).forEach((apiId) => {
+          if (!merged[apiId]) merged[apiId] = apis[apiId];
+        });
+        // setApis 同时同步 dataStore，新增的 autoLoad 接口会按惯例排队加载
+        pageStore.setApis(merged);
+      }
+      this.selectedElement = null;
+      this.isUpdateToolbar = !this.isUpdateToolbar;
+      this.isUpdateProps = !this.isUpdateProps;
+      this.schemaRevision += 1;
+    },
 
     addElement(element: ComponentType) {
       this._captureHistory(`添加 ${element.name || element.type}`);

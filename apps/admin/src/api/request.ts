@@ -15,7 +15,6 @@ function createRequestClient(baseURL: string, options?: RequestClientOptions) {
     fulfilled: (config) => {
       const token = getAccessToken();
 
-      console.log('🚀 ~ createRequestClient ~ token:', token);
       if (token && !config.headers.has('authorization')) {
         config.headers.set('authorization', formatAccessToken(token));
       }

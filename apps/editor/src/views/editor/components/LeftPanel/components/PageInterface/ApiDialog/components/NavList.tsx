@@ -2,7 +2,7 @@ import { defineComponent, h, type PropType } from 'vue';
 import { ElScrollbar } from 'element-plus';
 import { cn } from '@/utils/cn';
 import type { ApiPanelSection } from '../types';
-import { navClass, navCountClass, navInnerClass, navItemActiveClass, navItemClass } from '../styles';
+import { navClass, navCountClass, navInnerClass, navItemActiveClass, navItemClass, navSuffixClass } from '../styles';
 
 /** 左侧分区导航：图标 + 名称 + 数量 */
 export default defineComponent({
@@ -28,7 +28,9 @@ export default defineComponent({
               >
                 <span class="nav-icon">{h(section.icon)}</span>
                 <span>{section.label}</span>
-                {section.count !== undefined ? (
+                {section.suffix ? (
+                  <span class={navSuffixClass}>{section.suffix}</span>
+                ) : section.count !== undefined ? (
                   <span class={cn(navCountClass, active ? 'text-primary' : 'text-foreground-disabled')}>
                     {section.count}
                   </span>

@@ -10,6 +10,9 @@ dist-ssr
 # which keeps the pattern narrow enough not to swallow real sources.
 .probe*
 
+# 端到端脚本的运行产物（CDP 截图等），只在本机看，不入库
+.artifacts/
+
 # Turbo
 .turbo
 

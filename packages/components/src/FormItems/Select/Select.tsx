@@ -5,9 +5,10 @@ import { readPopperClass, useThemePopperClass } from '../../Abstract/useThemePop
 import { ElFormItem, ElSelect } from 'element-plus';
 import { useFieldValue } from '../useFieldValue';
 
-export default defineComponent<ComponentType & { componentRef: any }>({
+export default defineComponent<ComponentType & { componentRef: any; onChange?: Function }>({
   props: {
     ...BaseComponent.props,
+    onChange: Function,
   },
   setup(props) {
     const model = useFieldValue(() => props.config);
@@ -28,7 +29,13 @@ export default defineComponent<ComponentType & { componentRef: any }>({
           : [];
       return (
         <ElFormItem {...config.props.formItem} style={config?.style} data-id={id} data-type={type}>
-          <ElSelect {...rest} options={list} popperClass={popperClass()} v-model={model.value} />
+          <ElSelect
+            {...rest}
+            options={list}
+            popperClass={popperClass()}
+            v-model={model.value}
+            onChange={(value: any) => props.onChange?.(value)}
+          />
         </ElFormItem>
       );
     };

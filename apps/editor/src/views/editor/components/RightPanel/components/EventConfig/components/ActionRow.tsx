@@ -24,6 +24,11 @@ export default defineComponent({
       const event = props.event;
       const index = props.index;
       const inMulti = props.inMulti;
+      // 接口类动作显示数据源名称（找不到时回退 id），页面里重命名后这里跟着变
+      const summaryText = actionSummary(props.action, api.apiNameOf);
+      const actionApiId = props.action?.params?.apiId ? String(props.action.params.apiId) : '';
+      // 同名数据源可能重复：悬浮时补上 id 便于区分（行内宽度有限，只显示名称）
+      const tooltipText = actionApiId && api.apiNameOf(actionApiId) ? `${summaryText}（${actionApiId}）` : summaryText;
       return (
         <SortableRow
           type="EVENT_ACTION"
@@ -42,7 +47,7 @@ export default defineComponent({
                 <ElCheckbox modelValue={api.isChecked(event.value, index)} style={{ pointerEvents: 'none' }} />
               ) : null}
               <ElTooltip
-                content={actionSummary(props.action)}
+                content={tooltipText}
                 placement="top"
                 show-after={300}
                 // effect 固定 dark：popper 背景用 var(--el-popper-bg-color-dark)、文字用 var(--el-bg-color)，
@@ -50,7 +55,7 @@ export default defineComponent({
                 effect="dark"
                 style={{ flex: '1', minWidth: '0' }}
               >
-                <div class={summary}>{actionSummary(props.action)}</div>
+                <div class={summary}>{summaryText}</div>
               </ElTooltip>
               {!inMulti ? (
                 <Button size="small" onClick={() => api.openEdit(event, index)}>

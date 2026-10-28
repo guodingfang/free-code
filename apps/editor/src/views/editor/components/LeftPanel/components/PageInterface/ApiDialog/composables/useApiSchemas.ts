@@ -9,6 +9,8 @@ export interface ApiSchemasOptions {
   autoLoad: () => boolean;
   sourceType: () => ApiSourceType;
   method: () => string;
+  /** 开启「使用 Mock 数据」时不发真实请求：接口地址不再必填 */
+  useMock: () => boolean;
 }
 
 export interface ApiSchemasApi {
@@ -73,13 +75,14 @@ export function useApiSchemas(options: ApiSchemasOptions): ApiSchemasApi {
   /** Tab① 入参：请求怎么发（静态基础值单独成段，见 staticArgsSchema） */
   const apiRequestSchema = computed<FormSchemaItem[]>(() => {
     const isReadonly = options.readonly();
+    const usingMock = options.useMock();
     return [
       {
         value: 'url',
         label: '接口地址',
         type: 'input',
-        required: true,
-        placeholder: '接口地址 url',
+        required: !usingMock,
+        placeholder: usingMock ? '已使用 Mock 数据，可不填真实地址' : '接口地址 url',
         props: { disabled: isReadonly },
       },
       {

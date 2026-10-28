@@ -96,4 +96,5 @@ export default {
       width: '250px',
     },
   },
+  events: [{ value: 'onChange', name: '值变更事件' }],
 };

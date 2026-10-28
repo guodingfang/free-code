@@ -8,7 +8,7 @@ const ROW_KEY_SCAN_LIMIT = 20;
 /**
  * 当前选中组件所绑定接口的「返回字段」视图（数据字段 / 配置字段 / X 轴字段这类下拉共用）。
  *
- * - `payload` 与运行时同一口径：已加载数据 → mockData → 静态 data；
+ * - `payload` 样例口径：已加载数据 → mockData（样例） → 静态 data；
  * - `candidateKeys` 接口返回的顶层键优先，契约出参兜底（接口还没跑过时也能选），数组值排在前面
  *   （数据字段要的就是数组）；
  * - `dataRows` / `rowKeys` 再往下走一层：按组件当前的 `dataField` 取到数据数组，供 X 轴字段等行级下拉使用；

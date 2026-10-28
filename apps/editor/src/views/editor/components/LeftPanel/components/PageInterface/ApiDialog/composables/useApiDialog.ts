@@ -1,8 +1,8 @@
 import { computed, ref, watch } from 'vue';
-import { usePageStore } from '@free-code/store';
+import { useDataStore, usePageStore } from '@free-code/store';
 import type { ApiDefinition } from '@free-code/types';
 import type { ApiDialogApi, ApiDialogProps } from '../types';
-import { clone } from '../utils';
+import { clone, formatMockJson, mockDataError } from '../utils';
 import { useApiForm } from './useApiForm';
 import { useApiMountTree } from './useApiMountTree';
 import { useApiSchemas } from './useApiSchemas';
@@ -22,6 +22,7 @@ export function useApiDialog(
   emit: (event: 'update:modelValue', value: boolean) => void,
 ): ApiDialogApi {
   const pageStore = usePageStore();
+  const dataStore = useDataStore();
 
   const formRefCommon = ref<FormValidateRef>();
   const formRefRequest = ref<FormValidateRef>();
@@ -43,6 +44,7 @@ export function useApiDialog(
     autoLoad: () => formApi.form.autoLoad,
     sourceType: () => formApi.form.sourceType,
     method: () => formApi.form.method,
+    useMock: () => formApi.form.useMock,
   });
   const interceptors = useApiInterceptors({ data: () => props.data });
   const contract = useApiContract({
@@ -57,6 +59,7 @@ export function useApiDialog(
     isEdit: () => formApi.isEdit.value,
     sourceType: () => formApi.form.sourceType,
     resultData: () => formApi.form.resultData,
+    useMock: () => formApi.form.useMock,
     interceptorRuleCount: interceptors.interceptorRuleCount,
     contractFieldCount: contract.contractFieldCount,
   });
@@ -65,6 +68,25 @@ export function useApiDialog(
     responseSample: () => contract.responseSample.value,
     writes: () => formApi.form.variableWrites,
   });
+
+  // —— Mock 数据 ——
+  // 草稿即真值：开关与 JSON 文本都由表单承载，保存时 toDef 统一落库；
+  // 即时错误既给面板内联提示，也是保存前的拦截条件（非法 JSON 不落库）。
+  const mockError = computed(() => mockDataError(formApi.form.useMock, formApi.form.mockDataText));
+  /** 运行时已加载的数据（与 load 后写进 apiState.data 的同一份，已解信封、已过后置拦截器） */
+  const mockLiveData = computed<any>(() => dataStore.states?.[formApi.form.id]?.data);
+  const mockLiveAvailable = computed(() => mockLiveData.value !== undefined);
+
+  const fillMockFromLive = () => {
+    if (mockLiveData.value === undefined) return;
+    formApi.form.mockDataText = JSON.stringify(mockLiveData.value, null, 2) ?? '';
+  };
+  const formatMock = () => {
+    formApi.form.mockDataText = formatMockJson(formApi.form.mockDataText);
+  };
+  const clearMock = () => {
+    formApi.form.mockDataText = '';
+  };
 
   const init = () => {
     navigation.resetTab();
@@ -108,6 +130,12 @@ export function useApiDialog(
         await validate(formRefExtra.value, 'content');
       }
     } catch {
+      return;
+    }
+    // Mock 草稿：非法 JSON / 开关开启但为空时不落库，切到 Mock 分区把内联错误露出来。
+    // readonly（reference 只回写契约）走 clone 分支，不拿表单 mock 覆盖模块 wire。
+    if (!props.readonly && formApi.form.sourceType === 'api' && mockError.value) {
+      navigation.activeTab.value = 'mock';
       return;
     }
     const contractValue = contract.resolveContract();
@@ -160,6 +188,12 @@ export function useApiDialog(
     staticArgsOpen,
     isBodyMethod: schemas.isBodyMethod,
     setRequestArgs: (rows) => (formApi.form.requestArgs = rows),
+
+    mockError,
+    mockLiveAvailable,
+    fillMockFromLive,
+    formatMock,
+    clearMock,
 
     apiResponseSchema: schemas.apiResponseSchema,
     variables: computed(() => pageStore.variables || []),

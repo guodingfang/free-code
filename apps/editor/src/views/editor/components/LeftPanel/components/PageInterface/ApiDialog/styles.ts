@@ -24,6 +24,7 @@ export const navItemActiveClass =
   'data-[active=true]:bg-primary/[0.12] data-[active=true]:font-medium data-[active=true]:text-primary data-[active=true]:hover:bg-primary/[0.12] data-[active=true]:hover:text-primary';
 
 export const navCountClass = 'ml-auto text-[11px] tabular-nums';
+export const navSuffixClass = 'ml-auto text-[11px] font-normal text-primary';
 
 export const panelClass = 'flex-1 basis-0 min-w-0 min-h-0 flex flex-col';
 
@@ -61,6 +62,24 @@ export const previewBodyClass = 'px-3 pt-2.5 pb-3';
 
 export const readonlyBadgeClass =
   'text-[12px] leading-[18px] rounded-[3px] px-1.5 text-[var(--el-color-warning)] bg-[rgba(230,162,60,0.14)]';
+
+/** Mock 数据分区：开关卡片 + 工具条 + 内联错误 */
+export const mockSwitchCardClass =
+  'flex items-start justify-between gap-4 rounded-lg border border-[var(--el-border-color-lighter)] bg-[var(--el-fill-color-lighter)] px-3 py-2.5';
+export const mockSwitchTextClass = 'min-w-0 flex-1';
+export const mockSwitchTitleClass =
+  'flex items-center gap-2 text-[13px] font-semibold text-[var(--el-text-color-primary)]';
+export const mockStatusOnClass = 'text-[11px] leading-4 rounded-full px-1.5 font-normal text-primary bg-primary/10';
+export const mockStatusOffClass =
+  'text-[11px] leading-4 rounded-full px-1.5 font-normal text-[var(--el-text-color-secondary)] bg-[var(--el-fill-color)]';
+export const mockToolbarClass = 'mt-4 mb-2 flex items-center justify-between gap-3';
+export const mockToolbarTitleClass = 'text-[13px] font-semibold text-[var(--el-text-color-primary)]';
+export const mockToolbarActionsClass = 'flex items-center gap-2';
+export const mockErrorClass =
+  'mt-2 whitespace-pre-wrap rounded border border-danger/35 bg-danger/[0.08] px-2 py-1.5 text-[12px] leading-[18px] text-danger';
+/** 入参分区的提示：开启 Mock 后真实请求不会发出 */
+export const mockNoticeClass =
+  'mb-3 rounded-lg border border-primary/25 bg-primary/[0.06] px-2.5 py-2 text-[12px] leading-[18px] text-[var(--el-text-color-secondary)]';
 
 export const footerClass = 'flex items-center justify-between gap-3';
 export const footerMetaClass = 'flex items-center gap-2 min-w-0 text-[12px] text-[var(--el-text-color-secondary)]';

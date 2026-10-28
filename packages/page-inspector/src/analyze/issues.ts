@@ -170,13 +170,24 @@ export function collectIssues(
 
   // —— 接口配置 ——
   Object.entries(apis).forEach(([apiId, definition]) => {
-    if (definition?.sourceType === 'api' && !definition.url) {
+    // 使用 Mock 数据时运行时不发请求，缺地址不是问题；但 mock 内容不能为空
+    const usesMock = definition?.useMock === true;
+    if (definition?.sourceType === 'api' && !definition.url && !usesMock) {
       addIssue({
         id: `api-missing-url:${apiId}`,
         severity: 'warning',
         category: 'config',
         title: '接口未配置地址',
         detail: `接口「${definition.name || apiId}」（${apiId}）的源类型是接口，但没有填写请求地址，调用时会失败。`,
+      });
+    }
+    if (definition?.sourceType === 'api' && usesMock && definition.mockData === undefined) {
+      addIssue({
+        id: `api-mock-missing:${apiId}`,
+        severity: 'warning',
+        category: 'config',
+        title: '已开启 Mock 数据但内容为空',
+        detail: `接口「${definition.name || apiId}」（${apiId}）开启了「使用 Mock 数据」，但未配置 Mock 内容，加载时会报错。`,
       });
     }
     // 回写变量：字段级映射（variableWrites）逐条校验；存量单变量写法等价于一条「整体写入」

@@ -1,6 +1,6 @@
 import { computed, defineAsyncComponent, ref } from 'vue';
 import type { ComputedRef, Ref } from 'vue';
-import { useEditorStore } from '@free-code/store';
+import { useEditorStore, usePageStore } from '@free-code/store';
 import type { Action } from '@free-code/types';
 // 转换函数走深导入（纯函数）；编辑弹窗从桶入口动态取 —— 桶里带 vue-flow + monaco，不能静态引用
 import { flowToEvent } from '@free-code/flow/utils/flowConverter';
@@ -19,6 +19,8 @@ export interface EventConfigApi {
   selected: ComputedRef<any>;
   capEvents: ComputedRef<Array<{ value: string; name: string }>>;
   findBinding: (eventName: string) => any;
+  /** 数据源 id → 名称（动作摘要显示接口名，找不到时调用方回退显示 id） */
+  apiNameOf: (apiId: string) => string | undefined;
 
   // —— 动作编辑弹窗 ——
   editState: Ref<{ event: { value: string; name: string }; index: number; isNew: boolean } | null>;
@@ -52,6 +54,9 @@ export interface EventConfigApi {
  */
 export function useEventConfig(): EventConfigApi {
   const editorStore = useEditorStore();
+  const pageStore = usePageStore();
+
+  const apiNameOf = (apiId: string): string | undefined => pageStore.apis?.[apiId]?.name;
 
   // ===== 流程编辑器状态 =====
   const flowVisible = ref(false);
@@ -174,6 +179,7 @@ export function useEventConfig(): EventConfigApi {
     selected,
     capEvents,
     findBinding,
+    apiNameOf,
 
     editState,
     currentAction,

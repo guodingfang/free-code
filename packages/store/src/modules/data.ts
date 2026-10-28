@@ -152,11 +152,6 @@ function resolveEnvUrl(definition: ApiDefinition, env?: string): string {
   return definition.url || '';
 }
 
-/** api 数据源是否配置了可请求端点（url 或任一环境地址）；无端点时只能依赖 mock 样例 */
-function hasEndpoint(definition: ApiDefinition): boolean {
-  return !!(definition.url || definition.stgApi || definition.preApi || definition.prdApi);
-}
-
 /** 解析响应包络：按 result 映射校验 code 并提取 data 字段 */
 function parseResult(definition: ApiDefinition, raw: any): any {
   const { result } = definition;
@@ -450,13 +445,13 @@ export const useDataStore = defineStore('data', {
     },
 
     /**
-     * 核心加载：sourceType 分发，真实请求优先、失败回退 mock，包络解析，错误记录。
-     * mockData 语义：注册中心/样例给前端的兜底数据——仅当 api 源未配置任何端点、
-     * 或真实请求失败（后端未连通/未部署/业务失败）时才回退；避免事件/查询触发的
-     * 加载永远被 mock 短路（不发请求、参数不生效，表现为「接口没被触发」）。
+     * 核心加载：sourceType 分发，包络解析，错误记录。
+     * mockData 语义：**只由 `useMock` 开关决定**。为 true 时不发真实请求、直接以 mock 为数据
+     *（缺 mock 内容则报错）；为 false / 未设置时完全不使用 mock —— 正常请求，失败也不回退。
      *
-     * 拦截器：仅 sourceType==='api'。前置（before）在真实请求前执行（见 dispatch），
-     * 后置（after）对「最终将写入 apiState.data 的结果」（含无端点 mock / 失败回退 mock）统一加工。
+     * 拦截器：仅 sourceType==='api'。前置（before）只在真实请求路径上执行（见 dispatch，
+     * 使用 mock 时没有请求可拦截）；后置（after）对「最终将写入 apiState.data 的结果」
+     *（含 mock 结果）统一加工。
      */
     async load(
       apiId: string,
@@ -483,25 +478,18 @@ export const useDataStore = defineStore('data', {
       try {
         let finalData: any;
         let finalRaw: any;
-        // api 源未配置任何端点：无法发请求，直接用 mock 样例（无 mock 则交给 dispatch 抛错上报）
-        if (definition.sourceType === 'api' && !hasEndpoint(definition) && definition.mockData !== undefined) {
+        if (definition.sourceType === 'api' && definition.useMock === true) {
+          // 开启「使用 Mock 数据」：不请求，直接以 mock 为数据（mock 已是解包后的数据体）。
+          // 没配 mock 内容视为配置错误——不能再悄悄回落去发真实请求。
+          if (definition.mockData === undefined) {
+            throw new Error(`数据源 ${definition.name || apiId} 已开启 Mock 数据，但未配置 Mock 内容`);
+          }
           finalData = definition.mockData;
           finalRaw = definition.mockData;
         } else {
-          try {
-            const result = await this.dispatch(definition, mergedParams, mergedArgModes);
-            finalData = result.data;
-            finalRaw = result.raw;
-          } catch (error) {
-            // 兜底：真实请求失败（网络 / HTTP / 业务码不符）→ 回退 mock 样例，数据视为就绪
-            if (definition.mockData !== undefined) {
-              console.warn(`[DataEngine] 数据源 ${definition.name || apiId} 请求失败，已回退 mock 样例:`, error);
-              finalData = definition.mockData;
-              finalRaw = definition.mockData;
-            } else {
-              throw error;
-            }
-          }
+          const result = await this.dispatch(definition, mergedParams, mergedArgModes);
+          finalData = result.data;
+          finalRaw = result.raw;
         }
         // 后置拦截器：对将写入 apiState.data 的结果统一加工（rawData 保持原始）
         if (definition.sourceType === 'api') {

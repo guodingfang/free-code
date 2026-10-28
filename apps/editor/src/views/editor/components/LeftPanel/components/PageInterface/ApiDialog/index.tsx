@@ -7,6 +7,7 @@ import NavList from './components/NavList';
 import DialogFooter from './components/DialogFooter';
 import BasicPanel from './components/panels/BasicPanel';
 import RequestPanel from './components/panels/RequestPanel';
+import MockPanel from './components/panels/MockPanel';
 import ResponsePanel from './components/panels/ResponsePanel';
 import InterceptorPanel from './components/panels/InterceptorPanel';
 import ContractPanel from './components/panels/ContractPanel';
@@ -26,7 +27,7 @@ import {
 /**
  * 数据源新增/编辑弹框。
  * - modelValue 控制显隐；data 为 null 时是「新增」，否则是「编辑」
- * - sourceType='api' 时：左侧分区导航（基础信息 / 入参 / 出参 / 拦截器 / VO·DTO 契约），
+ * - sourceType='api' 时：左侧分区导航（基础信息 / 入参 / Mock 数据 / 出参 / 拦截器 / VO·DTO 契约），
  *   右侧展示当前分区；各段为独立 FormList，保存时按序聚合校验、失败自动切到对应分区；
  *   其余类型为「基础信息 / 数据内容」两个分区
  * - 契约仅随接口源保存；reference（只读）时契约区展示「来自模块 · 只读」
@@ -39,7 +40,7 @@ export default defineComponent({
     readonly: { type: Boolean, default: false },
     /** readonly 时仍放开契约 Tab 编辑（reference 模块接口：wire 字段跟随模块只读，VO/DTO 契约按页面维护） */
     editableContract: { type: Boolean, default: false },
-    /** 打开时默认激活的 Tab：request / response / interceptor / contract */
+    /** 打开时默认激活的 Tab：request / mock / response / interceptor / contract */
     initialTab: { type: String, default: 'request' },
   },
   emits: ['update:modelValue'],
@@ -124,6 +125,7 @@ export default defineComponent({
                 {api.form.sourceType === 'api' ? (
                   <>
                     <RequestPanel api={api} />
+                    <MockPanel api={api} />
                     <ResponsePanel api={api} />
                     <InterceptorPanel api={api} />
                     <ContractPanel api={api} />

@@ -4,9 +4,10 @@ import { BaseComponent } from '../../Abstract';
 import { ElFormItem, ElInputNumber } from 'element-plus';
 import { useFieldValue } from '../useFieldValue';
 
-export default defineComponent<ComponentType & { componentRef: any }>({
+export default defineComponent<ComponentType & { componentRef: any; onChange?: Function }>({
   props: {
     ...BaseComponent.props,
+    onChange: Function,
   },
   setup(props) {
     const model = useFieldValue(() => props.config);
@@ -14,7 +15,11 @@ export default defineComponent<ComponentType & { componentRef: any }>({
       const { id, type, config } = props;
       return (
         <ElFormItem {...config.props.formItem} style={config?.style} data-id={id} data-type={type}>
-          <ElInputNumber {...config.props.formWrap} v-model={model.value} />
+          <ElInputNumber
+            {...config.props.formWrap}
+            v-model={model.value}
+            onChange={(value: any) => props.onChange?.(value)}
+          />
         </ElFormItem>
       );
     };

@@ -5,6 +5,8 @@ import type { ApiDefinition, ContractField } from '@free-code/types';
  * 契约优先、样例兜底：有 contract 时用契约候选（candidates.ts），无契约时用这里的样例推断。
  *
  * 取值优先级：liveData(运行时) → mockData → static data（带 result.data 信封时解包络）。
+ * `useMock === true` 时 mock 是显式数据源：优先于 liveData，且按运行时口径**整份当数据体**
+ *（不再尝试解 result.data 信封）。
  */
 
 /** 判定一个对象是否是「纯数据对象」 */
@@ -24,15 +26,19 @@ export function scalarTypeOf(value: unknown): ScalarContractType {
  * 解出接口响应的数据载荷：
  * - sourceType='static' → definition.data 即载荷；
  * - sourceType='api' → 优先 mockData；若带 result.data 且 mockData 是信封（含该路径）则解包络；
- *   否则退回原始值。
+ *   否则退回原始值。`useMock === true` 时 mockData 已是数据体，直接整份返回。
  * 运行时数据由调用方经 liveData 传入并优先（编辑态下接口可能已真实加载）。
  */
 export function payloadOfApi(definition: ApiDefinition | undefined, liveData?: unknown): unknown {
-  if (liveData !== undefined) return liveData;
+  const forcedMock =
+    definition?.sourceType === 'api' && definition.useMock === true && definition.mockData !== undefined;
+  if (liveData !== undefined && !forcedMock) return liveData;
   if (!definition) return undefined;
   if (definition.sourceType === 'static') return definition.data;
   if (definition.mockData !== undefined) {
     const raw: unknown = definition.mockData;
+    // 强制 mock 与运行时 load 同口径：mock 即「已解信封」的数据体，不再二次解包
+    if (forcedMock) return raw;
     const dataPath = definition.result?.data;
     if (dataPath && isPlainObject(raw)) {
       const unwrapped = raw[dataPath];

@@ -3,7 +3,7 @@ import { getBoundingClientRect } from '@/utils/editor';
 import { confirmDelete } from '@/utils/confirm';
 import { useEditorStore } from '@free-code/store';
 import { IconButton } from '@free-code/ui';
-import { ArrowUp, ArrowDown, Copy, Trash2 } from '@free-code/icons';
+import { ArrowUp, ArrowDown, Copy, Sparkles, Trash2 } from '@free-code/icons';
 import './index.scss';
 
 type ElementRect = { width?: number; height?: number; top?: number; left?: number };
@@ -76,6 +76,20 @@ export default defineComponent({
             >
               {editorStore.selectElementMap ? <div class="tool-name">{editorStore.selectElementMap?.name}</div> : null}
               <div class="tool-actions">
+                {/* 选中元素后可直接让 AI 改它：打开弹框时会带着这个选中项作为上下文 */}
+                <IconButton
+                  size={22}
+                  tip="AI 助手"
+                  placement="top"
+                  onClick={(event: MouseEvent) => {
+                    event.stopPropagation();
+                    editorStore.setAiAssistantOpen(true);
+                  }}
+                >
+                  <span class="tool-ai-icon">
+                    <Sparkles size={14} />
+                  </span>
+                </IconButton>
                 <IconButton
                   size={22}
                   tip="上移"

@@ -12,7 +12,7 @@ import type {
   VariableWriteRule,
 } from '@free-code/types';
 
-export type ApiPanelKey = 'basic' | 'request' | 'response' | 'interceptor' | 'contract' | 'content';
+export type ApiPanelKey = 'basic' | 'request' | 'mock' | 'response' | 'interceptor' | 'contract' | 'content';
 
 export interface ApiPanelSection {
   key: ApiPanelKey;
@@ -20,6 +20,8 @@ export interface ApiPanelSection {
   description: string;
   icon: any;
   count?: number;
+  /** 右侧状态文案（如 Mock 的「已启用」）；有值时优先于 count */
+  suffix?: string;
 }
 
 export interface ApiForm {
@@ -36,6 +38,10 @@ export interface ApiForm {
   method: 'GET' | 'POST' | 'PUT' | 'DELETE';
   params: string;
   body: string;
+  /** 是否强制使用 mock 数据（开启后运行时不发真实请求） */
+  useMock: boolean;
+  /** mock 数据 JSON 文本草稿（保存时解析成 definition.mockData） */
+  mockDataText: string;
   resultCode: string;
   resultCodeValue: string;
   resultData: string;
@@ -96,6 +102,18 @@ export interface ApiDialogApi {
   staticArgsOpen: Ref<boolean>;
   isBodyMethod: () => boolean;
   setRequestArgs: (rows: ApiArgRow[]) => void;
+
+  // —— Mock 数据 ——
+  /** mock JSON 的即时错误（空文本不算错；useMock 开启但为空也算错） */
+  mockError: ComputedRef<string | null>;
+  /** 运行时是否已有加载数据可供「从当前数据生成」 */
+  mockLiveAvailable: ComputedRef<boolean>;
+  /** 用运行时已加载的数据填充 mock JSON */
+  fillMockFromLive: () => void;
+  /** 格式化 mock JSON（非法时不动） */
+  formatMock: () => void;
+  /** 清空 mock JSON */
+  clearMock: () => void;
 
   // —— 出参 ——
   apiResponseSchema: ComputedRef<FormSchemaItem[]>;

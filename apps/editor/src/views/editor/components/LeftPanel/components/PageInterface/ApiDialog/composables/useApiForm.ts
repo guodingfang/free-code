@@ -40,6 +40,8 @@ export function useApiForm(options: { data: () => ApiDefinition | null }): ApiFo
       method: data.method || 'GET',
       params: data.params ? JSON.stringify(data.params, null, 2) : '',
       body: data.body != null ? JSON.stringify(data.body, null, 2) : '',
+      useMock: data.useMock === true,
+      mockDataText: data.mockData === undefined ? '' : (JSON.stringify(data.mockData, null, 2) ?? ''),
       resultCode: data.result?.code ?? 'code',
       resultCodeValue: String(data.result?.codeValue ?? 0),
       resultData: data.result?.data ?? 'data',
@@ -94,8 +96,11 @@ export function useApiForm(options: { data: () => ApiDefinition | null }): ApiFo
         data: form.resultData || 'data',
         msg: form.resultMsg || 'msg',
       };
-      // 编辑时保留表单未承载的既有字段（mockData 是样例推断的来源之一，不能丢）
-      if (data?.mockData !== undefined) definition.mockData = data.mockData;
+      // Mock：开关只在开启时写字段（关闭即删除）；数据体始终从草稿重建，
+      // 这样清空 mock 也能真正落库为空（旧逻辑「保留既有 mockData」会让清空失效）。
+      if (form.useMock) definition.useMock = true;
+      const mockData = parseJson(form.mockDataText);
+      if (mockData !== undefined) definition.mockData = mockData;
       // 接口级请求参数：接口是唯一来源（自动加载 / 组件绑定 / 事件调用共用），
       // 与 autoLoad 开关无关，始终保存；清空即删除该字段。
       const requestArgs = rowsToApiArgs(form.requestArgs, apiArgDefaultMode(form.method));

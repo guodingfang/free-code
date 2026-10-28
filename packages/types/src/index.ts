@@ -446,8 +446,18 @@ export interface ApiDefinition {
    * 组件被删除后 id 悬空：运行时跳过，编辑器与页面检查给出提示。
    */
   autoLoadElementId?: string;
-  /** 兜底 mock 数据：api 源未配置端点或真实请求失败时回退；亦是契约样例推断的来源 */
+  /**
+   * Mock 数据（已解信封的数据体，运行时**直接**作为 data，不再二次解包）。
+   * **仅当 `useMock === true` 时被运行时使用**（不发真实请求）；关闭时完全不参与加载，
+   * 请求失败也不会回退到这里。同时仍是契约样例推断的来源。
+   */
   mockData?: any;
+  /**
+   * 是否使用 Mock 数据（仅 sourceType === 'api' 有效）。
+   * 为 true：跳过真实请求、直接用 mockData（缺失则加载报错）；
+   * 为 false / 未设置：正常请求，失败不回退 mock。
+   */
+  useMock?: boolean;
 
   // ===== sourceType === 'api' 专属（保留原 ApiType 丰富字段）=====
   url?: string;
@@ -549,7 +559,7 @@ export type BeforeRequestRule =
   | (RequestInterceptRuleBase & { op: 'setBody'; path?: string; value: unknown }) // body 型方法：path 空=整体替换
   | (RequestInterceptRuleBase & { op: 'setTimeout'; value: number | string })
   | (RequestInterceptRuleBase & { op: 'mock'; value: unknown }) // 短路：value 直接作为成功 data，不发请求
-  | (RequestInterceptRuleBase & { op: 'fail'; message: string }); // 短路：抛错 → 走失败路径（有 mockData 照常回退）
+  | (RequestInterceptRuleBase & { op: 'fail'; message: string }); // 短路：抛错 → 走失败路径（不回退 Mock 数据）
 
 /**
  * 后置拦截规则：对将写入 st.data 的结果顺序加工（st.rawData 保持原始不加工）。

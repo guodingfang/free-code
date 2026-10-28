@@ -1288,6 +1288,73 @@ pnpm --filter renderer typecheck
 
 ---
 
+## 14. AI 生成样式集（Admin）
+
+管理端「样式集管理」可以按自然语言需求生成一套 token 草稿：AI 只负责出值，**保存仍由用户确认**。前端实现见 `apps/admin/src/views/stylesets/ai/`（纯逻辑 + 请求编排）与 `components/AiStyleSetDialog.tsx`（弹框）。
+
+### 14.1 场景发现
+
+- 场景 **只能** 取自 `GET /api/ai/config` 返回的 `scenes`（AI 对接文档要求不要在前端发送未知 `scene`）。
+- 匹配顺序：先认 `style_generate / style_set_generate / style-set-generate / styleset_generate / theme_generate`，再按 `/style.*(set|theme|token)/i`、`/(set|theme|token).*generate/i` 兜底。
+- 找不到匹配场景时，入口按钮仍可见但发送被禁用，并展示「AI 服务未开通样式集生成场景（当前可用：…）」，把已开通的场景名原样列出。后端登记场景后即自动可用，前端不需要改。
+
+### 14.2 请求
+
+复用 `POST /api/ai/chat/stream`（SSE），请求体在 `packages/ai/src/stream/types.ts` 的 `AiStreamSceneRequest` 形状上扩展：
+
+```json
+{
+  "conversationId": "（meta 回填，用于「继续调整」）",
+  "scene": "style_generate",
+  "message": "绿色能源风格，浅色为主，主色深绿，圆角小",
+  "context": {
+    "styleSetSchema": {
+      "version": 1,
+      "locale": "zh-CN",
+      "mode": "both",
+      "tokens": [{ "key": "--primary-color", "label": "主题色", "group": "品牌色", "type": "color", "defaultLight": "#3185dc", "defaultDark": "#4a9eff" }],
+      "rules": ["只输出 JSON…", "tokens 的 key 必须取自 tokens 列表…"],
+      "outputExample": { "name": "青山绿主题", "mode": "light", "tokens": { "--primary-color": "#2f8f5b" } }
+    },
+    "currentStyleSet": { "name": "…", "description": "…", "mode": "light", "tokens": { "--primary-color": "#2f8f5b" } }
+  }
+}
+```
+
+- `styleSetSchema.tokens` 是 `STYLE_SET_TOKEN_KEYS` × `TOKEN_CATALOG` 的完整快照（85 项），也是模型唯一可用的 key 来源。
+- 第二轮及以后带 `currentStyleSet`（当前草稿），让后端在同一会话里做「在现有样式集上调整」；同时回传 `conversationId`。
+- `styleSetSchema` / `currentStyleSet` 只是 `context` 里的字段，后端不需要为样式集新增接口或 DTO。
+
+### 14.3 响应解析
+
+`done` 到达后按顺序尝试：
+
+1. `done.result.schema`（结构化）；
+2. `done.result.content` 或 `done.content` 里的 JSON（先剥 ```json 围栏，再试整段 `JSON.parse`，最后取首个 `{` 到末个 `}`）。
+
+接受的形状：`{ tokens }`、`{ styleSet: { tokens } }`、顶层直接是 token 键。处理规则：
+
+| 规则 | 行为 |
+| --- | --- |
+| key 不在 `STYLE_SET_TOKEN_KEYS` | 丢弃并列入 `ignoredKeys`，弹框里提示「已忽略词表外的键」 |
+| `mode` | 只接受 `light / dark / both`，其它值回退到 `readStyleSetMode(tokens)` |
+| `name / description / code` | `code` 收敛为 `[a-z0-9_-]`、最长 50；都只是表单预填，用户可改 |
+| `done.truncated === true` | 仅预览，不提供「应用到表单」 |
+| 有 JSON 但没有 `tokens` | 报「AI 结果里没有 tokens，无法识别为样式集」 |
+| 流式 `delta` | 只做生成中的即时反馈（原始文本），不参与解析 |
+
+### 14.4 应用到表单
+
+「应用到表单」只把草稿写入 `StyleSetFormDialog` 的 `draft` prop（名称 / 描述 / 模式 / token），打开的是**新建**表单；用户点「保存」才发 `POST /styleSets/create`。预览卡用 `{ ...getBaseTokens(draft.mode), ...draft.tokens }` 作为局部 CSS 变量，保证缺省 token 取该模式的基础值，而不是继承 Admin 当前主题。
+
+### 14.5 非目标
+
+- 不做「AI 直接改已保存的样式集」：编辑态不接收草稿，避免误覆盖。
+- 不做批量 / 多套候选：一轮一个草稿，不满意可「继续调整」或「重新开始」。
+- 不在前端补场景（不硬编码 `scene`），也不在缺场景时偷偷降级到 `page_generate`。
+
+---
+
 ## 附录 A：关键决策记录
 
 | 决策           | 选择                                 | 理由                                             |

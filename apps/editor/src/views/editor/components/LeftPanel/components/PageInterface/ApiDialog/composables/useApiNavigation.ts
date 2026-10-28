@@ -1,5 +1,5 @@
 import { computed, ref, watch, type ComputedRef, type Ref } from 'vue';
-import { DataLine, Document, Download, Setting, SetUp, Upload } from '@element-plus/icons-vue';
+import { DataLine, Document, Download, MagicStick, Setting, SetUp, Upload } from '@element-plus/icons-vue';
 import type { ApiSourceType } from '@free-code/types';
 import type { ApiPanelSection } from '../types';
 import { sourceTypeContentHint } from '../utils';
@@ -11,6 +11,8 @@ export interface ApiNavigationOptions {
   isEdit: () => boolean;
   sourceType: () => ApiSourceType;
   resultData: () => string;
+  /** 「使用 Mock 数据」开关：开启时在导航上给 Mock 分区加计数，提示运行时走 mock */
+  useMock: () => boolean;
   interceptorRuleCount: ComputedRef<number>;
   contractFieldCount: ComputedRef<number>;
 }
@@ -61,6 +63,14 @@ export function useApiNavigation(options: ApiNavigationOptions): ApiNavigationAp
           label: '入参',
           description: '实际请求怎么发：地址、方法、请求参数（表达式）与静态基础值。',
           icon: Upload,
+        },
+        {
+          key: 'mock',
+          label: 'Mock 数据',
+          description: '配置 mock 数据，并决定运行时是否使用（开启后不再发送真实请求）。',
+          icon: MagicStick,
+          // 开启时导航上标出状态，列表里一眼看出该接口运行时走 mock
+          suffix: options.useMock() ? '已启用' : undefined,
         },
         {
           key: 'response',

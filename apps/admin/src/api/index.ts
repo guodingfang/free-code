@@ -8,6 +8,7 @@
  * 接口层自己的实现细节，调用点不该直接依赖。
  */
 export * from './modules/auth';
+export * from './modules/ai';
 export * from './modules/component';
 export * from './modules/componentConfig';
 export * from './modules/dashboard';

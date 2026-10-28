@@ -1,4 +1,5 @@
 import { defineComponent, onMounted } from 'vue';
+import { RouterLink } from 'vue-router';
 import { dismissAppLoading } from '@free-code/utils';
 import { AiChat } from '@free-code/ai';
 
@@ -14,8 +15,11 @@ export default defineComponent({
     return () => (
       <div class="h-screen flex items-center justify-center bg-background-emphasis">
         <div class="w-130 h-180 max-w-[calc(100vw_-_32px)] max-h-[calc(100vh_-_32px)] flex flex-col bg-background rounded-xl shadow-token-lg overflow-hidden">
-          <div class="py-3.5 px-5 border-b border-border-light font-semibold text-foreground-emphasis">
-            AI 对话组件演示
+          <div class="py-3.5 px-5 border-b border-border-light flex items-center justify-between gap-3">
+            <span class="font-semibold text-foreground-emphasis">AI 对话组件演示</span>
+            <RouterLink to="/ai/preview" class="text-xs text-primary hover:underline">
+              结构预览
+            </RouterLink>
           </div>
           <div class="flex-1 min-h-0 flex">
             <AiChat />

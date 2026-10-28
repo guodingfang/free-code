@@ -94,6 +94,16 @@ export default defineComponent({
           onClick: () => openApiTab(api, 'response'),
         });
       }
+      // 使用 Mock：运行时不会发出真实请求，列表上先给个提醒（点击落到 Mock 配置）
+      if (api.useMock === true) {
+        badges.push({
+          label: 'Mock',
+          title: '运行时不发送真实请求，直接使用 Mock 数据；点击查看 Mock 配置',
+          color: 'var(--warning-color)',
+          bg: 'color-mix(in srgb, var(--warning-color) 12%, transparent)',
+          onClick: () => openApiTab(api, 'mock'),
+        });
+      }
       const isReference = api.source?.mode === 'reference';
       // L1 归属模块：reference 用自己的模块；自建接口用页面归属模块（模块数据来自 modules/detail）。
       // 取舍与 data.ts 的 effectiveInterceptors 一致：reference 缺 moduleId 时回落页面模块。

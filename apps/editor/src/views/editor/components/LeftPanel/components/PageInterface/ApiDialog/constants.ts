@@ -22,6 +22,8 @@ export const createEmptyForm = (): ApiForm => ({
   method: 'GET',
   params: '',
   body: '',
+  useMock: false,
+  mockDataText: '',
   resultCode: 'code',
   resultCodeValue: '0',
   resultData: 'data',

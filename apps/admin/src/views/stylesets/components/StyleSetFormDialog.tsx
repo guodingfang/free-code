@@ -17,6 +17,7 @@ import { getBaseTokens, Dialog } from '@free-code/ui';
 import { createStyleSetApi, updateStyleSetApi } from '@/api';
 import TokenEditor from './TokenEditor';
 import { getModeInitialValue, isTokenOverridden } from '../tokenDefaults';
+import type { StyleSetAiDraft } from '../ai/styleSetAi';
 
 interface StyleSetForm {
   code: string;
@@ -46,6 +47,8 @@ export default defineComponent({
   props: {
     modelValue: { type: Boolean, default: false },
     styleSet: { type: Object as () => StyleSet | null, default: null },
+    /** AI 生成的草稿：新建时预填名称 / 描述 / 模式 / Token（保存仍由用户确认） */
+    draft: { type: Object as () => StyleSetAiDraft | null, default: null },
   },
   emits: ['update:modelValue', 'saved'],
   setup(props, { emit }) {
@@ -73,12 +76,14 @@ export default defineComponent({
       (visible) => {
         if (!visible) return;
         const styleSet = props.styleSet;
-        form.code = styleSet?.code || '';
-        form.name = styleSet?.name || '';
+        // AI 草稿只用于新建；编辑已有样式集时以服务端数据为准
+        const draft = styleSet ? null : props.draft;
+        form.code = styleSet?.code || draft?.code || '';
+        form.name = styleSet?.name || draft?.name || '';
         form.status = styleSet?.status || 'enabled';
-        form.description = styleSet?.description || '';
-        form.mode = readStyleSetMode(styleSet?.tokens);
-        resetTokenFields(sanitizeStyleSetTokens(styleSet?.tokens), form.mode);
+        form.description = styleSet?.description || draft?.description || '';
+        form.mode = styleSet ? readStyleSetMode(styleSet.tokens) : draft?.mode || 'both';
+        resetTokenFields(styleSet ? sanitizeStyleSetTokens(styleSet.tokens) : draft?.tokens || {}, form.mode);
         editorKey.value += 1;
       },
     );

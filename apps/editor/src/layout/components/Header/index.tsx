@@ -1,4 +1,4 @@
-import { defineComponent, nextTick, onMounted, onUnmounted, ref } from 'vue';
+import { computed, defineComponent, nextTick, onMounted, onUnmounted, ref } from 'vue';
 import { PageInspectorDialog } from '@free-code/page-inspector';
 import type { PageInspectorLocatePayload } from '@free-code/page-inspector';
 import { useEditorStore, usePageStore } from '@free-code/store';
@@ -22,7 +22,11 @@ export default defineComponent({
     const editorStore = useEditorStore();
     // 样式集目录与画布 / 左栏共用同一个请求缓存，不会额外打接口
     const { styleSets } = useStyleSetCatalog();
-    const assistantVisible = ref(false);
+    // 弹框开关放 store：画布选中元素的浮动工具条里也有 AI 入口，两边要同步
+    const assistantVisible = computed({
+      get: () => editorStore.aiAssistantOpen,
+      set: (value: boolean) => editorStore.setAiAssistantOpen(value),
+    });
     const inspectorVisible = ref(false);
 
     /** 体检项定位：关掉弹框 → 选中组件 → 滚动到画布可见区域 */
@@ -66,7 +70,10 @@ export default defineComponent({
             onOpenAssistant={() => (assistantVisible.value = true)}
           />
         </header>
-        <AiAssistantDialog v-model={assistantVisible.value} />
+        <AiAssistantDialog
+          modelValue={assistantVisible.value}
+          onUpdate:modelValue={(value: boolean) => (assistantVisible.value = value)}
+        />
         <PageInspectorDialog
           modelValue={inspectorVisible.value}
           page={pageStore}

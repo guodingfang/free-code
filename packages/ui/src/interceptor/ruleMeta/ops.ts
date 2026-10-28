@@ -55,7 +55,7 @@ export const OP_META: Record<string, OpMeta> = {
     label: 'Fail 短路',
     phase: 'before',
     fields: ['message', 'when'],
-    hint: '条件命中即抛错走失败路径；源配了 mockData 时仍按现有语义回退 mock。',
+    hint: '条件命中即抛错走失败路径（加载报错，不会回退 Mock 数据）。',
   },
   pick: {
     label: '提取字段',

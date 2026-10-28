@@ -3,7 +3,7 @@ import { FormList } from '@free-code/ui/Form';
 import ApiArgsEditor from '@/components/ApiArgsEditor';
 import type { ApiArgRow } from '@/components/ApiArgsEditor';
 import type { ApiDialogApi } from '../../types';
-import { argsBlockClass, argsTitleClass, panelFormClass, panelHintClass } from '../../styles';
+import { argsBlockClass, argsTitleClass, mockNoticeClass, panelFormClass, panelHintClass } from '../../styles';
 import { LazyCodeEditor } from '../../lazyCodeEditor';
 import PreviewCard from '../PreviewCard';
 
@@ -18,6 +18,18 @@ export default defineComponent({
       const api = props.api;
       return (
         <div style={{ display: api.activeTab.value === 'request' ? 'block' : 'none' }}>
+          {api.form.useMock ? (
+            <div class={mockNoticeClass}>
+              已开启「Mock 数据」：运行时不会发送真实请求，下方入参不会生效。
+              <button
+                type="button"
+                class="ml-1 cursor-pointer border-0 bg-transparent p-0 text-primary"
+                onClick={() => api.setActiveTab('mock')}
+              >
+                去配置
+              </button>
+            </div>
+          ) : null}
           <div class={panelFormClass}>
             <FormList
               ref={api.formRefRequest}

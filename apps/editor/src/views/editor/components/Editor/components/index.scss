@@ -61,6 +61,12 @@
         align-items: center;
         gap: 2px;
 
+        // AI 入口：用完整主色，和「上移/下移/复制/删除」这套同色系操作区分开
+        .tool-ai-icon {
+          display: inline-flex;
+          color: var(--primary-color);
+        }
+
         // IconButton 自带「灰字 + 中性 hover」，盖在主色底上偏浑浊；
         // 这里用更高权重换同色系：常态继承操作条文字色，hover/按下用主色透明层
         button:not(:disabled) {
