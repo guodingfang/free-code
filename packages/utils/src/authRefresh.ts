@@ -5,27 +5,10 @@ import { authenticateResponseInterceptor } from '@free-code/request';
 import type { ApiResponse, RefreshResult } from '@free-code/types';
 
 /**
- * F-3 刷新令牌：access token 失效时用 refresh token 换一对新令牌，并把原请求重放一次。
- * 背景、契约与取舍见 docs/F3刷新令牌实施方案.md。
- *
- * 改动本文件前务必先读三条**承重**结构：
- *
- * 1. **code 只用来识别失效，URL 才决定要不要刷新。** 业务码 1002 是双语义的：`/auth/exchange`
- *    的 1002 表示"兑换失败，照常启动"（契约 §4.9 明确要求，**绝不能**触发刷新），而普通请求的
- *    1002 才是"该刷新了"。所以识别出 1002（或 401）之后，必须再过一遍 URL 排除名单。
- * 2. **单飞（single-flight）。** 模块级 refreshPromise，并发请求共享同一次刷新。若 N 个请求
- *    各自去换令牌，服务端会把第 2 个起的旋转判成令牌泄露（复用检测），吊销整个 family
- *    → 用户被踢下线。这是"不做单飞"的真实后果，不是优化项。
- * 3. **跨标签页最终靠服务端宽限窗口兜底。** 本页已用 BroadcastChannel + storage 事件尽量协调，
- *    但 localStorage 没有跨标签页锁，而 `navigator.locks` 只在 SecureContext 可用
- *    （通过 IP 而非 localhost/HTTPS 访问时是 `undefined`），所以客户端无法根除竞态；
- *    服务端 30s 宽限内的重复提交会被幂等接住（见 utils/session.ts）。
- *
- * 刻意不做：主动/静默刷新（`expiresIn` 只落契约，前端不消费——按点刷新会造出
- * "所有标签页同时苏醒去刷新"的新竞态）；把 refresh token 挪进 HttpOnly Cookie。
- *
- * 失效识别、换牌、重放本身在 `@free-code/request` 的 `authenticateResponseInterceptor`；
- * 本文件只留策略：令牌存取、单飞（模块级 refreshPromise）、跨标签页协调、失败语义。
+ * F-3 刷新令牌策略：识别失效 → 单飞换牌 → 重放原请求。
+ * 1002 双语义：排除名单（/auth/login、/auth/logout、/auth/exchange）里的 URL 永不刷新。
+ * 单飞是硬要求：并发各自换牌会被判令牌复用，吊销整个 family。
+ * 换牌与重放在 @free-code/request 的 authenticateResponseInterceptor，本文件只管策略。
  */
 
 export const ACCESS_TOKEN_KEY = 'token';
@@ -55,10 +38,7 @@ export function getRefreshToken(): string {
   return storage()?.getItem(REFRESH_TOKEN_KEY) || '';
 }
 
-/**
- * 统一的 Authorization 头格式。请求拦截器（挂令牌）与刷新后的重放共用同一份，
- * 避免「重放用 Bearer、正常请求用别的拼法」这种两处各写一遍的漂移（invest-pro 的 `formatToken`）。
- */
+/** Authorization 头格式：挂令牌与刷新重放共用同一份，避免两处拼法漂移。 */
 export function formatAccessToken(token: string): string {
   return `Bearer ${token}`;
 }
@@ -82,17 +62,11 @@ type AuthExpiredHandler = () => void;
 let onExpired: AuthExpiredHandler = () => undefined;
 
 /**
- * 注册"登录已彻底失效"的回调（覆盖默认 no-op）。
- *
- * 目前**没有任何一端消费它**：admin 的路由守卫已覆盖跳登录；editor/renderer 要有 token 才谈得上
- * 刷新，而 F-1 未落地。特别地，**不给渲染器加"跳 admin 登录"**——渲染器承担对外分享轨，
- * 见到 1002 就把访客赶去登录会把分享页带坏（F-1 §1.3 踩过）。留接口，不留行为。
+ * 注册「登录已彻底失效」回调（默认 no-op）。目前无消费方，且渲染器不能跳登录，否则会带坏分享页。
  */
 export function onAuthExpired(handler: AuthExpiredHandler): void {
   onExpired = handler;
 }
-
-// ---------------------------------------------------------------- 跨标签页协调
 
 let channel: BroadcastChannel | null = null;
 try {
@@ -113,7 +87,7 @@ function notifyRefreshed(): void {
   try {
     channel?.postMessage({ type: 'refreshed' });
   } catch {
-    // 广播失败不影响本页（localStorage 已经是新值，storage 事件仍会到达其它标签页）
+    // 广播失败不影响本页，storage 事件仍会到达其它标签页
   }
 }
 
@@ -129,19 +103,13 @@ if (typeof window !== 'undefined') {
   }
 }
 
-// ---------------------------------------------------------------- 刷新本体
-
 let refreshPromise: Promise<string> | null = null;
 
-/**
- * 用当前 refresh token 换一对新令牌，返回新的 access token；失败时抛错。
- * `depth` 只用于"请求在途期间别的标签页刚换过牌"的一次重试，避免无界递归。
- */
+/** `depth` 只用于「在途期间别的标签页刚换过牌」的一次重试，避免无界递归。 */
 async function doRefresh(bare: AxiosInstance, depth = 0): Promise<string> {
   const refreshTokenSeen = getRefreshToken();
 
-  // 存量用户（F-1 之前拿到 token 的用户、或手工删过 refresh_token）：不发请求，直接按未登录处理。
-  // 否则会出现"守卫反复拉 /auth/user，废 token 一直留在本地"。
+  // 没有 refresh token（存量用户 / 手工删过）：不发请求，直接按未登录处理，避免废 token 留在本地。
   if (!refreshTokenSeen) {
     clearTokens();
     onExpired();
@@ -154,8 +122,7 @@ async function doRefresh(bare: AxiosInstance, depth = 0): Promise<string> {
     body = response.data;
   } catch (error) {
     const status = axios.isAxiosError(error) ? error.response?.status : undefined;
-    // 是否"服务端明确否定了这次刷新"：4xx 是（429 限流除外——那是"稍后再来"，不是"你凭据不行"）。
-    // 网络错误（无 status）与 5xx 一律**不清凭据**，否则一次断网就把用户登出。
+    // 只有 4xx（429 除外）是服务端明确否定，清凭据；网络错误与 5xx 不清，否则一次断网就登出。
     const rejected = status !== undefined && status >= 400 && status < 500 && status !== 429;
     if (!rejected) throw error;
     clearTokens();
@@ -163,11 +130,10 @@ async function doRefresh(bare: AxiosInstance, depth = 0): Promise<string> {
     throw new Error('登录已失效');
   }
 
-  // body 可能是非 JSON 的 200（代理配错时返回 HTML 页），所以整条链路都不能假设它有值
+  // body 可能是非 JSON 的 200（代理配错返回 HTML），整条链路不能假设它有值
   const data = body?.code === 0 ? body.data : undefined;
   if (!data?.token) {
-    // 唯一"看起来失败、其实不该失败"的情形：请求在途期间别的标签页刚换过牌，
-    // 我带的 RT 已经作废。此时用最新的 RT 重试一次（跨标签页竞态，不是泄露）。
+    // 在途期间别的标签页刚换过牌：用最新 RT 重试一次（跨标签页竞态，不是泄露）。
     const refreshTokenNow = getRefreshToken();
     if (depth === 0 && refreshTokenNow && refreshTokenNow !== refreshTokenSeen) return doRefresh(bare, depth + 1);
     // 不存在 / 已过期 / 已复用 / 已被登出广播 → 服务端一句话"登录已失效"，本地清干净
@@ -191,22 +157,10 @@ function refreshOnce(bare: AxiosInstance): Promise<string> {
   return refreshPromise;
 }
 
-/**
- * 已挂过刷新的实例集合。
- *
- * 用 WeakSet 而不是模块级 boolean：boolean 是**全局**的，第一个调用的实例会永久占位，
- * 之后所有实例（本包的 pageApiClient、各 app 自建的 RequestClient）都静默拿不到刷新能力 ——
- * 而"谁先调用"取决于 import 求值顺序，出问题时毫无线索。
- */
+/** 已挂过刷新的实例集合：用 WeakSet 而非全局 boolean，否则先调用的实例永久占位、其余静默失效。 */
 const installedClients = new WeakSet<AxiosInstance>();
 
 /**
- * 把刷新策略挂到请求客户端上（`platformRequest.ts` 的 `createPlatformRequestClient` 调用，
- * 各 app 与 store 共用同一份）。
- *
- * 机制（识别失效 → 排队换牌 → 重放一次）在 `@free-code/request` 的 `authenticateResponseInterceptor`，
- * 本文件只负责策略：令牌存哪、怎么换（单飞）、哪些 URL 不碰、彻底失效后通知谁。
- *
  * ⚠️ 必须挂在 `defaultResponseInterceptor` **之前**（调用点见各 app 的 `api/request.ts`）：
  * 解包之后业务码 1002 就没了，排在后面等于没有刷新。
  */
@@ -215,8 +169,7 @@ export function installAuthRefresh(client: RequestClient): void {
   if (installedClients.has(axiosInstance)) return;
   installedClients.add(axiosInstance);
 
-  // 刷新自己必须走裸实例：否则又会走进本文件的拦截器（refresh 虽在排除名单里，但重放逻辑
-  // 不该被嵌套触发）。baseURL 直接取被包装实例的，保证只有一处真相。
+  // 刷新走裸实例，避免嵌套触发本文件的拦截器；baseURL 取被包装实例的，保证只有一处真相。
   const bare = axios.create({ baseURL: axiosInstance.defaults.baseURL, timeout: REFRESH_TIMEOUT });
 
   const shouldRefresh = (url?: string): boolean =>
@@ -224,9 +177,8 @@ export function installAuthRefresh(client: RequestClient): void {
 
   const { fulfilled, rejected } = authenticateResponseInterceptor({
     client,
-    // 单飞留在本文件（模块级 refreshPromise）：同一页面里可能有多个客户端（pageApiClient + 各端
-    // RequestClient），单飞必须是进程级的，不能每个客户端各换一次牌 —— 服务端会把第 2 次起的
-    // 旋转判成令牌复用并吊销整个 family。拦截器负责的是**同一个客户端内**的排队。
+    // 单飞是进程级的（模块级 refreshPromise）：一个页面有多个客户端，各自换牌会被判成令牌复用；
+    // 拦截器只负责同一客户端内的排队。
     doRefreshToken: () => refreshOnce(bare),
     doReAuthenticate: () => onExpired(),
     formatToken: formatAccessToken,
@@ -234,7 +186,6 @@ export function installAuthRefresh(client: RequestClient): void {
     isRefreshExcluded: (url) => !shouldRefresh(url),
   });
 
-  // 直接在实例上 use，而不是走 client.addResponseInterceptor —— 后者只能保证「同一实例内」的
-  // 注册顺序，而这里依赖的是「先于 defaultResponseInterceptor」，由调用点保证（见上方注释）。
+  // 直接在实例上 use：这里依赖「先于 defaultResponseInterceptor」，由调用点保证顺序。
   axiosInstance.interceptors.response.use(fulfilled, rejected);
 }

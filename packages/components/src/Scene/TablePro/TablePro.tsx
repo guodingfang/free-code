@@ -2,16 +2,7 @@ import { defineComponent, computed } from 'vue';
 import type { ComponentType } from '@free-code/types';
 import { BaseComponent } from '../../Abstract';
 import { VxeGridWrap, TableGrid } from '@free-code/plugins/vxe-grid';
-
-/** 从 apiData 中提取数组：优先 dataField 指定的字段，其次兼容纯数组 */
-const extractList = (apiData: any, dataField?: string): any[] | undefined => {
-  if (Array.isArray(apiData)) return apiData;
-  if (dataField && apiData && typeof apiData === 'object') {
-    const value = apiData[dataField];
-    if (Array.isArray(value)) return value;
-  }
-  return undefined;
-};
+import { extractListStrict } from '../shared/apiData';
 
 export default defineComponent<ComponentType & { componentRef: any }>({
   props: {
@@ -23,15 +14,10 @@ export default defineComponent<ComponentType & { componentRef: any }>({
     // 表格配置
     const tableProps = computed(() => props.config?.props ?? {});
 
-    // 数据源：resolveConfig 将 API 数据注入到 config.props.data（非 config.source）
-    // dataField 从该对象中提取数组字段，留空时若本身就是数组则直接使用
     const tableData = computed(() => {
       const source = tableProps.value.data;
       const dataField = (tableProps.value.dataField || '') as string;
-      const list = extractList(source, dataField || undefined);
-      if (Array.isArray(list)) return list;
-      if (Array.isArray(source)) return source;
-      return [];
+      return extractListStrict(source, dataField || undefined) ?? [];
     });
 
     // configField：从 API 响应对象中提取列配置/显隐控制（可选）

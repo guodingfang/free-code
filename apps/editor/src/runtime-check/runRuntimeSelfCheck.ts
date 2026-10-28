@@ -25,32 +25,25 @@ import {
 } from '@free-code/store';
 import { createRuntimeErrorCollector } from './errorCollector';
 
-/** 自检最长等待时间：超过就按「部分完成」出报告，不无限挂住编辑器 */
+/** 超时按「部分完成」出报告，不无限挂住编辑器 */
 const RUNTIME_SELF_CHECK_TIMEOUT_MS = 20_000;
-/** 全部数据源结束后再观察这么久，等数据驱动的二次渲染 / 变量写入落定 */
+/** 全部数据源结束后再观察这么久，等二次渲染 / 变量写入落定 */
 const RUNTIME_SELF_CHECK_SETTLE_MS = 1_200;
 const RUNTIME_SELF_CHECK_POLL_MS = 100;
-/** 事件演练的总预算（所有事件合计），避免一长串动作把编辑器锁住太久 */
+/** 事件演练总预算（所有事件合计），避免锁住编辑器过久 */
 const RUNTIME_SELF_CHECK_EVENT_BUDGET_MS = 20_000;
 /** 单条事件动作触发的接口最长等待 */
 const RUNTIME_SELF_CHECK_ACTION_WAIT_MS = 10_000;
-/** 动作触发的接口结束后再观察这么久才继续下一条动作（让写入 / 重渲染落定） */
+/** 动作触发的接口结束后再观察这么久才继续（让写入 / 重渲染落定） */
 const RUNTIME_SELF_CHECK_ACTION_SETTLE_MS = 300;
 
-/** 本次自检的口径在纯规则包里定义（运行页签的开关直接把值传进来） */
 export type { RuntimeSelfCheckRunOptions };
 
 interface SettleResult {
   timedOut: boolean;
 }
 
-/**
- * 等待自动加载队列跑完。
- *
- * 判定口径：重放列表里的每个 apiId 都有状态且不再是 loading，再静默 SETTLE_MS。
- * 某个数据源如果始终没被触发（例如挂载型组件没渲染出来），也会在超时后给出报告，
- * 由构建层把它标成「未完成」，而不是让自检一直卡着。
- */
+/** 每个 apiId 有状态且非 loading 后再静默 SETTLE_MS；始终没触发的由构建层标「未完成」。 */
 async function waitForAutoLoadSettle(
   dataStore: ReturnType<typeof useDataStore>,
   apiIds: string[],
@@ -89,12 +82,7 @@ async function waitForAutoLoadSettle(
   }
 }
 
-/**
- * 等某条动作触发的数据源加载完。
- *
- * 表达式按当前 `apis` 求值，所以要等下一条动作开始前数据已经就位，否则
- * 「先查询、再按查询结果写值」这类动作链在自检里会算出和真实点击不一样的参数。
- */
+/** 表达式按当前 `apis` 求值，必须等下一条动作前数据就位，否则动作链参数与真实点击不同。 */
 async function waitForApiSettle(
   dataStore: ReturnType<typeof useDataStore>,
   apiId: string,
@@ -119,22 +107,15 @@ function actionApiId(action: Action): string | undefined {
 }
 
 /**
- * 事件演练用的 `$event`：真实点击时这里是 MouseEvent / 组件抛出的载荷。
- * 自检没有真实交互，只给一个带事件名的占位对象；表达式里读 `$event.xxx`
- * 会拿到 undefined（表达式引擎的成员访问是 null 安全的），不会伪造业务数据。
+ * 自检没有真实交互，只给带事件名的占位对象；`$event.xxx` 为 undefined（成员访问 null 安全），不伪造业务数据。
  */
 function buildSyntheticEvent(target: RuntimeSelfCheckEventTarget): Record<string, unknown> {
   return { type: target.eventName, eventName: target.eventName, target: null, selfCheck: true };
 }
 
 /**
- * 按页面里声明的事件逐条跑动作。
- *
- * 为什么不直接点 DOM：事件回调绑在组件内部节点上，用 DOM 点击触发既不稳定，
- * 也拿不到「哪条动作失败」的粒度。这里走真实的事件执行器（runActions + 同一套
- * 表达式上下文），只是把触发源换成了自检。
- *
- * 写请求默认跳过：准生产环境里点击「保存」再跑一遍自检会真的改数据。
+ * 走真实事件执行器（runActions + 同一套表达式上下文）而非 DOM 点击：可获得单条动作失败粒度。
+ * 写请求默认跳过，避免在准生产环境真的改数据。
  */
 async function runEventTargets(
   dataStore: ReturnType<typeof useDataStore>,
@@ -169,7 +150,7 @@ async function runEventTargets(
       }
 
       const { apis, vars } = buildExpressionContext(dataStore.states);
-      // silent：自检期间不弹 message 动作的提示，否则一次自检会刷出一屏 toast
+      // silent：避免一次自检刷出一屏 toast
       const context: EventContext = { $event: buildSyntheticEvent(target), apis, vars, silent: true };
       let actionFailed = false;
       await runActions([action], context, (_action, result) => {
@@ -187,7 +168,7 @@ async function runEventTargets(
         await waitForApiSettle(dataStore, apiId, deadline);
       }
 
-      // 与 runActions 的中断语义一致：失败后除非显式 continueOnError，否则后面的动作不执行
+      // 与 runActions 一致：失败后除非 continueOnError，否则不继续
       if (actionFailed && !action.continueOnError) break;
     }
 
@@ -209,16 +190,8 @@ async function runEventTargets(
 }
 
 /**
- * 在画布上真实跑一遍页面并生成报告。
- *
- * 流程：快照 → 清空 autoLoad 状态 → 重挂载画布重放自动加载 → 演练事件动作
- * → 采集与等待 → 构建报告 → 还原。
- * 无论中途是否异常，`finally` 都会把接口状态、变量、选中元素、preview 状态与画布挂载点复原。
- *
- * 自检期间由引擎发起的接口失败**不弹全局错误提示**（请求携带 `silentError`，见
- * `@free-code/utils` 的 pageApiRequest）：失败原文已经进报告，再弹一屏红条只会盖住报告。
- *
- * 前提：调用方已经确认过环境与请求数（见 `confirmRuntimeSelfCheck`）。
+ * 在画布上真实跑一遍页面并生成报告：快照 → 重放 autoLoad → 演练事件 → 汇报 → `finally` 复原。
+ * 自检期间的接口失败不弹全局提示（`silentError`），原文已进报告。
  */
 export async function runRuntimeSelfCheck(
   app: App,
@@ -253,7 +226,7 @@ export async function runRuntimeSelfCheck(
 
   try {
     dataStore.beginRuntimeSelfCheck(replayApiIds);
-    // 重挂载画布：挂载型与页面级 autoLoad 都会按「首次进入页面」的语义重放
+    // 重挂载画布：挂载型与页面级 autoLoad 按「首次进入页面」语义重放
     editorStore.runtimeSelfCheckRevision += 1;
     await nextTick();
 
@@ -261,7 +234,7 @@ export async function runRuntimeSelfCheck(
       editorStore.runtimeSelfCheckProgress = { finished, total, phase: 'autoLoad' };
     });
 
-    // 没有事件要演练时不切阶段，遮罩继续保持「已重放 N/N 个数据源」的终态
+    // 无事件演练时不切阶段，遮罩保持「已重放 N/N」终态
     if (eventTargets.length > 0) {
       editorStore.runtimeSelfCheckProgress = { finished: 0, total: eventTargets.length, phase: 'event' };
     }
@@ -305,7 +278,7 @@ export async function runRuntimeSelfCheck(
     variableStore.restoreValues(variableSnapshot);
     editorStore.setSelectedElement(selectionSnapshot);
     editorStore.isPreview = previewSnapshot;
-    // 按恢复后的状态再挂载一次，让画布回到自检前的样子
+    // 按恢复后的状态再挂载一次，让画布回到自检前
     editorStore.runtimeSelfCheckRevision += 1;
     editorStore.runtimeSelfCheckProgress = { finished: 0, total: 0, phase: 'autoLoad' };
     editorStore.runtimeSelfCheckRunning = false;

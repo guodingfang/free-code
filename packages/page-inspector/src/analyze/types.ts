@@ -1,10 +1,8 @@
 import type { ApiDefinition, ComItemType, EventType, PageDictRef, PageVariable } from '@free-code/types';
 
 /**
- * 页面检查快照：只声明分析需要的字段。
- *
- * 调用方（编辑器 Header）直接把 `usePageStore()` 传进来即可 —— Pinia store 的字段
- * 与这里结构兼容，且是响应式的，弹框打开期间页面改动会触发重新分析。
+ * 页面检查快照：只声明分析需要的字段。调用方直接传 `usePageStore()`（结构兼容且响应式，
+ * 弹框打开期间的改动会触发重新分析）。
  */
 export interface PageInspectorSnapshot {
   pageId?: string;

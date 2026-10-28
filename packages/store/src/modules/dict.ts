@@ -10,9 +10,8 @@ interface DictState {
 }
 
 /**
- * 一次按模块拉取的字典条数。
- * 后端 `/dicts/list` 的入参是 GenericListDTO，**只有 page/pageSize/keyword/moduleId/moduleIds**，
- * 没有 dictType 过滤 —— 按 dictType 单查是不可能的，只能按模块取回一页再本地精确匹配。
+ * 一次按模块拉取的字典条数。`/dicts/list` 只有 page/pageSize/moduleId，**没有 dictType 过滤**，
+ * 只能按模块取一页再本地精确匹配。
  */
 const MODULE_DICT_PAGE_SIZE = 200;
 
@@ -25,10 +24,8 @@ function toItems(raw: any): DictEntry[] {
 }
 
 /**
- * 字典运行时 store：按 dictType 持有字典项并缓存（P0 §2 属性绑定「字典」来源）。
- * 数据来源有两种：
- *  1. 引用模式：resolveReferences / ensureLoaded 请求 /dicts/list，多组件共享同一份数据；
- *  2. 页面本地 / 快照：setItems 直接写入页面 JSON 里的条目，不请求接口。
+ * 字典运行时 store：按 dictType 缓存。来源两种：引用模式（请求 /dicts/list 共享）
+ * 与页面本地 / 快照（setItems 直接写入，不请求接口）。
  */
 export const useDictStore = defineStore('dict', {
   state: () => ({
@@ -37,9 +34,8 @@ export const useDictStore = defineStore('dict', {
   }),
   actions: {
     /**
-     * 写入页面本地 / 快照字典的条目（不请求接口）。
-     * 先落状态，后续 FreeRender 的 ensureLoaded 因状态已存在而跳过请求。
-     * 拷贝一份条目，避免 store 里的运行时改动反向污染页面 JSON。
+     * 写入页面本地 / 快照字典（不请求接口）。先落状态，ensureLoaded 随即跳过请求。
+     * 拷贝条目，避免运行时改动反向污染页面 JSON。
      */
     setItems(dictType: string, items: DictEntry[]): void {
       this.dicts[dictType] = reactive({
@@ -53,25 +49,16 @@ export const useDictStore = defineStore('dict', {
       delete this.dicts[dictType];
     },
     /**
-     * 引用字典的加载占位：状态先占住，真正的条目由 resolveReferences 写入。
-     *
-     * 为什么必须先占位：`ensureLoaded` 只判断「状态是否存在」，而 `/dicts/list`
-     * **没有 dictType 筛选条件** —— 不占位时 FreeRender / 属性面板会抢先用 dictType
-     * 发一次查询，拿回「列表第一条」把正确结果覆盖掉，表现就是刷新后导入的字典选项
-     * 变成了别的字典（或为空）。
-     *
-     * 已有状态时不覆盖：同一 dictType 的旧数据比空白更接近正确值，等解析完成再替换。
+     * 引用字典的加载占位，必须先于真实条目写入：`/dicts/list` 没有 dictType 过滤，
+     * 不占位时 ensureLoaded 会先用 dictType 查一次，拿回「列表第一条」覆盖正确结果。
+     * 已有状态不覆盖 —— 旧数据比空白更接近正确值。
      */
     markLoading(dictType: string): void {
       if (this.dicts[dictType]) return;
       this.dicts[dictType] = reactive({ items: [], loading: true, error: undefined });
     },
 
-    /**
-     * 同步播种页面字典，让首帧就有确定的状态：
-     * - 本地 / 快照字典：条目直接进 store；
-     * - 引用字典：先占 loading 占位（见 markLoading），避免被 ensureLoaded 的错误查询覆盖。
-     */
+    /** 首帧播种：本地 / 快照字典写条目，引用字典先占 loading 位 */
     seed(dicts: PageDictRef[]): void {
       (dicts || []).forEach((dictItem) => {
         if (!dictItem?.dictType) return;
@@ -84,13 +71,8 @@ export const useDictStore = defineStore('dict', {
     },
 
     /**
-     * 解析页面字典：本地 / 快照直接写条目；引用字典按来源模块拉取后精确匹配 dictType。
-     *
-     * 调用点（必须成对使用 seed + resolveReferences，顺序不要颠倒）：
-     * - `pageStore.setPageData`（编辑器和渲染器从页面详情加载时）
-     * - `pageStore.upsertDict`（刚导入的引用字典立刻生效，不必刷新）
-     * - `RendererRoot`（直接传 elements/apis/dicts 的嵌入场景）
-     * - `PageDicts` 预览（点开某个引用字典时补一次）
+     * 解析页面字典：本地 / 快照直接写，引用字典按来源模块拉取后精确匹配 dictType。
+     * setPageData / upsertDict / RendererRoot / PageDicts 预览都必须走 seed + 本方法，顺序不可颠倒。
      */
     async resolveReferences(dicts: PageDictRef[]): Promise<void> {
       if (!dicts?.length) return;

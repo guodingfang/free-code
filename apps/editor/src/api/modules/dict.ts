@@ -5,14 +5,8 @@ import { toNumber, toStringArray, toStringIds, withTotal } from '../normalize';
 
 export namespace DictApi {
   /**
-   * 后端 PgDict（快照 #/components/schemas/PgDict）里编辑器用得到的字段。与
-   * `apps/admin/src/api/modules/dict.ts` 同一份快照，两处与域类型 `DictItem` 不一样：
-   *
-   *  1. `id` 与 `moduleIds[]` 的元素是 **integer**，前端类型是 string / string[] —— 属性面板拿
-   *     `dict.moduleIds` 与页面/模块的 moduleId 比较，两侧必须同型；
-   *  2. `items` 是 `Array<Map<String,String>>` —— 每个值都只能是**字符串**，所以 `sort`
-   *     （域类型是 number）读回来要转（见 `toDictEntry`）。
-   *
+   * 后端 PgDict（与 admin 同一份快照）两处差异：`id` / `moduleIds[]` 是 integer
+   * （属性面板要与页面 moduleId 比较，必须同型）；`items` 是 Map<String,String>，`sort` 读回要转。
    * 字典与模块多对多：**空数组 = 全局字典**。
    */
   export interface PgDict {

@@ -1,15 +1,7 @@
 /**
- * 编辑器界面统一的视觉层。
- *
- * 口径与 Header / 页面体检保持一致：
- * - 只用语义 token（--foreground-* / --background-* / --border-* / --primary-color），不写死颜色；
- * - 标题 13px/600、辅助信息 12px、标签 11–12px 次要色；
- * - 按钮与条目圆角 6–8px，面板圆角 9–12px，悬浮用浅底 + 轻微描边，不做大色块；
- * - 所有可点元素都有 hover / active / focus-visible 三态。
- *
- * 自绘元素用 Tailwind 字符串；面板内 Element Plus 组件（tabs / collapse / tree / form /
- * descriptions）的内部节点覆盖集中在 `style/element-plus-skin.css`，这里只导出类名，
- * 避免每个文件各写一份覆盖样式。
+ * 编辑器界面统一视觉层：只用语义 token，字号 11–13px，圆角 6–8 / 面板 9–12px，
+ * 可点元素带 hover / active / focus-visible。
+ * 面板内 Element Plus 内部节点覆盖集中在 `style/element-plus-skin.css`，这里只导出类名。
  */
 
 // ==================== 文案 ====================

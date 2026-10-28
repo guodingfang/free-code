@@ -1,9 +1,8 @@
 import type { StyleSetTokenKey } from './styleSet';
 
-/** 首期支持的效果类型 */
 export type EffectType = 'ripple' | 'glowBorder';
 
-/** 效果 token：只描述外观参数，key 必须以 `--effect-` 开头 */
+/** 外观参数 token，key 必须以 `--effect-` 开头 */
 export type EffectTokenKey = Extract<StyleSetTokenKey, `--effect-${string}`>;
 
 export type EffectTokenType = 'color' | 'length' | 'number' | 'select';
@@ -14,16 +13,10 @@ export interface EffectTokenDef {
   type: EffectTokenType;
   defaultLight: string;
   defaultDark: string;
-  /** select 类型的可选项 */
   options?: readonly string[];
 }
 
-/**
- * 效果 token 的单一事实来源。
- *
- * 放在 types 而不是 components：`packages/components` 不能依赖 `@free-code/ui`，
- * 而 `tokenCatalog.ts` 与效果运行时都需要同一份默认值，避免两处漂移。
- */
+/** 效果 token 单一事实来源；放 types 供 tokenCatalog 与运行时共用，避免默认值两处漂移 */
 export const EFFECT_TOKEN_DEFS = [
   {
     key: '--effect-ripple-color',

@@ -46,14 +46,9 @@ export function primeStyleSetCatalog(list: StyleSet[]) {
 }
 
 /**
- * 页面样式集目录与生效 id。
- *
- * - `moduleStyleSetIds`：模块关联的有序 id（来自 `modules/detail`，按目录过滤掉已失效的）
- * - `pageStyleSetIds`：页面三态解析后的生效 id（跟随模块 / 不使用 / 覆盖）
- * - `canvasStyleSetIds`：页面级 + 元素级，供画布 ThemeProvider 一次注入
- *
- * `styleSets` 仍是**模块关联子集**（不是全量目录）：页面级/元素级选择器能选的范围、
- * token 叠加链都沿用它，语义与改动前一致。
+ * 页面样式集目录与生效 id：moduleStyleSetIds（模块关联的有序子集）→ pageStyleSetIds
+ * （三态解析结果）→ canvasStyleSetIds（页面级 + 元素级，供 ThemeProvider 注入）。
+ * `styleSets` 仍是模块关联子集，不是全量目录。
  */
 export function useStyleSetCatalog() {
   const pageStore = usePageStore();

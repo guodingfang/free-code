@@ -2,7 +2,7 @@ import { cloneDeep, get, has, set, unset } from 'lodash-es';
 import type { ApiTransform } from '@free-code/types';
 import { hasExpression, resolveExpressions } from '@free-code/utils';
 
-/** 常量字符串 → JS 值（与 EventActionDialog.parseArgValue 同语义；放共享层避免跨包依赖） */
+/** 常量字符串 → JS 值；与 EventActionDialog.parseArgValue 同语义 */
 function parseConstValue(text: string): any {
   const trimmed = (text ?? '').trim();
   if (!trimmed) return '';
@@ -20,10 +20,7 @@ function parseConstValue(text: string): any {
   return text;
 }
 
-/**
- * 区分「常量 vs 表达式」：含 {{ }} 走表达式（纯表达式返回任意类型，混合文本字符串插值），
- * 否则按常量解析。求值 context 由调用方注入 item（当前数据项）。
- */
+/** 含 {{ }} 走表达式（纯表达式返回任意类型，混合文本插值），否则按常量解析 */
 function resolveTransformValue(raw: string, context: Record<string, any>): any {
   if (typeof raw !== 'string' || !hasExpression(raw)) return parseConstValue(raw);
   return resolveExpressions(raw, context);
@@ -32,7 +29,7 @@ function resolveTransformValue(raw: string, context: Record<string, any>): any {
 function applyRename(target: Record<string, any>, from: string, to: string): void {
   if (!target || typeof target !== 'object') return;
   if (from === to) return; // 自改名：先 set 再 unset 会把字段误删
-  if (!has(target, from)) return; // 源路径不存在则跳过
+  if (!has(target, from)) return;
   set(target, to, get(target, from));
   unset(target, from);
 }
@@ -42,10 +39,7 @@ function applySetValue(target: Record<string, any>, field: string, raw: string, 
   set(target, field, resolveTransformValue(raw, context));
 }
 
-/**
- * 字段投影：按 mapping { 目标字段: 源字段路径 } 从 source 取字段组装新对象。
- * 源字段路径不存在则跳过；目标/源字段任一为空跳过；未列出的字段被丢弃。
- */
+/** 字段投影：{ 目标字段: 源字段路径 }；未列出的字段丢弃 */
 function applyMapTo(source: Record<string, any>, mapping: Record<string, string>): Record<string, any> {
   const result: Record<string, any> = {};
   if (!mapping || typeof mapping !== 'object') return result;

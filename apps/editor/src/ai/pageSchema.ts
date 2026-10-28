@@ -1,12 +1,5 @@
 /**
- * AI 返回的 PageSchema 与仓库页面模型之间的转换。
- *
- * 出站：把编辑器当前页面投影成可以发给模型的 PageSchema（脱敏 + 裁剪）。
- * 入站：模型可能返回三种形状 —— 仓库原生（轻量树 + 扁平表）、文档风格（map 条目带
- * `children: string[]`）、完整嵌套组件（config + 嵌套 elements/slots）—— 统一归一化成
- * 「轻量树 + 扁平表」，并给出可展示的校验结果与变更摘要。
- *
- * 本文件不依赖 Pinia / 编辑器 store，输入都是普通对象，便于离线验证。
+ * AI PageSchema ↔ 仓库页面模型转换：出站脱敏裁剪；入站兼容三种形状（轻量树+扁平表 / `children: string[]` 文档风 / 完整嵌套）。
  */
 import { cloneDeep } from 'lodash-es';
 import type { ApiDefinition, ComItemType, ComponentEntryType, ConfigType, PageConfig } from '@free-code/types';
@@ -23,7 +16,7 @@ function isPlainObject(value: unknown): value is Record<string, any> {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 }
 
-/** 稳定序列化：对象键排序后再比较，避免键顺序造成假的「已修改」 */
+/** 键排序后再比较，避免键顺序造成假的「已修改」 */
 function stableStringify(value: unknown): string {
   const seen = new WeakSet<object>();
   const walk = (input: unknown): unknown => {
@@ -45,10 +38,6 @@ function stableStringify(value: unknown): string {
     return '';
   }
 }
-
-// ---------------------------------------------------------------------------
-// 出站投影
-// ---------------------------------------------------------------------------
 
 export interface AiPageContextInput {
   pageId?: string;
@@ -82,7 +71,7 @@ const API_OUTBOUND_FIELDS = [
   'tips',
 ] as const;
 
-/** 深拷贝并把敏感字段替换成 ***（只用于组件 config.props） */
+/** 深拷贝并把敏感字段替换成 `***`（仅用于组件 config.props） */
 function redactSecrets(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(redactSecrets);
   if (!isPlainObject(value)) return value;
@@ -124,10 +113,7 @@ function projectConfig(config: Partial<PageConfig> | undefined): Record<string, 
 }
 
 /**
- * 把页面状态投影成发给模型的 PageSchema。
- *
- * 与保存用的 `pageStore.$state` 不同：这里会补 `version`、剥离模块/预览图/样式集，
- * 并对组件 props 里的 token、密码等字段做替换。超限只标记，不在这里拦截。
+ * 投影成发给模型的 PageSchema：补 `version`、剥离模块/预览图/样式集、替换敏感 props；超限只标记不拦截。
  */
 export function buildAiPageContextSchema(
   page: AiPageContextInput,
@@ -181,10 +167,6 @@ export function buildAiPageContextSchema(
   return { schema, bytes, exceedsLimit: bytes > maxContextBytes };
 }
 
-// ---------------------------------------------------------------------------
-// 入站归一化
-// ---------------------------------------------------------------------------
-
 export interface AiPageSchemaContext {
   pageId: string;
   pageName: string;
@@ -200,7 +182,7 @@ export interface AiPageSchemaResult {
   pageName: string;
   elements: ComItemType[];
   elementsMap: Record<string, ComponentEntryType>;
-  /** 只包含新增的接口（已存在的 id 保留当前定义，不覆盖、不删除） */
+  /** 只含新增接口：已存在的定义不覆盖、不删除 */
   apis: Record<string, ApiDefinition>;
 }
 
@@ -208,9 +190,7 @@ export interface AiPreparedPageSchema {
   /** 有 error 时为 null，应用按钮不可用 */
   schema: AiPageSchemaResult | null;
   validation: AiChatValidation;
-  /** 只包含新增的接口；已存在的定义一律保留当前版本 */
   apisToAdd: Record<string, ApiDefinition>;
-  /** 预览里展示的「未应用 / 已忽略」说明 */
   ignored: string[];
 }
 
@@ -237,7 +217,7 @@ interface NormalizeState {
   errors: AiChatIssue[];
   warnings: AiChatIssue[];
   generated: number;
-  /** children 里的字符串引用：等所有条目注册完再解析，避免前向引用被误判为悬空 */
+  /** children 字符串引用：等所有条目注册完再解析，避免前向引用被误判悬空 */
   pendingChildren: Array<{ parentId: string; childId: string }>;
 }
 
@@ -264,7 +244,7 @@ function createNode(id: string): NormalizedNode {
   };
 }
 
-/** 把节点挂到父级，顺带做「同一元素被多个父级引用」检查 */
+/** 挂到父级 + 检查「同一元素被多个父级引用」 */
 function attachParent(state: NormalizeState, node: NormalizedNode, parentId?: string) {
   const key = parentId || '__root__';
   node.parents.add(key);
@@ -292,8 +272,7 @@ function absorbData(
   const isDataKind = kind === 'map' || kind === 'nested';
 
   if (node.dataKind) {
-    // 同一个 id 被声明了两次：配置一致视为重复声明（直接忽略），不一致才拦截。
-    // 典型来源是 AI 同时给了完整嵌套树和扁平表；两份数据打架时不能猜。
+    // 同一 id 声明两次：配置一致视为重复忽略，不一致才拦截（AI 可能同时给嵌套树和扁平表）。
     if (sourceHasConfig && node.config && stableStringify(node.config) !== stableStringify(source.config)) {
       state.errors.push(
         createIssue('error', 'duplicate_id', `元素 id 重复声明且配置不一致：「${node.id}」`, { elementId: node.id }),
@@ -368,7 +347,6 @@ function registerChildren(
   }
 }
 
-/** 注册一个树节点：对象（可能是完整组件）或字符串 id */
 function registerTreeItem(
   state: NormalizeState,
   item: unknown,
@@ -432,7 +410,7 @@ function normalizeAiPageSchema(raw: unknown, context: AiPageSchemaContext): Norm
     state.errors.push(createIssue('error', 'invalid_schema', 'elementsMap 必须是对象'));
   }
 
-  // 1) 先展开 elementsMap：它承载元素自身数据，也允许条目内嵌子树（存量形状）
+  // 1) 先展开 elementsMap：承载元素自身数据，也允许条目内嵌子树（存量形状）
   Object.entries(isPlainObject(rawElementsMap) ? rawElementsMap : {}).forEach(([key, entry]) => {
     if (!isPlainObject(entry)) {
       state.errors.push(createIssue('error', 'invalid_element', `元素「${key}」不是对象`));
@@ -484,7 +462,7 @@ function normalizeAiPageSchema(raw: unknown, context: AiPageSchemaContext): Norm
     if (!parent.childIds.includes(childId)) parent.childIds.push(childId);
   });
 
-  // 4) 没有根、但表里有元素：按无父级元素兜底
+  // 4) 没有根但有元素：把无父级元素当根兜底
   if (!state.roots.length && state.nodes.size) {
     const fallbackRoots = [...state.nodes.values()].filter((node) => node.parents.size === 0).map((node) => node.id);
     if (fallbackRoots.length) {
@@ -502,7 +480,7 @@ interface TraverseResult {
   cycleIds: string[];
 }
 
-/** 从根向下遍历：顺带检测环、统计深度、剔除走不到的节点 */
+/** 从根向下遍历：检测环、统计深度、剔除走不到的节点 */
 function traverse(state: NormalizeState, context: AiPageSchemaContext): TraverseResult {
   const visiting = new Set<string>();
   const visited = new Set<string>();
@@ -777,7 +755,7 @@ function collectIgnoredPageFields(raw: Record<string, any>): string[] {
 }
 
 /**
- * 归一化 + 校验 + diff。有 error 时 `schema = null`。
+ * 归一化 + 校验 + diff；有 error 时 `schema = null`。
  */
 export function prepareAiPageSchema(raw: unknown, context: AiPageSchemaContext): AiPreparedPageSchema {
   const state = normalizeAiPageSchema(raw, context);
@@ -805,7 +783,7 @@ export function prepareAiPageSchema(raw: unknown, context: AiPageSchemaContext):
     );
   }
 
-  // 3.2 组件类型校验：允许目录内的类型 + 当前页面已在用的类型（AI 会原样回传存量组合组件）
+  // 3.2 组件类型校验：允许目录内类型 + 当前页已在用类型（AI 会原样回传存量组合组件）
   const allowedTypes = new Set<string>();
   Object.keys(context.currentElementsMap || {}).forEach((id) => {
     const type = context.currentElementsMap?.[id]?.type;
@@ -832,7 +810,7 @@ export function prepareAiPageSchema(raw: unknown, context: AiPageSchemaContext):
 
   const traversal = traverse(state, context);
 
-  // 3.3 map 里出现但树里走不到的元素不算错误，但必须从结果里剔除（已在 traverse 里提示）
+  // 3.3 树里走不到的元素不算错误，但必须从结果剔除（traverse 已提示）
 
   const built = traversal.cycleIds.length
     ? { elements: [], elementsMap: {}, missingConfigIds: [] as string[] }
@@ -879,24 +857,5 @@ export function prepareAiPageSchema(raw: unknown, context: AiPageSchemaContext):
     },
     apisToAdd: apiMerge.toAdd,
     ignored: diff.ignored || [],
-  };
-}
-
-/**
- * 出站时 AI 上下文里的页面 schema 与入站校验共用同一份空模板：
- * 新页面还没有 pageId / 内容时也要给后端一个合法结构。
- */
-export function createEmptyAiPageSchema(pageId: string, pageName: string): Record<string, unknown> {
-  return {
-    version: 1,
-    pageId: pageId || '',
-    pageName: pageName || '未命名页面',
-    config: {},
-    events: [],
-    apis: {},
-    variables: [],
-    dicts: [],
-    elements: [],
-    elementsMap: {},
   };
 }

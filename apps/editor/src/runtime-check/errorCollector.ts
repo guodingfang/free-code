@@ -29,14 +29,9 @@ function stackOf(error: unknown): string | undefined {
 }
 
 /**
- * 从组件实例反查画布元素。
- *
- * 渲染成功时 `data-id` 已挂在该组件的根节点上，`closest` 最准；
- * 但渲染期抛错（表达式求值失败）时根节点根本不存在，只能退回到 props：
- * 画布包装层 `EditorDropElement` 的 `$props.element.id`、渲染组件自身的 `$props.id`。
- *
- * 注意 errorHandler 给的是**公开实例**：`vnode` / `props` / `attrs` 只在内部实例上，
- * 公开实例暴露的是 `$el` / `$props` / `$attrs`，两套都读一遍。
+ * 从组件实例反查画布元素：渲染成功时 `data-id` + closest 最准；
+ * 渲染期抛错时根节点不存在，退回包装层 `$props.element.id` 与组件 `$props.id`。
+ * ⚠️ errorHandler 给的是公开实例，读 `$el / $props / $attrs`，内部实例字段读不到。
  */
 function resolveElementId(instance: ComponentPublicInstance | null | undefined): string | undefined {
   const raw = instance as any;

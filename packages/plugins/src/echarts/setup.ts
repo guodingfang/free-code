@@ -1,6 +1,3 @@
-/**
- * ECharts 按需导入 + 自定义主题注册
- */
 import * as echarts from 'echarts/core';
 import { PieChart, LineChart, BarChart } from 'echarts/charts';
 import {
@@ -30,7 +27,6 @@ echarts.use([
   CanvasRenderer,
 ]);
 
-// 注册自定义主题
 echarts.registerTheme('light', lightTheme);
 echarts.registerTheme('dark', darkTheme);
 

@@ -9,18 +9,13 @@ import {
 } from './sample';
 
 /**
- * 三通道合并：样例推断(sample) / 消费反推(consumed) / 人工(manual)。
- * 权重：manual > consumed > sample。契约「重推」只做增量合并，绝不删除：
- * - 人工字段整体保留（含子树），示例变化不覆盖；
- * - 样例字段刷新类型/示例；消失于样例但页面仍在消费的字段保留；
- * - 曾为 consumed 但页面已不再引用的字段降级标 stale（灰显提示，UI 可手动删）；
- * - stale 字段若重新被消费则恢复 consumed。
+ * 三通道合并（权重 manual > consumed > sample）只做增量、绝不删除：manual 整体保留，
+ * 样例刷新类型/示例，不再消费的 consumed 降级为 stale（重新消费则恢复）。
  */
 
 export interface MergeContext {
-  /** 当前页面仍在消费的字段名 */
   consumed: Set<string>;
-  /** 字段名 → 可读语义（列标题/系列名），用于描述与消费标注 */
+  /** 字段名 → 可读语义（列标题 / 系列名），用于描述与消费标注 */
   labels: Map<string, string>;
 }
 
@@ -32,7 +27,7 @@ export function ctxOf(consumed: ConsumedPoint[] | undefined): MergeContext {
   };
 }
 
-/** 新字段带入 origin 标注（consumed 命中才改；避免改到样例字段对象本身） */
+/** 新字段带入 origin 标注；消费命中才改，避免改到样例字段对象本身 */
 function withOrigin(freshField: ContractField, ctx: MergeContext): ContractField {
   if (!ctx.consumed.has(freshField.name)) return freshField;
   const desc = ctx.labels.get(freshField.name);
@@ -60,7 +55,7 @@ function mergeFieldList(
       out.push(existingField);
       return;
     }
-    // 非人工：origin 跟随「当前是否仍被消费」刷新；描述优先组件语义
+    // 非人工：origin 跟随「当前是否仍被消费」刷新，描述优先组件语义
     const origin: ContractField['origin'] = ctx.consumed.has(freshField.name) ? 'consumed' : 'sample';
     const desc = ctx.labels.get(freshField.name);
     const base: ContractField = {
@@ -92,7 +87,7 @@ function mergeFieldList(
       });
       return;
     }
-    // 标量 / 形态变化：刷新类型与示例，保留人工录入过的元信息
+    // 标量 / 形态变化：刷新类型与示例，保留人工录入的元信息
     out.push({
       ...base,
       type: freshField.type,
@@ -105,7 +100,7 @@ function mergeFieldList(
     });
   });
 
-  // 不在新样例里的既有字段：人工保留；consumed 且仍在消费保留，否则 stale；其余保留原状
+  // 不在新样例里的既有字段：manual 保留；consumed 且仍在消费保留，否则 stale；其余原状
   (existing ?? []).forEach((existingField) => {
     if (seen.has(existingField.name)) return;
     if (existingField.origin === 'manual') out.push(existingField);
@@ -116,7 +111,7 @@ function mergeFieldList(
   return out;
 }
 
-/** 兜底把「当前仍在消费、但样例与既有契约都没有」的字段补进行作用域（type 默认 string，供人工补类型） */
+/** 补入「仍在消费但契约里没有」的字段（type 默认 string，供人工补类型） */
 function ensureConsumedFields(fields: ContractField[], ctx: MergeContext, isArray: boolean): ContractField[] {
   if (!ctx.consumed.size) return fields;
   const base = fields.slice();
@@ -144,7 +139,7 @@ function ensureConsumedFields(fields: ContractField[], ctx: MergeContext, isArra
   return [...base, ...add];
 }
 
-/** 请求参数：definition.params 键 → ContractParam（query；类型/示例取自当前值，人工 description 不覆盖） */
+/** definition.params → query 参数；类型/示例取自当前值，人工 description 不覆盖 */
 export function inferRequestParams(definition?: ApiDefinition): ContractParam[] {
   const params = definition?.params;
   if (!params || typeof params !== 'object' || Array.isArray(params)) return [];
@@ -170,7 +165,7 @@ function mergeParams(existing: ContractParam[] | undefined, fresh: ContractParam
       out.push(param);
       return;
     }
-    // 更新类型/示例（描述等人工信息保留）
+    // 更新类型/示例，保留人工描述
     out.push({
       ...existingParam,
       type: param.type,
@@ -185,10 +180,8 @@ function mergeParams(existing: ContractParam[] | undefined, fresh: ContractParam
 }
 
 /**
- * 请求体根字段合并：以 prev（人工优先）为准、sample 刷新结构。
- * 请求体不被页面「消费」（consume 只扫展示侧），故空 ctx、无 consumed/stale。
- * 规则：prev 存在时绝不删（即便 sample 缺）；两者根同为 object → 子字段 mergeFieldList；
- * 根形态不一致（prev=object / sample=array…）→ 保留 prev 不被样例推翻。
+ * 请求体不被页面消费，故无 consumed / stale：prev 存在时绝不删，
+ * 根形态不一致（object vs array）时保留 prev。
  */
 function mergeRequestBody(
   prev: ContractField | undefined,
@@ -208,24 +201,21 @@ function mergeRequestBody(
 }
 
 export interface MergeContractInput {
-  /** 既有契约（可能 undefined） */
   prev?: ApiContract;
-  /** 接口定义（definition.params 推断请求参数；信封解包用 payloadOfApi 完成后再传 payload） */
+  /** 接口定义（params 推断请求参数；payload 须先经 payloadOfApi 解出数据体） */
   definition?: ApiDefinition;
   /** 样例载荷（result.data 解包后），由 payloadOfApi(definition, liveData) 提供 */
   payload?: unknown;
-  /** 当前页面消费该接口的字段点 */
   consumed?: ConsumedPoint[];
 }
 
 export interface MergeContractResult {
-  /** 合并后的契约；无任何内容时返回 undefined */
+  /** 无任何内容时为 undefined */
   contract: ApiContract | undefined;
   /** 相对 prev 是否有实质变化（updatedAt 不计） */
   changed: boolean;
 }
 
-/** 无实质内容比较（忽略 updatedAt） */
 function normOf(contract: ApiContract | undefined): string {
   if (!contract) return '{}';
   const { updatedAt: _updatedAt, ...rest } = contract;
@@ -233,15 +223,14 @@ function normOf(contract: ApiContract | undefined): string {
 }
 
 /**
- * 契约三通道合并（供契约编辑器的「从样例推断」「从组件消费反推」按钮调用）。
- * 约定：出参作用在 result.data 解包后的那一层；行字段位于「行容器（对象数组）」内。
+ * 契约三通道合并；出参作用在 result.data 解包后的那一层，行字段位于对象数组容器内。
  */
 export function mergeContract(input: MergeContractInput): MergeContractResult {
   const { prev, definition, payload, consumed } = input;
   const ctx = ctxOf(consumed);
   const fresh: SampleResponseShape = inferSampleResponse(payload);
   const prevHas = !!prev?.responseData?.length;
-  // 形态沿用既有契约（避免用户已有结构被样例跳变推翻）；无既有契约时才跟随样例
+  // 形态沿用既有契约（避免样例跳变推翻已有结构）；无既有契约时才跟随样例
   const effectiveIsArray = prevHas ? !!prev?.responseIsArray : fresh.isArray;
 
   let merged = mergeFieldList(prev?.responseData, fresh.fields, ctx);

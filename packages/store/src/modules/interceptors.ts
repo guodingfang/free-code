@@ -4,13 +4,9 @@ import { evaluateCondition, resolveExpressions } from '@free-code/utils';
 import { get, set as lodashSet } from 'lodash-es';
 
 /**
- * 请求拦截器运行时（纯逻辑，无 Pinia/Vue 依赖）
- *
- * 规则 value 存 raw JSON：字符串含 {{ }} 时经 resolveExpressions 求值（整串可返回任意类型），
- * 其余按常量直通；when 为条件（含 {{ }} 或裸表达式均可由安全引擎解析，空串恒真）。
- * 分环境取值：valueByEnv[当前 env] 存在时优先于 value（fail 覆盖 message），未配置回落主值。
- * 表达式 context 由调用方构造（标准 { apis, vars, sessionStorage, localStorage }，
- * 可追加 env / data / raw / row / index）—— 见 data.ts 的 buildExpressionContext / buildRuleContext。
+ * 请求拦截器运行时（纯逻辑）。value 存 raw JSON，含 {{ }} 时求值；
+ * valueByEnv[当前 env] 存在时优先于 value（fail 覆盖 message），含 0/false/'' 等合法值。
+ * 表达式 context 由调用方构造。
  */
 
 /** 已组好的请求（before 仅加工 headers/params/timeout/data；url/baseURL/method/apiResult 只读不动） */
@@ -22,18 +18,11 @@ export interface PendingRequest {
   params: Record<string, any>;
   timeout?: number;
   data?: any;
-  /**
-   * 该接口配置的响应包络映射，原样透传给 `@free-code/utils` 的 pageApiClient：
-   * 成功码校验与失败提示在它的响应拦截器里做（见 `packages/utils/src/pageApiRequest.ts`）。
-   * 拦截器规则不加工它 —— 改包络形状是接口配置的事，不是请求规则的事。
-   */
+  /** 原样透传给 pageApiClient（成功码校验与提示在那里做）；规则不加工它 */
   apiResult?: ApiResultMapping;
   /**
-   * 失败时不弹全局提示（只抛错），由数据引擎在请求发起时决定。
-   *
-   * 目前只有运行时自检在置位：自检把失败原文收进报告，全局提示既重复又会刷屏。
-   * 拦截器规则不加工它，理由同 `apiResult` —— 这是「这次请求怎么报错」的运行时标记，
-   * 不是接口配置。
+   * 失败时不弹全局提示（只抛错），由数据引擎决定。目前仅运行时自检置位。
+   * 规则不加工它：这是「本次请求怎么报错」的运行时标记，不是接口配置。
    */
   silentError?: boolean;
 }
@@ -58,10 +47,9 @@ function resolveValue(value: unknown, context: Record<string, any>): any {
 }
 
 /**
- * 取按环境覆盖的载荷：命中当前 env 且该键存在（值不为 undefined）时用槽位，否则回落 base。
- *
- * ⚠️ 不能用 `map[env] || base`：`0` / `false` / `''` / `null` 都是合法的显式覆盖值。
- * 只对命中的槽位求值 —— 其他环境里的表达式不会被读取，写错也不会影响当前环境。
+ * 取按环境覆盖的载荷：命中当前 env 且有值时用槽位，否则回落 base。
+ * ⚠️ 不能用 `map[env] || base`：0 / false / '' / null 都是合法的显式覆盖。
+ * 只对命中的槽位求值，其他环境的表达式不会被读取。
  */
 function pickEnvPayload(base: unknown, valueByEnv: EnvValueMap | undefined, env: unknown): unknown {
   if (typeof env === 'string' && env && valueByEnv && typeof valueByEnv === 'object' && !Array.isArray(valueByEnv)) {
@@ -150,14 +138,4 @@ export function applyAfter(rules: AfterRequestRule[], data: any, raw: any, baseC
     }
   }
   return currentData;
-}
-
-/** 是否有启用中的规则（视图/徽标判定用） */
-export function hasInterceptors(interceptors?: RequestInterceptors): boolean {
-  return !!(interceptors && (activeRules(interceptors.before).length || activeRules(interceptors.after).length));
-}
-
-/** 启用规则计数（徽标展示用） */
-export function interceptorsCount(interceptors?: RequestInterceptors): { before: number; after: number } {
-  return { before: activeRules(interceptors?.before).length, after: activeRules(interceptors?.after).length };
 }

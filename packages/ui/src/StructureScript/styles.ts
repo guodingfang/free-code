@@ -72,16 +72,9 @@ export const actionsClass = css({
 /* ===== 弹窗 ===== */
 
 /**
- * 弹窗正文是一行两列：左编辑器、右上下文面板，二者共用一个确定高度。
- *
- * 高度必须显式给到这一行，不能靠内容撑开：
- * - 靠内容撑开时，面板会跟着内容长高，整行被顶出 `overflow: hidden` 的正文容器，
- *   ElScrollbar 的 wrap 永远没有可滚动空间；
- * - 反过来只写 `flex: 1` 又拿不到确定高度（Dialog 本身是靠 max-height 封顶的），
- *   弹窗会塌成一行。
- *
- * `100dvh - 235px` 与 Dialog 的 `max-height: calc(85dvh - 50px)` 同源：
- * 扣掉页头 / 页脚 / 正文上下 padding 的固定开销，弹窗始终贴着上限、行高也确定。
+ * 弹窗正文一行两列（左编辑器、右上下文），高度必须显式给到这一行：
+ * 靠内容撑开会被顶出 overflow 容器、ElScrollbar 无滚动空间；只写 flex:1 又塌成一行。
+ * `100dvh - 235px` 与 Dialog 的 `max-height: calc(85dvh - 50px)` 同源（扣页头页脚与 padding）。
  */
 export const dialogRowClass = css({
   display: 'flex',

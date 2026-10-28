@@ -1,16 +1,8 @@
 /**
- * 表达式「插入变量」候选 —— 拦截器规则表单中，值类型为「表达式」时的插入下拉数据源。
- *
- * 分两类：
- * 1. **静态候选**（本文件 buildStaticCandidates）：与页面数据无关，任何宿主都能给
- *    —— env / 后置的 data / raw / 计算列的 row / index。
- * 2. **页面候选**：变量、数据源，只有拿得到 pageStore 的宿主才构造得出，经可选 prop 传入。
- *
- * `packages/ui` 刻意**不依赖** `@free-code/store`（保持低层包不反向依赖 store），
- * 所以页面候选由宿主构造后透传；拿不到就只显示静态候选，功能降级但可用。
- *
- * 存储读取不在这里 —— 那是「值类型 = 存储」的专属控件，生成 / 解析成对放在 ruleMeta/env.ts
- * （storageExpr / parseStorageExpr），避免同一个表达式形状在两处各写一遍。
+ * 表达式「插入变量」候选（值类型为表达式时的下拉源）分两类：静态候选（env / data / raw /
+ * row / index）本文件构造；页面候选（变量 / 数据源）由宿主经 prop 传入 ——
+ * `packages/ui` 不依赖 `@free-code/store`，拿不到就只显示静态候选。
+ * 存储值的生成 / 解析在 ruleMeta/env.ts，不放这里。
  */
 import type { Phase } from './ruleMeta';
 

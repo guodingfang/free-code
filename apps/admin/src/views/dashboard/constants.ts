@@ -8,22 +8,11 @@ import Eye from '~icons/lucide/eye';
 import Activity from '~icons/lucide/activity';
 
 /**
- * 顶部指标卡。
- *
- * 强调色只走语义 token：`primary` 是普通体量指标，`success` 留给「已发布」这个健康度指标，
- * 主题色一改整排跟着变，不会和用户选的主色打架。
- *
- * ⚠️ 数值不直接取 `DashboardStatsVO` 的 `pageCount`：实测它和页面状态对不上
- * （列表里 4 个草稿，stats 仍是 `pageCount: 0`），页面类数字统一改由 `/pages/list`
- * 按 status 过滤后取 total 推导，看板内部才不会自相矛盾。
+ * 顶部指标卡。强调色走语义 token（primary 普通、success 已发布）。
+ * ⚠️ 页面类数字不用 DashboardStatsVO 的 pageCount（实测与列表对不上），
+ * 统一由 /pages/list 按 status 过滤取 total。
  */
-export type StatKey =
-  | 'pageCount'
-  | 'publishedCount'
-  | 'templateCount'
-  | 'userCount'
-  | 'todayVisits'
-  | 'totalVisits';
+export type StatKey = 'pageCount' | 'publishedCount' | 'templateCount' | 'userCount' | 'todayVisits' | 'totalVisits';
 
 export interface StatCardDef {
   key: StatKey;

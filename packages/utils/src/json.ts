@@ -1,8 +1,4 @@
-/**
- * JSON 读写通用工具。
- * 语义按现有调用点收敛：空文本读成 undefined、非法文本原样返回，
- * 写回时对象缩进 2 空格、字符串原样输出。
- */
+/** JSON 读写工具：空文本 → undefined、非法文本原样返回、对象缩进 2 空格。 */
 
 /** 深拷贝 JSON 可序列化值；null / undefined 原样返回 */
 export const cloneJson = <T>(value: T): T => (value == null ? value : (JSON.parse(JSON.stringify(value)) as T));

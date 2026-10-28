@@ -1,51 +1,34 @@
 /**
- * 结构脚本执行器。
- *
- * 表格 / 图表的「结构」（columns / grids）可以用一段 JS 按页面变量动态生成。脚本支持两种写法：
- *
- * 1. **表达式**（推荐，最贴近「直接给出结构」的直觉）：
- *    `vars.isPrice > 0 ? [ { field: 'timeAxis', title: '日期' } ] : [ { field: 'cc', title: '持仓电费' } ]`
- * 2. **函数体**（需要 `if / else`、临时变量时）：
- *    `const price = [...]; return vars.isPrice ? price : [];`
- *
- * 运行时用 `new Function('ctx', …)` 包一层执行，两种形式都在 `with (ctx)` 内，所以脚本里可以直接写
- * `vars.isPrice`、`rows[0].time`、`base`（也支持 `ctx.vars.x` 的写法）。求值 / return 的结果就是最终结构。
- *
- * 约束：
- * - 只产出结构，不负责取数（系列的数据仍由组件按 dataField/field 填充）；
- * - 必须是同步的，结果必须是数组，否则视为失败，由调用方回落到可视化配置；
- * - **不是沙箱**：脚本以页面权限执行，只对可信配置者开放（见 docs/structure-script.md）。
+ * 结构脚本执行器：表格/图表的 columns / grids 可用一段 JS 按页面变量动态生成。
+ * 支持表达式（直接给数组/三元）与函数体（需 return / if…else）两种写法，均在 `with (ctx)` 内执行。
+ * 约束：只产出结构、必须同步、结果必须是数组，否则由调用方回落到可视化配置。
+ * **不是沙箱**：以页面权限执行，只对可信配置者开放（见 docs/structure-script.md）。
  */
 
 export interface StructureScriptContext {
-  /** 页面变量当前值（响应式对象，脚本读它即建立依赖，变量一变就会重算） */
+  /** 页面变量当前值（响应式，读取即建立依赖） */
   vars: Record<string, any>;
-  /** 表达式上下文里的 apis：{ [apiId]: { data, loading, error, rawData } } */
+  /** { [apiId]: { data, loading, error, rawData } } */
   apis: Record<string, any>;
   /** 组件 props.data（api / 字典注入后的原始返回体） */
   data: unknown;
   /** 按 dataField 解析出的数据行；取不到时为 undefined */
   rows: any[] | undefined;
-  /** 可视化配置的结构快照（columns / grids），脚本可基于它派生 */
+  /** 可视化配置的结构快照，脚本可基于它派生 */
   base: any[];
   /** 解析后的其余 props（建议只读） */
   props: Record<string, any>;
 }
 
 export interface StructureScriptResult {
-  /** 合法时是脚本返回的数组 */
   value?: any[];
-  /** 编译 / 运行 / 返回值非数组 */
   error?: Error;
 }
 
 type ScriptRunner = (context: StructureScriptContext) => unknown;
 
 /**
- * 同一份源码会同时尝试「表达式」与「函数体」两种包装：
- * - `expression`：`return ( 源码 );` —— 直接写三元 / 数组字面量即可，不需要 return；
- * - `statements`：原样作为函数体 —— 需要 `return` / `if…else` 时用。
- * 两者都编译失败才算语法错误（`error`）。
+ * 同一份源码同时尝试「表达式」与「函数体」两种包装；两者都编译失败才算语法错误（`error`）。
  */
 export interface CompiledStructureScript {
   expression?: ScriptRunner;
@@ -70,9 +53,7 @@ const describeValue = (value: unknown): string => {
   return typeof value;
 };
 
-/**
- * 编译脚本（带缓存）。编译失败不抛错，交给调用方统一走「回落可视化配置」的分支。
- */
+/** 编译脚本（带缓存）；编译失败不抛错，交给调用方回落可视化配置。 */
 export function compileStructureScript(source: string): CompiledStructureScript {
   const code = String(source ?? '');
   const cached = compileCache.get(code);
@@ -105,9 +86,7 @@ export function compileStructureScript(source: string): CompiledStructureScript 
 }
 
 /**
- * 执行脚本并校验返回值。表达式形式优先，结果不是数组时再按函数体执行一次。
- * 任何异常（语法 / 运行 / 返回非数组）都转成 `{ error }`，绝不向渲染链抛错 ——
- * 结构脚本写坏时页面要能继续用可视化配置渲染。
+ * 执行脚本并校验返回值；任何异常都转成 `{ error }`，绝不向渲染链抛错，写坏时页面仍能用可视化配置渲染。
  */
 export function runStructureScript(source: string, context: StructureScriptContext): StructureScriptResult {
   const compiled = compileStructureScript(source);

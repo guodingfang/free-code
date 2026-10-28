@@ -1,9 +1,6 @@
 /**
- * 部署环境（唯一事实源）。
- *
- * 模块 envs、页面 config.props.env、拦截器分环境取值（valueByEnv）共用这一份键与标签，
- * 不要在 admin / editor 里各写一套。运行时口径见 @free-code/store 的 resolveActiveEnv：
- * 页面显式 env > 构建期 VITE_ENV > DEFAULT_ENV。
+ * 部署环境唯一事实源：模块 envs、页面 env、valueByEnv 共用这一份键与标签。
+ * 运行时口径：页面显式 env > 构建期 VITE_ENV > DEFAULT_ENV。
  */
 export const ENV_KEYS = ['dev', 'stg', 'pre', 'prd'] as const;
 

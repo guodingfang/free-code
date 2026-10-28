@@ -51,10 +51,7 @@ export const getLightColor = (color: string, level: number): string | null => {
   return rgbToHex(rgb[0], rgb[1], rgb[2]);
 };
 
-/**
- * 解析常见 CSS 颜色为 RGB（不含 alpha）。
- * 支持 `#rgb`、`#rrggbb`、`rgb()`、`rgba()`；解析失败返回 null。
- */
+/** 解析 `#rgb` / `#rrggbb` / `rgb()` / `rgba()` 为 RGB（不含 alpha）；失败返回 null。 */
 const parseColorToRgb = (color: string): number[] | null => {
   if (typeof color !== 'string') return null;
   const value = color.trim();
@@ -77,12 +74,7 @@ const parseColorToRgb = (color: string): number[] | null => {
 };
 
 /**
- * 将 base 颜色按 level 比例混入 mixer 颜色
- * level=0.9 → 结果 = 90% mixer + 10% base
- * 相比 getLightColor/getDarkColor 硬编码白/黑混合，此函数接受任意 mixer。
- *
- * 解析失败时不返回 null，而是退化为 CSS `color-mix()` 表达式：
- * 这样样式集里的 `var(--x)` / `hsl()` 等值也能生成可用的色阶（旧浏览器可能不支持）。
+ * 按 level 把 base 混入 mixer（level=0.9 → 90% mixer + 10% base）；解析失败退化为 CSS `color-mix()`。
  */
 export const mixColor = (base: string, mixer: string, level: number): string => {
   const baseRgb = parseColorToRgb(base);

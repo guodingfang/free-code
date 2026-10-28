@@ -35,6 +35,8 @@ pnpm dev:playground  # 启动组件演练场
 pnpm build           # 构建所有应用
 pnpm lint            # ESLint 检查并修复
 pnpm typecheck       # 类型检查
+pnpm test            # 运行单元测试（vitest）
+pnpm typecheck:tests # 测试用例的类型检查
 pnpm clean           # 清理 dist 产物
 ```
 

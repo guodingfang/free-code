@@ -1,16 +1,8 @@
 /**
- * interceptor 规则元数据与序列化 —— 请求前置/后置拦截器 UI 的单一事实源。
- *
- * 供 RuleFormDialog（单条规则录入表单）、ConfigDialog（某层拦截器编辑弹窗）、
- * ConfigEntry（一行入口）与 InterceptorOnion（只读摘要）共享，避免三处各自维护 op 表。
- *
- * 值(value)以文本承载，语义与运行时一致（packages/store/modules/interceptors.ts）：
- *   - 顶层整数字面量按字符串存（避免 19 位 ID 被 JSON.parse 舍入）；
- *   - 含 {{ }} 的表达式原样存字符串；其余能被 JSON.parse 的按字面量存（boolean / object / array 等）。
- * when 条件为单行文本（桶导出组件不承载 monaco CodeEditor）。
- * enabled 开关默认 true；关闭时存 enabled:false（运行时跳过该规则）。
- *
- * 模块分层：`types` 类型 / `ops` 操作表与字段规则 / `env` 值文本编解码；本文件是规则 ↔ 行序列化与桶导出。
+ * interceptor 规则元数据与序列化 —— 规则 UI 的单一事实源（表单 / 层弹窗 / 入口 / 洋葱视图共用）。
+ * 值以文本承载，语义与运行时一致：顶层整数字面量按字符串存（避免 19 位 ID 被舍入）；
+ * 含 {{ }} 原样存；其余能 JSON.parse 的按字面量存。when 为单行文本，enabled 默认 true。
+ * 分层：types / ops（操作表与校验）/ env（值文本编解码），本文件是序列化与桶导出。
  */
 import type { AfterRequestRule, BeforeRequestRule, RequestInterceptors } from '@free-code/types';
 import { OP_META, hasValueField, needField, needKey, needMessage, validateRow } from './ops';

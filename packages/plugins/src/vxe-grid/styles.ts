@@ -1,7 +1,5 @@
 import { css, keyframes } from '@emotion/css';
 
-// ---- VxeGridWrap 外壳 ----
-
 export const wrapCss = css({
   height: '100%',
   display: 'flex',
@@ -37,7 +35,6 @@ export const footerCss = css({
   boxSizing: 'content-box',
 });
 
-// dot 状态指示器样式
 export const dotCss = css({
   '.dot': {
     position: 'relative',
@@ -76,9 +73,7 @@ export const dotCss = css({
   },
 });
 
-// ---- TableGrid 外壳 / 加载态 ----
-
-/** 加载环旋转 / 遮罩淡入：vxe 默认的字体图标弹跳在表格上观感太重 */
+/** 加载环动画：vxe 默认的字体图标弹跳在表格上观感太重 */
 const loadingSpin = keyframes({
   from: { transform: 'rotate(0deg)' },
   to: { transform: 'rotate(360deg)' },
@@ -90,9 +85,8 @@ const loadingFadeIn = keyframes({
 });
 
 /**
- * 加载态内容：自带的旋转环 + 文案。
- * 不用 vxe 的默认加载内容 —— 它依赖图标字体和 i18n 注册，admin 没注册时
- * 只剩一个遮罩（图标字形为空、文案为空），看起来就是「黑幕，没有提示」。
+ * 加载态内容：自带旋转环 + 文案。不用 vxe 默认内容——它依赖图标字体和 i18n，
+ * admin 未注册时只剩一片没有提示的遮罩。
  */
 export const loadingContentCss = css({
   display: 'flex',
@@ -116,8 +110,6 @@ export const loadingTextCss = css({
   letterSpacing: '0.04em',
   color: 'var(--foreground-color-secondary)',
 });
-
-// ---- TableGrid 空数据占位 ----
 
 export const emptyCss = css({
   display: 'flex',
@@ -175,10 +167,7 @@ export const containerCss = css({
       borderRadius: '2px',
     },
 
-    /**
-     * 加载遮罩：取当前作用域的主题表面（72%）+ 毛玻璃，代替 vxe 默认的黑罩。
-     * 内容由下方 `loading` 插槽提供，这里只管遮罩本身。
-     */
+    /** 加载遮罩：取当前作用域表面（72%）+ 毛玻璃，代替 vxe 默认黑罩；内容由 loading 插槽提供。 */
     '.vxe-loading': {
       backgroundColor: 'color-mix(in srgb, var(--background-color) 72%, transparent)',
       backdropFilter: 'blur(2px)',

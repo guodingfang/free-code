@@ -8,18 +8,10 @@ const LEGACY_TOKENS_KEY = 'free-code:theme-tokens';
 const DARK_STORAGE_KEY = 'vueuse-color-scheme';
 
 /**
- * 主题状态单例。
- *
- * 暗色以 `html.dark` 类为唯一事实来源，而不是各自维护一套独立持久化：
- * - admin 由 PureAdmin 的 `dataThemeChange` 直接增删 `html.dark` 类（持久化在它自己的 storage）
- * - editor/renderer 由 ThemesPopover 切换 `isDark.value`
- * 两者最终都落在同一个类上，因此：
- * - 初始值优先读当前 DOM 类，避免模块加载时用过期持久化覆盖外部已设置的暗色
- * - `isDark.value` 程序写入会同步改写 `html.dark` 类（供 ThemesPopover 切换）
- * - 外部改写 `html.dark` 类（如 PureAdmin 设置抽屉）通过 MutationObserver 同步回 isDark
- * - 仅在 isDark 变化时写回 `vueuse-color-scheme`（仍在使用 vueuse useDark 的组件，以及下次启动从 localStorage 恢复）
- *
- * token 覆盖仍走本地 reactive + localStorage。
+ * 主题状态单例。`html.dark` 类是暗色唯一事实来源（admin 由 PureAdmin 增删，editor/renderer
+ * 由 ThemesPopover 写 isDark），故：初始值先读 DOM 类；isDark 变化改写类；外部改类经
+ * MutationObserver 同步回来；仅在变化时写回 vueuse-color-scheme 供下次启动恢复。
+ * token 覆盖走本地 reactive + localStorage。
  */
 const DARK_CLASS = 'dark';
 

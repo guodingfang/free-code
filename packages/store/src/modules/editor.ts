@@ -41,14 +41,12 @@ export interface EditorState {
   /** 左侧面板当前 Tab（取值见 apps/editor/src/config/leftPanel.ts 的 LEFT_PANEL_TABS） */
   leftPanelTab: string;
   /**
-   * 页面结构的「代」计数：AI 应用 / 撤销 / 重做 / 历史跳转都会 +1。
-   * 依赖整个 elements 树的外部面板（PageData 的 JSON 基线、画布 hover 指示器）按它刷新，
-   * 不必深度 watch 整棵结构。
+   * 页面结构的「代」计数：AI 应用 / 撤销 / 重做 / 历史跳转 +1。
+   * 依赖整棵树的旁路面板按它刷新，不必深度 watch。
    */
   schemaRevision: number;
   /**
-   * 画布挂载版本：运行时自检开始 / 结束时各 +1，让 EditorFreeRender 整体重挂载
-   * （重放挂载型 autoLoad，结束后按恢复后的状态重新渲染）。
+   * 画布挂载版本：自检开始 / 结束各 +1，让 EditorFreeRender 整体重挂载。
    */
   runtimeSelfCheckRevision: number;
   /** 自检进行中：画布遮罩、快捷键与编辑器交互都要让路 */
@@ -194,12 +192,10 @@ export const useEditorStore = defineStore('editor', {
     // ========== 添加 ==========
 
     /**
-     * 应用 AI 返回的整页结构（编辑器「应用到画布」的唯一入口）。
-     *
-     * - 结构 + 数据整体替换：`elements` 与 `elementsMap` 来自同一份归一化结果，不能拆开写；
-     * - 接口**只增不改不删**：出站投影已脱敏/裁剪，覆盖已有定义会丢掉 headers / requestArgs 等；
-     * - 先拍历史快照，Ctrl+Z 可整体回滚这三项（`HistorySnapshot` 正好覆盖它们）；
-     * - 不自动保存、不 `forceAutoLoad`：新元素挂载时自行 `ensureLoaded`。
+     * 应用 AI 返回的整页结构（「应用到画布」唯一入口）。
+     * elements 与 elementsMap 来自同一份归一化结果，必须整体替换；
+     * 接口只增不改不删（出站投影已裁剪，覆盖会丢 headers / requestArgs）；
+     * 先拍历史快照；不自动保存、不 forceAutoLoad。
      */
     applyPageSchema({ elements, elementsMap, apis }: ApplyPageSchemaPayload) {
       const pageStore = usePageStore();
@@ -292,9 +288,8 @@ export const useEditorStore = defineStore('editor', {
     },
 
     /**
-     * 通用子树插入（组合组件拖入用）：tree 为待插入的轻量树数组（通常只含 1 个 Composite wrapper），
-     * component 为其完整结构（含子树，writeEntryTree 递归扁平写 elementsMap）。无 parentId → 根级。
-     * 与 addChildElements 同构：deepFind 定位 + 历史快照 + isUpdateToolbar。
+     * 通用子树插入（组合组件拖入）：tree 为轻量树，component 含子树（递归扁平写表）。
+     * 无 parentId → 根级。与 addChildElements 同构：deepFind + 快照 + isUpdateToolbar。
      */
     addSubTree({
       parentId,

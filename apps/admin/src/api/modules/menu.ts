@@ -45,19 +45,9 @@ export namespace MenuApi {
 }
 
 /**
- * MenuVO → 域类型 MenuItem。
- *
- * `visible` 必须在这里归一化成严格布尔，不能指望用它的组件兜底：Element Plus 的 ElSwitch 要求
- * modelValue 严格等于 activeValue / inactiveValue（默认 true / false），拿到非布尔值时它会在
- * **setup（挂载）阶段** 自己 emit 一次 change（EP switch 的 "model-value must be active-value or
- * inactive-value" 分支，`emit(CHANGE_EVENT, inactiveValue)`）。
- *
- * 后果不是"显示不对"而是**写数据**：菜单列表页每个开关都绑了 `onChange → toggleVisible → updateMenuApi`，
- * 于是一进入页面，每个 visible 不是布尔的菜单都会自动触发一次保存请求（N 行 = N 次 update），
- * 且提交的值是 `!row.visible`。换 `v-model` 也躲不掉——挂载时 `update:modelValue` 一起发了。
- *
- * 后端若给 tinyint 1/0、字符串或干脆缺字段都会命中这条路径；缺字段/null 按仓库既有约定
- * 视为可见（对齐 mock `createMenu` 的 `visible: body.visible ?? true`）。
+ * MenuVO → MenuItem。`visible` 必须归一成严格布尔：ElSwitch 拿到非布尔值会在
+ * **挂载阶段**自己 emit change，而列表页每个开关都绑了 onChange → updateMenu，
+ * 于是进页面就发 N 次保存。缺字段 / null 按既有约定视为可见。
  */
 function toMenuItem(menu: MenuApi.MenuVO): MenuItem {
   const rawVisible: unknown = menu.visible;

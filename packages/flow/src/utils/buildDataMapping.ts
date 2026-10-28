@@ -4,15 +4,9 @@ import { contractCandidatesOf, scanConsumedPoints } from '@free-code/contract';
 import { FLOW_COLORS } from './flowColors';
 
 /**
- * data-mapping 建图（字段级数据映射）：
- * 先在 page-overview 基础上得到同一套节点布局与 coarse 边（组件树 / 接口列 / 变量·字典泳道），
- * 再把每条 api→组件 的粗绑定边，按组件的结构化消费槽位展开成**字段级连边**：
- *   - 槽位来源：scanConsumedPoints（TablePro columns[i].field / rowKey、ChartPro xField / grids[].series[].field）；
- *   - 每条字段边从接口节点 data-out 扇出到组件**底部**一排手柄（结构化组件都是叶子，底部无树边占用）；
- *   - 字段是否命中该 api 的样例/契约键决定 resolved（命中实线蓝，未命中红虚线告警；无样例保守视为命中）；
- *   - 被展开的组件移除 coarse 边（避免粗细重复），无结构化消费的组件保留原 coarse 边（sourceField 兜底）。
- *
- * 纯函数：输入页面快照，输出可在 FlowEditorDialog 直接渲染的图数据。
+ * data-mapping 建图：在 page-overview 布局上把 api→组件 粗边按消费槽位展开成字段级连边。
+ * 字段边从接口 data-out 扇出到组件底部手柄；命中样例/契约键为实线蓝，未命中红虚线
+ * （无样例保守视为命中）。被展开的组件移除粗边，其余保留。纯函数，输出可直接渲染。
  */
 
 // 字段映射连边语义色（与数据绑定边同色；未命中用告警红）

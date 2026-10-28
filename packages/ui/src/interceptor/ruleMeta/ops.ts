@@ -130,7 +130,6 @@ export const needKey = (op: string) => ['setHeader', 'delHeader', 'setParam', 'd
 export const needField = (op: string) => op === 'setColumn';
 export const needMessage = (op: string) => op === 'fail';
 export const hasValueField = (op: string) => OP_META[op]?.fields.includes('value') === true;
-export const isDelOp = (op: string) => op === 'delHeader' || op === 'delParam';
 
 /** 该 op 的 value 可选来源（表单「值类型」分段按钮的选项集） */
 export const valueSources = (op: string): ValueSource[] => OP_META[op]?.valueSources ?? ['const', 'expr', 'storage'];

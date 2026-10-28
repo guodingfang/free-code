@@ -6,21 +6,10 @@ import PhaseBlock from './components/PhaseBlock';
 import { dividerCss, emptyCss, phaseEmptyCss, rootBoxCss, rootFlatCss } from './styles';
 
 /**
- * InterceptorOnion —— 拦截器「生效链」紧凑视图（只读，@free-code/ui 展示层）。
- *
- * 把 L1 模块 · L2 页面全局 · L3 接口（reference 时为模块数据源快照）的前/后置、
- * 以及 reference「本页追加后置」按 Koa 洋葱顺序折叠成两组层行：
- *   前置（外→内）L1 → L2 → L3 → 请求 → 后置（内→外）L3 → 页面追加 → L2 → L1
- *
- * 每层一行（层标签 + 条数 + 规则 chip，chip 可换行），比横向列式更窄更短，
- * 适合嵌在弹框 / 侧栏里使用；单条规则的完整摘要仍走 tooltip。
- *
- * - 某层传 null → 该层不参与（自建接口无 L1 / 非 reference 无 overlay）；传空对象 → 该层无规则、不占行。
- * - 只列有规则的层；整个阶段为空时折叠成一行说明。
- * - enabled=false 规则灰显斜体（不进入生效链，也不参与推演）。
- * - when 条件规则加「条件」角标（运行期判定，设计期不推演、不参与同 key 覆盖模拟）。
- * - 前置阶段做同 key 静态推演：setHeader/delHeader/setParam/delParam 按生效顺序模拟，
- *   外层同名被内层 set 覆盖或 del 删除的规则画删除线并标注原因。
+ * 拦截器「生效链」紧凑只读视图：L1 模块 · L2 页面 · L3 接口按 Koa 洋葱折叠成两阶段，
+ * 前置 L1→L2→L3 → 请求 → 后置 L3→页面追加→L2→L1，每层一行。
+ * 某层 null 表示不参与，空对象表示无规则不占行；enabled=false 灰显斜体；
+ * when 规则加「条件」角标（设计期不推演）；前置阶段按顺序静态推演同 key 覆盖 / 删除并画删除线。
  */
 export default defineComponent({
   name: 'InterceptorOnion',

@@ -2,16 +2,10 @@ import type { ApiContract, ApiDefinition, ContractField, ContractParam } from '@
 import { inferRequestParams } from './merge';
 
 /**
- * OpenAPI 3.0 文档生成（Milestone C）：把页面数据源的出入参契约（VO 出参 / DTO 入参）映射为
- * paths 下的 operation。纯函数、无 Vue/UI 依赖 —— 编辑器「导出 OpenAPI」弹框与 admin 复用。
- *
- * 映射规则（设计方案 §7.1）：
- * - url + method        → paths['/…'] 下对应 method（绝对 url 拆 server 进 servers[]）
- * - contract.requestParams（缺省回退 definition.params 推断）→ parameters[]
- * - contract.requestBody                              → requestBody.content['application/json'].schema
- * - responseData / responseIsArray / pagination       → responses['200'] 信封 data 区的 VO schema
- * - result 信封映射       → 缺省 { code, data, message }（ApiResponse 默认名）
- * - sourceType !== 'api' → 跳过（无 HTTP path）
+ * OpenAPI 3.0 生成：把数据源出入参契约映射到 paths 下的 operation（纯函数，无 UI 依赖）。
+ * contract.requestParams（缺省回退 params 推断）→ parameters；requestBody → requestBody；
+ * responseData / responseIsArray / pagination → 200 信封 data 区；result 缺省 { code, data, message }；
+ * sourceType !== 'api' 跳过（无 HTTP path）。
  */
 
 /** JSON Schema（Draft-07 子集）节点，导出用宽松类型 */

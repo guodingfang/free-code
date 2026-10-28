@@ -25,17 +25,8 @@ interface UserState {
 }
 
 /**
- * 鉴权 HTTP 实现（由各应用入口注入）。
- *
- * 为什么是注入而不是在这里直接请求：`@free-code/store` 被 admin / editor / renderer 共用，
- * 不能 import 任何一端的 api 层；而鉴权必须走**各端自己的 requestClient**（带 authorization
- * 拦截器、错误提示、令牌刷新）。`@free-code/utils/axios` 是页面数据引擎（组件数据源 /
- * 页面接口）专用的客户端，不承担平台登录态。
- *
- * 返回值约定（与 store 的用法一一对应）：
- * - login / fetchCurrentUser 返回**完整信封** —— 失败时 store 要用 `message` 提示用户；
- * - requestTicket / exchangeTicket 返回 `data`，失败即 `null` —— 调用方只关心成败；
- * - logout 只发请求，结果不重要（store 侧 fire-and-forget）。
+ * 鉴权 HTTP 实现（各应用入口注入）：store 三端共用，不能 import 任一端 api。
+ * login / fetchCurrentUser 返回信封，ticket 系返回 data 或 null。
  */
 export interface UserAuthApi {
   login(username: string, password: string): Promise<ApiResponse<LoginResult>>;
@@ -47,10 +38,7 @@ export interface UserAuthApi {
 
 let userAuthApi: UserAuthApi | null = null;
 
-/**
- * 注册本应用的鉴权实现。**必须早于任何 store 动作**：
- * editor / renderer 要在 `bootstrapFromTicket()` 之前调用（票据兑换会立刻用到它）。
- */
+/** 注册鉴权实现，必须早于任何 store 动作（editor / renderer 在 bootstrapFromTicket 前调用） */
 export function configureUserAuthApi(api: UserAuthApi): void {
   userAuthApi = api;
 }
@@ -75,7 +63,7 @@ export const useUserStore = defineStore('user', {
     isLogin: (state) => !!state.token,
   },
   actions: {
-    /** 登录成功即写 token 到 localStorage；随后拉 /auth/user 取得 permissions（login 不返回权限） */
+    /** 登录成功后写 token，再拉 /auth/user 取权限（login 不返回权限） */
     async login(username: string, password: string) {
       const response = await requireUserAuthApi().login(username, password);
       if (response.code !== 0) throw new Error(response.message);
@@ -83,7 +71,7 @@ export const useUserStore = defineStore('user', {
       this.userInfo = response.data.user;
       this.permissions = [];
       localStorage.setItem(ACCESS_TOKEN_KEY, this.token);
-      // refresh token 与 access token 并列落 localStorage（F-3 决策：不用 HttpOnly Cookie）
+      // refresh token 与 access token 并列落 localStorage（不用 HttpOnly Cookie）
       localStorage.setItem(REFRESH_TOKEN_KEY, response.data.refreshToken);
       try {
         const profile = await requireUserAuthApi().fetchCurrentUser();
@@ -98,10 +86,7 @@ export const useUserStore = defineStore('user', {
       return { token: this.token, userInfo: this.userInfo, permissions: this.permissions };
     },
 
-    /**
-     * 申领一次性票据（F-1）：admin / editor 打开目标应用前调用。
-     * 失败返回 null（**不抛**），由调用方降级为不带票据打开 —— 见 authTicket.ts 的 openWithTicket。
-     */
+    /** 申领一次性票据（F-1）；失败返回 null 不抛错，调用方降级为不带票据打开 */
     async requestTicket(target: TicketTarget): Promise<string | null> {
       try {
         const result = await requireUserAuthApi().requestTicket(target);
@@ -112,14 +97,9 @@ export const useUserStore = defineStore('user', {
     },
 
     /**
-     * 票据兑换登录态（F-1 §4.1）：**必须同时落 access token 与 refresh token**。
-     * 只落 token 的话，F-3 那条"本地没有 RT 就直接清凭据"的分支会让 editor
-     * 15 分钟后静默掉线且无法自愈 —— 比不做续期更糟。
-     *
-     * **刻意不复用 `fetchUserInfo()`**：它失败会 `logout()`（拉黑 jti + 清 localStorage），
-     * 在这里会把刚兑换来的 token 一起销毁。权限获取必须走失败即忽略的旁路。
-     *
-     * 永不抛错：兑换失败（过期 / 已用过 / 后端不可用）一律当作未登录，由调用方照常启动。
+     * 票据兑换登录态：必须同时落 access token 与 refresh token（缺 RT 会在 15 分钟后
+     * 静默掉线）。**不能复用 fetchUserInfo()** —— 它失败会 logout，把刚兑换的 token 一起销毁。
+     * 永不抛错，失败当未登录。
      */
     async exchangeTicket(ticket: string): Promise<boolean> {
       try {
@@ -189,14 +169,9 @@ export const useUserStore = defineStore('user', {
 });
 
 /**
- * F-1 启动引导：读 URL fragment 里的票据 → 兑换 → 抹掉 hash。
- *
- * editor / renderer 的 `main.ts` 必须在 `app.mount()` **之前** await 它（F1 §5.2）：
- * 首屏请求（editor 的 `getPage` / `fetchConfigs`）必须晚于 token 落盘，否则它们没有凭证。
- *
- * **永不抛错**，且没有票据时是空操作 —— 直连网址、对外分享态、票据过期、兑换接口不可用，
- * 都必须照常启动，不能把用户挡在白屏前（F1 §7）。`pinia` 是给"还没 mount、
- * store 取不到活跃实例"的引导场景用的，普通组件里不必传。
+ * F-1 启动引导：读 URL fragment 票据 → 兑换 → 抹掉 hash。
+ * 必须在 app.mount() 之前 await（首屏请求需要凭证）；永不抛错，无票据即空操作。
+ * pinia 供尚未 mount 的引导场景使用。
  */
 export async function bootstrapFromTicket(pinia?: Pinia): Promise<void> {
   // 读+抹是一个同步动作，且必须在这里（第一个 await 之前）完成：晚一步，
@@ -208,10 +183,8 @@ export async function bootstrapFromTicket(pinia?: Pinia): Promise<void> {
 }
 
 /**
- * axios 拦截器刷新令牌后只写了 localStorage（`storage` 事件不触发在写入者自己身上），
- * store 里的 `state.token` 会停在旧值 → 模块级订阅，把 state 同步到最新。
- * 在回调里才取 store：那时 pinia 必然已激活；应用被 HMR 拆掉时兜住异常，
- * 避免监听器抛错打断同事件上的其它监听器。
+ * 拦截器刷新令牌后只写了 localStorage（storage 事件不会回到写入者自身），
+ * 这里把 state.token 同步到最新。回调里才取 store，此时 pinia 必然已激活。
  */
 if (typeof window !== 'undefined') {
   window.addEventListener(AUTH_REFRESHED_EVENT, () => {

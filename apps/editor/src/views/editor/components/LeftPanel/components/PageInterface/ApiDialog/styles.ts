@@ -1,14 +1,9 @@
 import { cn } from '@/utils/cn';
 
 /**
- * 左右布局：左侧纵向导航 + 右侧内容面板，外层收进一张带细边框的卡片。
- * 与 admin 新建样式集弹框的 TokenEditor 同一套结构：
- * 导航栏是次级面（bg-background-subtle）+ 右侧分隔线，内容区留白独立滚动，
- * 让「左导航 / 右内容」靠底色差与 1px 分隔线一眼分开，而不是浮在同一个白面上。
- *
- * 高度链条：Dialog 固定高度 → 正文 contentClass（flex 列）→ 这张卡片吃满剩余高度。
- * 左导航只在自己的栏位里滚（导航项少时不动），右侧面板独立竖向滚动 —— 两者互不影响，
- * 也不会把整张卡片滚出弹窗（Dialog 用 scrollable={false}，正文不再套外层滚动区）。
+ * 左右布局：左导航（次级面 + 右侧分隔线）+ 右内容（独立滚动），收进一张细边框卡片。
+ * 高度链条：Dialog 固定高度 → 正文 contentClass flex 列 → 卡片吃满剩余高度；
+ * 两栏各自滚动，Dialog 用 scrollable={false}，正文不套外层滚动区。
  */
 export const layoutClass = 'flex flex-1 basis-0 min-h-0 overflow-hidden rounded-lg border border-border-light';
 

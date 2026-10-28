@@ -6,8 +6,10 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
-    "./axios": "./src/axios.ts",
     "./apiEnvelope": "./src/apiEnvelope.ts",
+    "./apiNormalize": "./src/apiNormalize.ts",
+    "./pageApiRequest": "./src/pageApiRequest.ts",
+    "./platformRequest": "./src/platformRequest.ts",
     "./authRefresh": "./src/authRefresh.ts",
     "./authTicket": "./src/authTicket.ts",
     "./expression": "./src/expression.ts",

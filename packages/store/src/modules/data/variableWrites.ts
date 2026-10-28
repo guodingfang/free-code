@@ -3,11 +3,8 @@ import { get, toPath } from 'lodash-es';
 import { useVariableStore } from '../variable';
 
 /**
- * 接口返回数据 → 页面变量（`load` 成功路径上的副作用）。
- *
- * 支持字段级映射（variableWrites，可多条）；旧的 writeToVariable/variableName 等价于
- * 唯一一条「整体写入」规则。写入失败只告警 + 记探针，绝不抛错 —— 变量写入不能污染
- * apiState.error。
+ * 接口返回 → 页面变量。失败只告警 + 记探针，绝不抛错：
+ * 变量写入不能污染 apiState.error。
  */
 
 export interface ApplyVariableWritesInput {

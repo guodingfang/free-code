@@ -6,19 +6,9 @@ import { InterceptorConfigEntry, SectionTitle } from '@free-code/ui';
 import PageStyleSetConfig from '@/components/PageStyleSetConfig';
 
 /**
- * 左侧「设置」面板。
- *
- * 左栏最窄只有 310px（还要扣掉左侧 tab 栏）：只读的页面信息与右侧面板保持一致，用 bordered 的
- * ElDescriptions；可编辑字段仍用「标签在上、控件在下」的竖排布局 —— 80px 的标签列放表单控件会太挤。
- *
- * 只保留编辑页面时真正要改的东西：
- * - 页面信息（名称 / 归属模块）
- * - 页面样式（样式集三态配置，token 由样式集统一管理）
- * - 环境配置（只有「当前环境」可切换；前缀 / 地址 / 超时 / 请求头来自模块，只读）
- * - 页面级请求拦截器
- *
- * 已移除：站点名称 / 系统主题 / 默认语言（系统级只读信息）、主题色 / 文字颜色 / 背景色 / 内边距
- * （页面外观统一走样式集与设计 token）、数据接口 / 页面变量 / 页面字典（左栏有各自的 tab，不重复展示）。
+ * 左侧「设置」面板。左栏最窄 310px：只读信息用 bordered ElDescriptions，
+ * 可编辑字段用「标签在上」竖排。内容仅：页面信息 / 页面样式 / 当前环境 / 页面级拦截器。
+ * 系统级只读信息与外观配置已移除（外观统一走样式集与 token，接口/变量/字典有各自 tab）。
  */
 const rootClass =
   'flex flex-col pb-5 [&>div+div]:mt-4 [&>div+div]:pt-4 [&>div+div]:border-t [&>div+div]:border-border-light';

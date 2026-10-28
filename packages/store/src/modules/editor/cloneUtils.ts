@@ -6,9 +6,8 @@ import { toRaw } from 'vue';
 /** cloneElementTree 的可选行为 */
 export interface CloneElementTreeOptions {
   /**
-   * 是否做「同页复制」的改名：根节点加 `_copy` 后缀、Tabs 的 defaultActiveKey 与子 Tab 的
-   * label/name 同步加后缀（保证复制后仍能选中所属页签）。默认 true。
-   * 存为组合组件时传 false —— 那是把子树抽成资产，不该带 `_copy`。
+   * 「同页复制」改名：根节点与 Tabs 默认页签加 `_copy`。默认 true；
+   * 存为组合组件时传 false —— 抽成资产不该带后缀。
    */
   renameForCopy?: boolean;
 }
@@ -64,12 +63,8 @@ export function normalizeElementsMap(elementsMap: Record<string, any> | undefine
 }
 
 /**
- * 递归克隆整棵子树，自动重映射所有 ID
- *
- * @param sourceTreeNode — 源节点在 elements 树中的 ComItemType
- * @param elementsMap — 扁平映射表（条目只含组件自身数据）
- * @param options — 见 CloneElementTreeOptions
- * @returns 克隆后的 { tree, component }，tree 用于插入 elements 树，component 用于写入 elementsMap
+ * 递归克隆整棵子树并重映射全部 ID。
+ * 返回的 tree 插入 elements 树，component 写入 elementsMap。
  */
 export function cloneElementTree(
   sourceTreeNode: ComItemType,
@@ -98,12 +93,7 @@ export function cloneElementTree(
     isRoot: boolean,
   ): { tree: ComItemType; component: ComponentType } => {
     const original = toRaw(elementsMap[node.id]) as ComponentEntryType | undefined;
-    if (!original) {
-      // map 里没有对应条目（脏数据）：结构照抄树，数据缺省
-      const stub = { ...node, parentId: newParentId, elements: [], slots: undefined };
-      return { tree: stub, component: stub as unknown as ComponentType };
-    }
-    const newId = idMap.get(node.id) || createId(original.type || 'Copy');
+    const newId = idMap.get(node.id) || createId((original?.type as string) || node.type || 'Copy');
 
     // 克隆 elements
     const clonedChildren = node.elements?.map((child) => cloneNode(child, newId, false)) || [];
@@ -114,6 +104,22 @@ export function cloneElementTree(
         name: slot.name,
         elements: slot.elements?.map((child) => cloneNode(child, newId, false)) || [],
       })) || [];
+
+    if (!original) {
+      // map 里没有对应条目（脏数据）：结构照抄树，数据缺省
+      const stub = {
+        id: newId,
+        type: node.type,
+        name: node.name,
+        parentId: newParentId,
+        elements: clonedChildren.map((item) => item.tree),
+        slots:
+          clonedSlots.length > 0
+            ? clonedSlots.map((slot) => ({ name: slot.name, elements: slot.elements.map((item) => item.tree) }))
+            : undefined,
+      };
+      return { tree: stub, component: stub as unknown as ComponentType };
+    }
 
     const component: ComponentType = cloneDeep({
       ...original,

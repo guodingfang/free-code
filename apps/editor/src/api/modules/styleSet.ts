@@ -31,14 +31,9 @@ export function toStyleSetItem(styleSet: StyleSetApi.PgStyleSet): StyleSet {
 }
 
 /**
- * 全量样式集目录。
- *
- * `POST /styleSets/list` **没有请求体**，返回**裸数组** `PgStyleSet[]`（不分页、不筛选，
- * 与 `apps/admin/src/api/modules/styleSet.ts` 同一口径）。编辑器里要的只是「按 id 查表」，
- * 所以不在这里做筛选 —— 调用方按模块 `styleSetIds` 的顺序取，缺失的跳过。
- *
- * 之前是「模块详情 → styleSetIds → 逐个 /styleSets/detail」，N 个样式集就是 N 次请求；
- * 这里 1 次拿全，模块详情也就不用为了拿 styleSetIds 再请求一遍。
+ * 全量样式集目录：`/styleSets/list` 无请求体、返回裸数组（不分页不筛选），
+ * 编辑器只需按 id 查表，顺序由调用方按模块 styleSetIds 取。
+ * 原先逐个 detail 是 N 次请求，现在 1 次拿全。
  */
 export async function getStyleSetListApi(): Promise<StyleSet[]> {
   const styleSets = await requestClient.post<StyleSetApi.PgStyleSet[] | null>('/styleSets/list');

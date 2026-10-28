@@ -14,19 +14,10 @@ import WhenEditor from './ruleForm/components/WhenEditor';
 import { fieldHintCss, footerActionsCss, footerCss, formItemCss, inputCss, opHintCss } from './ruleForm/styles';
 
 /**
- * InterceptorRuleFormDialog —— 单条拦截器规则录入/编辑表单弹窗。
- *
- * phase 决定可选 op 集合与默认 op；row 为空 = 新增（默认 op），否则预填编辑。
- * 确定时经 validateRow 校验必填后 emit submit(扁平 EditableRow)，序列化交给上层 save 统一做。
- * readonly：纯查看单条规则完整字段（操作/字段全锁）。
- *
- * **值由「值类型」决定控件**（见 ruleMeta 的 ValueSource）：
- *   常量 → 纯文本框；表达式 → CodeEditor + 「插入变量」下拉；存储 → session/local + key。
- * 三者落盘都是同一份文本，所以类型是纯表单态，打开时按内容反推（parseStorageExpr / {{ }}）。
- * 生效条件（when）不走这套：条件本质是布尔判定，用预设下拉 + 自定义输入框。
- *
- * 「插入变量」的页面级候选（变量 / 数据源）由宿主经 contextCandidates prop 传入，
- * 拿不到时只显示静态候选（env / data / raw / row / index）。
+ * 单条拦截器规则录入弹窗。phase 决定可选 op，row 为空即新增；
+ * 确定时 validateRow 后 emit 扁平 EditableRow，序列化交给上层 save。
+ * 值控件由「值类型」决定（常量 / 表达式 / 存储），三者落盘同一份文本，打开时按内容反推；
+ * when 条件用预设下拉 + 自定义输入。页面级候选由宿主经 contextCandidates 传入。
  */
 export default defineComponent({
   name: 'InterceptorRuleFormDialog',

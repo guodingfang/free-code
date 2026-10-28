@@ -1,12 +1,8 @@
 import type { ApiArgMode, ApiArgs } from '@free-code/types';
 
 /**
- * 合并「展开对象」参数（事件 callApi 与自动加载共用）。
- *
- * spreadArgs 每项的 value 已由 resolveExpressions 求值，若为普通对象则把它的每个字段
- * 并入请求参数，归置沿用该项的 mode。与显式 args 同名时显式参数优先 —— 逐项配置比整体
- * 展开更具体。非对象（变量不存在 / 是数组或标量）只告警不阻断：展开是可选增强，
- * 不能拖垮整个动作或自动加载队列。
+ * 合并「展开对象」参数（事件 callApi 与自动加载共用）。value 已求值，普通对象逐字段并入，
+ * 沿用该项 mode；显式 args 优先。非对象只告警不阻断 —— 展开是可选增强。
  */
 export function mergeSpreadArgs(payload?: ApiArgs | null): {
   args?: Record<string, any>;

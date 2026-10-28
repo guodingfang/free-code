@@ -13,16 +13,9 @@ function collectText(value: any): string {
 }
 
 /**
- * 扫描页面中所有「组件 / 页面 → 接口、变量、字典、样式集」的引用。
- *
- * 覆盖的引用形态与运行时 / 编辑器写入侧一一对应：
- * - 声明式绑定 `config.api = { apiId | dictType }`；
- * - 属性绑定描述符 `{ __bind: 'var' | 'api' | 'dict' }`（可嵌套，如 formWrap.options）；
- * - 表达式 `{{ vars.name }}` / `{{ vars["中文名"] }}` / `{{ apis.id }}`（点号与下标两种写法）；
- * - 表单字段 `config.props.formItem.name ↔ vars[name]`（见 useFieldValue 的约定）；
- * - 事件动作 `callApi` / `refresh` 的 `params.apiId`；
- * - 挂载型自动加载 `api.autoLoadElementId`（接口 → 组件，由该组件挂载触发）；
- * - 元素级 / 页面级样式集。
+ * 扫描组件 / 页面对接口、变量、字典、样式集的全部引用，形态与运行时写入侧一一对应：
+ * 声明式 `config.api`、属性绑定 `{ __bind }`、表达式（点号与下标）、
+ * 表单字段 `formItem.name`、事件 `callApi` / `refresh`、`autoLoadElementId`、样式集。
  */
 export function collectReferences(snapshot: PageInspectorSnapshot, scan: PageScanResult): ReferenceRecord[] {
   const elementsMap = snapshot.elementsMap || {};

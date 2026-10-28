@@ -7,15 +7,10 @@ import RuleSection from './ruleList/components/RuleSection';
 import { captionCss, captionHintCss, captionRowCss, countCss, readonlyTagCss, rootCss } from './ruleList/styles';
 
 /**
- * InterceptorRuleList —— 某一层拦截器的规则列表（可编辑 / 只读）。
- *
- * 从 ConfigDialog 抽出的内嵌视图：直接以 `modelValue` 为数据源，任何改动
- * （启停、排序、删除、单条规则提交）立即经 `normalizeInterceptors` 序列化后
- * emit `update:modelValue`，宿主无需再套一层「确定」。
- *
- * - 列表行始终是已通过校验的规则（新增/编辑走 RuleFormDialog，提交前校验），
- *   因此即时序列化不会丢草稿。
- * - `only` 控制只显示 / 只保留哪一阶段；`readonly` 只留「查看」入口。
+ * 某一层拦截器的规则列表（可编辑 / 只读）。直接以 modelValue 为数据源，
+ * 任何改动立即序列化后 emit update:modelValue，宿主无需「确定」；
+ * 行都是已校验规则（编辑走 RuleFormDialog），所以不会丢草稿。
+ * `only` 限定阶段，`readonly` 只留查看。
  */
 export default defineComponent({
   name: 'InterceptorRuleList',

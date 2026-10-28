@@ -16,15 +16,9 @@ const pageContainerClass = css({
 });
 
 /**
- * autoContentHeight 下的滚动区：容器是 flex column，header 按自身高度占位，
- * 滚动区 flex 吃掉剩余高度（gap 也由 flex 自动扣除），不需要 JS 测量。
- * 再把滚动区内容撑满：内容不足一屏时 page-content 占满可视区，超出时自然滚动。
- *
- * view 必须用 `height: 100%` 给出确定高度，不能用 `min-height: 100%`：
- * min-height 只设下限，实际高度仍由内容决定（属于「不确定高度」），
- * 下游的 `height: 100%` / flex 派生高度就无法解析出具体像素 ——
- * vxe 的 `height="auto"` 依赖父元素计算高度，拿不到就会退化成表格内容高度、撑不满。
- * 内容真正超高时（内容的最小高度大于容器）超出部分仍由外层 wrap 滚动。
+ * autoContentHeight 下的滚动区：flex column，header 占位，滚动区吃剩余高度，无需 JS 测量。
+ * view 必须 `height: 100%` 而非 `min-height: 100%`：后者高度不确定，
+ * 下游 height/flex 派生不出像素，vxe `height="auto"` 会退化成内容高度、撑不满。
  */
 const autoHeightScrollbarClass = css({
   flex: '1 1 0',

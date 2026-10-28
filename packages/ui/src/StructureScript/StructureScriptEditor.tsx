@@ -97,18 +97,10 @@ const typeOf = (value: unknown): string => {
 };
 
 /**
- * 「结构脚本」编辑器（公共控件，宿主负责提供上下文）。
- *
- * 运行时语义（见 docs/structure-script.md）：脚本是一段 JS 表达式或函数体，求值 / 返回一个
- * 数组，分别等价于 TablePro 的 `columns`、ChartPro 的 `grids`。脚本里可用
- * `vars / apis / data / rows / base / props`；留空 = 使用可视化配置；脚本报错或返回非数组
- * = 运行时回落可视化配置。
- *
- * 组件本身只依赖 props：`modelValue`（已保存的脚本源码）、`target`、`context`（试运行上下文）、
- * `rowKeys`（数据行字段候选）。上下文怎么收集由宿主决定 —— editor 的适配层负责从页面 store
- * 与组件配置里算好再传进来，这样 ui 不需要依赖 `@free-code/store` / `@free-code/components`。
- *
- * 编辑的是草稿：只有「保存」才 emit 新值，取消不影响已保存的脚本。
+ * 「结构脚本」编辑器（宿主提供上下文）。脚本求值返回数组，等价于 columns / grids；
+ * 可用 vars / apis / data / rows / base / props，留空或报错则回落可视化配置。
+ * 只依赖 props（modelValue / target / context / rowKeys），上下文收集由宿主做，
+ * 使 ui 不依赖 store / components。只有「保存」emit，取消不影响已存脚本。
  */
 export const StructureScriptEditor = defineComponent({
   name: 'StructureScriptEditor',

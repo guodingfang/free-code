@@ -12,7 +12,6 @@ export type ApiMethod = (typeof API_METHODS)[number];
 export const isBodyMethod = (method?: string): boolean =>
   ['POST', 'PUT', 'DELETE'].includes((method || '').toUpperCase());
 
-/** 请求头行编辑模型 */
 export interface HeaderRow {
   key: string;
   value: string;
@@ -48,8 +47,7 @@ export const apiResultMappingToModel = (result?: Partial<ApiResultMapping> | nul
 });
 
 /**
- * 表单模型 → 结果映射。
- * trim：是否先去首尾空格（管理端数据源弹窗沿用旧行为，编辑器接口弹窗不去空格）。
+ * 表单模型 → 结果映射；trim 用于管理端数据源弹窗（编辑器接口弹窗不去空格）。
  */
 export const apiResultMappingFromModel = (
   model: ApiResultMappingModel,

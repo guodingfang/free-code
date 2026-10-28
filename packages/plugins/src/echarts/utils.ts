@@ -1,10 +1,4 @@
-import echarts from './setup';
-
-/**
- * 根据数量级动态取整
- * @param value 要取整的值
- * @param type 'min' 向下取整 / 'max' 向上取整
- */
+/** 根据数量级取整：type 'min' 向下、'max' 向上。 */
 export function roundByMagnitude(value: number, type: 'min' | 'max'): number {
   if (!value) return value;
   const roundUnit = Number('1'.padEnd(Math.abs(value).toFixed(0).length, '0') || 0);
@@ -17,7 +11,6 @@ export function roundByMagnitude(value: number, type: 'min' | 'max'): number {
   return Number(result.toFixed(2));
 }
 
-/** 默认 tooltip HTML 格式化器 */
 export function formatter(params: Record<string, any>[]) {
   let result = '';
   let axisIndex = -1;
@@ -44,17 +37,4 @@ export function formatter(params: Record<string, any>[]) {
     }
   });
   return result;
-}
-
-/** 创建线性渐变 */
-export function renderColorLinearGradient(
-  startColor: string,
-  endColor: string,
-  direction: 'vertical' | 'horizontal' = 'vertical',
-) {
-  const coords = direction === 'horizontal' ? [0, 0, 1, 0] : [0, 0, 0, 1];
-  return new echarts.graphic.LinearGradient(coords[0], coords[1], coords[2], coords[3], [
-    { offset: 0, color: startColor },
-    { offset: 1, color: endColor },
-  ]);
 }

@@ -9,14 +9,9 @@ import { InterceptorManager } from './modules/interceptor';
 type ParamsFormat = 'brackets' | 'comma' | 'indices' | 'repeat';
 
 /**
- * 四种数组格式的查询串序列化（与 invest-pro 用 qs 的语义一致，本包不为此引依赖）：
- * - brackets: `ids[]=1&ids[]=2`
- * - comma:    `ids=1,2`
- * - indices:  `ids[0]=1&ids[1]=2`
- * - repeat:   `ids=1&ids=2`
- *
- * 只处理数组这一层。嵌套对象请调用方自己 `JSON.stringify` 后再传 —— 不做隐式深序列化，
- * 免得「到底是 a[b]=1 还是 a={"b":1}」这种约定只存在于序列化器里。
+ * 四种数组查询串格式（语义同 qs，不为此引依赖）：
+ * brackets `ids[]=1&ids[]=2` / comma `ids=1,2` / indices `ids[0]=1` / repeat `ids=1&ids=2`。
+ * 只处理数组；嵌套对象由调用方自行 JSON.stringify，不做隐式深序列化。
  */
 function serializeParams(params: Record<string, unknown>, format: ParamsFormat): string {
   const search = new URLSearchParams();

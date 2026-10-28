@@ -44,23 +44,12 @@ export namespace ComponentConfigApi {
 }
 
 /**
- * 组件配置只有两个接口（`/component-configs/list`、`/component-configs/update`）。
- *
- * 组件配置是**服务端按组件注册表播种**的：一个组件类型一行，`PgComponentConfig` 没有
- * 「创建者」概念。所以「新建 / 按 id 查一条 / 删除」在后端没有语义 ——
- * 之前这里有过 createComponentConfig / getComponentConfigDetail / deleteComponentConfig
- * 三个函数，规格里从来没有对应接口，且都没有调用方（deleteComponentConfig 只有一处死导入），
- * 已删除。要停用某个组件请用 `disabled` 字段（即 updateComponentConfig）。
- *
- * 另外三处形状差异一律在本文件（数据入口）收敛：
- *
- *  1. `disabled` 后端是 integer 0/1，前端是布尔。必须转 —— ElSwitch 拿到非严格布尔的
- *     modelValue 会在**挂载时**自己 emit 一次 change（详见 `api/menu.ts` 的注释）。
- *  2. `childTypes` 后端是**扁平**的 `string[]`（`PgComponentConfig.childTypes`），
- *     前端类型同样是扁平列表。这里**不做** `{ 插槽: [...] }` 的还原：后端没有"按插槽限制"这一维，
- *     凭空造出来就是编数据。
- *  3. `POST /component-configs/list` **没有请求体**，source / groupName / disabled 这些参数
- *     后端一律忽略。所以筛选挪到入口做 —— 不筛的话「系统组件」页会把自定义组件也列出来。
+ * 组件配置只有 list / update 两个接口：配置由服务端按注册表播种，没有创建者概念，
+ * 新建 / 详情 / 删除在后端无语义（已删）。停用请用 `disabled` 字段。
+ * 三处形状差异在本文件（数据入口）收敛：
+ * 1. `disabled` 后端 integer 0/1 → 布尔：ElSwitch 拿到非严格布尔会在挂载时自己 emit change；
+ * 2. `childTypes` 后端扁平 `string[]`，**不**还原成按插槽分组（后端没有这一维）；
+ * 3. `/component-configs/list` 无请求体，source / groupName 等参数被忽略，筛选在本入口做。
  */
 function toComponentConfigItem(configItem: ComponentConfigApi.PgComponentConfig): ComponentConfigItem {
   const rawDisabled: unknown = configItem.disabled;

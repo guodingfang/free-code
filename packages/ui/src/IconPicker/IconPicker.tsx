@@ -6,14 +6,9 @@ import PickerPanel from './components/PickerPanel';
 import { pickerBtnClass, previewClass, rootClass } from './styles';
 
 /**
- * IconPicker —— 图标选择器（输入框 + 可选图标网格弹层）。
- *
- * 参考 invest-pro 的 icon-picker：`@iconify/vue` 只能按名渲染、没有本地清单，所以候选列表
- * 按 `prefix` 从 iconify collection 接口拉取（缓存 / 在途去重 / 超时见 iconCollections.ts），
- * 宿主还可以用 `icons` 传一份**本地兜底清单**（离线可用，且排在前面，方便优先选到本地注册过的图标）。
- *
- * 输入框本身始终可编辑：iconify 集合里没有的图标（iconfont、私有集）仍能直接手填。
- * 取值统一 iconify 标准名 `prefix:name`；后端存别的写法（如菜单的 `ep/document`）由宿主在边界转换。
+ * 图标选择器（输入框 + 图标网格弹层）。候选按 prefix 从 iconify collection 接口拉取
+ * （见 iconCollections.ts），宿主可经 `icons` 传本地兜底清单（排在前面）。
+ * 输入框始终可手填（iconfont / 私有集）；值为 `prefix:name`，后端别的写法由宿主转换。
  */
 export default defineComponent({
   name: 'IconPicker',

@@ -1,18 +1,13 @@
 import { DEFAULT_ENV, isEnvKey, type ApiDefinition, type EnvKey, type ModuleEnvConfig } from '@free-code/types';
 
 /**
- * 环境与地址解析（纯函数，无 Pinia 依赖）。
- *
- * 页面接口的「最终打到哪个地址」由三层叠加决定，这里只负责其中与环境有关的两层：
- * 1. 页面配置的 env → 选接口的多环境 url（stg/pre/prd，缺省回落基础 url）；
- * 2. 归属模块的 envs → 把 `/api/xxx` 前缀映射成模块配置的目标服务地址。
- * 页面 apiPrefix / 构建期代理是第三层，由请求组包（requestPipeline）与 axios 负责。
+ * 环境与地址解析（纯函数）。负责三层里的两层：页面 env → 选多环境 url；
+ * 归属模块 envs → 把 `/api` 前缀映射到模块目标服务。第三层 apiPrefix / 代理由组包与 axios 负责。
  */
 
 /**
- * 当前生效环境：页面显式 env > 构建期 VITE_ENV > dev。
- * resolveEnvUrl 与拦截器表达式（data.ts 的 buildRuleContext.env）共用这一口径 ——
- * 两处各自读 VITE_ENV 时，页面「默认」与 dev 回落容易对不上。
+ * 当前生效环境：页面显式 > VITE_ENV > dev。与拦截器 context 的 env 共用此口径，
+ * 否则两处各读 VITE_ENV 会与 dev 回落对不上。
  */
 export function resolveActiveEnv(explicit?: string): string {
   const buildEnv = typeof import.meta !== 'undefined' ? (import.meta as any)?.env?.VITE_ENV : undefined;
@@ -20,10 +15,8 @@ export function resolveActiveEnv(explicit?: string): string {
 }
 
 /**
- * 取当前环境下的模块配置。
- *
- * **不做跨环境回退**：prd 配了但字段为空（真实数据里 stg/pre/prd 就是空对象）时按「未配置」
- * 处理，而不是借用 dev 的大屏地址 —— 否则发到生产的请求会被悄悄改去开发机。
+ * 取当前环境的模块配置。**不回退跨环境**：prd 配空就按未配置处理，
+ * 否则生产请求会被悄悄改去开发机地址。
  */
 export function resolveModuleEnv(
   envs: Partial<Record<EnvKey, ModuleEnvConfig>> | undefined,
@@ -35,12 +28,9 @@ export function resolveModuleEnv(
 }
 
 /**
- * 按模块环境配置把请求地址映射到目标服务：`/api/xxx` + `{ apiPrefix: '/api', baseUrl: 'http://host/api' }`
- * → `http://host/api/xxx`。
- *
- * 只有 **apiPrefix 命中（整段或层级边界）** 才改写：模块里没配前缀、后缀不吻合、url 本身是绝对地址
- * 的情况一律原样返回，继续走页面 apiPrefix / 构建期代理这套既有规则。
- * 匹配按 `/` 边界，避免 `/api` 把 `/apixxx` 也吞掉。
+ * 按模块环境配置改写地址（`/api/xxx` → `http://host/api/xxx`）。
+ * 仅 apiPrefix 整段或 `/` 边界命中才改写（避免 `/api` 吞掉 `/apixxx`），
+ * 其余情况原样返回，继续走页面 apiPrefix / 代理。
  */
 export function applyModuleEnvUrl(url: string, envConfig?: ModuleEnvConfig): string {
   if (!url || !envConfig?.apiPrefix || !envConfig.baseUrl) return url;

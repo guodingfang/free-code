@@ -50,17 +50,11 @@ export namespace StyleSetApi {
 }
 
 /**
- * 样式集接口与前端类型的三处差异，全部在本文件（数据入口）收敛，调用方不感知：
- *
- *  1. `POST /styleSets/list` 返回**裸数组** `PgStyleSet[]`，不是 `{ list, total }`；
- *     且没有请求体 —— keyword / status / page / pageSize 后端一律忽略。
- *     所以筛选与分页在入口按列表页的真实需要补齐（该接口本来就不分页、一次返回全量，
- *     客户端分页才是对的；分页接口不能这么补）。
- *  2. `status` 后端是 integer（1 启用 / 0 停用），前端是 `'enabled' | 'disabled'`。
- *     不转换不只是显示错：列表页会落进 `STATUS_TAG[row.status] || 'info'`，
- *     筛选下拉送出去的 `'enabled'` 后端也不认（写方向由 `toEnabledStatusCode` 收口）。
- *  3. `id` 后端是整数，前端类型是 string。模块详情页用
- *     `styleSetIds.includes(styleSet.id)` 判勾选，两侧必须同类型才有意义。
+ * 样式集三处差异在本文件（数据入口）收敛：
+ * 1. `/styleSets/list` 返回裸数组、无请求体，keyword / status / 分页均被忽略 ——
+ *    该接口本就不分页，筛选与客户端分页在入口补齐（分页接口不能这么补）；
+ * 2. `status` integer → `'enabled' | 'disabled'`（否则 tag 与筛选都不对）；
+ * 3. `id` integer → string，模块详情页靠同类型 `includes` 判勾选。
  */
 function toStyleSetItem(styleSet: StyleSetApi.PgStyleSet): StyleSet {
   const rawStatus: unknown = styleSet.status;

@@ -27,30 +27,17 @@ interface DataState {
   definitions: Record<string, ApiDefinition>;
   /** 请求配置（由 pageStore.config.props 同步） */
   requestConfig: RequestConfig;
-  /** 模块级全局拦截器（L1，key=moduleId；pageStore 带入，详见 requestPipeline.ts 的 selectInterceptors） */
+  /** 模块级 L1 拦截器（key=moduleId）；由 pageStore 带入，选链见 requestPipeline.ts */
   moduleInterceptors: ModuleInterceptors;
-  /**
-   * 模块多环境配置（key=moduleId；来自 `GET /modules/detail` 的 `envs`）。
-   * 当前生效环境的 apiPrefix/baseUrl/timeout/headers 在 requestPipeline.ts 的 assembleRequest
-   * 里参与组包。
-   */
+  /** 模块多环境配置（key=moduleId，来自 `GET /modules/detail` 的 envs）；assembleRequest 按当前 env 组包 */
   moduleEnvs: ModuleEnvs;
-  /**
-   * 当前页面的归属模块（L1 的默认来源）。
-   * 自建接口用它取 L1；reference 数据源优先用自己 source.moduleId（可能来自别的模块）。
-   */
+  /** 页面归属模块：自建接口取它的 L1，reference 数据源优先用 source.moduleId */
   pageModuleId?: string;
-  /**
-   * 运行时自检探针：非空时 `load` 会把每次加载与变量写入的结果记进来。
-   * 只有编辑器发起自检时才会被创建，平时恒为 null，不影响正常加载路径。
-   */
+  /** 运行时自检探针：非空时记录每次加载与变量写入；平时为 null，不影响正常加载路径 */
   runtimeSelfCheck: RuntimeSelfCheckProbe | null;
 }
 
-/**
- * autoLoad 队列（调度标志 / 引用解析 gate / 挂载计数）封在 `data/autoLoadQueue.ts`；
- * 这里只提供宿主读取 —— 队列每次调度都现读最新的 definitions / states。
- */
+/** autoLoad 队列封在 data/autoLoadQueue.ts；宿主每次调度现读最新 definitions / states */
 const autoLoadQueue = createAutoLoadQueue(() => useDataStore());
 
 export const useDataStore = defineStore('data', {
@@ -64,27 +51,20 @@ export const useDataStore = defineStore('data', {
   }),
   actions: {
     /**
-     * 同步数据源定义（由 pageStore 调用）。
-     *
-     * autoLoad 的数据源**不在这里直接发请求**：先登记定义，等本轮渲染 / 挂载结束后再按
-     * 页面接口顺序串行触发（见 data/autoLoadQueue.ts）。调用点通常落在页面数据同步、组件
-     * setup 或 onMounted 里，此刻请求配置 / 变量 / 模块环境可能才刚写入 —— 让这一轮先落地，
-     * 首屏组件拿到的定义和请求上下文才是同一份。
+     * 同步数据源定义。autoLoad 的**不在这里直接发请求**：先登记定义，等本轮渲染/挂载结束
+     * 后再按页面接口顺序串行触发（autoLoadQueue），保证首屏拿到的定义与请求上下文是同一份。
      */
     syncApis(apis: Record<string, ApiDefinition> | undefined) {
       this.definitions = apis || {};
       this.scheduleAutoLoad();
     },
 
-    /** 安排一次自动加载（nextTick 后按页面接口顺序串行消费队列，见 data/autoLoadQueue.ts） */
+    /** 安排自动加载（nextTick 后按页面接口顺序串行消费队列） */
     scheduleAutoLoad() {
       autoLoadQueue.schedule();
     },
 
-    /**
-     * 元素挂载通知（只由渲染层的 vnode 钩子调用）：记引用计数，并让队列再跑一轮。
-     * 不直接发请求 —— 挂载型与页面级共用同一条串行队列，顺序与 gate 语义都保持一致。
-     */
+    /** 元素挂载通知：记引用计数并再跑队列；与页面级共用同一串行队列与 gate 语义，不直接发请求 */
     markElementMounted(elementId: string) {
       autoLoadQueue.markMounted(elementId);
     },
@@ -94,10 +74,7 @@ export const useDataStore = defineStore('data', {
       autoLoadQueue.markUnmounted(elementId);
     },
 
-    /**
-     * 登记页面引用解析任务（只由 pageStore.setPageData 调用）。
-     * 自动加载队列在发请求前等待它，保证引用变量的值与引用数据源的 wire 字段已是最新。
-     */
+    /** 登记页面引用解析任务：队列发请求前等待它，保证引用变量与 wire 字段最新 */
     setAutoLoadGate(task?: Promise<unknown> | null) {
       autoLoadQueue.setGate(task);
     },
@@ -107,10 +84,7 @@ export const useDataStore = defineStore('data', {
       return autoLoadQueue.waitGate();
     },
 
-    /**
-     * 强制重放单个数据源：接口级参数由 load 统一求值合并，这里只负责等页面引用解析 gate。
-     * 事件动作不要走这里（事件有自己的动作链与上下文）。
-     */
+    /** 强制重放单个数据源：接口级参数由 load 合并，这里只等 gate；事件动作不要走这里 */
     async reloadWithRequestArgs(apiId: string): Promise<void> {
       await this.waitAutoLoadGate();
       if (!this.definitions[apiId]) return;
@@ -148,12 +122,8 @@ export const useDataStore = defineStore('data', {
     },
 
     /**
-     * 幂等加载：已有状态则跳过（多组件引用同一 apiId 共享状态，不重复请求）。
-     *
-     * autoLoad 的数据源即使先被组件侧（FreeRender / EditorFreeRender）点到，也交给自动加载
-     * 队列，不在这里直接发：首屏这批接口的唯一入口必须是队列，否则组件树的遍历顺序会盖过
-     * 页面接口顺序，还可能抢在请求配置 / 变量 / 模块环境写入之前发出去。
-     * 带显式参数的调用（事件动作传参）仍立即加载 —— 那不是页面初始化，不该排队。
+     * 幂等加载：已有状态跳过。autoLoad 的无参调用一律交给队列（否则组件遍历顺序会盖过
+     * 页面接口顺序，还可能抢在请求配置写入前发出）；带显式参数的事件调用仍立即加载。
      */
     ensureLoaded(apiId: string, params?: Record<string, any>): Promise<void> {
       if (this.states[apiId]) return Promise.resolve();
@@ -170,37 +140,25 @@ export const useDataStore = defineStore('data', {
     },
 
     /**
-     * 重放全部**已加载过**的数据源（页面级请求配置变更后调用）。
-     *
-     * 拦截链是在发请求那一刻现算的（`dispatch` → `effectiveInterceptors`），所以配置改了
-     * 却不重放，就等于「配了但没有任何请求用过」——L2 页面级拦截器踩的就是这个坑
-     * （与接口层那次同源，见 pageStore.upsertApi 的说明）。
-     *
-     * 只挑 `states` 里有键的那些：那是页面真在用、已经发过请求的数据源。没加载过的一律不碰，
-     * 免得「改了一次配置」就凭空发出一堆页面本来不打算发的请求。
+     * 重放所有已加载过的数据源（页面级配置变更后）：拦截链发请求时才现算，不重放则新规则不生效。
+     * 只碰 states 里有的键，免得改配置就凭空发出一堆页面没打算发的请求。
      */
     reloadLoaded() {
       Object.keys(this.states).forEach((apiId) => {
-        // 接口级参数（requestArgs）由 load 统一求值，重放时自动带上
         if (this.definitions[apiId]) void this.reloadWithRequestArgs(apiId);
       });
     },
 
     /**
-     * 核心加载：sourceType 分发，包络解析，错误记录。
-     * mockData 语义：**只由 `useMock` 开关决定**。为 true 时不发真实请求、直接以 mock 为数据
-     *（缺 mock 内容则报错）；为 false / 未设置时完全不使用 mock —— 正常请求，失败也不回退。
-     *
-     * 拦截器：仅 sourceType==='api'。前置（before）只在真实请求路径上执行（见 dispatch，
-     * 使用 mock 时没有请求可拦截）；后置（after）对「最终将写入 apiState.data 的结果」
-     *（含 mock 结果）统一加工。
+     * 核心加载：mockData 只由 useMock 决定 —— true 不发请求、缺 mock 报错；false/未设置绝不使用 mock、失败也不回退。
+     * 拦截器仅 sourceType==='api'：before 只走真实请求，after 加工最终写入 data 的结果（含 mock）。
      */
     async load(
       apiId: string,
       params?: Record<string, any>,
       argModes?: Record<string, 'query' | 'body'>,
     ): Promise<void> {
-      // 自检探针在本次加载开始时取一次：即使自检中途结束，也不影响这条请求的记录落点
+      // 自检探针在加载开始时取一次：自检中途结束也不影响这条记录落点
       const probe = this.runtimeSelfCheck;
       const definition = this.definitions[apiId];
       if (!definition) {
@@ -217,27 +175,24 @@ export const useDataStore = defineStore('data', {
         return;
       }
 
-      // 接口级请求参数是唯一来源：发请求前求值并合并（见 data/requestArgs.ts）。调用点显式传入的
-      // 参数仍然优先，以兼容存量页面（事件动作里还留着旧的 args，UI 已不再提供编辑入口）。
+      // 接口级请求参数发请求前求值合并；调用点显式传入的参数优先（兼容存量事件动作）
       const requestArgs = this.resolveRequestArgs(definition);
       const mergedParams = requestArgs ? { ...(requestArgs.args || {}), ...(params || {}) } : params;
       const mergedArgModes = requestArgs ? { ...(requestArgs.argModes || {}), ...(argModes || {}) } : argModes;
 
-      // 必须是 reactive 代理：后续 apiState.data/error/loading 赋值走 set trap 触发响应式，
-      // 否则存进 states 的是原始对象，直接改 raw 不触发 → 数据就绪组件不自动渲染。
+      // 必须是 reactive 代理：存原始对象时直接改 data 不触发响应式，数据就绪组件不会重渲染。
       const apiState: ApiState = reactive({ loading: true, data: undefined, rawData: undefined, error: undefined });
       this.states[apiId] = apiState;
       if (probe) {
         probe.requests[apiId] = { apiId, startedAt: Date.now(), status: 'pending' };
       }
-      // 拦截链现算：配置在加载期间可能刚被写入（页面级拦截器踩过这个坑，见 reloadLoaded）
+      // 拦截链现算：配置可能在加载期间刚被写入
       const afterRules = this.effectiveInterceptors(definition).after;
       try {
         let finalData: any;
         let finalRaw: any;
         if (definition.sourceType === 'api' && definition.useMock === true) {
-          // 开启「使用 Mock 数据」：不请求，直接以 mock 为数据（mock 已是解包后的数据体）。
-          // 没配 mock 内容视为配置错误——不能再悄悄回落去发真实请求。
+          // useMock：不请求，mock 即数据体；未配 mock 视为配置错误，不回落真实请求
           if (definition.mockData === undefined) {
             throw new Error(`数据源 ${definition.name || apiId} 已开启 Mock 数据，但未配置 Mock 内容`);
           }
@@ -248,20 +203,19 @@ export const useDataStore = defineStore('data', {
           finalData = result.data;
           finalRaw = result.raw;
         }
-        // 后置拦截器：对将写入 apiState.data 的结果统一加工（rawData 保持原始）
+        // 后置拦截器加工写入 apiState.data 的结果（rawData 保持原始）
         if (definition.sourceType === 'api') {
           finalData = applyAfter(afterRules, finalData, finalRaw, this.buildRuleContext());
         }
         apiState.data = finalData;
         apiState.rawData = finalRaw;
-        // 返回数据写入页面变量：与组件消费到的数据同源（见 data/variableWrites.ts）。
-        // 独立 try/catch：变量写入失败不能污染 apiState.error。
+        // 出参写入页面变量；独立 try/catch：写变量失败不能污染 apiState.error。
         applyVariableWrites({ apiId, definition, data: finalData, probe });
         if (probe && probe.requests[apiId]) {
           probe.requests[apiId].status = 'ok';
           probe.requests[apiId].finishedAt = Date.now();
         }
-        // TODO: tips.success 系统提示（避免 store 依赖 UI，后续在面板/动作层接入 ElMessage）
+        // TODO: 接入 ElMessage 成功提示（store 不依赖 UI，留待面板/动作层）
       } catch (error) {
         apiState.error = error;
         if (probe && probe.requests[apiId]) {
@@ -301,10 +255,7 @@ export const useDataStore = defineStore('data', {
       }
     },
 
-    /**
-     * 把当前 store 状态收成请求管线的入参（组包 / 选链 / 规则上下文都从同一份状态来）。
-     * 管线本身是纯函数（requestPipeline.ts），Pinia 依赖只留在这一侧。
-     */
+    /** 收当前 store 状态为管线入参；管线本身是纯函数（requestPipeline.ts） */
     requestPipelineInput(
       definition: ApiDefinition,
       params?: Record<string, any>,
@@ -319,15 +270,12 @@ export const useDataStore = defineStore('data', {
         moduleInterceptors: this.moduleInterceptors,
         pageModuleId: this.pageModuleId,
         ruleContext: this.buildRuleContext(),
-        // 自检期间由引擎发起的请求不弹全局错误提示：失败原文已经进报告
+        // 自检期间不弹全局错误提示：失败原文已进报告
         silentError: Boolean(this.runtimeSelfCheck),
       };
     },
 
-    /**
-     * 某定义的生效拦截链（Koa 洋葱：L1模块 → L2页面 → L3接口；after 反向折返）。
-     * 组装规则是纯函数（requestPipeline.ts 的 selectInterceptors），这里只负责喂当前 store 状态。
-     */
+    /** Koa 洋葱链：L1 模块 → L2 页面 → L3 接口（after 反向）；组装用纯函数 selectInterceptors */
     effectiveInterceptors(definition: ApiDefinition) {
       return selectInterceptors({
         definition,
@@ -347,12 +295,9 @@ export const useDataStore = defineStore('data', {
       return createRuleContext(this.states, this.requestConfig.env);
     },
 
-    // ==================== 运行时自检 ====================
-
     /**
-     * 开始一次运行时自检：建探针，并清掉这些 autoLoad 数据源的状态，
-     * 让随后的画布重挂载按「首次进入页面」的语义真正重放请求。
-     * 只清 autoLoad 的键：手工 / 事件触发的数据源保持原样（自检不重放它们）。
+     * 开始自检：建探针并清掉这些 autoLoad 状态，让画布重挂载按「首次进入页面」语义重放；
+     * 只清 autoLoad 的键，手工 / 事件触发的数据源不动。
      */
     beginRuntimeSelfCheck(apiIds: string[]): void {
       const uniqueApiIds = Array.from(new Set((apiIds || []).filter(Boolean)));
@@ -380,10 +325,7 @@ export const useDataStore = defineStore('data', {
       this.runtimeSelfCheck?.events.push(event);
     },
 
-    /**
-     * 接口状态快照。浅拷贝足够：`load` 每次都新建 reactive 状态对象再整体替换，
-     * 旧对象之后不会被继续修改。
-     */
+    /** 接口状态快照：浅拷贝足够，load 每次新建 reactive 状态对象整体替换 */
     snapshotStates(): Record<string, ApiState> {
       return { ...this.states };
     },

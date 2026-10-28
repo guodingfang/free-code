@@ -4,11 +4,8 @@ import { toEnabledStatus, toStringArray, toStringId } from '../normalize';
 
 export namespace ModuleApi {
   /**
-   * 后端 ModuleVO（快照 #/components/schemas/ModuleVO）里 renderer 用得到的字段。
-   *
-   * `id` 声明成 `number | string`（规格里是 integer）与编辑器那份一致 —— 入口 `toStringId` 收成
-   * 域类型的 string；`status` 是 integer、`styleSetIds` 是 `number[]`（Long 可能序列化成字符串）。
-   * `envs` / `defaultDictScopes` 在快照里是裸 `object`（无内部契约），原样透传。
+   * 后端 ModuleVO 中 renderer 用得到的字段：id 为 integer、status 为 integer、
+   * styleSetIds 是 number[]（Long 可能序列化成字符串）；envs/defaultDictScopes 是裸 object，原样透传。
    */
   export interface ModuleVO {
     id: number | string;
@@ -27,14 +24,8 @@ export namespace ModuleApi {
 }
 
 /**
- * ModuleVO → 域类型 ModuleItem。
- *
- * renderer 实际只消费 `styleSetIds`，其余字段照样收敛 —— 返回类型既然声明成 `ModuleItem`，
- * 就得真的满足它，而不是靠 `as` 蒙过去（`status` 留成 integer、`styleSetIds` 留成 number[]
- * 都会是「类型说是 string，运行时不是」那种更难查的坑）。
- *
- * `envs` / `defaultDictScopes` 是快照里没有内部契约的裸 object：**原样透传，不在边界猜结构**
- * （与 `apps/editor/src/api/modules/dataSource.ts`、`apps/admin/src/api/modules/module.ts` 同款）。
+ * 返回类型声明为 ModuleItem 就必须真的满足它：status/styleSetIds 不收敛会是
+ * 「类型说 string、运行时不是」的坑；裸 object 字段原样透传不猜结构。
  */
 function toModuleItem(module: ModuleApi.ModuleVO): ModuleItem {
   const rawStatus: unknown = module.status;
@@ -48,7 +39,7 @@ function toModuleItem(module: ModuleApi.ModuleVO): ModuleItem {
   };
 }
 
-/** 读取模块详情（渲染器只用 `styleSetIds`）。`null` = 后端没给数据（含业务失败） */
+/** null = 后端没给数据（含业务失败） */
 export async function getModuleApi(id: string): Promise<ModuleItem | null> {
   const module = await requestClient.get<ModuleApi.ModuleVO | null>('/modules/detail', { params: { id } });
   return module ? toModuleItem(module) : null;

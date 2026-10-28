@@ -2,18 +2,10 @@ import { css } from '@emotion/css';
 import { FLOW_COLORS } from '../utils/flowColors';
 
 /**
- * 节点卡片共享样式 —— 流程编辑器四种节点的「卡片语言」唯一出处。
- *
- * page-overview（ComponentNode / DataSourceNode）与 event-chain（TriggerNode / ActionNode）
- * 统一渲染为同一套卡片：表面色底 + 1px 细边 + 左侧 3px 语义色条 + 圆角图标块 + 标题行，
- * 语义信息放在 meta 行。各节点差异（语义色、图标、宽度、meta 内容）全部由调用方注入。
- *
- * 尺寸约定：
- * - 卡片宽度（minWidth/maxWidth）由调用方以内联样式控制 —— 页面总览的布局推导依赖固定盒宽，
- *   事件链节点则可放开 maxWidth 按内容自适应。
- * - 卡片高度按 ≈64px 估（buildPageOverview 的 COMPONENT_HEIGHT 依此推导空带），
- *   所以内边距 + 标题行 + meta 行要控制在这个量级。
- * - 端口统一为 8px 表面色小圆点 + 2px 语义色环（见 nodeHandleStyle），贴合细线不喧宾。
+ * 节点卡片共享样式 —— 四种节点「卡片语言」的唯一出处：表面色底 + 1px 细边 +
+ * 左侧 3px 语义色条 + 圆角图标块 + 标题行，语义信息放 meta 行；差异由调用方注入。
+ * 尺寸：宽度由调用方内联控制（页面总览依赖固定盒宽）；高度按 ≈64px 估
+ * （buildPageOverview 的 COMPONENT_HEIGHT 依此推导）；端口 8px 圆点 + 2px 色环。
  */
 
 /**

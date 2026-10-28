@@ -18,14 +18,8 @@ function getSchemaSlots(type: string): string[] {
 }
 
 /**
- * 子组件限制**查看**弹窗（只读）。
- *
- * 为什么只读：后端 `PgComponentConfig.childTypes` 是**扁平的 `string[]`**，只表达
- * 「这个组件允许拖入哪些类型的子组件」，没有"按插槽分别限制"这一维。而原先这个弹窗编辑的是
- * `{ 插槽: [类型] }` 对象，保存时把对象发给一个声明为 `List<String>` 的字段 ——
- * Jackson 绑不上，保存必然报错。所以改成只读展示后端真正存的东西，不再向后端发它表达不了的形状。
- *
- * 要恢复可编辑，先让后端给 childTypes 一个能装下插槽维度的结构（如 `Map<String, List<String>>`）。
+ * 子组件限制查看弹窗（只读）：后端 childTypes 是扁平 `string[]`，没有按插槽限制的维度，
+ * 旧版发 `{ 插槽: [类型] }` 必然绑定失败。要恢复可编辑需后端先提供带插槽维度的结构。
  */
 export default defineComponent({
   name: 'ChildTypesDialog',

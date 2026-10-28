@@ -5,14 +5,8 @@ import type { WirePage } from '../normalize';
 
 export namespace DictApi {
   /**
-   * 后端 PgDict（快照 #/components/schemas/PgDict）。三处与域类型 DictItem 不一样：
-   *
-   *  1. `id` 与 `moduleIds[]` 的元素都是 **integer**，前端类型是 string / string[]。字典列表按
-   *     「全局(moduleIds 为空) / 某模块」分组展示，`modules.find((module) => module.id === moduleIds[i])`
-   *     这类比较要求两侧同型，否则模块名一栏只会显示裸 id。
-   *  2. `items` 是 `Array<Map<String,String>>` —— 每个值都只能是**字符串**，所以 `sort`（域类型是
-   *     number）读回来要转，`ext`（域类型是对象）后端**根本存不下**（见计划「只记录在案」#4）。
-   *  3. `moduleIds` 与模块多对多：**空数组 = 全局字典**（这一档没有对应的模块 id）。
+   * 后端 PgDict 三处差异：`id` / `moduleIds[]` 是 integer（前端 string，否则模块名一栏只剩裸 id）；
+   * `items` 是 Map<String,String>，`sort` 要转数字、`ext` 后端存不下；`moduleIds` 空数组 = 全局字典。
    */
   export interface PgDict {
     id: string;

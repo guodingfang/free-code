@@ -4,14 +4,9 @@ import { cn } from '@/utils/cn';
 import './index.scss';
 
 /**
- * 全屏编辑下的「悬浮坞」。
- *
- * 全屏时编辑器只剩画布，左右面板收成贴着左右边缘的悬浮球：点球打开抽屉，
- * 打开后球收起（省空间），收起走面板自己的「收起面板」按钮或 Esc。
- * 抽屉不盖遮罩，画布保持可交互 —— 边看结构/属性边点画布是主流程。
- *
- * 视觉口径：主色渐变球 + 呼吸光晕 + 悬停展开文案，面板是玻璃质感的悬浮卡，
- * 边缘用主色细描边和顶部高光线点出层级，不引入新的颜色变量。
+ * 全屏编辑的「悬浮坞」：左右面板收成边缘悬浮球，点球开抽屉、打开后球收起。
+ * 抽屉不盖遮罩，画布保持可交互（边看面板边点画布是主流程）。
+ * 视觉只用现有 token：主色渐变球 + 玻璃质感卡片 + 细描边。
  */
 const ballClass =
   'group pointer-events-auto absolute top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/25 font-[inherit] text-white bg-[linear-gradient(145deg,color-mix(in_srgb,var(--primary-color)_94%,white),color-mix(in_srgb,var(--primary-color)_72%,black))] shadow-[0_8px_22px_-6px_color-mix(in_srgb,var(--primary-color)_70%,transparent),0_0_0_1px_color-mix(in_srgb,var(--primary-color)_30%,transparent)] transition-[transform,box-shadow] duration-200 hover:scale-[1.06] hover:shadow-[0_10px_26px_-6px_color-mix(in_srgb,var(--primary-color)_80%,transparent),0_0_0_1px_color-mix(in_srgb,var(--primary-color)_40%,transparent)] active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--el-color-primary-light-5)]';

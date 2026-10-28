@@ -14,6 +14,9 @@
     "build:renderer": "turbo run build --filter=renderer",
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
+    "typecheck:tests": "tsc --noEmit -p tests/tsconfig.json",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "preview": "turbo run preview",
     "clean": "node ./scripts/clean.mjs",
     "reinstall": "pnpm clean --del-lock && pnpm install"
@@ -34,6 +37,7 @@
     "prettier": "catalog:",
     "turbo": "catalog:",
     "typescript": "catalog:",
+    "vitest": "catalog:",
     "vue-tsc": "catalog:"
   },
   "lint-staged": {

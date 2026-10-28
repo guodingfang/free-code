@@ -1,14 +1,9 @@
 import type { ConsumedPoint } from './types';
 
 /**
- * 组件字段级消费槽位扫描 —— 契约「消费反推」通道（origin='consumed'）与 flow data-mapping
- * 字段级展开共用同一份结构知识。
- *
- * 槽位 = 组件 config.props 里一个语义上存「源字段字面量」的属性（页面真实消费了该字段）：
- *   - TablePro：columns[i].field（每列绑定的数据字段，desc=列标题）、rowKey（行标识字段）；
- *   - ChartPro：xField（X 轴字段）、grids[].series[].field（每个系列的取值字段，desc=系列名）。
- *
- * 只识别「按行消费」的结构化组件；SearchForm / 普通 Select 等按整包或变量消费的不在此列。
+ * 组件字段级消费槽位扫描（契约「消费反推」origin='consumed' 与 flow data-mapping 共用）。
+ * 槽位 = config.props 里语义上存源字段字面量的属性：TablePro columns[].field / rowKey、
+ * ChartPro xField / grids[].series[].field。只识别按行消费的结构化组件。
  */
 
 /** 组件 config.props 是否为特定类型（防御性：props 可能缺失/为空） */

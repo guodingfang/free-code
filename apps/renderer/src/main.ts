@@ -8,8 +8,7 @@ import router from './router';
 import { resolveTheme, darkTokens } from '@free-code/ui/src/Themes/varConfig';
 import 'normalize.css';
 
-// `@free-code/store` 不依赖任何一端的 api 层，鉴权 HTTP 由各应用注入（见 store 的 UserAuthApi）。
-// 必须早于 bootstrapFromTicket —— 兑换票据会立刻用到它。
+// 鉴权 HTTP 由各应用注入，必须早于 bootstrapFromTicket（兑换票据立刻会用到）
 configureUserAuthApi({
   login: loginApi,
   fetchCurrentUser: currentUserApi,
@@ -18,7 +17,7 @@ configureUserAuthApi({
   logout: logoutApi,
 });
 
-// 注入暗色主题 CSS 变量到 :root，供组件（如 Card）通过 var(--el-bg-color) 等引用
+// 注入暗色主题变量到 :root，供组件引用
 const themeVars = resolveTheme(darkTokens);
 Object.entries(themeVars).forEach(([key, value]) => {
   document.documentElement.style.setProperty(key, value);

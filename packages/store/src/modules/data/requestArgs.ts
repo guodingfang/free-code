@@ -4,11 +4,9 @@ import { mergeSpreadArgs } from '../../utils/apiArgs';
 import { buildExpressionContext } from './expressionContext';
 
 /**
- * 接口级请求参数（唯一来源）：`requestArgs`（新）/ `autoLoadParams`（存量）→ 求值 + 展开对象合并。
- *
- * 求值发生在**每次请求发出前**（串行队列里，后面的接口能读到前面接口写入的
- * states / vars）。求值失败不阻断请求：告警后按「无接口级参数」发出，
- * definition.params / body 的静态基础值仍然生效。
+ * 接口级参数：`requestArgs`（新）/ `autoLoadParams`（存量）求值后展开合并。
+ * 每次请求前求值（串行队列里后置接口可读到前面的 states/vars）；求值失败仅告警，
+ * 退回静态 definition.params / body。
  */
 export function evaluateRequestArgs(
   definition: ApiDefinition,

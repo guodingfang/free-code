@@ -1,19 +1,9 @@
 /**
- * 表达式用的只读存储读取器。
- *
- * 形态对齐浏览器同名的 sessionStorage / localStorage，但**不是**真的全局对象 ——
- * 表达式引擎（./expression.ts）只从传入的 context 解析标识符，不触及全局作用域，
- * 所以内置的全局 sessionStorage 在表达式里永远不可达，必须由宿主显式放进 context
- * （见 `@free-code/store` 的 buildExpressionContext）。
- *
- * **只读**：刻意不暴露 setItem / removeItem。写存储是副作用，属动作层（事件动作 /
- * 变量 store）职责；放进表达式会让「求值」变成不可预期的事，同一个表达式求值两次结果不同。
- *
- * SSR、无痕模式、被策略禁用的环境下访问 storage 可能直接抛错，一律降级为 undefined。
+ * 表达式用的只读存储读取器：表达式引擎只从 context 解析标识符，内置全局 storage 不可达，需宿主显式传入。
+ * 只读（写存储属动作层副作用）；SSR / 无痕 / 被禁用时一律降级为 undefined。
  */
 
 export interface StorageReader {
-  /** 等价于浏览器 sessionStorage.getItem / localStorage.getItem；取不到返回 undefined */
   getItem(key: string): string | undefined;
   /** getItem + JSON.parse；键不存在或内容不是合法 JSON 时返回 undefined（不抛） */
   json<T = any>(key: string): T | undefined;

@@ -15,15 +15,9 @@ const HINT_OF: Record<Target, string> = {
 };
 
 /**
- * 「结构脚本」在编辑器里的适配层。
- *
- * 展示与交互全部在 `@free-code/ui` 的 `StructureScriptEditor` 里；这里只做两件 ui
- * 不该知道的事：
- * 1. 从页面 store / 当前选中组件算出试运行上下文（与运行时同一口径）；
- * 2. 把保存结果写回组件配置的 `columnsScript / gridsScript`。
- *
- * 控件本身挂在「列配置」/「图表数据」区块里（TableColumns / ChartGridEditor），
- * 不再是属性面板里的独立条目。
+ * 「结构脚本」编辑器适配层：展示交互在 ui 的 StructureScriptEditor，
+ * 这里只做 ui 不该知道的两件事 —— 算试运行上下文（与运行时同口径）、
+ * 把保存结果写回 `columnsScript / gridsScript`。
  */
 export default defineComponent({
   name: 'StructureScriptField',

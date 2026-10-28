@@ -21,12 +21,9 @@ configureUserAuthApi({
 });
 
 /**
- * F-1：票据兑换必须早于首个业务请求（见 docs/F1票据登录态实施方案.md §5.2）。
- * editor 的 `views/editor` 在 onMounted 里就发 `getPage` / `fetchConfigs`，所以唯一稳妥的
- * 时序是"mount 之前完成兑换"——`mount` 挪到最后一行就是这个原因，别把它提回去。
- *
- * 无票据（直连网址）与兑换失败都不阻塞启动：`bootstrapFromTicket` 永不抛错。
- * 用 IIFE 而不是 top-level await：TLA 会把"构建目标不能降级"变成一条隐式约束。
+ * 票据兑换必须早于首个业务请求（views/editor 在 onMounted 就发 getPage / fetchConfigs），
+ * 所以 mount 放在最后一行，别提前。无票据与兑换失败都不阻塞启动。
+ * 用 IIFE 而非 top-level await：TLA 会隐式约束构建目标。
  */
 (async () => {
   const pinia = createPinia();
@@ -34,14 +31,8 @@ configureUserAuthApi({
   app.use(pinia).use(router);
   await bootstrapFromTicket(pinia);
   /**
-   * 刷新 / 直连时地址里没有票据：token 留在 localStorage（`isLogin` 为真），
-   * 但 `userInfo` 只有兑换票据那条路才会被写入 —— 于是顶栏退化成「已登录」，
-   * 保存 / 发布传给后端的 `operator` 也成了这个字面量。
-   * 走 `fetchUserInfo`（它本就是「刷新后按 token 反查用户信息」的语义）补一次；
-   * 有票据的入口已经在 exchangeTicket 里带回 user，不必重复请求。
-   *
-   * 不 await：它只影响顶栏与 operator，卡住首屏不值得。网络错误已被 catch 吞掉，
-   * 业务失败（刷新也救不回来）由 store 自己登出。
+   * 刷新 / 直连时没有票据：token 在，但 userInfo 只有兑换路径才写，顶栏与 operator 会退化。
+   * 用 fetchUserInfo 补一次；不 await（只影响顶栏），业务失败由 store 登出。
    */
   const userStore = useUserStore(pinia);
   if (userStore.isLogin && !userStore.userInfo) {

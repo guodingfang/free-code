@@ -55,6 +55,7 @@ catalog:
   vue3-dnd: ^2.1.0
   vxe-pc-ui: ^4.3.0
   vxe-table: ^4.10.0
+  vitest: ^5.0.5
   vue-json-pretty: ^2.6.0
   x-markdown-vue: ^0.0.204
   json-bigint: ^1.0.0

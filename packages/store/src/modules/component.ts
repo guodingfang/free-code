@@ -23,10 +23,8 @@ export const useComponentStore = defineStore('component', () => {
   }
 
   /**
-   * 获取指定 type 的 childTypes —— 后端是**扁平**的允许列表（`string[]`），null / 空 = 不限制。
-   *
-   * 这里**不做** `{ 插槽: [类型] }` 的还原：`PgComponentConfig.childTypes` 没有"按插槽分别限制"
-   * 这一维，凭空造出来就是编数据。要恢复按插槽限制，得先让后端给个装得下插槽维度的结构。
+   * childTypes 后端是扁平允许列表，null / 空 = 不限制。**不做**按插槽还原：
+   * PgComponentConfig 没有插槽维度，凭空造就是编数据。
    */
   function getChildTypes(type: string): string[] | null {
     return configMap.value[type]?.childTypes ?? null;
@@ -45,9 +43,8 @@ export const useComponentStore = defineStore('component', () => {
   }
 
   /**
-   * 后端整数字段 → 前端类型：`disabled` 是 integer 0/1，`id` 是 integer。
-   * 这里的 `id` 必须转成 string —— `updateConfig` 用 `configItem.id === id` 找行，
-   * 两侧不同型就永远匹配不上（静默不更新）。`childTypes` 后端已经是扁平的 `string[]`。
+   * 后端整数字段 → 前端类型：`id` 必须转 string —— `updateConfig` 用 `configItem.id === id`
+   * 找行，两侧不同型会静默不更新。
    */
   function normalizeConfig(configItem: ComponentConfigItem): ComponentConfigItem {
     const raw: { id?: unknown; disabled?: unknown; childTypes?: unknown } = configItem;

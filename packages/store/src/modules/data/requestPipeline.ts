@@ -13,15 +13,8 @@ import { applyBefore } from '../interceptors';
 import { applyModuleEnvUrl, resolveEnvUrl, resolveModuleEnv, resolveRequestModuleId } from './env';
 
 /**
- * 页面接口的请求管线（纯函数，无 Pinia 依赖）。
- *
- * 一次页面接口请求的完整顺序都在这里：
- * 组包（`assembleRequest`）→ 选链（`selectInterceptors`）→ 前置拦截（可 mock/fail 短路）
- * → 发包 → 取数据字段（`parseResult`）。
- *
- * 只有**表达式上下文**由调用方传入：规则里可以引用 `apis / vars / storage / env`，
- * 那部分来自 Pinia（data.ts 的 `buildRuleContext`），本模块不自己构造。
- * 页面接口的凭证也只来自配置（接口头 / 拦截器 setHeader）—— pageApiClient 不碰平台登录态。
+ * 页面接口请求管线（纯函数）：组包 → 选链 → 前置拦截（可 mock/fail 短路）→ 发包 → 取数据字段。
+ * 表达式上下文由调用方传入；凭证只来自配置，pageApiClient 不碰平台登录态。
  */
 
 /** 页面级请求配置（apiPrefix/env/timeout/interceptors），由 pageStore 同步到 data store */
@@ -135,11 +128,8 @@ export function selectInterceptors({
 }
 
 /**
- * 从响应包络里取数据字段。
- *
- * **成功码校验不在这里**：`assembleRequest` 把接口配置的 `result` 映射随请求带给
- * `@free-code/utils` 的 pageApiClient，由它的响应拦截器统一校验（不通过就弹提示并抛错，
- * 这里根本走不到）。本函数只负责取 `data` 字段。
+ * 只取数据字段。**成功码校验不在这里**：result 映射随请求交给 pageApiClient，
+ * 由它的响应拦截器校验并在失败时抛错。
  */
 export function parseResult(definition: ApiDefinition, raw: any): any {
   const { result } = definition;
@@ -154,10 +144,8 @@ export interface ExecuteApiRequestInput extends AssembleRequestInput {
 }
 
 /**
- * 发一次页面接口请求（组包 → 选链 → 前置拦截 → 发包 → 取数据字段）。
- *
- * 前置规则命中 `fail` 直接抛错（走加载失败路径）；命中 `mock` 把值当成功数据返回，不发请求。
- * 失败提示与成功码校验在 pageApiClient 的响应拦截器里（见 `@free-code/utils` 的 pageApiRequest.ts）。
+ * 发一次页面接口请求。前置 fail 直接抛错，mock 把值当成功数据返回且不发请求；
+ * 成功码校验与失败提示在 pageApiClient 的响应拦截器里。
  */
 export async function executeApiRequest(input: ExecuteApiRequestInput): Promise<{ data: any; raw: any }> {
   const pendingRequest = assembleRequest(input);

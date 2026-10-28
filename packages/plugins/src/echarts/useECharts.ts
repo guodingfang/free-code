@@ -16,10 +16,7 @@ const PALETTE_TOKENS = [
   '--foreground-color-secondary',
 ];
 
-/**
- * 图表配置里的颜色/尺寸可以写 `var(--token)`：
- * ECharts 的 canvas 不会解析 CSS 变量，所以绘制前按元素当前作用域解析成具体值。
- */
+/** 图表配置可写 `var(--token)`：ECharts canvas 不解析 CSS 变量，绘制前按当前作用域解析成具体值。 */
 function resolveCssVariables(value: string, element: HTMLElement): string {
   if (!value.includes('var(')) return value;
   const computedStyle = getComputedStyle(element);
@@ -50,7 +47,6 @@ function readScopeMode(element: HTMLElement | null): ChartMode {
   return typeof document !== 'undefined' && document.documentElement.classList.contains('dark') ? 'dark' : 'light';
 }
 
-/** 默认色板：从当前作用域的 token 读取，保持与设计体系一致 */
 function resolvePalette(element: HTMLElement): string[] | undefined {
   const computedStyle = getComputedStyle(element);
   const colors = PALETTE_TOKENS.map((key) => computedStyle.getPropertyValue(key).trim()).filter(Boolean);
@@ -90,9 +86,8 @@ export function useECharts(getOption: () => EChartsOption) {
     if (!containerRef.value) return;
     rawOption = nextOption;
     /*
-     * 被 KeepAlive 缓存时容器已脱离文档，此时 getComputedStyle 读不到 :root 上的 token，
-     * `var(--primary-color)` 原样留在配置里，ECharts 解析不了就画成灰色。
-     * 所以脱离文档期间只记下待画，等 onActivated 挂回文档后再画。
+     * KeepAlive 缓存时容器脱离文档，getComputedStyle 读不到 :root token，`var(--x)` 会原样留下画成灰色；
+     * 因此脱离文档期间只记下待画，等 onActivated 挂回后再画。
      */
     if (!containerRef.value.isConnected) {
       renderPending = true;
@@ -126,7 +121,6 @@ export function useECharts(getOption: () => EChartsOption) {
     renderChart(rawOption);
   });
 
-  // option 变化
   watch(
     getOption,
     (nextOption) => {

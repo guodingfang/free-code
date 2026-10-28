@@ -4,14 +4,9 @@ import type { StorageRef } from './types';
 const NUMBER_LITERAL_RE = /^-?\d+(\.\d+)?([eE][+-]?\d+)?/;
 
 /**
- * 把「超出安全整数范围」的整数字面量改写成字符串字面量，供 JSON.parse 使用。
- *
- * 19 位的雪花 ID（如 tenantid=1955895446807285762）超出 Number.MAX_SAFE_INTEGER，
- * JSON.parse 会静默舍入成 1955895446807285800 —— 配在请求头上就是「值填对了，
- * 发出去是另一个数」，且没有任何报错。这类值在拦截器里只当字符串用（setHeader
- * 本来就走 String()），保留字面文本才符合用户意图。
- *
- * 只扫描字符串之外的部分：字符串内部原样保留，否则会破坏 JSON 结构。
+ * 把超出安全整数范围的整数字面量改写成字符串，供 JSON.parse 使用。
+ * 19 位雪花 ID 超出 MAX_SAFE_INTEGER 会被静默舍入（填对了、发出去是另一个数，无报错），
+ * 拦截器里只当字符串用，保留字面文本才符合意图。只扫描字符串之外的部分。
  */
 function quoteUnsafeIntegers(text: string): string {
   let result = '';

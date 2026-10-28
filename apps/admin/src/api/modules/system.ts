@@ -14,14 +14,9 @@ export const DEFAULT_SETTINGS: SystemSettings = {
 
 export namespace SystemApi {
   /**
-   * 后端 SysSettings（快照 #/components/schemas/SysSettings）。
-   *
-   * 两个开关是 **integer**（1 开 / 0 关），域类型是布尔（设置页用 ElSwitch 绑定）。两个方向都得转：
-   *  - 读：1/0 → 布尔。不转的话 ElSwitch 拿到的 modelValue 不是严格布尔，会在**挂载时**自己 emit 一次
-   *    change（`api/modules/menu.ts` 记过同一坑）；
-   *  - 写：布尔 → 1/0。不转的话 Jackson 把布尔往 Integer 字段上绑，直接报 1001/5000。
-   *
-   * `theme` 在快照里是裸 `string`（没有 enum），收口时按域类型的 `'light' | 'dark'` 归一。
+   * 后端 SysSettings：两个开关是 integer 1/0，域类型是布尔，读写都要转
+   * （读不转 → ElSwitch 挂载时自己 emit；写不转 → Jackson 绑 Integer 报错）。
+   * `theme` 裸 string，收口时归一成 `'light' | 'dark'`。
    */
   export interface SysSettings {
     id?: number;

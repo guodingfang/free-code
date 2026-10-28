@@ -1,13 +1,7 @@
 import type { ECharts } from "echarts";
 import type { TableColumns } from "@pureadmin/table";
 
-/**
- * 全局类型声明，无需引入直接在 `.vue` 、`.ts` 、`.tsx` 文件使用即可获得类型提示
- */
 declare global {
-  /**
-   * 平台的名称、版本、运行所需的`node`和`pnpm`版本、依赖、最后构建时间的类型提示
-   */
   const __APP_INFO__: {
     pkg: {
       name: string;
@@ -22,9 +16,6 @@ declare global {
     lastBuildTime: string;
   };
 
-  /**
-   * Window 的类型提示
-   */
   interface Window {
     // Global vue app instance
     __APP__: App<Element>;
@@ -38,18 +29,12 @@ declare global {
     msRequestAnimationFrame: (callback: FrameRequestCallback) => number;
   }
 
-  /**
-   * Document 的类型提示
-   */
   interface Document {
     webkitFullscreenElement?: Element;
     mozFullScreenElement?: Element;
     msFullscreenElement?: Element;
   }
 
-  /**
-   * 打包压缩格式的类型声明
-   */
   type ViteCompression =
     | "none"
     | "gzip"
@@ -59,10 +44,6 @@ declare global {
     | "brotli-clear"
     | "both-clear";
 
-  /**
-   * 全局自定义环境变量的类型声明
-   * @see {@link https://pure-admin.cn/pages/config/#%E5%85%B7%E4%BD%93%E9%85%8D%E7%BD%AE}
-   */
   interface ViteEnv {
     VITE_PORT: number;
     VITE_PUBLIC_PATH: string;
@@ -72,15 +53,9 @@ declare global {
     VITE_COMPRESSION: ViteCompression;
   }
 
-  /**
-   *  继承 `@pureadmin/table` 的 `TableColumns` ，方便全局直接调用
-   */
   type TableColumnList = Array<TableColumns>;
 
-  /**
-   * 对应 `public/platform-config.json` 文件的类型声明
-   * @see {@link https://pure-admin.cn/pages/config/#platform-config-json}
-   */
+  /** 对应 public/platform-config.json */
   interface PlatformConfigs {
     Version?: string;
     Title?: string;
@@ -110,10 +85,7 @@ declare global {
     MenuSearchHistory?: number;
   }
 
-  /**
-   * 与 `PlatformConfigs` 类型不同，这里是缓存到浏览器本地存储的类型声明
-   * @see {@link https://pure-admin.cn/pages/config/#platform-config-json}
-   */
+  /** 本地存储缓存值，与 PlatformConfigs 不同（小写键） */
   interface StorageConfigs {
     version?: string;
     title?: string;
@@ -139,9 +111,6 @@ declare global {
     username?: string;
   }
 
-  /**
-   * `responsive-storage` 本地响应式 `storage` 的类型声明
-   */
   interface ResponsiveStorage {
     locale: {
       locale?: string;
@@ -168,20 +137,14 @@ declare global {
     tags?: Array<any>;
   }
 
-  /**
-   * 平台里所有组件实例都能访问到的全局属性对象的类型声明
-   */
   interface GlobalPropertiesApi {
     $echarts: ECharts;
     $storage: ResponsiveStorage;
     $config: PlatformConfigs;
   }
 
-  /**
-   * 扩展 `Element`
-   */
   interface Element {
-    // v-ripple 作用于 src/directives/ripple/index.ts 文件
+    // v-ripple 指令状态，见 src/directives/ripple/index.ts
     _ripple?: {
       enabled?: boolean;
       centered?: boolean;

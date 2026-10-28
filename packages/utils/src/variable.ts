@@ -1,6 +1,6 @@
 import type { ModuleVariableType } from '@free-code/types';
 
-/** 变量值类型（页面变量 / 模块变量共用同一组字面量） */
+/** 变量值类型（页面变量 / 模块变量共用） */
 export type VariableValueType = ModuleVariableType;
 
 /** 类型下拉选项，文案与既有弹窗保持一致 */
@@ -11,7 +11,6 @@ export const VARIABLE_TYPE_OPTIONS: { value: VariableValueType; label: string }[
   { value: 'object', label: '对象 object' },
 ];
 
-/** 类型短标签（标签展示用） */
 export const VARIABLE_TYPE_LABEL: Record<VariableValueType, string> = {
   string: '字符串',
   number: '数字',
@@ -19,7 +18,6 @@ export const VARIABLE_TYPE_LABEL: Record<VariableValueType, string> = {
   object: '对象',
 };
 
-/** 切换类型后默认值控件的初始文本 */
 export const emptyVariableValueText = (type: VariableValueType): string =>
   type === 'boolean' ? 'false' : type === 'object' ? '{}' : '';
 

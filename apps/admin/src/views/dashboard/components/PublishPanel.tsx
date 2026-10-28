@@ -18,14 +18,8 @@ import {
 } from '../styles';
 
 /**
- * 页面状态分布。
- *
- * 三态（已发布 / 草稿 / 已下线）全部由页面列表接口按 `status` 过滤后取 `total` 得到，
- * 不用 stats 里那个和列表对不上的 `pageCount`。
- *
- * 每一态一行「数量 + 占比 + 进度条」，而不是环形图：实测量级很小（个位数页面），
- * 且常是「全是草稿」这种单态 —— 环形图会变成一整圈单色灰环，看着像加载中；
- * 分行的进度条即使单色也读得出是哪一态占了全部。
+ * 页面状态分布：三态数量均由列表接口按 status 过滤取 total（stats 的 pageCount 与列表对不上）。
+ * 用分行进度条而非环形图：量级很小且常是单态，单色环会被看成加载中。
  */
 export default defineComponent({
   name: 'DashboardPublishPanel',

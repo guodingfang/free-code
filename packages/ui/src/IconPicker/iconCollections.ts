@@ -1,15 +1,7 @@
 /**
- * iconify 集合图标名拉取。
- *
- * `@iconify/vue` 只负责「按名渲染」，不提供「某个集合里有哪些图标」的清单；`@iconify/json`
- * 全量包体积太大不适合进前端产物。所以候选列表按 prefix 走 iconify 的 collection 接口
- * （与 invest-pro 的 icon-picker 同款做法）。
- *
- * 三个约束：
- * 1. **缓存**：同一集合在一次页面生命周期里只请求一次。
- * 2. **在途去重**：菜单 / 模块详情可能同时打开多个选择器，没有这层就会并发打同一个接口。
- * 3. **失败不抛错**：离线、超时、网关返回 HTML 都只返回空数组，由宿主的本地 `icons` 兜底 ——
- *    候选列表缺失不应该让表单报错，手输图标名仍然可用。
+ * iconify 集合图标名拉取：`@iconify/vue` 只能按名渲染，`@iconify/json` 全量太大，
+ * 故候选列表走 iconify collection 接口。按集合缓存 + 在途去重（多个选择器会并发）；
+ * 失败返回空数组不抛错，由宿主的本地 `icons` 兜底，手输图标名仍可用。
  */
 
 const ICONIFY_COLLECTION_API = 'https://api.iconify.design/collection';

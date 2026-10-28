@@ -1,14 +1,9 @@
 import type { Component } from 'vue';
 
 /**
- * 菜单图标表。
- *
- * 管理端菜单图标来自路由 `meta.icon`（静态路由 + 后端菜单的 icon 字段），历史数据里是 `ep/monitor`
- * 这类 Element Plus 图标名，描边粗细和整体风格与编辑器端（lucide）不一致。这里集中维护一套 lucide
- * 图标，菜单里统一写 `lucide:<名字>`（裸名字也认），由 `resolveMenuIcon` 解析成真正渲染的组件。
- *
- * 新增图标：在下面 import 后补进 `menuIcons`。没登记的名字会返回 undefined，`useRenderIcon`
- * 会退回原来的 iconify 解析逻辑，不会报错。
+ * 菜单图标表：历史数据是 `ep/monitor` 这类 EP 图标，风格与 lucide 不一致，
+ * 故统一写 `lucide:<名字>`（裸名字也认）由 resolveMenuIcon 解析。
+ * 未登记的名字返回 undefined，useRenderIcon 回退 iconify 解析。
  */
 import LayoutDashboard from '~icons/lucide/layout-dashboard';
 import Gauge from '~icons/lucide/gauge';

@@ -5,14 +5,9 @@ import { toEnabledStatus, toEnabledStatusCode, toStringArray, toStringId, toStri
 
 export namespace VariableApi {
   /**
-   * 后端 PgVariable（快照 #/components/schemas/PgVariable）。三处要点：
-   *
-   *  1. `id` 与 `moduleIds[]` 的元素都是 **integer**，前端是 string / string[]
-   *     （模块详情页要与 `module.id` 比较）；
-   *  2. `status` 是 integer，前端是 `'enabled' | 'disabled'`；
-   *  3. `valueType` 是裸 string —— **后端可能多一个 `array`**，而域类型只有四态
-   *     （string / number / boolean / object）且规格没给对应表，所以**不猜**，原样透传
-   *     （与 `api/component.ts` 的 status 同一处理原则：只在规格写明了映射时才转）。
+   * 后端 PgVariable。`id` / `moduleIds[]` 是 integer，前端是 string；`status` 是 integer。
+   * `valueType` 后端可能多一个 `array`，规格没给映射**不猜**，原样透传
+   * （只在规格写明映射时才转，与 api/component.ts 的 status 同一原则）。
    */
   export interface PgVariable {
     id: number | string;
@@ -29,14 +24,9 @@ export namespace VariableApi {
   }
 
   /**
-   * 模块变量列表查询。
-   *
-   * `moduleIds` 是**多选筛选**：空（或省略）= 不按模块过滤，非空 = 命中任一模块。
-   *
-   * ⚠️ `status` / `valueType` 这两个查询参数**后端不认**：`POST /variables/list` 的请求体是
-   * `GenericListDTO`（只有 page / pageSize / keyword / moduleIds），传了会被静默忽略 ——
-   * 列表页的状态/值类型筛选当前不起作用，属后端缺口。这里不客户端补筛：
-   * 服务端分页的接口只筛当前一页会更误导。详见 `api/dataSource.ts` 的同段说明。
+   * 模块变量列表查询。`moduleIds` 是多选筛选（空 = 不过滤，非空 = 命中任一）。
+   * ⚠️ `status` / `valueType` 后端不认（请求体只有 page/pageSize/keyword/moduleIds），
+   * 传了会被静默忽略；也不做客户端补筛，分页接口只筛当页更误导。
    */
   export interface ListQuery {
     keyword?: string;
@@ -48,11 +38,8 @@ export namespace VariableApi {
   }
 
   /**
-   * 写方向 body：`POST /variables` 收的是**整个实体**（没有 *CreateDTO），规格里 `moduleIds` 必填
-   * （与字典不同，模块变量没有「全局」这一档，至少关联一个模块）。
-   *
-   * 调用方送的整个域对象里还有后端没有的字段（`ModuleVariable` 的 id/时间戳等），用索引签名兜住，
-   * 与既有行为一致地原样送出。
+   * 写方向 body：`POST /variables` 收整个实体（无 *CreateDTO），`moduleIds` 必填
+   * （模块变量没有「全局」档）。域对象里后端没有的字段用索引签名原样送出。
    */
   export interface WriteBody extends Partial<Omit<PgVariable, 'status' | 'id'>> {
     id?: string;

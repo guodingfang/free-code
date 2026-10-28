@@ -1,20 +1,14 @@
 import type { ApiDefinition, ContractField } from '@free-code/types';
 
 /**
- * 从 ApiDefinition / 运行时快照推导「可被消费的源字段」候选 / 契约出参样例结构。
- * 契约优先、样例兜底：有 contract 时用契约候选（candidates.ts），无契约时用这里的样例推断。
- *
- * 取值优先级：liveData(运行时) → mockData → static data（带 result.data 信封时解包络）。
- * `useMock === true` 时 mock 是显式数据源：优先于 liveData，且按运行时口径**整份当数据体**
- *（不再尝试解 result.data 信封）。
+ * 推导可被消费的源字段候选 / 契约出参样例结构；有 contract 时走 candidates.ts。
+ * 取值优先级 liveData → mockData → static data；useMock 时 mock 优先且整份即数据体（不再解信封）。
  */
 
-/** 判定一个对象是否是「纯数据对象」 */
 export function isPlainObject(value: unknown): value is Record<string, any> {
   return !!value && typeof value === 'object' && !Array.isArray(value);
 }
 
-/** JS 标量值 → 契约类型（integer 单独区分；非标量统一 string 兜底） */
 export type ScalarContractType = 'string' | 'number' | 'integer' | 'boolean';
 export function scalarTypeOf(value: unknown): ScalarContractType {
   if (typeof value === 'number') return Number.isInteger(value) ? 'integer' : 'number';
@@ -23,11 +17,8 @@ export function scalarTypeOf(value: unknown): ScalarContractType {
 }
 
 /**
- * 解出接口响应的数据载荷：
- * - sourceType='static' → definition.data 即载荷；
- * - sourceType='api' → 优先 mockData；若带 result.data 且 mockData 是信封（含该路径）则解包络；
- *   否则退回原始值。`useMock === true` 时 mockData 已是数据体，直接整份返回。
- * 运行时数据由调用方经 liveData 传入并优先（编辑态下接口可能已真实加载）。
+ * 解出响应数据载荷：static → definition.data；api → 优先 mockData（带 result.data 时解包络）；
+ * liveData 存在且非强制 mock 时优先。
  */
 export function payloadOfApi(definition: ApiDefinition | undefined, liveData?: unknown): unknown {
   const forcedMock =
@@ -37,7 +28,7 @@ export function payloadOfApi(definition: ApiDefinition | undefined, liveData?: u
   if (definition.sourceType === 'static') return definition.data;
   if (definition.mockData !== undefined) {
     const raw: unknown = definition.mockData;
-    // 强制 mock 与运行时 load 同口径：mock 即「已解信封」的数据体，不再二次解包
+    // 强制 mock 与运行时 load 同口径：mock 即已解信封的数据体，不再二次解包
     if (forcedMock) return raw;
     const dataPath = definition.result?.data;
     if (dataPath && isPlainObject(raw)) {
@@ -49,7 +40,7 @@ export function payloadOfApi(definition: ApiDefinition | undefined, liveData?: u
   return undefined;
 }
 
-/** 取「一行」对象键：数据行的可消费字段。数组元素或数组项对象，均取第一层对象键。 */
+/** 取行对象的第一层标量键 */
 function rowKeysOfOne(row: unknown): string[] {
   if (!isPlainObject(row)) return [];
   return Object.keys(row).filter((key) => {

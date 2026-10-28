@@ -1,9 +1,5 @@
 /**
- * 轻量安全表达式引擎
- *
- * 只支持属性访问、数组索引、字面量、运算符、三元、方法调用等白名单子集，
- * 标识符仅从传入的 context 解析，不触及全局作用域（window/document/fetch 均不可达），
- * 因此天然安全，无需 new Function / eval。
+ * 轻量安全表达式引擎：只解析白名单子集，标识符仅从 context 解析，不触及全局，无需 eval。
  */
 
 interface Token {
@@ -27,7 +23,6 @@ function tokenize(source: string): Token[] {
       continue;
     }
 
-    // 字符串
     if (char === '"' || char === "'") {
       const quote = char;
       let cursor = position + 1;
@@ -47,7 +42,6 @@ function tokenize(source: string): Token[] {
       continue;
     }
 
-    // 数字（含 0.5 / .5 形式的小数）
     if (isDigit(char)) {
       let cursor = position;
       while (cursor < textLength && (isDigit(source[cursor]) || source[cursor] === '.')) cursor++;
@@ -56,7 +50,7 @@ function tokenize(source: string): Token[] {
       continue;
     }
 
-    // 以小数点开头的小数（.5 → 0.5）；但紧跟标识符字符/右括号时视为属性访问（vars.2 → vars . 2，避免被吞成 0.2）
+    // 以小数点开头的小数（.5）；紧跟标识符/右括号时视为属性访问（vars.2 不吞成 0.2）
     if (char === '.' && isDigit(source[position + 1] || '')) {
       const previous = position > 0 ? source[position - 1] : '';
       if (!/[A-Za-z0-9_$\])"']/.test(previous)) {
@@ -68,7 +62,6 @@ function tokenize(source: string): Token[] {
       }
     }
 
-    // 标识符 / 关键字
     if (isIdentStart(char)) {
       let cursor = position;
       while (cursor < textLength && isIdentPart(source[cursor])) cursor++;
@@ -82,8 +75,7 @@ function tokenize(source: string): Token[] {
       continue;
     }
 
-    // 多字符运算符：必须先试三字符再试双字符。`===` / `!==` 若按 slice(pos, pos + 2) 取，
-    // 只会命中 `==` / `!=`，剩下的孤立 `=` 不在任何字符集里 → 抛「表达式包含不支持的字符」。
+    // 多字符运算符必须先试三字符再试双字符：`===` 按两字符取只命中 `==`，剩余 `=` 会抛不支持字符。
     const three = source.slice(position, position + 3);
     if (three === '===' || three === '!==') {
       tokens.push({ type: 'op', value: three });
@@ -91,7 +83,6 @@ function tokenize(source: string): Token[] {
       continue;
     }
 
-    // 双字符运算符
     const two = source.slice(position, position + 2);
     if (['==', '!=', '<=', '>=', '&&', '||'].includes(two)) {
       tokens.push({ type: 'op', value: two });
@@ -99,14 +90,12 @@ function tokenize(source: string): Token[] {
       continue;
     }
 
-    // 单字符运算符
     if ('+-*/%<>!?'.includes(char)) {
       tokens.push({ type: 'op', value: char });
       position++;
       continue;
     }
 
-    // 标点
     if ('()[].,:{}'.includes(char)) {
       tokens.push({ type: 'punct', value: char });
       position++;
@@ -124,9 +113,10 @@ function getMember(target: any, key: any): any {
   return target[key];
 }
 
-function callFunction(callback: any, args: any[]): any {
+function callFunction(receiver: any, callback: any, args: any[]): any {
   if (typeof callback !== 'function') throw new Error('尝试调用非函数值');
-  return callback(...args);
+  // 保留接收者：Array/String 原型方法（includes、join、toFixed 等）依赖 this
+  return callback.apply(receiver, args);
 }
 
 function applyBinary(operator: string, left: any, right: any): any {
@@ -278,6 +268,7 @@ class Parser {
 
   private parsePostfix(): any {
     let node = this.parsePrimary();
+    let receiver: any;
     for (;;) {
       const token = this.peek();
       if (!token) break;
@@ -285,11 +276,13 @@ class Parser {
         this.next();
         const keyToken = this.next();
         if (!keyToken || (keyToken.type !== 'ident' && keyToken.type !== 'num')) throw new Error('期望属性名');
+        receiver = node;
         node = getMember(node, keyToken.value);
       } else if (token.type === 'punct' && token.value === '[') {
         this.next();
         const key = this.parseTernary();
         this.expectPunct(']');
+        receiver = node;
         node = getMember(node, key);
       } else if (token.type === 'punct' && token.value === '(') {
         this.next();
@@ -302,7 +295,8 @@ class Parser {
           }
         }
         this.expectPunct(')');
-        node = callFunction(node, args);
+        node = callFunction(receiver, node, args);
+        receiver = undefined;
       } else {
         break;
       }
@@ -368,7 +362,6 @@ class Parser {
   }
 }
 
-/** 字符串是否含 "{{ … }}" 表达式 */
 export function hasExpression(value: unknown): boolean {
   return typeof value === 'string' && value.includes('{{');
 }
@@ -381,14 +374,8 @@ export function evaluateExpression(expression: string, context: Record<string, a
 }
 
 /**
- * 求值「条件」表达式：`{{ expr }}` 与裸 `expr` 两种写法都接受（解析失败会抛）。
- *
- * 条件与「值」的差别就在这里：值走 resolveExpressions（本来就认 {{ }}），
- * 而条件过去被直接交给 evaluateExpression，后者会把 `{` 当对象字面量开始解析，
- * 遇到第二个 `{` 立刻抛「对象键需为标识符或字符串」—— 所以带括号的条件必然解析失败。
- *
- * 运行时（@free-code/store 的 passWhen）与编辑器侧的合法性校验共用此函数，
- * 保证「UI 说能解析」与「运行时真能解析」是同一口径。
+ * 求值「条件」表达式，接受 `{{ expr }}` 与裸 `expr`。条件必须单独处理：直接交给
+ * evaluateExpression 会把 `{` 当对象字面量解析；运行时与编辑器校验共用此口径。
  */
 export function evaluateCondition(when: string, context: Record<string, any>): any {
   return when.includes('{{') ? resolveExpressions(when, context) : evaluateExpression(when, context);
@@ -397,16 +384,15 @@ export function evaluateCondition(when: string, context: Record<string, any>): a
 const FULL_EXPR_RE = /^\s*\{\{\s*([\s\S]+?)\s*\}\}\s*$/;
 
 /**
- * 深遍历对象/数组，解析所有含表达式的值：
- * - 纯字符串整体为 "{{ expr }}" → 返回求值结果（可任意类型）
- * - 混合文本 "xx {{ expr }} yy" → 字符串拼接
+ * 深遍历解析所有 `{{ expr }}`：整串是表达式时返回原类型，混合文本做字符串拼接。
  */
 export function resolveExpressions<T>(value: T, context: Record<string, any>): T {
   if (value == null) return value;
   if (typeof value === 'string') {
     if (!value.includes('{{')) return value;
     const full = value.match(FULL_EXPR_RE);
-    if (full) return evaluateExpression(full[1], context);
+    // 整串匹配可能吞进 "{{ a }}:{{ b }}"；只有内层不含第二对花括号时才算整串表达式
+    if (full && !full[1].includes('{{') && !full[1].includes('}}')) return evaluateExpression(full[1], context);
     return value.replace(/\{\{\s*([\s\S]+?)\s*\}\}/g, (_match, expression: string) => {
       const resolved = evaluateExpression(expression, context);
       return resolved == null ? '' : String(resolved);
