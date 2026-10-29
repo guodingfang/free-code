@@ -28,7 +28,7 @@ pnpm typecheck:tests
 ```
 
 - 运行器：Vitest 5（根 `vitest.config.ts`，`environment: 'node'`）。
-- 用例位置：仓库根 `tests/`，按领域分目录（`utils/`、`store/`、`request/`、`components/`）。
+- 用例位置：仓库根 `tests/`，按领域分目录（`utils/`、`store/`、`request/`、`components/`、`ai/`）。
 - 用例**不进**各 package 的 `tsconfig.include`，所以不会污染包产物的声明构建；类型由 `tests/tsconfig.json` 单独检查。
 - 导入直接指向源码（如 `../../packages/store/src/modules/editor/treeUtils`），不经过构建产物，改完源码即可测。
 
@@ -46,6 +46,19 @@ pnpm typecheck:tests
 | `tests/request/presetInterceptors.test.ts` | 解包成功/业务失败抛错、`responseReturn`、1002 换牌与重放、排队等待、401 分支、传输层错误文案 |
 | `tests/components/apiData.test.ts` | 场景组件数据提取（strict / loose 两种语义） |
 | `tests/utils/apiNormalize.test.ts` | 后端字段收敛：状态、id（雪花 id 不转数字）、分页信封 |
+| `tests/ai/json.test.ts` | 模型输出取 JSON：代码围栏、前后说明、直接数组、非法文本 |
+| `tests/ai/apiDraft.test.ts` | AI 接口草稿：方法/参数白名单、契约字段树收敛与上限、嵌套信封、正文兜底解析 |
+| `tests/ai/structureDraft.test.ts` | AI 结构草稿：表格列/图表系列收敛、目标错配提示、样例字段比对、context 截断 |
+| `tests/ai/applyScope.test.ts` | AI 局部应用：只替换选中子树、保留挂载位置与父级、旧子孙清理、具名插槽、元素缺失失败 |
+| `tests/ai/mockDraft.test.ts` | AI Mock：包装层剥离、信封保留、体积上限、围栏/正文兜底、context 样例裁剪 |
+| `tests/ai/copyDraft.test.ts` | AI 文案：目标扫描白名单、targetId 校验、重复/未知条目、预览格式 |
+| `tests/ai/diagnoseDraft.test.ts` | AI 诊断：检查项回填与去重、未知 issueId 告警、定位 id 校验、纯文本兜底、context 截断 |
+| `tests/ai/actionDraft.test.ts` | AI 事件动作：接口/变量白名单、参数重建、重置路径收敛、动作上限、纯文本拒绝、context 投影与截断 |
+| `tests/ai/variableDraft.test.ts` | AI 变量：命名与重复校验、类型兜底与默认值重建、上限、字段扫描、context 投影 |
+| `tests/ai/dictDraft.test.ts` | AI 字典：编码/条目校验与去重、已有字典跳过、上限、单对象兼容、预览格式 |
+| `tests/ai/contractDraft.test.ts` | AI 契约补全：路径收集/解析、未知路径与已有描述跳过、枚举过滤、分页指针校验、只填空白的合并 |
+| `tests/ai/styleSetDraft.test.ts` | AI 样式集：结构化/正文两路解析、词表外 token 忽略、mode 回落、编码收敛、context 的 currentStyleSet |
+| `tests/store/copyValues.test.ts` | 文案批量写入：顶层/两级/表格列字段、非字符串与危险键拒绝、不新建字段 |
 
 ## 4. 怎么写新测试
 

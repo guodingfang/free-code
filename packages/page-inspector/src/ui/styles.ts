@@ -724,6 +724,41 @@ export const filterCountClass = css({
   fontVariantNumeric: 'tabular-nums',
 });
 
+/** 筛选行右侧的次要操作（AI 诊断）：靠右对齐，与筛选按钮同高 */
+export const filterActionsClass = css({
+  display: 'flex',
+  alignItems: 'center',
+  gap: '6px',
+  marginLeft: 'auto',
+});
+
+export const diagnoseButtonClass = css({
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: '5px',
+  flexShrink: 0,
+  height: '28px',
+  padding: '0 11px',
+  border: '1px solid var(--el-color-primary-light-7)',
+  borderRadius: '8px',
+  background: 'var(--el-color-primary-light-9)',
+  fontFamily: 'inherit',
+  fontSize: '12px',
+  fontWeight: 500,
+  lineHeight: 1,
+  color: 'var(--primary-color)',
+  cursor: 'pointer',
+  transition: 'background-color .15s, border-color .15s',
+  '&:hover': {
+    background: 'var(--el-color-primary-light-8)',
+    borderColor: 'var(--primary-color)',
+  },
+  '&:disabled': {
+    opacity: 0.5,
+    cursor: 'not-allowed',
+  },
+});
+
 /** 该级别没有问题时按钮淡出并禁用，避免点了只看空态 */
 export const filterDisabledClass = css({
   opacity: 0.5,

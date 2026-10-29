@@ -1,7 +1,7 @@
 import { defineComponent } from 'vue';
-import { ElButton, ElSpace, ElTag } from 'element-plus';
+import { ElSpace, ElTag } from 'element-plus';
 import { TableGrid, VxeGridWrap } from '@free-code/plugins/vxe-grid';
-import { Card, Pagination, SearchForm, TabPanelPage } from '@free-code/ui';
+import { Button, Card, Pagination, SearchForm, TabPanelPage } from '@free-code/ui';
 import { useCustomComponents } from '../composables/useCustomComponents';
 import { STATUS_LABEL, STATUS_TAG, VISIBILITY_LABEL, VISIBILITY_TAG } from '../constants';
 import { gridCardClass, panelBodyClass } from '../styles';
@@ -68,23 +68,23 @@ export default defineComponent({
                           ),
                           action: ({ row }: any) => (
                             <ElSpace>
-                              <ElButton size="small" link type="primary" onClick={() => customComponents.openEdit(row)}>
+                              <Button size="small" link type="primary" onClick={() => customComponents.openEdit(row)}>
                                 编辑
-                              </ElButton>
+                              </Button>
                               {customComponents.statusActions(row).map((item) => (
-                                <ElButton size="small" link type={item.type} onClick={item.action}>
+                                <Button size="small" link type={item.type} onClick={item.action}>
                                   {item.label}
-                                </ElButton>
+                                </Button>
                               ))}
                               {row.status !== 'published' && (
-                                <ElButton
+                                <Button
                                   size="small"
                                   link
                                   type="danger"
                                   onClick={() => customComponents.handleDelete(row)}
                                 >
                                   删除
-                                </ElButton>
+                                </Button>
                               )}
                             </ElSpace>
                           ),

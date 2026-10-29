@@ -1,8 +1,8 @@
 import { defineComponent, reactive, ref, onMounted } from 'vue';
-import { ElButton, ElMessage } from 'element-plus';
+import { ElMessage } from 'element-plus';
 import type { SystemSettings } from '@free-code/types';
 import { getSettingsApi, saveSettingsApi, DEFAULT_SETTINGS } from '@/api';
-import { Card, Page, FormList } from '@free-code/ui';
+import { Button, Card, Page, FormList } from '@free-code/ui';
 import type { FormSchema } from '@free-code/ui';
 
 const basicSchema: FormSchema = [
@@ -93,9 +93,9 @@ export default defineComponent({
             <div class="text-[16px] font-semibold text-foreground-emphasis">系统设置</div>
             <div class="mt-1 text-xs text-foreground-secondary">站点信息、功能开关与默认偏好，保存后立即生效</div>
           </div>
-          <ElButton type="primary" loading={saving.value} onClick={handleSave}>
+          <Button type="primary" loading={saving.value} onClick={handleSave}>
             保存设置
-          </ElButton>
+          </Button>
         </div>
 
         <div class="flex max-w-190 flex-col gap-3">

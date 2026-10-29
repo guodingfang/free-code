@@ -31,6 +31,14 @@ export const panelTabsClass = 'editor-panel-tabs';
 /** 面板内嵌的二级页签（如组件库的基础/组合/业务）：紧凑分段样式 */
 export const segmentTabsClass = 'editor-segment-tabs';
 
+/**
+ * 左栏各模块的二级头部（工具栏 / 大纲头）：与组件仓库的分段页签头部统一 46px。
+ * 编辑器没有全局 `box-sizing: border-box`，必须一起带 `box-border`，
+ * 否则 `height` 只作用于内容盒，叠上内边距与下边框后整体变高；
+ * Emotion 里写死的 42px 是未分层样式，需要 `!` 才能压住。
+ */
+export const moduleHeaderClass = 'box-border h-[46px]!';
+
 // ==================== 面板内 Element Plus 口径 ====================
 
 export const editorSurfaceClass = 'editor-surface bg-background text-foreground';

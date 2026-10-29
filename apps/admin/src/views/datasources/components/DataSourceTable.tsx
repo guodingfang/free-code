@@ -1,10 +1,10 @@
 import { defineComponent } from 'vue';
 import type { PropType } from 'vue';
-import { ElButton, ElSpace, ElTag } from 'element-plus';
+import { ElSpace, ElTag } from 'element-plus';
 import Plus from '~icons/lucide/plus';
 import type { DataSource } from '@free-code/types';
 import { TableGrid, VxeGridWrap } from '@free-code/plugins/vxe-grid';
-import { Pagination } from '@free-code/ui';
+import { Button, Pagination } from '@free-code/ui';
 import { SOURCE_TYPE_LABEL, SOURCE_TYPE_TAG, STATUS_LABEL, STATUS_TAG, dataSourceColumns } from '../constants';
 import { descriptionTextClass, moduleTagListClass } from '../styles';
 import type { DataSourceRowActions } from '../types';
@@ -28,10 +28,10 @@ export default defineComponent({
       <VxeGridWrap columns={dataSourceColumns} data={props.rows} loading={props.loading} autoHeight>
         {{
           'grid-header': () => (
-            <ElButton type="primary" onClick={() => props.actions.create()}>
+            <Button type="primary" onClick={() => props.actions.create()}>
               <Plus />
               新建数据源
-            </ElButton>
+            </Button>
           ),
           'grid-footer': () => (
             <Pagination
@@ -69,12 +69,12 @@ export default defineComponent({
                 description: ({ row }: any) => <span class={descriptionTextClass}>{row.description || '—'}</span>,
                 action: ({ row }: any) => (
                   <ElSpace>
-                    <ElButton size="small" link type="primary" onClick={() => props.actions.edit(row)}>
+                    <Button size="small" link type="primary" onClick={() => props.actions.edit(row)}>
                       编辑
-                    </ElButton>
-                    <ElButton size="small" link type="danger" onClick={() => props.actions.remove(row)}>
+                    </Button>
+                    <Button size="small" link type="danger" onClick={() => props.actions.remove(row)}>
                       删除
-                    </ElButton>
+                    </Button>
                   </ElSpace>
                 ),
               }}

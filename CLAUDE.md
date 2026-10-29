@@ -58,7 +58,7 @@ packages/
 ├── utils                 # createId / axios / parseStyle / color
 ├── plugins               # echarts / vxe-grid 封装
 ├── icons                 # iconify 图标封装
-└── ai                    # AiChat 聊天组件（UI + mock 流式回复）
+└── ai                    # AI 能力：stream(SSE) / chat(AI 助手) / assistant(轻量助手) / drafts(各场景归一) / scenes
 
 packages/internal/
 └── vite-config           # 共享 Vite 配置 (createViteConfig)

@@ -1,15 +1,15 @@
 import { defineComponent, reactive, ref, onMounted } from 'vue';
-import { ElButton, ElMessage, ElMessageBox, ElSpace, ElTag } from 'element-plus';
-import MagicStick from '~icons/lucide/sparkles';
+import { ElMessage, ElMessageBox, ElSpace, ElTag, ElTooltip } from 'element-plus';
 import Plus from '~icons/lucide/plus';
+import { RenderIcon } from '@free-code/icons';
 import type { StyleSet, StyleSetStatus } from '@free-code/types';
 import { readStyleSetMode, sanitizeStyleSetTokens, STYLE_SET_MODE_LABELS } from '@free-code/types';
 import { getStyleSetListApi, deleteStyleSetApi } from '@/api';
 import { VxeGridWrap, TableGrid, type ITableColumn } from '@free-code/plugins/vxe-grid';
-import { Card, Page, Pagination, SearchForm, type FormSchemaItem } from '@free-code/ui';
+import { Button, Card, Page, Pagination, SearchForm, type FormSchemaItem } from '@free-code/ui';
 import StyleSetFormDialog from './components/StyleSetFormDialog';
-import AiStyleSetDialog from './components/AiStyleSetDialog';
-import type { StyleSetAiDraft } from './ai/styleSetAi';
+import AiStyleSetAssistant from './components/AiStyleSetAssistant';
+import type { StyleSetDraft } from '@free-code/ai/drafts';
 
 const STATUS_LABEL: Record<string, string> = { enabled: '启用', disabled: '停用' };
 const STATUS_TAG: Record<StyleSetStatus, 'success' | 'info'> = { enabled: 'success', disabled: 'info' };
@@ -31,7 +31,8 @@ export default defineComponent({
 
     // AI 生成：先出草稿，再带着草稿打开新建表单（保存仍由用户确认）
     const aiVisible = ref(false);
-    const aiDraft = ref<StyleSetAiDraft | null>(null);
+    const aiAnchor = ref<HTMLElement | null>(null);
+    const aiDraft = ref<StyleSetDraft | null>(null);
 
     const load = async () => {
       loading.value = true;
@@ -67,7 +68,7 @@ export default defineComponent({
       dialogVisible.value = true;
     };
 
-    const handleAiApply = (draft: StyleSetAiDraft) => {
+    const handleAiApply = (draft: StyleSetDraft) => {
       editing.value = null;
       aiDraft.value = draft;
       aiVisible.value = false;
@@ -152,14 +153,20 @@ export default defineComponent({
             {{
               'grid-header': () => (
                 <div class="flex items-center gap-2">
-                  <ElButton onClick={() => (aiVisible.value = true)}>
-                    <MagicStick />
-                    AI 生成样式集
-                  </ElButton>
-                  <ElButton type="primary" onClick={openCreate}>
+                  <Button type="primary" onClick={openCreate}>
                     <Plus />
                     新建样式集
-                  </ElButton>
+                  </Button>
+                  <ElTooltip content="AI 生成样式集" placement="top">
+                    <Button
+                      onClick={(event: MouseEvent) => {
+                        aiAnchor.value = event.currentTarget as HTMLElement;
+                        aiVisible.value = true;
+                      }}
+                    >
+                      <RenderIcon icon="lucide:sparkles" size={13} />
+                    </Button>
+                  </ElTooltip>
                 </div>
               ),
               'grid-footer': () => (
@@ -191,12 +198,12 @@ export default defineComponent({
                     description: ({ row }: any) => <span class="text-left">{row.description || '—'}</span>,
                     action: ({ row }: any) => (
                       <ElSpace>
-                        <ElButton size="small" link type="primary" onClick={() => openEdit(row)}>
+                        <Button size="small" link type="primary" onClick={() => openEdit(row)}>
                           编辑
-                        </ElButton>
-                        <ElButton size="small" link type="danger" onClick={() => handleDelete(row)}>
+                        </Button>
+                        <Button size="small" link type="danger" onClick={() => handleDelete(row)}>
                           删除
-                        </ElButton>
+                        </Button>
                       </ElSpace>
                     ),
                   }}
@@ -212,7 +219,12 @@ export default defineComponent({
           draft={aiDraft.value}
           onSaved={load}
         />
-        <AiStyleSetDialog v-model={aiVisible.value} onApply={handleAiApply} />
+        <AiStyleSetAssistant
+          modelValue={aiVisible.value}
+          onUpdate:modelValue={(visible: boolean) => (aiVisible.value = visible)}
+          anchor={aiAnchor.value}
+          onApply={handleAiApply}
+        />
       </Page>
     );
   },

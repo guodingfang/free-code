@@ -1,16 +1,22 @@
 import { computed, defineComponent, ref } from 'vue';
-import { ElCheckbox, ElScrollbar } from 'element-plus';
+import { ElCheckbox, ElMessage, ElScrollbar } from 'element-plus';
 import type { CheckboxValueType } from 'element-plus';
 import { usePageStore, useDictStore } from '@free-code/store';
+import { RenderIcon } from '@free-code/icons';
 import type { PageDictRef } from '@free-code/types';
+import type { AiStreamDone } from '@free-code/ai/stream';
 import DataItemRender from '@/components/DataItemRender';
 import DataPreviewDialog from '@/components/DataPreviewDialog';
+import { AiInlineAssistant } from '@free-code/ai/assistant';
+import { collectPageFields, buildDictContext, formatDictPreview, parseDictDraft } from '@free-code/ai/drafts';
+import type { DictDraft } from '@free-code/ai/drafts';
+import { DICT_SCENE } from '@free-code/ai/scenes';
 import { Button, PanelEmpty, PanelToolbar } from '@free-code/ui';
 import { confirmDelete } from '@/utils/confirm';
 import { useMultiSelect } from '@/composables/useMultiSelect';
 import DictDialog from './DictDialog';
 import ImportDictsDialog from './ImportDictsDialog';
-import { hintTextClass } from '../../../../styles/editorUi';
+import { hintTextClass, moduleHeaderClass } from '../../../../styles/editorUi';
 
 const grow = 'flex-1';
 const listClass = 'flex flex-col gap-2 pt-2.5 px-3 pb-4';
@@ -39,6 +45,36 @@ export default defineComponent({
       editingDict.value = dict;
       readonlyDict.value = dict.source?.mode === 'reference';
       dialogVisible.value = true;
+    };
+
+    const aiVisible = ref(false);
+    const aiAnchor = ref<HTMLElement | null>(null);
+    const openAi = (event: MouseEvent) => {
+      aiAnchor.value = event.currentTarget as HTMLElement;
+      aiVisible.value = true;
+    };
+    // 发送时的字典快照：解析时按同一份数据剔除重复编码
+    let sentDicts: PageDictRef[] = [];
+
+    const buildContext = () => {
+      sentDicts = pageStore.dicts || [];
+      return buildDictContext({
+        pageName: pageStore.pageName,
+        dicts: sentDicts,
+        fields: collectPageFields(pageStore.elementsMap),
+      });
+    };
+    const parse = (done: AiStreamDone) => parseDictDraft(done, sentDicts);
+
+    /** 批量新增本地字典；编码重复已在解析阶段剔除 */
+    const applyDraft = (value: unknown) => {
+      const items = (value as DictDraft | null)?.items || [];
+      if (!items.length) {
+        ElMessage.info('没有可新增的字典');
+        return;
+      }
+      items.forEach((item) => pageStore.upsertDict(item.dict));
+      ElMessage.success(`已添加 ${items.length} 个字典`);
     };
 
     /** 点击字典名称：打开 JSON 预览（本地 / 快照字典自带条目，纯引用字典按来源模块现拉） */
@@ -88,12 +124,15 @@ export default defineComponent({
 
     return () => (
       <div class="flex flex-col h-full">
-        <PanelToolbar>
+        <PanelToolbar class={moduleHeaderClass}>
           <Button type="primary" size="small" onClick={startCreate}>
             新增
           </Button>
           <Button size="small" onClick={() => (importVisible.value = true)}>
             从模块导入
+          </Button>
+          <Button size="small" text type="primary" title="AI 生成字典" onClick={openAi}>
+            <RenderIcon icon="lucide:sparkles" size={13} />
           </Button>
           <div class={grow} />
           {dicts.value.length ? (
@@ -106,11 +145,9 @@ export default defineComponent({
                 >
                   全选
                 </ElCheckbox>
-                <span class={hintTextClass}>已选 {selectedCount()}</span>
               </>
             ) : (
               <>
-                <span class={hintTextClass}>{dicts.value.length} 项</span>
                 <Button size="small" text type="primary" onClick={toggleMulti}>
                   多选
                 </Button>
@@ -158,6 +195,8 @@ export default defineComponent({
 
         {multiMode.value ? (
           <div class={opRow}>
+            <span class={hintTextClass}>已选 {selectedCount()}</span>
+            <div class={grow} />
             <Button size="small" type="danger" disabled={selectedCount() === 0} onClick={removeSelected}>
               删除选中
             </Button>
@@ -170,6 +209,21 @@ export default defineComponent({
         <DictDialog v-model={dialogVisible.value} data={editingDict.value} readonly={readonlyDict.value} />
         <ImportDictsDialog v-model={importVisible.value} />
         <DataPreviewDialog v-model={previewVisible.value} title={previewTitle.value} value={previewValue.value} />
+        <AiInlineAssistant
+          modelValue={aiVisible.value}
+          onUpdate:modelValue={(visible: boolean) => (aiVisible.value = visible)}
+          anchor={aiAnchor.value}
+          title="AI 生成页面字典"
+          description="描述枚举含义与可选值，AI 会生成字典编码、名称与条目；编码已存在时不会覆盖。"
+          applyLabel="添加字典"
+          sceneRule={DICT_SCENE}
+          buildContext={buildContext}
+          parse={parse}
+          formatPreview={formatDictPreview}
+          examples={['设备状态：在线、离线、故障', '工单优先级：低、中、高、紧急']}
+          promptPlaceholder="描述字典用途和可选值，如「设备类型：水表、电表、气表」"
+          onApply={applyDraft}
+        />
       </div>
     );
   },

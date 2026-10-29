@@ -11,6 +11,7 @@
     "./Dialog": "./src/Dialog/index.ts",
     "./JsonViewer": "./src/JsonViewer/index.ts",
     "./src/Themes": "./src/Themes/index.ts",
+    "./src/Themes/tokenCatalog": "./src/Themes/tokenCatalog.ts",
     "./src/Themes/themeState": "./src/Themes/themeState.ts",
     "./src/Themes/ThemeProvider": "./src/Themes/ThemeProvider/index.tsx",
     "./src/Themes/varConfig": "./src/Themes/varConfig.ts",

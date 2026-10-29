@@ -1,5 +1,5 @@
 import { computed, defineComponent, reactive, ref, watch } from 'vue';
-import { ElButton, ElInput, ElMessage, ElRadioButton, ElRadioGroup, ElSwitch } from 'element-plus';
+import { ElInput, ElMessage, ElRadioButton, ElRadioGroup, ElSwitch } from 'element-plus';
 import { cn } from '@/utils/cn';
 import {
   readStyleSetMode,
@@ -13,11 +13,11 @@ import {
   type StyleSetStatus,
   type StyleSetTokenKey,
 } from '@free-code/types';
-import { getBaseTokens, Dialog } from '@free-code/ui';
+import { Button, getBaseTokens, Dialog } from '@free-code/ui';
 import { createStyleSetApi, updateStyleSetApi } from '@/api';
 import TokenEditor from './TokenEditor';
 import { getModeInitialValue, isTokenOverridden } from '../tokenDefaults';
-import type { StyleSetAiDraft } from '../ai/styleSetAi';
+import type { StyleSetDraft } from '@free-code/ai/drafts';
 
 interface StyleSetForm {
   code: string;
@@ -48,7 +48,7 @@ export default defineComponent({
     modelValue: { type: Boolean, default: false },
     styleSet: { type: Object as () => StyleSet | null, default: null },
     /** AI 生成的草稿：新建时预填名称 / 描述 / 模式 / Token（保存仍由用户确认） */
-    draft: { type: Object as () => StyleSetAiDraft | null, default: null },
+    draft: { type: Object as () => StyleSetDraft | null, default: null },
   },
   emits: ['update:modelValue', 'saved'],
   setup(props, { emit }) {
@@ -224,11 +224,11 @@ export default defineComponent({
                   ? `已修改 ${modifiedCount.value} 项，未修改的 Token 继续跟随默认值`
                   : '未修改任何 Token，保存后全部跟随默认值'}
               </span>
-              <div>
-                <ElButton onClick={handleClose}>取消</ElButton>
-                <ElButton type="primary" loading={submitting.value} onClick={handleSubmit}>
+              <div class="flex items-center gap-2">
+                <Button onClick={handleClose}>取消</Button>
+                <Button type="primary" loading={submitting.value} onClick={handleSubmit}>
                   保存
-                </ElButton>
+                </Button>
               </div>
             </div>
           ),

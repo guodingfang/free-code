@@ -5,6 +5,7 @@ import {
   ComponentType,
   ApiDefinition,
   ApiTransform,
+  type Action,
   type EffectConfig,
 } from '@free-code/types';
 import { usePageStore } from './page';
@@ -14,6 +15,7 @@ import { createId } from '@free-code/utils';
 import type { CSSProperties } from 'vue';
 import { findNodeById, removeNodeFromTree, insertAfter, swapSibling, collectDescendantIds } from './editor/treeUtils';
 import { cloneElementTree, writeEntryTree, toEntry, toLightTree } from './editor/cloneUtils';
+import { applyCopyValue, canApplyCopyValue, type CopyValueChange } from './editor/copyValues';
 
 export interface HistorySnapshot {
   label: string;
@@ -27,6 +29,8 @@ export interface ApplyPageSchemaPayload {
   elements: ComItemType[];
   elementsMap: Record<string, ComponentEntryType>;
   apis?: Record<string, ApiDefinition>;
+  /** 局部应用时保留选中元素（整页应用一律清空） */
+  keepSelection?: boolean;
 }
 
 export interface EditorState {
@@ -192,12 +196,12 @@ export const useEditorStore = defineStore('editor', {
     // ========== 添加 ==========
 
     /**
-     * 应用 AI 返回的整页结构（「应用到画布」唯一入口）。
+     * 应用 AI 返回的页面结构（「应用到画布」唯一入口）。
      * elements 与 elementsMap 来自同一份归一化结果，必须整体替换；
      * 接口只增不改不删（出站投影已裁剪，覆盖会丢 headers / requestArgs）；
      * 先拍历史快照；不自动保存、不 forceAutoLoad。
      */
-    applyPageSchema({ elements, elementsMap, apis }: ApplyPageSchemaPayload) {
+    applyPageSchema({ elements, elementsMap, apis, keepSelection = false }: ApplyPageSchemaPayload) {
       const pageStore = usePageStore();
       this._captureHistory('应用 AI 页面结构');
       pageStore.elements = elements;
@@ -210,7 +214,9 @@ export const useEditorStore = defineStore('editor', {
         // setApis 同时同步 dataStore，新增的 autoLoad 接口会按惯例排队加载
         pageStore.setApis(merged);
       }
-      this.selectedElement = null;
+      // 局部应用保留选中态，但类型可能已被模型改掉，按新条目刷新
+      const kept = keepSelection && this.selectedElement ? elementsMap[this.selectedElement.id] : null;
+      this.selectedElement = kept ? { id: kept.id, type: kept.type } : null;
       this.isUpdateToolbar = !this.isUpdateToolbar;
       this.isUpdateProps = !this.isUpdateProps;
       this.schemaRevision += 1;
@@ -369,6 +375,48 @@ export const useEditorStore = defineStore('editor', {
         if (item) item.config.props = props;
         this.isUpdateProps = !this.isUpdateProps;
       }
+    },
+
+    /** 批量写入可见文案（AI 文案生成）；只改已存在的字符串字段，整批算一次撤销 */
+    applyElementCopyValues(changes: CopyValueChange[]): number {
+      const pageStore = usePageStore();
+      const applicable: Array<{ change: CopyValueChange; entry: ComponentEntryType }> = [];
+      changes.forEach((change) => {
+        const entry = pageStore.elementsMap?.[change.id];
+        if (entry && canApplyCopyValue(entry, change)) applicable.push({ change, entry });
+      });
+      if (!applicable.length) return 0;
+      this._captureHistory('应用 AI 文案');
+      applicable.forEach(({ change, entry }) => applyCopyValue(entry, change));
+      this.isUpdateToolbar = !this.isUpdateToolbar;
+      this.isUpdateProps = !this.isUpdateProps;
+      this.schemaRevision += 1;
+      return applicable.length;
+    },
+
+    /** 事件动作链（AI 生成）：替换指定事件的动作，整批算一次撤销 */
+    applyElementEventActions(payload: {
+      elementId: string;
+      eventName: string;
+      nickName?: string;
+      actions: Action[];
+    }): boolean {
+      const pageStore = usePageStore();
+      const entry = pageStore.elementsMap?.[payload.elementId];
+      if (!entry || !payload.actions.length) return false;
+      this._captureHistory('应用 AI 事件动作');
+      const config = entry.config;
+      const events = (config.events ||= []);
+      let binding = events.find((event) => event?.eventName === payload.eventName);
+      if (!binding) {
+        binding = { nickName: payload.nickName || payload.eventName, eventName: payload.eventName, actions: [] };
+        events.push(binding);
+      }
+      binding.actions = payload.actions;
+      this.isUpdateToolbar = !this.isUpdateToolbar;
+      this.isUpdateProps = !this.isUpdateProps;
+      this.schemaRevision += 1;
+      return true;
     },
 
     editElementApi(apiRef: {

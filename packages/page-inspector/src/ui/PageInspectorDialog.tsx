@@ -111,7 +111,7 @@ export default defineComponent({
       default: () => ({ finished: 0, total: 0 }),
     },
   },
-  emits: ['update:modelValue', 'locate', 'run-runtime'],
+  emits: ['update:modelValue', 'locate', 'run-runtime', 'ai-diagnose'],
   setup(props, { emit }) {
     const activeTab = ref<InspectorTabKey>('overview');
     let cachedReport: PageReport | null = null;
@@ -236,7 +236,14 @@ export default defineComponent({
             <div class={contentClass}>
               {renderPane('overview', <OverviewTab report={report.value} />)}
               {renderPane('dependencies', <DependencyTab report={report.value} onLocate={handleLocate} />)}
-              {renderPane('issues', <IssuesTab report={report.value} onLocate={handleLocate} />)}
+              {renderPane(
+                'issues',
+                <IssuesTab
+                  report={report.value}
+                  onLocate={handleLocate}
+                  onDiagnose={(event: MouseEvent) => emit('ai-diagnose', 'issues', event)}
+                />,
+              )}
               {renderPane(
                 'runtime',
                 <RuntimeTab
@@ -248,6 +255,7 @@ export default defineComponent({
                   progress={props.runtimeProgress}
                   onRun={(options) => emit('run-runtime', options)}
                   onLocate={handleLocate}
+                  onDiagnose={(event: MouseEvent) => emit('ai-diagnose', 'runtime', event)}
                 />,
               )}
             </div>

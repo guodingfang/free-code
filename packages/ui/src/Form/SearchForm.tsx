@@ -1,7 +1,8 @@
 import { defineComponent, nextTick, type PropType } from 'vue';
-import { ElButton, ElForm, ElFormItem } from 'element-plus';
+import { ElForm, ElFormItem } from 'element-plus';
 import { css } from '@emotion/css';
 import { omit } from 'lodash-es';
+import { Button } from '../General/Button';
 import { FormItem } from './FormItem';
 import type { FormSchemaItem } from './types';
 
@@ -127,12 +128,12 @@ export const SearchForm = defineComponent({
           {slots['header-before'] ? <div class={headerAfterClass}>{slots['header-before']!()}</div> : null}
           {!props.hiddenSearch ? (
             <div class={buttonsClass}>
-              <ElButton type="primary" loading={props.loading} onClick={handleSearch}>
+              <Button type="primary" loading={props.loading} onClick={handleSearch}>
                 查询
-              </ElButton>
-              <ElButton type="primary" plain loading={props.loading} onClick={handleReset}>
+              </Button>
+              <Button type="primary" plain loading={props.loading} onClick={handleReset}>
                 重置
-              </ElButton>
+              </Button>
             </div>
           ) : null}
           {slots['header-after'] ? <div class={headerAfterClass}>{slots['header-after']!()}</div> : null}

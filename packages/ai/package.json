@@ -6,13 +6,22 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
-    "./stream": "./src/stream/chatStream.ts"
+    "./stream": "./src/stream/chatStream.ts",
+    "./json": "./src/json.ts",
+    "./scenes": "./src/scenes.ts",
+    "./drafts": "./src/drafts/index.ts",
+    "./assistant": "./src/assistant/index.ts",
+    "./chat": "./src/chat/index.ts"
   },
   "scripts": {
     "typecheck": "vue-tsc --noEmit",
     "clean": "rm -rf dist"
   },
   "dependencies": {
+    "@free-code/icons": "workspace:*",
+    "@free-code/page-inspector": "workspace:*",
+    "@free-code/types": "workspace:*",
+    "@free-code/ui": "workspace:*",
     "mermaid": "catalog:",
     "shiki": "catalog:",
     "shiki-stream": "catalog:",

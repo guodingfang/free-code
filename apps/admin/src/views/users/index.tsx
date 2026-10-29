@@ -1,10 +1,10 @@
 import { defineComponent, reactive, ref, onMounted } from 'vue';
-import { ElButton, ElMessage, ElMessageBox, ElSpace, ElTag } from 'element-plus';
+import { ElMessage, ElMessageBox, ElSpace, ElTag } from 'element-plus';
 import Plus from '~icons/lucide/plus';
 import type { UserItem, RoleItem } from '@free-code/types';
 import { deleteUserApi, getRoleListApi, getUserListApi } from '@/api';
 import { VxeGridWrap, TableGrid, type ITableColumn } from '@free-code/plugins/vxe-grid';
-import { Card, Page, Pagination, SearchForm, type FormSchemaItem } from '@free-code/ui';
+import { Button, Card, Page, Pagination, SearchForm, type FormSchemaItem } from '@free-code/ui';
 import UserFormDialog from './components/UserFormDialog';
 import ResetPasswordDialog from './components/ResetPasswordDialog';
 
@@ -134,10 +134,10 @@ export default defineComponent({
           <VxeGridWrap columns={columns} data={list.value} loading={loading.value} autoHeight>
             {{
               'grid-header': () => (
-                <ElButton type="primary" onClick={openCreate}>
+                <Button type="primary" onClick={openCreate}>
                   <Plus />
                   新建用户
-                </ElButton>
+                </Button>
               ),
               'grid-footer': () => (
                 <Pagination
@@ -167,15 +167,15 @@ export default defineComponent({
                       ),
                     action: ({ row }: any) => (
                       <ElSpace>
-                        <ElButton size="small" link type="primary" onClick={() => openEdit(row)}>
+                        <Button size="small" link type="primary" onClick={() => openEdit(row)}>
                           编辑
-                        </ElButton>
-                        <ElButton size="small" link type="warning" onClick={() => openReset(row)}>
+                        </Button>
+                        <Button size="small" link type="warning" onClick={() => openReset(row)}>
                           重置密码
-                        </ElButton>
-                        <ElButton size="small" link type="danger" onClick={() => handleDelete(row)}>
+                        </Button>
+                        <Button size="small" link type="danger" onClick={() => handleDelete(row)}>
                           删除
-                        </ElButton>
+                        </Button>
                       </ElSpace>
                     ),
                   }}

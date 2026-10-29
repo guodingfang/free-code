@@ -1,8 +1,9 @@
 import { defineComponent, type PropType } from 'vue';
-import { ElButton, ElForm, ElFormItem, ElOption, ElSelect, ElSwitch } from 'element-plus';
+import { ElForm, ElFormItem, ElOption, ElSelect, ElSwitch } from 'element-plus';
 import type { EditableRow, Phase } from './ruleMeta';
 import { AFTER_OPS, BEFORE_OPS, OP_META } from './ruleMeta';
 import type { ContextCandidate } from './contextCandidates';
+import { Button } from '../General/Button';
 import { Dialog } from '../Dialog';
 import { useRuleDraft } from './ruleForm/composables/useRuleDraft';
 import { useEnvValues } from './ruleForm/composables/useEnvValues';
@@ -119,22 +120,22 @@ export default defineComponent({
               <div class={footerCss}>
                 <div>
                   {!props.readonly && props.row ? (
-                    <ElButton type="danger" text onClick={draft.removeRule}>
+                    <Button type="danger" text onClick={draft.removeRule}>
                       删除规则
-                    </ElButton>
+                    </Button>
                   ) : null}
                 </div>
                 <div class={footerActionsCss}>
                   {props.readonly ? (
-                    <ElButton type="primary" onClick={draft.close}>
+                    <Button type="primary" onClick={draft.close}>
                       关闭
-                    </ElButton>
+                    </Button>
                   ) : (
                     <>
-                      <ElButton onClick={draft.close}>取消</ElButton>
-                      <ElButton type="primary" onClick={draft.submit}>
+                      <Button onClick={draft.close}>取消</Button>
+                      <Button type="primary" onClick={draft.submit}>
                         确定
-                      </ElButton>
+                      </Button>
                     </>
                   )}
                 </div>

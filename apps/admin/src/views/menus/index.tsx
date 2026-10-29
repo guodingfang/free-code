@@ -1,12 +1,12 @@
 import { defineComponent, ref, computed, onMounted } from 'vue';
-import { ElButton, ElMessage, ElMessageBox, ElSpace, ElSwitch, ElTable, ElTableColumn, ElTag } from 'element-plus';
+import { ElMessage, ElMessageBox, ElSpace, ElSwitch, ElTable, ElTableColumn, ElTag } from 'element-plus';
 import Plus from '~icons/lucide/plus';
 import Edit from '~icons/lucide/pencil';
 import Delete from '~icons/lucide/trash-2';
 import { IconifyIconOffline, IconifyIconOnline } from '@/components/ReIcon';
 import type { MenuItem } from '@free-code/types';
 import { getMenuListApi, deleteMenuApi, updateMenuApi } from '@/api';
-import { Card, Page } from '@free-code/ui';
+import { Button, Card, Page } from '@free-code/ui';
 import MenuFormDialog from './components/MenuFormDialog';
 
 /** 将扁平列表转为树结构 */
@@ -98,10 +98,10 @@ export default defineComponent({
             <span class="text-[15px] font-semibold text-foreground-emphasis">菜单管理</span>
             <span class="text-xs text-foreground-secondary">共 {flatList.value.length} 个菜单项</span>
             <div class="flex-1" />
-            <ElButton type="primary" onClick={() => openCreate()}>
+            <Button type="primary" onClick={() => openCreate()}>
               <Plus />
               新增菜单
-            </ElButton>
+            </Button>
           </div>
 
           <ElTable data={treeData.value} rowKey="id" defaultExpandAll border size="default">
@@ -152,14 +152,14 @@ export default defineComponent({
               {{
                 default: ({ row }: any) => (
                   <ElSpace>
-                    <ElButton size="small" link type="primary" onClick={() => openEdit(row)}>
+                    <Button size="small" link type="primary" onClick={() => openEdit(row)}>
                       <Edit />
                       编辑
-                    </ElButton>
-                    <ElButton size="small" link type="danger" onClick={() => handleDelete(row)}>
+                    </Button>
+                    <Button size="small" link type="danger" onClick={() => handleDelete(row)}>
                       <Delete />
                       删除
-                    </ElButton>
+                    </Button>
                   </ElSpace>
                 ),
               }}

@@ -1,8 +1,8 @@
 import { defineComponent, computed } from 'vue';
-import { ElButton, ElSpace, ElTag, ElDivider, ElAlert } from 'element-plus';
+import { ElSpace, ElTag, ElDivider, ElAlert } from 'element-plus';
 import type { ComponentConfigItem } from '@free-code/types';
 import { configRegistry } from '@free-code/components';
-import { Dialog } from '@free-code/ui';
+import { Button, Dialog } from '@free-code/ui';
 import EmptyState from '@/components/EmptyState';
 
 /** 区块小标题：两处复用 */
@@ -87,7 +87,7 @@ export default defineComponent({
           ),
           footer: () => (
             <ElSpace>
-              <ElButton onClick={() => emit('update:modelValue', false)}>关闭</ElButton>
+              <Button onClick={() => emit('update:modelValue', false)}>关闭</Button>
             </ElSpace>
           ),
         }}

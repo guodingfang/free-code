@@ -1,10 +1,16 @@
-import { defineComponent, PropType } from 'vue';
-import { ElCollapse, ElCollapseItem, ElFormItem, ElInput } from 'element-plus';
+import { defineComponent, PropType, ref } from 'vue';
+import { ElCollapse, ElCollapseItem, ElFormItem, ElInput, ElMessage, ElMessageBox } from 'element-plus';
 import { useDrag, useDrop } from 'vue3-dnd';
 import SeriesEditor from './SeriesEditor';
 import StructureScriptField from './StructureScriptField';
 import { Button } from '@free-code/ui';
+import { RenderIcon } from '@free-code/icons';
 import { confirmDelete } from '@/utils/confirm';
+import { useApiResponseFields } from '@/composables/useApiResponseFields';
+import { AiInlineAssistant } from '@free-code/ai/assistant';
+import { buildStructureContext, parseStructureDraft } from '@free-code/ai/drafts';
+import type { StructureDraft } from '@free-code/ai/drafts';
+import { STRUCTURE_SCENE } from '@free-code/ai/scenes';
 
 const FormItemStyle = 'pl-2 pr-2 mb-2!';
 
@@ -109,44 +115,118 @@ const ChartGridItem = defineComponent({
   },
 });
 
-export default ({ formData }: { formData: any }) => {
-  const grids = (formData.grids as any[]) || [];
+export default defineComponent({
+  name: 'ChartGridEditor',
+  props: {
+    formData: { type: Object as PropType<any>, required: true },
+  },
+  setup(props) {
+    const fields = useApiResponseFields(props.formData);
+    const aiVisible = ref(false);
+    const aiAnchor = ref<HTMLElement | null>(null);
 
-  const handleAdd = () => {
-    grids.push({
-      title: '',
-      unit: ['', ''],
-      series: [{ name: '系列1', type: 'bar', data: [], yAxis: 'left', stack: '', field: '' }],
-    });
-  };
+    const grids = () => (props.formData.grids as any[]) || [];
 
-  const handleReorder = (fromIndex: number, toIndex: number) => {
-    const [moved] = grids.splice(fromIndex, 1);
-    grids.splice(toIndex, 0, moved);
-  };
+    const hasEnabledScript = () =>
+      Boolean(String(props.formData?.gridsScript || '').trim()) && props.formData?.gridsScriptEnabled !== false;
 
-  const handleRemove = async (gridIndex: number) => {
-    const targetGrid = grids[gridIndex];
-    if (!targetGrid) return;
-    const ok = await confirmDelete(`确定删除「${targetGrid.title || `图表 ${gridIndex + 1}`}」吗？`);
-    if (!ok) return;
-    grids.splice(gridIndex, 1);
-  };
+    const openAi = async (event: MouseEvent) => {
+      if (hasEnabledScript()) {
+        try {
+          await ElMessageBox.confirm(
+            '当前已启用结构脚本，AI 生成的是静态图表配置，应用后会关闭脚本（源码保留）。是否继续？',
+            '结构脚本已启用',
+            { type: 'warning' },
+          );
+        } catch {
+          return;
+        }
+      }
+      aiAnchor.value = event.currentTarget as HTMLElement;
+      aiVisible.value = true;
+    };
 
-  return (
-    <div class="flex flex-col gap-2 items-center mx-4">
-      <ElCollapse class="w-full">
-        {grids.map((grid: any, index: number) => (
-          <ChartGridItem key={index} grid={grid} index={index} onReorder={handleReorder} onRemove={handleRemove} />
-        ))}
-      </ElCollapse>
-      <Button class="w-4/5" type="primary" plain onClick={handleAdd}>
-        + 添加图表
-      </Button>
-      {/* 结构脚本属于「图表数据」：脚本生成的就是 grids，放在图表列表之后最贴近它的语义 */}
-      <div class="w-full">
-        <StructureScriptField formData={formData} target="chart" />
+    const knownKeys = () => (fields.rowKeys.value.length ? fields.rowKeys.value : fields.candidateKeys.value);
+
+    const buildContext = () =>
+      buildStructureContext({
+        target: 'chart',
+        props: props.formData,
+        rowKeys: fields.rowKeys.value,
+        candidateKeys: fields.candidateKeys.value,
+        rows: fields.dataRows.value,
+        contract: fields.definition.value?.contract,
+      });
+
+    const applyDraft = (value: unknown) => {
+      const draft = value as StructureDraft;
+      if (!draft.grids?.length) return;
+      if (hasEnabledScript()) props.formData.gridsScriptEnabled = false;
+      props.formData.grids = draft.grids;
+      if (draft.dataField !== undefined) props.formData.dataField = draft.dataField;
+      if (draft.xField !== undefined) props.formData.xField = draft.xField;
+      ElMessage.success('已替换图表配置');
+    };
+
+    const handleAdd = () => {
+      grids().push({
+        title: '',
+        unit: ['', ''],
+        series: [{ name: '系列1', type: 'bar', data: [], yAxis: 'left', stack: '', field: '' }],
+      });
+    };
+
+    const handleReorder = (fromIndex: number, toIndex: number) => {
+      const list = grids();
+      const [moved] = list.splice(fromIndex, 1);
+      list.splice(toIndex, 0, moved);
+    };
+
+    const handleRemove = async (gridIndex: number) => {
+      const targetGrid = grids()[gridIndex];
+      if (!targetGrid) return;
+      const ok = await confirmDelete(`确定删除「${targetGrid.title || `图表 ${gridIndex + 1}`}」吗？`);
+      if (!ok) return;
+      grids().splice(gridIndex, 1);
+    };
+
+    return () => (
+      <div class="flex flex-col gap-2 items-center mx-4">
+        <ElCollapse class="w-full">
+          {grids().map((grid: any, index: number) => (
+            <ChartGridItem key={index} grid={grid} index={index} onReorder={handleReorder} onRemove={handleRemove} />
+          ))}
+        </ElCollapse>
+        <div class="flex w-4/5 gap-2">
+          <Button class="flex-1" type="primary" plain onClick={handleAdd}>
+            + 添加图表
+          </Button>
+          <Button class="shrink-0" title="AI 生成图表" onClick={(event: MouseEvent) => void openAi(event)}>
+            <RenderIcon icon="lucide:sparkles" size={13} />
+          </Button>
+        </div>
+        {/* 结构脚本属于「图表数据」：脚本生成的就是 grids，放在图表列表之后最贴近它的语义 */}
+        <div class="w-full">
+          <StructureScriptField formData={props.formData} target="chart" />
+        </div>
+        <AiInlineAssistant
+          modelValue={aiVisible.value}
+          onUpdate:modelValue={(visible: boolean) => (aiVisible.value = visible)}
+          anchor={aiAnchor.value}
+          title="AI 生成图表结构"
+          description="根据已绑定接口的样例行/契约，或一句需求，生成图表、系列与坐标轴配置；应用后会替换当前图表。"
+          hint="未绑定接口时只能在需求里描述字段。"
+          promptPlaceholder="例如：用折线展示每月销售额，增长率放右轴"
+          examples={[
+            '用样例数据生成：时间字段作为 X 轴，金额用柱状，增长率用右轴折线',
+            '只保留一个图表：销售额柱状图 + 订单数折线，单位分别是万元和单',
+          ]}
+          sceneRule={STRUCTURE_SCENE}
+          buildContext={buildContext}
+          parse={(done) => parseStructureDraft(done, 'chart', knownKeys())}
+          onApply={applyDraft}
+        />
       </div>
-    </div>
-  );
-};
+    );
+  },
+});

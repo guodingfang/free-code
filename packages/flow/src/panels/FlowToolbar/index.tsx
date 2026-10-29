@@ -66,9 +66,9 @@ export default defineComponent({
             保存
           </button>
         ) : null}
-        {/* <ElButton size="small" onClick={() => emit('close')}>
+        {/* <Button size="small" onClick={() => emit('close')}>
           关闭
-        </ElButton> */}
+        </Button> */}
       </div>
     );
   },

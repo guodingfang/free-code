@@ -1,8 +1,8 @@
 import { defineComponent, reactive, ref, watch } from 'vue';
-import { ElButton, ElForm, ElFormItem, ElInput, ElMessage, ElOption, ElSelect } from 'element-plus';
+import { ElForm, ElFormItem, ElInput, ElMessage, ElOption, ElSelect } from 'element-plus';
 import type { ComponentAsset, ComponentVisibility, ModuleItem } from '@free-code/types';
 import { updateComponentApi } from '@/api';
-import { Dialog } from '@free-code/ui';
+import { Button, Dialog } from '@free-code/ui';
 
 const VISIBILITY_OPTIONS: { label: string; value: ComponentVisibility }[] = [
   { label: '平台内置', value: 'platform' },
@@ -86,10 +86,10 @@ export default defineComponent({
         v-slots={{
           footer: () => (
             <div class="flex justify-end gap-2">
-              <ElButton onClick={handleClose}>取消</ElButton>
-              <ElButton type="primary" loading={submitting.value} onClick={handleSubmit}>
+              <Button onClick={handleClose}>取消</Button>
+              <Button type="primary" loading={submitting.value} onClick={handleSubmit}>
                 保存
-              </ElButton>
+              </Button>
             </div>
           ),
         }}

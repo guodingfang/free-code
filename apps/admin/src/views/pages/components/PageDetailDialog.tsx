@@ -1,10 +1,10 @@
 import { computed, defineComponent, ref, watch } from 'vue';
-import { ElButton, ElMessage, ElOption, ElSelect, ElTag } from 'element-plus';
+import { ElMessage, ElOption, ElSelect, ElTag } from 'element-plus';
 import { cn } from '@/utils/cn';
 import type { ModuleItem, PageMeta } from '@free-code/types';
 import { openPreview, getPreviewUrl } from '@/utils/open';
 import { setPageModuleApi } from '@/api';
-import { Dialog } from '@free-code/ui';
+import { Button, Dialog } from '@free-code/ui';
 
 const STATUS_LABEL: Record<string, string> = { draft: '草稿', published: '已发布', offline: '已下线' };
 const STATUS_TAG: Record<string, string> = { draft: 'info', published: 'success', offline: 'warning' };
@@ -176,14 +176,14 @@ export default defineComponent({
                           <ElOption key={option.id} label={option.name} value={option.id} />
                         ))}
                       </ElSelect>
-                      <ElButton
+                      <Button
                         type="primary"
                         loading={saving.value}
                         disabled={!moduleDirty.value}
                         onClick={handleSaveModule}
                       >
                         保存
-                      </ElButton>
+                      </Button>
                     </div>
                   </div>
                 </div>
@@ -191,14 +191,14 @@ export default defineComponent({
 
             footer: () => (
               <div class={footerClass}>
-                <ElButton link onClick={copyPreviewLink}>
+                <Button link onClick={copyPreviewLink}>
                   复制预览链接
-                </ElButton>
+                </Button>
                 <div class={footerActionsClass}>
-                  <ElButton onClick={() => emit('update:modelValue', false)}>关闭</ElButton>
-                  <ElButton type="primary" onClick={handlePreview}>
+                  <Button onClick={() => emit('update:modelValue', false)}>关闭</Button>
+                  <Button type="primary" onClick={handlePreview}>
                     预览
-                  </ElButton>
+                  </Button>
                 </div>
               </div>
             ),

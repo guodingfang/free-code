@@ -1,12 +1,19 @@
 import 'vue-element-plus-x/styles/index.css';
 
-export { default as AiChat } from './AiChat/AiChat';
-export { default as AiChatPanel } from './AiChatPanel/AiChatPanel';
-export type { AiConversationItem } from './AiChatPanel/AiChatPanel';
-export { default as AiMarkdown, looksLikeMarkdown, toCodeFence } from './AiChat/components/AiMarkdown';
-export { default as AiMessageItem } from './AiChat/components/AiMessageItem';
-export { default as AiResultCard } from './AiChat/components/AiResultCard';
+// AI 助手：多轮对话、历史会话、结果应用
+export { AiChat, AiChatPanel, AiMarkdown, AiMessageItem, AiResultCard, looksLikeMarkdown, toCodeFence } from './chat';
+export type { AiConversationItem } from './chat';
+
+// 轻量助手：贴着当前内容的一次性生成
+export { AiInlineAssistant, useAiGenerate, configureAiRuntime, getAiRuntime } from './assistant';
+export type { AiInlineAssistantProps, AiGenerateTurn, AiRuntime, AiRuntimeConfig } from './assistant';
+
+// 场景规则与结构化草稿
+export * from './scenes';
+export * from './drafts';
+
 export * from './types';
+export * from './json';
 export { mockRequest } from './mock';
 export { resolveAiStreamUrl, streamAiChat, streamAiChatEvents } from './stream/chatStream';
 export type { AiStreamHandlers, AiStreamOptions } from './stream/chatStream';

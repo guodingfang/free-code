@@ -1,9 +1,9 @@
 import { defineComponent } from 'vue';
 import type { PropType } from 'vue';
-import { ElButton, ElDropdown, ElDropdownItem, ElDropdownMenu, ElSpace, ElTag } from 'element-plus';
+import { ElDropdown, ElDropdownItem, ElDropdownMenu, ElSpace, ElTag } from 'element-plus';
 import type { PageMeta } from '@free-code/types';
 import { TableGrid, VxeGridWrap } from '@free-code/plugins/vxe-grid';
-import { Pagination } from '@free-code/ui';
+import { Button, Pagination } from '@free-code/ui';
 import ChevronDown from '~icons/lucide/chevron-down';
 import { STATUS_LABEL, STATUS_TAG, pageColumns } from '../constants';
 import type { PageRowActions } from '../types';
@@ -62,31 +62,28 @@ export default defineComponent({
                 ),
                 action: ({ row }: any) => (
                   <ElSpace size={4}>
-                    <ElButton size="small" link type="primary" onClick={() => props.actions.edit(row)}>
+                    <Button size="small" link type="primary" onClick={() => props.actions.edit(row)}>
                       编辑
-                    </ElButton>
-                    <ElButton size="small" link onClick={() => props.actions.preview(row)}>
+                    </Button>
+                    <Button size="small" link onClick={() => props.actions.preview(row)}>
                       预览
-                    </ElButton>
+                    </Button>
                     {row.status === 'published' ? (
-                      <ElButton size="small" link type="warning" onClick={() => props.actions.offline(row)}>
+                      <Button size="small" link type="warning" onClick={() => props.actions.offline(row)}>
                         下线
-                      </ElButton>
+                      </Button>
                     ) : (
-                      <ElButton size="small" link type="success" onClick={() => props.actions.publish(row)}>
+                      <Button size="small" link type="success" onClick={() => props.actions.publish(row)}>
                         发布
-                      </ElButton>
+                      </Button>
                     )}
-                    <ElDropdown
-                      trigger="click"
-                      onCommand={(command: MoreAction) => handleMoreCommand(command, row)}
-                    >
+                    <ElDropdown trigger="click" onCommand={(command: MoreAction) => handleMoreCommand(command, row)}>
                       {{
                         default: () => (
-                          <ElButton size="small" link>
+                          <Button size="small" link>
                             更多
                             <ChevronDown class="action-more-icon" />
-                          </ElButton>
+                          </Button>
                         ),
                         dropdown: () => (
                           <ElDropdownMenu>

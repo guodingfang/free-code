@@ -7,12 +7,19 @@ const wrapClass = css({
   flexShrink: 0,
 });
 
+/**
+ * 激活态。基础样式在 setup 里用 `css()` 现算（每个实例尺寸/状态不同），
+ * Emotion 按插入顺序排布同权重规则——基础样式晚于这里插入，会把 bg/color 压回去。
+ * 用 `&&` 抬到 (0,2,0)，不依赖样式注入顺序。
+ */
 const activeClass = css({
-  background: 'color-mix(in srgb, var(--primary-color) 12%, transparent)',
-  color: 'var(--primary-color)',
-  '&:hover': {
-    background: 'color-mix(in srgb, var(--primary-color) 18%, transparent)',
+  '&&': {
+    background: 'color-mix(in srgb, var(--primary-color) 12%, transparent)',
     color: 'var(--primary-color)',
+    '&:hover': {
+      background: 'color-mix(in srgb, var(--primary-color) 18%, transparent)',
+      color: 'var(--primary-color)',
+    },
   },
 });
 

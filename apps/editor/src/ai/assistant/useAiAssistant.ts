@@ -16,7 +16,7 @@ import type {
   AiStreamMeta,
   AiStreamRequest,
 } from '@free-code/ai';
-import { streamAiChatEvents } from '@free-code/ai';
+import { streamAiChatEvents } from '@free-code/ai/stream';
 import { useEditorStore, usePageStore, useUserStore } from '@free-code/store';
 import type { ApiDefinition, ComItemType, ComponentEntryType } from '@free-code/types';
 import { getAccessToken } from '@free-code/utils';
@@ -26,8 +26,10 @@ import {
   prepareAiPageSchema,
   type AiPageSchemaResult,
   type AiPageSchemaContext,
-} from '@/ai/pageSchema';
-import { AI_SCHEMA_CONTRACT, aiComponentCatalog, getAiComponentName } from '@/ai/registry';
+} from '../pageSchema';
+import { AI_SCHEMA_CONTRACT, aiComponentCatalog, getAiComponentName } from '../registry';
+import { describeAvailableScenes } from '@free-code/ai/scenes';
+import { applyScopedPageSchema } from '../applyScope';
 
 export type AiAssistantScene = 'page_generate' | 'page_modify';
 
@@ -76,7 +78,9 @@ export function useAiAssistant() {
     return pageStore.elements.length ? 'page_modify' : 'page_generate';
   });
 
-  const disabled = computed(() => configState.value !== 'ready' || !config.value?.enabled);
+  const sceneAvailable = computed(() => Boolean(config.value?.scenes?.some((item) => item.code === scene.value)));
+
+  const disabled = computed(() => configState.value !== 'ready' || !config.value?.enabled || !sceneAvailable.value);
 
   const disabledReason = computed(() => {
     if (!userStore.isLogin) return '登录后才能使用 AI 助手。';
@@ -84,13 +88,18 @@ export function useAiAssistant() {
     if (configState.value === 'error') return 'AI 配置加载失败，请稍后重试。';
     if (configState.value === 'ready' && !config.value) return 'AI 服务未返回配置，请联系管理员。';
     if (config.value && !config.value.enabled) return config.value.reason || 'AI 助手暂未启用。';
+    if (config.value?.enabled && !sceneAvailable.value) {
+      const label = scene.value === 'page_generate' ? '页面生成' : '页面修改';
+      const available = describeAvailableScenes(config.value.scenes);
+      return available ? `AI 服务未开通${label}场景（当前可用：${available}）` : `AI 服务未开通${label}场景`;
+    }
     return '';
   });
 
   const contextHint = computed(() => {
     const selected = editorStore.selectedElement;
     if (!selected || scene.value !== 'page_modify') return '';
-    return `将优先修改选中元素：${getAiComponentName(selected.type)}`;
+    return `将只修改选中元素：${getAiComponentName(selected.type)}（其余部分保持不变）`;
   });
 
   /** 探测 AI 能力；`force` 用于用户手动重试或 token 刷新后重新判定 */
@@ -207,13 +216,37 @@ export function useAiAssistant() {
     };
   }
 
-  /** 应用归一化结果：结构 + 扁平数据整体替换，接口只增不改 */
+  /**
+   * 应用归一化结果：有选中元素时只替换它的子树（选区外改动忽略），否则整页替换；
+   * 接口始终只增不改。
+   */
   async function applyHandler(payload: AiChatApplyPayload) {
     const schema = payload.schema as unknown as Partial<AiPageSchemaResult> | undefined;
     if (!schema || !Array.isArray(schema.elements) || !schema.elementsMap) {
       return { ok: false, message: '结果结构不完整，无法应用' };
     }
     if (payload.truncated) return { ok: false, message: '结果被截断，不能应用' };
+
+    const scopedId = snapshot?.scene === 'page_modify' ? snapshot.selectedElementId : undefined;
+    if (scopedId) {
+      const scoped = applyScopedPageSchema({
+        currentElements: pageStore.elements,
+        currentElementsMap: pageStore.elementsMap,
+        incomingElements: schema.elements,
+        incomingElementsMap: schema.elementsMap,
+        rootId: scopedId,
+      });
+      if (!scoped.ok) return { ok: false, message: scoped.message };
+      editorStore.applyPageSchema({
+        elements: scoped.elements,
+        elementsMap: scoped.elementsMap,
+        apis: schema.apis || {},
+        keepSelection: true,
+      });
+      ElMessage.info('已只应用选中组件的修改，其余部分保持不变');
+      return { ok: true };
+    }
+
     editorStore.applyPageSchema({
       elements: schema.elements,
       elementsMap: schema.elementsMap,

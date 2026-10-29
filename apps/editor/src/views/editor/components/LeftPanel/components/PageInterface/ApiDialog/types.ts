@@ -108,6 +108,8 @@ export interface ApiDialogApi {
   mockError: ComputedRef<string | null>;
   /** 运行时是否已有加载数据可供「从当前数据生成」 */
   mockLiveAvailable: ComputedRef<boolean>;
+  /** 运行时已加载的数据（已解信封），供「从当前数据生成」与 AI 生成参考 */
+  mockSample: ComputedRef<unknown>;
   /** 用运行时已加载的数据填充 mock JSON */
   fillMockFromLive: () => void;
   /** 格式化 mock JSON（非法时不动） */
@@ -135,6 +137,8 @@ export interface ApiDialogApi {
 
   // —— 契约 ——
   contractDraft: Ref<ApiContract | null>;
+  /** 响应样例（result.data 解包后）：运行时数据 → mockData → 静态 data */
+  responseSample: ComputedRef<unknown>;
   setContract: (value: ApiContract | null) => void;
   inferSample: () => void;
   inferConsumed: () => void;

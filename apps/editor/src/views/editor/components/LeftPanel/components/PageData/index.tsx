@@ -2,7 +2,7 @@ import { computed, defineComponent, defineAsyncComponent, ref, toRaw, watch } fr
 import { ElMessage } from 'element-plus';
 import { Button, PanelToolbar } from '@free-code/ui';
 import { usePageStore, useDataStore, useEditorStore } from '@free-code/store';
-import { hintTextClass } from '../../../../styles/editorUi';
+import { hintTextClass, moduleHeaderClass } from '../../../../styles/editorUi';
 
 const CodeEditor = defineAsyncComponent(() =>
   import('@free-code/ui/src/CodeEditor').then((module) => module.CodeEditor),
@@ -75,7 +75,7 @@ export default defineComponent({
     return () => {
       return (
         <div class="h-full flex flex-col">
-          <PanelToolbar>
+          <PanelToolbar class={moduleHeaderClass}>
             <Button type="primary" size="small" disabled={!dirty.value} onClick={handleApply}>
               应用
             </Button>

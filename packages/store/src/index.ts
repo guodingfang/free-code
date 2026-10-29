@@ -2,6 +2,7 @@ export { storeRequestClient } from './request';
 export { usePageStore } from './modules/page';
 export type { ModuleContext } from './modules/page';
 export { useEditorStore } from './modules/editor';
+export type { CopyValueChange } from './modules/editor/copyValues';
 export { useDataStore } from './modules/data';
 export { buildExpressionContext } from './modules/data/expressionContext';
 export { resolveActiveEnv } from './modules/data/env';

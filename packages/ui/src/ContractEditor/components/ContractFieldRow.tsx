@@ -1,8 +1,9 @@
 import { defineComponent, type PropType } from 'vue';
-import { ElButton, ElCheckbox, ElIcon, ElInput, ElOption, ElPopover, ElSelect } from 'element-plus';
+import { ElCheckbox, ElIcon, ElInput, ElOption, ElPopover, ElSelect } from 'element-plus';
 import { ArrowDown, ArrowUp, CaretBottom, CaretRight, Delete, InfoFilled } from '@element-plus/icons-vue';
 import { cx } from '@emotion/css';
 import type { ContractField } from '@free-code/types';
+import { Button } from '../../General/Button';
 import { FIELD_TYPES, ORIGIN_META } from '../constants';
 import { childListOf } from '../utils';
 import type { ContractDraftApi } from '../types';
@@ -153,13 +154,13 @@ export default defineComponent({
                           />
                         </div>
                         {children ? (
-                          <ElButton
+                          <Button
                             size="small"
                             disabled={!field.properties && field.type !== 'array'}
                             onClick={() => draft.addChild(list, field)}
                           >
                             + 添加子字段
-                          </ElButton>
+                          </Button>
                         ) : null}
                       </div>
                     ),

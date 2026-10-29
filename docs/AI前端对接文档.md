@@ -23,6 +23,8 @@
 11. [curl 联调示例](#11-curl-联调示例)
 12. [常见坑](#12-常见坑)
 13. [TypeScript 类型参考](#13-typescript-类型参考)
+14. [前端已接入、待后端开通的场景](#14-前端已接入待后端开通的场景)
+15. [前端模块结构与两种交互形态](#15-前端模块结构与两种交互形态)
 
 ---
 
@@ -36,6 +38,7 @@
 | `page_modify` | 在当前页面基础上修改，返回**完整** PageSchema | 选中某个元素后「把标题改成蓝色」；不选则按整页指令修改 |
 
 v1 **只支持这两个场景**。组件生成、文案生成、通用问答尚未开放；不要在前端传未知 `scene`。
+前端已接好的其余场景见 [14. 前端已接入、待后端开通的场景](#14-前端已接入待后端开通的场景)。
 
 ### 1.2 三个硬性约束
 
@@ -1262,6 +1265,83 @@ export interface ConversationDetail {
   hasMore: boolean
 }
 ```
+
+---
+
+## 14. 前端已接入、待后端开通的场景
+
+前端按 `/ai/config` 的 `scenes` 探测场景：**命中即启用入口，未命中只展示禁用原因与当前可用场景**，不会发送未注册的 `scene`。
+下面这些场景的 UI、context 组装与结果解析已经就绪，后端按表中编码注册后即可使用（`code` 任一即可，匹配时忽略大小写）。
+
+| 场景 | 前端入口 | 认可的 `code` | context 关键字段 | 期望输出（`result.schema` 或正文 JSON） |
+| --- | --- | --- | --- | --- |
+| 接口配置生成 | 左栏「页面接口」→ 星标按钮（新增数据源） | `api_generate`、`api_draft_generate`、`api_definition_generate`、`datasource_generate`、`interface_generate` | `apiDraftSchema`（规则/示例）、`currentApi`（新增时为空）、`pageVariables` | `{ api: { name, method, url, description, useMock, requestArgs[], contract{ responseData[], pagination } }, explanation }` |
+| 组件结构生成 | 表格列配置 / 图表系列配置 | `structure_generate`、`component_structure_generate`、`table_columns_generate`、`chart_grids_generate`、`columns_generate` | `structureSchema`（`target` 为 `table`/`chart`）、`current`、`sample{knownKeys, rows}`、`responseContract` | 表格：`{ columns: [{ field, title, type, width, visible, align }] }`；图表：`{ grids: [{ title, unit, axis, data[] }] }` |
+| Mock 数据生成 | 接口弹框 → Mock 页签 | `mock_generate`、`mock_data_generate`、`fake_data_generate` | `mockSchema`、`api`、`requestArgs`、`responseContract`、`pagination`、`currentMock`、`sample` | 对象或数组（直接是 Mock 数据本体；允许外层 `mockData` / `data` 包装，前端会剥离） |
+| 文案生成 | 左栏「页面大纲」→ 星标按钮 | `copy_generate`、`copywriting_generate`、`label_generate`、`wording_generate` | `copySchema`、`pageName`、`targets[{ targetId, elementId, elementType, elementName, path, field, current }]` | `{ items: [{ targetId, value }], explanation }`；`targetId` 必须取自输入 |
+| 事件动作生成 | 右栏「事件」→ 事件卡片星标按钮 | `action_generate`、`event_action_generate`、`actions_generate`、`event_flow_generate` | `actionSchema`（规则/示例/`actionTypes`）、`element`、`event{ eventName, label }`、`currentActions`、`apis[{ apiId, name, method, url, args[] }]`、`variables[{ name, type, defaultValue }]` | `{ actions: [{ type, params, continueOnError? }], explanation }`；`type` 限于 `callApi`/`refresh`/`message`/`resetVariable`，`apiId` 必须取自输入 |
+| 变量生成 | 左栏「页面变量」→ 星标按钮 | `variable_generate`、`variables_generate`、`page_variable_generate` | `variableSchema`（规则/示例/`variableTypes`）、`pageName`、`existingVariables[{ name, type, defaultValue }]`、`fields[{ field, label, elementType, elementName }]` | `{ variables: [{ name, type, defaultValue, description }], explanation }`；`name` 只能是字母/数字/下划线且不以数字开头，`type` 限于 `string`/`number`/`boolean`/`object` |
+| 字典生成 | 左栏「页面字典」→ 星标按钮 | `dict_generate`、`dicts_generate`、`dictionary_generate`、`dict_items_generate` | `dictSchema`（规则/示例）、`pageName`、`existingDicts[{ dictType, dictTypeName, itemCount }]`、`fields[{ field, label, elementType, elementName }]` | `{ dicts: [{ dictType, dictTypeName, description?, items: [{ code, label }] }], explanation }`；`dictType` 为英文蛇形编码，`code` 不重复 |
+| 契约补全 | 接口弹框 → 契约页签 → 星标按钮 | `contract_generate`、`contract_complete`、`contract_completion`、`api_contract_generate` | `contractSchema`（规则/示例）、`pageName`、`api{ name, method, url, description }`、`responseIsArray`、`paths[{ path, type, description? }]`、`sample`（截断的响应样例） | `{ notes: [{ path, description, enum? }], pagination?: { listField, totalField }, explanation }`；`path` 必须取自 `paths`（数组元素写作 `list[].field`），只补空白描述 |
+| 页面诊断 | 「页面体检」→ 检查 / 运行自检 → AI 诊断 | `page_diagnose`、`diagnose`、`page_check_diagnose`、`inspection_diagnose`、`health_diagnose` | `diagnoseSchema`、`page`、`metrics`、`issues[{ issueId, severity, category, title, detail, elementId }]`、`runtime{ requests[] }` | `{ summary, findings: [{ issueId, severity, title, cause, fix }] }` |
+| 样式集生成（管理端） | 「样式集管理」→ 列表头部星标按钮 | `style_generate`、`style_set_generate`、`style-set-generate`、`styleset_generate`、`theme_generate` | `styleSetSchema`（词表/规则/示例）、`currentStyleSet` | `{ name, description, code?, mode, tokens{ --xxx: value } }`；`tokens` 的 key 必须取自词表 |
+
+约定：
+
+- 这些场景都要求 `jsonMode: true`；前端解析时会剥代码围栏，并容忍正文里混杂说明文字。
+- 请求体除 `scene` / `message` / `context` 外不需要额外参数；`message` 可能是用户补充的现象描述，也可能是前端给的默认指令。
+- 输出里的 id（`issueId` / `targetId` / `elementId`）一律按不可信处理：对不上的条目会被丢弃或在 UI 上标记「需确认」。
+- 例外：**事件动作生成不做事后兜底**，正文里没有可解析的 JSON 或动作全部对不上页面接口/变量时直接报错，不会退化成纯文本摘要。
+- 契约补全是**合并**而不是替换：`notes` 的 `path` 必须命中现有契约字段树，已有描述不覆盖；没有命中任何字段时整体报错。
+
+---
+
+## 15. 前端模块结构与两种交互形态
+
+AI 相关代码集中在 `packages/ai`（可复用）与 `apps/*/src/ai`（应用接线）。全站只保留**两种**交互形态，新增 AI 能力时先选形态，不要再另起弹框。
+
+### 15.1 形态 A：AI 助手（多轮对话）
+
+- 组件：`AiChat` / `AiChatPanel`（`packages/ai/src/chat/`）；编辑器弹框为 `apps/editor/src/ai/assistant/AiAssistantDialog.tsx`。
+- 适用：整页生成/修改、需要交代背景、需要多轮往返的任务。
+- 能力：会话历史、页面级结果校验与应用（`apps/editor/src/ai/applyScope.ts`）。
+
+### 15.2 形态 B：轻量助手（贴着当前内容）
+
+- 组件：`AiInlineAssistant`（`packages/ai/src/assistant/`）：贴着触发按钮展开的 popover，**描述 → 流式生成 → 预览 → 应用**，不承接会话历史。
+- 适用：某个表单/列表/字段的一次性生成（接口配置、Mock、列配置、文案、变量、字典、事件动作、契约描述、页面诊断、样式集）。
+- 行为约定：
+  - 触发入口统一为图标按钮 `<RenderIcon icon="lucide:sparkles" size={13} />`，文案放 `title` / `ElTooltip`；入口贴着被生成内容所在的工具栏（列表面板、事件卡片、弹框页签）。
+  - 结果默认按 JSON 预览；结构化展示（诊断结果、样式集 token）用 `result` 插槽替换。
+  - `applyLabel` 为空时不显示「应用」按钮（诊断这类只读场景）。
+  - `blockedReason` 用于外部前置条件（如「没有问题需要诊断」），优先于场景探测。
+  - 打开时自动探测 `/ai/config`；场景未注册时入口保留、按钮禁用并给出原因。
+
+### 15.3 代码分层
+
+| 位置 | 职责 |
+| --- | --- |
+| `packages/ai/src/stream/` | SSE 传输（fetch + ReadableStream）、错误类型 |
+| `packages/ai/src/assistant/` | 轻量助手组件、`useAiGenerate` 编排、运行环境注入（`configureAiRuntime`） |
+| `packages/ai/src/chat/` | 多轮对话组件（AiChat / AiChatPanel / Markdown 渲染） |
+| `packages/ai/src/drafts/` | 各场景的 context 投影与模型输出归一（纯函数，可单测） |
+| `packages/ai/src/scenes.ts` | 场景匹配规则（`code` 白名单 + 正则兜底） |
+| `apps/editor/src/ai/` | 编辑器专有：页面 schema 校验、组件目录、局部应用、AI 助手业务接线 |
+| `apps/admin/src/views/stylesets/` | 管理端样式集生成（预览与表单接线） |
+
+`packages/ai` 不直接依赖任何一端的 `src/api`：能力探测与流式鉴权由应用入口注入：
+
+```ts
+import { configureAiRuntime } from '@free-code/ai/assistant';
+
+configureAiRuntime({
+  fetchConfig: getAiConfigApi,   // GET /ai/config
+  accessToken: getAccessToken,   // 流式请求的 Authorization
+  apiBaseURL: import.meta.env.VITE_BASE_URL || '/api',
+});
+```
+
+`drafts/` 的每个场景都导出 `build*Context` / `parse*Draft`，新场景照此实现后，用 `AiInlineAssistant` 接上即可。
 
 ---
 

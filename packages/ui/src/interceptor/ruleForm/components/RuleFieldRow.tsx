@@ -1,6 +1,5 @@
 import { defineComponent, type PropType } from 'vue';
 import {
-  ElButton,
   ElCheckbox,
   ElDropdown,
   ElDropdownItem,
@@ -10,6 +9,7 @@ import {
   ElOption,
   ElSelect,
 } from 'element-plus';
+import { Button } from '../../../General/Button';
 import { fieldLabel, fieldPlaceholder, isFieldRequired, type RuleField, type StorageRef } from '../../ruleMeta';
 import { VALUE_SOURCE_PLACEHOLDER } from '../constants';
 import { LazyCodeEditor } from '../codeEditor';
@@ -101,9 +101,9 @@ export default defineComponent({
         <ElDropdown trigger="click" onCommand={(command: string) => props.draft.insertToValue(command)}>
           {{
             default: () => (
-              <ElButton text size="small" type="primary">
+              <Button text size="small" type="primary">
                 插入变量 ▾
-              </ElButton>
+              </Button>
             ),
             dropdown: () => (
               <ElDropdownMenu>

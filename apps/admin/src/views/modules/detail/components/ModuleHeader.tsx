@@ -1,9 +1,9 @@
 import { defineComponent } from 'vue';
 import type { PropType } from 'vue';
-import { ElButton, ElTag } from 'element-plus';
+import { ElTag } from 'element-plus';
 import ArrowLeft from '~icons/lucide/arrow-left';
 import { Icon } from '@iconify/vue';
-import { Card } from '@free-code/ui';
+import { Button, Card } from '@free-code/ui';
 import type { ModuleItem } from '@free-code/types';
 import {
   codeChipClass,
@@ -35,9 +35,9 @@ export default defineComponent({
     return () => (
       <Card padding="16px 20px" class={surfaceCardClass}>
         <div class={moduleHeaderClass}>
-          <ElButton text icon={ArrowLeft} class={moduleBackButtonClass} onClick={props.onBack}>
+          <Button text icon={ArrowLeft} class={moduleBackButtonClass} onClick={props.onBack}>
             返回列表
-          </ElButton>
+          </Button>
           <div class={moduleIconClass}>{renderModuleIcon()}</div>
           <div class="flex min-w-0 flex-col gap-1.5">
             <div class="flex flex-wrap items-center gap-2.5">

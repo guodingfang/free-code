@@ -13,6 +13,7 @@
   "dependencies": {
     "@free-code/ai": "workspace:*",
     "@free-code/components": "workspace:*",
+    "@free-code/icons": "workspace:*",
     "@free-code/plugins": "workspace:*",
     "@free-code/store": "workspace:*",
     "@free-code/types": "workspace:*",

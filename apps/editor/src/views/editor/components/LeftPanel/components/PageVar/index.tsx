@@ -1,16 +1,27 @@
 import { computed, defineComponent, ref } from 'vue';
-import { ElCheckbox, ElScrollbar } from 'element-plus';
+import { ElCheckbox, ElMessage, ElScrollbar } from 'element-plus';
 import type { CheckboxValueType } from 'element-plus';
 import { usePageStore } from '@free-code/store';
+import { RenderIcon } from '@free-code/icons';
 import type { PageVariable } from '@free-code/types';
+import type { AiStreamDone } from '@free-code/ai/stream';
 import VariableDialog from './VariableDialog';
 import ImportVariablesDialog from './ImportVariablesDialog';
+import { AiInlineAssistant } from '@free-code/ai/assistant';
+import {
+  collectPageFields,
+  buildVariableContext,
+  formatVariablePreview,
+  parseVariableDraft,
+} from '@free-code/ai/drafts';
+import type { VariableDraft } from '@free-code/ai/drafts';
+import { VARIABLE_SCENE } from '@free-code/ai/scenes';
 import { Button, PanelEmpty, PanelToolbar } from '@free-code/ui';
 import DataItemRender from '@/components/DataItemRender';
 import DataPreviewDialog from '@/components/DataPreviewDialog';
 import { confirmDelete } from '@/utils/confirm';
 import { useMultiSelect } from '@/composables/useMultiSelect';
-import { hintTextClass } from '../../../../styles/editorUi';
+import { hintTextClass, moduleHeaderClass } from '../../../../styles/editorUi';
 
 const grow = 'flex-1';
 const listClass = 'flex flex-col gap-2 pt-2.5 px-3 pb-4';
@@ -34,6 +45,15 @@ export default defineComponent({
       previewVisible.value = true;
     };
 
+    const aiVisible = ref(false);
+    const aiAnchor = ref<HTMLElement | null>(null);
+    const openAi = (event: MouseEvent) => {
+      aiAnchor.value = event.currentTarget as HTMLElement;
+      aiVisible.value = true;
+    };
+    // 发送时的变量快照：解析时按同一份数据剔除重复
+    let sentVariables: PageVariable[] = [];
+
     const variables = computed(() => pageStore.variables || []);
 
     const startCreate = () => {
@@ -46,6 +66,27 @@ export default defineComponent({
       editingVariable.value = variable;
       readonlyVar.value = variable.source?.mode === 'reference';
       dialogVisible.value = true;
+    };
+
+    const buildContext = () => {
+      sentVariables = pageStore.variables || [];
+      return buildVariableContext({
+        pageName: pageStore.pageName,
+        variables: sentVariables,
+        fields: collectPageFields(pageStore.elementsMap),
+      });
+    };
+    const parse = (done: AiStreamDone) => parseVariableDraft(done, sentVariables);
+
+    /** 批量新增变量；重名已在解析阶段剔除，不会覆盖已有变量 */
+    const applyDraft = (value: unknown) => {
+      const items = (value as VariableDraft | null)?.items || [];
+      if (!items.length) {
+        ElMessage.info('没有可新增的变量');
+        return;
+      }
+      items.forEach((item) => pageStore.upsertVariable(item.variable));
+      ElMessage.success(`已添加 ${items.length} 个变量`);
     };
 
     // ===== 多选删除（与 EventConfig 同模式：删除按钮平时不显示，列表头部「多选」进入勾选态）=====
@@ -80,12 +121,15 @@ export default defineComponent({
 
     return () => (
       <div class="flex flex-col h-full">
-        <PanelToolbar>
+        <PanelToolbar class={moduleHeaderClass}>
           <Button type="primary" size="small" onClick={startCreate}>
             新增
           </Button>
           <Button size="small" onClick={() => (importVisible.value = true)}>
             从模块导入
+          </Button>
+          <Button size="small" text type="primary" title="AI 生成变量" onClick={openAi}>
+            <RenderIcon icon="lucide:sparkles" size={13} />
           </Button>
           <div class={grow} />
           {variables.value.length ? (
@@ -98,11 +142,9 @@ export default defineComponent({
                 >
                   全选
                 </ElCheckbox>
-                <span class={hintTextClass}>已选 {selectedCount()}</span>
               </>
             ) : (
               <>
-                <span class={hintTextClass}>{variables.value.length} 项</span>
                 <Button size="small" text type="primary" onClick={toggleMulti}>
                   多选
                 </Button>
@@ -147,6 +189,8 @@ export default defineComponent({
 
         {multiMode.value ? (
           <div class={opRow}>
+            <span class={hintTextClass}>已选 {selectedCount()}</span>
+            <div class={grow} />
             <Button size="small" type="danger" disabled={selectedCount() === 0} onClick={removeSelected}>
               删除选中
             </Button>
@@ -159,6 +203,21 @@ export default defineComponent({
         <VariableDialog v-model={dialogVisible.value} data={editingVariable.value} readonly={readonlyVar.value} />
         <ImportVariablesDialog v-model={importVisible.value} />
         <DataPreviewDialog v-model={previewVisible.value} title={previewTitle.value} value={previewValue.value} />
+        <AiInlineAssistant
+          modelValue={aiVisible.value}
+          onUpdate:modelValue={(visible: boolean) => (aiVisible.value = visible)}
+          anchor={aiAnchor.value}
+          title="AI 生成页面变量"
+          description="描述需要的查询条件或状态，AI 会结合页面已绑定的字段生成变量；已存在的变量不会覆盖。"
+          applyLabel="添加变量"
+          sceneRule={VARIABLE_SCENE}
+          buildContext={buildContext}
+          parse={parse}
+          formatPreview={formatVariablePreview}
+          examples={['为设备列表补充查询条件和分页变量', '增加 loading 状态和当前选中行变量']}
+          promptPlaceholder="描述需要哪些变量，如「列表页需要关键字、状态筛选和分页参数」"
+          onApply={applyDraft}
+        />
       </div>
     );
   },

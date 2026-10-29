@@ -1,8 +1,9 @@
 import { defineComponent, type PropType } from 'vue';
-import { ElButton, ElIcon, ElPopconfirm, ElSwitch, ElTooltip } from 'element-plus';
+import { ElIcon, ElPopconfirm, ElSwitch, ElTooltip } from 'element-plus';
 import { ArrowDown, ArrowUp, Delete, EditPen } from '@element-plus/icons-vue';
-import { cx } from '@emotion/css';
+import { css, cx } from '@emotion/css';
 import { ENV_SHORT_LABELS } from '@free-code/types';
+import { Button } from '../../../General/Button';
 import { OP_META, envOverrideKeys, rowSummary, type EditableRow, type Phase } from '../../ruleMeta';
 import type { RuleGroupsApi } from '../composables/useRuleGroups';
 import {
@@ -17,6 +18,9 @@ import {
   rowCss,
   summaryCss,
 } from '../styles';
+
+/** 按钮组间距由容器提供：Button 已把相邻外边距归零，这里补回视觉间隔 */
+const actionsGapCss = css({ gap: '8px' });
 
 /** 单条规则行：启停、摘要（可点开查看/编辑）、条件与分环境徽标、操作按钮 */
 export default defineComponent({
@@ -74,18 +78,18 @@ export default defineComponent({
               分环境 {envKeys.map((env) => ENV_SHORT_LABELS[env]).join('/')}
             </span>
           ) : null}
-          <div class={cx(actionsCss, 'fc-rule-actions')}>
+          <div class={cx(actionsCss, actionsGapCss, 'fc-rule-actions')}>
             <ElTooltip content={readonly ? '查看规则' : '编辑规则'} placement="top">
-              <ElButton text size="small" class={opBtnCss} onClick={() => groups.openForm(phase, index)}>
+              <Button text size="small" class={opBtnCss} onClick={() => groups.openForm(phase, index)}>
                 <ElIcon size={13}>
                   <EditPen />
                 </ElIcon>
-              </ElButton>
+              </Button>
             </ElTooltip>
             {readonly ? null : (
               <>
                 <ElTooltip content="上移" placement="top">
-                  <ElButton
+                  <Button
                     text
                     size="small"
                     class={opBtnCss}
@@ -95,10 +99,10 @@ export default defineComponent({
                     <ElIcon size={13}>
                       <ArrowUp />
                     </ElIcon>
-                  </ElButton>
+                  </Button>
                 </ElTooltip>
                 <ElTooltip content="下移" placement="top">
-                  <ElButton
+                  <Button
                     text
                     size="small"
                     class={opBtnCss}
@@ -108,15 +112,15 @@ export default defineComponent({
                     <ElIcon size={13}>
                       <ArrowDown />
                     </ElIcon>
-                  </ElButton>
+                  </Button>
                 </ElTooltip>
                 <ElPopconfirm title="删除该规则？" width="160px" onConfirm={() => groups.removeRow(phase, index)}>
                   <ElTooltip content="删除规则" placement="top">
-                    <ElButton text size="small" type="danger" class={opBtnCss}>
+                    <Button text size="small" type="danger" class={opBtnCss}>
                       <ElIcon size={13}>
                         <Delete />
                       </ElIcon>
-                    </ElButton>
+                    </Button>
                   </ElTooltip>
                 </ElPopconfirm>
               </>

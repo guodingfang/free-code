@@ -1,7 +1,7 @@
 import { defineComponent } from 'vue';
-import { ElButton, ElSpace, ElSwitch, ElTag } from 'element-plus';
+import { ElSpace, ElSwitch, ElTag } from 'element-plus';
 import { TableGrid, VxeGridWrap } from '@free-code/plugins/vxe-grid';
-import { Card, SearchForm, TabPanelPage } from '@free-code/ui';
+import { Button, Card, SearchForm, TabPanelPage } from '@free-code/ui';
 import { useSystemComponents } from '../composables/useSystemComponents';
 import { gridCardClass, panelBodyClass } from '../styles';
 import { systemColumns } from '../tableColumns';
@@ -44,14 +44,14 @@ export default defineComponent({
                               <ElTag size="small" type={row.childTypes?.length ? 'warning' : 'info'}>
                                 {childTypesSummary(row.childTypes)}
                               </ElTag>
-                              <ElButton
+                              <Button
                                 size="small"
                                 link
                                 type="primary"
                                 onClick={() => systemComponents.openChildTypes(row)}
                               >
                                 查看
-                              </ElButton>
+                              </Button>
                             </ElSpace>
                           ),
                           disabled: ({ row }: any) => (

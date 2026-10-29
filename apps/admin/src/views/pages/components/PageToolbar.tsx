@@ -1,7 +1,7 @@
 import { defineComponent } from 'vue';
 import type { PropType } from 'vue';
+import { Button } from '@free-code/ui';
 import { useRouter } from 'vue-router';
-import { ElButton } from 'element-plus';
 import Delete from '~icons/lucide/trash-2';
 import Plus from '~icons/lucide/plus';
 
@@ -15,16 +15,16 @@ export default defineComponent({
     const router = useRouter();
 
     return () => (
-      <>
-        <ElButton type="primary" onClick={props.onCreate}>
+      <div class="flex items-center gap-2">
+        <Button type="primary" onClick={props.onCreate}>
           <Plus />
           新建页面
-        </ElButton>
-        <ElButton link type="warning" onClick={() => router.push('/admin/pages/trash')}>
+        </Button>
+        <Button link type="warning" onClick={() => router.push('/admin/pages/trash')}>
           <Delete />
           回收站
-        </ElButton>
-      </>
+        </Button>
+      </div>
     );
   },
 });

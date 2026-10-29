@@ -1,7 +1,7 @@
 import { defineComponent, ref, watch, type PropType } from 'vue';
-import { ElButton } from 'element-plus';
 import { css } from '@emotion/css';
 import type { RequestInterceptors } from '@free-code/types';
+import { Button } from '../General/Button';
 import { Dialog } from '../Dialog';
 import InterceptorRuleList from './RuleList';
 import type { ContextCandidate } from './contextCandidates';
@@ -85,11 +85,11 @@ export default defineComponent({
                 sessionStorage / localStorage；后置另含 data / raw；计算列行内含 row / index）。
               </div>
               <div class={footerActionsCss}>
-                <ElButton onClick={close}>{props.readonly ? '关闭' : '取消'}</ElButton>
+                <Button onClick={close}>{props.readonly ? '关闭' : '取消'}</Button>
                 {props.readonly ? null : (
-                  <ElButton type="primary" onClick={save}>
+                  <Button type="primary" onClick={save}>
                     确定
-                  </ElButton>
+                  </Button>
                 )}
               </div>
             </div>

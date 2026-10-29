@@ -1,6 +1,8 @@
-import { defineComponent, type PropType } from 'vue';
-import { ElSwitch } from 'element-plus';
+import { defineComponent, ref, type PropType } from 'vue';
+import { ElMessage, ElSwitch } from 'element-plus';
 import { Button } from '@free-code/ui';
+import { RenderIcon } from '@free-code/icons';
+import { parseJsonText } from '@free-code/ai/json';
 import type { ApiDialogApi } from '../../types';
 import {
   mockErrorClass,
@@ -15,6 +17,9 @@ import {
   panelHintClass,
 } from '../../styles';
 import { LazyCodeEditor } from '../../lazyCodeEditor';
+import { AiInlineAssistant } from '@free-code/ai/assistant';
+import { buildMockContext, parseMockDraft } from '@free-code/ai/drafts';
+import { MOCK_SCENE } from '@free-code/ai/scenes';
 
 /**
  * Mock 数据分区：
@@ -28,6 +33,35 @@ export default defineComponent({
     api: { type: Object as PropType<ApiDialogApi>, required: true },
   },
   setup(props) {
+    const aiVisible = ref(false);
+    const aiAnchor = ref<HTMLElement | null>(null);
+
+    const buildContext = () =>
+      buildMockContext({
+        name: props.api.form.name || undefined,
+        description: props.api.form.description || undefined,
+        method: props.api.form.method,
+        url: props.api.form.url || undefined,
+        requestArgs: props.api.form.requestArgs.map((row) => ({
+          key: row.key,
+          value: row.value,
+          mode: row.mode,
+        })),
+        contract: props.api.contractDraft.value,
+        currentMock: parseJsonText(props.api.form.mockDataText),
+        sample: props.api.mockSample.value,
+      });
+
+    const applyDraft = (value: unknown) => {
+      try {
+        props.api.form.mockDataText = JSON.stringify(value, null, 2);
+      } catch {
+        ElMessage.error('Mock 数据无法序列化');
+        return;
+      }
+      ElMessage.success('已填入 Mock 数据；开启「使用 Mock 数据」后运行时生效');
+    };
+
     return () => {
       const api = props.api;
       return (
@@ -52,6 +86,17 @@ export default defineComponent({
           <div class={mockToolbarClass}>
             <div class={mockToolbarTitleClass}>Mock JSON</div>
             <div class={mockToolbarActionsClass}>
+              <Button
+                size="small"
+                title="AI 生成 Mock 数据"
+                disabled={api.readonly}
+                onClick={(event: MouseEvent) => {
+                  aiAnchor.value = event.currentTarget as HTMLElement;
+                  aiVisible.value = true;
+                }}
+              >
+                <RenderIcon icon="lucide:sparkles" size={13} />
+              </Button>
               <Button
                 size="small"
                 disabled={api.readonly || !api.mockLiveAvailable.value}
@@ -81,6 +126,26 @@ export default defineComponent({
             开启后运行时直接使用这份数据。它是「解包后的数据体」，等价于响应信封里 <code>data</code> 字段的内容， 不要填{' '}
             <code>{'{ code, data, msg }'}</code> 外壳；契约推断也会把它当作样例。
           </div>
+
+          <AiInlineAssistant
+            modelValue={aiVisible.value}
+            onUpdate:modelValue={(visible: boolean) => (aiVisible.value = visible)}
+            anchor={aiAnchor.value}
+            title="AI 生成 Mock 数据"
+            description="按响应契约或样例行生成「解包后的数据体」，应用后覆盖当前 Mock JSON。"
+            hint="有运行时样例时会作为形状参考；条数可以在描述里指定。"
+            promptPlaceholder="描述要造的数据（如：20 条设备列表，含名称、状态、创建时间）"
+            applyLabel="填入 Mock"
+            sceneRule={MOCK_SCENE}
+            buildContext={buildContext}
+            parse={parseMockDraft}
+            onApply={applyDraft}
+            examples={[
+              '生成 20 条设备列表数据，状态在「在线/离线/告警」之间分布，创建时间在最近 30 天内',
+              '按响应契约生成一页分页数据：list 10 条，total 128',
+              '生成一组近 12 个月的销售额与增长率数据',
+            ]}
+          />
         </div>
       );
     };

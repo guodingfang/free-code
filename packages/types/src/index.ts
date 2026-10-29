@@ -1027,3 +1027,12 @@ export interface ComponentConfigListResult {
   list: ComponentConfigItem[];
   total: number;
 }
+
+/** 文案批量改写的单条目标：props 顶层字段、两级字段（formItem.label）或表格列 title */
+export interface CopyValueChange {
+  id: string;
+  prop: string;
+  key?: string;
+  index?: number;
+  value: string;
+}

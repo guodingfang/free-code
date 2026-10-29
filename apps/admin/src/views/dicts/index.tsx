@@ -1,10 +1,10 @@
 import { defineComponent, reactive, ref, onMounted, computed } from 'vue';
-import { ElButton, ElMessage, ElMessageBox, ElSpace, ElTag } from 'element-plus';
+import { ElMessage, ElMessageBox, ElSpace, ElTag } from 'element-plus';
 import Plus from '~icons/lucide/plus';
 import type { DictItem, ModuleItem } from '@free-code/types';
 import { deleteDictApi, getDictListApi, getModuleListApi } from '@/api';
 import { VxeGridWrap, TableGrid, type ITableColumn } from '@free-code/plugins/vxe-grid';
-import { Card, Page, Pagination, SearchForm, type FormSchemaItem } from '@free-code/ui';
+import { Button, Card, Page, Pagination, SearchForm, type FormSchemaItem } from '@free-code/ui';
 import DictFormDialog from './components/DictFormDialog';
 
 export default defineComponent({
@@ -148,10 +148,10 @@ export default defineComponent({
           <VxeGridWrap columns={columns} data={list.value} loading={loading.value} autoHeight>
             {{
               'grid-header': () => (
-                <ElButton type="primary" onClick={openCreate}>
+                <Button type="primary" onClick={openCreate}>
                   <Plus />
                   新建字典
-                </ElButton>
+                </Button>
               ),
               'grid-footer': () => (
                 <Pagination
@@ -186,12 +186,12 @@ export default defineComponent({
                     remark: ({ row }: any) => <span class="text-left">{row.remark || '—'}</span>,
                     action: ({ row }: any) => (
                       <ElSpace>
-                        <ElButton size="small" link type="primary" onClick={() => openEdit(row)}>
+                        <Button size="small" link type="primary" onClick={() => openEdit(row)}>
                           编辑
-                        </ElButton>
-                        <ElButton size="small" link type="danger" onClick={() => handleDelete(row)}>
+                        </Button>
+                        <Button size="small" link type="danger" onClick={() => handleDelete(row)}>
                           删除
-                        </ElButton>
+                        </Button>
                       </ElSpace>
                     ),
                   }}

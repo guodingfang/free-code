@@ -1,6 +1,6 @@
 import { defineComponent, type PropType } from 'vue';
-import { ElButton } from 'element-plus';
 import { Plus } from '@element-plus/icons-vue';
+import { Button } from '../../../General/Button';
 import type { EditableRow, Phase } from '../../ruleMeta';
 import type { RuleGroupsApi } from '../composables/useRuleGroups';
 import RuleRow from './RuleRow';
@@ -53,9 +53,9 @@ export default defineComponent({
           )}
           {readonly ? null : (
             <div class={addRowCss}>
-              <ElButton text type="primary" size="small" icon={Plus} onClick={() => groups.openForm(phase, -1)}>
+              <Button text type="primary" size="small" icon={Plus} onClick={() => groups.openForm(phase, -1)}>
                 新增{isBefore ? '前置' : '后置'}规则
-              </ElButton>
+              </Button>
             </div>
           )}
         </div>

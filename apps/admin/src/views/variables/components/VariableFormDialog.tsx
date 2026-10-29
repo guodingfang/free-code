@@ -1,8 +1,8 @@
 import { defineComponent, reactive, ref, watch, computed } from 'vue';
-import { ElButton, ElInput, ElInputNumber, ElMessage, ElOption, ElSelect } from 'element-plus';
+import { ElInput, ElInputNumber, ElMessage, ElOption, ElSelect } from 'element-plus';
 import type { ModuleItem, ModuleVariable, ModuleVariableType } from '@free-code/types';
 import { createVariableApi, updateVariableApi } from '@/api';
-import { Dialog, FormList } from '@free-code/ui';
+import { Button, Dialog, FormList } from '@free-code/ui';
 import type { FormSchema } from '@free-code/ui';
 import {
   VARIABLE_TYPE_OPTIONS,
@@ -203,11 +203,11 @@ export default defineComponent({
             </FormList>
           ),
           footer: () => (
-            <div>
-              <ElButton onClick={handleClose}>取消</ElButton>
-              <ElButton type="primary" loading={submitting.value} onClick={handleSubmit}>
+            <div class="flex justify-end gap-2">
+              <Button onClick={handleClose}>取消</Button>
+              <Button type="primary" loading={submitting.value} onClick={handleSubmit}>
                 保存
-              </ElButton>
+              </Button>
             </div>
           ),
         }}

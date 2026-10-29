@@ -1,9 +1,10 @@
 import { defineComponent } from 'vue';
 import type { PropType } from 'vue';
-import { ElButton, ElIcon, ElInput, ElScrollbar, ElSwitch } from 'element-plus';
+import { ElIcon, ElInput, ElScrollbar, ElSwitch } from 'element-plus';
 import RefreshLeft from '~icons/lucide/rotate-ccw';
 import Search from '~icons/lucide/search';
 import { STYLE_SET_TOKEN_KEYS, type StyleSetMode, type StyleSetTokenKey } from '@free-code/types';
+import { Button } from '@free-code/ui';
 import TokenCard from './components/TokenCard';
 import TokenNav from './components/TokenNav';
 import { useTokenFilter } from './composables/useTokenFilter';
@@ -103,14 +104,14 @@ export default defineComponent({
             <ElSwitch v-model={tokenFilter.onlyModified.value} size="small" />
             <span>只看已修改</span>
           </label>
-          <ElButton
+          <Button
             size="small"
             icon={RefreshLeft}
             disabled={!tokenFilter.modifiedCount.value}
             onClick={() => emit('reset')}
           >
             全部重置
-          </ElButton>
+          </Button>
         </div>
         <div class={bodyClass}>
           {!tokenFilter.isFiltering.value && (

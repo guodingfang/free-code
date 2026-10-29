@@ -1290,7 +1290,7 @@ pnpm --filter renderer typecheck
 
 ## 14. AI 生成样式集（Admin）
 
-管理端「样式集管理」可以按自然语言需求生成一套 token 草稿：AI 只负责出值，**保存仍由用户确认**。前端实现见 `apps/admin/src/views/stylesets/ai/`（纯逻辑 + 请求编排）与 `components/AiStyleSetDialog.tsx`（弹框）。
+管理端「样式集管理」可以按自然语言需求生成一套 token 草稿：AI 只负责出值，**保存仍由用户确认**。纯逻辑（context 组装 + 输出归一）在 `packages/ai/src/drafts/styleSetDraft.ts`，界面走 `AiInlineAssistant` 轻量助手（`apps/admin/src/views/stylesets/components/AiStyleSetAssistant.tsx`）。
 
 ### 14.1 场景发现
 

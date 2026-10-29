@@ -6,6 +6,7 @@ import {
   emptyDescClass,
   emptyIconClass,
   emptyTitleClass,
+  filterActionsClass,
   filterActiveClass,
   filterButtonClass,
   filterCountClass,
@@ -87,7 +88,7 @@ export default defineComponent({
       default: '组件结构、数据引用与配置检查均已通过。',
     },
   },
-  setup(props) {
+  setup(props, { slots }) {
     const filter = ref<IssueFilter>('all');
 
     const counts = computed(() => ({
@@ -139,6 +140,7 @@ export default defineComponent({
               </button>
             );
           })}
+          {slots.actions ? <span class={filterActionsClass}>{slots.actions()}</span> : null}
         </div>
 
         {visibleIssues.value.length ? (

@@ -1,12 +1,12 @@
 import { defineComponent, reactive, ref, watch } from 'vue';
-import { ElButton, ElInput, ElMessage, ElOption, ElSelect } from 'element-plus';
+import { ElInput, ElMessage, ElOption, ElSelect } from 'element-plus';
 import ArrowDown from '~icons/lucide/chevron-down';
 import ArrowUp from '~icons/lucide/chevron-up';
 import Delete from '~icons/lucide/trash-2';
 import Plus from '~icons/lucide/plus';
 import type { DictEntry, DictItem, ModuleItem } from '@free-code/types';
 import { createDictApi, updateDictApi } from '@/api';
-import { Dialog } from '@free-code/ui';
+import { Button, Dialog } from '@free-code/ui';
 import { confirmDelete } from '@/utils/confirm';
 
 interface ItemRow {
@@ -172,9 +172,9 @@ export default defineComponent({
                   <span class="text-[13px] font-semibold text-foreground-emphasis">字典条目</span>
                   <span class="text-xs text-foreground-secondary">{itemRows.value.length} 项</span>
                   <span class="flex-1" />
-                  <ElButton size="small" type="primary" plain icon={Plus} onClick={addRow}>
+                  <Button size="small" type="primary" plain icon={Plus} onClick={addRow}>
                     添加条目
-                  </ElButton>
+                  </Button>
                 </div>
                 <div class="p-2 border border-border-light rounded-base bg-background-subtle">
                   {itemRows.value.length === 0 ? (
@@ -203,14 +203,14 @@ export default defineComponent({
                           maxlength={50}
                         />
                         <div class="flex items-center gap-0.5 shrink-0">
-                          <ElButton link icon={ArrowUp} disabled={index === 0} onClick={() => moveUp(index)} />
-                          <ElButton
+                          <Button link icon={ArrowUp} disabled={index === 0} onClick={() => moveUp(index)} />
+                          <Button
                             link
                             icon={ArrowDown}
                             disabled={index === itemRows.value.length - 1}
                             onClick={() => moveDown(index)}
                           />
-                          <ElButton link type="danger" icon={Delete} onClick={() => removeRow(index)} />
+                          <Button link type="danger" icon={Delete} onClick={() => removeRow(index)} />
                         </div>
                       </div>
                     ))
@@ -220,11 +220,11 @@ export default defineComponent({
             </div>
           ),
           footer: () => (
-            <div>
-              <ElButton onClick={handleClose}>取消</ElButton>
-              <ElButton type="primary" loading={submitting.value} onClick={handleSubmit}>
+            <div class="flex justify-end gap-2">
+              <Button onClick={handleClose}>取消</Button>
+              <Button type="primary" loading={submitting.value} onClick={handleSubmit}>
                 保存
-              </ElButton>
+              </Button>
             </div>
           ),
         }}

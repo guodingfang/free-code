@@ -1,9 +1,9 @@
 import { defineComponent, ref, watch } from 'vue';
-import { ElButton, ElMessage, ElMessageBox, ElTable, ElTableColumn, ElTag, ElSpace } from 'element-plus';
+import { ElMessage, ElMessageBox, ElTable, ElTableColumn, ElTag, ElSpace } from 'element-plus';
 import { getPageVersionsApi, rollbackPageApi } from '@/api';
 import type { PageVersionRecord } from '@free-code/types';
 import { useUserStore } from '@free-code/store';
-import { Dialog } from '@free-code/ui';
+import { Button, Dialog } from '@free-code/ui';
 import EmptyState from '@/components/EmptyState';
 
 /**
@@ -94,9 +94,9 @@ export default defineComponent({
                     {{
                       default: ({ row }: any) => (
                         <ElSpace>
-                          <ElButton size="small" link type="warning" onClick={() => handleRollback(row)}>
+                          <Button size="small" link type="warning" onClick={() => handleRollback(row)}>
                             回滚
-                          </ElButton>
+                          </Button>
                         </ElSpace>
                       ),
                     }}
@@ -106,9 +106,9 @@ export default defineComponent({
             </div>
           ),
           footer: () => (
-            <ElButton type="primary" onClick={handleClose}>
+            <Button type="primary" onClick={handleClose}>
               关闭
-            </ElButton>
+            </Button>
           ),
         }}
       </Dialog>

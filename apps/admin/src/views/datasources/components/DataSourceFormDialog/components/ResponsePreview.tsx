@@ -1,6 +1,7 @@
 import { defineComponent } from 'vue';
 import type { PropType } from 'vue';
-import { ElButton, ElInput, ElScrollbar } from 'element-plus';
+import { Button } from '@free-code/ui';
+import { ElInput, ElScrollbar } from 'element-plus';
 import { codeTextareaClass, mockPreviewBoxClass, mockPreviewTextClass, mockPreviewToggleClass } from '../styles';
 import Section from './Section';
 import type { DataSourceForm } from '../types';
@@ -26,9 +27,9 @@ export default defineComponent({
             class={codeTextareaClass}
           />
           <div class={mockPreviewToggleClass}>
-            <ElButton size="small" link type="primary" onClick={props.onTogglePreview}>
+            <Button size="small" link type="primary" onClick={props.onTogglePreview}>
               {props.showPreview ? '收起 Mock 预览' : '预览 Mock'}
-            </ElButton>
+            </Button>
           </div>
           {props.showPreview && (
             <ElScrollbar maxHeight="220px" class={mockPreviewBoxClass}>

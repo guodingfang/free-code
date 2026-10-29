@@ -17,8 +17,10 @@
   height: 100%;
 }
 
-/* 一律用直接子代选择器：嵌套的二级 Tabs（如组件库的基础/组合/业务）不能被左栏样式命中 */
-.editor-left-rail > .el-tabs__header.is-left {
+/* 一律用直接子代选择器：嵌套的二级 Tabs（如组件库的基础/组合/业务）不能被左栏样式命中。
+ * 选择器带上 `.el-tabs--left`：EP 的 `.el-tabs--left .el-tabs__header.is-left` 带 10px
+ * `margin-right`，与本文件的 3 类选择器同权重，只能靠加载顺序分胜负，多加一层才能稳定压住。 */
+.editor-left-rail.el-tabs--left > .el-tabs__header.is-left {
   margin-right: 0;
   border-right: 1px solid var(--border-color-light);
   background: var(--background-color-subtle);

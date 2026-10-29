@@ -1,6 +1,7 @@
 import { defineComponent } from 'vue';
 import type { PropType } from 'vue';
-import { ElButton, ElForm, ElFormItem, ElInput, ElInputNumber } from 'element-plus';
+import { Button } from '@free-code/ui';
+import { ElForm, ElFormItem, ElInput, ElInputNumber } from 'element-plus';
 import Delete from '~icons/lucide/trash-2';
 import Plus from '~icons/lucide/plus';
 import type { EnvKey } from '@free-code/types';
@@ -43,7 +44,7 @@ export default defineComponent({
                 <div key={index} class={headerRowClass}>
                   <ElInput v-model={headerRow.key} placeholder="Header 名" style={{ width: '38%' }} />
                   <ElInput v-model={headerRow.value} placeholder="值" style={{ flex: 1 }} />
-                  <ElButton
+                  <Button
                     icon={Delete}
                     text
                     type="danger"
@@ -59,14 +60,14 @@ export default defineComponent({
                   />
                 </div>
               ))}
-              <ElButton
+              <Button
                 size="small"
                 plain
                 icon={Plus}
                 onClick={() => props.envForm[props.activeEnv].headerRows.push({ key: '', value: '' })}
               >
                 添加请求头
-              </ElButton>
+              </Button>
             </div>
           </ElFormItem>
         </ElForm>

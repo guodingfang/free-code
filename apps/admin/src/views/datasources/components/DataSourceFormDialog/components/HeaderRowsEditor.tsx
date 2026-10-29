@@ -1,6 +1,7 @@
 import { defineComponent } from 'vue';
 import type { PropType } from 'vue';
-import { ElButton, ElInput } from 'element-plus';
+import { Button } from '@free-code/ui';
+import { ElInput } from 'element-plus';
 import Delete from '~icons/lucide/trash-2';
 import Plus from '~icons/lucide/plus';
 import type { HeaderRow } from '@free-code/utils';
@@ -25,7 +26,7 @@ export default defineComponent({
       <Section title="请求头" meta={`${props.rows.length} 项`}>
         {{
           extra: () => (
-            <ElButton
+            <Button
               size="small"
               type="primary"
               plain
@@ -33,7 +34,7 @@ export default defineComponent({
               onClick={() => props.rows.push({ key: '', value: '' })}
             >
               添加请求头
-            </ElButton>
+            </Button>
           ),
           default: () => (
             <div class={headerListClass}>
@@ -44,7 +45,7 @@ export default defineComponent({
                   <div key={index} class={headerRowClass}>
                     <ElInput v-model={headerRow.key} class={headerKeyInputClass} placeholder="Header 名" />
                     <ElInput v-model={headerRow.value} class={headerValueInputClass} placeholder="值" />
-                    <ElButton
+                    <Button
                       link
                       type="danger"
                       icon={Delete}

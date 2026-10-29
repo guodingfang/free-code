@@ -1,10 +1,16 @@
 import { computed, defineComponent, ref, watch } from 'vue';
-import { ElScrollbar, ElTree } from 'element-plus';
+import { ElMessage, ElScrollbar, ElTree } from 'element-plus';
 import type Node from 'element-plus/es/components/tree/src/model/node';
 import { usePageStore, useEditorStore } from '@free-code/store';
 import { ArrowRightBold } from '@element-plus/icons-vue';
+import { RenderIcon } from '@free-code/icons';
 import { ComItemType } from '@free-code/types';
-import { PanelEmpty, PanelHeader } from '@free-code/ui';
+import { Button, PanelEmpty, PanelHeader } from '@free-code/ui';
+import { AiInlineAssistant } from '@free-code/ai/assistant';
+import { buildCopyContext, collectCopyTargets, formatCopyPreview, parseCopyDraft } from '@free-code/ai/drafts';
+import type { CopyDraft, CopyTarget } from '@free-code/ai/drafts';
+import { COPY_SCENE } from '@free-code/ai/scenes';
+import { moduleHeaderClass } from '../../../../styles/editorUi';
 
 /** 可以接受子元素的容器组件类型 */
 const CONTAINER_TYPES = new Set([
@@ -175,10 +181,50 @@ export default defineComponent({
       { flush: 'post', immediate: true },
     );
 
+    // —— AI 批量文案：目标清单在打开时冻结，避免流进行中页面变化后定位漂移 ——
+    const aiVisible = ref(false);
+    const aiAnchor = ref<HTMLElement | null>(null);
+    const copyTargets = ref<CopyTarget[]>([]);
+
+    const openCopyDraft = (event: MouseEvent) => {
+      copyTargets.value = collectCopyTargets(pageStore.elementsMap);
+      if (!copyTargets.value.length) {
+        ElMessage.info('当前页面没有可改写的文案');
+        return;
+      }
+      aiAnchor.value = event.currentTarget as HTMLElement;
+      aiVisible.value = true;
+    };
+
+    const applyCopyDraft = (value: unknown) => {
+      const draft = value as CopyDraft;
+      const count = editorStore.applyElementCopyValues(draft?.items || []);
+      if (count) ElMessage.success(`已应用 ${count} 处文案`);
+      else ElMessage.info('没有可应用的文案');
+    };
+
     return () => {
       return (
         <div class="flex flex-col h-full">
-          <PanelHeader title={`${treeKey.value} 个节点`} meta="拖拽调整层级" />
+          <PanelHeader
+            class={moduleHeaderClass}
+            title={`${treeKey.value} 个节点`}
+            meta="拖拽调整层级"
+            v-slots={{
+              extra: () => (
+                <Button
+                  size="small"
+                  text
+                  type="primary"
+                  title="AI 批量文案"
+                  disabled={!treeKey.value}
+                  onClick={openCopyDraft}
+                >
+                  <RenderIcon icon="lucide:sparkles" size={13} />
+                </Button>
+              ),
+            }}
+          />
           <ElScrollbar class="flex-1 min-h-0 px-2 pb-3">
             <ElTree
               ref={treeRef}
@@ -201,6 +247,26 @@ export default defineComponent({
               <PanelEmpty icon="lucide:layout-grid" title="页面还没有组件" hint="从左侧「组件仓库」拖入组件开始搭建" />
             ) : null}
           </ElScrollbar>
+          <AiInlineAssistant
+            modelValue={aiVisible.value}
+            onUpdate:modelValue={(visible: boolean) => (aiVisible.value = visible)}
+            anchor={aiAnchor.value}
+            title="AI 批量文案"
+            description="按页面结构与当前文案生成更贴切的标题、标签与表头；确认预览后再整批应用。"
+            hint="只改写表单标签、占位符、标题/正文与表格列标题，其他配置不会被修改。"
+            promptPlaceholder="描述文案风格或业务语境（如：面向运维人员，设备域统一用「设备」）"
+            applyLabel="应用文案"
+            sceneRule={COPY_SCENE}
+            buildContext={() => buildCopyContext({ pageName: pageStore.pageName, targets: copyTargets.value })}
+            parse={(done) => parseCopyDraft(done, copyTargets.value)}
+            formatPreview={formatCopyPreview}
+            onApply={applyCopyDraft}
+            examples={[
+              '面向运维人员，统一使用简洁专业的设备域术语',
+              '把表单标签改写成 2–6 个字的名词，表头与标签保持一致',
+              '现有标题太笼统，按页面用途改写得更具体',
+            ]}
+          />
         </div>
       );
     };

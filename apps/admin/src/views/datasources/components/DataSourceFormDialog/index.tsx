@@ -1,8 +1,8 @@
 import { defineComponent } from 'vue';
 import type { PropType } from 'vue';
-import { ElButton, ElInput, ElOption, ElSelect, ElSwitch } from 'element-plus';
+import { ElInput, ElOption, ElSelect, ElSwitch } from 'element-plus';
 import type { DataSource, ModuleItem } from '@free-code/types';
-import { Dialog } from '@free-code/ui';
+import { Button, Dialog } from '@free-code/ui';
 import { SOURCE_TYPE_OPTIONS } from './constants';
 import { useDataSourceForm } from './composables/useDataSourceForm';
 import { basicGridClass, switchRowClass, switchTextClass } from './styles';
@@ -135,11 +135,11 @@ export default defineComponent({
             </div>
           ),
           footer: () => (
-            <div>
-              <ElButton onClick={handleClose}>取消</ElButton>
-              <ElButton type="primary" loading={dataSourceForm.submitting.value} onClick={dataSourceForm.submit}>
+            <div class="flex justify-end gap-2">
+              <Button onClick={handleClose}>取消</Button>
+              <Button type="primary" loading={dataSourceForm.submitting.value} onClick={dataSourceForm.submit}>
                 保存
-              </ElButton>
+              </Button>
             </div>
           ),
         }}

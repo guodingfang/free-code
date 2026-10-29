@@ -5,7 +5,9 @@ import { useEditorStore, usePageStore } from '@free-code/store';
 import BrandSection from './components/BrandSection';
 import PageStats from './components/PageStats';
 import HeaderActions from './components/HeaderActions';
-import AiAssistantDialog from '@/components/AiAssistantDialog';
+import AiAssistantDialog from '@/ai/assistant/AiAssistantDialog';
+import AiDiagnoseAssistant from '@/ai/diagnose/AiDiagnoseAssistant';
+import type { DiagnoseTarget } from '@/ai/diagnose/AiDiagnoseAssistant';
 import { useStyleSetCatalog } from '@/composables/useStyleSetCatalog';
 import { useRuntimeSelfCheck } from '@/runtime-check/useRuntimeSelfCheck';
 import { usePageActions } from './usePageActions';
@@ -29,6 +31,9 @@ export default defineComponent({
       set: (value: boolean) => editorStore.setAiAssistantOpen(value),
     });
     const inspectorVisible = ref(false);
+    const diagnoseVisible = ref(false);
+    const diagnoseAnchor = ref<HTMLElement | null>(null);
+    const diagnoseTarget = ref<DiagnoseTarget>('issues');
     // 运行时自检需要往 app.config.errorHandler 上挂采集器，app 只能从当前组件实例拿
     const runtimeSelfCheck = useRuntimeSelfCheck(getCurrentInstance()?.appContext.app ?? null);
 
@@ -43,6 +48,18 @@ export default defineComponent({
           target.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
         }
       });
+    };
+
+    /** AI 诊断贴着体检弹框里的入口展开：保留检查列表，定位时两个一起关掉 */
+    const openDiagnose = (target: DiagnoseTarget, event: MouseEvent) => {
+      diagnoseTarget.value = target;
+      diagnoseAnchor.value = event.currentTarget as HTMLElement;
+      diagnoseVisible.value = true;
+    };
+
+    const handleDiagnoseLocate = (payload: PageInspectorLocatePayload) => {
+      diagnoseVisible.value = false;
+      handleLocate(payload);
     };
 
     /** Ctrl/Cmd + S 保存：焦点在画布或 Monaco 里都生效 */
@@ -89,6 +106,17 @@ export default defineComponent({
           onUpdate:modelValue={(value: boolean) => (inspectorVisible.value = value)}
           onLocate={handleLocate}
           onRun-runtime={runtimeSelfCheck.run}
+          onAi-diagnose={openDiagnose}
+        />
+        <AiDiagnoseAssistant
+          modelValue={diagnoseVisible.value}
+          target={diagnoseTarget.value}
+          anchor={diagnoseAnchor.value}
+          page={pageStore}
+          styleSets={styleSets.value.length ? styleSets.value : undefined}
+          runtimeReport={runtimeSelfCheck.report.value}
+          onUpdate:modelValue={(value: boolean) => (diagnoseVisible.value = value)}
+          onLocate={handleDiagnoseLocate}
         />
       </>
     );

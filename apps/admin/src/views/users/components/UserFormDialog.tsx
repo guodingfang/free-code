@@ -1,8 +1,8 @@
 import { defineComponent, reactive, ref, watch, computed } from 'vue';
-import { ElButton, ElMessage } from 'element-plus';
+import { ElMessage } from 'element-plus';
 import type { RoleItem, UserItem } from '@free-code/types';
 import { createUserApi, updateUserApi } from '@/api';
-import { Dialog, FormList } from '@free-code/ui';
+import { Button, Dialog, FormList } from '@free-code/ui';
 import type { FormSchema } from '@free-code/ui';
 
 interface UserForm {
@@ -143,11 +143,11 @@ export default defineComponent({
         {{
           default: () => <FormList schema={schema.value} modelValue={form} labelWidth="90px" />,
           footer: () => (
-            <div>
-              <ElButton onClick={handleClose}>取消</ElButton>
-              <ElButton type="primary" loading={submitting.value} onClick={handleSubmit}>
+            <div class="flex justify-end gap-2">
+              <Button onClick={handleClose}>取消</Button>
+              <Button type="primary" loading={submitting.value} onClick={handleSubmit}>
                 保存
-              </ElButton>
+              </Button>
             </div>
           ),
         }}

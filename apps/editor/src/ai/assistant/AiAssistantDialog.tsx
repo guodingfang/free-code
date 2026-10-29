@@ -3,7 +3,7 @@ import { ElMessage } from 'element-plus';
 import { Dialog } from '@free-code/ui';
 import { usePageStore } from '@free-code/store';
 import { Sparkles } from '@free-code/icons';
-import { aiAssistantPrompts, aiAssistantWelcome } from '@/ai/prompts';
+import { aiAssistantPrompts, aiAssistantWelcome } from '../prompts';
 import { useAiAssistant, type AiChatExpose } from './useAiAssistant';
 import { useAiConversations } from './useAiConversations';
 

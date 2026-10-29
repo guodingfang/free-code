@@ -1,8 +1,15 @@
 import { computed, defineComponent, ref } from 'vue';
-import { ElCheckbox, ElScrollbar } from 'element-plus';
+import { ElCheckbox, ElMessage, ElScrollbar } from 'element-plus';
 import type { CheckboxValueType } from 'element-plus';
 import { useDataStore, usePageStore } from '@free-code/store';
 import type { ApiDefinition } from '@free-code/types';
+import { RenderIcon } from '@free-code/icons';
+import { createId } from '@free-code/utils';
+import { AiInlineAssistant } from '@free-code/ai/assistant';
+import { buildApiDraftContext, parseApiDraft } from '@free-code/ai/drafts';
+import type { ApiDraft } from '@free-code/ai/drafts';
+import { API_DRAFT_SCENE } from '@free-code/ai/scenes';
+import { apiArgDefaultMode, hasApiArgs, rowsToApiArgs } from '@/components/ApiArgsEditor';
 import ApiDialog from './ApiDialog';
 import ImportDataSourceDialog from './ImportDataSourceDialog';
 import { countInterceptorRules, countRules } from './utils';
@@ -12,7 +19,7 @@ import DataPreviewDialog from '@/components/DataPreviewDialog';
 import { Button, PanelEmpty, PanelToolbar } from '@free-code/ui';
 import { confirmDelete } from '@/utils/confirm';
 import { useMultiSelect } from '@/composables/useMultiSelect';
-import { hintTextClass } from '../../../../styles/editorUi';
+import { hintTextClass, moduleHeaderClass } from '../../../../styles/editorUi';
 
 const grow = 'flex-1';
 const listClass = 'flex flex-col gap-2 pt-2.5 px-3 pb-4';
@@ -41,6 +48,60 @@ export default defineComponent({
 
     const apis = computed(() => pageStore.apis || {});
     const list = computed(() => Object.values(apis.value));
+
+    // —— AI 生成数据源：粘贴 cURL / 接口文档即可生成一条新的 api 数据源 ——
+    const aiVisible = ref(false);
+    const aiAnchor = ref<HTMLElement | null>(null);
+    const openAi = (event: MouseEvent) => {
+      aiAnchor.value = event.currentTarget as HTMLElement;
+      aiVisible.value = true;
+    };
+
+    const buildContext = () =>
+      buildApiDraftContext({
+        variables: (pageStore.variables || []).map((variable) => ({
+          name: variable.name,
+          type: variable.type,
+          description: variable.description,
+        })),
+      });
+
+    /** 重名时追加序号，避免列表里出现两条同名数据源 */
+    const uniqueApiName = (name: string) => {
+      const used = new Set(list.value.map((api) => api.name));
+      if (!used.has(name)) return name;
+      let index = 2;
+      while (used.has(`${name} ${index}`)) index += 1;
+      return `${name} ${index}`;
+    };
+
+    /** 应用草稿即新增数据源（默认页面加载时自动请求），后续仍可在弹框中调整 */
+    const applyDraft = (value: unknown) => {
+      const draft = value as ApiDraft | null;
+      if (!draft) return;
+      const id = createId('api', 6);
+      const method = draft.method || 'GET';
+      const definition: ApiDefinition = {
+        id,
+        name: uniqueApiName(draft.name || 'AI 生成接口'),
+        sourceType: 'api',
+        autoLoad: true,
+        method,
+        url: draft.url || '',
+        result: {
+          code: draft.result?.code || 'code',
+          codeValue: draft.result?.codeValue ?? 0,
+          data: draft.result?.data || 'data',
+          msg: draft.result?.msg || 'msg',
+        },
+      };
+      if (draft.description) definition.description = draft.description;
+      const requestArgs = rowsToApiArgs(draft.requestArgs || [], apiArgDefaultMode(method));
+      if (hasApiArgs(requestArgs)) definition.requestArgs = requestArgs;
+      if (draft.contract) definition.contract = draft.contract;
+      pageStore.upsertApi(definition);
+      ElMessage.success(`已生成数据源「${definition.name}」，可点击编辑继续调整`);
+    };
 
     const startCreate = () => {
       editingApi.value = null;
@@ -161,12 +222,15 @@ export default defineComponent({
 
     return () => (
       <div class="flex flex-col h-full">
-        <PanelToolbar>
+        <PanelToolbar class={moduleHeaderClass}>
           <Button type="primary" size="small" onClick={startCreate}>
             新增
           </Button>
           <Button size="small" onClick={() => (importVisible.value = true)}>
             从模块导入
+          </Button>
+          <Button size="small" text type="primary" title="AI 生成数据源" onClick={openAi}>
+            <RenderIcon icon="lucide:sparkles" size={13} />
           </Button>
 
           <div class={grow} />
@@ -180,11 +244,9 @@ export default defineComponent({
                 >
                   全选
                 </ElCheckbox>
-                <span class={hintTextClass}>已选 {selectedCount()}</span>
               </>
             ) : (
               <>
-                <span class={hintTextClass}>{list.value.length} 项</span>
                 <Button size="small" text type="primary" onClick={toggleMulti}>
                   多选
                 </Button>
@@ -195,7 +257,11 @@ export default defineComponent({
 
         <ElScrollbar class="flex-1 min-h-0">
           {list.value.length === 0 ? (
-            <PanelEmpty icon="lucide:plug" title="暂无数据源" hint="点击「新增」配置接口，或从模块导入已有数据源" />
+            <PanelEmpty
+              icon="lucide:plug"
+              title="暂无数据源"
+              hint="点击「新增」配置接口、从模块导入，或点星标按钮粘贴 cURL 生成"
+            />
           ) : (
             <div class={listClass}>
               {list.value.map((api, index) => {
@@ -229,6 +295,8 @@ export default defineComponent({
 
         {multiMode.value ? (
           <div class={opRow}>
+            <span class={hintTextClass}>已选 {selectedCount()}</span>
+            <div class={grow} />
             <Button size="small" type="danger" disabled={selectedCount() === 0} onClick={removeSelected}>
               删除选中
             </Button>
@@ -244,6 +312,25 @@ export default defineComponent({
           readonly={readonlyApi.value}
           editableContract={readonlyApi.value}
           initialTab={initialTab.value}
+        />
+        <AiInlineAssistant
+          modelValue={aiVisible.value}
+          onUpdate:modelValue={(visible: boolean) => (aiVisible.value = visible)}
+          anchor={aiAnchor.value}
+          title="AI 生成数据源"
+          description="粘贴 cURL / 接口文档 / 样例响应，AI 会整理成新的 api 数据源；生成后可在编辑弹框里继续调整。"
+          hint="应用会新增一条数据源，默认页面加载时自动请求；已有的数据源不会被修改。"
+          applyLabel="生成数据源"
+          sceneRule={API_DRAFT_SCENE}
+          buildContext={buildContext}
+          parse={parseApiDraft}
+          onApply={applyDraft}
+          promptPlaceholder="粘贴 cURL / 接口文档 / 样例响应"
+          examples={[
+            '根据下面的 cURL 生成数据源：\ncurl -X POST https://example.com/api/device/page -H "Content-Type: application/json" -d \'{"page":1,"pageSize":20}\'',
+            'GET /api/device/{id}，返回设备详情',
+            'POST /device/page，按名称和状态分页查询设备，返回 { code, data: { list, total }, message }',
+          ]}
         />
         <ImportDataSourceDialog v-model={importVisible.value} />
         <DataPreviewDialog v-model={previewVisible.value} title={previewTitle.value} value={previewValue.value} />

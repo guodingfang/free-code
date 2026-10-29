@@ -191,6 +191,7 @@ export function useApiDialog(
 
     mockError,
     mockLiveAvailable,
+    mockSample: mockLiveData,
     fillMockFromLive,
     formatMock,
     clearMock,
@@ -212,6 +213,7 @@ export function useApiDialog(
     interceptorContextCandidates: interceptors.interceptorContextCandidates,
 
     contractDraft: contract.contractDraft,
+    responseSample: contract.responseSample,
     setContract: contract.setContract,
     inferSample: contract.inferSample,
     inferConsumed: contract.inferConsumed,

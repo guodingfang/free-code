@@ -1,9 +1,9 @@
 import { defineComponent, reactive, ref, watch } from 'vue';
-import { ElButton, ElForm, ElFormItem, ElInput, ElMessage, ElOption, ElSelect } from 'element-plus';
+import { ElForm, ElFormItem, ElInput, ElMessage, ElOption, ElSelect } from 'element-plus';
 import type { ModuleStatus } from '@free-code/types';
 import { createModuleApi } from '@/api';
 import { OFFLINE_ICON_NAMES } from '@/components/ReIcon/src/offlineIcon';
-import { Dialog, IconPicker } from '@free-code/ui';
+import { Button, Dialog, IconPicker } from '@free-code/ui';
 
 interface ModuleForm {
   code: string;
@@ -115,11 +115,11 @@ export default defineComponent({
             </ElForm>
           ),
           footer: () => (
-            <div>
-              <ElButton onClick={handleClose}>取消</ElButton>
-              <ElButton type="primary" loading={submitting.value} onClick={handleSubmit}>
+            <div class="flex justify-end gap-2">
+              <Button onClick={handleClose}>取消</Button>
+              <Button type="primary" loading={submitting.value} onClick={handleSubmit}>
                 保存
-              </ElButton>
+              </Button>
             </div>
           ),
         }}

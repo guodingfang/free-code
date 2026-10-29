@@ -1,6 +1,6 @@
 import { defineComponent, reactive, ref, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
-import { ElButton, ElMessage, ElMessageBox, ElSpace, ElTag } from 'element-plus';
+import { ElMessage, ElMessageBox, ElSpace, ElTag } from 'element-plus';
 import Back from '~icons/lucide/arrow-left';
 import Delete from '~icons/lucide/trash-2';
 import RefreshLeft from '~icons/lucide/rotate-ccw';
@@ -8,7 +8,7 @@ import type { PageMeta } from '@free-code/types';
 import { getPageListApi, restorePageApi, hardDeletePageApi } from '@/api';
 import { VxeGridWrap, TableGrid, type ITableColumn } from '@free-code/plugins/vxe-grid';
 import { useUserStore } from '@free-code/store';
-import { Card, Page, Pagination, SearchForm, type FormSchemaItem } from '@free-code/ui';
+import { Button, Card, Page, Pagination, SearchForm, type FormSchemaItem } from '@free-code/ui';
 
 const STATUS_LABEL: Record<string, string> = { draft: '草稿', published: '已发布', offline: '已下线' };
 
@@ -122,10 +122,10 @@ export default defineComponent({
           <VxeGridWrap columns={columns} data={list.value} loading={loading.value} autoHeight>
             {{
               'grid-header': () => (
-                <ElButton link onClick={() => router.push('/admin/pages')}>
+                <Button link onClick={() => router.push('/admin/pages')}>
                   <Back />
                   返回页面管理
-                </ElButton>
+                </Button>
               ),
               'grid-footer': () => (
                 <Pagination
@@ -145,14 +145,14 @@ export default defineComponent({
                     status: ({ row }: any) => <ElTag size="small">{STATUS_LABEL[row.status]}</ElTag>,
                     action: ({ row }: any) => (
                       <ElSpace>
-                        <ElButton size="small" link type="success" onClick={() => handleRestore(row)}>
+                        <Button size="small" link type="success" onClick={() => handleRestore(row)}>
                           <RefreshLeft />
                           恢复
-                        </ElButton>
-                        <ElButton size="small" link type="danger" onClick={() => handleHardDelete(row)}>
+                        </Button>
+                        <Button size="small" link type="danger" onClick={() => handleHardDelete(row)}>
                           <Delete />
                           彻底删除
-                        </ElButton>
+                        </Button>
                       </ElSpace>
                     ),
                   }}

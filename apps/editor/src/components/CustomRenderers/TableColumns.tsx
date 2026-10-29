@@ -4,14 +4,22 @@ import {
   ElFormItem,
   ElInput,
   ElInputNumber,
+  ElMessage,
+  ElMessageBox,
   ElOption,
   ElSelect,
   ElSwitch,
 } from 'element-plus';
-import { defineComponent, PropType } from 'vue';
+import { defineComponent, PropType, ref } from 'vue';
 import { useDrag, useDrop } from 'vue3-dnd';
 import { Button } from '@free-code/ui';
+import { RenderIcon } from '@free-code/icons';
 import { confirmDelete } from '@/utils/confirm';
+import { useApiResponseFields } from '@/composables/useApiResponseFields';
+import { AiInlineAssistant } from '@free-code/ai/assistant';
+import { buildStructureContext, parseStructureDraft } from '@free-code/ai/drafts';
+import type { StructureDraft } from '@free-code/ai/drafts';
+import { STRUCTURE_SCENE } from '@free-code/ai/scenes';
 import StructureScriptField from './StructureScriptField';
 
 const FormItemStyle = 'pl-4 pr-4 mb-2!';
@@ -196,6 +204,50 @@ export default defineComponent({
   },
   emits: ['update:modelValue'],
   setup(props, { emit }) {
+    const fields = useApiResponseFields(props.formData);
+    const aiVisible = ref(false);
+    const aiAnchor = ref<HTMLElement | null>(null);
+
+    const hasEnabledScript = () =>
+      Boolean(String(props.formData?.columnsScript || '').trim()) && props.formData?.columnsScriptEnabled !== false;
+
+    const openAi = async (event: MouseEvent) => {
+      if (hasEnabledScript()) {
+        try {
+          await ElMessageBox.confirm(
+            '当前已启用结构脚本，AI 生成的是静态列，应用后会关闭脚本（源码保留）。是否继续？',
+            '结构脚本已启用',
+            { type: 'warning' },
+          );
+        } catch {
+          return;
+        }
+      }
+      aiAnchor.value = event.currentTarget as HTMLElement;
+      aiVisible.value = true;
+    };
+
+    const knownKeys = () => (fields.rowKeys.value.length ? fields.rowKeys.value : fields.candidateKeys.value);
+
+    const buildContext = () =>
+      buildStructureContext({
+        target: 'table',
+        props: props.formData,
+        rowKeys: fields.rowKeys.value,
+        candidateKeys: fields.candidateKeys.value,
+        rows: fields.dataRows.value,
+        contract: fields.definition.value?.contract,
+      });
+
+    const applyDraft = (value: unknown) => {
+      const draft = value as StructureDraft;
+      if (!draft.columns?.length) return;
+      if (hasEnabledScript()) props.formData.columnsScriptEnabled = false;
+      emit('update:modelValue', draft.columns);
+      if (draft.dataField !== undefined) props.formData.dataField = draft.dataField;
+      ElMessage.success('已替换表格列配置');
+    };
+
     const handleReorder = (fromIndex: number, toIndex: number) => {
       const columns = [...(props.modelValue as any[])];
       const [moved] = columns.splice(fromIndex, 1);
@@ -242,13 +294,35 @@ export default defineComponent({
             />
           ))}
         </ElCollapse>
-        <Button class="w-4/5" type="primary" plain onClick={handleAdd}>
-          + 添加列
-        </Button>
+        <div class="flex w-4/5 gap-2">
+          <Button class="flex-1" type="primary" plain onClick={handleAdd}>
+            + 添加列
+          </Button>
+          <Button class="shrink-0" title="AI 生成列" onClick={(event: MouseEvent) => void openAi(event)}>
+            <RenderIcon icon="lucide:sparkles" size={13} />
+          </Button>
+        </div>
         {/* 结构脚本属于「列配置」：脚本生成的就是 columns，放在列表之后最贴近它的语义 */}
         <div class="w-full">
           <StructureScriptField formData={props.formData} target="table" />
         </div>
+        <AiInlineAssistant
+          modelValue={aiVisible.value}
+          onUpdate:modelValue={(visible: boolean) => (aiVisible.value = visible)}
+          anchor={aiAnchor.value}
+          title="AI 生成表格列"
+          description="根据已绑定接口的样例行/契约，或一句需求，生成完整列配置；应用后会替换当前列。"
+          hint="未绑定接口时只能在需求里描述字段。"
+          promptPlaceholder="例如：按样例数据生成列，金额右对齐，时间列宽 180 且可排序"
+          examples={[
+            '按样例数据生成列，字段名用 title，金额右对齐，时间列宽 180 并支持排序',
+            '只保留设备名称、状态、创建时间三列，状态居中',
+          ]}
+          sceneRule={STRUCTURE_SCENE}
+          buildContext={buildContext}
+          parse={(done) => parseStructureDraft(done, 'table', knownKeys())}
+          onApply={applyDraft}
+        />
       </div>
     );
   },

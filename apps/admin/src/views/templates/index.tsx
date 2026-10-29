@@ -1,5 +1,5 @@
 import { defineComponent, reactive, ref, onMounted } from 'vue';
-import { ElButton, ElMessage, ElMessageBox, ElSpace } from 'element-plus';
+import { ElMessage, ElMessageBox, ElSpace } from 'element-plus';
 import Delete from '~icons/lucide/trash-2';
 import Download from '~icons/lucide/download';
 import type { TemplateItem } from '@free-code/types';
@@ -7,7 +7,7 @@ import { getTemplateListApi, deleteTemplateApi, createPageFromTemplateApi } from
 import { VxeGridWrap, TableGrid, type ITableColumn } from '@free-code/plugins/vxe-grid';
 import { useUserStore } from '@free-code/store';
 import { openEditor } from '@/utils/open';
-import { Card, Page, Pagination, SearchForm, type FormSchemaItem } from '@free-code/ui';
+import { Button, Card, Page, Pagination, SearchForm, type FormSchemaItem } from '@free-code/ui';
 
 export default defineComponent({
   name: 'TemplateManage',
@@ -135,14 +135,14 @@ export default defineComponent({
                   {{
                     action: ({ row }: any) => (
                       <ElSpace>
-                        <ElButton size="small" link type="primary" onClick={() => handleCreatePage(row)}>
+                        <Button size="small" link type="primary" onClick={() => handleCreatePage(row)}>
                           <Download />
                           用模板建页面
-                        </ElButton>
-                        <ElButton size="small" link type="danger" onClick={() => handleDelete(row)}>
+                        </Button>
+                        <Button size="small" link type="danger" onClick={() => handleDelete(row)}>
                           <Delete />
                           删除
-                        </ElButton>
+                        </Button>
                       </ElSpace>
                     ),
                   }}

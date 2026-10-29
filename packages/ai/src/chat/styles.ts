@@ -1,35 +1,15 @@
 import { css } from '@emotion/css';
+import { aiTokens } from '../styles/tokens';
 
 /**
- * 共享样式。
+ * 对话区样式。
  *
- * 共享包不使用 Tailwind：颜色全部走运行时 CSS 变量（由编辑器 / admin 的 token 注入），
  * `--elx-*` 是 vue-element-plus-x 自己的变量，需要做一层映射。
- *
  * 组件样式带 `data-v-*` 作用域（每条规则多一层属性选择器），覆盖内部节点时统一用 `&&`
  * 再抬一级权重，避免依赖样式注入顺序。
  */
 
-export const aiTokens = {
-  surface: 'var(--background-color, var(--el-bg-color, #ffffff))',
-  subtle: 'var(--background-color-subtle, var(--el-fill-color-light, #f4f4f5))',
-  /** 画布色：比表面更暗一档，用来托起卡片 / 代码块 */
-  emphasis: 'var(--background-color-emphasis, var(--el-bg-color-page, #ececee))',
-  border: 'var(--border-color-light, var(--el-border-color-light, #ececee))',
-  borderStrong: 'var(--border-color, var(--el-border-color, #e4e4e7))',
-  textPrimary: 'var(--foreground-color, var(--el-text-color-regular, #3f3f46))',
-  textEmphasis: 'var(--foreground-color-emphasis, var(--el-text-color-primary, #18181b))',
-  textSecondary: 'var(--foreground-color-secondary, var(--el-text-color-secondary, #71717a))',
-  textDisabled: 'var(--foreground-color-disabled, var(--el-text-color-placeholder, #a1a1aa))',
-  primary: 'var(--primary-color, var(--el-color-primary, #3185dc))',
-  primaryHover: 'var(--primary-color-hover, var(--el-color-primary-light-3, #2b76c4))',
-  primaryForeground: 'var(--primary-color-foreground, #ffffff)',
-  warning: 'var(--warning-color, var(--el-color-warning, #e6a23c))',
-  success: 'var(--success-color, var(--el-color-success, #67c23a))',
-  danger: 'var(--danger-color, var(--el-color-danger, #f56c6c))',
-  shadowSm: 'var(--shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.05), 0 1px 3px rgba(0, 0, 0, 0.06))',
-  shadowFocus: 'var(--shadow-focus, 0 0 0 3px rgba(49, 133, 220, 0.25))',
-} as const;
+export { aiTokens };
 
 const {
   surface,

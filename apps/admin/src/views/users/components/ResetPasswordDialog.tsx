@@ -1,7 +1,7 @@
 import { defineComponent, ref, watch } from 'vue';
-import { ElButton, ElForm, ElFormItem, ElInput, ElMessage } from 'element-plus';
+import { ElForm, ElFormItem, ElInput, ElMessage } from 'element-plus';
 import { resetUserPasswordApi } from '@/api';
-import { Dialog } from '@free-code/ui';
+import { Button, Dialog } from '@free-code/ui';
 
 /** 重置用户密码弹窗：确认后调用 resetUserPassword，成功后 emit saved */
 export default defineComponent({
@@ -75,11 +75,11 @@ export default defineComponent({
             </div>
           ),
           footer: () => (
-            <div>
-              <ElButton onClick={handleClose}>取消</ElButton>
-              <ElButton type="primary" loading={submitting.value} onClick={handleReset}>
+            <div class="flex justify-end gap-2">
+              <Button onClick={handleClose}>取消</Button>
+              <Button type="primary" loading={submitting.value} onClick={handleReset}>
                 确认重置
-              </ElButton>
+              </Button>
             </div>
           ),
         }}

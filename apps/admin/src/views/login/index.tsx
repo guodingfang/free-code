@@ -1,9 +1,10 @@
 import { defineComponent, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { ElForm, ElFormItem, ElInput, ElButton, ElMessage } from 'element-plus';
+import { ElForm, ElFormItem, ElInput, ElMessage } from 'element-plus';
 import User from '~icons/lucide/user';
 import Lock from '~icons/lucide/lock';
 import { useUserStore } from '@free-code/store';
+import { Button } from '@free-code/ui';
 import { usePermissionStoreHook } from '@/store/modules/permission';
 
 export default defineComponent({
@@ -69,9 +70,9 @@ export default defineComponent({
                 v-slots={{ prefix: () => <Lock /> }}
               />
             </ElFormItem>
-            <ElButton type="primary" size="large" loading={loading.value} onClick={handleLogin} class="mt-2 w-full">
+            <Button type="primary" size="large" loading={loading.value} onClick={handleLogin} class="mt-2 w-full">
               登 录
-            </ElButton>
+            </Button>
           </ElForm>
           <div class="mt-5 rounded-lg bg-background-subtle px-3 py-2 text-center text-[12px] leading-[1.7] text-foreground-secondary">
             演示账号：admin / admin123

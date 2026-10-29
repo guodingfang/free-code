@@ -1,6 +1,6 @@
 import { computed, defineComponent, PropType, ref } from 'vue';
-import { ElButton } from 'element-plus';
 import { css } from '@emotion/css';
+import { Button } from '@free-code/ui';
 import type { AiChatMessage } from '../../types';
 import { aiTokens } from '../styles';
 import AiMarkdown, { toCodeFence } from './AiMarkdown';
@@ -300,7 +300,7 @@ export default defineComponent({
             <div class={actionsCss}>
               <div class={actionsGroupCss}>
                 {hasStructure.value ? (
-                  <ElButton
+                  <Button
                     link
                     type="primary"
                     size="small"
@@ -309,19 +309,19 @@ export default defineComponent({
                     }}
                   >
                     {structureOpen.value ? '收起结构' : '查看结构'}
-                  </ElButton>
+                  </Button>
                 ) : null}
               </div>
               <div class={actionsGroupCss}>
                 {canRetry.value ? (
-                  <ElButton size="small" onClick={() => emit('retry')}>
+                  <Button size="small" onClick={() => emit('retry')}>
                     重试
-                  </ElButton>
+                  </Button>
                 ) : null}
                 {props.showApply ? (
-                  <ElButton type="primary" size="small" disabled={!canApply.value} onClick={() => emit('apply')}>
+                  <Button type="primary" size="small" disabled={!canApply.value} onClick={() => emit('apply')}>
                     {message.applied ? '已应用' : props.applyLabel}
-                  </ElButton>
+                  </Button>
                 ) : null}
               </div>
             </div>

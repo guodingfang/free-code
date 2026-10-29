@@ -243,6 +243,9 @@ importers:
       '@free-code/components':
         specifier: workspace:*
         version: link:../../packages/components
+      '@free-code/icons':
+        specifier: workspace:*
+        version: link:../../packages/icons
       '@free-code/plugins':
         specifier: workspace:*
         version: link:../../packages/plugins
@@ -580,6 +583,18 @@ importers:
       '@emotion/css':
         specifier: 'catalog:'
         version: 11.13.5
+      '@free-code/icons':
+        specifier: workspace:*
+        version: link:../icons
+      '@free-code/page-inspector':
+        specifier: workspace:*
+        version: link:../page-inspector
+      '@free-code/types':
+        specifier: workspace:*
+        version: link:../types
+      '@free-code/ui':
+        specifier: workspace:*
+        version: link:../ui
       element-plus:
         specifier: 'catalog:'
         version: 2.14.3(vue@3.5.40(typescript@5.9.3))

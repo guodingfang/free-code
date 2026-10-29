@@ -1,7 +1,8 @@
 import { computed, defineComponent, ref, type PropType } from 'vue';
-import { ElButton, ElTooltip } from 'element-plus';
+import { ElTooltip } from 'element-plus';
 import { css, cx } from '@emotion/css';
 import type { RequestInterceptors } from '@free-code/types';
+import { Button } from '../General/Button';
 import ConfigDialog from './ConfigDialog';
 import { countAll } from './ruleMeta';
 import type { ContextCandidate } from './contextCandidates';
@@ -141,7 +142,7 @@ export default defineComponent({
 
     const renderButton = () =>
       btnLabel.value ? (
-        <ElButton
+        <Button
           type={props.readonly ? undefined : 'primary'}
           text
           size="small"
@@ -149,7 +150,7 @@ export default defineComponent({
           onClick={() => (dialogVisible.value = true)}
         >
           {btnLabel.value}
-        </ElButton>
+        </Button>
       ) : null;
 
     return () => (

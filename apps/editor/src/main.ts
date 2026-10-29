@@ -1,8 +1,9 @@
 import { createApp } from 'vue';
 import { createPinia } from 'pinia';
+import { configureAiRuntime } from '@free-code/ai/assistant';
 import { bootstrapFromTicket, configureUserAuthApi, useUserStore } from '@free-code/store';
-import { dismissAppLoading } from '@free-code/utils';
-import { currentUserApi, exchangeTicketApi, loginApi, logoutApi, requestTicketApi } from '@/api';
+import { dismissAppLoading, getAccessToken } from '@free-code/utils';
+import { currentUserApi, exchangeTicketApi, getAiConfigApi, loginApi, logoutApi, requestTicketApi } from '@/api';
 import App from '@/App';
 import router from '@/router';
 // Tailwind v4 入口（theme + utilities + normalize 进 base 层），见 src/style/tailwind.css
@@ -18,6 +19,13 @@ configureUserAuthApi({
   requestTicket: requestTicketApi,
   exchangeTicket: exchangeTicketApi,
   logout: logoutApi,
+});
+
+// `@free-code/ai` 不直连任何一端的 api 层：能力探测与流式鉴权由应用注入。
+configureAiRuntime({
+  fetchConfig: getAiConfigApi,
+  accessToken: getAccessToken,
+  apiBaseURL: import.meta.env.VITE_BASE_URL || '/api',
 });
 
 /**

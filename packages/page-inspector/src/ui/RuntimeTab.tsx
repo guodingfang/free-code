@@ -11,6 +11,7 @@ import type {
   RuntimeSelfCheckRunOptions,
 } from '../runtime/types';
 import IssueList from './IssueList';
+import DiagnoseButton from './DiagnoseButton';
 import {
   requestDurationClass,
   requestGroupHeadClass,
@@ -126,6 +127,11 @@ export default defineComponent({
     },
     onLocate: {
       type: Function as PropType<(payload: PageInspectorLocatePayload) => void>,
+      default: undefined,
+    },
+    /** 传入时在结果列表的筛选行右侧显示 AI 诊断入口 */
+    onDiagnose: {
+      type: Function as PropType<(event: MouseEvent) => void>,
       default: undefined,
     },
   },
@@ -403,6 +409,16 @@ export default defineComponent({
                 hint="问题按来源归类：接口失败、事件动作失败、渲染异常、数据为空、变量没有值、引擎告警与超时。"
                 emptyTitle="运行正常"
                 emptyDescription="自动加载数据源、事件动作、表达式与变量写入均未发现异常。"
+                v-slots={{
+                  actions: props.onDiagnose
+                    ? () => (
+                        <DiagnoseButton
+                          disabled={!report.issues.length}
+                          onClick={(event: MouseEvent) => props.onDiagnose?.(event)}
+                        />
+                      )
+                    : undefined,
+                }}
               />
             </div>
           ) : !props.running ? (

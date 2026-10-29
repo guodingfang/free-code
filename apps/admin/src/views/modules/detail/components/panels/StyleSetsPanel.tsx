@@ -1,6 +1,7 @@
 import { defineComponent } from 'vue';
 import type { PropType } from 'vue';
-import { ElButton, ElOption, ElSelect, ElTag, ElTooltip } from 'element-plus';
+import { Button } from '@free-code/ui';
+import { ElOption, ElSelect, ElTag, ElTooltip } from 'element-plus';
 import ArrowDown from '~icons/lucide/chevron-down';
 import ArrowUp from '~icons/lucide/chevron-up';
 import Delete from '~icons/lucide/trash-2';
@@ -87,7 +88,7 @@ export default defineComponent({
                   </div>
                   <div class={styleSetActionsClass}>
                     <ElTooltip content="上移（降低优先级）" placement="top">
-                      <ElButton
+                      <Button
                         size="small"
                         text
                         icon={ArrowUp}
@@ -96,7 +97,7 @@ export default defineComponent({
                       />
                     </ElTooltip>
                     <ElTooltip content="下移（提高优先级）" placement="top">
-                      <ElButton
+                      <Button
                         size="small"
                         text
                         icon={ArrowDown}
@@ -105,7 +106,7 @@ export default defineComponent({
                       />
                     </ElTooltip>
                     <ElTooltip content="移除" placement="top">
-                      <ElButton size="small" text type="danger" icon={Delete} onClick={() => props.onRemove(link.id)} />
+                      <Button size="small" text type="danger" icon={Delete} onClick={() => props.onRemove(link.id)} />
                     </ElTooltip>
                   </div>
                 </div>
@@ -131,9 +132,9 @@ export default defineComponent({
                   <ElOption key={styleSet.id} label={`${styleSet.name}（${styleSet.code}）`} value={styleSet.id} />
                 ))}
               </ElSelect>
-              <ElButton type="primary" plain icon={Plus} disabled={!props.pendingStyleSetId} onClick={props.onAdd}>
+              <Button type="primary" plain icon={Plus} disabled={!props.pendingStyleSetId} onClick={props.onAdd}>
                 添加
-              </ElButton>
+              </Button>
               <span class="text-xs text-foreground-secondary">
                 {props.availableStyleSets.length ? '新添加的样式集排在末尾，优先级更高' : '已关联全部可用样式集'}
               </span>

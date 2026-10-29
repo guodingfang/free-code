@@ -1,11 +1,11 @@
 import { defineComponent, reactive, ref, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
-import { ElButton, ElMessage, ElMessageBox, ElSpace, ElTag } from 'element-plus';
+import { ElMessage, ElMessageBox, ElSpace, ElTag } from 'element-plus';
 import Plus from '~icons/lucide/plus';
 import type { ModuleItem, ModuleStatus } from '@free-code/types';
 import { getModuleListApi, deleteModuleApi } from '@/api';
 import { VxeGridWrap, TableGrid, type ITableColumn } from '@free-code/plugins/vxe-grid';
-import { Card, Page, Pagination, SearchForm, type FormSchemaItem } from '@free-code/ui';
+import { Button, Card, Page, Pagination, SearchForm, type FormSchemaItem } from '@free-code/ui';
 import ModuleFormDialog from './components/ModuleFormDialog';
 
 const STATUS_LABEL: Record<string, string> = { enabled: '启用', disabled: '停用' };
@@ -132,10 +132,10 @@ export default defineComponent({
           <VxeGridWrap columns={columns} data={list.value} loading={loading.value} autoHeight>
             {{
               'grid-header': () => (
-                <ElButton type="primary" onClick={openCreate}>
+                <Button type="primary" onClick={openCreate}>
                   <Plus />
                   新建模块
-                </ElButton>
+                </Button>
               ),
               'grid-footer': () => (
                 <Pagination
@@ -161,12 +161,12 @@ export default defineComponent({
                     description: ({ row }: any) => <span class="text-left">{row.description || '—'}</span>,
                     action: ({ row }: any) => (
                       <ElSpace>
-                        <ElButton size="small" link type="primary" onClick={() => openDetail(row)}>
+                        <Button size="small" link type="primary" onClick={() => openDetail(row)}>
                           配置
-                        </ElButton>
-                        <ElButton size="small" link type="danger" onClick={() => handleDelete(row)}>
+                        </Button>
+                        <Button size="small" link type="danger" onClick={() => handleDelete(row)}>
                           删除
-                        </ElButton>
+                        </Button>
                       </ElSpace>
                     ),
                   }}

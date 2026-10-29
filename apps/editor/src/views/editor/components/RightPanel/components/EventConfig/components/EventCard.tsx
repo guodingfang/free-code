@@ -1,9 +1,16 @@
-import { defineComponent } from 'vue';
+import { defineComponent, ref } from 'vue';
 import type { PropType } from 'vue';
-import { ElCheckbox } from 'element-plus';
+import { ElCheckbox, ElMessage } from 'element-plus';
 import type { CheckboxValueType } from 'element-plus';
 import { Button, JsonViewer } from '@free-code/ui';
 import { RenderIcon } from '@free-code/icons';
+import { useEditorStore, usePageStore } from '@free-code/store';
+import type { ApiDefinition, PageVariable } from '@free-code/types';
+import type { AiStreamDone } from '@free-code/ai/stream';
+import { AiInlineAssistant } from '@free-code/ai/assistant';
+import { buildActionContext, formatActionPreview, parseActionDraft } from '@free-code/ai/drafts';
+import type { ActionDraft } from '@free-code/ai/drafts';
+import { ACTION_SCENE } from '@free-code/ai/scenes';
 import type { EventConfigApi } from '../composables/useEventConfig';
 import { card, cardTitle, emptyHint, label, opRow, spacer, titleRow } from '../styles';
 import ActionRow from './ActionRow';
@@ -16,6 +23,46 @@ export default defineComponent({
     event: { type: Object as PropType<{ value: string; name: string }>, required: true },
   },
   setup(props) {
+    const pageStore = usePageStore();
+    const editorStore = useEditorStore();
+    const aiVisible = ref(false);
+    const aiAnchor = ref<HTMLElement | null>(null);
+    // 发送时的接口 / 变量快照：解析时按同一份数据校验模型输出
+    let sentApis: Record<string, ApiDefinition> = {};
+    let sentVariables: PageVariable[] = [];
+
+    const buildContext = () => {
+      const element = props.api.selected.value;
+      sentApis = pageStore.apis || {};
+      sentVariables = pageStore.variables || [];
+      return buildActionContext({
+        element: element ? { id: element.id, type: element.type, name: element.name } : null,
+        event: { eventName: props.event.value, label: props.event.name },
+        currentActions: props.api.findBinding(props.event.value)?.actions || [],
+        apis: sentApis,
+        variables: sentVariables,
+      });
+    };
+
+    const parse = (done: AiStreamDone) => parseActionDraft(done, sentApis, sentVariables);
+
+    const applyDraft = (value: unknown) => {
+      const draft = value as ActionDraft;
+      const elementId = props.api.selected.value?.id;
+      if (!elementId || !draft?.items?.length) {
+        ElMessage.info('没有可应用的动作');
+        return;
+      }
+      const applied = editorStore.applyElementEventActions({
+        elementId,
+        eventName: props.event.value,
+        nickName: props.event.name,
+        actions: draft.items.map((item) => item.action),
+      });
+      if (applied) ElMessage.success(`已应用 ${draft.items.length} 个动作`);
+      else ElMessage.warning('没有可应用的动作');
+    };
+
     return () => {
       const api = props.api;
       const event = props.event;
@@ -29,23 +76,34 @@ export default defineComponent({
             <div class={cardTitle}>{event.name}</div>
             <div class={spacer} />
             {inMulti ? (
+              <ElCheckbox
+                modelValue={all}
+                indeterminate={count > 0 && !all}
+                onUpdate:modelValue={(value: CheckboxValueType) => api.toggleAll(event.value, actions, value === true)}
+              >
+                全选
+              </ElCheckbox>
+            ) : (
               <>
-                <ElCheckbox
-                  modelValue={all}
-                  indeterminate={count > 0 && !all}
-                  onUpdate:modelValue={(value: CheckboxValueType) =>
-                    api.toggleAll(event.value, actions, value === true)
-                  }
+                <Button
+                  size="small"
+                  text
+                  type="primary"
+                  title="AI 生成动作"
+                  onClick={(event: MouseEvent) => {
+                    aiAnchor.value = event.currentTarget as HTMLElement;
+                    aiVisible.value = true;
+                  }}
                 >
-                  全选
-                </ElCheckbox>
-                <span class={label}>已选 {count}</span>
+                  <RenderIcon icon="lucide:sparkles" size={13} />
+                </Button>
+                {actions.length ? (
+                  <Button size="small" text type="primary" onClick={() => api.toggleMulti(event.value)}>
+                    多选
+                  </Button>
+                ) : null}
               </>
-            ) : actions.length ? (
-              <Button size="small" text type="primary" onClick={() => api.toggleMulti(event.value)}>
-                多选
-              </Button>
-            ) : null}
+            )}
           </div>
 
           {actions.length === 0 ? <div class={emptyHint}>暂无动作</div> : null}
@@ -55,6 +113,8 @@ export default defineComponent({
 
           {inMulti ? (
             <div class={opRow}>
+              <span class={label}>已选 {count}</span>
+              <div class={spacer} />
               <Button size="small" type="danger" disabled={count === 0} onClick={() => api.removeSelected(event)}>
                 删除选中
               </Button>
@@ -78,6 +138,22 @@ export default defineComponent({
           <div class="h-45">
             <JsonViewer value={api.findBinding(event.value)} expandDepth={1} boxed />
           </div>
+
+          <AiInlineAssistant
+            modelValue={aiVisible.value}
+            onUpdate:modelValue={(visible: boolean) => (aiVisible.value = visible)}
+            anchor={aiAnchor.value}
+            title={`AI 生成动作 · ${event.name}`}
+            description="描述触发后要发生的事，AI 会按页面现有的接口与变量生成有序动作链。应用后会替换该事件已有的动作。"
+            applyLabel="应用动作"
+            sceneRule={ACTION_SCENE}
+            buildContext={buildContext}
+            parse={parse}
+            formatPreview={formatActionPreview}
+            examples={['重置查询条件后重新加载列表', '保存成功后提示并刷新列表']}
+            promptPlaceholder="描述该事件触发后的行为，如「点击查询按钮，带上表单条件请求设备列表，成功后提示查询完成」"
+            onApply={applyDraft}
+          />
         </div>
       );
     };

@@ -1,6 +1,13 @@
 import { defineComponent } from 'vue';
-import { ElCard, ElForm, ElFormItem, ElInput, ElButton, ElSelect, ElOption, ElRow, ElCol } from 'element-plus';
+import { ElCard, ElForm, ElFormItem, ElInput, ElSelect, ElOption, ElRow, ElCol } from 'element-plus';
 import { css } from '@emotion/css';
+import { Button } from '@free-code/ui';
+
+const buttonGroupCss = css({
+  display: 'flex',
+  alignItems: 'center',
+  gap: '8px',
+});
 
 export default defineComponent({
   setup() {
@@ -25,8 +32,10 @@ export default defineComponent({
                   </ElSelect>
                 </ElFormItem>
                 <ElFormItem>
-                  <ElButton type="primary">提交</ElButton>
-                  <ElButton class={css({ marginLeft: '10px' })}>重置</ElButton>
+                  <div class={buttonGroupCss}>
+                    <Button type="primary">提交</Button>
+                    <Button class={css({ marginLeft: '10px' })}>重置</Button>
+                  </div>
                 </ElFormItem>
               </ElForm>
             </ElCard>

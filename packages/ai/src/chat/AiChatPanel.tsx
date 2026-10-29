@@ -20,7 +20,7 @@ import {
   railCss,
   railHeaderCss,
   railTitleCss,
-} from './styles';
+} from './panelStyles';
 
 /** 会话列表项：编辑器把后端的 Conversation 映射成这个形状 */
 export interface AiConversationItem {

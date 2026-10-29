@@ -1,7 +1,7 @@
 import { defineComponent, reactive, ref, watch, computed } from 'vue';
 import type { PropType } from 'vue';
-import { ElButton, ElMessage } from 'element-plus';
-import { Dialog, FormList } from '@free-code/ui';
+import { ElMessage } from 'element-plus';
+import { Button, Dialog, FormList } from '@free-code/ui';
 import type { FormSchema } from '@free-code/ui';
 import { createMenuApi, updateMenuApi } from '@/api';
 import { OFFLINE_ICON_NAMES } from '@/components/ReIcon/src/offlineIcon';
@@ -147,11 +147,11 @@ export default defineComponent({
         {{
           default: () => <FormList schema={schema.value} modelValue={form} labelWidth="90px" />,
           footer: () => (
-            <div>
-              <ElButton onClick={handleClose}>取消</ElButton>
-              <ElButton type="primary" loading={saving.value} onClick={handleSave}>
+            <div class="flex justify-end gap-2">
+              <Button onClick={handleClose}>取消</Button>
+              <Button type="primary" loading={saving.value} onClick={handleSave}>
                 保存
-              </ElButton>
+              </Button>
             </div>
           ),
         }}

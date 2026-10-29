@@ -1,5 +1,5 @@
 import { defineComponent, reactive, ref, onMounted } from 'vue';
-import { ElButton, ElMessage, ElMessageBox, ElSpace, ElTag } from 'element-plus';
+import { ElMessage, ElMessageBox, ElSpace, ElTag } from 'element-plus';
 import Plus from '~icons/lucide/plus';
 import Edit from '~icons/lucide/pencil';
 import Delete from '~icons/lucide/trash-2';
@@ -7,7 +7,7 @@ import Lock from '~icons/lucide/lock';
 import type { RoleItem } from '@free-code/types';
 import { getRoleListApi, deleteRoleApi } from '@/api';
 import { VxeGridWrap, TableGrid, type ITableColumn } from '@free-code/plugins/vxe-grid';
-import { Card, Page } from '@free-code/ui';
+import { Button, Card, Page } from '@free-code/ui';
 import RoleFormDialog from './components/RoleFormDialog';
 import MenuPermissionDialog from './components/MenuPermissionDialog';
 
@@ -88,10 +88,10 @@ export default defineComponent({
                   <span class="text-[15px] font-semibold text-foreground-emphasis">角色管理</span>
                   <span class="text-xs text-foreground-secondary">共 {list.value.length} 个</span>
                   <div class="flex-1" />
-                  <ElButton type="primary" onClick={openCreate}>
+                  <Button type="primary" onClick={openCreate}>
                     <Plus />
                     新建角色
-                  </ElButton>
+                  </Button>
                 </div>
               ),
               default: ({ dynamicColumns, dynamicData, dynamicOptions }: any) => (
@@ -107,18 +107,18 @@ export default defineComponent({
                       ),
                     action: ({ row }: any) => (
                       <ElSpace>
-                        <ElButton size="small" link type="primary" onClick={() => openPerm(row)}>
+                        <Button size="small" link type="primary" onClick={() => openPerm(row)}>
                           <Lock />
                           权限
-                        </ElButton>
-                        <ElButton size="small" link onClick={() => openEdit(row)}>
+                        </Button>
+                        <Button size="small" link onClick={() => openEdit(row)}>
                           <Edit />
                           编辑
-                        </ElButton>
-                        <ElButton size="small" link type="danger" onClick={() => handleDelete(row)}>
+                        </Button>
+                        <Button size="small" link type="danger" onClick={() => handleDelete(row)}>
                           <Delete />
                           删除
-                        </ElButton>
+                        </Button>
                       </ElSpace>
                     ),
                   }}

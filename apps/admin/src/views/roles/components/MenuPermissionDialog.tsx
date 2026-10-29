@@ -1,8 +1,8 @@
 import { defineComponent, ref, watch, nextTick, onMounted } from 'vue';
-import { ElTree, ElButton, ElMessage } from 'element-plus';
+import { ElTree, ElMessage } from 'element-plus';
 import type { RoleItem, MenuItem } from '@free-code/types';
 import { getMenuListApi, updateRoleApi } from '@/api';
-import { Dialog } from '@free-code/ui';
+import { Button, Dialog } from '@free-code/ui';
 import EmptyState from '@/components/EmptyState';
 
 /** 将扁平菜单列表转为 ElTree 数据格式 */
@@ -126,11 +126,11 @@ export default defineComponent({
             </div>
           ),
           footer: () => (
-            <div>
-              <ElButton onClick={() => emit('update:modelValue', false)}>取消</ElButton>
-              <ElButton type="primary" loading={saving.value} onClick={handleSave}>
+            <div class="flex justify-end gap-2">
+              <Button onClick={() => emit('update:modelValue', false)}>取消</Button>
+              <Button type="primary" loading={saving.value} onClick={handleSave}>
                 保存
-              </ElButton>
+              </Button>
             </div>
           ),
         }}

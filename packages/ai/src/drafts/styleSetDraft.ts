@@ -1,4 +1,5 @@
-import type { AiStreamDone } from '@free-code/ai/stream';
+import type { AiStreamDone } from '../stream/types';
+import { extractJsonRecord, isPlainRecord, pickText } from '../json';
 import {
   isStyleSetTokenKey,
   readStyleSetMode,
@@ -7,17 +8,18 @@ import {
   STYLE_SET_TOKEN_KEYS,
 } from '@free-code/types';
 import type { StyleSetMode } from '@free-code/types';
-import { TOKEN_CATALOG, TOKEN_GROUP_LABELS } from '@free-code/ui';
+import { TOKEN_CATALOG, TOKEN_GROUP_LABELS } from '@free-code/ui/src/Themes/tokenCatalog';
+import type { AiDraftParseResult } from './types';
 
 /**
- * 样式集 AI 生成的纯逻辑：场景解析、提示词上下文、模型输出解析。
+ * 样式集 AI 生成：提示词上下文与模型输出解析。
  *
- * 不依赖 Vue 与请求层，方便单独验证。模型输出一律按不可信数据处理：
- * 只接受 `STYLE_SET_TOKEN_KEYS` 词表内的 key，其它 key 只展示、不落库。
+ * 模型输出一律按不可信数据处理：只接受 `STYLE_SET_TOKEN_KEYS` 词表内的 key，
+ * 其它 key 只展示、不落库。
  */
 
 /** 面板展示与「应用到表单」用的样式集草稿 */
-export interface StyleSetAiDraft {
+export interface StyleSetDraft {
   name: string;
   description: string;
   /** 模型建议的编码（可选，仍需用户确认；保存前会做 [a-z0-9_-] 收敛） */
@@ -32,13 +34,8 @@ export interface StyleSetAiDraft {
   source: 'structured' | 'text';
 }
 
-export interface StyleSetAiParseResult {
-  draft: StyleSetAiDraft | null;
-  error: string;
-}
-
 /** 发给模型的单个 token 说明（提示词上下文） */
-export interface StyleSetAiTokenSpec {
+export interface StyleSetTokenSpec {
   key: string;
   label: string;
   group: string;
@@ -48,36 +45,11 @@ export interface StyleSetAiTokenSpec {
   defaultDark: string;
 }
 
-const STYLE_SCENE_EXACT = [
-  'style_generate',
-  'style_set_generate',
-  'style-set-generate',
-  'styleset_generate',
-  'theme_generate',
-];
-
-/**
- * 从 `/ai/config` 的场景里找「样式集生成」场景。
- *
- * 只认服务端已经登记的场景（文档要求不要在前端传未知 scene），
- * 因此这里用的是「在服务端返回的列表里挑」，而不是硬编码一个 code 直接发请求。
- */
-export function findStyleSetScene<T extends { code: string }>(scenes: readonly T[] | null | undefined): T | null {
-  if (!scenes?.length) return null;
-  const exact = scenes.find((scene) => STYLE_SCENE_EXACT.includes(scene.code.toLowerCase()));
-  if (exact) return exact;
-  return (
-    scenes.find((scene) => /style.*(set|theme|token)/i.test(scene.code)) ||
-    scenes.find((scene) => /(set|theme|token).*generate/i.test(scene.code)) ||
-    null
-  );
-}
-
 /** 词表快照：key / 中文名 / 分组 / 值类型 / 明暗默认值，作为提示词里唯一的 key 来源 */
-export function buildTokenSpecs(): StyleSetAiTokenSpec[] {
+export function buildTokenSpecs(): StyleSetTokenSpec[] {
   return STYLE_SET_TOKEN_KEYS.map((key) => {
     const def = TOKEN_CATALOG[key];
-    const spec: StyleSetAiTokenSpec = {
+    const spec: StyleSetTokenSpec = {
       key,
       label: def.label,
       group: TOKEN_GROUP_LABELS[def.group],
@@ -99,7 +71,7 @@ const OUTPUT_RULES = [
 ];
 
 /** 组装请求里的 context（样式集场景的前端约定，见 docs/style-sets-and-design-tokens.md §14） */
-export function buildStyleSetAiContext(draft: StyleSetAiDraft | null): Record<string, unknown> {
+export function buildStyleSetContext(draft: StyleSetDraft | null): Record<string, unknown> {
   const context: Record<string, unknown> = {
     styleSetSchema: {
       version: 1,
@@ -131,43 +103,11 @@ export function buildStyleSetAiContext(draft: StyleSetAiDraft | null): Record<st
 }
 
 function asRecord(value: unknown): Record<string, unknown> | null {
-  return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
-}
-
-function pickText(...candidates: unknown[]): string {
-  for (const candidate of candidates) {
-    if (typeof candidate === 'string' && candidate.trim()) return candidate.trim();
-  }
-  return '';
-}
-
-/** 模型常在 JSON 外加说明文字或代码围栏：两种都剥掉再解析 */
-export function extractJsonObject(text: string): Record<string, unknown> | null {
-  const trimmed = String(text || '').trim();
-  if (!trimmed) return null;
-
-  const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
-  const candidate = fenced ? fenced[1].trim() : trimmed;
-
-  const direct = asRecord(safeParse(candidate));
-  if (direct) return direct;
-
-  const start = candidate.indexOf('{');
-  const end = candidate.lastIndexOf('}');
-  if (start >= 0 && end > start) return asRecord(safeParse(candidate.slice(start, end + 1)));
-  return null;
-}
-
-function safeParse(text: string): unknown {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return null;
-  }
+  return isPlainRecord(value) ? value : null;
 }
 
 /** 兼容 `{ tokens }`、`{ styleSet: { tokens } }`、顶层直接是 token 键三种形状 */
-function toDraft(value: Record<string, unknown>, source: StyleSetAiDraft['source']): StyleSetAiDraft | null {
+function toDraft(value: Record<string, unknown>, source: StyleSetDraft['source']): StyleSetDraft | null {
   const nested = asRecord(value.styleSet) || asRecord(value.style_set) || asRecord(value.result);
   const tokenSource = asRecord(value.tokens) || asRecord(nested?.tokens) || value;
 
@@ -213,27 +153,27 @@ export function toCodeSuggestion(code: string): string {
  * 解析 `done`：优先结构化 `result.schema`，其次正文 JSON。
  * 结构化结果里也可能没有 tokens（例如场景还没真正落地），此时继续尝试正文。
  */
-export function parseStyleSetAiResult(done: AiStreamDone): StyleSetAiParseResult {
+export function parseStyleSetDraft(done: AiStreamDone): AiDraftParseResult {
   const structured = asRecord(done.result?.schema);
   if (structured) {
     const draft = toDraft(structured, 'structured');
     if (draft) {
       if (!draft.explanation) draft.explanation = pickText(done.result?.explanation);
-      return { draft, error: '' };
+      return { value: draft };
     }
   }
 
-  const textValue = extractJsonObject(pickText(done.result?.content, done.content));
+  const textValue = extractJsonRecord(pickText(done.result?.content, done.content));
   if (textValue) {
     const draft = toDraft(textValue, 'text');
     if (draft) {
       if (!draft.explanation) draft.explanation = pickText(textValue.explanation, done.result?.explanation);
-      return { draft, error: '' };
+      return { value: draft };
     }
   }
 
   return {
-    draft: null,
+    value: null,
     error: structured || textValue ? 'AI 结果里没有 `tokens`，无法识别为样式集' : 'AI 没有返回可解析的 JSON 样式集',
   };
 }

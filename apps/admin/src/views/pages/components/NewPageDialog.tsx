@@ -1,8 +1,8 @@
 import { computed, defineComponent, reactive, ref, watch } from 'vue';
-import { ElButton, ElMessage } from 'element-plus';
+import { ElMessage } from 'element-plus';
 import { createPageApi, setPageModuleApi } from '@/api';
 import { useUserStore } from '@free-code/store';
-import { Dialog, FormList } from '@free-code/ui';
+import { Button, Dialog, FormList } from '@free-code/ui';
 import type { FormSchema } from '@free-code/ui';
 import type { ModuleItem } from '@free-code/types';
 
@@ -100,11 +100,11 @@ export default defineComponent({
         {{
           default: () => <FormList schema={schema.value} modelValue={form} labelWidth="80px" />,
           footer: () => (
-            <div>
-              <ElButton onClick={handleClose}>取消</ElButton>
-              <ElButton type="primary" loading={submitting.value} onClick={handleSubmit}>
+            <div class="flex justify-end gap-2">
+              <Button onClick={handleClose}>取消</Button>
+              <Button type="primary" loading={submitting.value} onClick={handleSubmit}>
                 创建
-              </ElButton>
+              </Button>
             </div>
           ),
         }}

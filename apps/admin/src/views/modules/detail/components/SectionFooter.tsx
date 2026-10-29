@@ -1,6 +1,6 @@
 import { defineComponent } from 'vue';
 import type { PropType } from 'vue';
-import { ElButton } from 'element-plus';
+import { Button } from '@free-code/ui';
 import type { SectionKey } from '../types';
 import { footerClass } from '../styles';
 
@@ -23,36 +23,36 @@ export default defineComponent({
       if (props.activeTab === 'basic') {
         return (
           <div class={footerClass}>
-            <ElButton type="primary" loading={props.basicSaving} onClick={props.onSaveBasic}>
+            <Button type="primary" loading={props.basicSaving} onClick={props.onSaveBasic}>
               保存基本信息
-            </ElButton>
+            </Button>
           </div>
         );
       }
       if (props.activeTab === 'env') {
         return (
           <div class={footerClass}>
-            <ElButton type="primary" loading={props.envSaving} onClick={props.onSaveEnv}>
+            <Button type="primary" loading={props.envSaving} onClick={props.onSaveEnv}>
               保存环境配置
-            </ElButton>
+            </Button>
           </div>
         );
       }
       if (props.activeTab === 'interceptors') {
         return (
           <div class={footerClass}>
-            <ElButton type="primary" loading={props.interceptorSaving} onClick={props.onSaveInterceptors}>
+            <Button type="primary" loading={props.interceptorSaving} onClick={props.onSaveInterceptors}>
               保存请求拦截器
-            </ElButton>
+            </Button>
           </div>
         );
       }
       if (props.activeTab === 'stylesets') {
         return (
           <div class={footerClass}>
-            <ElButton type="primary" loading={props.styleSetSaving} onClick={props.onSaveStyleSets}>
+            <Button type="primary" loading={props.styleSetSaving} onClick={props.onSaveStyleSets}>
               保存关联样式
-            </ElButton>
+            </Button>
           </div>
         );
       }
