@@ -314,7 +314,7 @@ Array.isArray(grids/series) 防御 → 生成（pivot / auto）或白名单
 ## 9. 边界与不变项
 
 - `configField` 语义不变，只控 `visible`；与 `visibleWhen` / 过滤表达式取**交集**。
-- 普通图表（`Charts/LineChart` 等）不改；数据驱动图表以 `ChartPro` 为准。
+- 普通图表（`Charts/LineChart` 等）只做字段级取数（`dataField` / `xField` / `yField` / `nameField` / `valueField` + 系列 `field`），与 `ChartPro` 共用 `packages/components/src/Charts/utils.ts` 的映射函数；多轴 / 分组 / 显隐等结构能力仍以 `ChartPro` 为准。
 - 不新增 / 不修改 `ApiDefinition` 字段，不改数据加载链路，不改 `requestArgs`。
 - 自动生成的结构**不写回**配置；页面 JSON 不被运行时结构污染。
 - 分组模式只支持「行上分组源」：宽表（每个单元一组字段）请用 `auto` + 条件列，不做自动识别。

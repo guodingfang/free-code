@@ -13,7 +13,7 @@ import {
   sanitizeNumberText,
   type InputMode,
 } from './utils';
-import { tokenRowClass, tokenUnitSelectClass, unitAppendSelectClass } from './styles';
+import { unitInputClass, unitRowClass, unitSelectClass } from './styles';
 
 /** 长度输入：数值+单位 / 原始值 / Token 引用三种状态；Token 选项排除效果分组（只供效果面板消费）。 */
 export default defineComponent<InputInstance['$props'] & { allowToken?: boolean }>({
@@ -25,6 +25,11 @@ export default defineComponent<InputInstance['$props'] & { allowToken?: boolean 
     allowToken: {
       type: Boolean,
       default: true,
+    },
+    /** 数值模式的占位文案；其余透传属性（class / style）落在整行外壳上 */
+    placeholder: {
+      type: String,
+      default: '请输入',
     },
   },
   emits: ['update:modelValue'],
@@ -136,13 +141,23 @@ export default defineComponent<InputInstance['$props'] & { allowToken?: boolean 
     const unitOptions = () =>
       props.allowToken ? UNIT_OPTIONS : UNIT_OPTIONS.filter((option) => option.value !== UNIT_TOKEN);
 
+    /** 单位下拉在两种模式下复用同一份外观，切 Token 时单位框不跳位、不变样式 */
+    const renderUnitSelect = () => (
+      <ElSelect
+        class={unitSelectClass}
+        modelValue={unitSelectValue()}
+        options={unitOptions()}
+        onUpdate:modelValue={handleUnitChange}
+      />
+    );
+
     const renderTokenSelect = () => (
-      <div class={tokenRowClass}>
+      <div class={unitRowClass}>
         <ElSelect
+          class={unitInputClass}
           modelValue={tokenValue.value}
           filterable
           placeholder="选择 Token"
-          style={{ flex: 1 }}
           onUpdate:modelValue={(value: string) => {
             tokenValue.value = value || '';
             emitCurrent();
@@ -156,12 +171,7 @@ export default defineComponent<InputInstance['$props'] & { allowToken?: boolean 
             </ElOptionGroup>
           ))}
         </ElSelect>
-        <ElSelect
-          class={tokenUnitSelectClass}
-          modelValue={unitSelectValue()}
-          options={unitOptions()}
-          onUpdate:modelValue={handleUnitChange}
-        />
+        {renderUnitSelect()}
       </div>
     );
 
@@ -169,25 +179,17 @@ export default defineComponent<InputInstance['$props'] & { allowToken?: boolean 
       mode.value === 'token' ? (
         renderTokenSelect()
       ) : (
-        <ElInput
-          {...omit(props, ['modelValue', 'allowToken'])}
-          modelValue={inputValue.value}
-          onUpdate:modelValue={handleInput}
-          onBlur={handleBlur}
-          inputmode={mode.value === 'unit' ? 'decimal' : undefined}
-          v-slots={{
-            append: () => (
-              <ElSelect
-                class={unitAppendSelectClass}
-                modelValue={unitSelectValue()}
-                onUpdate:modelValue={handleUnitChange}
-                placeholder="单位"
-                options={unitOptions()}
-              />
-            ),
-          }}
-          placeholder="请输入"
-        />
+        <div class={unitRowClass}>
+          <ElInput
+            {...omit(props, ['modelValue', 'allowToken'])}
+            class={unitInputClass}
+            modelValue={inputValue.value}
+            onUpdate:modelValue={handleInput}
+            onBlur={handleBlur}
+            inputmode={mode.value === 'unit' ? 'decimal' : undefined}
+          />
+          {renderUnitSelect()}
+        </div>
       );
   },
 });

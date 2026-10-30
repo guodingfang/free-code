@@ -6,15 +6,16 @@ export default {
       label: '页面配置',
     },
     {
-      key: 'PageName',
-      type: 'ColorPicker',
-      label: '主题色',
-      name: ['theme'],
+      key: 'PageHeader',
+      type: 'Switch',
+      label: '显示头部插槽',
+      name: ['showSlotHeader'],
+      help: '关闭后页面上方拖入的头部插槽内容不渲染。',
     },
   ],
   config: {
     props: {
-      theme: '#1677ff',
+      showSlotHeader: true,
     },
     style: {
       color: '#000',

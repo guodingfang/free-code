@@ -28,8 +28,8 @@ export default {
     },
     {
       type: 'Select',
-      label: '风格类型',
-      name: 'tab-position',
+      label: '页签位置',
+      name: 'tabPosition',
       props: {
         options: [
           { value: 'top', label: '上' },
@@ -46,16 +46,6 @@ export default {
     },
     {
       type: 'Switch',
-      label: '是否可关闭',
-      name: 'closable',
-    },
-    {
-      type: 'Switch',
-      label: '是否可增加',
-      name: 'addable',
-    },
-    {
-      type: 'Switch',
       label: '是否自撑开',
       name: 'stretch',
     },
@@ -65,8 +55,6 @@ export default {
       type: '',
       tabPosition: 'top',
       defaultActiveKey: 'active1',
-      closable: false,
-      addable: false,
       stretch: false,
     },
   },

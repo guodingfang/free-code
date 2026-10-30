@@ -481,12 +481,20 @@
   color: var(--foreground-color-secondary);
 }
 
-/* 配置面板表单：标签在上、控件吃满整行（右栏窄，左侧标签会把控件挤到放不下 select） */
-.editor-panel-form.el-form--label-top .el-form-item .el-form-item__label {
-  display: block;
-  height: auto;
-  margin: 0;
-  padding: 0 0 4px;
+/* 配置面板表单：标量字段「标签左置 + 控件吃满剩余宽度」，一个字段只占一行。
+   标签列 84px（含 8px 右内距，6 字以内不折行），控件宽度够短控件使用。 */
+.editor-panel-form .el-form-item__label {
+  align-items: center;
+  padding-right: 8px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--foreground-color-secondary);
+}
+
+/* 多行控件（文本域）仍走 label-top：控件需要整行宽度 */
+.editor-panel-form .el-form-item--label-top .el-form-item__label {
+  padding-right: 0;
+  margin-bottom: 4px;
   font-size: 12px;
   line-height: 16px;
   color: var(--foreground-color-secondary);
@@ -494,6 +502,11 @@
 
 .editor-panel-form .el-form-item__content {
   line-height: normal;
+}
+
+/* 数字输入框默认 150px，在内联行里会缩在左边 */
+.editor-panel-form .el-input-number {
+  width: 100%;
 }
 
 /* 只读信息：标签列固定 80px，避免左/右面板宽度不同导致换行抖动 */

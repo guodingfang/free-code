@@ -20,6 +20,7 @@ export default {
     },
     { type: 'Switch', label: '铺满', name: 'block' },
     { type: 'Switch', label: '禁用', name: 'disabled' },
+    { type: 'function', key: 'optionsEditor', rendererName: 'OptionsEditor' },
   ],
   config: {
     props: {

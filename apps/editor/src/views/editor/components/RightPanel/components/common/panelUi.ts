@@ -5,9 +5,6 @@
 
 export const rowClass = 'px-4 mb-3';
 
-/** 带单位框的 InputUnit 不放进来 */
-export const pairClass = 'grid grid-cols-2 gap-2 px-4 mb-3';
-
 export const sectionBodyClass = 'pt-1';
 
 /** 说明文字（次要色，11.5px，贴在一行的下方） */
@@ -26,6 +23,10 @@ export const subtleCardClass =
 /** 卡片头：标题 + 右侧操作 */
 export const cardHeaderClass =
   'flex items-center gap-2 h-8 px-2.5 border-b border-border-light bg-background-subtle text-[12px] font-semibold text-foreground';
+
+/** JSON 预览卡的折叠头：button 默认 text-align 居中，标题要显式靠左 */
+export const jsonHeaderClass =
+  'flex items-center gap-2 w-full h-9 px-2.5 border-0 bg-background-subtle text-left font-[inherit] text-[12px] font-semibold text-foreground cursor-pointer transition-colors duration-150 hover:bg-background-hover focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--border-color-focus)]';
 
 /** 图标按钮（编辑/删除/关闭等行内操作）：24px 方形，hover 才有底色 */
 export const iconButtonClass =

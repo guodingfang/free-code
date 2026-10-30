@@ -2,10 +2,12 @@ import { defineComponent, ref } from 'vue';
 import { ChevronDown } from '@free-code/icons';
 import { JsonViewer } from '@free-code/ui';
 import { cn } from '@/utils/cn';
-import { cardClass } from '../../common';
-import { jsonHeaderClass } from '../styles';
+import { cardClass, jsonHeaderClass } from './panelUi';
 
-/** 数据预览折叠卡：标题 + 概要 + 200px JSON 区 */
+/**
+ * JSON 预览折叠卡：标题 + 概要 + 200px JSON 区。
+ * 右侧面板里「数据预览 / 原始数据 / 事件结构」共用这一套交互，避免各处各写一份。
+ */
 export default defineComponent({
   name: 'PanelJsonViewer',
   props: {
@@ -14,6 +16,8 @@ export default defineComponent({
     /** 任意 JSON 值（数组 / 对象 / 标量），不做运行时类型校验 */
     value: { default: null as unknown },
     defaultOpen: { type: Boolean, default: true },
+    expandDepth: { type: Number, default: 1 },
+    height: { type: String, default: '200px' },
   },
   setup(props) {
     const open = ref(props.defaultOpen);
@@ -39,8 +43,8 @@ export default defineComponent({
           />
         </button>
         {open.value ? (
-          <div class="border-t border-border-light" style={{ height: '200px' }}>
-            <JsonViewer value={props.value} boxed />
+          <div class="border-t border-border-light" style={{ height: props.height }}>
+            <JsonViewer value={props.value} expandDepth={props.expandDepth} boxed />
           </div>
         ) : null}
       </div>

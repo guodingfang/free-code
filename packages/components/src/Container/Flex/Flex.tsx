@@ -4,13 +4,15 @@ import { BaseComponent } from '../../Abstract';
 import { css } from '@emotion/css';
 
 const FlexCss = (props: any) => {
+  const gap = props?.gap;
   return css({
     display: 'flex',
     flexDirection: props?.vertical ? 'column' : 'row',
-    flexWrap: props?.wrap || 'wrap',
+    flexWrap: props?.wrap || 'nowrap',
     justifyContent: props?.justify || 'flex-start',
     alignItems: props?.align || 'start',
-    gap: props?.gap ? `${props?.gap}px` : 0,
+    // 存量页面的 gap 可能是带单位的字符串，新面板写数字；两种都要落成合法 CSS
+    gap: typeof gap === 'number' ? `${gap}px` : gap || 0,
   });
 };
 

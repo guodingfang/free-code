@@ -2,7 +2,7 @@ import { defineComponent, ref } from 'vue';
 import type { PropType } from 'vue';
 import { ElCheckbox, ElMessage } from 'element-plus';
 import type { CheckboxValueType } from 'element-plus';
-import { Button, JsonViewer } from '@free-code/ui';
+import { Button } from '@free-code/ui';
 import { RenderIcon } from '@free-code/icons';
 import { useEditorStore, usePageStore } from '@free-code/store';
 import type { ApiDefinition, PageVariable } from '@free-code/types';
@@ -11,8 +11,9 @@ import { AiInlineAssistant } from '@free-code/ai/assistant';
 import { buildActionContext, formatActionPreview, parseActionDraft } from '@free-code/ai/drafts';
 import type { ActionDraft } from '@free-code/ai/drafts';
 import { ACTION_SCENE } from '@free-code/ai/scenes';
+import { JsonPanel } from '../../common';
 import type { EventConfigApi } from '../composables/useEventConfig';
-import { card, cardTitle, emptyHint, label, opRow, spacer, titleRow } from '../styles';
+import { card, cardTitle, emptyHint, emptyState, emptyTitle, label, opRow, spacer, titleRow } from '../styles';
 import ActionRow from './ActionRow';
 
 /** 单个事件的卡片：动作行（可拖拽 / 多选）、添加入口与结构预览 */
@@ -106,7 +107,13 @@ export default defineComponent({
             )}
           </div>
 
-          {actions.length === 0 ? <div class={emptyHint}>暂无动作</div> : null}
+          {actions.length === 0 ? (
+            <div class={emptyState}>
+              <RenderIcon icon="lucide:zap" size={18} class="text-foreground-disabled" />
+              <div class={emptyTitle}>还没有添加动作</div>
+              <div class={emptyHint}>点击下方「添加动作」或用右上角 AI 生成</div>
+            </div>
+          ) : null}
           {actions.map((action: any, index: number) => (
             <ActionRow key={index} api={api} event={event} action={action} index={index} inMulti={inMulti} />
           ))}
@@ -134,10 +141,9 @@ export default defineComponent({
             </div>
           )}
 
-          <div class={label}>结构</div>
-          <div class="h-45">
-            <JsonViewer value={api.findBinding(event.value)} expandDepth={1} boxed />
-          </div>
+          {actions.length ? (
+            <JsonPanel title="结构" meta={`${actions.length} 个动作`} value={api.findBinding(event.value)} />
+          ) : null}
 
           <AiInlineAssistant
             modelValue={aiVisible.value}

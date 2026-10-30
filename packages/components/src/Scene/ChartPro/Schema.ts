@@ -18,7 +18,14 @@ export default {
       key: 'xField',
       rendererName: 'ResponseFieldSelect',
       props: { field: 'xField' },
-      help: 'X 轴取数据行里的哪个字段。候选来自接口返回的数据行；留空则沿用「图表数据」里配置的固定 X 轴。',
+      help: 'X 轴取数据行里的哪个字段。候选来自接口返回的数据行；留空则沿用「图表数据」下方配置的固定 X 轴。',
+    },
+    {
+      type: 'Input',
+      label: '固定 X 轴',
+      name: 'xAxis',
+      props: { placeholder: '1月, 2月, 3月' },
+      help: '未配置「X轴字段」时使用的类目轴，逗号分隔；配置了字段则按数据行取值。',
     },
     // 字段名下拉 + 接口返回只读预览：生效条件、键的取值、当前显隐状态都在控件里说明
     {

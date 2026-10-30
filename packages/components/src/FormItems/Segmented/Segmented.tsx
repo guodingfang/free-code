@@ -10,7 +10,9 @@ export default defineComponent<ComponentType & { componentRef: any; onChange?: F
     const model = useFieldValue(() => props.config);
     return () => {
       const { id, type, config } = props;
-      const { formItem, options = [], ...rest } = config.props || {};
+      // 选项来源与 Select 一致：数据面板注入的 data 优先，回退静态 options
+      const { formItem, options: staticOptions, data, ...rest } = config.props || {};
+      const options = Array.isArray(data) ? data : Array.isArray(staticOptions) ? staticOptions : [];
       return (
         <ElFormItem {...formItem} style={config?.style} data-id={id} data-type={type}>
           <ElSegmented

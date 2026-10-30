@@ -21,6 +21,11 @@ export default {
     },
     formItemNameAttr(),
     {
+      type: 'Title',
+      label: '基础配置',
+      key: 'basic',
+    },
+    {
       type: 'Select',
       label: '尺寸',
       name: ['formWrap', 'size'],
@@ -31,11 +36,6 @@ export default {
           { label: '大', value: 'large' },
         ],
       },
-    },
-    {
-      type: 'Title',
-      label: '基础配置',
-      key: 'basic',
     },
     {
       type: 'InputNumber',
@@ -73,6 +73,18 @@ export default {
       type: 'Switch',
       label: '控制按钮',
       name: ['formWrap', 'controls'],
+    },
+    {
+      type: 'Select',
+      label: '按钮位置',
+      name: ['formWrap', 'controlsPosition'],
+      props: {
+        options: [
+          { label: '两侧', value: '' },
+          { label: '右侧', value: 'right' },
+        ],
+      },
+      help: '仅「控制按钮」开启时生效。',
     },
     {
       type: 'Switch',

@@ -9,18 +9,19 @@ export default defineComponent<ComponentType & { componentRef: any }>({
   setup(props) {
     const { containerRef: chartRef } = useECharts(() => {
       const configProps = props.config?.props || {};
-      const color = configProps.color || 'var(--primary-color)';
+      // Canvas 不认 CSS 变量，颜色留空就让主题色板生效
+      const color = configProps.color || undefined;
+      const series: any = { type: 'line', smooth: configProps.smooth !== false, data: parseData(configProps.data) };
+      if (color) {
+        series.lineStyle = { color };
+        series.itemStyle = { color };
+      }
+      if (configProps.areaFill) series.areaStyle = { ...(color ? { color } : {}), opacity: 0.12 };
       return {
         grid: { top: 0, right: 0, bottom: 0, left: 0 },
         xAxis: { show: false, type: 'category' },
         yAxis: { show: false, type: 'value' },
-        series: [{
-          type: 'line', smooth: configProps.smooth !== false,
-          data: parseData(configProps.data),
-          lineStyle: { color },
-          itemStyle: { color },
-          ...(configProps.areaFill ? { areaStyle: { color, opacity: 0.12 } } : {}),
-        }],
+        series: [series],
       };
     });
     return () => {

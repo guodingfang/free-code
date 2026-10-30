@@ -8,7 +8,7 @@ export default {
     { type: 'function', key: 'dataEditor', rendererName: 'DataArrayEditor' },
   ],
   config: {
-    props: { color: 'var(--primary-color)', smooth: true, areaFill: false, data: [10, 20, 30, 40, 50, 30, 70] },
+    props: { color: '', smooth: true, areaFill: false, data: [10, 20, 30, 40, 50, 30, 70] },
     style: { height: '100px', backgroundColor: 'var(--background-color)' },
   },
 };

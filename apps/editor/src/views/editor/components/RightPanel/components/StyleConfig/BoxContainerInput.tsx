@@ -117,11 +117,14 @@ export default defineComponent({
     return () => {
       return (
         <>
-          <RadioButtonImage radioList={radioList} v-model={radioType.value} />
+          {/* 统一模式：切换按钮与输入框同一行，行内标签布局下才不会比标签还矮一截 */}
+          <div class="flex items-center gap-1">
+            <RadioButtonImage radioList={radioList} v-model={radioType.value} />
+            {radioType.value === 'all' ? (
+              <InputUnit class="flex-1" placeholder="边距: 10px" v-model={boxContainer.all} />
+            ) : null}
+          </div>
 
-          {radioType.value === 'all' && (
-            <InputUnit class="mt-1" placeholder="边距: 10px" v-model={boxContainer.all} />
-          )}
           {radioType.value === 'single' && (
             <>
               <div class="flex mt-1 gap-1">

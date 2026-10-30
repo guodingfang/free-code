@@ -23,12 +23,12 @@ export default {
     { type: 'Switch', label: '多选', name: 'multiple' },
     {
       type: 'InputNumber',
-      label: '最多显示几个',
+      label: '显示标签数',
       name: 'maxCollapseTags',
       props: { placeholder: '不限', min: 1, step: 1 },
       help: '多选时最多展示几个已选项，超出的折叠成 +N（悬停可查看全部）；留空表示全部展示。',
     },
-    { type: 'Input', label: '分隔符', name: 'separator', props: { placeholder: '/' } },
+    { type: 'Input', label: '分隔符', name: 'separator', props: { placeholder: ' / ' } },
     {
       type: 'Select',
       label: '展开方式',
@@ -42,6 +42,7 @@ export default {
     },
     { type: 'Switch', label: '可清空', name: 'clearable' },
     { type: 'Switch', label: '可搜索', name: 'filterable' },
+    { type: 'Switch', label: '只读', name: 'readonly' },
     { type: 'Switch', label: '禁用', name: 'disabled' },
   ],
   config: {

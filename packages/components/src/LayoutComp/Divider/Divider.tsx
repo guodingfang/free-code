@@ -8,9 +8,11 @@ export default defineComponent<ComponentType & { componentRef: any }>({
   setup(props) {
     return () => {
       const { id, type, componentRef, config } = props;
+      // content 不是 ElDivider 的 prop，要作为子节点渲染；其余属性（方向 / 边框样式 / 内容位置）原样透传
+      const { content, ...rest } = config.props || {};
       return (
         <div ref={componentRef} style={config?.style} data-id={id} data-type={type}>
-          <ElDivider {...config.props} />
+          <ElDivider {...rest}>{content}</ElDivider>
         </div>
       );
     };

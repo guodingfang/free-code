@@ -22,6 +22,7 @@ export default {
     { type: 'ColorPicker', label: '填充色', name: 'fill' },
     { type: 'Switch', label: '按钮形式', name: 'button', help: '开启后选项以按钮组形式展示（el-radio-button）' },
     { type: 'Switch', label: '禁用', name: 'disabled' },
+    { type: 'function', key: 'optionsEditor', rendererName: 'OptionsEditor' },
   ],
   config: {
     props: {

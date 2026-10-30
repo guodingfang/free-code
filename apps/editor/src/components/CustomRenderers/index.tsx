@@ -10,6 +10,7 @@ import ConfigFieldEditor from './ConfigFieldEditor';
 import ResponseFieldSelect from './ResponseFieldSelect';
 import FieldNameSelect from './FieldNameSelect';
 import DataCardItems from './DataCardItems';
+import OptionsEditor from './OptionsEditor';
 
 /** 自定义渲染器：第二个参数是当前 schema item，需要按属性名读写的控件（如 FieldNameSelect）会用到 */
 export const customRenderers: Record<string, (formData: any, item: SchemaType) => VNode> = {
@@ -27,12 +28,9 @@ export const customRenderers: Record<string, (formData: any, item: SchemaType) =
     />
   ),
   ResponseFieldSelect: (formData: any, item: SchemaType) => (
-    <ResponseFieldSelect
-      formData={formData}
-      field={item.props?.field === 'xField' ? 'xField' : 'dataField'}
-      help={item.help}
-    />
+    <ResponseFieldSelect formData={formData} field={String(item.props?.field || 'dataField')} help={item.help} />
   ),
   FieldNameSelect: (formData: any, item: SchemaType) => <FieldNameSelect formData={formData} item={item} />,
   DataCardItems: (formData: any) => <DataCardItems formData={formData} />,
+  OptionsEditor: (formData: any, item: SchemaType) => <OptionsEditor formData={formData} item={item} />,
 };

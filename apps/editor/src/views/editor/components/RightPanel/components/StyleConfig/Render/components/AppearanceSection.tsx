@@ -3,7 +3,7 @@ import type { CSSProperties, PropType } from 'vue';
 import { ElInput, ElInputNumber, ElSelect } from 'element-plus';
 import { InputUnit } from '@free-code/ui/Form';
 import { Title, Field } from '../../../common';
-import { rowClass, pairClass } from '../../../common/panelUi';
+import { rowClass } from '../../../common/panelUi';
 import ThemeColorInput from '../../ThemeColorInput';
 import { BORDER_STYLE_OPTIONS } from '../../constants';
 import { COLOR_TOKEN_OPTIONS } from '../constants';
@@ -22,7 +22,7 @@ export default defineComponent({
         <>
           <Title label="外观" />
           <div class={rowClass}>
-            <Field label="背景色">
+            <Field label="背景色" inline>
               <ThemeColorInput
                 modelValue={(formData['backgroundColor'] as string) || ''}
                 onUpdateModelValue={(value: string) => (formData['backgroundColor'] = value)}
@@ -31,24 +31,26 @@ export default defineComponent({
             </Field>
           </div>
           <div class={rowClass}>
-            <Field label="圆角">
+            <Field label="圆角" inline>
               <InputUnit v-model={formData['borderRadius']} />
             </Field>
           </div>
           <div class={rowClass}>
-            <Field label="边框宽度">
+            <Field label="边框宽度" inline>
               <InputUnit v-model={formData['borderWidth']} />
             </Field>
           </div>
-          <div class={pairClass}>
-            <Field label="边框样式">
+          <div class={rowClass}>
+            <Field label="边框样式" inline>
               <ElSelect
                 modelValue={(formData['borderStyle'] as string) || 'none'}
                 onUpdate:modelValue={(value: any) => (formData['borderStyle'] = value)}
                 options={BORDER_STYLE_OPTIONS}
               />
             </Field>
-            <Field label="透明度">
+          </div>
+          <div class={rowClass}>
+            <Field label="透明度" inline>
               <ElInputNumber
                 modelValue={formData['opacity'] as number}
                 min={0}
@@ -61,7 +63,7 @@ export default defineComponent({
             </Field>
           </div>
           <div class={rowClass}>
-            <Field label="边框颜色">
+            <Field label="边框颜色" inline>
               <ThemeColorInput
                 modelValue={(formData['borderColor'] as string) || ''}
                 onUpdateModelValue={(value: string) => (formData['borderColor'] = value)}
@@ -70,7 +72,7 @@ export default defineComponent({
             </Field>
           </div>
           <div class={rowClass}>
-            <Field label="阴影">
+            <Field label="阴影" inline>
               <ElInput
                 modelValue={(formData['boxShadow'] as string) || ''}
                 placeholder="2px 2px 4px rgba(0,0,0,.2) 或 var(--shadow-md)"

@@ -26,6 +26,18 @@ export default {
       key: 'basic',
     },
     {
+      type: 'Select',
+      label: '尺寸',
+      name: ['formWrap', 'size'],
+      props: {
+        options: [
+          { label: '默认', value: '' },
+          { label: '小', value: 'small' },
+          { label: '大', value: 'large' },
+        ],
+      },
+    },
+    {
       type: 'Input',
       label: '开始占位符',
       name: ['formWrap', 'startPlaceholder'],
@@ -42,9 +54,30 @@ export default {
       },
     },
     {
+      type: 'Input',
+      label: '显示格式',
+      name: ['formWrap', 'format'],
+      props: {
+        placeholder: 'YYYY-MM-DD',
+      },
+    },
+    {
+      type: 'Input',
+      label: '值格式',
+      name: ['formWrap', 'valueFormat'],
+      props: {
+        placeholder: 'YYYY-MM-DD',
+      },
+    },
+    {
       type: 'Switch',
       label: '可清空',
       name: ['formWrap', 'clearable'],
+    },
+    {
+      type: 'Switch',
+      label: '只读',
+      name: ['formWrap', 'readonly'],
     },
     {
       type: 'Switch',
@@ -60,8 +93,12 @@ export default {
       formWrap: {
         startPlaceholder: '开始日期',
         endPlaceholder: '结束日期',
+        format: 'YYYY-MM-DD',
+        valueFormat: 'YYYY-MM-DD',
         clearable: true,
+        readonly: false,
         disabled: false,
+        size: '',
       },
     },
     style: {

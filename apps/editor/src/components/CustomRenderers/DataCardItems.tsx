@@ -3,7 +3,7 @@ import { FormType } from '@free-code/types';
 import FieldNameSelect from './FieldNameSelect';
 import { Button } from '@free-code/ui';
 
-const listCss = 'pl-4 pr-4';
+const listCss = 'pl-4 pr-4 pb-2';
 
 const rowCss = 'grid grid-cols-[1fr_32px] gap-2 items-start mb-2.5';
 

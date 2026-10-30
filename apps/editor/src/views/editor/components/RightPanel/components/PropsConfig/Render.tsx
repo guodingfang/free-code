@@ -8,6 +8,9 @@ import StaticControl from './StaticControl';
 
 const FormItemStyle = 'pl-4 pr-4 mb-2!';
 
+/** 多行控件放不进 84px 标签列旁的窄控件区，退回「标签在上」 */
+const STACKED_TYPES = new Set<string>(['TextArea']);
+
 export default ({ attrs, formData }: { attrs: SchemaType[]; formData: any }) => {
   if (!attrs) return null;
   if (attrs?.length === 0) return null;
@@ -25,20 +28,16 @@ export default ({ attrs, formData }: { attrs: SchemaType[]; formData: any }) => 
           }
           return null;
         }
-        if (item.help) {
-          return (
-            <ElFormItem
-              class={FormItemStyle}
-              prop={toPropName(item.name)}
-              key={key}
-              v-slots={{ label: () => <FieldLabel label={item.label} help={item.help} /> }}
-            >
-              <StaticControl item={item} formData={formData} />
-            </ElFormItem>
-          );
-        }
+        const stacked = STACKED_TYPES.has(String(item.type));
         return (
-          <ElFormItem class={FormItemStyle} prop={toPropName(item.name)} key={key} label={item.label}>
+          <ElFormItem
+            class={FormItemStyle}
+            prop={toPropName(item.name)}
+            key={key}
+            labelPosition={stacked ? 'top' : undefined}
+            labelWidth={stacked ? 'auto' : undefined}
+            v-slots={{ label: () => <FieldLabel label={String(item.label ?? '')} help={item.help} /> }}
+          >
             <StaticControl item={item} formData={formData} />
           </ElFormItem>
         );

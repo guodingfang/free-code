@@ -89,7 +89,8 @@ export default defineComponent({
                 />
               </Pane>
               <Pane class="flex-1">{renderEditor()}</Pane>
-              <Pane size="18" minSize="16" maxSize="40">
+              {/* 属性面板改成行内标签后需要更宽的控件区，右栏默认比左栏宽 2% */}
+              <Pane size="20" minSize="18" maxSize="40">
                 <RightPanel class="w-full h-full box-border border-l border-border" />
               </Pane>
             </Splitpanes>

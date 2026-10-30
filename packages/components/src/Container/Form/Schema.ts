@@ -6,14 +6,6 @@ export default {
       key: 'basic',
     },
     {
-      type: 'Input',
-      label: '表单标识',
-      name: 'name',
-      props: {
-        placeholder: '表单字段名（可空）',
-      },
-    },
-    {
       type: 'Switch',
       label: '隐藏必填星号',
       name: 'hideRequiredAsterisk',
@@ -58,8 +50,8 @@ export default {
       props: {
         options: [
           { label: '默认', value: '' },
-          { label: '小号', value: 'small' },
-          { label: '大号', value: 'large' },
+          { label: '小', value: 'small' },
+          { label: '大', value: 'large' },
         ],
       },
     },
@@ -74,46 +66,14 @@ export default {
       name: 'inline',
     },
     {
-      type: 'InputNumber',
-      label: '标签占列',
-      name: ['labelCol', 'span'],
-      props: {
-        placeholder: '栅栏数(0-24)',
-      },
-    },
-    {
-      type: 'InputNumber',
-      label: '标签偏移',
-      name: ['labelCol', 'offset'],
-      props: {
-        placeholder: '偏移数',
-      },
-    },
-    {
-      type: 'InputNumber',
-      label: '控件占列',
-      name: ['wrapperCol', 'span'],
-      props: {
-        placeholder: '栅栏数(0-24)',
-      },
-    },
-    {
-      type: 'InputNumber',
-      label: '控件偏移',
-      name: ['wrapperCol', 'offset'],
-      props: {
-        placeholder: '偏移数',
-      },
-    },
-    {
       type: 'Title',
       label: '校验反馈',
       key: 'validate',
     },
     {
       type: 'Switch',
-      label: '报错聚焦',
-      name: 'scrollToFirstError',
+      label: '报错滚动',
+      name: 'scrollToError',
     },
     {
       type: 'Switch',
@@ -133,7 +93,6 @@ export default {
   ],
   config: {
     props: {
-      colon: true,
       labelPosition: 'right',
       validateOnRuleChange: true,
     },

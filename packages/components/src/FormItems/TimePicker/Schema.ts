@@ -6,6 +6,18 @@ export default {
     { type: 'Input', label: '标题', name: ['formItem', 'label'], props: { placeholder: '请输入文本标题' } },
     formItemNameAttr(),
     { type: 'Title', label: '基础配置', key: 'basic' },
+    {
+      type: 'Select',
+      label: '尺寸',
+      name: 'size',
+      props: {
+        options: [
+          { label: '默认', value: '' },
+          { label: '小', value: 'small' },
+          { label: '大', value: 'large' },
+        ],
+      },
+    },
     { type: 'Input', label: '占位符', name: 'placeholder', props: { placeholder: '选择时间' } },
     { type: 'Input', label: '显示格式', name: 'format', props: { placeholder: 'HH:mm:ss' } },
     { type: 'Input', label: '值格式', name: 'valueFormat', props: { placeholder: 'HH:mm:ss' } },
@@ -17,6 +29,7 @@ export default {
   config: {
     props: {
       formItem: { label: '时间' },
+      size: '',
       placeholder: '选择时间',
       format: 'HH:mm:ss',
       editable: true,

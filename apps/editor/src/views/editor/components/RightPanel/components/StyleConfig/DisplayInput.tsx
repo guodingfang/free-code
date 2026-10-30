@@ -1,7 +1,7 @@
 import { ElInput, ElSelect } from 'element-plus';
 import { InputUnit } from '@free-code/ui/Form';
 import { CSSProperties } from 'vue';
-import { Field, rowClass, pairClass } from '../common';
+import { Field, rowClass } from '../common';
 import {
   DISPLAY_OPTIONS,
   FLEX_DIRECTION_OPTIONS,
@@ -15,7 +15,7 @@ export default ({ formData }: { formData: CSSProperties }) => {
   return (
     <>
       <div class={rowClass}>
-        <Field label="显示">
+        <Field inline label="显示">
           <ElSelect
             modelValue={display}
             onUpdate:modelValue={(value: any) => (formData['display'] = value)}
@@ -25,15 +25,17 @@ export default ({ formData }: { formData: CSSProperties }) => {
       </div>
       {display === 'flex' ? (
         <>
-          <div class={pairClass}>
-            <Field label="主轴方向">
+          <div class={rowClass}>
+            <Field inline label="主轴方向">
               <ElSelect
                 modelValue={(formData['flexDirection'] as string) || 'row'}
                 onUpdate:modelValue={(value: any) => (formData['flexDirection'] = value)}
                 options={FLEX_DIRECTION_OPTIONS}
               />
             </Field>
-            <Field label="换行">
+          </div>
+          <div class={rowClass}>
+            <Field inline label="换行">
               <ElSelect
                 modelValue={(formData['flexWrap'] as string) || 'nowrap'}
                 onUpdate:modelValue={(value: any) => (formData['flexWrap'] = value)}
@@ -41,15 +43,17 @@ export default ({ formData }: { formData: CSSProperties }) => {
               />
             </Field>
           </div>
-          <div class={pairClass}>
-            <Field label="主轴对齐">
+          <div class={rowClass}>
+            <Field inline label="主轴对齐">
               <ElSelect
                 modelValue={(formData['justifyContent'] as string) || 'flex-start'}
                 onUpdate:modelValue={(value: any) => (formData['justifyContent'] = value)}
                 options={JUSTIFY_OPTIONS}
               />
             </Field>
-            <Field label="交叉轴对齐">
+          </div>
+          <div class={rowClass}>
+            <Field inline label="交叉轴对齐">
               <ElSelect
                 modelValue={(formData['alignItems'] as string) || 'stretch'}
                 onUpdate:modelValue={(value: any) => (formData['alignItems'] = value)}
@@ -58,7 +62,7 @@ export default ({ formData }: { formData: CSSProperties }) => {
             </Field>
           </div>
           <div class={rowClass}>
-            <Field label="间距">
+            <Field inline label="间距">
               <InputUnit v-model={formData['gap']} />
             </Field>
           </div>
@@ -67,7 +71,7 @@ export default ({ formData }: { formData: CSSProperties }) => {
       {display === 'grid' ? (
         <>
           <div class={rowClass}>
-            <Field label="列模板" hint="如 1fr 1fr 1fr">
+            <Field inline label="列模板" hint="如 1fr 1fr 1fr">
               <ElInput
                 modelValue={(formData['gridTemplateColumns'] as string) || ''}
                 placeholder="1fr 1fr 1fr"
@@ -76,7 +80,7 @@ export default ({ formData }: { formData: CSSProperties }) => {
             </Field>
           </div>
           <div class={rowClass}>
-            <Field label="行模板">
+            <Field inline label="行模板">
               <ElInput
                 modelValue={(formData['gridTemplateRows'] as string) || ''}
                 placeholder="auto"
@@ -85,7 +89,7 @@ export default ({ formData }: { formData: CSSProperties }) => {
             </Field>
           </div>
           <div class={rowClass}>
-            <Field label="间距">
+            <Field inline label="间距">
               <InputUnit v-model={formData['gap']} />
             </Field>
           </div>

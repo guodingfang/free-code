@@ -18,7 +18,10 @@ export default defineComponent({
   setup(props) {
     return () => (
       <span class="inline-flex items-center gap-1 min-w-0">
-        <span class="truncate">{props.label}</span>
+        {/* 标签列 84px，6 字以上会被省略，用 title 兜住完整文本 */}
+        <span class="truncate" title={props.label}>
+          {props.label}
+        </span>
         {props.help ? (
           <ElTooltip content={props.help} placement="top" effect="dark" popper-class={fieldHelpPopperClass}>
             <span

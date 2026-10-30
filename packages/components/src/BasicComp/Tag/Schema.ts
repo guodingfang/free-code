@@ -11,11 +11,11 @@ export default {
       name: 'type',
       props: {
         options: [
-          { label: 'primary', value: 'primary' },
-          { label: 'success', value: 'success' },
-          { label: 'info', value: 'info' },
-          { label: 'warning', value: 'warning' },
-          { label: 'danger', value: 'danger' },
+          { label: '主要', value: 'primary' },
+          { label: '成功', value: 'success' },
+          { label: '信息', value: 'info' },
+          { label: '警告', value: 'warning' },
+          { label: '危险', value: 'danger' },
         ],
       },
     },
@@ -23,16 +23,6 @@ export default {
       type: 'Switch',
       label: '可关闭',
       name: 'closable',
-    },
-    {
-      type: 'Switch',
-      label: '禁用过渡动画',
-      name: 'disableTransitions',
-    },
-    {
-      type: 'Switch',
-      label: '描边高亮',
-      name: 'hit',
     },
     {
       type: 'Input',
@@ -47,9 +37,8 @@ export default {
       props: {
         options: [
           { label: '默认', value: '' },
-          { label: 'large', value: 'large' },
-          { label: 'default', value: 'default' },
-          { label: 'small', value: 'small' },
+          { label: '小', value: 'small' },
+          { label: '大', value: 'large' },
         ],
       },
     },
@@ -59,9 +48,9 @@ export default {
       name: 'effect',
       props: {
         options: [
-          { label: 'dark', value: 'dark' },
-          { label: 'light', value: 'light' },
-          { label: 'plain', value: 'plain' },
+          { label: '深色', value: 'dark' },
+          { label: '浅色', value: 'light' },
+          { label: '朴素', value: 'plain' },
         ],
       },
     },
@@ -81,8 +70,6 @@ export default {
     props: {
       type: 'primary',
       closable: false,
-      disableTransitions: false,
-      hit: false,
       color: '',
       size: '',
       effect: 'light',

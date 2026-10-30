@@ -3,7 +3,7 @@ import type { CSSProperties, PropType } from 'vue';
 import { ElInputNumber, ElSelect } from 'element-plus';
 import { InputUnit } from '@free-code/ui/Form';
 import { Title, Field } from '../../../common';
-import { rowClass, pairClass } from '../../../common/panelUi';
+import { rowClass } from '../../../common/panelUi';
 import BoxContainerInput from '../../BoxContainerInput';
 import DisplayInput from '../../DisplayInput';
 import { OVERFLOW_OPTIONS, POSITION_OPTIONS } from '../../constants';
@@ -13,7 +13,7 @@ const OFFSET_KEYS = ['top', 'right', 'bottom', 'left'] as const;
 
 /**
  * 偏移行：左边 28px 方位标签、右边占满剩余的 InputUnit。
- * 不做成 2×2——InputUnit 的单位选择框要占 72px，并排后输入区只剩几十像素，值会被截断。
+ * 不做成 2×2——InputUnit 的单位段固定 58px，并排后输入区只剩几十像素，值会被截断。
  */
 const offsetRowClass = 'grid grid-cols-[28px_1fr] items-center gap-x-2';
 
@@ -47,34 +47,36 @@ export default defineComponent({
           <Title label="布局" />
           <DisplayInput formData={formData} />
           <div class={rowClass}>
-            <Field label="宽度">
+            <Field label="宽度" inline>
               <InputUnit v-model={formData['width']} />
             </Field>
           </div>
           <div class={rowClass}>
-            <Field label="高度">
+            <Field label="高度" inline>
               <InputUnit v-model={formData['height']} />
             </Field>
           </div>
           <div class={rowClass}>
-            <Field label="外边距">
+            <Field label="外边距" inline>
               <BoxContainerInput v-model={formData['margin']} type="margin" />
             </Field>
           </div>
           <div class={rowClass}>
-            <Field label="内边距">
+            <Field label="内边距" inline>
               <BoxContainerInput v-model={formData['padding']} type="padding" />
             </Field>
           </div>
-          <div class={pairClass}>
-            <Field label="定位" hint={positioned ? '' : '选相对 / 绝对 / 固定 / 粘性后可填位置偏移'}>
+          <div class={rowClass}>
+            <Field label="定位" inline hint={positioned ? '' : '选相对 / 绝对 / 固定 / 粘性后可填位置偏移'}>
               <ElSelect
                 modelValue={position}
                 onUpdate:modelValue={(value: any) => (formData['position'] = value)}
                 options={POSITION_OPTIONS}
               />
             </Field>
-            <Field label="溢出">
+          </div>
+          <div class={rowClass}>
+            <Field label="溢出" inline>
               <ElSelect
                 modelValue={(formData['overflow'] as string) || 'visible'}
                 onUpdate:modelValue={(value: any) => (formData['overflow'] = value)}
@@ -109,6 +111,7 @@ export default defineComponent({
           <div class={rowClass}>
             <Field
               label="层级"
+              inline
               note="z-index，留空 = auto"
               hint={positioned ? '' : '未定位的元素只有作为弹性 / 网格子项时层级才生效'}
             >

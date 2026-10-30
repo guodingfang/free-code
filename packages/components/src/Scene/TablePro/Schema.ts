@@ -34,22 +34,6 @@ export default {
       },
     },
     {
-      type: 'InputNumber',
-      label: '表格高度',
-      name: 'height',
-      props: {
-        placeholder: '不填则自适应',
-      },
-    },
-    {
-      type: 'InputNumber',
-      label: '最大高度',
-      name: 'maxHeight',
-      props: {
-        placeholder: '不填则自适应',
-      },
-    },
-    {
       type: 'Switch',
       label: '是否加载中',
       name: 'loading',
@@ -219,8 +203,6 @@ export default {
       stripe: true,
       showHeader: true,
       size: 'medium',
-      height: undefined,
-      maxHeight: undefined,
       loading: false,
       emptyText: '暂无数据',
       rowKey: 'id',

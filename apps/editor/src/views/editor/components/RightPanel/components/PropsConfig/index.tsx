@@ -38,7 +38,12 @@ export default defineComponent({
       <div class="flex flex-col h-full min-h-0">
         <ElScrollbar class="flex-1 min-h-0">
           {componentProps.componentConfig?.attrs?.length ? (
-            <ElForm model={componentProps.formData} labelPosition="top" class="editor-panel-form pt-3 pb-3">
+            <ElForm
+              model={componentProps.formData}
+              labelPosition="left"
+              labelWidth="84px"
+              class="editor-panel-form pt-3 pb-3"
+            >
               <PropsRender {...pick(componentProps.componentConfig, ['attrs'])} formData={componentProps.formData} />
             </ElForm>
           ) : (

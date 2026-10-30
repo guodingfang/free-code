@@ -21,6 +21,11 @@ export default {
     },
     formItemNameAttr(),
     {
+      type: 'Title',
+      label: '基础配置',
+      key: 'basic',
+    },
+    {
       type: 'Select',
       label: '尺寸',
       name: ['formWrap', 'size'],
@@ -31,11 +36,6 @@ export default {
           { label: '大', value: 'large' },
         ],
       },
-    },
-    {
-      type: 'Title',
-      label: '基础配置',
-      key: 'basic',
     },
     {
       type: 'Input',

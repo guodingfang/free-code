@@ -52,11 +52,13 @@ export default {
       },
     },
     {
-      type: 'Input',
+      type: 'InputNumber',
       label: '元素间隙',
       name: 'gap',
       props: {
-        placeholder: 'eg: 10px',
+        min: 0,
+        step: 4,
+        placeholder: '单位 px',
       },
     },
   ],

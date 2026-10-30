@@ -1,9 +1,8 @@
 import { defineComponent, type PropType } from 'vue';
-import { Title } from '../../common';
+import { Title, JsonPanel } from '../../common';
 import type { ApiBindingApi } from '../composables/useApiBinding';
 import { summarize } from '../utils';
 import { stackClass } from '../styles';
-import JsonPanel from './JsonPanel';
 
 /** 数据预览：处理后的数据（未绑定/无数据时不渲染） */
 export default defineComponent({

@@ -38,7 +38,7 @@ export default defineComponent({
       <>
         <Title label="样式集" />
         <div class={rowClass}>
-          <Field label="元素样式集" hint={hint.value} note={currentStyleSetId.value ? '' : '继承页面'}>
+          <Field inline label="元素样式集" hint={hint.value} note={currentStyleSetId.value ? '' : '继承页面'}>
             <ElSelect
               modelValue={currentStyleSetId.value || undefined}
               clearable

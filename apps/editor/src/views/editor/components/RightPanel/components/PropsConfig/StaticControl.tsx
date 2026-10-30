@@ -30,7 +30,15 @@ export default defineComponent({
         return <ElSwitch modelValue={currentValue()} onUpdate:modelValue={bind} {...item.props} />;
       }
       if (item.type === 'Select') {
-        return <ElSelect modelValue={currentValue()} onUpdate:modelValue={bind} options={item.props?.options || []} />;
+        // options 走 prop，其它 props（placeholder / filterable / clearable 等）原样透传给 ElSelect
+        return (
+          <ElSelect
+            modelValue={currentValue()}
+            onUpdate:modelValue={bind}
+            {...item.props}
+            options={item.props?.options || []}
+          />
+        );
       }
       if (item.type === 'InputNumber') {
         return (

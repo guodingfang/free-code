@@ -14,6 +14,18 @@ export default {
     { type: 'Switch', label: '自适应高度', name: 'autosize' },
     {
       type: 'Select',
+      label: '尺寸',
+      name: 'size',
+      props: {
+        options: [
+          { label: '默认', value: '' },
+          { label: '小', value: 'small' },
+          { label: '大', value: 'large' },
+        ],
+      },
+    },
+    {
+      type: 'Select',
       label: '缩放方向',
       name: 'resize',
       props: {
@@ -25,6 +37,7 @@ export default {
         ],
       },
     },
+    { type: 'Switch', label: '只读', name: 'readonly' },
     { type: 'Switch', label: '禁用', name: 'disabled' },
   ],
   config: {

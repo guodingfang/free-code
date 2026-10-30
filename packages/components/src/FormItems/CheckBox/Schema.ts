@@ -22,6 +22,7 @@ export default {
     { type: 'InputNumber', label: '最多选', name: 'max', props: { min: 0 } },
     { type: 'Switch', label: '带边框', name: 'border' },
     { type: 'Switch', label: '禁用', name: 'disabled' },
+    { type: 'function', key: 'optionsEditor', rendererName: 'OptionsEditor' },
   ],
   config: {
     props: {

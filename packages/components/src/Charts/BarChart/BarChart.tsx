@@ -2,7 +2,8 @@ import { defineComponent } from 'vue';
 import type { ComponentType } from '@free-code/types';
 import { BaseComponent } from '../../Abstract';
 import { useECharts } from '@free-code/plugins/echarts';
-import { parseAxis } from '../utils';
+import { extractListLoose } from '../../Scene/shared/apiData';
+import { fillSeriesFromRows, parseAxis, pickAxisFromRows } from '../utils';
 
 export default defineComponent<ComponentType & { componentRef: any }>({
   props: { ...BaseComponent.props },
@@ -13,15 +14,26 @@ export default defineComponent<ComponentType & { componentRef: any }>({
       if (configProps.legendPosition === 'none') legend.show = false;
       else legend[configProps.legendPosition || 'top'] = 0;
 
+      // 绑定数据源后由 yField / series.field 接管数据；未绑定或未配置字段时沿用面板里的静态配置
+      const hasApi = !!props.config?.api?.apiId;
+      const apiList = hasApi ? extractListLoose(configProps.data, configProps.dataField || '') : undefined;
+      const apiRows = Array.isArray(apiList) ? apiList : undefined;
+      const rowsYAxis = hasApi ? pickAxisFromRows(apiRows, configProps.yField || '') : undefined;
+      const series = Array.isArray(configProps.series)
+        ? configProps.series.filter((item: any) => item && typeof item === 'object')
+        : [];
+
       return {
         title: { text: configProps.title },
-        tooltip: { trigger: 'axis' },
+        tooltip: { trigger: 'axis', show: configProps.showTooltip !== false },
         legend,
         grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
         xAxis: { type: 'value' },
-        yAxis: { type: 'category', data: parseAxis(configProps.yAxis) },
-        series: (configProps.series || []).map((series: any) => ({
-          ...series, type: 'bar', stack: configProps.stack ? 'total' : undefined,
+        yAxis: { type: 'category', data: rowsYAxis ?? parseAxis(configProps.yAxis) },
+        series: (hasApi ? fillSeriesFromRows(series, apiRows) : series).map((item: any) => ({
+          ...item,
+          type: 'bar',
+          stack: configProps.stack ? 'total' : undefined,
         })),
       };
     });

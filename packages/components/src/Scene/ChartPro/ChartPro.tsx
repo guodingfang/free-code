@@ -4,33 +4,11 @@ import { BaseComponent } from '../../Abstract';
 import { useECharts, useOptions } from '@free-code/plugins/echarts';
 import type { ChartOptions } from '@free-code/plugins/echarts';
 import { extractListLoose } from '../shared/apiData';
-
-/** 解析 xAxis：兼容字符串（逗号分隔）与数组 */
-const parseXAxis = (xAxis: unknown): string[] => {
-  if (typeof xAxis === 'string') return xAxis.split(',').map((segment: string) => segment.trim());
-  return (xAxis as string[]) || [];
-};
+import { fillSeriesFromRows, parseAxis } from '../../Charts/utils';
 
 /** 只保留对象项：结构脚本产出的数组来自用户代码，null / 标量项不该让渲染链抛错 */
 const safeArray = (value: unknown): any[] =>
   Array.isArray(value) ? value.filter((item: any) => item && typeof item === 'object') : [];
-
-/**
- * 「保留结构，API 填数」（对齐 TablePro）：不替换已配置的 grids，
- * 仅对配置了 field 的系列，按 API 记录取 row[field] 填入 data；
- * 无 field 的系列保留静态数据。数据未就绪时映射系列为空数组。
- */
-const fillSeriesFromData = (grids: any[], list: any[]): any[] => {
-  const hasData = Array.isArray(list);
-  return grids.map((grid: any) => ({
-    ...grid,
-    series: safeArray(grid.series).map((series: any) =>
-      series.field
-        ? { ...series, data: hasData ? list.map((row: any) => Number(row?.[series.field] ?? 0)) : [] }
-        : series,
-    ),
-  }));
-};
 
 export default defineComponent<ComponentType & { componentRef: any }>({
   props: { ...BaseComponent.props },
@@ -44,14 +22,14 @@ export default defineComponent<ComponentType & { componentRef: any }>({
       const xField = (configProps.xField || '') as string;
       const dataField = (configProps.dataField || '') as string;
 
-      let xAxis = parseXAxis(configProps.xAxis);
+      let xAxis = parseAxis(configProps.xAxis);
       // 结构脚本理论上只会产出数组（非数组已在 resolveConfig 回落），这里再兜一层防止页面数据被手改
       let grids = safeArray(configProps.grids);
       const list = extractListLoose(apiData, dataField);
 
       if (hasApi) {
         // TablePro 式：配置了 field 的系列按 API 记录填数，无 field 保留静态
-        grids = fillSeriesFromData(grids, list || []);
+        grids = grids.map((grid: any) => ({ ...grid, series: fillSeriesFromRows(grid.series, list || []) }));
         // X 轴：绑定数据源且配置 xField → 取 API 记录字段；否则沿用配置 xAxis
         if (Array.isArray(list) && xField) {
           xAxis = list.map((row: any) => row?.[xField]).filter((value: any) => value !== undefined && value !== null);
