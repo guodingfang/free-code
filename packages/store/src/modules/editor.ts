@@ -57,6 +57,11 @@ export interface EditorState {
   runtimeSelfCheckRunning: boolean;
   /** 自检进度（autoLoad 阶段是已结束的数据源数，event 阶段是已演练的事件数） */
   runtimeSelfCheckProgress: { finished: number; total: number; phase: 'autoLoad' | 'event' };
+  /**
+   * 大纲点节点后请求画布把该组件带到视口中央。
+   * revision 自增：同一组件连点两次也要重新定位，画布只看最新一次。
+   */
+  revealRequest: { elementId: string; revision: number } | null;
   _historyPast: HistorySnapshot[];
   _historyFuture: HistorySnapshot[];
   _undoing: boolean;
@@ -76,6 +81,7 @@ export const useEditorStore = defineStore('editor', {
       runtimeSelfCheckRevision: 0,
       runtimeSelfCheckRunning: false,
       runtimeSelfCheckProgress: { finished: 0, total: 0, phase: 'autoLoad' },
+      revealRequest: null,
       _historyPast: [],
       _historyFuture: [],
       _undoing: false,
@@ -93,6 +99,13 @@ export const useEditorStore = defineStore('editor', {
   actions: {
     setSelectedElement(element: any) {
       this.selectedElement = element;
+    },
+
+    /** 请求画布把指定组件移到视口中央（大纲点节点用；画布按 revision 消费） */
+    requestReveal(elementId: string) {
+      if (!elementId) return;
+      const revision = (this.revealRequest?.revision ?? 0) + 1;
+      this.revealRequest = { elementId, revision };
     },
 
     togglePreview() {
@@ -113,8 +126,6 @@ export const useEditorStore = defineStore('editor', {
     setAiAssistantOpen(open: boolean) {
       this.aiAssistantOpen = open;
     },
-
-    // ========== History（撤销/重做） ==========
 
     _captureHistory(label: string = '操作') {
       if (this._undoing) return;
@@ -193,8 +204,6 @@ export const useEditorStore = defineStore('editor', {
       this.schemaRevision += 1;
     },
 
-    // ========== 添加 ==========
-
     /**
      * 应用 AI 返回的页面结构（「应用到画布」唯一入口）。
      * elements 与 elementsMap 来自同一份归一化结果，必须整体替换；
@@ -247,12 +256,12 @@ export const useEditorStore = defineStore('editor', {
         for (let index = 0; index < list.length; index++) {
           const item = list[index];
           if (item.id == element.parentId) {
-            // ===== 结构：轻量节点按 targetSlot 插入父节点的 default / 具名插槽 =====
+            // 结构节点按 targetSlot 插入父节点的 default / 具名插槽
             if (targetSlot === 'default') {
               if (!item.elements) item.elements = [];
               item.elements.push(newTreeNode);
             }
-            // ========== 非 default 插槽：用 slots 字段 ==========
+            // 非 default 插槽写入 slots 字段
             else {
               if (!item.slots) item.slots = [];
               let slotItems = item.slots.find((slot) => slot.name === targetSlot);
@@ -263,8 +272,8 @@ export const useEditorStore = defineStore('editor', {
               slotItems.elements.push(newTreeNode);
             }
 
-            // ===== 数据：自身 + 所有后代逐条扁平写入表 =====
-            // 放在「父节点确实存在」分支内：找不到父节点就不该留下只在表里、不在树上的孤儿条目。
+            // 自身与所有后代逐条扁平写入表；放在「父节点确实存在」分支内：
+            // 找不到父节点就不该留下只在表里、不在树上的孤儿条目。
             // scopeStyle 合并在条目上做：element.config 是模块级 Schema 的共享对象，直接改会污染后续实例。
             const entry = toEntry(element);
             if (entry.config) {
@@ -312,7 +321,7 @@ export const useEditorStore = defineStore('editor', {
       const pageStore = usePageStore();
       const slot = targetSlot || 'default';
 
-      // ===== 根级插入（无 parentId，如 RootDropZone 拖入）=====
+      // 根级插入：无 parentId，如 RootDropZone 拖入
       if (!parentId) {
         pageStore.elements.push(...tree);
         writeEntryTree(component, pageStore.elementsMap);
@@ -324,12 +333,12 @@ export const useEditorStore = defineStore('editor', {
         for (let index = 0; index < list.length; index++) {
           const item = list[index];
           if (item.id == parentId) {
-            // ========== default 插槽：直接用 elements ==========
+            // default 插槽直接用 elements
             if (slot === 'default') {
               if (!item.elements) item.elements = [];
               item.elements.push(...tree);
             }
-            // ========== 非 default 插槽：用 slots 字段 ==========
+            // 非 default 插槽写入 slots 字段
             else {
               if (!item.slots) item.slots = [];
               let slotItems = item.slots.find((slotItem) => slotItem.name === slot);
@@ -358,13 +367,34 @@ export const useEditorStore = defineStore('editor', {
       this.isUpdateToolbar = !this.isUpdateToolbar;
     },
 
-    // ========== 编辑 ==========
-
     editElementInfo({ id, key, value }: { id: string; key: string; value: any }) {
       this._captureHistory('修改属性');
       const pageStore = usePageStore();
       const item = pageStore.elementsMap?.[id];
       if (item) item.config.props[`${key}`] = value;
+    },
+
+    /**
+     * 重命名组件（大纲里双击改名）。
+     * 名字存在两处：结构树节点的 `name`（大纲显示它）和 elementsMap 的 `name`（右侧面板标题）。
+     * editElementInfo 写的是 config.props，改不到名字，所以单开一个 action。
+     */
+    renameElement(id: string, name: string): boolean {
+      const next = typeof name === 'string' ? name.trim() : '';
+      if (!id || !next) return false;
+
+      const pageStore = usePageStore();
+      const treeNode = findNodeById(pageStore.elements, id);
+      const entry = pageStore.elementsMap?.[id];
+      if (!treeNode && !entry) return false;
+      if ((treeNode?.name ?? entry?.name) === next) return false;
+
+      this._captureHistory('重命名组件');
+      if (treeNode) treeNode.name = next;
+      if (entry) entry.name = next;
+      // 画布浮动工具条按名字测宽，名字变了要重新测量
+      this.isUpdateToolbar = !this.isUpdateToolbar;
+      return true;
     },
 
     editElementProps<T>(props: T) {
@@ -479,8 +509,6 @@ export const useEditorStore = defineStore('editor', {
       this.isUpdateToolbar = !this.isUpdateToolbar;
     },
 
-    // ========== 删除 ==========
-
     removeElement(elementId: string) {
       this._captureHistory('删除组件');
       const pageStore = usePageStore();
@@ -490,12 +518,14 @@ export const useEditorStore = defineStore('editor', {
       this.isUpdateToolbar = !this.isUpdateToolbar;
     },
 
-    // ========== 移动 ==========
-
     moveNode(draggingId: string, targetId: string, dropType: 'before' | 'after' | 'inner', targetSlot?: string) {
-      this._captureHistory('移动组件');
       const pageStore = usePageStore();
       if (draggingId === targetId) return;
+      // 目标必须真实存在：大纲里的虚拟插槽分组 id 是合成的，下面「先摘再插」找不到目标会把节点弄丢
+      if (!findNodeById(pageStore.elements, targetId)) return;
+      // 也不能挪进自己的后代：摘掉后目标随之消失，同样找不回来
+      if (collectDescendantIds(pageStore.elements, draggingId).includes(targetId)) return;
+      this._captureHistory('移动组件');
 
       // 从树中摘出拖拽节点（同时搜索 elements 和 slots）
       let removedNode: ComItemType | null = null;
@@ -578,34 +608,35 @@ export const useEditorStore = defineStore('editor', {
       }
     },
 
-    moveElement(direction: -1 | 1) {
-      this._captureHistory('移动组件');
+    moveElement(direction: -1 | 1, elementId?: string) {
       const pageStore = usePageStore();
-      if (!this.selectedElement) return;
-      if (swapSibling(pageStore.elements, this.selectedElement.id, direction)) {
+      const targetId = elementId ?? this.selectedElement?.id;
+      if (!targetId) return;
+      this._captureHistory('移动组件');
+      // swapSibling 已递归 elements + slots，插槽里的节点也能在槽内上下移动
+      if (swapSibling(pageStore.elements, targetId, direction)) {
         pageStore.elements = [...pageStore.elements];
         this.isUpdateToolbar = !this.isUpdateToolbar;
       }
     },
 
-    // ========== 复制 ==========
-
-    copyElement() {
-      this._captureHistory('复制组件');
+    /** 复制组件（默认复制当前选中的），返回新节点 id */
+    copyElement(elementId?: string): string | null {
       const pageStore = usePageStore();
-      if (!this.selectedElement) return;
-      const sourceId = this.selectedElement.id;
+      const sourceId = elementId ?? this.selectedElement?.id;
+      if (!sourceId) return null;
 
       const sourceTreeNode = findNodeById(pageStore.elements, sourceId);
-      if (!sourceTreeNode) return;
+      if (!sourceTreeNode) return null;
 
+      this._captureHistory('复制组件');
       const { tree: newTreeNode, component: rootClone } = cloneElementTree(sourceTreeNode, pageStore.elementsMap);
 
-      if (insertAfter(pageStore.elements, sourceId, newTreeNode)) {
-        writeEntryTree(rootClone, pageStore.elementsMap);
-        pageStore.elements = [...pageStore.elements];
-        this.isUpdateToolbar = !this.isUpdateToolbar;
-      }
+      if (!insertAfter(pageStore.elements, sourceId, newTreeNode)) return null;
+      writeEntryTree(rootClone, pageStore.elementsMap);
+      pageStore.elements = [...pageStore.elements];
+      this.isUpdateToolbar = !this.isUpdateToolbar;
+      return newTreeNode.id;
     },
   },
 });

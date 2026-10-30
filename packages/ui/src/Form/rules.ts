@@ -1,5 +1,3 @@
-/** 通用表单校验规则 */
-
 export default {
   required: (name: string, trigger?: string) => {
     return {

@@ -1,7 +1,4 @@
-/**
- * 共享包不使用 Tailwind：颜色全部走运行时 CSS 变量（由编辑器 / admin 的 token 注入），
- * 元素级变量回落到 element-plus 的主题变量。
- */
+/** 共享包不使用 Tailwind：颜色走运行时 CSS 变量（由编辑器 / admin 注入），元素级变量回落到 element-plus 主题变量 */
 export const aiTokens = {
   surface: 'var(--background-color, var(--el-bg-color, #ffffff))',
   subtle: 'var(--background-color-subtle, var(--el-fill-color-light, #f4f4f5))',

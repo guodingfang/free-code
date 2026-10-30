@@ -44,7 +44,6 @@ export const useDictStore = defineStore('dict', {
         error: undefined,
       });
     },
-    /** 移除某字典的运行时状态（页面删除本地字典时调用） */
     remove(dictType: string): void {
       delete this.dicts[dictType];
     },
@@ -92,7 +91,7 @@ export const useDictStore = defineStore('dict', {
           group.push(dictItem);
           byModule.set(sourceModuleId, group);
         } else {
-          // 存量页面可能有「纯引用但没有来源模块」的字典（早期导入方式），只能兜底扫描
+          // 存量页面可能有「纯引用但没有来源模块」的字典，只能兜底扫描
           orphan.push(dictItem);
         }
       });

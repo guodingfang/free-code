@@ -60,17 +60,15 @@ const JsonViewer = defineComponent({
       type: Boolean,
       default: true,
     },
-    /** 是否显示右下角「全屏」悬浮按钮，false 时不渲染按钮与弹窗（用于弹窗内的查看器） */
+    /** false 时同时不渲染全屏按钮与弹窗（用于弹窗内查看器） */
     expandable: {
       type: Boolean,
       default: true,
     },
-    /** 全屏弹窗标题 */
     title: {
       type: String,
       default: '查看数据',
     },
-    /** 容器高度，默认 100%（跟随父容器） */
     height: {
       type: String,
       default: '100%',

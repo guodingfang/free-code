@@ -96,7 +96,7 @@ export const useDataStore = defineStore('data', {
       autoLoadQueue.forceReplay();
     },
 
-    /** 同步请求配置（apiPrefix/env/timeout/interceptors），由 pageStore 调用 */
+    /** 同步请求配置（由 pageStore 调用） */
     setRequestConfig(config?: RequestConfig) {
       this.requestConfig = {
         apiPrefix: config?.apiPrefix,
@@ -296,8 +296,9 @@ export const useDataStore = defineStore('data', {
     },
 
     /**
-     * 开始自检：建探针并清掉这些 autoLoad 状态，让画布重挂载按「首次进入页面」语义重放；
-     * 只清 autoLoad 的键，手工 / 事件触发的数据源不动。
+     * 开始自检：建探针并清掉这些数据源的状态，让画布重挂载按「首次进入页面」语义重放。
+     * 传入的是 autoLoad + 组件 config.api 绑定的数据源：前者由队列重放，后者由 FreeRender
+     * 挂载时的 ensureLoaded 重放；只清这些键，手工 / 事件触发的数据源不动。
      */
     beginRuntimeSelfCheck(apiIds: string[]): void {
       const uniqueApiIds = Array.from(new Set((apiIds || []).filter(Boolean)));

@@ -22,14 +22,21 @@ function toStyleSetItem(styleSet: StyleSetApi.PgStyleSet): StyleSet {
 }
 
 /**
- * 保持输入顺序逐条取（后者覆盖合并 token）；单个 id 不存在（如已软删）静默跳过，
- * 传输层错误照旧抛出。
+ * 按传入顺序取样式集：先拉一次全量目录，再按 id 挑。
+ *
+ * 不能逐个 `/styleSets/detail`：样式集可能在管理端被删除，而模块 / 页面里残留的
+ * styleSetIds 仍带着旧 id —— detail 对不存在的 id 返回业务失败（HTTP 200 + 非零 code），
+ * 错误提示拦截器会先弹一条「不存在」，页面运行时不该为一个已删除的样式集报错。
+ * 目录里没有的 id 直接跳过（等价于该样式集不参与合并），顺序仍由调用方决定；
+ * 顺带把 N 次往返收成 1 次（与编辑器 `getStyleSetListApi` 同一口径）。
  */
 export async function getStyleSetsApi(ids: string[]): Promise<StyleSet[]> {
-  const styleSets: StyleSet[] = [];
-  for (const id of ids) {
-    const styleSet = await requestClient.post<StyleSetApi.PgStyleSet | null>('/styleSets/detail', { id });
-    if (styleSet) styleSets.push(toStyleSetItem(styleSet));
+  if (!ids.length) return [];
+  const catalog = await requestClient.post<StyleSetApi.PgStyleSet[] | null>('/styleSets/list');
+  const styleSetById = new Map<string, StyleSet>();
+  for (const styleSet of Array.isArray(catalog) ? catalog : []) {
+    const item = toStyleSetItem(styleSet);
+    styleSetById.set(item.id, item);
   }
-  return styleSets;
+  return ids.map((id) => styleSetById.get(String(id))).filter((item): item is StyleSet => Boolean(item));
 }

@@ -1,18 +1,21 @@
-import { computed, defineComponent, ref, watch } from 'vue';
-import { ElMessage, ElScrollbar, ElTree } from 'element-plus';
+import { computed, defineComponent, nextTick, onBeforeUnmount, ref, watch } from 'vue';
+import { ElInput, ElMessage, ElScrollbar, ElTree } from 'element-plus';
 import type Node from 'element-plus/es/components/tree/src/model/node';
-import { usePageStore, useEditorStore } from '@free-code/store';
 import { ArrowRightBold } from '@element-plus/icons-vue';
-import { RenderIcon } from '@free-code/icons';
-import { ComItemType } from '@free-code/types';
-import { Button, PanelEmpty, PanelHeader } from '@free-code/ui';
+import { ChevronsDownUp, ChevronsUpDown, RenderIcon } from '@free-code/icons';
+import { collectDescendantIds, useEditorStore, usePageStore } from '@free-code/store';
+import type { ComItemType } from '@free-code/types';
+import { Button, IconButton, PanelEmpty, PanelHeader } from '@free-code/ui';
 import { AiInlineAssistant } from '@free-code/ai/assistant';
 import { buildCopyContext, collectCopyTargets, formatCopyPreview, parseCopyDraft } from '@free-code/ai/drafts';
 import type { CopyDraft, CopyTarget } from '@free-code/ai/drafts';
 import { COPY_SCENE } from '@free-code/ai/scenes';
+import componentsConfig from '@/config/components';
 import { moduleHeaderClass } from '../../../../styles/editorUi';
+import PageTreeRow from './PageTreeRow';
+import { transformTree } from './transformTree';
+import type { TreeRowData } from './transformTree';
 
-/** 可以接受子元素的容器组件类型 */
 const CONTAINER_TYPES = new Set([
   'Flex',
   'CardPro',
@@ -27,161 +30,251 @@ const CONTAINER_TYPES = new Set([
   'TabPanelPage',
 ]);
 
-/** 插槽名中文映射 */
-function getSlotLabel(slotName: string): string {
-  const labelMap: Record<string, string> = {
-    header: 'slot头部',
-    footer: 'slot底部',
-  };
-  return labelMap[slotName] || slotName;
-}
+/** 组件类型 → 中文名，搜索时能按「业务卡片」这类中文类型命中 */
+const typeTitleMap: Record<string, string> = {};
+(componentsConfig as Array<{ data?: Array<{ name: string; type: string }> }>).forEach((group) => {
+  (group.data || []).forEach((item) => {
+    typeTitleMap[item.type] = item.name;
+  });
+});
 
-/** 递归转换单个树节点：将该节点的 elements + slots 子元素合并，slot 子组件 name 加前缀 */
-function transformTree(node: ComItemType): any {
-  const merged: any[] = [];
-
-  // default 插槽子组件
-  if (node.elements?.length) {
-    merged.push(...node.elements.map((child) => transformTree(child)));
-  }
-
-  // 非 default 插槽子组件 — name 加 [头部]/[底部] 前缀
-  if (node.slots?.length) {
-    node.slots.forEach((slot) => {
-      if (slot.elements?.length) {
-        merged.push(
-          ...slot.elements.map((child) => ({
-            ...transformTree(child),
-            name: `[${getSlotLabel(slot.name)}] ${child.name}`,
-            _slotName: slot.name,
-            _slotParentId: node.id,
-          })),
-        );
-      }
+/** 页面里的真实组件数量（不含根节点与虚拟插槽分组） */
+function countNodes(list: ComItemType[]): number {
+  let count = list.length;
+  list.forEach((item) => {
+    if (item.elements?.length) count += countNodes(item.elements);
+    (item.slots || []).forEach((slot) => {
+      if (slot.elements?.length) count += countNodes(slot.elements);
     });
-  }
-
-  return {
-    ...node,
-    elements: merged,
-  };
+  });
+  return count;
 }
 
-/** 检查 targetId 是否是 ancestorId 的后代（防止循环引用，含 slots 搜索） */
-const isDescendant = (elements: ComItemType[], ancestorId: string, targetId: string): boolean => {
-  const find = (list: ComItemType[] | undefined, target: string): boolean => {
-    if (!list) return false;
-    for (const item of list) {
-      if (item.id === target) return true;
-      if (find(item.elements, target)) return true;
-      if (item.slots) {
-        for (const slot of item.slots) {
-          if (find(slot.elements, target)) return true;
-        }
-      }
-    }
-    return false;
-  };
-  for (const item of elements) {
-    if (item.id === ancestorId) return find(item.elements, targetId);
-    if (item.elements?.length && isDescendant(item.elements, ancestorId, targetId)) return true;
-    if (item.slots) {
-      for (const slot of item.slots) {
-        if (slot.elements?.length && isDescendant(slot.elements, ancestorId, targetId)) return true;
-      }
-    }
-  }
-  return false;
-};
+interface ExpandableNode {
+  id: string;
+  elements?: ExpandableNode[];
+}
+
+function collectExpandableKeys(list: ExpandableNode[]): string[] {
+  return list.flatMap((item) => (item.elements?.length ? [item.id, ...collectExpandableKeys(item.elements)] : []));
+}
 
 export default defineComponent({
   setup() {
     const pageStore = usePageStore();
     const editorStore = useEditorStore();
+    const treeRef = ref<any>(null);
 
-    const treeData = computed(() => {
+    const treeData = computed<TreeRowData[]>(() => {
       const root = {
         id: pageStore.pageId,
         name: `页面【${pageStore.pageName}】`,
         type: 'Page',
         elements: pageStore.elements,
       } as ComItemType;
-      return [transformTree(root)];
+      return [transformTree(root, true)];
     });
 
-    const handleSelectNode = (selectNode: ComItemType) => {
-      if (selectNode.id !== pageStore.pageId) {
-        editorStore.setSelectedElement({
-          id: selectNode.id,
-          type: selectNode.type,
-        });
-      } else {
-        editorStore.setSelectedElement(null);
-      }
+    const nodeCount = computed(() => countNodes(pageStore.elements));
+
+    // 展开态外置的原因：ElTree 收到新 data 时会重建全部内部 Node（`root.setData`），
+    // 组件自己的展开状态随之清空，只留下我们这份 key 列表可以补回去。
+    const expandedKeys = ref<string[]>(nodeCount.value ? collectExpandableKeys(treeData.value) : []);
+    let expansionReady = nodeCount.value > 0;
+
+    /** 模板 ref 可能已解包也可能还是 Ref，两种都兜住 */
+    const getTreeStore = () => {
+      const instance = treeRef.value as any;
+      if (!instance) return null;
+      return instance.store?.value ?? instance.store ?? null;
     };
 
-    /** 根节点不可拖拽 */
+    const expandKeys = (keys: string[]) => {
+      const treeStore = getTreeStore();
+      if (!treeStore?.getNode) return;
+      keys.forEach((key) => treeStore.getNode(key)?.expand());
+    };
+
+    const collapseAll = () => {
+      const treeStore = getTreeStore();
+      const nodes = (treeStore?._getAllNodes?.() ?? []) as Array<{ level: number; collapse: () => void }>;
+      nodes.forEach((node) => {
+        if (node.level > 0) node.collapse();
+      });
+      expandedKeys.value = [];
+    };
+
+    const handleNodeExpand = (data: TreeRowData) => {
+      if (!expandedKeys.value.includes(data.id)) expandedKeys.value = [...expandedKeys.value, data.id];
+    };
+
+    const handleNodeCollapse = (data: TreeRowData) => {
+      expandedKeys.value = expandedKeys.value.filter((key) => key !== data.id);
+    };
+
+    const hasExpanded = computed(() => expandedKeys.value.length > 0);
+
+    const toggleExpansion = () => {
+      // 收起只能逐个节点做：`default-expanded-keys` 是「展开」清单，清空它并不会收起已展开的节点
+      if (expandedKeys.value.length) collapseAll();
+      else expandedKeys.value = collectExpandableKeys(treeData.value);
+    };
+
+    const searchText = ref('');
+    let searchTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const matchesKeyword = (data: TreeRowData, keyword: string) =>
+      [data.name, data.type, data._slotName, typeTitleMap[data.type]].some(
+        (value) => value != null && String(value).toLowerCase().includes(keyword),
+      );
+
+    const filterNodeMethod = (value: string, data: TreeRowData, node: Node) => {
+      const keyword = String(value ?? '')
+        .trim()
+        .toLowerCase();
+      if (!keyword) return true;
+      if (matchesKeyword(data, keyword)) return true;
+      // 命中虚拟分组时放出它的全部子元素；只沿虚拟分组向上看，
+      // 否则「外层卡片」一命中就把整棵子树都放出来，搜索等于没筛。
+      for (let parent = node?.parent; parent; parent = parent.parent) {
+        const parentData = parent.data as TreeRowData | undefined;
+        if (parentData?._virtual && matchesKeyword(parentData, keyword)) return true;
+      }
+      return false;
+    };
+
+    const applyFilter = () => {
+      treeRef.value?.filter(searchText.value.trim());
+    };
+
+    watch(searchText, () => {
+      if (searchTimer) clearTimeout(searchTimer);
+      searchTimer = setTimeout(applyFilter, 150);
+    });
+
+    onBeforeUnmount(() => {
+      if (searchTimer) clearTimeout(searchTimer);
+    });
+
+    // 拖拽子树在 dragstart 时算一次：allowDrop 会在每次 dragover 调用，不能每次都走一遍树
+    let draggingSubtree = new Set<string>();
+
     const allowDrag = (node: Node) => {
-      return node.data.id !== pageStore.pageId;
+      const data = node.data as TreeRowData;
+      return !data._virtual && data.id !== pageStore.pageId;
     };
 
-    /** 控制拖放目标位置 */
-    const allowDrop = (draggingNode: Node, dropNode: Node, type: string) => {
-      const dragId = draggingNode.data.id;
-      const dropId = dropNode.data.id;
+    const allowDrop = (draggingNode: Node, dropNode: Node, type: 'prev' | 'inner' | 'next') => {
+      const dragData = draggingNode.data as TreeRowData;
+      const dropData = dropNode.data as TreeRowData;
+      if (!dragData || !dropData || dragData._virtual) return false;
 
-      // 不能拖到自身上
-      if (dragId === dropId) return false;
-
-      // inner 类型：检查目标是否为容器 & 无循环引用
       if (type === 'inner') {
-        if (!CONTAINER_TYPES.has(dropNode.data.type)) return false;
-        if (isDescendant(pageStore.elements, dragId, dropId)) return false;
-        return true;
+        // 落进虚拟分组 = 落进它所属的插槽
+        const hostId = dropData._virtual ? dropData._slotParentId : dropData.id;
+        if (!hostId) return false;
+        // 页面根节点不在 elements 里，`moveNode(…, pageId, 'inner')` 会空转，
+        // 而 ElTree 已经改了自己的内部树 —— 必须在这里拦住，否则两边状态会分叉
+        if (!dropData._virtual && dropData.id === pageStore.pageId) return false;
+        if (draggingSubtree.has(hostId)) return false;
+        return dropData._virtual ? true : CONTAINER_TYPES.has(dropData.type);
       }
 
-      // before/after：不能放到根节点前后
-      if (dropId === pageStore.pageId) return false;
-
-      return true;
+      // before / after：根节点与虚拟分组都不接受（分组 id 是合成的，传给 moveNode 会丢节点）
+      if (dropData._virtual || dropData.id === pageStore.pageId) return false;
+      return !draggingSubtree.has(dropData.id);
     };
 
-    /** 拖拽结束处理 */
-    const handleDragEnd = (draggingNode: Node, dropNode: Node | null, dropType: string, _evt: DragEvent) => {
+    const handleDragStart = (node: Node) => {
+      draggingSubtree = new Set(collectDescendantIds(pageStore.elements, node.data.id));
+    };
+
+    const handleDragEnd = (draggingNode: Node, dropNode: Node | null, dropType: string) => {
       if (!dropNode || dropType === 'none') return;
+      const dragData = draggingNode.data as TreeRowData;
+      const dropData = dropNode.data as TreeRowData;
+      if (!dragData || !dropData || dragData._virtual) return;
 
-      const type =
-        dropType === 'inner' ? ('inner' as const) : dropType === 'before' ? ('before' as const) : ('after' as const);
-
-      editorStore.moveNode(draggingNode.data.id, dropNode.data.id, type);
-    };
-
-    // 计算树节点总数，作为 key 强制 ElTree 在结构变化时重渲染
-    const countNodes = (list: ComItemType[]): number => {
-      let count = list.length;
-      for (const item of list) {
-        if (item.elements?.length) count += countNodes(item.elements);
-        if (item.slots) {
-          for (const slot of item.slots) {
-            if (slot.elements?.length) count += countNodes(slot.elements);
-          }
-        }
+      if (dropData._virtual) {
+        if (dropType !== 'inner' || !dropData._slotParentId || !dropData._slotName) return;
+        editorStore.moveNode(dragData.id, dropData._slotParentId, 'inner', dropData._slotName);
+      } else {
+        const type =
+          dropType === 'inner' ? ('inner' as const) : dropType === 'before' ? ('before' as const) : ('after' as const);
+        editorStore.moveNode(dragData.id, dropData.id, type);
+        if (type !== 'inner') return;
       }
-      return count;
-    };
-    const treeKey = computed(() => countNodes(pageStore.elements));
 
-    const treeRef = ref<any>(null);
-    // 画布选中 → 大纲同步高亮；结构变化（key 重建）后也要重新落一次
+      // 落点若是折叠着的容器 / 插槽分组，新子项会藏在里面、看起来像拖丢了：展开落点。
+      // 虚拟分组的 key 就是分组自己的 id，真实容器就是节点 id。
+      if (!expandedKeys.value.includes(dropData.id)) {
+        expandedKeys.value = [...expandedKeys.value, dropData.id];
+      }
+    };
+
+    const currentKey = computed(() => editorStore.selectedElement?.id || pageStore.pageId);
+
+    // 画布选中 → 大纲高亮，并把祖先（含虚拟分组）展开
     watch(
-      () => [editorStore.selectedElement?.id, treeKey.value] as const,
-      ([selectedId]) => {
-        treeRef.value?.setCurrentKey(selectedId || pageStore.pageId);
+      currentKey,
+      (key) => {
+        nextTick(() => treeRef.value?.setCurrentKey(key, true));
       },
-      { flush: 'post', immediate: true },
+      { flush: 'post' },
     );
 
-    // —— AI 批量文案：目标清单在打开时冻结，避免流进行中页面变化后定位漂移 ——
+    // 每次页面数据变化，ElTree 都会重建内部 Node：展开态与选中项都要按 key 重新落回去，
+    // 搜索中的过滤态也一样（否则改一处结构，搜索结果就全放出来了）。
+    let lastPageId = pageStore.pageId;
+    watch(treeData, async () => {
+      await nextTick();
+      // 换页面时旧 key 全部失效：重新按「全展开」初始化
+      const pageChanged = lastPageId !== pageStore.pageId;
+      lastPageId = pageStore.pageId;
+      if (pageChanged) {
+        expansionReady = false;
+        expandedKeys.value = [];
+      }
+      if (!expansionReady) {
+        if (!nodeCount.value) return;
+        expansionReady = true;
+        expandedKeys.value = collectExpandableKeys(treeData.value);
+      } else {
+        expandKeys(expandedKeys.value);
+      }
+      treeRef.value?.setCurrentKey(currentKey.value, true);
+      if (searchText.value.trim()) applyFilter();
+    });
+
+    const handleNodeClick = (data: TreeRowData, node: Node, _instance: unknown, event: MouseEvent) => {
+      if (data._virtual) {
+        // 分组只切展开，不改选中；EP 在 emit 之后才把分组标成 current，这里下一拍重置回去
+        node.expanded ? node.collapse() : node.expand();
+        nextTick(() => treeRef.value?.setCurrentKey(currentKey.value));
+        return;
+      }
+
+      if (data.id === pageStore.pageId) {
+        editorStore.setSelectedElement(null);
+        return;
+      }
+
+      editorStore.setSelectedElement({ id: data.id, type: data.type });
+      // 双击的第二次 click 也会走到这里：改名过程中不要再定位一次
+      if (event?.detail > 1) return;
+      // 交给画布做平移定位：舞台是 overflow-hidden，scrollIntoView 会滚动舞台本身，
+      // 那层滚动不在平移模型里，滚过之后画布就再也滚不到底了
+      editorStore.requestReveal(data.id);
+    };
+
+    /** 树 props 只建一次：内联字面量会让 ElTree 每次渲染都当成新配置 */
+    const treeProps = {
+      label: 'name',
+      children: 'elements',
+      class: (data: Record<string, any>) => (data._virtual ? 'page-tree-slot-group' : ''),
+    };
+
+    // AI 批量文案：目标清单在打开时冻结，避免流进行中页面变化后定位漂移
     const aiVisible = ref(false);
     const aiAnchor = ref<HTMLElement | null>(null);
     const copyTargets = ref<CopyTarget[]>([]);
@@ -208,42 +301,68 @@ export default defineComponent({
         <div class="flex flex-col h-full">
           <PanelHeader
             class={moduleHeaderClass}
-            title={`${treeKey.value} 个节点`}
+            title={`${nodeCount.value} 个节点`}
             meta="拖拽调整层级"
             v-slots={{
               extra: () => (
-                <Button
-                  size="small"
-                  text
-                  type="primary"
-                  title="AI 批量文案"
-                  disabled={!treeKey.value}
-                  onClick={openCopyDraft}
-                >
-                  <RenderIcon icon="lucide:sparkles" size={13} />
-                </Button>
+                <span class="flex items-center gap-1">
+                  <IconButton
+                    size={22}
+                    tip={hasExpanded.value ? '全部收起' : '全部展开'}
+                    disabled={!nodeCount.value}
+                    onClick={toggleExpansion}
+                  >
+                    {hasExpanded.value ? <ChevronsDownUp size={14} /> : <ChevronsUpDown size={14} />}
+                  </IconButton>
+                  <Button
+                    size="small"
+                    text
+                    type="primary"
+                    title="AI 批量文案"
+                    disabled={!nodeCount.value}
+                    onClick={openCopyDraft}
+                  >
+                    <RenderIcon icon="lucide:sparkles" size={13} />
+                  </Button>
+                </span>
               ),
             }}
           />
+          <div class="px-2 pb-1 pt-2">
+            <ElInput
+              size="small"
+              clearable
+              modelValue={searchText.value}
+              placeholder="搜索名称 / 类型 / 插槽"
+              onUpdate:modelValue={(value: string) => (searchText.value = value)}
+              v-slots={{ prefix: () => <RenderIcon icon="lucide:search" size={13} /> }}
+            />
+          </div>
           <ElScrollbar class="flex-1 min-h-0 px-2 pb-3">
             <ElTree
               ref={treeRef}
-              key={treeKey.value}
               icon={<ArrowRightBold />}
               data={treeData.value}
-              default-expand-all={true}
               node-key="id"
               highlight-current
-              current-node-key={editorStore.selectedElement?.id || pageStore.pageId}
+              current-node-key={currentKey.value}
               expand-on-click-node={false}
               draggable={true}
+              props={treeProps}
+              default-expanded-keys={expandedKeys.value}
+              filter-node-method={filterNodeMethod}
               allow-drag={allowDrag}
               allow-drop={allowDrop}
-              props={{ label: 'name', children: 'elements' }}
-              onNode-click={handleSelectNode}
+              onNode-click={handleNodeClick}
+              onNode-drag-start={handleDragStart}
               onNode-drag-end={handleDragEnd}
+              onNode-expand={handleNodeExpand}
+              onNode-collapse={handleNodeCollapse}
+              v-slots={{
+                default: ({ node, data }: { node: Node; data: TreeRowData }) => <PageTreeRow node={node} data={data} />,
+              }}
             />
-            {treeKey.value === 0 ? (
+            {nodeCount.value === 0 ? (
               <PanelEmpty icon="lucide:layout-grid" title="页面还没有组件" hint="从左侧「组件仓库」拖入组件开始搭建" />
             ) : null}
           </ElScrollbar>

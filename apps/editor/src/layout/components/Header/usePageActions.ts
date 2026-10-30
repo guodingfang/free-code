@@ -10,7 +10,7 @@ const rendererBase = (import.meta.env.VITE_RENDERER_URL as string) || 'http://19
 
 /**
  * 顶栏的页面级动作：保存 / 发布 / 预览。
- * pageId 在调用时的 setup 期求值一次，是无响应性的普通常量（与改造前一致）。
+ * pageId 在调用时的 setup 期求值一次，是无响应性的普通常量。
  */
 export const usePageActions = () => {
   const pageStore = usePageStore();
@@ -67,7 +67,7 @@ export const usePageActions = () => {
   };
 
   /**
-   * 预览：带票据打开 renderer（F-1 §2.2）。
+   * 预览：带票据打开 renderer。
    * editor 此刻自己已持 token，具备申领资格，所以直接用自己的 store 申领、不绕 admin；
    * 申领失败会降级为不带票据打开（渲染器两条轨道都能跑）。
    */

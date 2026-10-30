@@ -10,9 +10,7 @@ import { Button } from '@free-code/ui';
 const FormItemStyle = 'pl-4 pr-4 mb-2!';
 
 /**
- * 页签配置面板：直接读写真实的 Tab 子节点。
- * 页签列表以 Tabs 节点的 Tab 子元素为唯一来源（不再维护父级的 items 影子索引），
- * 所以重命名 / 删除 / 拖动页签都不会漂移。
+ * 页签配置面板：直接读写 Tabs 节点的 Tab 子节点，重命名 / 删除 / 拖动都不会漂移。
  */
 export default defineComponent({
   props: {
@@ -25,7 +23,6 @@ export default defineComponent({
     const editorStore = useEditorStore();
     const pageStore = usePageStore();
 
-    /** 当前 Tabs 节点 */
     const tabsNode = computed<ComItemType | null>(() => {
       const selectedId = editorStore.selectedElement?.id;
       if (!selectedId) return null;

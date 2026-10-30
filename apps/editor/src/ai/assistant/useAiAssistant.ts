@@ -80,7 +80,30 @@ export function useAiAssistant() {
 
   const sceneAvailable = computed(() => Boolean(config.value?.scenes?.some((item) => item.code === scene.value)));
 
-  const disabled = computed(() => configState.value !== 'ready' || !config.value?.enabled || !sceneAvailable.value);
+  /**
+   * 会话创建时的 scene 决定后续每条请求的 scene（后端要求一致，不一致返回 1200）。
+   * 历史列表不按场景过滤，其它功能（接口配置 / Mock / 文案…）建的会话也会出现在这里，
+   * 这类会话只能看历史，不能续聊——续聊必然 1200，不如提前把输入框禁掉并说明原因。
+   */
+  const conversationSceneUnsupported = computed(
+    () =>
+      Boolean(conversationScene.value) &&
+      conversationScene.value !== 'page_generate' &&
+      conversationScene.value !== 'page_modify',
+  );
+
+  const conversationSceneLabel = computed(() => {
+    const code = conversationScene.value;
+    return config.value?.scenes?.find((item) => item.code === code)?.name || code;
+  });
+
+  const disabled = computed(
+    () =>
+      configState.value !== 'ready' ||
+      !config.value?.enabled ||
+      conversationSceneUnsupported.value ||
+      !sceneAvailable.value,
+  );
 
   const disabledReason = computed(() => {
     if (!userStore.isLogin) return '登录后才能使用 AI 助手。';
@@ -88,6 +111,9 @@ export function useAiAssistant() {
     if (configState.value === 'error') return 'AI 配置加载失败，请稍后重试。';
     if (configState.value === 'ready' && !config.value) return 'AI 服务未返回配置，请联系管理员。';
     if (config.value && !config.value.enabled) return config.value.reason || 'AI 助手暂未启用。';
+    if (conversationSceneUnsupported.value) {
+      return `该会话属于「${conversationSceneLabel.value}」，不能在页面助手里继续，请新建会话。`;
+    }
     if (config.value?.enabled && !sceneAvailable.value) {
       const label = scene.value === 'page_generate' ? '页面生成' : '页面修改';
       const available = describeAvailableScenes(config.value.scenes);

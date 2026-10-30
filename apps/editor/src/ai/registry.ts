@@ -76,9 +76,8 @@ function createDefaultApiRef(): ConfigType['api'] {
 }
 
 /**
- * 用注册表里的 Schema 默认值补齐一个完整的 config。
- * `configRegistry[type].config` 各组件写法不完全一致（有的缺 events / api），
- * 这里统一收敛成 ConfigType 的六个字段。
+ * 用注册表里的 Schema 默认值补齐一个完整 config；各组件的默认 config 写法不一致
+ * （有的缺 events / api），这里统一收敛成 ConfigType 的六个字段。
  */
 export function createAiComponentConfig(type: string): ConfigType {
   const defaults = (configRegistry[type]?.config || {}) as Partial<ConfigType>;

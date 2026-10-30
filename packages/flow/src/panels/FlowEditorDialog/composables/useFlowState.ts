@@ -6,10 +6,7 @@ import type { MappingEntry } from '../../../utils/mappingWriteback';
 /** 可编辑模式下的历史栈上限 */
 const HISTORY_LIMIT = 30;
 
-/**
- * 图数据状态（vue-flow 节点/边 + 选中）与撤销重做历史。
- * 用 any 避免 vue-flow 泛型类型冲突。
- */
+/** 图数据状态（vue-flow 节点/边 + 选中）与撤销重做历史；用 any 避免泛型冲突 */
 export const useFlowState = () => {
   const nodes = ref<any[]>([]);
   const edges = ref<any[]>([]);
@@ -23,7 +20,7 @@ export const useFlowState = () => {
 
   const selectedNode = computed(() => nodes.value.find((node) => node.id === selectedNodeId.value) || null);
 
-  // ---- 撤销/重做（仅可编辑模式有意义；只读模式不产生历史） ----
+  // 撤销/重做仅可编辑模式；只读模式不产生历史
   const historyPast = ref<string[]>([]);
   const historyFuture = ref<string[]>([]);
   const canUndo = computed(() => historyPast.value.length > 0);
@@ -56,7 +53,7 @@ export const useFlowState = () => {
     historyFuture.value = [];
   };
 
-  // ---- 图结构变更（仅可编辑模式触发） ----
+  // 图结构变更仅可编辑模式触发
   const removeNode = async (id: string) => {
     const targetNode = nodes.value.find((node) => node.id === id);
     if (!targetNode) return;
@@ -76,7 +73,6 @@ export const useFlowState = () => {
     nodes.value = nodes.value.map((node) => (node.id === id ? { ...node, data: { ...node.data, ...data } } : node));
   };
 
-  // ---- 选中 ----
   const selectNode = (id: string | null) => {
     selectedNodeId.value = id;
   };

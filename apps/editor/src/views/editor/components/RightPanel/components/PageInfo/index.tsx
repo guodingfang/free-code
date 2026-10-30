@@ -34,7 +34,6 @@ export default defineComponent({
     return () => (
       <ElScrollbar class="h-full">
         <div class={rootClass}>
-          {/* 页面信息 */}
           <div class={sectionClass}>
             <SectionTitle>页面信息</SectionTitle>
             <ElDescriptions column={1} border size="small">
@@ -49,7 +48,6 @@ export default defineComponent({
             </ElDescriptions>
           </div>
 
-          {/* 主题配置 */}
           <div class={sectionClass}>
             <SectionTitle>主题配置</SectionTitle>
             <ElDescriptions column={1} border size="small">

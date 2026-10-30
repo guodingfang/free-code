@@ -5,11 +5,7 @@ import { useFlowEditor } from './useFlowEditor';
 export function useComponentFlow() {
   const editor = useFlowEditor();
 
-  /**
-   * 从 pageStore 收集选中组件的所有关联，构建全景图
-   * @param selectedId 选中组件 ID
-   * @param elementsMap 页面所有组件的扁平 Map
-   */
+  /** 从 pageStore 收集选中组件的所有关联，构建全景图 */
   function initFromComponent(selectedId: string, elementsMap: Record<string, any>) {
     const nodes: FlowNode[] = [];
     const edges: FlowEdge[] = [];

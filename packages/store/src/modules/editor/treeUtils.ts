@@ -4,12 +4,10 @@ import type { ComItemType } from '@free-code/types';
 export function findNodeById(list: ComItemType[], id: string): ComItemType | null {
   for (const item of list) {
     if (item.id === id) return item;
-    // 搜索 elements
     if (item.elements?.length) {
       const found = findNodeById(item.elements, id);
       if (found) return found;
     }
-    // 搜索 slots
     if (item.slots) {
       for (const slot of item.slots) {
         if (slot.elements?.length) {
@@ -35,7 +33,6 @@ export function removeNodeFromTree(list: ComItemType[], id: string): ComItemType
           slot.elements = removeNodeFromTree(slot.elements, id);
         }
       });
-      // 清理空 entry
       item.slots = item.slots.filter((slot) => slot.elements.length > 0);
       if (item.slots.length === 0) delete item.slots;
     }

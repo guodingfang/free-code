@@ -5,10 +5,7 @@ export interface AiSceneLike {
 }
 
 /**
- * 场景探测：只从 `/ai/config` 返回的 `scenes` 里挑，前端不硬编码未知 scene。
- *
- * `exact` 用于已知的正式编码；`patterns` 是后端换命名时的兜底。两者都没命中时
- * 入口保持可见但不可发送，并把当前可用场景列出来。
+ * 场景探测：只从 `/ai/config` 返回的 `scenes` 里挑，前端不硬编码未知 scene；`exact` 命中正式编码，`patterns` 兜底后端换命名。
  */
 export interface AiSceneRule {
   label: string;
@@ -63,7 +60,6 @@ export const STRUCTURE_SCENE: AiSceneRule = {
   ],
 };
 
-/** Mock 数据生成 */
 export const MOCK_SCENE: AiSceneRule = {
   label: 'Mock 数据生成',
   exact: ['mock_generate', 'mock_data_generate', 'fake_data_generate'],

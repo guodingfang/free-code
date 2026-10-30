@@ -23,7 +23,7 @@ export interface ActionDraftApi {
   /** 当前所选接口的请求方法：决定参数行是否显示 query/body 归置 */
   currentMethod: ComputedRef<string>;
   schema: ComputedRef<FormSchemaItem[]>;
-  /** 重置结果预览：逐条写明这次动作会把哪个值恢复成什么 */
+  /** 逐条写明这次动作会把哪个值恢复成什么 */
   resetPreviewLines: ComputedRef<string[]>;
   handleSave: () => void;
 }
@@ -35,9 +35,6 @@ export interface ActionDraftOptions {
   onClose: () => void;
 }
 
-/**
- * 动作编辑草稿：按动作类型生成 schema、回填参数行、重置路径去重与保存。
- */
 export function useActionDraft(options: ActionDraftOptions): ActionDraftApi {
   const pageStore = usePageStore();
   const varStore = useVariableStore();
@@ -59,7 +56,6 @@ export function useActionDraft(options: ActionDraftOptions): ActionDraftApi {
   });
   const argsRows = ref<ApiArgRow[]>([]);
 
-  /** 打开/切换动作时，从 action.params 回填本地草稿 */
   const initForm = () => {
     const action = options.action();
     const params = action?.params || {};
@@ -81,7 +77,7 @@ export function useActionDraft(options: ActionDraftOptions): ActionDraftApi {
   watch(
     () => [options.modelValue(), options.action()],
     () => {
-      // 打开即初始化本地草稿；新增动作（action 为 null）得到空表单，取消不落库
+      // 打开即初始化本地草稿；新增动作（action 为 null）得到空表单
       if (options.modelValue()) initForm();
     },
     { immediate: true },

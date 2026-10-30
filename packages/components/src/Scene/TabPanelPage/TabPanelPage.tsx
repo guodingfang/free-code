@@ -21,9 +21,11 @@ export default defineComponent<ComponentType & { componentRef: any }>({
     });
 
     return () => {
-      const { id, type } = props;
+      const { id, type, config } = props;
       return (
-        <div ref={view.tabPanelPageRef} class={tabPanelPageCss} data-id={id} data-type={type}>
+        // 根节点要吃 config.style：样式面板的背景色 / 内外边距都落在这里，
+        // 漏掉的话面板里改了也看不出来（其余容器组件同样把 style 挂在根上）
+        <div ref={view.tabPanelPageRef} class={tabPanelPageCss} style={config?.style} data-id={id} data-type={type}>
           {view.showSlotHeader.value && view.showHeader.value && (
             <div ref={view.headerRef} class={headerCss}>
               {slots.header ? slots.header() : <span>{pageProps.value.title}</span>}

@@ -13,7 +13,7 @@ import {
 } from './card';
 import { FLOW_COLORS, soft } from '../utils/flowColors';
 
-// 事件触发节点语义色：紫（与旧渐变「紫」一脉相承，页面两端用色统一）
+// 事件触发节点语义色：紫，页面两端统一
 const TRIGGER_ACCENT = FLOW_COLORS.containerAccent;
 
 export default defineComponent({

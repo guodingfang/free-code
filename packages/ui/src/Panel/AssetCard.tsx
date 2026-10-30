@@ -72,10 +72,7 @@ const hintClass = css({
   color: 'var(--foreground-color-secondary)',
 });
 
-/**
- * 可拖拽 / 可点击的资源卡片：图标 + 名称 + 说明。
- * 组合组件、业务组件等素材列表共用，拖拽能力由外层容器提供。
- */
+/** 素材列表共用的资源卡片；拖拽能力由外层容器提供 */
 export const AssetCard = defineComponent({
   name: 'AssetCard',
   props: {

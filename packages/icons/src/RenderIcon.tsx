@@ -3,10 +3,7 @@ import { Icon } from '@iconify/vue';
 import { ElIcon } from 'element-plus';
 import { isIconifyName } from './utils';
 
-/**
- * 统一图标渲染：Iconify 名（"mdi:home"）走 @iconify/vue，Vue 组件引用走 h(component)；
- * 均包 <ElIcon> 以对齐 EP 尺寸与颜色。
- */
+// Iconify 名走 @iconify/vue，Vue 组件引用走 h()；统一包 <ElIcon> 以对齐 EP 尺寸与颜色。
 export const RenderIcon = defineComponent({
   props: {
     icon: {

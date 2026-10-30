@@ -56,7 +56,7 @@ export default defineComponent({
             />
           </div>
 
-          {/* 旧 Query / Body JSON 退居为「静态参数」：请求模板的基础值，请求参数同名覆盖 */}
+          {/* 静态参数：请求模板的基础值，请求参数同名时覆盖 */}
           <PreviewCard
             title="静态参数"
             hint={api.isBodyMethod() ? 'Query / Body 基础值' : 'Query 基础值'}

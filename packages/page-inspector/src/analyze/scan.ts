@@ -7,10 +7,8 @@ interface TreeChild {
 }
 
 /**
- * 以 `elements` 树为唯一结构来源做一次深度优先遍历：
- * - 结构（父子 / 插槽 / 深度）只从树拿；
- * - 身份（type / name）优先取 elementsMap 的条目，缺条目时回退到树节点上的快照字段；
- * - 顺带记录「树上有表里没有」「表里有树上没有」「同一 id 出现多次」三类结构问题。
+ * 以 elements 树为唯一结构来源做 DFS；身份优先取 elementsMap、缺条目回退树节点快照，
+ * 并记录树/表不一致与重复 id 三类结构问题。
  */
 export function scanPage(snapshot: PageInspectorSnapshot): PageScanResult {
   const elementsMap = snapshot.elementsMap || {};

@@ -56,11 +56,7 @@ export interface RuleDraftApi {
 }
 
 /**
- * 规则草稿的状态与提交逻辑。
- *
- * **值由「值类型」决定控件**（见 ruleMeta 的 ValueSource）：
- *   常量 → 纯文本框；表达式 → CodeEditor + 「插入变量」下拉；存储 → session/local + key。
- * 三者落盘都是同一份文本，所以类型是纯表单态，打开时按内容反推（parseStorageExpr / {{ }}）。
+ * 规则草稿的状态与提交逻辑：三种值来源落盘都是同一份文本，打开时按内容反推（parseStorageExpr / {{ }}）。
  */
 export function useRuleDraft(options: RuleDraftOptions, emit: RuleDraftEmit): RuleDraftApi {
   const draft = ref<EditableRow>(emptyRow(options.phase()));
@@ -80,8 +76,7 @@ export function useRuleDraft(options: RuleDraftOptions, emit: RuleDraftEmit): Ru
       ? { ...sourceRow, valueByEnv: { ...(sourceRow.valueByEnv ?? {}) } }
       : emptyRow(options.phase());
     notifyReset('open');
-    // 类型由内容反推：能解析成存储读取 → 存储；含 {{ }} → 表达式；其余 → 常量。
-    // 解析不出存储形状时值文本原样保留，不会丢内容（只是显示成表达式 / 常量）。
+    // 类型由内容反推：存储读取 → storage，含 {{ }} → expr，其余 → const；解析失败时原文保留。
     const parsedStorage = parseStorageExpr(draft.value.value);
     if (parsedStorage) {
       valueSource.value = 'storage';
@@ -105,10 +100,7 @@ export function useRuleDraft(options: RuleDraftOptions, emit: RuleDraftEmit): Ru
     notifyReset('opChange');
   };
 
-  /**
-   * 存储模式下 value 是 storageRef 的派生文本：key 一空就清掉，别让上一种类型的残留值混进来。
-   * 带类型守卫是因为它也挂在 ElCheckbox 的更新上 —— 只在存储模式才允许改写 value。
-   */
+  /** 存储模式下 value 由 storageRef 派生：key 为空即清空，且只在存储模式才允许改写 */
   const syncStorageValue = () => {
     if (valueSource.value !== 'storage') return;
     draft.value.value = storageRef.value.key.trim() ? storageExpr(storageRef.value) : '';
@@ -148,11 +140,7 @@ export function useRuleDraft(options: RuleDraftOptions, emit: RuleDraftEmit): Ru
 
   const allowedSources = computed(() => valueSources(draft.value.op));
   const showValueSource = computed(() => allowedSources.value.length > 1);
-  /**
-   * 值的编辑器语言。**刻意不用 json**：常量侧的主用例是普通字符串（`abc` 在 json 语言下
-   * 会满屏红波浪线），表达式侧 `{{ a === b }}` 在 javascript 下是合法块语句。
-   * 宁可不要 JSON 校验，也不要假报错。
-   */
+  /** 值的编辑器语言：刻意不用 json —— 普通字符串会满屏红波浪线，宁可放弃 JSON 校验也不要假报错 */
   const valueLanguage = computed(() => (valueSource.value === 'expr' ? 'javascript' : 'plaintext'));
 
   const insertToValue = (text: string) => {

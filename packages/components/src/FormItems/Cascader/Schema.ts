@@ -20,6 +20,14 @@ export default {
     },
     { type: 'Input', label: '占位符', name: 'placeholder', props: { placeholder: '请选择' } },
     { type: 'Switch', label: '显示全路径', name: 'showAllLevels' },
+    { type: 'Switch', label: '多选', name: 'multiple' },
+    {
+      type: 'InputNumber',
+      label: '最多显示几个',
+      name: 'maxCollapseTags',
+      props: { placeholder: '不限', min: 1, step: 1 },
+      help: '多选时最多展示几个已选项，超出的折叠成 +N（悬停可查看全部）；留空表示全部展示。',
+    },
     { type: 'Input', label: '分隔符', name: 'separator', props: { placeholder: '/' } },
     {
       type: 'Select',
@@ -52,6 +60,7 @@ export default {
       size: '',
       placeholder: '请选择',
       showAllLevels: true,
+      multiple: false,
       separator: ' / ',
       expandTrigger: 'click',
       clearable: true,

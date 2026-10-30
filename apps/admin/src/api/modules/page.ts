@@ -11,10 +11,7 @@ import type { WirePage } from '../normalize';
 import { withTotal } from '../normalize';
 
 export namespace PageApi {
-  /**
-   * 后端 PageMetaVO：`status` 是裸 string（无 enum），域类型为三态；
-   * `deleted` 是 integer 0/1（后端无删除时间字段）。
-   */
+  /** 后端 PageMetaVO：`status` 是裸 string（无 enum），域类型为三态；`deleted` 是 integer 0/1（后端无删除时间字段）。 */
   export interface PageMetaVO {
     id: string;
     name: string;
@@ -71,10 +68,7 @@ export async function savePageSchemaApi(params: {
   );
 }
 
-/**
- * 只调 `/pages/module`：`/pages/detail` 会按元信息回填 moduleId/moduleName。
- * 不要走整份 schema 回写，会覆盖期间别人对页面内容的修改。
- */
+/** 只调 `/pages/module`：整份 schema 回写会覆盖期间别人对页面内容的修改。 */
 export async function setPageModuleApi(pageId: string, moduleId: string | null): Promise<PageMeta> {
   return toPageMeta(await requestClient.post<PageApi.PageMetaVO>('/pages/module', { id: pageId, moduleId }));
 }
@@ -96,7 +90,7 @@ export async function softDeletePageApi(pageId: string, operator?: string): Prom
   await requestClient.post('/pages/delete', { id: pageId });
 }
 
-/** 快照里返回 PageMetaVO（旧声明的 null 是错的） */
+/** 快照里返回 PageMetaVO */
 export async function restorePageApi(pageId: string, operator?: string): Promise<PageMeta> {
   return toPageMeta(await requestClient.post<PageApi.PageMetaVO>('/pages/restore', { id: pageId }));
 }
@@ -116,10 +110,7 @@ export async function rollbackPageApi(pageId: string, version: number, operator?
   return requestClient.post<PageMeta>('/pages/rollback', { id: pageId, version });
 }
 
-/**
- * ⚠️ 规格要求 TemplateCreatePageDTO 的 id 与 name 都必填，这里只发 id + author，后端会回 1001
- * （既有契约缺口，只记录在案）。响应为 untyped Map。
- */
+/** ⚠️ 规格要求 TemplateCreatePageDTO 的 id 与 name 都必填，这里只发 id + author，后端会回 1001（契约缺口，只记录在案）。 */
 export async function saveAsTemplateApi(pageId: string, operator?: string): Promise<TemplateItem> {
   return requestClient.post<TemplateItem>('/pages/template', { id: pageId, author: operator });
 }

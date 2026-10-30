@@ -3,20 +3,25 @@ import { ElInput, ElOption, ElOptionGroup, ElSelect } from 'element-plus';
 import type { InputInstance } from 'element-plus';
 import { omit } from 'lodash-es';
 import { getTokenOptionGroups } from '../../Themes/tokenCatalog';
-import { LENGTH_PATTERN, UNIT_OPTIONS, UNIT_RAW, UNIT_TOKEN, parseValue, type InputMode } from './utils';
+import {
+  LENGTH_PATTERN,
+  UNIT_OPTIONS,
+  UNIT_RAW,
+  UNIT_TOKEN,
+  isNumberText,
+  parseValue,
+  sanitizeNumberText,
+  type InputMode,
+} from './utils';
 import { tokenRowClass, tokenUnitSelectClass, unitAppendSelectClass } from './styles';
 
-/**
- * 长度输入：支持「数值 + 单位」「原始值」「Token 引用」三种状态。
- * Token 选项来自设计 token 词表（排除效果分组，效果 token 只在效果面板消费）。
- */
+/** 长度输入：数值+单位 / 原始值 / Token 引用三种状态；Token 选项排除效果分组（只供效果面板消费）。 */
 export default defineComponent<InputInstance['$props'] & { allowToken?: boolean }>({
   props: {
     modelValue: {
       type: [String, Number],
       default: '',
     },
-    /** 是否允许选择 Token；默认允许 */
     allowToken: {
       type: Boolean,
       default: true,
@@ -28,11 +33,8 @@ export default defineComponent<InputInstance['$props'] & { allowToken?: boolean 
     const inputUnit = ref('px');
     const mode = ref<InputMode>('unit');
     const tokenValue = ref('');
-    /**
-     * 自己 emit 出去的值会被父级回写成 modelValue，此时不能再按文本反推模式：
-     * 否则切到「原始 / Token」的空值或裸数值会立刻被解析回「单位」模式（控件自己弹回去）。
-     * 只跳过「和刚 emit 的完全一致」的那一次回写，避免漏掉真正的外部变更。
-     */
+    // 父级会把 emit 的值回写成 modelValue，不能再按文本反推模式（否则控件自己弹回去）；
+    // 只跳过与刚 emit 完全一致的那次回写，避免漏掉真正的外部变更。
     let lastEmitted: string | null = null;
 
     const tokenGroups = getTokenOptionGroups({ types: ['length', 'number'], excludeGroups: ['effect'] });
@@ -61,8 +63,15 @@ export default defineComponent<InputInstance['$props'] & { allowToken?: boolean 
     };
 
     const emitUnitValue = () => {
+      const text = inputValue.value;
       // 清空输入时不要留下一个孤零零的单位（"px"）
-      emitValue(inputValue.value === '' ? '' : `${inputValue.value}${inputUnit.value}`);
+      if (text === '') {
+        emitValue('');
+        return;
+      }
+      // "-" / "." / "12." 这类半截输入先不写回，否则会拼出 "-px"、"12.px" 这种非法长度
+      if (!isNumberText(text)) return;
+      emitValue(`${text}${inputUnit.value}`);
     };
 
     const emitCurrent = () => {
@@ -74,6 +83,22 @@ export default defineComponent<InputInstance['$props'] & { allowToken?: boolean 
         emitValue(inputValue.value);
         return;
       }
+      emitUnitValue();
+    };
+
+    /** 单位模式（px / %）单位已固定，输入框只收数字；原始值模式（auto / calc(...)）保持自由输入 */
+    const handleInput = (value: any) => {
+      const text = value == null ? '' : String(value);
+      inputValue.value = mode.value === 'unit' ? sanitizeNumberText(text) : text;
+      emitCurrent();
+    };
+
+    /** 失焦把 "-" / "12." 这类半截输入收成合法值，面板里不残留非法长度 */
+    const handleBlur = () => {
+      if (mode.value !== 'unit') return;
+      if (inputValue.value === '' || isNumberText(inputValue.value)) return;
+      const normalized = sanitizeNumberText(inputValue.value).replace(/\.$/, '');
+      inputValue.value = isNumberText(normalized) ? normalized : '';
       emitUnitValue();
     };
 
@@ -147,10 +172,9 @@ export default defineComponent<InputInstance['$props'] & { allowToken?: boolean 
         <ElInput
           {...omit(props, ['modelValue', 'allowToken'])}
           modelValue={inputValue.value}
-          onUpdate:modelValue={(value: any) => {
-            inputValue.value = value;
-            emitCurrent();
-          }}
+          onUpdate:modelValue={handleInput}
+          onBlur={handleBlur}
+          inputmode={mode.value === 'unit' ? 'decimal' : undefined}
           v-slots={{
             append: () => (
               <ElSelect

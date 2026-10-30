@@ -5,9 +5,8 @@ export type SourceKey = 'module' | 'page' | 'iface' | 'overlay';
 
 export interface LayerDef {
   key: SourceKey;
-  /** 推演提示里的层名（「被页面覆盖」） */
   name: string;
-  /** before 阶段由内层最后执行；本条描述该层相对请求的位置 */
+  /** before 阶段由内层最后执行 */
   beforePhase?: boolean;
   value?: RequestInterceptors | null;
 }
@@ -38,7 +37,6 @@ export const LAYER_STYLE: Record<SourceKey, { color: string; bg: string; tag: st
 export const isEnabled = (rule: any) => rule?.enabled !== false;
 export const isConditional = (rule: any) => typeof rule?.when === 'string' && rule.when.trim().length > 0;
 
-/** 规则单行摘要（值截断） */
 export function summarize(raw: any): string {
   const meta = OP_META[raw?.op];
   const parts: string[] = [meta?.label ?? String(raw?.op ?? '')];
@@ -61,12 +59,11 @@ export function summarize(raw: any): string {
   return parts.join('  ');
 }
 
-/** 判断规则是否为同 key 覆盖推演参与者（仅前置 set/del 头/参数，且启用、无条件） */
 export function isDeductible(raw: any): raw is BeforeRequestRule {
   return ['setHeader', 'delHeader', 'setParam', 'delParam'].includes(raw?.op) && isEnabled(raw) && !isConditional(raw);
 }
 
-/** 前置同 key 静态推演：输入按生效顺序（L1→L2→L3）的层规则，返回各规则 struck 标注 */
+/** 前置同 key 静态推演：输入须按生效顺序（L1→L2→L3）传入 */
 export function deduceBefore(layers: LayerDef[]): Map<string, { raw: any; struck?: string }> {
   const result = new Map<string, { raw: any; struck?: string }>();
   const headerOwner = new Map<string, string>();

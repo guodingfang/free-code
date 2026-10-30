@@ -18,7 +18,6 @@ export interface ArgRowsApi {
   addArg: () => void;
   setArgMode: (index: number, mode: ApiArgMode) => void;
 
-  // —— 多选删除 ——
   multiMode: Ref<boolean>;
   isChecked: (index: number) => boolean;
   isAllChecked: () => boolean;
@@ -63,7 +62,6 @@ export function useArgRows(options: ArgRowsOptions): ArgRowsApi {
     commit(rows.value.map((argRow, rowIndex) => (rowIndex === index ? { ...argRow, ...patch } : argRow)));
   };
 
-  // 变量/表单字段/数据源 候选
   const bindingCandidates = computed<BindingCandidate[]>(() => {
     const list: BindingCandidate[] = [];
     const varNames = new Set<string>();
@@ -88,7 +86,6 @@ export function useArgRows(options: ArgRowsOptions): ArgRowsApi {
     return list;
   });
 
-  // ===== 多选删除（与 TransformRuleDialog / PageVar 同模式）=====
   const multi = useMultiSelect(() => rows.value);
 
   const addArg = () => commit([...rows.value, { key: '', value: '', mode: defaultMode.value }]);

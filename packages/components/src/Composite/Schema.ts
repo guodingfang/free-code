@@ -1,11 +1,9 @@
 /**
- * 组合组件配置：一个容器型组件，其子树由「存为组合组件」/拖入时从组件资产快照而来。
+ * 组合组件配置：子树由「存为组合组件」/拖入时从组件资产快照而来。
  */
 export default {
-  // 组件属性配置JSON
   attrs: [],
   config: {
-    // 组件默认属性值
     props: {},
     style: {
       padding: '16px',
@@ -16,8 +14,7 @@ export default {
     api: {},
     source: '',
   },
-  // 组件事件
   events: [],
-  // 插槽声明：default 为子树落点（__dropZone__ virtual 占位），无需额外具名插槽
+  // default 为子树落点（__dropZone__ virtual 占位），无需额外具名插槽
   slots: [{ name: '__dropZone__', virtual: true, props: { height: '56px' } }],
 };

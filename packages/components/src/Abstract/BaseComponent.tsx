@@ -1,5 +1,4 @@
 import { defineComponent } from 'vue';
-// import type { ComponentType } from '@free-code/types';
 export default defineComponent({
   props: {
     componentRef: Function,

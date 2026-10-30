@@ -20,6 +20,7 @@ import {
   requestRowClass,
   requestTableClass,
   runButtonClass,
+  runIconSpinClass,
   runtimeCardClass,
   runtimeCardHeadClass,
   runtimeCardMetaClass,
@@ -60,6 +61,7 @@ import {
   statusPendingClass,
   statusSkippedClass,
 } from './styles';
+import { Button } from '@free-code/ui';
 
 const STATUS_LABELS: Record<RuntimeSelfCheckRequestOutcome['status'], string> = {
   ok: '成功',
@@ -89,10 +91,8 @@ function formatTime(timestamp: number): string {
 }
 
 /**
- * 运行时自检页签：自检范围（口径开关 + 清单）+ 运行结果。
- *
- * 纯展示：自检的编排在编辑器侧（`apps/editor/src/runtime-check`），
- * 这里只通过 `onRun` 发起、通过 `report` 展示。
+ * 运行时自检页签：自检范围（口径开关 + 清单）+ 运行结果；纯展示，编排在编辑器侧，
+ * 这里只通过 onRun 发起、通过 report 展示。
  */
 export default defineComponent({
   name: 'PageInspectorRuntimeTab',
@@ -163,9 +163,12 @@ export default defineComponent({
     /** 自检会覆盖到什么：写在按钮旁边，避免用户先点再猜 */
     const scopeHint = computed(() => {
       const eventCount = includeEvents.value ? preflight.value.eventCount : 0;
-      if (!preflight.value.autoLoadCount && !eventCount) return '本页没有可自检的数据源或事件';
+      const dataSourceCount = preflight.value.autoLoadCount + preflight.value.boundCount;
+      if (!dataSourceCount && !eventCount) return '本页没有可自检的数据源或事件';
       return [
-        preflight.value.autoLoadCount ? `${preflight.value.autoLoadCount} 个数据源` : '',
+        dataSourceCount
+          ? `${dataSourceCount} 个数据源${preflight.value.boundCount ? `（组件绑定 ${preflight.value.boundCount}）` : ''}`
+          : '',
         eventCount ? `${eventCount} 个事件` : '',
       ]
         .filter(Boolean)
@@ -192,6 +195,9 @@ export default defineComponent({
     const autoLoadRequests = computed(
       () => props.report?.requests.filter((request) => request.trigger === 'autoLoad') ?? [],
     );
+    const bindingRequests = computed(
+      () => props.report?.requests.filter((request) => request.trigger === 'binding') ?? [],
+    );
     const eventRequests = computed(() => props.report?.requests.filter((request) => request.trigger === 'event') ?? []);
 
     const renderRequestRow = (request: RuntimeSelfCheckRequestOutcome) => (
@@ -203,25 +209,24 @@ export default defineComponent({
       </div>
     );
 
-    /** 两类触发都有时才加分组标题，只有一类时标题是噪音 */
+    /** 多类触发都有时才加分组标题，只有一类时标题是噪音 */
     const renderRequestTable = () => {
-      const bothGroups = autoLoadRequests.value.length > 0 && eventRequests.value.length > 0;
+      const groups = [
+        { key: 'autoLoad', label: '自动加载', requests: autoLoadRequests.value },
+        { key: 'binding', label: '组件绑定', requests: bindingRequests.value },
+        { key: 'event', label: '事件动作', requests: eventRequests.value },
+      ].filter((group) => group.requests.length);
+      const bothGroups = groups.length > 1;
       return (
         <div class={requestTableClass}>
-          {autoLoadRequests.value.length ? (
-            <>
-              {bothGroups ? (
-                <div class={requestGroupHeadClass}>自动加载 · {autoLoadRequests.value.length} 个</div>
-              ) : null}
-              {autoLoadRequests.value.map(renderRequestRow)}
-            </>
-          ) : null}
-          {eventRequests.value.length ? (
-            <>
-              {bothGroups ? <div class={requestGroupHeadClass}>事件动作 · {eventRequests.value.length} 个</div> : null}
-              {eventRequests.value.map(renderRequestRow)}
-            </>
-          ) : null}
+          {groups.flatMap((group) => [
+            bothGroups ? (
+              <div key={`${group.key}-head`} class={requestGroupHeadClass}>
+                {group.label} · {group.requests.length} 个
+              </div>
+            ) : null,
+            ...group.requests.map(renderRequestRow),
+          ])}
         </div>
       );
     };
@@ -297,15 +302,15 @@ export default defineComponent({
                 <span class={runtimeEnvChipClass}>环境 {summary.env || '默认'}</span>
                 <span class={runtimeCardMetaClass}>{scopeHint.value}</span>
               </div>
-              <button
-                type="button"
+              <Button
+                type="primary"
                 class={runButtonClass}
                 disabled={props.running}
                 onClick={() => props.onRun?.(runOptions.value)}
               >
-                {props.running ? <RotateCw size={13} /> : <Play size={13} />}
+                {props.running ? <RotateCw size={13} class={runIconSpinClass} /> : <Play size={13} />}
                 <span>{props.running ? '自检中…' : report ? '重新自检' : '开始自检'}</span>
-              </button>
+              </Button>
             </div>
 
             <div class={runtimeMetricsClass}>
@@ -313,6 +318,12 @@ export default defineComponent({
                 <span class={runtimeMetricValueClass}>{summary.autoLoadCount}</span>
                 自动加载
               </span>
+              {summary.boundCount ? (
+                <span class={runtimeMetricClass}>
+                  <span class={runtimeMetricValueClass}>{summary.boundCount}</span>
+                  组件绑定
+                </span>
+              ) : null}
               <span class={runtimeMetricClass}>
                 <span
                   class={
@@ -345,7 +356,8 @@ export default defineComponent({
               ) : null}
             </div>
 
-            {renderNameChips('数据源', summary.autoLoadNames)}
+            {renderNameChips('自动加载', summary.autoLoadNames)}
+            {summary.boundCount ? renderNameChips('组件绑定', summary.boundNames) : null}
             {includeEvents.value ? renderNameChips('事件', summary.eventNames, runtimeChipEventClass) : null}
             {summary.skippedNames.length ? renderNameChips('跳过', summary.skippedNames) : null}
 
@@ -429,7 +441,8 @@ export default defineComponent({
               <div class={runtimeIntroBodyClass}>
                 <span class={runtimeIntroTitleClass}>还没有运行过自检</span>
                 <span>
-                  自检会重新挂载画布、重放 {summary.autoLoadCount} 个自动加载数据源
+                  自检会重新挂载画布、重放 {summary.autoLoadCount + summary.boundCount} 个数据源
+                  {summary.boundCount ? `（含 ${summary.boundCount} 个组件绑定）` : ''}
                   {includeEvents.value && summary.eventCount ? `、演练 ${summary.eventCount} 个事件` : ''}
                   ，把失败收集成可定位的问题；结束后恢复接口数据与变量。
                 </span>

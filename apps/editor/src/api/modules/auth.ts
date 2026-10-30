@@ -10,11 +10,8 @@ import { requestClient } from '@/api/request';
 
 /**
  * 平台鉴权接口（login / user / ticket / exchange / logout）。
- *
- * 走本应用自己的 `requestClient`（带 authorization 拦截器、错误提示、令牌刷新），**不走**
- * `@free-code/utils/axios` —— 后者是页面数据引擎（组件数据源 / 页面接口）专用的客户端，
- * 不承担平台登录态。store 侧通过 `configureUserAuthApi` 注入这些实现，
- * 见 `packages/store/src/modules/user.ts`。
+ * 走本应用的 `requestClient`（带 authorization、错误提示、令牌刷新），**不走** `@free-code/utils/axios`
+ * （那是页面数据引擎专用，不承担登录态）。store 侧经 `configureUserAuthApi` 注入这些实现。
  */
 
 /** POST /api/auth/login —— 完整信封（业务失败也是 HTTP 200，store 要用 message 提示） */
@@ -40,7 +37,7 @@ export async function requestTicketApi(target: TicketTarget): Promise<TicketResu
 }
 
 /**
- * POST /api/auth/exchange —— 用票据换一对令牌（F-1 §3.1）。
+ * POST /api/auth/exchange —— 用票据换一对令牌。
  *
  * **超时不能省**：`bootstrapFromTicket` 在 `mount()` 之前 await 它，后端挂起会把挂载永久卡死。
  * `responseReturn` 用默认的 `data`：业务失败即 null，调用方只关心成败。

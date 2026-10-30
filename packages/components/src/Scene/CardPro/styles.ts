@@ -1,18 +1,12 @@
 import { css } from '@emotion/css';
 
-/** 卡片外框（毛玻璃为可选项） */
-export const cardCss = (glassCard: boolean) =>
+/** 卡片外框 */
+export const cardCss = () =>
   css({
-    background: glassCard ? 'rgba(255, 255, 255, 0.08)' : 'var(--el-bg-color)',
-    border: glassCard ? '1px solid var(--el-color-primary)' : '1px solid var(--el-border-color-light)',
+    background: 'var(--el-bg-color)',
+    border: '1px solid var(--el-border-color-light)',
     display: 'flex',
     flexDirection: 'column',
-    ...(glassCard
-      ? {
-          backdropFilter: 'blur(10px)',
-          padding: '20px',
-        }
-      : {}),
   });
 
 export const headerCss = css({
@@ -26,16 +20,27 @@ export const headerMainCss = css({
   flex: 1,
   display: 'flex',
   alignItems: 'center',
-  '.cardpro-title': {
-    flex: 1,
-    maxWidth: '100%',
-    fontWeight: 500,
-  },
-  '.cardpro-subtitle': {
-    marginLeft: '8px',
-    fontSize: '12px',
-    color: 'var(--el-text-color-secondary)',
-  },
+});
+
+/** 标题：占满剩余宽度，给右侧的副标题 / 插槽内容让位 */
+export const titleCss = css({
+  flex: 1,
+  minWidth: 0,
+  maxWidth: '100%',
+  fontSize: '18px',
+  fontWeight: 500,
+  lineHeight: 1.4,
+  color: 'var(--el-text-color-primary)',
+});
+
+/** 副标题：跟在标题后面，弱化一级；右侧留出间距，避免贴上头部插槽内容 */
+export const subtitleCss = css({
+  flexShrink: 0,
+  marginLeft: '8px',
+  marginRight: '8px',
+  fontSize: '14px',
+  lineHeight: 1.4,
+  color: 'var(--el-text-color-secondary)',
 });
 
 export const splitLineCss = css({

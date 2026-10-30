@@ -54,7 +54,6 @@ export interface ApiForm {
   sql: string;
 }
 
-/** 挂载组件树节点（ElTreeSelect 的 data） */
 export interface MountTreeNode {
   value: string;
   label: string;
@@ -73,7 +72,6 @@ type FormValidateRef = Ref<{ validate: () => Promise<any> } | undefined>;
 
 /** 弹框里所有面板共享的同一份状态与动作（面板通过单个 `api` prop 取用） */
 export interface ApiDialogApi {
-  // —— 表单与导航 ——
   form: ApiForm;
   isEdit: Ref<boolean>;
   readonly: boolean;
@@ -90,40 +88,32 @@ export interface ApiDialogApi {
   handleClose: () => void;
   handleSave: () => Promise<void>;
 
-  // —— 基础信息 ——
   commonSchema: ComputedRef<FormSchemaItem[]>;
   autoLoadElementTree: ComputedRef<MountTreeNode[]>;
   autoLoadElementMissing: ComputedRef<boolean>;
   currentAutoLoadElementId: ComputedRef<string>;
 
-  // —— 入参 ——
   apiRequestSchema: ComputedRef<FormSchemaItem[]>;
   staticArgsSchema: ComputedRef<FormSchemaItem[]>;
   staticArgsOpen: Ref<boolean>;
   isBodyMethod: () => boolean;
   setRequestArgs: (rows: ApiArgRow[]) => void;
 
-  // —— Mock 数据 ——
-  /** mock JSON 的即时错误（空文本不算错；useMock 开启但为空也算错） */
+  /** 空文本不算错；useMock 开启但为空也算错 */
   mockError: ComputedRef<string | null>;
-  /** 运行时是否已有加载数据可供「从当前数据生成」 */
   mockLiveAvailable: ComputedRef<boolean>;
-  /** 运行时已加载的数据（已解信封），供「从当前数据生成」与 AI 生成参考 */
+  /** 已解信封，供「从当前数据生成」与 AI 生成参考 */
   mockSample: ComputedRef<unknown>;
-  /** 用运行时已加载的数据填充 mock JSON */
   fillMockFromLive: () => void;
-  /** 格式化 mock JSON（非法时不动） */
+  /** 非法时不动 */
   formatMock: () => void;
-  /** 清空 mock JSON */
   clearMock: () => void;
 
-  // —— 出参 ——
   apiResponseSchema: ComputedRef<FormSchemaItem[]>;
   variables: ComputedRef<PageVariable[]>;
   sourceOptions: ComputedRef<string[]>;
   setVariableWrites: (rules: VariableWriteRule[]) => void;
 
-  // —— 拦截器 ——
   onionOpen: Ref<boolean>;
   moduleInterceptors: ComputedRef<RequestInterceptors | null>;
   pageInterceptors: ComputedRef<RequestInterceptors | null>;
@@ -135,7 +125,6 @@ export interface ApiDialogApi {
   moduleL1Hint: ComputedRef<string>;
   interceptorContextCandidates: ComputedRef<ContextCandidate[]>;
 
-  // —— 契约 ——
   contractDraft: Ref<ApiContract | null>;
   /** 响应样例（result.data 解包后）：运行时数据 → mockData → 静态 data */
   responseSample: ComputedRef<unknown>;
@@ -144,10 +133,8 @@ export interface ApiDialogApi {
   inferConsumed: () => void;
   clearContract: () => Promise<void>;
 
-  // —— 其它类型的数据内容 ——
   extraSchema: ComputedRef<FormSchemaItem[]>;
 
-  // —— 分段校验 ref ——
   formRefCommon: FormValidateRef;
   formRefRequest: FormValidateRef;
   formRefResponse: FormValidateRef;

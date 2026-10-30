@@ -30,7 +30,6 @@ export interface TransformFormApi {
   schema: ComputedRef<FormSchemaItem[]>;
   formRef: Ref<{ validate: () => Promise<any> } | undefined>;
 
-  // —— 字段映射多选 ——
   multiMode: Ref<boolean>;
   isChecked: (index: number) => boolean;
   isAllChecked: () => boolean;
@@ -42,7 +41,6 @@ export interface TransformFormApi {
   removeSelectedMapping: () => Promise<void>;
   addMapping: () => void;
 
-  // —— 预设与提交 ——
   applyPreset: (value: string) => void;
   handleClose: () => void;
   handleSave: () => Promise<void>;

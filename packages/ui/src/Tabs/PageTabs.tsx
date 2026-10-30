@@ -11,7 +11,7 @@ export interface PageTabsItem {
   props?: Record<string, any>;
 }
 
-/** 页签头高度：优先用主题里的 --tabs-header-height，未定义时与参考实现保持一致取 56px */
+/** 页签头高度：优先取主题 --tabs-header-height，未定义时回退 56px */
 const tabsHeaderHeight = 'var(--tabs-header-height, 56px)';
 
 const containerClass = css({
@@ -20,11 +20,7 @@ const containerClass = css({
   flexDirection: 'column',
 });
 
-/**
- * 页签容器自身承担背景与边框：放在内容区顶部，下方内容至少一屏高。
- * 这里的选择器都指向 Element Plus 生成的 DOM（.el-tabs__header 等），
- * 不需要 scoped 的 :deep()。
- */
+/** 选择器都指向 Element Plus 生成的 DOM（.el-tabs__header 等），不需要 scoped 的 :deep() */
 const pageTabsClass = css({
   flex: '1 1 0',
   minHeight: 0,
@@ -72,10 +68,8 @@ const pageTabsClass = css({
 });
 
 /**
- * 页签式页面容器：每个页签对应一个业务组件，切换时通过 v-model 同步当前页签。
- * 业务组件可实现 handleActivated / handleDeactivated，在切换前被调用（如刷新数据、暂停轮询）。
- * 组件实例额外收到 component-name 属性（值为页签 value），便于组件内部识别自己。
- * 页签内的业务组件通常再包一层 TabPanelPage，把查询区放进它的 header 插槽。
+ * 页签式页面容器：切换前调用子组件的 handleActivated / handleDeactivated；
+ * 子组件实例额外收到 component-name（值为页签 value）。
  */
 export default defineComponent({
   name: 'PageTabs',
@@ -85,10 +79,7 @@ export default defineComponent({
   },
   emits: ['update:modelValue'],
   setup(props, { emit }) {
-    /**
-     * 动态组件实例按页签 value 建索引，供 beforeLeave 通知激活/失活。
-     * 参考实现用模板 ref 数组 + 实例 $el 上的 component-name 反查，这里直接按 value 取。
-     */
+    /** 动态组件实例按页签 value 建索引，供 beforeLeave 通知激活/失活 */
     const componentRefs = new Map<string, any>();
 
     const setComponentRef = (name: string, instance: any) => {

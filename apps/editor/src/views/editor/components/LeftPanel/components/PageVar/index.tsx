@@ -89,7 +89,6 @@ export default defineComponent({
       ElMessage.success(`已添加 ${items.length} 个变量`);
     };
 
-    // ===== 多选删除（与 EventConfig 同模式：删除按钮平时不显示，列表头部「多选」进入勾选态）=====
     const {
       multiMode,
       toggleMulti,

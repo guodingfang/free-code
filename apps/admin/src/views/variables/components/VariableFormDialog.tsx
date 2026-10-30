@@ -4,6 +4,7 @@ import type { ModuleItem, ModuleVariable, ModuleVariableType } from '@free-code/
 import { createVariableApi, updateVariableApi } from '@/api';
 import { Button, Dialog, FormList } from '@free-code/ui';
 import type { FormSchema } from '@free-code/ui';
+import type { ModuleVariableDraft } from '@free-code/ai/drafts';
 import {
   VARIABLE_TYPE_OPTIONS,
   coerceVariableValue,
@@ -18,6 +19,8 @@ export default defineComponent({
     modelValue: { type: Boolean, default: false },
     variable: { type: Object as () => ModuleVariable | null, default: null },
     modules: { type: Array as () => ModuleItem[], default: () => [] },
+    /** AI 生成的草稿：新建时预填编码 / 名称 / 类型 / 默认值 / 描述（保存仍由用户确认） */
+    draft: { type: Object as () => ModuleVariableDraft | null, default: null },
   },
   emits: ['update:modelValue', 'saved'],
   setup(props, { emit }) {
@@ -43,6 +46,8 @@ export default defineComponent({
       () => props.modelValue,
       (visible) => {
         if (!visible) return;
+        // AI 草稿只用于新建；编辑已有变量时以服务端数据为准
+        const draft = props.variable ? null : props.draft;
         if (props.variable) {
           const variable = props.variable;
           form.code = variable.code;
@@ -52,6 +57,15 @@ export default defineComponent({
           form.valueText = initVariableValueText(variable.value, variable.valueType);
           form.description = variable.description || '';
           form.status = variable.status || 'enabled';
+        } else if (draft) {
+          form.code = draft.code;
+          form.name = draft.name;
+          // 模块 ID 模型不知道，留给用户在表单里选
+          form.moduleIds = [];
+          form.valueType = draft.valueType;
+          form.valueText = initVariableValueText(draft.value, draft.valueType);
+          form.description = draft.description || '';
+          form.status = 'enabled';
         } else {
           form.code = '';
           form.name = '';

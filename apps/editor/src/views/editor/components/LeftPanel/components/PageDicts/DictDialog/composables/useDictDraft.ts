@@ -7,7 +7,6 @@ import { confirmDelete } from '@/utils/confirm';
 import type { ItemRow } from '../types';
 
 export interface DictDraftOptions {
-  /** 弹窗是否可见 */
   visible: () => boolean;
   /** 正在编辑的字典；null 表示新增 */
   data: () => PageDictRef | null;

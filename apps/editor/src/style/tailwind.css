@@ -139,3 +139,48 @@
 @utility flex-bc {
   @apply flex items-center justify-between;
 }
+
+/* ===== 画布拖入区的「流光」描边 =====
+   一条窄光带（两侧渐隐）沿 x 轴匀速扫过环边，配合 mask 只保留 2px 边。
+   渐变以「元素宽度」为周期：背景宽 200% 时正好铺两段，位移也只走一个周期（100%），
+   所以循环点首尾接得上，且任意时刻环上都既有底光也有高光，不会出现半圈空着。 */
+@keyframes free-code-border-flow {
+  from {
+    background-position: 0% 50%;
+  }
+  to {
+    background-position: 100% 50%;
+  }
+}
+
+@utility dropzone-flow {
+  background-image: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--editor-chrome-primary, var(--primary-color)) 22%, transparent) 0%,
+    color-mix(in srgb, var(--editor-chrome-primary, var(--primary-color)) 45%, transparent) 6%,
+    var(--editor-chrome-primary, var(--primary-color)) 10%,
+    color-mix(in srgb, var(--editor-chrome-primary, var(--primary-color)) 45%, transparent) 14%,
+    color-mix(in srgb, var(--editor-chrome-primary, var(--primary-color)) 22%, transparent) 20%,
+    color-mix(in srgb, var(--editor-chrome-primary, var(--primary-color)) 22%, transparent) 50%,
+    color-mix(in srgb, var(--editor-chrome-primary, var(--primary-color)) 45%, transparent) 56%,
+    var(--editor-chrome-primary, var(--primary-color)) 60%,
+    color-mix(in srgb, var(--editor-chrome-primary, var(--primary-color)) 45%, transparent) 64%,
+    color-mix(in srgb, var(--editor-chrome-primary, var(--primary-color)) 22%, transparent) 70%,
+    color-mix(in srgb, var(--editor-chrome-primary, var(--primary-color)) 22%, transparent) 100%
+  );
+  background-size: 200% 100%;
+  animation: free-code-border-flow 2.4s linear infinite;
+}
+
+/* ===== 画布拖入区的取色来源 =====
+   画布内部的 ThemeProvider 会用页面样式集重写 --primary-color 等变量（那是「页面」的皮肤），
+   但拖入区属于编辑器 UI，颜色必须跟编辑器主题走。custom property 里的 var() 在「声明它的
+   元素」上就完成替换，所以只要在 #editor（ThemeProvider 之外的那层）把值固化成别名，
+   子树继承到的就是字面量，不会被里层的重写盖掉。 */
+#editor {
+  --editor-chrome-primary: var(--primary-color);
+  --editor-chrome-danger: var(--danger-color);
+  --editor-chrome-border: var(--border-color);
+  --editor-chrome-foreground: var(--foreground-color);
+  --editor-chrome-foreground-secondary: var(--foreground-color-secondary);
+}

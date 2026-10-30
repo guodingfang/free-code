@@ -2,11 +2,8 @@ import { css } from '@emotion/css';
 import { aiTokens } from '../styles/tokens';
 
 /**
- * 对话区样式。
- *
- * `--elx-*` 是 vue-element-plus-x 自己的变量，需要做一层映射。
- * 组件样式带 `data-v-*` 作用域（每条规则多一层属性选择器），覆盖内部节点时统一用 `&&`
- * 再抬一级权重，避免依赖样式注入顺序。
+ * 对话区样式：vue-element-plus-x 的 `--elx-*` 变量需映射到 token；规则带 `data-v-*` 作用域，
+ * 覆盖内部节点时统一用 `&&` 抬权重，避免依赖注入顺序。
  */
 
 export { aiTokens };
@@ -190,7 +187,6 @@ export const hintCss = css({
   },
 });
 
-/** 上下文提示文案：占满剩余宽度，长文案允许换行 */
 export const hintTextCss = css({
   flex: 1,
   minWidth: 0,
@@ -244,7 +240,6 @@ export const disabledCss = css({
   },
 });
 
-/** 助手消息 = 头像 + 内容列（思考过程 + 正文 + 结果卡片） */
 export const assistantRowCss = css({
   display: 'flex',
   gap: 10,
@@ -346,7 +341,6 @@ export const thinkingCss = css({
   },
 });
 
-/** 历史消息不保留思考内容，只给一行字数提示 */
 export const reasoningHintCss = css({
   paddingLeft: 2,
   fontSize: 12,

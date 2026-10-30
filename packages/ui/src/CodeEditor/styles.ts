@@ -2,17 +2,24 @@ import { css } from '@emotion/css';
 
 export const wrapClass = css({
   position: 'relative',
-  '&:hover .code-editor-expand, &:focus-within .code-editor-expand': {
+  '&:hover .code-editor-tool, &:focus-within .code-editor-tool': {
     opacity: 1,
     pointerEvents: 'auto',
   },
 });
 
-export const expandBtnClass = css({
+/** 右下角悬浮工具条：格式化 / 展开，悬停或聚焦时由 wrapClass 控制显隐 */
+export const toolbarClass = css({
   position: 'absolute',
   right: '12px',
   bottom: '12px',
   zIndex: 10,
+  display: 'flex',
+  alignItems: 'center',
+  gap: '6px',
+});
+
+export const toolBtnClass = css({
   display: 'inline-flex',
   alignItems: 'center',
   justifyContent: 'center',

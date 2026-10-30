@@ -3,11 +3,7 @@ import type { PropType } from 'vue';
 import { Dialog } from '../Dialog';
 import JsonViewer from './JsonViewer';
 
-/**
- * JsonViewer 放大弹窗：右下角「全屏」按钮触发的放大查看。
- * - 与 CodeEditorDialog 同款模式：expose openDialog 由父组件调用
- * - 弹窗内 JsonViewer 关闭 expandable，避免嵌套弹窗
- */
+/** JsonViewer 放大弹窗：expose openDialog 供父组件调用；内部关闭 expandable，避免嵌套弹窗。 */
 export default defineComponent({
   name: 'JsonViewerDialog',
   props: {

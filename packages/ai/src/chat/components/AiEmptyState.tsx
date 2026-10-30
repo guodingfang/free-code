@@ -40,10 +40,7 @@ const welcomeIconCss = css({
   boxShadow: aiTokens.shadowSm,
 });
 
-/**
- * Welcome 的变量和间距都写在 `.elx-welcome[data-v-*]` 里（比单个类多一层属性选择器），
- * 所以这里用 `&&.elx-welcome` 抬到同元素 3 类权重，浅色蓝底和 24px 内边距才会让位。
- */
+/** Welcome 的变量和间距写在 `.elx-welcome[data-v-*]` 里，用 `&&.elx-welcome` 抬到同元素 3 类权重才能覆盖 */
 const welcomeCss = css({
   '&&.elx-welcome': {
     display: 'flex',
@@ -95,8 +92,7 @@ const promptsCss = css({
     alignContent: 'flex-start',
     overflow: 'visible',
   },
-  // 组件给每个卡片写了 height: 100%（基准容器高度不定，实测拉到 170+），这里改回内容高度。
-  // box-sizing 用 border-box：flex-basis 默认是内容盒，加上 24px 内边距后两列就排不下了
+  // 组件给卡片写死 height:100%（基准容器高度不定，实测撑到 170+），改回内容高度；border-box 避免内边距把两列挤掉
   '&&.elx-prompts .elx-prompts__item': {
     flex: '1 1 220px',
     height: 'auto',
@@ -139,10 +135,7 @@ const promptsCss = css({
   },
 });
 
-/**
- * 空会话引导：Welcome + 示例问题。
- * 点击示例只回填输入框（由外层决定），不直接发送。
- */
+/** 空会话引导：点击示例只回填输入框，不直接发送 */
 export default defineComponent({
   name: 'AiEmptyState',
   props: {

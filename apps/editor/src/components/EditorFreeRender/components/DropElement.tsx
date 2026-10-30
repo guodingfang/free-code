@@ -27,6 +27,11 @@ const DropElement = defineComponent({
       type: Object as PropType<ComItemType>,
       required: true,
     },
+    /** 嵌套深度：0 是根级元素，往里每层 +1（只用于拖入区缩进） */
+    depth: {
+      type: Number,
+      default: 0,
+    },
   },
   setup(props) {
     const pageStore = usePageStore();
@@ -70,29 +75,33 @@ const DropElement = defineComponent({
       slots: () => supportedSlots.value,
     });
 
-    /** 构建 v-slots 对象 */
     const buildSlots = (): Record<string, () => VNode> => {
       const slotVNodes: Record<string, () => VNode> = {};
       const parentLabel = String(props.element.name || props.element.type);
+      const childDepth = props.depth + 1;
 
       // default 插槽：子组件 + 末尾拖入区域
       const defaultElements = getSlotElements('default');
       const slotDropZoneStyle = getDropStyle(defaultElements.length > 0);
-      const defaultLabel = `${parentLabel}内容`;
+      const defaultLabel = `${parentLabel} › 内容`;
       slotVNodes['default'] = () => (
         <>
           {defaultElements.map((child) => (
-            <DropElement key={child.id} element={child} />
+            <DropElement key={child.id} element={child} depth={childDepth} />
           ))}
           {!editorStore.isPreview && (
             <SlotDropZone
               dropRef={trailingDrop}
               style={slotDropZoneStyle}
-              placeholder={`拖入到${defaultLabel}`}
+              placeholder={`拖入到「${defaultLabel}」`}
               dragName={trailingState.value?.dragItem?.name}
               isOver={trailingState.value?.isOver}
               canDrop={trailingState.value?.canDrop}
               parentLabel={defaultLabel}
+              hasChildren={defaultElements.length > 0}
+              dragging={Boolean(trailingState.value?.dragItem)}
+              slotKind="content"
+              depth={props.depth}
             />
           )}
         </>
@@ -103,25 +112,29 @@ const DropElement = defineComponent({
         .filter((slot) => slot.name !== 'default')
         .forEach((slotDef) => {
           const slotName = slotDef.name;
-          const slotLabel = `${parentLabel}${slotDef.label}`;
+          const slotLabel = `${parentLabel} › ${slotDef.label}`;
           const slotElements = getSlotElements(slotName);
           const slotDropZoneStyle = getDropStyle(slotElements.length > 0);
 
           slotVNodes[slotName] = () => (
             <>
               {slotElements.map((child) => (
-                <DropElement key={child.id} element={child} />
+                <DropElement key={child.id} element={child} depth={childDepth} />
               ))}
               {!editorStore.isPreview && (
                 <SlotDropZone
                   dropRef={dropRefs[slotName]}
                   slotName={slotName}
                   style={slotDropZoneStyle}
-                  placeholder={slotDef.placeholder || `拖入到${slotLabel}`}
+                  placeholder={`拖入到「${slotLabel}」`}
                   dragName={dropStates[slotName]?.value?.dragItem?.name}
                   isOver={dropStates[slotName]?.value?.isOver}
                   canDrop={dropStates[slotName]?.value?.canDrop}
                   parentLabel={slotLabel}
+                  hasChildren={slotElements.length > 0}
+                  dragging={Boolean(dropStates[slotName]?.value?.dragItem)}
+                  slotKind={slotName === 'header' ? 'header' : slotName === 'footer' ? 'footer' : 'other'}
+                  depth={props.depth}
                 />
               )}
             </>

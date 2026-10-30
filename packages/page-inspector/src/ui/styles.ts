@@ -1,4 +1,4 @@
-import { css } from '@emotion/css';
+import { css, keyframes } from '@emotion/css';
 
 /** 弹框外壳：头部底边线（滚动条的占位由 Dialog 的滚动容器自己负责） */
 export const dialogClass = css({
@@ -71,8 +71,6 @@ export const contentClass = css({
   paddingTop: '2px',
 });
 
-// ==================== 健康徽标 ====================
-
 const healthBadgeBase = css({
   display: 'inline-flex',
   alignItems: 'center',
@@ -107,8 +105,6 @@ export const healthErrorClass = css([
     background: 'var(--el-color-danger-light-9)',
   },
 ]);
-
-// ==================== 页签栏 ====================
 
 /** 吸顶：正文滚动时页签始终在手边 */
 export const navWrapClass = css({
@@ -197,8 +193,6 @@ export const navMetaClass = css({
   '@media (max-width: 720px)': { display: 'none' },
 });
 
-// ==================== 通用区块 ====================
-
 export const sectionClass = css({
   marginBottom: '20px',
   ':last-child': { marginBottom: 0 },
@@ -266,8 +260,6 @@ export const emptyDescClass = css({
   fontSize: '12px',
   lineHeight: '20px',
 });
-
-// ==================== 概览 ====================
 
 /** 九个指标刚好铺成 3 × 3 */
 export const metricGridClass = css({
@@ -508,8 +500,6 @@ export const monoClass = css({
   fontSize: '11px',
 });
 
-// ==================== 依赖 ====================
-
 export const groupClass = css({
   marginBottom: '18px',
   ':last-child': { marginBottom: 0 },
@@ -678,8 +668,6 @@ export const refChipStaticClass = css([
 export const refViaClass = css({
   color: 'var(--foreground-color-secondary)',
 });
-
-// ==================== 检查 ====================
 
 export const filterRowClass = css({
   display: 'flex',
@@ -893,8 +881,6 @@ export const locateButtonClass = css({
   },
 });
 
-// ==================== 运行时自检 ====================
-
 export const runtimeStackClass = css({
   display: 'flex',
   flexDirection: 'column',
@@ -952,27 +938,26 @@ export const runtimeCardMetaClass = css({
   color: 'var(--foreground-color-secondary)',
 });
 
-/** 主操作按钮 */
+/**
+ * 自检按钮：Element Plus 会把默认插槽整个包进一个 `span`（图标和文字都在里面），
+ * 间距加在按钮本身上没用，得落到这个 `span` 上；`&&` 抬高权重压过 EP 的同名规则。
+ */
 export const runButtonClass = css({
-  display: 'inline-flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  gap: '6px',
-  flexShrink: 0,
-  height: '30px',
-  padding: '0 14px',
-  border: 'none',
-  borderRadius: '7px',
-  background: 'var(--primary-color)',
-  fontFamily: 'inherit',
-  fontSize: '12px',
-  fontWeight: 600,
-  color: 'var(--foreground-color-inverse)',
-  whiteSpace: 'nowrap',
-  cursor: 'pointer',
-  transition: 'opacity .15s',
-  '&:hover': { opacity: 0.9 },
-  '&:disabled': { opacity: 0.6, cursor: 'not-allowed' },
+  '&& > span': {
+    gap: '6px',
+  },
+});
+
+/** 自检进行中：图标转圈，表示请求还在跑 */
+const spinKeyframes = keyframes({
+  to: { transform: 'rotate(360deg)' },
+});
+
+export const runIconSpinClass = css({
+  animation: `${spinKeyframes} 1s linear infinite`,
+  '@media (prefers-reduced-motion: reduce)': {
+    animation: 'none',
+  },
 });
 
 /** 指标：比大数字网格更紧凑，一行放得下 */

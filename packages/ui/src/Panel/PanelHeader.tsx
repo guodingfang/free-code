@@ -46,10 +46,6 @@ const extraClass = css({
   flexShrink: 0,
 });
 
-/**
- * 面板头：左侧标题（可用默认插槽替换）+ 可选 meta，右侧 extra 操作区。
- * 编辑器左栏、右侧面板与后台面板共用同一套排版。
- */
 export const PanelHeader = defineComponent({
   name: 'PanelHeader',
   props: {

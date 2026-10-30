@@ -2,7 +2,6 @@ import { toRaw } from 'vue';
 import { store } from '@/store';
 import { useUserStore } from '@free-code/store';
 
-/** 获取当前用户按钮级权限码（@free-code/store 的 permissions） */
 function getAuths(): Array<string> {
   return toRaw(useUserStore(store).permissions);
 }

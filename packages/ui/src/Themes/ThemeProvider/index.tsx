@@ -52,10 +52,8 @@ const ThemeProvider = defineComponent({
       ...(parent ? {} : resolveLayoutVars()),
     }));
 
-    // —— 弹层作用域 ——
-    // Element Plus 的日期面板/下拉等默认 teleport 到 <body>，脱离了这层包裹，读不到作用域里
-    // 重写过的 --el-* 变量（画布里日期选中色仍是默认蓝就是这个原因）。
-    // 这里下发一个唯一 class，并注入同名选择器的变量块；组件把它合并进 popper-class。
+    // EP 的日期面板/下拉等默认 teleport 到 <body>，脱离作用域后读不到重写过的 --el-* 变量；
+    // 这里下发唯一 class 并注入同名选择器的变量块，组件把它合并进 popper-class。
     const popperClassName = nextPopperClassName();
     provide(THEME_POPPER_CLASS_KEY, popperClassName);
 
@@ -105,7 +103,6 @@ const ThemeProvider = defineComponent({
           ...vars.value,
         }}
       >
-        {/* 给 teleport 到 body 的 EP 弹层用的变量块（见 popperCss 注释） */}
         <style>{popperCss.value}</style>
         {slots.default?.()}
       </div>

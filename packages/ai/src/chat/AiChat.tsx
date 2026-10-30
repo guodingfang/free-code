@@ -39,7 +39,6 @@ function statusOf(message: AiChatMessage) {
   return message.status;
 }
 
-/** 旧 mock 链路：读取 ReadableStream 并逐段回调文本 */
 async function consumeStream(
   stream: ReadableStream<Uint8Array>,
   onChunk: (text: string) => void,
@@ -72,7 +71,7 @@ const DEFAULT_WELCOME: AiChatWelcome = {
 export default defineComponent({
   name: 'AiChat',
   props: {
-    /** 旧链路：纯文本 / ReadableStream 回复源 */
+    /** 纯文本 / ReadableStream 回复源 */
     request: { type: Function as PropType<AiChatRequest>, default: undefined },
     /** 真实后端流式事件源，优先于 request */
     streamRequest: { type: Function as PropType<AiChatStreamRequest>, default: undefined },
@@ -335,7 +334,6 @@ export default defineComponent({
       }
     };
 
-    /** 发送一条用户消息并启动回复 */
     const send = (text: string) => {
       const content = String(text || '').trim();
       if (!content || loading.value || props.disabled) return;
@@ -456,8 +454,10 @@ export default defineComponent({
 
     expose({ stop, clear, send, replaceMessages, getMessages });
 
+    // applyTo="self" 不能省：默认 applyTo="root"+theme="light" 会对 <html> 执行 classList.toggle('dark', false)
+    // 剥掉宿主深色主题，themeState 的 MutationObserver 还会把它当用户切换持久化；self 只挂局部 CSS 变量。
     return () => (
-      <ConfigProvider>
+      <ConfigProvider applyTo="self">
         <div class={wrapCss}>
           <div class={bodyCss}>
             {hasMessages.value ? (

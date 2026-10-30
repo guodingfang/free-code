@@ -28,10 +28,6 @@ const fullCardClass = css({
   },
 });
 
-/**
- * 全屏卡片：占满视口高度的滚动容器（内部 ElScrollbar）。
- * header 具名插槽 + 默认插槽（表格内容区），高度按页面常量 calc 计算。
- */
 export const FullCard = defineComponent({
   name: 'FullCard',
   props: {

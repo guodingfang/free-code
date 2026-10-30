@@ -13,8 +13,7 @@ function collectText(value: any): string {
 }
 
 /**
- * 扫描组件 / 页面对接口、变量、字典、样式集的全部引用，形态与运行时写入侧一一对应：
- * 声明式 `config.api`、属性绑定 `{ __bind }`、表达式（点号与下标）、
+ * 扫描方式与运行时写入侧一一对应：声明式 `config.api`、属性绑定 `{ __bind }`、表达式、
  * 表单字段 `formItem.name`、事件 `callApi` / `refresh`、`autoLoadElementId`、样式集。
  */
 export function collectReferences(snapshot: PageInspectorSnapshot, scan: PageScanResult): ReferenceRecord[] {
@@ -130,7 +129,7 @@ export function collectReferences(snapshot: PageInspectorSnapshot, scan: PageSca
     if (config.styleSetId) addReference('styleSet', String(config.styleSetId), node, '元素样式集');
   });
 
-  // —— 页面级引用：页面事件、页面表达式、页面样式集 ——
+  // 页面级引用：页面事件、页面表达式、页面样式集
   // 另：挂载型自动加载——接口绑定到某个组件，由该组件挂载触发（只靠它触发的接口不应算「未被引用」）
   Object.entries(snapshot.apis || {}).forEach(([apiId, definition]) => {
     const elementId = definition?.autoLoadElementId?.trim();

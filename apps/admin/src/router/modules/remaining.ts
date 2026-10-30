@@ -11,7 +11,6 @@ export default [
       showLink: false
     }
   },
-  // 全屏403（无权限访问）
   {
     path: "/403",
     name: "Forbidden",
@@ -21,7 +20,6 @@ export default [
       showLink: false
     }
   },
-  // 全屏404（页面不存在）
   {
     path: "/404",
     name: "NotFound",
@@ -47,7 +45,6 @@ export default [
       }
     ]
   },
-  // 兜底 404（页面不存在）
   {
     path: "/:pathMatch(.*)*",
     name: "PageNotFound",

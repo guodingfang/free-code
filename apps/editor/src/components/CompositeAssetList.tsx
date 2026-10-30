@@ -79,7 +79,6 @@ export default defineComponent({
   props: {
     /** 空状态标题，如「暂无已发布的组合组件」 */
     emptyTitle: { type: String, required: true },
-    /** 空状态补充说明 */
     emptyHint: { type: String, default: '在画布中选中组件后使用「存为组件」，发布后会出现在这里' },
   },
   setup(props) {

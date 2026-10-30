@@ -12,7 +12,7 @@ interface DataStoreLike {
 }
 
 /**
- * 对单个组件产出解析后的 config：声明式 api/dict 注入 → 表达式求值 → PropBinding 解析 → 结构脚本；
+ * 单个组件的 config 解析：api/dict 注入 → 表达式求值 → PropBinding 解析 → 结构脚本。
  * 纯函数，供 FreeRender / EditorFreeRender 在 computed 中调用。
  * ⚠️ config.api 注入会覆盖绑定到 `data` 属性的值，api 字段绑定请避开 `data`。
  */

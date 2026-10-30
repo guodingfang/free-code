@@ -7,7 +7,6 @@ import type { ApiDefinition, ApiRef, ApiTransform, PageDictRef } from '@free-cod
 import type { SourceKind, StatusTone } from '../constants';
 
 export interface ApiBindingApi {
-  /** 绑定对象与可读名称 */
   sourceKind: ComputedRef<SourceKind>;
   selectValue: ComputedRef<string>;
   apis: ComputedRef<Record<string, ApiDefinition>>;
@@ -15,7 +14,6 @@ export interface ApiBindingApi {
   boundLabel: ComputedRef<string>;
   boundMeta: ComputedRef<string>;
   sourceField: ComputedRef<string>;
-  /** 预览与状态 */
   transforms: ComputedRef<ApiTransform[]>;
   /** 选中元素上原始的转换规则数组（增删改直接原地修改） */
   selectedTransforms: ComputedRef<ApiTransform[] | undefined>;
@@ -25,7 +23,6 @@ export interface ApiBindingApi {
   hasApiState: ComputedRef<boolean>;
   sourceKeys: ComputedRef<string[]>;
   status: ComputedRef<{ label: string; tone: StatusTone } | null>;
-  /** 动作 */
   onSelectSource: (value: string) => void;
   onSourceField: (value: string) => void;
   commit: () => void;
@@ -47,7 +44,6 @@ export function useApiBinding(): ApiBindingApi {
   // 预加载页面字典到 dictStore（页面里新增的字典也要跟上）
   watch(pageDicts, (list) => list.forEach((dict) => dictStore.ensureLoaded(dict.dictType)), { immediate: true });
 
-  // 当前选中类型
   const sourceKind = computed<SourceKind>(() => {
     if (apiRef.value.apiId) return 'api';
     if (apiRef.value.dictType) return 'dict';
@@ -63,7 +59,6 @@ export function useApiBinding(): ApiBindingApi {
 
   const onSelectSource = (value: string) => {
     if (!value) {
-      // 清除
       editorStore.editElementApi({ apiId: null, sourceField: '', transforms: undefined, dictType: undefined });
       return;
     }
@@ -116,13 +111,11 @@ export function useApiBinding(): ApiBindingApi {
     return '';
   });
 
-  // API 运行时状态
   const apiState = computed(() => {
     const id = apiRef.value.apiId;
     return id ? dataStore.states[id] : null;
   });
 
-  // 字典运行时状态
   const dictState = computed(() => {
     const dictType = apiRef.value.dictType;
     return dictType ? dictStore.dicts?.[dictType] : null;
@@ -130,7 +123,6 @@ export function useApiBinding(): ApiBindingApi {
 
   const transforms = computed<ApiTransform[]>(() => apiRef.value.transforms || []);
 
-  /** 渲染数据预览 */
   const renderedData = computed(() => {
     if (sourceKind.value === 'api' && apiState.value) {
       const resolved = apiRef.value.sourceField

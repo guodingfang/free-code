@@ -39,7 +39,7 @@ export const useFlowDialog = (options: FlowDialogOptions) => {
   const isReadonly = computed(() => options.readonly() || options.mode() === 'page-overview');
   const editable = computed(() => !isReadonly.value);
 
-  // ---- vue-flow 实例（按 flowId 隔离）----
+  // vue-flow 实例按 flowId 隔离
   const {
     fitView,
     onConnect,
@@ -80,7 +80,7 @@ export const useFlowDialog = (options: FlowDialogOptions) => {
     state.selectNode(id);
   };
 
-  // ---- 图数据初始化：打开 / 点「重新生成」时按当前模式重建 ----
+  // 打开 / 点「重新生成」时按当前模式重建图数据
   const initFlow = () => {
     const sourceData = options.sourceData();
     if (!sourceData) return;
@@ -105,7 +105,7 @@ export const useFlowDialog = (options: FlowDialogOptions) => {
     { immediate: true },
   );
 
-  // ---- 快捷键：只在弹窗打开时挂载；焦点在输入框内时不拦截（避免吞表单撤销 / 误删节点）----
+  // 快捷键只在弹窗打开时挂载；焦点在输入框内不拦截，避免吞表单撤销 / 误删节点
   const handleKeydown = (event: KeyboardEvent) => {
     if (!editable.value) return;
     if (isTextInput(event.target)) return;
@@ -134,7 +134,6 @@ export const useFlowDialog = (options: FlowDialogOptions) => {
   );
   onUnmounted(() => document.removeEventListener('keydown', handleKeydown));
 
-  // ---- 面板动作 ----
   const handleSave = () => {
     // baseline：打开/重生成时的映射基线，调用方据此 diff 落库（无改动则不写）
     options.onSave({

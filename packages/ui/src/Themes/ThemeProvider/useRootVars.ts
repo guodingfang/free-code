@@ -1,9 +1,6 @@
 import { onBeforeUnmount, watch, type ComputedRef } from 'vue';
 
-/**
- * applyToRoot：teleport 弹层需要 <html> 上的变量。
- * 记住每个被覆盖 key 的原值与优先级，卸载时按原样恢复。
- */
+/** applyToRoot：teleport 弹层需要 <html> 上的变量；记住被覆盖 key 的原值与优先级，卸载时原样恢复。 */
 export function useRootVars(vars: ComputedRef<Record<string, string>>, enabled: () => boolean): void {
   const rootOldValues = new Map<string, { value: string; priority: string }>();
   let rootAppliedKeys: string[] = [];
@@ -13,7 +10,6 @@ export function useRootVars(vars: ComputedRef<Record<string, string>>, enabled: 
     const element = document.documentElement;
     const nextVars = vars.value;
 
-    // 恢复本轮不再存在的 key
     rootAppliedKeys.forEach((key) => {
       if (key in nextVars) return;
       const oldValue = rootOldValues.get(key);

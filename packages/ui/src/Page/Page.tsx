@@ -16,9 +16,8 @@ const pageContainerClass = css({
 });
 
 /**
- * autoContentHeight 下的滚动区：flex column，header 占位，滚动区吃剩余高度，无需 JS 测量。
- * view 必须 `height: 100%` 而非 `min-height: 100%`：后者高度不确定，
- * 下游 height/flex 派生不出像素，vxe `height="auto"` 会退化成内容高度、撑不满。
+ * view 必须 `height: 100%` 而非 `min-height: 100%`：后者高度不确定，下游 height/flex 派生不出像素，
+ * vxe `height="auto"` 会退化成内容高度、撑不满。
  */
 const autoHeightScrollbarClass = css({
   flex: '1 1 0',
@@ -40,14 +39,6 @@ const pageHeaderClass = css({
   flexShrink: 0,
 });
 
-/**
- * 页面容器：可选 header 插槽 + 自适应内容滚动区。
- * - autoContentHeight 为 true 时（默认）内容区自动撑满容器剩余高度：
- *   header 按自身高度占位，减去 header 与间距后剩下的就是 page-content 的高度；
- *   内容超过一屏时照常滚动
- * - autoContentHeight 为 false 时按 100vh 减去固定头部/间距计算
- * - 默认插槽为作用域插槽，可解构 { height } 拿到当前内容区高度
- */
 export const Page = defineComponent({
   name: 'Page',
   props: {

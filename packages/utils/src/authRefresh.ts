@@ -19,7 +19,7 @@ export const AUTH_REFRESHED_EVENT = 'auth:refreshed';
 
 const REFRESH_URL = '/auth/refresh';
 
-/** 这些 URL 自己处理失效语义，永不触发刷新（见文件头 1.） */
+/** 这些 URL 自己处理失效语义，永不触发刷新 */
 const REFRESH_EXCLUDED_URLS = ['/auth/login', '/auth/logout', '/auth/exchange', REFRESH_URL];
 
 /** 刷新请求必须带超时：单飞的 Promise 若永不 settle，所有并发请求会一起挂住 */
@@ -147,7 +147,7 @@ async function doRefresh(bare: AxiosInstance, depth = 0): Promise<string> {
   return data.token;
 }
 
-/** 单飞：并发调用共享同一次刷新（见文件头 2.） */
+/** 单飞：并发调用共享同一次刷新 */
 function refreshOnce(bare: AxiosInstance): Promise<string> {
   if (!refreshPromise) {
     refreshPromise = doRefresh(bare).finally(() => {

@@ -2,6 +2,7 @@ import { defineComponent } from 'vue';
 import type { PropType } from 'vue';
 import { ElInput, ElOption, ElSelect, ElSwitch } from 'element-plus';
 import type { DataSource, ModuleItem } from '@free-code/types';
+import type { ModuleDataSourceDraft } from '@free-code/ai/drafts';
 import { Button, Dialog } from '@free-code/ui';
 import { SOURCE_TYPE_OPTIONS } from './constants';
 import { useDataSourceForm } from './composables/useDataSourceForm';
@@ -22,12 +23,15 @@ export default defineComponent({
     modelValue: { type: Boolean, default: false },
     dataSource: { type: Object as () => DataSource | null, default: null },
     modules: { type: Array as () => ModuleItem[], default: () => [] },
+    /** AI 生成的草稿：新建时预填编码 / 地址 / 参数 / 响应映射（保存仍由用户确认） */
+    draft: { type: Object as () => ModuleDataSourceDraft | null, default: null },
   },
   emits: ['update:modelValue', 'saved'],
   setup(props, { emit }) {
     const dataSourceForm = useDataSourceForm({
       visible: () => props.modelValue,
       dataSource: () => props.dataSource,
+      draft: () => props.draft,
       onSaved: () => emit('saved'),
       onClose: () => emit('update:modelValue', false),
     });

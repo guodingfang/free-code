@@ -15,10 +15,7 @@ import WhenEditor from './ruleForm/components/WhenEditor';
 import { fieldHintCss, footerActionsCss, footerCss, formItemCss, inputCss, opHintCss } from './ruleForm/styles';
 
 /**
- * 单条拦截器规则录入弹窗。phase 决定可选 op，row 为空即新增；
- * 确定时 validateRow 后 emit 扁平 EditableRow，序列化交给上层 save。
- * 值控件由「值类型」决定（常量 / 表达式 / 存储），三者落盘同一份文本，打开时按内容反推；
- * when 条件用预设下拉 + 自定义输入。页面级候选由宿主经 contextCandidates 传入。
+ * 单条拦截器规则录入弹窗：phase 决定可选 op，确定时校验后 emit 扁平 EditableRow，序列化交给上层。
  */
 export default defineComponent({
   name: 'InterceptorRuleFormDialog',

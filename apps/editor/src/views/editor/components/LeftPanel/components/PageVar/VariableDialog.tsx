@@ -122,7 +122,6 @@ export default defineComponent({
       }
     };
 
-    // 打开时初始化草稿
     watch(
       () => props.modelValue,
       (visible) => {
@@ -133,7 +132,6 @@ export default defineComponent({
     const close = () => emit('update:modelValue', false);
 
     const save = async () => {
-      // 校验不通过时展示错误并停留在弹框
       try {
         await formRef.value?.validate();
       } catch {
@@ -145,7 +143,6 @@ export default defineComponent({
         type: draft.type,
         description: draft.description || '',
       };
-      // 重命名：先移除旧名，再写入新名
       if (editingName.value && editingName.value !== variable.name) pageStore.removeVariable(editingName.value);
       pageStore.upsertVariable(variable);
       close();

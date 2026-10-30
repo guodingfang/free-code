@@ -144,7 +144,6 @@ interface DialogOptions extends DialogProps {
     options: DialogOptions;
     index: number;
   }) => void;
-  /** args.command: cancel=取消、sure=确定、close=关闭按钮/遮罩/ESC */
   closeCallBack?: ({
     options,
     index,

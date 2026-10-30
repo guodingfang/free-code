@@ -26,8 +26,7 @@ export default defineComponent({
     const updateTheme = () => {
       const element = props?.elementRef?.value || document.documentElement;
 
-      // 读取目标元素上的背景色 CSS 变量，作为 light-* 混合目标
-      // 浅色模式 ≈ #fff → 等价于 getLightColor；深色模式 ≈ 暗色 → 产生暗色调变体
+      // 用目标元素的背景色作为 light-* 混合目标：浅色≈#fff，深色≈暗色 → 产生暗色调变体
       const bgColor = getComputedStyle(element).getPropertyValue('--background-color').trim() || '#ffffff';
       // 前景强调色：浅色=黑/深色=白，用于 dark-2 的混合目标
       const fgColor = getComputedStyle(element).getPropertyValue('--foreground-color-emphasis').trim() || '#000000';

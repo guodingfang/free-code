@@ -45,11 +45,7 @@ const conversationMenu: ConversationMenu[] = [
 /** 低于这个宽度时历史栏会挤掉聊天区，自动收起；把窗口拉宽后恢复 */
 const NARROW_WIDTH = 720;
 
-/**
- * AI 面板外壳：左侧可折叠的会话历史栏 + 右侧聊天区。
- *
- * 聊天区走默认插槽（由编辑器传入 `AiChat`），面板本身不关心请求与校验。
- */
+/** AI 面板外壳：左侧可折叠会话历史栏，右侧聊天区走默认插槽（由编辑器传入 `AiChat`） */
 export default defineComponent({
   name: 'AiChatPanel',
   props: {
@@ -76,8 +72,7 @@ export default defineComponent({
       else if (command === 'delete') emit('delete', item.id);
     };
 
-    // 弹框可以用鼠标拖到很窄，历史栏固定 224px 会把聊天区压没；
-    // 窄屏自动收起，用户仍可手动展开（拉宽后自动恢复用户设置）
+    // 弹框可拖到很窄，历史栏固定 224px 会把聊天区压没；窄屏自动收起，拉宽后恢复用户设置
     const panelRef = ref<HTMLElement | null>(null);
     const narrow = ref(false);
     const manuallyExpanded = ref(false);

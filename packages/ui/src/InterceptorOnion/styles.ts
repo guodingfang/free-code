@@ -79,7 +79,6 @@ export const condCss = css({
   background: 'color-mix(in srgb, var(--warning-color) 16%, transparent)',
   cursor: 'help',
 });
-/** 分环境取值徽标（chip 只显示默认值摘要，此处标出哪些环境单独覆盖） */
 export const envCss = css({
   flexShrink: 0,
   fontSize: '10px',
@@ -103,7 +102,6 @@ export const emptyCss = css({
   lineHeight: '18px',
   color: 'var(--el-text-color-placeholder)',
 });
-/** 整个阶段都没有规则时的单行说明（不再逐层列「未配置」） */
 export const phaseEmptyCss = css({
   fontSize: '11px',
   lineHeight: '18px',

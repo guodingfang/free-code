@@ -21,7 +21,7 @@ export function useDropTargets(options: { element: () => ComItemType; slots: () 
 
   const handleDrop = (targetSlot: string) => (item: IDragTargetItem, monitor: any) => {
     if (monitor.didDrop()) return;
-    // ===== 组合组件：快照子树 → 单个 Composite 元素（原子引用） =====
+    // 组合组件：快照子树 → 单个 Composite 元素（原子引用）
     if (item.type === 'Composite' && item.definition) {
       const { tree, component } = materializeComposite(item.definition, item.name);
       editorStore.addSubTree({ parentId: options.element().id, targetSlot, tree, component });
@@ -48,7 +48,7 @@ export function useDropTargets(options: { element: () => ComItemType; slots: () 
     dragItem: monitor.getItem() as IDragTargetItem | null,
   });
 
-  // ========== 在 setup 中预创建所有 drop refs（稳定引用，避免重复创建） ==========
+  // 在 setup 中预创建所有 drop refs（稳定引用，避免重复创建）
   const dropRefs: Record<string, any> = {};
   const dropStates: Record<string, any> = {};
   options.slots().forEach((slotDef) => {
@@ -62,7 +62,7 @@ export function useDropTargets(options: { element: () => ComItemType; slots: () 
     dropStates[slotDef.name] = state;
   });
 
-  // ========== trailing drop ref：default 插槽末尾的拖入区域 ==========
+  // trailing drop ref：default 插槽末尾的拖入区域
   const [trailingState, trailingDrop] = useDrop(() => ({
     accept: 'box',
     canDrop,

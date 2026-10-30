@@ -17,13 +17,8 @@ import {
 } from '../styles';
 
 /**
- * 单条消息。
- *
- * - 用户消息：右侧气泡
- * - 助手消息：思考过程 + 气泡 + 结果卡片
- *
- * 这里只做展示，不改消息状态；思考块的展开状态通过 update:modelValue 回写，
- * 让用户在流式结束后可以手动再看一遍。
+ * 单条消息：用户右侧气泡；助手为思考过程 + 气泡 + 结果卡片。
+ * 只做展示，思考块展开状态通过 update:modelValue 回写，流式结束后仍可手动展开查看。
  */
 export default defineComponent({
   name: 'AiMessageItem',
@@ -72,7 +67,7 @@ export default defineComponent({
     );
 
     /**
-     * 生成结束后才交给 Markdown 渲染：流式过程中是纯文本（解析器体积大，且逐帧重排没有意义），
+     * 生成结束后才交给 Markdown 渲染：流式中是纯文本（解析器体积大，逐帧重排无意义）；
      * 内容里没有 Markdown 记号时也保持纯文本，避免为一句普通回复加载解析器。
      */
     const renderMarkdown = computed(() => {

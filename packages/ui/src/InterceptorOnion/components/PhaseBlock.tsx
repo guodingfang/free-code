@@ -12,7 +12,6 @@ import {
   rulesWrapCss,
 } from '../styles';
 
-/** 一个阶段的生效链：阶段头 + 逐层（层标签 / 条数 / 规则 chip） */
 export default defineComponent({
   name: 'InterceptorPhaseBlock',
   props: {

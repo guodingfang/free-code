@@ -55,13 +55,8 @@ const itemClass = css({
 
 const itemContentClass = css('box-sizing: border-box !important');
 
-/**
- * Schema 驱动的搜索表单（带「查询/重置」按钮组 + header 具名插槽）。
- * - modelValue 为搜索条件对象（内部直接改其字段，父组件同一对象可见）
- * - schema 为 FormSchemaItem[]，支持按字段 value 具名插槽覆盖默认控件
- * - 触发搜索时 emit('search', modelValue)；重置完成后自动再触发一次 search
- * - onResetAfter 提供异步重置钩子：父组件确认后调用传入的 callback 完成重置
- */
+// 搜索表单：modelValue 由内部控件原地修改（父组件同一对象可见）；重置后自动再触发一次 search。
+// onResetAfter 为异步重置钩子，父组件确认后调用传入的 callback 完成重置。
 export const SearchForm = defineComponent({
   name: 'SearchForm',
   props: {

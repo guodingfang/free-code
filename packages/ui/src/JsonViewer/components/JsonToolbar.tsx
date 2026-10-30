@@ -3,7 +3,7 @@ import { ChevronsDown, ChevronsUp } from '@free-code/icons';
 import type { ToggleState } from '../composables/useJsonViewer';
 import { toolBtnClass, toolbarClass } from '../styles';
 
-/** 右下角「展开全部 / 收起全部」悬浮工具栏（hover / 聚焦时才显示） */
+/** hover / 聚焦时才显示的悬浮工具栏 */
 export default defineComponent({
   name: 'JsonViewerToolbar',
   props: {

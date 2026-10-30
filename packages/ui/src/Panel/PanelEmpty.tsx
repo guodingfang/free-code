@@ -38,7 +38,6 @@ const hintClass = css({
   color: 'var(--foreground-color-secondary)',
 });
 
-/** 面板空状态：图标 + 标题 + 一句可执行的提示（编辑器、后台面板通用） */
 export const PanelEmpty = defineComponent({
   name: 'PanelEmpty',
   props: {

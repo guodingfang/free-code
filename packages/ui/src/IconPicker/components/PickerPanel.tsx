@@ -14,13 +14,11 @@ import {
   searchClass,
 } from '../styles';
 
-/** 图标网格弹层内容：搜索框 + 6 列网格 + 空态 + 计数/分页 */
 export default defineComponent({
   name: 'IconPickerPanel',
   props: {
     keyword: { type: String, default: '' },
     loading: { type: Boolean, default: false },
-    /** 当前页图标 */
     icons: { type: Array as PropType<string[]>, required: true },
     /** 过滤后的总数（0 = 展示空态） */
     totalCount: { type: Number, default: 0 },

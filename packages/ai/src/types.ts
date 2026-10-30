@@ -1,7 +1,4 @@
-/**
- * AI 对话组件类型定义。
- * 旧接口 AiChatRequest 保留：`/ai` 演示页不传 props 时走 mock；真实后端走 AiChatStreamRequest。
- */
+/** 旧接口 AiChatRequest 保留：`/ai` 演示页不传 props 时走 mock；真实后端走 AiChatStreamRequest */
 import type { AiStreamDone, AiStreamEvent } from './stream/types';
 
 export type AiChatRole = 'user' | 'assistant';

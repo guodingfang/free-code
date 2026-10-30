@@ -9,9 +9,8 @@ import { InterceptorManager } from './modules/interceptor';
 type ParamsFormat = 'brackets' | 'comma' | 'indices' | 'repeat';
 
 /**
- * 四种数组查询串格式（语义同 qs，不为此引依赖）：
- * brackets `ids[]=1&ids[]=2` / comma `ids=1,2` / indices `ids[0]=1` / repeat `ids=1&ids=2`。
- * 只处理数组；嵌套对象由调用方自行 JSON.stringify，不做隐式深序列化。
+ * 四种数组查询串格式（语义同 qs，不为此引依赖）：brackets `ids[]=1` / comma `ids=1,2` /
+ * indices `ids[0]=1` / repeat `ids=1&ids=2`。只处理数组，嵌套对象由调用方自行 JSON.stringify。
  */
 function serializeParams(params: Record<string, unknown>, format: ParamsFormat): string {
   const search = new URLSearchParams();
@@ -85,9 +84,6 @@ class RequestClient {
     return this.request<T>(url, { ...config, method: 'DELETE' });
   }
 
-  /**
-   * GET请求方法
-   */
   public get<T = any>(url: string, config?: RequestClientConfig): Promise<T> {
     return this.request<T>(url, { ...config, method: 'GET' });
   }
@@ -97,23 +93,14 @@ class RequestClient {
     return this.instance.defaults.baseURL;
   }
 
-  /**
-   * POST请求方法
-   */
   public post<T = any>(url: string, data?: any, config?: RequestClientConfig): Promise<T> {
     return this.request<T>(url, { ...config, data, method: 'POST' });
   }
 
-  /**
-   * PUT请求方法
-   */
   public put<T = any>(url: string, data?: any, config?: RequestClientConfig): Promise<T> {
     return this.request<T>(url, { ...config, data, method: 'PUT' });
   }
 
-  /**
-   * 通用的请求方法
-   */
   public async request<T>(url: string, config: RequestClientConfig): Promise<T> {
     try {
       const response: AxiosResponse<T> = await this.instance({

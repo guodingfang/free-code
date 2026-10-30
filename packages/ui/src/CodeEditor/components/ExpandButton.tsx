@@ -1,8 +1,8 @@
 import { defineComponent, type PropType } from 'vue';
 import { Maximize2 } from '@free-code/icons';
-import { expandBtnClass } from '../styles';
+import { toolBtnClass } from '../styles';
 
-/** 右下角「展开」悬浮按钮：悬停/聚焦时由 wrapClass 控制显隐 */
+/** 悬浮工具条里的「展开」按钮：显隐由 wrapClass 控制 */
 export default defineComponent({
   name: 'CodeEditorExpandButton',
   props: {
@@ -12,7 +12,7 @@ export default defineComponent({
     return () => (
       <button
         type="button"
-        class={[expandBtnClass, 'code-editor-expand']}
+        class={[toolBtnClass, 'code-editor-tool']}
         title="编辑 / 查看"
         onClick={() => props.onOpen()}
       >

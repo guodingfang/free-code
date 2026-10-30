@@ -3,13 +3,8 @@ import { requestClient } from '@/api/request';
 
 export namespace SystemApi {
   /**
-   * 后端 SysSettings（快照 #/components/schemas/SysSettings）。
-   *
-   * 两个开关是 **integer**（1 开 / 0 关），域类型是布尔（编辑器里也按布尔用）。读方向必须转：
-   * 不转的话拿到的是 `1 / 0`，而 `theme` 等字段会被当成真值判断（与
-   * `apps/admin/src/api/modules/system.ts` 的读方向保持一致 —— 否则同一个布尔量在两个 app 里类型不同）。
-   *
-   * `theme` 在快照里是裸 `string`（没有 enum），收口时按域类型的 `'light' | 'dark'` 归一。
+   * 后端 SysSettings：两个开关是 integer（1 开 / 0 关），域类型是布尔，读方向必须转
+   * （与 apps/admin 的同名模块保持一致）。`theme` 是裸 string，收口时归一为 `'light' | 'dark'`。
    */
   export interface SysSettings {
     id?: number;
@@ -46,11 +41,8 @@ export function toSystemSettings(settings: SystemApi.SysSettings): SystemSetting
 }
 
 /**
- * 获取系统设置（只读，从 admin 端获取）。
- *
- * 编辑器侧只读不写（设置页在 admin），所以这里没有写方向。
- * `null` = 后端没给数据，调用方按「保持默认值」处理 —— 与今天 `if (!response.data) return response`
- * 之后视图那边 `code === 0` 不成立、什么都不覆盖，落点一致。
+ * 获取系统设置（只读，设置页在 admin，编辑器侧没有写方向）。
+ * `null` = 后端没给数据，调用方按「保持默认值」处理。
  */
 let settingsCache: SystemSettings | null = null;
 let settingsRequest: Promise<SystemSettings | null> | null = null;
@@ -80,8 +72,7 @@ export async function getSettingsApi(force = false): Promise<SystemSettings | nu
 
 /**
  * 用聚合接口（`pages/bootstrap`）带回的设置播种，启动时不再单独请求 `GET /system`。
- *
- * `null` = 后端这一步降级了：不写缓存，页面信息面板下次调用 `getSettingsApi()` 仍会真实请求。
+ * `null` = 后端这一步降级了：不写缓存，下次调用 `getSettingsApi()` 仍会真实请求。
  */
 export function primeSettings(settings: SystemSettings | null) {
   if (settings) settingsCache = settings;

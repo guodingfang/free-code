@@ -6,7 +6,7 @@ import type { ContractDraftApi } from '../types';
 import { addRowClass } from '../styles';
 import ContractFieldRow from './ContractFieldRow';
 
-/** 字段树的一层：逐行渲染 + 底部「添加字段」；嵌套层通过 renderList 递归 */
+/** 嵌套层通过 renderList 递归渲染 */
 export default defineComponent({
   name: 'ContractFieldList',
   props: {

@@ -4,7 +4,8 @@
 > 接口实现在 `free-ai/src/main/java/com/free/ai/controller/`，后端设计见 `docs/AI大模型服务设计文档.md`。
 >
 > **一句话概括**：`POST /api/ai/chat/stream` 用 `fetch` 发请求，后端以 SSE 逐段返回
-> 「思考过程 + JSON 文本」，最后一帧 `done` 带上解析好的完整 PageSchema。前端必须校验后再应用。
+> 「思考过程 + JSON 文本」，最后一帧 `done` 带上解析好的结果：
+> 页面场景是完整 PageSchema，结构化场景是各场景自己的对象/数组。前端必须校验后再应用。
 
 ---
 
@@ -13,7 +14,7 @@
 1. [接入前必读](#1-接入前必读)
 2. [环境与鉴权](#2-环境与鉴权)
 3. [能力探测](#3-能力探测)
-4. [页面生成/修改（核心）](#4-页面生成修改核心)
+4. [AI 场景调用（页面 + 结构化）](#4-ai-场景调用页面--结构化)
 5. [SSE 事件协议](#5-sse-事件协议)
 6. [前端流式解析示例](#6-前端流式解析示例)
 7. [结果校验与应用](#7-结果校验与应用)
@@ -23,8 +24,6 @@
 11. [curl 联调示例](#11-curl-联调示例)
 12. [常见坑](#12-常见坑)
 13. [TypeScript 类型参考](#13-typescript-类型参考)
-14. [前端已接入、待后端开通的场景](#14-前端已接入待后端开通的场景)
-15. [前端模块结构与两种交互形态](#15-前端模块结构与两种交互形态)
 
 ---
 
@@ -32,13 +31,24 @@
 
 ### 1.1 这个能力能做什么
 
-| 场景代码 | 用途 | 典型交互 |
+| 场景代码 | 用途 | 结果 `done.result.schema` |
 | --- | --- | --- |
-| `page_generate` | 从自然语言生成**完整** PageSchema | 新页面 / 空白画布，用户输入「生成一个设备总览页」 |
-| `page_modify` | 在当前页面基础上修改，返回**完整** PageSchema | 选中某个元素后「把标题改成蓝色」；不选则按整页指令修改 |
+| `page_generate` | 从自然语言生成**完整** PageSchema | PageSchema 对象 |
+| `page_modify` | 在当前页面基础上修改，返回**完整** PageSchema | PageSchema 对象 |
+| `api_generate` | 生成接口配置 | `{ api, explanation }` |
+| `structure_generate` | 生成表格列 / 图表系列 | `{ columns }` 或 `{ grids }` |
+| `mock_generate` | 生成 Mock 数据 | 对象或数组（数据本体） |
+| `contract_generate` | 补全接口契约字段说明 | `{ notes, pagination?, explanation }` |
+| `copy_generate` | 生成页面文案 | `{ items, explanation }` |
+| `action_generate` | 生成事件动作 | `{ actions, explanation }` |
+| `variable_generate` | 生成页面变量 | `{ variables, explanation }` |
+| `dict_generate` | 生成页面字典 | `{ dicts, explanation }` |
+| `page_diagnose` | 页面体检 AI 诊断 | `{ summary, findings }` |
+| `style_generate` | 生成样式集 Token | `{ name, description, code?, mode, tokens }` |
 
-v1 **只支持这两个场景**。组件生成、文案生成、通用问答尚未开放；不要在前端传未知 `scene`。
-前端已接好的其余场景见 [14. 前端已接入、待后端开通的场景](#14-前端已接入待后端开通的场景)。
+页面场景要求 `context.pageSchema`；其余 10 个结构化场景使用各自的 context 字段（见 §4.3），
+**不要求 pageSchema**。前端清单里每个场景还有若干候选 code，后端当前注册的是每个场景的第一个候选值；
+前端匹配时按 `scenes[].code` 精确匹配即可。
 
 ### 1.2 三个硬性约束
 
@@ -49,6 +59,7 @@ v1 **只支持这两个场景**。组件生成、文案生成、通用问答尚�
    必须按 `Content-Type` 分流。
 3. **AI 返回的 schema 不可信。** `done.result.validated` 恒为 `false`；
    后端不校验元素结构、组件类型、id 唯一性。**前端应用/保存前必须校验**。
+   结构化场景同样如此：id（`issueId` / `targetId` / `elementId` / `apiId`）必须由前端回查输入。
 
 ### 1.3 链路
 
@@ -124,11 +135,21 @@ GET {baseURL}/api/ai/config
     "enabled": true,
     "reason": null,
     "provider": "new-api",
-    "defaultModel": "deepseek-v4-pro",
-    "models": ["deepseek-v4-pro", "deepseek-v4-flash"],
+    "defaultModel": "deepseek-flash",
+    "models": ["deepseek-flash", "deepseek-v4-pro", "deepseek-v4-flash"],
     "scenes": [
-      { "code": "page_generate", "name": "页面生成", "model": "deepseek-v4-pro", "jsonMode": true },
-      { "code": "page_modify", "name": "页面修改", "model": "deepseek-v4-pro", "jsonMode": true }
+      { "code": "page_generate", "name": "页面生成", "model": "deepseek-flash", "jsonMode": true },
+      { "code": "page_modify", "name": "页面修改", "model": "deepseek-flash", "jsonMode": true },
+      { "code": "api_generate", "name": "接口配置生成", "model": "deepseek-flash", "jsonMode": true },
+      { "code": "structure_generate", "name": "组件结构生成", "model": "deepseek-flash", "jsonMode": true },
+      { "code": "mock_generate", "name": "Mock 数据生成", "model": "deepseek-flash", "jsonMode": true },
+      { "code": "contract_generate", "name": "接口契约补全", "model": "deepseek-flash", "jsonMode": true },
+      { "code": "copy_generate", "name": "页面文案生成", "model": "deepseek-flash", "jsonMode": true },
+      { "code": "action_generate", "name": "事件动作生成", "model": "deepseek-flash", "jsonMode": true },
+      { "code": "variable_generate", "name": "页面变量生成", "model": "deepseek-flash", "jsonMode": true },
+      { "code": "dict_generate", "name": "页面字典生成", "model": "deepseek-flash", "jsonMode": true },
+      { "code": "page_diagnose", "name": "页面诊断", "model": "deepseek-flash", "jsonMode": true },
+      { "code": "style_generate", "name": "样式集生成", "model": "deepseek-flash", "jsonMode": true }
     ],
     "stream": { "heartbeatSeconds": 15, "timeoutSeconds": 180 },
     "limits": {
@@ -157,7 +178,7 @@ if (!config.enabled) {
 
 ---
 
-## 4. 页面生成/修改（核心）
+## 4. AI 场景调用（页面 + 结构化）
 
 ```http
 POST {baseURL}/api/ai/chat/stream
@@ -168,14 +189,54 @@ Authorization: Bearer <accessToken>
 > **不要**给请求设置 `Accept: text/event-stream`，保持 fetch 默认（`*/*`）即可。
 > 这样流开始前的错误才能按 JSON 返回，而不是 406。
 
-### 4.1 请求体
+### 4.1 通用请求体
 
 ```json
 {
   "conversationId": "可选；首次不传",
   "scene": "page_generate",
   "message": "生成一个设备总览页面，顶部 4 个指标卡，下面一个折线图",
-  "pageId": "可选；缺省取 context.pageSchema.pageId",
+  "pageId": "可选；页面场景缺省取 context.pageSchema.pageId",
+  "context": {}
+}
+```
+
+字段说明：
+
+| 字段 | 必填 | 说明 |
+| --- | --- | --- |
+| `conversationId` | 否 | 不传则新建会话；**从 `meta.conversationId` 拿到后保存**，后续同一会话带上 |
+| `scene` | 是 | 必须是 `/api/ai/config` 的 `scenes[].code` 之一；必须与会话创建时的 scene 一致 |
+| `message` | 是 | 用户指令；1–60000 字符；诊断等场景可以是前端给的默认短指令 |
+| `pageId` | 否 | 页面 ID；页面场景缺省从 `context.pageSchema.pageId` 取 |
+| `context` | 是 | JSON 对象；页面场景必须含 `pageSchema`，结构化场景见 §4.3 |
+
+限制：
+
+- `context` 序列化后 ≤ 128KB（`limits.maxContextBytes`）；超限返回 JSON `1001`。
+- 会话归属/场景在配额之前校验；越权返回 `1100`，scene 不一致返回 `1200`。
+- 同一用户同时只能有一条流；第二条返回 `1200 上一条 AI 请求仍在生成…`。
+- `context` 里除页面场景固定字段外的任意顶层字段都会被保留并原样发给模型，
+  所以可以在 `context` 里放 `apiDraftSchema`、`mockSchema`、`targets` 等场景字段。
+
+### 4.2 页面生成/修改
+
+字段说明（仅页面场景）：
+
+| 字段 | 必填 | 说明 |
+| --- | --- | --- |
+| `context.pageSchema` | 是 | 当前/空白 PageSchema，必须是 JSON 对象；**用编辑器当前状态（含未保存修改）** |
+| `context.selectedElementId` | 否 | 选中元素 id；`page_modify` 时传了才优先只改子树 |
+| `context.componentCatalog` | 否 | 可用组件 `[{type,name}]`；传了模型应只用这些类型 |
+| `context.schemaContract` | 否 | 前端补充的结构说明，作为资料；不要放密钥/隐私 |
+| `context.locale` | 否 | 默认 `zh-CN`；可传 `en-US` 等 |
+
+请求示例：
+
+```json
+{
+  "scene": "page_generate",
+  "message": "生成一个设备总览页面",
   "context": {
     "pageSchema": {
       "pageId": "1001",
@@ -189,59 +250,58 @@ Authorization: Bearer <accessToken>
       "dicts": {},
       "version": 1
     },
-    "selectedElementId": "可选；page_modify 时优先只改该元素",
     "componentCatalog": [{ "type": "Card", "name": "卡片" }],
-    "schemaContract": "可选；前端补充的 schema 结构说明",
     "locale": "zh-CN"
   }
 }
 ```
 
-字段说明：
+### 4.3 结构化场景（10 个）
 
-| 字段 | 必填 | 说明 |
+这 10 个场景**不要求 `context.pageSchema`**，按各自 context 字段发送即可；后端把 `context`
+整体序列化给模型，并解析模型输出的 JSON 到 `done.result.schema`：
+
+| `scene` | context 关键字段 | `result.schema` |
 | --- | --- | --- |
-| `conversationId` | 否 | 不传则新建会话；**从 `meta.conversationId` 拿到后保存**，后续同一会话带上 |
-| `scene` | 是 | `page_generate` / `page_modify`；必须与会话创建时的 scene 一致 |
-| `message` | 是 | 用户指令；1–60000 字符 |
-| `pageId` | 否 | 页面 ID；缺省从 `context.pageSchema.pageId` 取 |
-| `context.pageSchema` | 是 | 当前/空白 PageSchema，必须是 JSON 对象；**用编辑器当前状态（含未保存修改）** |
-| `context.selectedElementId` | 否 | 选中元素 id；`page_modify` 时传了才优先只改子树 |
-| `context.componentCatalog` | 否 | 可用组件 `[{type,name}]`；传了模型应只用这些类型 |
-| `context.schemaContract` | 否 | 前端补充的结构说明，作为资料；不要放密钥/隐私 |
-| `context.locale` | 否 | 默认 `zh-CN`；可传 `en-US` 等 |
+| `api_generate` | `apiDraftSchema`、`currentApi`、`pageVariables` | `{ api, explanation }` |
+| `structure_generate` | `structureSchema`（`target=table/chart`）、`current`、`sample`、`responseContract` | `{ columns }` 或 `{ grids }` |
+| `mock_generate` | `mockSchema`、`api`、`requestArgs`、`responseContract`、`pagination`、`currentMock`、`sample` | 对象或数组（数据本体） |
+| `contract_generate` | `contractSchema`、`pageName`、`api`、`responseIsArray`、`paths`、`sample` | `{ notes, pagination?, explanation }` |
+| `copy_generate` | `copySchema`、`pageName`、`targets[{targetId,...}]` | `{ items, explanation }` |
+| `action_generate` | `actionSchema`、`element`、`event`、`currentActions`、`apis`、`variables` | `{ actions, explanation }` |
+| `variable_generate` | `variableSchema`、`pageName`、`existingVariables`、`fields` | `{ variables, explanation }` |
+| `dict_generate` | `dictSchema`、`pageName`、`existingDicts`、`fields` | `{ dicts, explanation }` |
+| `page_diagnose` | `diagnoseSchema`、`page`、`issueTotal`/`issueTruncated`、`issues`、`runtime` | `{ summary, findings }` |
+| `style_generate` | `styleSetSchema`、`currentStyleSet` | `{ name, description, code?, mode, tokens }` |
 
-限制：
-
-- `context` 序列化后 ≤ 128KB（`limits.maxContextBytes`）；超限返回 JSON `1001`。
-- 会话归属/场景在配额之前校验；越权返回 `1100`，scene 不一致返回 `1200`。
-- 同一用户同时只能有一条流；第二条返回 `1200 上一条 AI 请求仍在生成…`。
-
-### 4.2 空白页模板
-
-新页面没有内容时，必须仍上传一个合法的空模板（后端只把它当结构参考）：
+示例（文案生成）：
 
 ```json
 {
-  "pageSchema": {
-    "pageId": "1001",
-    "pageName": "未命名页面",
-    "config": {},
-    "events": [],
-    "apis": {},
-    "variables": [],
-    "elements": [],
-    "elementsMap": {},
-    "dicts": {},
-    "version": 1
-  },
-  "locale": "zh-CN"
+  "scene": "copy_generate",
+  "message": "为页面标题和刷新按钮生成文案",
+  "context": {
+    "pageName": "设备总览",
+    "targets": [
+      { "targetId": "t1", "elementId": "el_title", "elementType": "Text", "path": "props.text", "field": "text", "current": "" }
+    ]
+  }
 }
 ```
 
-如果连 `pageName` 都没有，也至少保证 `elements` 是数组、`elementsMap` 是对象。
+前端需要注意：
 
-### 4.3 修改场景
+- `result.schema` 对结构化场景就是**场景结果对象**，不是 PageSchema；
+  `mock_generate` 可能是数组。先按 `scene` 选择对应的归一函数。
+- `result.validated` 仍恒为 `false`。`issueId` / `targetId` / `elementId` / `apiId`
+  必须回查输入，对不上的条目丢弃或标记“需确认”。
+- `contract_generate` 是**合并语义**：只应用 `notes[].path` 命中现有字段树的条目；
+  路径必须逐字匹配（数组元素写作 `list[].field`），不能新建字段。
+- `action_generate` 不做事后兜底：没有可解析 JSON，或动作里的 `apiId` / 变量名都对不上时，
+  前端应直接报错，不要猜。
+- `style_generate` 的 `tokens` key 必须来自样式集词表；只应用非默认 Token。
+
+### 4.4 修改场景
 
 ```json
 {
@@ -261,12 +321,13 @@ Authorization: Bearer <accessToken>
 - 没有：模型按整页指令修改，但仍应保留无关部分。
 - 前端仍应准备处理「模型改了预期之外的元素」；应用前可做 diff/提示。
 
-### 4.4 请求不要做的事
+### 4.5 请求不要做的事
 
 - 不要在请求体里传 `model` / `temperature` / `maxTokens`：后端不接受，scene 配置为准。
 - 不要传 `userId`：用户身份只认网关注入的 `X-User-Id`。
 - 不要把上游 API Key 放进任何前端请求。
-- 不要在 `pageSchema` / `schemaContract` 里放密钥、令牌、个人隐私——这些内容会发送给模型。
+- 不要在 `pageSchema` / `schemaContract` / 结构化场景 context 里放密钥、令牌、个人隐私——
+  这些内容会发送给模型。
 
 ---
 
@@ -381,16 +442,16 @@ meta → (reasoning | delta)* → ping* → done
 | 字段 | 说明 |
 | --- | --- |
 | `content` | 模型原始输出文本（可能含代码围栏），仅用于调试/展示原文 |
-| `result.type` | `full` 解析出 PageSchema；`raw` 解析失败，此时用 `result.content` 展示原文 |
-| `result.schema` | **应用页面用这个**；`type=raw` 时不存在 |
-| `result.explanation` | 给用户看的修改说明 |
+| `result.type` | `full` 表示解析出了 JSON（页面场景是 PageSchema，结构化场景是场景结果）；`raw` 解析失败，此时用 `result.content` 展示原文 |
+| `result.schema` | **应用结果用这个**；页面场景是 PageSchema 对象，`mock_generate` 可能是数组；`type=raw` 时不存在 |
+| `result.explanation` | 给用户看的修改说明（结构化场景可能为 `null`） |
 | `result.warnings` | 字符串数组，非空时应提示用户 |
-| `result.parseOk` | 是否成功解析出 schema |
+| `result.parseOk` | 是否成功解析出 JSON |
 | `result.validated` | 恒 `false`；前端必须自己校验 |
-| `result.schemaBytes` / `schemaHash` | 结果大小、schema 哈希，可用于展示/去重 |
+| `result.schemaBytes` / `schemaHash` | 结果大小、结果哈希，可用于展示/去重 |
 | `usage` | 本次 token 用量；`estimated=true` 表示上游未返回、按字符估算 |
-| `truncated` | 结果可能不完整（`finish_reason=length` 或本地超时） |
-| `finishReason` | `stop` / `length` / `timeout` 等 |
+| `truncated` | 结果可能不完整：仅当上游 `finish_reason=length` 时为 `true` |
+| `finishReason` | `stop` / `length` / `null` 等；**总超时不会走到 `done`**，而是发 `error`（`retryable=true`） |
 | `model` | 请求的模型 |
 | `upstreamModel` | 上游实际返回的模型，可能为 `null` |
 
@@ -424,6 +485,7 @@ meta → (reasoning | delta)* → ping* → done
 - `AI 服务繁忙，请稍后重试`（上游 429/5xx，可重试）
 - `AI 服务响应超时，请稍后重试`（可重试）
 - `AI 服务连接失败，请稍后重试`（可重试）
+- `AI 生成超时（超过 180 秒），请重试`（`code=1200`、`retryable=true`；**总超时按错误处理**，不会再发 `done`）
 - `模型输出达到长度上限，未能返回可用内容…`（`code=1200`，可缩小需求后重试）
 
 > SSE 阶段的错误不会再变成 JSON；收到 `error` 后应按终止事件处理，不要继续等 `done`。
@@ -437,19 +499,37 @@ meta → (reasoning | delta)* → ping* → done
 ```ts
 import type { R } from './types'
 
-export type AiScene = 'page_generate' | 'page_modify'
+export type AiScene =
+  | 'page_generate'
+  | 'page_modify'
+  | 'api_generate'
+  | 'structure_generate'
+  | 'mock_generate'
+  | 'contract_generate'
+  | 'copy_generate'
+  | 'action_generate'
+  | 'variable_generate'
+  | 'dict_generate'
+  | 'page_diagnose'
+  | 'style_generate'
 
 export interface ChatStreamRequest {
   conversationId?: string
   scene: AiScene | string
   message: string
   pageId?: string
+  /**
+   * 页面场景：pageSchema 必填；
+   * 结构化场景：按场景放自己的字段（apiDraftSchema / mockSchema / targets ...）。
+   * 未知顶层字段会被后端保留并原样传给模型。
+   */
   context: {
-    pageSchema: Record<string, unknown>
+    pageSchema?: Record<string, unknown>
     selectedElementId?: string
     componentCatalog?: Array<{ type: string; name?: string }>
     schemaContract?: string
     locale?: string
+    [key: string]: unknown
   }
 }
 
@@ -466,8 +546,9 @@ export interface AiMeta {
 
 export interface AiDoneResult {
   type: 'full' | 'raw'
-  schema?: Record<string, unknown>
-  explanation: string
+  /** 页面场景：PageSchema 对象；结构化场景：场景结果对象；mock_generate 可能是数组 */
+  schema?: Record<string, unknown> | unknown[]
+  explanation?: string | null
   warnings: string[]
   parseOk: boolean
   validated: false
@@ -709,6 +790,38 @@ await streamAiChat(
 controller.abort()
 ```
 
+结构化场景同理，只是 `context` 换成场景字段，`done.result.schema` 直接是结果对象：
+
+```ts
+await streamAiChat(
+  {
+    scene: 'copy_generate',
+    message: '为页面标题和刷新按钮生成文案',
+    context: {
+      pageName: '设备总览',
+      targets: [
+        { targetId: 't1', elementId: 'el_title', path: 'props.text', field: 'text', current: '' },
+      ],
+    },
+  },
+  {
+    onDone(done) {
+      if (!done.result.parseOk) {
+        showError('AI 未返回可解析的 JSON', done.result.warnings)
+        return
+      }
+      // copy_generate 的结果形如 { items: [{ targetId, value }], explanation }
+      const payload = done.result.schema as { items?: unknown[] }
+      applyCopyItems(payload?.items ?? [])
+    },
+    onError(error) {
+      showError(error.message, error.retryable ? '可重试' : undefined)
+    },
+  },
+  { baseURL: import.meta.env.VITE_BASE_URL, accessToken: authStore.accessToken },
+)
+```
+
 ### 6.2 性能建议
 
 - `delta` 可能非常密集（实测一次生成有 100–220 个 delta 帧）。
@@ -720,7 +833,10 @@ controller.abort()
 
 ## 7. 结果校验与应用
 
-### 7.1 应用前必须做的事
+> `done.result.validated` 恒为 `false`：后端只保证「能解析成 JSON」，不保证业务合法。
+> 页面场景按 7.1–7.3 校验 PageSchema；结构化场景按 7.4 校验各自结果。
+
+### 7.1 页面场景：应用前必须做的事
 
 ```ts
 function applyAiSchema(current: PageSchema, result: AiDoneResult) {
@@ -745,7 +861,7 @@ function applyAiSchema(current: PageSchema, result: AiDoneResult) {
 }
 ```
 
-### 7.2 最低限度校验
+### 7.2 页面结构最低校验
 
 后端不校验以下内容，前端至少要做：
 
@@ -827,7 +943,78 @@ function validateComponentTypes(
 }
 ```
 
-### 7.4 应用策略
+### 7.4 结构化场景校验
+
+结构化场景的结果**不是** PageSchema，按 `scene` 分别校验。共同原则：
+
+1. **ID 只能来自输入**：`issueId` / `targetId` / `elementId` / `apiId` / 变量名 / 字典名
+   必须能在本次 `context` 中找到；找不到的条目直接丢弃（或标记“需确认”），不要猜。
+2. **只合并、不重建**：`contract_generate`（契约补全）只把 `notes[].path` 命中现有字段树的值合并回去；
+   路径必须逐字匹配（数组元素写作 `list[].field`），AI 不能新增字段。
+3. **不兜底**：`action_generate` 若解析失败，或动作里的 `apiId` / 变量名对不上，前端应直接报错并让用户重试，
+   不要用默认动作填充。
+4. **词表约束**：`style_generate` 的 `tokens` key 必须属于样式集已有 Token 词表，只应用非默认值；
+   颜色必须是 `#rrggbb`。
+5. `mock_generate` 的结果是**数据本体**，可能是数组；不要期望 `{ items: ... }` 包装。
+
+各场景最低校验：
+
+```ts
+type SceneValidator = (result: unknown, context: Record<string, unknown>) => string[]
+
+const validators: Record<string, SceneValidator> = {
+  api_generate(result, ctx) {
+    const r = result as { api?: any }
+    const errors: string[] = []
+    if (!r?.api || typeof r.api !== 'object') errors.push('缺少 api')
+    if (r?.api?.method && !['GET', 'POST'].includes(r.api.method)) errors.push('method 只允许 GET/POST')
+    return errors
+  },
+  structure_generate(result) {
+    const r = result as { columns?: unknown[]; grids?: unknown[] }
+    return r?.columns || r?.grids ? [] : ['columns / grids 至少有一个']
+  },
+  mock_generate(result) {
+    return Array.isArray(result) || (result && typeof result === 'object')
+      ? []
+      : ['Mock 结果必须是对象或数组']
+  },
+  contract_generate(result, ctx) {
+    const notes = (result as { notes?: Array<{ path?: string; value?: unknown }> })?.notes ?? []
+    const knownPaths = new Set((ctx as { paths?: string[] }).paths ?? [])
+    return notes
+      .filter(n => !n.path || (knownPaths.size > 0 && !knownPaths.has(n.path)))
+      .map(n => `未命中的路径：${n.path}`)
+  },
+  copy_generate(result, ctx) {
+    const targetIds = new Set(
+      ((ctx as { targets?: Array<{ targetId: string }> }).targets ?? []).map(t => t.targetId),
+    )
+    const items = (result as { items?: Array<{ targetId?: string }> })?.items ?? []
+    return items.filter(i => !i.targetId || !targetIds.has(i.targetId)).map(i => `未知 targetId：${i.targetId}`)
+  },
+  action_generate(result) {
+    const r = result as { actions?: unknown[] }
+    return Array.isArray(r?.actions) ? [] : ['缺少 actions 数组']
+  },
+  variable_generate(result) {
+    return Array.isArray((result as { variables?: unknown[] })?.variables) ? [] : ['缺少 variables 数组']
+  },
+  dict_generate(result) {
+    return Array.isArray((result as { dicts?: unknown[] })?.dicts) ? [] : ['缺少 dicts 数组']
+  },
+  page_diagnose(result) {
+    const r = result as { summary?: string; findings?: unknown[] }
+    return r?.summary && Array.isArray(r?.findings) ? [] : ['缺少 summary / findings']
+  },
+  style_generate(result) {
+    const r = result as { tokens?: Record<string, unknown> }
+    return r?.tokens && typeof r.tokens === 'object' ? [] : ['缺少 tokens']
+  },
+}
+```
+
+### 7.5 页面应用策略
 
 - **推荐**：先展示「AI 修改预览 / diff」，用户点「应用」后再替换画布，最后走正常保存。
 - 若直接替换：保留当前 `pageId`、页面级 `apis/variables/dicts` 等 AI 可能误改的字段（按产品策略）。
@@ -1125,7 +1312,32 @@ curl -N -X POST http://localhost:8080/api/ai/chat/stream \
   }'
 ```
 
-### 11.5 会话列表 / 详情
+### 11.5 结构化场景（示例：Mock 数据）
+
+```bash
+curl -N -X POST http://localhost:8080/api/ai/chat/stream \
+  -H 'Content-Type: application/json' \
+  -H "Authorization: Bearer $TOKEN" \
+  -d '{
+    "scene": "mock_generate",
+    "message": "生成 3 条设备数据，字段包含 id、name、status",
+    "context": {
+      "responseContract": [
+        { "path": "id", "type": "string" },
+        { "path": "name", "type": "string" },
+        { "path": "status", "type": "string" }
+      ]
+    }
+  }'
+```
+
+期望 `done.result.schema` 是**数组**，例如：
+
+```json
+[{ "id": "dev_001", "name": "空压机 A", "status": "running" }]
+```
+
+### 11.6 会话列表 / 详情
 
 ```bash
 curl -s -X POST http://localhost:8080/api/ai/conversations/list \
@@ -1161,9 +1373,13 @@ curl -s "http://localhost:8080/api/ai/conversations/detail?id=<conversationId>" 
 | 13 | 外部 Nginx 开启缓冲/压缩 | 需要 `proxy_buffering off`，否则会一次性收到整包 |
 | 14 | 把 `1002` 当业务错误展示 | 触发 token 刷新并重试一次 |
 | 15 | 把历史时间当 UTC | 会话接口时间是服务器本地时间，无时区 |
-| 16 | 把 `pageId`/`conversationId` 用 `parseInt` | 都是字符串；雪花 id 超过 JS 安全整数 |
-| 17 | 在 `pageSchema` / `message` 里放密钥 | 内容会发送到模型；禁止放敏感信息 |
-| 18 | 把 AI 返回的 props 直接 `v-html` | AI 输出不可信；渲染前按组件规则转义/白名单 |
+| 16 | 以为所有场景都要传 `pageSchema` | 只有 `page_generate` / `page_modify` 需要；结构化场景传各自字段 |
+| 17 | 把 `result.schema` 一律当 PageSchema | 按 `scene` 归一；`mock_generate` 可能是数组 |
+| 18 | 等总超时后的 `done.truncated` | 总超时（180s）发的是 `error` + `retryable=true`，不会再有 `done` |
+| 19 | 对结构化结果里的未知 id 直接套用 | id 必须回查输入；`contract_generate` 只合并命中路径 |
+| 20 | 把 `pageId`/`conversationId` 用 `parseInt` | 都是字符串；雪花 id 超过 JS 安全整数 |
+| 21 | 在 `pageSchema` / `message` 里放密钥 | 内容会发送到模型；禁止放敏感信息 |
+| 22 | 把 AI 返回的 props 直接 `v-html` | AI 输出不可信；渲染前按组件规则转义/白名单 |
 
 ---
 
@@ -1196,7 +1412,8 @@ export interface PageResult<T> {
 }
 
 export interface AiConfigScene {
-  code: 'page_generate' | 'page_modify' | string
+  /** 见第 6 节的 AiScene；后端已注册的 12 个场景都会返回 */
+  code: AiScene | string
   name: string
   model: string
   jsonMode: boolean
@@ -1265,83 +1482,6 @@ export interface ConversationDetail {
   hasMore: boolean
 }
 ```
-
----
-
-## 14. 前端已接入、待后端开通的场景
-
-前端按 `/ai/config` 的 `scenes` 探测场景：**命中即启用入口，未命中只展示禁用原因与当前可用场景**，不会发送未注册的 `scene`。
-下面这些场景的 UI、context 组装与结果解析已经就绪，后端按表中编码注册后即可使用（`code` 任一即可，匹配时忽略大小写）。
-
-| 场景 | 前端入口 | 认可的 `code` | context 关键字段 | 期望输出（`result.schema` 或正文 JSON） |
-| --- | --- | --- | --- | --- |
-| 接口配置生成 | 左栏「页面接口」→ 星标按钮（新增数据源） | `api_generate`、`api_draft_generate`、`api_definition_generate`、`datasource_generate`、`interface_generate` | `apiDraftSchema`（规则/示例）、`currentApi`（新增时为空）、`pageVariables` | `{ api: { name, method, url, description, useMock, requestArgs[], contract{ responseData[], pagination } }, explanation }` |
-| 组件结构生成 | 表格列配置 / 图表系列配置 | `structure_generate`、`component_structure_generate`、`table_columns_generate`、`chart_grids_generate`、`columns_generate` | `structureSchema`（`target` 为 `table`/`chart`）、`current`、`sample{knownKeys, rows}`、`responseContract` | 表格：`{ columns: [{ field, title, type, width, visible, align }] }`；图表：`{ grids: [{ title, unit, axis, data[] }] }` |
-| Mock 数据生成 | 接口弹框 → Mock 页签 | `mock_generate`、`mock_data_generate`、`fake_data_generate` | `mockSchema`、`api`、`requestArgs`、`responseContract`、`pagination`、`currentMock`、`sample` | 对象或数组（直接是 Mock 数据本体；允许外层 `mockData` / `data` 包装，前端会剥离） |
-| 文案生成 | 左栏「页面大纲」→ 星标按钮 | `copy_generate`、`copywriting_generate`、`label_generate`、`wording_generate` | `copySchema`、`pageName`、`targets[{ targetId, elementId, elementType, elementName, path, field, current }]` | `{ items: [{ targetId, value }], explanation }`；`targetId` 必须取自输入 |
-| 事件动作生成 | 右栏「事件」→ 事件卡片星标按钮 | `action_generate`、`event_action_generate`、`actions_generate`、`event_flow_generate` | `actionSchema`（规则/示例/`actionTypes`）、`element`、`event{ eventName, label }`、`currentActions`、`apis[{ apiId, name, method, url, args[] }]`、`variables[{ name, type, defaultValue }]` | `{ actions: [{ type, params, continueOnError? }], explanation }`；`type` 限于 `callApi`/`refresh`/`message`/`resetVariable`，`apiId` 必须取自输入 |
-| 变量生成 | 左栏「页面变量」→ 星标按钮 | `variable_generate`、`variables_generate`、`page_variable_generate` | `variableSchema`（规则/示例/`variableTypes`）、`pageName`、`existingVariables[{ name, type, defaultValue }]`、`fields[{ field, label, elementType, elementName }]` | `{ variables: [{ name, type, defaultValue, description }], explanation }`；`name` 只能是字母/数字/下划线且不以数字开头，`type` 限于 `string`/`number`/`boolean`/`object` |
-| 字典生成 | 左栏「页面字典」→ 星标按钮 | `dict_generate`、`dicts_generate`、`dictionary_generate`、`dict_items_generate` | `dictSchema`（规则/示例）、`pageName`、`existingDicts[{ dictType, dictTypeName, itemCount }]`、`fields[{ field, label, elementType, elementName }]` | `{ dicts: [{ dictType, dictTypeName, description?, items: [{ code, label }] }], explanation }`；`dictType` 为英文蛇形编码，`code` 不重复 |
-| 契约补全 | 接口弹框 → 契约页签 → 星标按钮 | `contract_generate`、`contract_complete`、`contract_completion`、`api_contract_generate` | `contractSchema`（规则/示例）、`pageName`、`api{ name, method, url, description }`、`responseIsArray`、`paths[{ path, type, description? }]`、`sample`（截断的响应样例） | `{ notes: [{ path, description, enum? }], pagination?: { listField, totalField }, explanation }`；`path` 必须取自 `paths`（数组元素写作 `list[].field`），只补空白描述 |
-| 页面诊断 | 「页面体检」→ 检查 / 运行自检 → AI 诊断 | `page_diagnose`、`diagnose`、`page_check_diagnose`、`inspection_diagnose`、`health_diagnose` | `diagnoseSchema`、`page`、`metrics`、`issues[{ issueId, severity, category, title, detail, elementId }]`、`runtime{ requests[] }` | `{ summary, findings: [{ issueId, severity, title, cause, fix }] }` |
-| 样式集生成（管理端） | 「样式集管理」→ 列表头部星标按钮 | `style_generate`、`style_set_generate`、`style-set-generate`、`styleset_generate`、`theme_generate` | `styleSetSchema`（词表/规则/示例）、`currentStyleSet` | `{ name, description, code?, mode, tokens{ --xxx: value } }`；`tokens` 的 key 必须取自词表 |
-
-约定：
-
-- 这些场景都要求 `jsonMode: true`；前端解析时会剥代码围栏，并容忍正文里混杂说明文字。
-- 请求体除 `scene` / `message` / `context` 外不需要额外参数；`message` 可能是用户补充的现象描述，也可能是前端给的默认指令。
-- 输出里的 id（`issueId` / `targetId` / `elementId`）一律按不可信处理：对不上的条目会被丢弃或在 UI 上标记「需确认」。
-- 例外：**事件动作生成不做事后兜底**，正文里没有可解析的 JSON 或动作全部对不上页面接口/变量时直接报错，不会退化成纯文本摘要。
-- 契约补全是**合并**而不是替换：`notes` 的 `path` 必须命中现有契约字段树，已有描述不覆盖；没有命中任何字段时整体报错。
-
----
-
-## 15. 前端模块结构与两种交互形态
-
-AI 相关代码集中在 `packages/ai`（可复用）与 `apps/*/src/ai`（应用接线）。全站只保留**两种**交互形态，新增 AI 能力时先选形态，不要再另起弹框。
-
-### 15.1 形态 A：AI 助手（多轮对话）
-
-- 组件：`AiChat` / `AiChatPanel`（`packages/ai/src/chat/`）；编辑器弹框为 `apps/editor/src/ai/assistant/AiAssistantDialog.tsx`。
-- 适用：整页生成/修改、需要交代背景、需要多轮往返的任务。
-- 能力：会话历史、页面级结果校验与应用（`apps/editor/src/ai/applyScope.ts`）。
-
-### 15.2 形态 B：轻量助手（贴着当前内容）
-
-- 组件：`AiInlineAssistant`（`packages/ai/src/assistant/`）：贴着触发按钮展开的 popover，**描述 → 流式生成 → 预览 → 应用**，不承接会话历史。
-- 适用：某个表单/列表/字段的一次性生成（接口配置、Mock、列配置、文案、变量、字典、事件动作、契约描述、页面诊断、样式集）。
-- 行为约定：
-  - 触发入口统一为图标按钮 `<RenderIcon icon="lucide:sparkles" size={13} />`，文案放 `title` / `ElTooltip`；入口贴着被生成内容所在的工具栏（列表面板、事件卡片、弹框页签）。
-  - 结果默认按 JSON 预览；结构化展示（诊断结果、样式集 token）用 `result` 插槽替换。
-  - `applyLabel` 为空时不显示「应用」按钮（诊断这类只读场景）。
-  - `blockedReason` 用于外部前置条件（如「没有问题需要诊断」），优先于场景探测。
-  - 打开时自动探测 `/ai/config`；场景未注册时入口保留、按钮禁用并给出原因。
-
-### 15.3 代码分层
-
-| 位置 | 职责 |
-| --- | --- |
-| `packages/ai/src/stream/` | SSE 传输（fetch + ReadableStream）、错误类型 |
-| `packages/ai/src/assistant/` | 轻量助手组件、`useAiGenerate` 编排、运行环境注入（`configureAiRuntime`） |
-| `packages/ai/src/chat/` | 多轮对话组件（AiChat / AiChatPanel / Markdown 渲染） |
-| `packages/ai/src/drafts/` | 各场景的 context 投影与模型输出归一（纯函数，可单测） |
-| `packages/ai/src/scenes.ts` | 场景匹配规则（`code` 白名单 + 正则兜底） |
-| `apps/editor/src/ai/` | 编辑器专有：页面 schema 校验、组件目录、局部应用、AI 助手业务接线 |
-| `apps/admin/src/views/stylesets/` | 管理端样式集生成（预览与表单接线） |
-
-`packages/ai` 不直接依赖任何一端的 `src/api`：能力探测与流式鉴权由应用入口注入：
-
-```ts
-import { configureAiRuntime } from '@free-code/ai/assistant';
-
-configureAiRuntime({
-  fetchConfig: getAiConfigApi,   // GET /ai/config
-  accessToken: getAccessToken,   // 流式请求的 Authorization
-  apiBaseURL: import.meta.env.VITE_BASE_URL || '/api',
-});
-```
-
-`drafts/` 的每个场景都导出 `build*Context` / `parse*Draft`，新场景照此实现后，用 `AiInlineAssistant` 接上即可。
 
 ---
 

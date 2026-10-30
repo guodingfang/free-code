@@ -5,8 +5,7 @@ import { toNumber, toStringId, withTotal } from '../normalize';
 
 export namespace ComponentApi {
   /**
-   * 后端 PgComponent：status 是 integer 但规格未给 1/2/3/4 与四态的对应关系（不猜）；
-   * version 是 string（入口转 number）；visibility 后端只有 public/private，与域枚举语义不对应（不猜）；
+   * 后端 PgComponent：status / visibility 与域枚举的对应关系规格未给（不猜），version 是 string；
    * 没有 content，只有 contentRef 且无接口取回子树。
    */
   export interface PgComponent {
@@ -24,10 +23,7 @@ export namespace ComponentApi {
     updatedAt: string;
   }
 
-  /**
-   * status / visibility / includeContent 后端都不认（GenericListDTO 只有 page/pageSize/keyword/moduleId）；
-   * 又因 status 映射未知，无法在入口补筛。
-   */
+  /** status / visibility / includeContent 后端不认（GenericListDTO 只有 page/pageSize/keyword/moduleId），且 status 映射未知无法入口补筛。 */
   export interface ListQuery {
     keyword?: string;
     page: number;
@@ -38,10 +34,7 @@ export namespace ComponentApi {
     includeContent?: number;
   }
 
-  /**
-   * 写方向：/components 与 /update 都收整个实体（无 *UpdateDTO）；域独有字段原样送
-   * （后端严格校验会回 1001），用索引签名兜住。
-   */
+  /** 写方向：/components 与 /update 都收整个实体（无 *UpdateDTO），域独有字段原样送（后端严格校验会回 1001），用索引签名兜住。 */
   export interface WriteBody extends Partial<Omit<PgComponent, 'status' | 'version'>> {
     id?: string;
     status?: number | string;
@@ -50,17 +43,13 @@ export namespace ComponentApi {
   }
 }
 
-/**
- * 入口收敛：version string → number（否则数值比较变字符串拼接）、id/moduleId → string（比较需同型）；
- * status/visibility 映射未知，原样透传不猜。
- */
+/** 入口收敛：version string → number（否则数值比较变字符串拼接）、id/moduleId → string（比较需同型）；status/visibility 映射未知，原样透传。 */
 function toComponentItem(component: ComponentApi.PgComponent): ComponentAsset {
   return {
     ...component,
     id: toStringId(component.id),
     moduleId: toStringId(component.moduleId),
     version: toNumber(component.version),
-    // 两组枚举语义不对应，不猜映射
     visibility: component.visibility as unknown as ComponentAsset['visibility'],
     status: component.status as unknown as ComponentStatus,
   };
@@ -87,10 +76,7 @@ export async function updateComponentApi(id: string, partial: Partial<ComponentA
   return toComponentItem(await requestClient.post<ComponentApi.PgComponent>('/components/update', body));
 }
 
-/**
- * 状态机动作走 update，publish 时 version+1。送的是前端枚举字符串而 PG status 是 integer，
- * 后端如何处理未实测（与 PgComponent 注释同一待确认问题）。
- */
+/** 状态机动作走 update，publish 时 version+1；送前端枚举字符串而 PG status 是 integer，后端如何处理未实测。 */
 export async function updateComponentStatusApi(id: string, status: ComponentStatus): Promise<ComponentAsset> {
   const body: ComponentApi.WriteBody = { id, status };
   return toComponentItem(await requestClient.post<ComponentApi.PgComponent>('/components/update', body));

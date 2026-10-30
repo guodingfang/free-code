@@ -3,6 +3,7 @@ import { hasDataContent } from '../analyze/issues';
 import { collectReferences } from '../analyze/references';
 import { scanPage } from '../analyze/scan';
 import type { IssueCounts, ReferenceRecord } from '../analyze/types';
+import { collectBoundApiIds } from './preflight';
 import type {
   BuildRuntimeSelfCheckReportInput,
   RuntimeSelfCheckIssue,
@@ -87,12 +88,8 @@ function countIssues(issues: RuntimeSelfCheckIssue[]): IssueCounts {
 }
 
 /**
- * 用自检期间收集到的快照构建报告。纯函数：
- *
- * - 每个 autoLoad 数据源产出一条结果（成功 / 失败 / 未完成 / 跳过）；
- * - 每条被演练的事件产出一条动作结果，事件触发的非 autoLoad 数据源单独归类；
- * - 接口失败按「网络 / 业务 / 引擎」归类，并带上引用它的组件，便于定位；
- * - 成功但数据为空、变量没有值、组件渲染异常、引擎吞掉的告警都会进问题列表。
+ * 用自检快照构建报告（纯函数）：每个 autoLoad / 组件绑定数据源与每场演练事件各产出一条结果，
+ * 失败按网络 / 业务 / 引擎归类；空数据、缺变量、渲染异常与引擎吞掉的告警都进问题列表。
  */
 export function buildRuntimeSelfCheckReport(input: BuildRuntimeSelfCheckReportInput): RuntimeSelfCheckReport {
   const { page, definitions, states, variableValues, probe, collectedErrors, environment } = input;
@@ -113,37 +110,38 @@ export function buildRuntimeSelfCheckReport(input: BuildRuntimeSelfCheckReportIn
   const issues: RuntimeSelfCheckIssue[] = [];
   const requests: RuntimeSelfCheckRequestOutcome[] = [];
 
-  Object.entries(definitions || {}).forEach(([apiId, definition]) => {
-    if (!definition?.autoLoad) return;
-    const name = definition.name || apiId;
-    const mountedElementId = definition.autoLoadElementId?.trim() || undefined;
+  /** 组件 config.api 绑定的非 autoLoad 数据源：挂载即加载，和 autoLoad 一起产出结果 */
+  const boundApiIds = collectBoundApiIds(page).filter((apiId) => !definitions?.[apiId]?.autoLoad);
+
+  /**
+   * 单个数据源的结果行与问题：autoLoad 与组件绑定共用同一套归类，
+   * 只换触发器标签与 issue id 前缀（两者互斥，同一个数据源不会产出两行）。
+   */
+  const recordOutcome = (
+    apiId: string,
+    definition: ApiDefinition | undefined,
+    trigger: 'autoLoad' | 'binding',
+    mountedElementId?: string,
+  ) => {
+    const name = definition?.name || apiId;
     const probeRecord = probe.requests[apiId];
     const apiState = states[apiId];
     const durationMs =
       probeRecord?.finishedAt !== undefined ? probeRecord.finishedAt - probeRecord.startedAt : undefined;
-
-    // 挂载目标已删除：运行时本就会跳过，不去等它
-    if (mountedElementId && !scan.nodeById.get(mountedElementId)) {
-      requests.push({
-        apiId,
-        name,
-        status: 'skipped',
-        message: `挂载组件 ${mountedElementId} 不存在，自动加载被跳过`,
-        dataShape: '未加载',
-        trigger: 'autoLoad',
-        mountedElementId,
-      });
-      return;
-    }
+    const failedIssueId = trigger === 'autoLoad' ? `runtime:api:${apiId}` : `runtime:binding-api:${apiId}`;
+    const pendingIssueId = trigger === 'autoLoad' ? `runtime:pending:${apiId}` : `runtime:binding-pending:${apiId}`;
 
     if (!probeRecord) {
       requests.push({
         apiId,
         name,
         status: 'skipped',
-        message: '自检期间没有触发加载',
+        message:
+          trigger === 'autoLoad'
+            ? '自检期间没有触发加载'
+            : '自检期间没有触发加载（绑定它的组件可能没有渲染，或数据源已不存在）',
         dataShape: '未加载',
-        trigger: 'autoLoad',
+        trigger,
         mountedElementId,
       });
       return;
@@ -157,15 +155,15 @@ export function buildRuntimeSelfCheckReport(input: BuildRuntimeSelfCheckReportIn
         message: probeRecord.message,
         durationMs,
         dataShape: '加载失败',
-        trigger: 'autoLoad',
+        trigger,
         mountedElementId,
       });
       issues.push(
         requestIssue(
           'api',
-          `runtime:api:${apiId}`,
+          failedIssueId,
           'error',
-          `接口加载失败：${name}`,
+          `${trigger === 'autoLoad' ? '接口' : '组件绑定的接口'}加载失败：${name}`,
           `${classifyFailure(definition, probeRecord.isAxiosError)}。${probeRecord.message || '没有返回错误信息'}（数据源 ${apiId}）`,
           { assetKey: apiId, ...referenceFields(referencesByApi.get(apiId)) },
         ),
@@ -181,13 +179,13 @@ export function buildRuntimeSelfCheckReport(input: BuildRuntimeSelfCheckReportIn
         message: '自检结束时仍未完成',
         durationMs,
         dataShape: '加载中',
-        trigger: 'autoLoad',
+        trigger,
         mountedElementId,
       });
       issues.push(
         requestIssue(
           'timeout',
-          `runtime:pending:${apiId}`,
+          pendingIssueId,
           'warning',
           `接口未在自检窗口内完成：${name}`,
           `数据源 ${apiId} 在自检超时前仍处于加载中，可能是响应过慢或请求未发出。`,
@@ -205,7 +203,7 @@ export function buildRuntimeSelfCheckReport(input: BuildRuntimeSelfCheckReportIn
       status: 'ok',
       durationMs,
       dataShape: describeDataShape(data),
-      trigger: 'autoLoad',
+      trigger,
       mountedElementId,
     });
     if (empty) {
@@ -220,9 +218,30 @@ export function buildRuntimeSelfCheckReport(input: BuildRuntimeSelfCheckReportIn
         ),
       );
     }
+  };
+
+  Object.entries(definitions || {}).forEach(([apiId, definition]) => {
+    if (!definition?.autoLoad) return;
+    const mountedElementId = definition.autoLoadElementId?.trim() || undefined;
+    // 挂载目标已删除：运行时本就会跳过，不去等它
+    if (mountedElementId && !scan.nodeById.get(mountedElementId)) {
+      requests.push({
+        apiId,
+        name: definition.name || apiId,
+        status: 'skipped',
+        message: `挂载组件 ${mountedElementId} 不存在，自动加载被跳过`,
+        dataShape: '未加载',
+        trigger: 'autoLoad',
+        mountedElementId,
+      });
+      return;
+    }
+    recordOutcome(apiId, definition, 'autoLoad', mountedElementId);
   });
 
-  // ---- 事件动作演练 ----
+  boundApiIds.forEach((apiId) => recordOutcome(apiId, definitions?.[apiId], 'binding'));
+
+  // 事件动作演练
   const probeEvents = probe.events || [];
   const eventLabel = (event: RuntimeSelfCheckProbeEvent) =>
     `${event.elementName || event.elementId} · ${event.nickName || event.eventName}`;
@@ -235,14 +254,15 @@ export function buildRuntimeSelfCheckReport(input: BuildRuntimeSelfCheckReportIn
     });
   });
 
-  // 事件打到、但不在 autoLoad 重放名单里的数据源：补一行「事件触发」的结果
-  const autoLoadApiIds = new Set(
-    Object.entries(definitions || {})
+  // 事件打到、但不在自动加载 / 组件绑定重放名单里的数据源：补一行「事件触发」的结果
+  const replayApiIdSet = new Set([
+    ...Object.entries(definitions || {})
       .filter(([, definition]) => Boolean(definition?.autoLoad))
       .map(([apiId]) => apiId),
-  );
+    ...boundApiIds,
+  ]);
   Object.entries(probe.requests || {}).forEach(([apiId, probeRecord]) => {
-    if (autoLoadApiIds.has(apiId)) return;
+    if (replayApiIdSet.has(apiId)) return;
     const definition = definitions?.[apiId];
     const name = definition?.name || apiId;
     const origin = eventByApi.get(apiId);

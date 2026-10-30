@@ -61,8 +61,8 @@ const CATEGORY_LABELS: Record<IssueCategory, string> = {
 };
 
 /**
- * 问题列表：按级别筛选 + 一键定位。
- * 静态体检与运行时自检共用（两者的 `PageIssue` 结构一致，只是 category 不同）。
+ * 问题列表：按级别筛选 + 一键定位，静态体检与运行时自检共用
+ *（两者的 PageIssue 结构一致，只是 category 不同）。
  */
 export default defineComponent({
   name: 'PageInspectorIssueList',

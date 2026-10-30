@@ -5,15 +5,11 @@ import { confirmDelete } from '../../General/confirm';
 import { blankField, blankParam, bodyRootList, isObjectType } from '../utils';
 import type { ContractDraftApi, ContractDraftOptions } from '../types';
 
-/**
- * 契约草稿状态与全部结构操作。
- * 内部维护可编辑副本；每次结构变更 `commit()` 回传新对象（`lastEmit` 哨兵避免自触发重载）。
- */
+// 内部维护可编辑副本，结构变更后 commit() 回传；lastEmit 哨兵避免自己的回写触发重载。
 export function useContractDraft(
   options: ContractDraftOptions,
   emit: (event: 'update:modelValue', value: ApiContract | null) => void,
 ): ContractDraftApi {
-  /** 内部可编辑副本（结构化变更后同步回 modelValue） */
   const fields = ref<ContractField[]>([]);
   const params = ref<ContractParam[]>([]);
   const body = ref<ContractField | null>(null);
@@ -34,11 +30,7 @@ export function useContractDraft(
     expanded.value = new Set();
   };
 
-  /**
-   * 自上次 commit 回传的同一对象（引用相等）回来时跳过 load——
-   * 否则每次键入都会被自己的 update:modelValue 触发重载，树收起 + 输入失焦。
-   * 只有调用方注入的「新对象」（如推断/重置/外部加载）才重载。
-   */
+  // 自己回传的同一引用回来时跳过 load，否则键入会触发重载导致树收起、输入失焦。
   let lastEmit: unknown = undefined;
   watch(
     options.modelValue,
@@ -50,10 +42,9 @@ export function useContractDraft(
     { immediate: true },
   );
 
-  /** body 顶层字段列表（null 时为空数组，供渲染/判空） */
   const bodyList = (): ContractField[] => (body.value ? bodyRootList(body.value) : []);
 
-  /** 快照并回传；空契约（无字段无参数无 body 顶层字段）时传 null 表示清空 */
+  // 快照并回传；空契约（无字段无参数无 body 顶层字段）时传 null 表示清空。
   const commit = () => {
     let plain: ApiContract | null;
     if (!hasContent.value) {
@@ -75,7 +66,6 @@ export function useContractDraft(
     emit('update:modelValue', plain);
   };
 
-  // ===== 树操作 =====
   const toggle = (key: string) => {
     const nextExpanded = new Set(expanded.value);
     if (nextExpanded.has(key)) nextExpanded.delete(key);
@@ -141,7 +131,6 @@ export function useContractDraft(
     commit();
   };
 
-  // ===== 参数表操作 =====
   const moveParam = (index: number, direction: -1 | 1) => {
     const targetIndex = index + direction;
     if (targetIndex < 0 || targetIndex >= params.value.length) return;
@@ -164,8 +153,6 @@ export function useContractDraft(
     commit();
   };
 
-  // ===== 请求体操作 =====
-  /** 首次添加时建 object 根；此后往根顶层列表 push 空字段 */
   const addBodyField = () => {
     if (!body.value) {
       body.value = { name: '', type: 'object', origin: 'manual', properties: [] };

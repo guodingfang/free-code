@@ -5,13 +5,8 @@ import { withTotal } from '../normalize';
 
 export namespace UserApi {
   /**
-   * 后端 UserVO（快照 #/components/schemas/UserVO）：`status` 是 **integer**，
-   * 域类型 `UserItem.status` 是 `1 | 0` —— 入口收窄（读方向）。
-   *
-   * `roleIds` 在 VO 里是 string[]、在 DTO 里是 int64[] —— 两个方向都不用转：
-   * Jackson 默认允许 `"3"` → Long（见 `normalize.ts` 的说明）。
-   *
-   * ⚠️ 快照的 UserVO **没有 `avatar`**（域类型 `UserItem` 有）—— 视图没读过它，读也是 undefined。
+   * 后端 UserVO：`status` 是 integer（入口收窄为 `1 | 0`）；`roleIds` 在 VO / DTO 类型不同，但 Jackson 允许 `"3"` → Long，无需转换。
+   * 快照的 UserVO 没有 `avatar`（域类型有），视图没读过它。
    */
   export interface UserVO {
     id: string;
@@ -23,10 +18,7 @@ export namespace UserApi {
     updatedAt: string;
   }
 
-  /**
-   * 后端 UserListDTO：`{ page, pageSize, keyword, status, roleId }`。
-   * 用户列表页目前只有关键字搜索，`status` / `roleId` 先按规格留着，要用时直接传即可。
-   */
+  /** 后端 UserListDTO；列表页目前只用关键字搜索，`status` / `roleId` 按规格先留着 */
   export interface ListQuery {
     keyword?: string;
     page: number;
@@ -45,13 +37,8 @@ export namespace UserApi {
   }
 
   /**
-   * 后端 UserUpdateDTO。
-   *
-   * ⚠️ 规格里必填是 `id + username + nickname + password`，而用户编辑弹窗只送
-   * `{ nickname, roleIds, status }`（`views/users/components/UserFormDialog.tsx:87`）——
-   * 轻则 1001，重则**改密码**（后端若把缺省当空串写进密码字段就是静默废号）。
-   *
-   * 这是既有的契约缺口，本次只标注不改（见计划「只记录在案」#1）。
+   * 后端 UserUpdateDTO。⚠️ 规格必填 `id + username + nickname + password`，但编辑弹窗只送 `{ nickname, roleIds, status }`：
+   * 轻则 1001，重则后端把缺省当空串写进密码字段导致静默废号（契约缺口，只记录在案）。
    */
   export interface UpdateDTO {
     id: string;
@@ -63,15 +50,10 @@ export namespace UserApi {
   }
 }
 
-/**
- * UserVO → 域类型 UserItem。
- * 用户列表接口是 `{ list, total }`（`PageResultUserVO`），与域类型一致，故只有 status 要收窄。
- */
 function toUserItem(user: UserApi.UserVO): UserItem {
   return { ...user, status: user.status === 1 ? 1 : 0 };
 }
 
-/** 用户列表 */
 export async function getUserListApi(params: UserApi.ListQuery): Promise<ListResult<UserItem>> {
   const page = await requestClient.post<WirePage<UserApi.UserVO>>('/users/list', params);
   const { list, total } = withTotal(page);

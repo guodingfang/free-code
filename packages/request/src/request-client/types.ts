@@ -31,9 +31,6 @@ type RequestContentType =
 
 type RequestClientOptions = CreateAxiosDefaults & ExtendOptions;
 
-/**
- * SSE 请求选项
- */
 interface SseRequestOptions extends RequestInit {
   onMessage?: (message: string) => void;
   onEnd?: () => void;
@@ -54,10 +51,7 @@ interface ResponseInterceptorConfig<T = any> {
 type MakeErrorMessageFn = (message: string, error: any) => void;
 
 interface HttpResponse<T = any> {
-  /**
-   * 0 表示成功 其他表示失败
-   * 0 means success, others means fail
-   */
+  /** 0 表示成功，其他表示失败 */
   code: number;
   data: T;
   message: string;

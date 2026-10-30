@@ -5,6 +5,8 @@ export interface ViewportListeners {
   getCanvas: () => HTMLElement | null;
   measure: () => void;
   handleWheel: (event: WheelEvent) => void;
+  /** 舞台被浏览器原生滚动（聚焦元素 / scrollIntoView）时折算回平移 */
+  handleStageScroll: () => void;
   handlePointerUp: (event: PointerEvent) => void;
   handlePointerCancel: () => void;
   handleKeydown: (event: KeyboardEvent) => void;
@@ -22,6 +24,9 @@ export function useViewportListeners(listeners: ViewportListeners) {
     stageElement = listeners.getStage();
     // 原生 wheel 必须是非 passive，才能 preventDefault 掉浏览器自己的缩放
     stageElement?.addEventListener('wheel', listeners.handleWheel, { passive: false });
+    // 内容是 overflow-hidden 的，但浏览器仍会为了聚焦 / scrollIntoView 去改 scrollTop，
+    // 这层滚动不在平移模型里，必须接住（见 handleStageScroll）
+    stageElement?.addEventListener('scroll', listeners.handleStageScroll, { passive: true });
     resizeObserver = new ResizeObserver(() => listeners.measure());
     const stage = listeners.getStage();
     const canvas = listeners.getCanvas();
@@ -37,6 +42,7 @@ export function useViewportListeners(listeners: ViewportListeners) {
 
   onBeforeUnmount(() => {
     stageElement?.removeEventListener('wheel', listeners.handleWheel);
+    stageElement?.removeEventListener('scroll', listeners.handleStageScroll);
     stageElement = null;
     resizeObserver?.disconnect();
     resizeObserver = null;

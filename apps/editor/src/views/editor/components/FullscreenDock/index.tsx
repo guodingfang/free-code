@@ -32,7 +32,6 @@ export default defineComponent({
     side: { type: String as PropType<'left' | 'right'>, required: true },
     /** 悬浮球的可读名称，同时是悬停文案 */
     label: { type: String, default: '面板' },
-    /** 抽屉宽度 */
     width: { type: Number, default: 340 },
     /** 球角标：右侧用来提示「当前选中组件有可配置内容」 */
     badge: { type: Boolean, default: false },

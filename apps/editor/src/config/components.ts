@@ -1,6 +1,3 @@
-/**
- * 组件配置列表
- */
 import { componentIconMap } from './iconMap';
 
 const getIcon = (type: string) => componentIconMap[type] ?? '';

@@ -1,18 +1,13 @@
 /**
- * 右侧配置面板（属性 / 样式 / 数据）共用的 Tailwind 类名。
- *
- * 只放面板内部的「行距、卡片、小按钮」这类反复出现的口径，控件本身仍由各面板自行组合。
- * 一行 = `px-4 mb-3`；成对字段 = `grid grid-cols-2 gap-2 px-4 mb-3`，
- * 与吸顶分组标题（PanelTitle 的 16px 内边距）对齐。
+ * 右侧配置面板（属性 / 样式 / 数据）共用的 Tailwind 类名：只放「行距、卡片、小按钮」这类反复出现的口径，
+ * 控件本身仍由各面板自行组合。行距与吸顶分组标题（PanelTitle 的 16px 内边距）对齐。
  */
 
-/** 单行字段（占满面板宽度） */
 export const rowClass = 'px-4 mb-3';
 
-/** 成对字段：定位/溢出、字重/对齐这类紧凑控件并排，减少滚动（带单位框的 InputUnit 不放进来） */
+/** 带单位框的 InputUnit 不放进来 */
 export const pairClass = 'grid grid-cols-2 gap-2 px-4 mb-3';
 
-/** 分组标题下的第一块内容：与吸顶标题之间留一点呼吸 */
 export const sectionBodyClass = 'pt-1';
 
 /** 说明文字（次要色，11.5px，贴在一行的下方） */

@@ -12,10 +12,7 @@ const tabPanelPageClass = css({
   minHeight: 0,
 });
 
-/**
- * autoContentHeight 下的滚动区：header 按自身高度占位，滚动区 flex 吃掉剩余高度。
- * 与 Page 一致，view 必须用确定高度，下游的 `height: 100%`（如 vxe 自动高度）才能解析。
- */
+/** 与 Page 一致，view 必须用确定高度，下游的 `height: 100%`（如 vxe 自动高度）才能解析 */
 const autoScrollbarClass = css({
   flex: '1 1 0',
   minHeight: 0,
@@ -33,12 +30,6 @@ const contentWrapperClass = css({
   minHeight: 0,
 });
 
-/**
- * 页签面板页容器：配合 Tab 页签使用。
- * - autoContentHeight 为 true 时（默认）内容区 flex 撑满容器剩余高度，header 按自身高度占位
- * - autoContentHeight 为 false 时内容高度按视口减去头部/页签/间距计算
- * - 暴露 getContentHeight() 供父级（如页签容器）获取当前内容区高度
- */
 export const TabPanelPage = defineComponent({
   name: 'TabPanelPage',
   props: {
@@ -49,7 +40,7 @@ export const TabPanelPage = defineComponent({
     const tabPanelPageRef = ref<HTMLDivElement | null>(null);
     const headerRef = ref<HTMLDivElement | null>(null);
 
-    // 原 demo 从微应用宿主 #microApp_energy 取容器高度；此变量仅占位，保留以便宿主环境接入
+    // 从微应用宿主 #microApp_energy 取容器高度；此为宿主接入占位
     const tabPanelPageContainerHeight = ref(
       typeof document !== 'undefined' ? document.querySelector('#microApp_energy')?.clientHeight || 0 : 0,
     );

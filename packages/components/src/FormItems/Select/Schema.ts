@@ -61,6 +61,13 @@ export default {
       name: ['formWrap', 'multiple'],
     },
     {
+      type: 'InputNumber',
+      label: '最多显示几个',
+      name: ['formWrap', 'maxCollapseTags'],
+      props: { placeholder: '不限', min: 1, step: 1 },
+      help: '多选时最多展示几个已选项，超出的折叠成 +N（悬停可查看全部）；留空表示全部展示。',
+    },
+    {
       type: 'Switch',
       label: '禁用',
       name: ['formWrap', 'disabled'],

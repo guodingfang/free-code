@@ -1,11 +1,6 @@
 const Layout = () => import("@/layout/index.vue");
 
-/**
- * 管理端静态路由（pure-admin 格式）。
- * 分组：工作台 → 页面管理 → 模块管理 → 模板管理 → 资产管理 → 系统管理
- */
 export default [
-  // ========== 工作台 ==========
   {
     path: "/",
     name: "Home",
@@ -30,7 +25,6 @@ export default [
       },
     ],
   },
-  // ========== 页面管理 ==========
   {
     path: "/admin/pages",
     name: "PageManage",
@@ -56,7 +50,6 @@ export default [
       keepAlive: true,
     },
   },
-  // ========== 组件管理 ==========
   {
     path: "/admin/components",
     name: "ComponentManage",
@@ -69,7 +62,6 @@ export default [
       keepAlive: true,
     },
   },
-  // ========== 模块管理 ==========
   {
     path: "/admin/modules",
     name: "ModuleManage",
@@ -93,7 +85,6 @@ export default [
       keepAlive: true,
     },
   },
-  // ========== 模板管理 ==========
   {
     path: "/admin/templates",
     name: "TemplateManage",
@@ -106,7 +97,6 @@ export default [
       keepAlive: true,
     },
   },
-  // ========== 资产管理 ==========
   {
     path: "/admin/assets",
     name: "AssetManage",
@@ -118,11 +108,8 @@ export default [
     },
     children: [
       {
-        // 子路由必须写**绝对路径**（与 Home 下 /admin/dashboard 一致）：
-        // 侧边栏的菜单 index 走 posix.resolve(basePath, child.path)，写成相对路径时
-        // 会解析成 /datasources 这类顶层路径；而 formatTwoStageRoutes 拍平后路由记录里的
-        // path 仍是相对写法，`dynamicRouteTag` 按 route.path（/datasources）就找不到记录，
-        // 标签页 / 面包屑因此不显示。
+        // 子路由必须写绝对路径：相对路径会让侧边栏 index 解析到顶层路径，formatTwoStageRoutes 拍平后
+        // dynamicRouteTag 按 route.path 找不到记录，标签页 / 面包屑因此不显示。
         path: "/admin/assets/dicts",
         name: "DictManage",
         component: () => import("@/views/dicts"),
@@ -168,7 +155,6 @@ export default [
       },
     ],
   },
-  // ========== 系统管理 ==========
   {
     path: "/admin/system",
     name: "SystemManage",
@@ -179,7 +165,7 @@ export default [
       rank: 6,
     },
     children: [
-      // 子路由同样用绝对路径，原因见「资产管理」分组上的注释
+      // 子路由同样用绝对路径，原因见「资产管理」分组
       {
         path: "/admin/system/users",
         name: "UserManage",

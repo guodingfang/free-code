@@ -3,13 +3,8 @@ import { requestClient } from '@/api/request';
 
 export namespace MenuApi {
   /**
-   * 后端 MenuVO（快照 #/components/schemas/MenuVO）。三处和域类型不一样：
-   *
-   *  1. `visible` 是 **integer**（1 是 / 0 否），域类型是布尔 —— 读方向必须转（见 `toMenuItem` 的长注释）。
-   *  2. 根菜单的 `parentId` 是 **`"0"`**，不是 `null`。视图层按域类型的约定用 `null` 判根
-   *     （`!"0"` 是 false，所以不转的话根节点会被当子节点，整棵树会空）。
-   *  3. 多两个域类型没有的字段：`type`（1 菜单 / 2 按钮·权限点）、`children`（列表接口**可能**
-   *     直接返回树，未实测 —— 所以视图层现有的「flat → tree」逻辑本次不动）。
+   * 后端 MenuVO：`visible` 是 integer（读方向必须转）；根菜单 `parentId` 是 `"0"` 而非 null（不转整棵树会空）。
+   * 另带视图层不消费的 `type`（1 菜单 / 2 按钮）与可能已按树返回的 `children`。
    */
   export interface MenuVO {
     id: string;
@@ -45,9 +40,8 @@ export namespace MenuApi {
 }
 
 /**
- * MenuVO → MenuItem。`visible` 必须归一成严格布尔：ElSwitch 拿到非布尔值会在
- * **挂载阶段**自己 emit change，而列表页每个开关都绑了 onChange → updateMenu，
- * 于是进页面就发 N 次保存。缺字段 / null 按既有约定视为可见。
+ * `visible` 必须归一成严格布尔：ElSwitch 拿到非布尔值会在挂载阶段自己 emit change，列表页开关绑了 onChange → 进页面就发 N 次保存。
+ * 缺字段 / null 按既有约定视为可见。
  */
 function toMenuItem(menu: MenuApi.MenuVO): MenuItem {
   const rawVisible: unknown = menu.visible;
@@ -57,7 +51,7 @@ function toMenuItem(menu: MenuApi.MenuVO): MenuItem {
       rawVisible == null
         ? true
         : rawVisible === true || rawVisible === 1 || rawVisible === '1' || rawVisible === 'true',
-    // 后端根节点是 "0"，域类型约定是 null（见 MenuVO 注释第 2 条）
+    // 后端根节点是 "0"，域类型约定是 null（见 MenuVO）
     parentId: menu.parentId === '0' || menu.parentId === '' ? null : menu.parentId,
   };
 }

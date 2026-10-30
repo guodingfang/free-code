@@ -21,12 +21,7 @@ import {
   createRouter
 } from "vue-router";
 
-/**
- * 自动导入全部静态路由，无需再手动引入！匹配 src/router/modules 目录（任何嵌套级别）中
- * 具有 .ts 扩展名的所有文件，除了 remaining.ts 文件
- * 如何匹配所有文件请看：https://github.com/mrmlnc/fast-glob#basic-syntax
- * 如何排除文件请看：https://cn.vitejs.dev/guide/features.html#negative-patterns
- */
+/** 自动导入 src/router/modules 下（任何嵌套级别）的全部静态路由，排除 remaining.ts */
 const modules: Record<string, any> = import.meta.glob(
   ["./modules/**/*.ts", "!./modules/**/remaining.ts"],
   {
@@ -34,14 +29,13 @@ const modules: Record<string, any> = import.meta.glob(
   }
 );
 
-/** 原始静态路由（未做任何处理） */
 const routes = [];
 
 Object.keys(modules).forEach(key => {
   routes.push(modules[key].default);
 });
 
-/** 导出处理后的静态路由（三级及以上的路由全部拍成二级） */
+/** 导出处理后的静态路由（三级及以上全部拍成二级） */
 export const constantRoutes: Array<RouteRecordRaw> = formatTwoStageRoutes(
   formatFlatteningRoutes(buildHierarchyTree(ascending(routes.flat(Infinity))))
 );
@@ -57,7 +51,6 @@ export const constantMenus: Array<RouteComponent> = ascending(
 /** 不参与菜单的路由 */
 export const remainingPaths = remainingRouter.map(v => v.path);
 
-/** 创建路由实例 */
 export const router: Router = createRouter({
   history: getHistoryMode(import.meta.env.VITE_ROUTER_HISTORY),
   routes: constantRoutes.concat(...(remainingRouter as any)),
@@ -77,15 +70,12 @@ export const router: Router = createRouter({
   }
 });
 
-/** 记录已经加载的页面路径 */
 const loadedPaths = new Set<string>();
 
-/** 重置已加载页面记录 */
 export function resetLoadedPaths() {
   loadedPaths.clear();
 }
 
-/** 重置路由 */
 export function resetRouter() {
   router.clearRoutes();
   for (const route of initConstantRoutes.concat(...(remainingRouter as any))) {
@@ -98,7 +88,6 @@ export function resetRouter() {
   resetLoadedPaths();
 }
 
-/** 路由白名单 */
 const whiteList = ["/login"];
 
 router.beforeEach(async (to: ToRouteType, _from, next) => {
@@ -127,7 +116,6 @@ router.beforeEach(async (to: ToRouteType, _from, next) => {
     });
   }
 
-  /** 已登录 */
   if (userStore.isLogin) {
     // 刷新后 token 存在但 userInfo 为空 → 反查用户信息（permissions 供菜单/按钮权限过滤），
     // 并重建静态菜单（wholeMenus/flatteningRoutes），否则权限过滤结果停留在空权限的旧值
@@ -155,7 +143,6 @@ router.beforeEach(async (to: ToRouteType, _from, next) => {
     return;
   }
 
-  /** 未登录 */
   if (to.path !== "/login") {
     if (whiteList.indexOf(to.path) !== -1) {
       next();

@@ -59,7 +59,6 @@ function textOf(value: unknown, max = MAX_TEXT): string {
   return typeof value === 'string' ? clip(value.trim(), max) : '';
 }
 
-/** 组装 context：页面名 + 已有字典 + 已绑定字段 */
 export function buildDictContext(input: DictContextInput): Record<string, unknown> {
   return {
     dictSchema: {

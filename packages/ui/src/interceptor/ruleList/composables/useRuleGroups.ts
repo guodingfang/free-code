@@ -29,10 +29,7 @@ export interface RuleGroupsApi {
   deleteFormRow: () => void;
 }
 
-/**
- * 某一层拦截器的规则分组状态：前置 / 后置行、启停排序删除、单条规则弹窗。
- * 任何改动立即经 normalizeInterceptors 序列化后 emit，宿主无需再套一层「确定」。
- */
+/** 某层拦截器规则分组状态：任何改动立即经 normalizeInterceptors 序列化后 emit，宿主无需再确认 */
 export function useRuleGroups(
   options: RuleGroupsOptions,
   readonly: () => boolean,
@@ -73,7 +70,6 @@ export function useRuleGroups(
     commit();
   };
 
-  // —— 单条规则表单弹窗（新增 index=-1；编辑 index=i；readonly 时同样可点开查看）——
   const formVisible = ref(false);
   const formPhase = ref<Phase>('before');
   const formIndex = ref(-1);

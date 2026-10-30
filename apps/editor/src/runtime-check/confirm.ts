@@ -10,7 +10,8 @@ export async function confirmRuntimeSelfCheck(
   options: RuntimeSelfCheckRunOptions,
 ): Promise<boolean> {
   const parts = [`环境 ${preflight.env || '默认'}`, `自动加载数据源 ${preflight.autoLoadCount} 个`];
-  if (preflight.realRequestCount) parts.push(`其中 ${preflight.realRequestCount} 个会发起真实请求`);
+  if (preflight.boundCount) parts.push(`组件绑定数据源 ${preflight.boundCount} 个`);
+  if (preflight.realRequestCount) parts.push(`合计 ${preflight.realRequestCount} 个会发起真实请求`);
   if (preflight.mockCount) parts.push(`${preflight.mockCount} 个使用 Mock 数据`);
   if (preflight.mountedCount) parts.push(`${preflight.mountedCount} 个为挂载型`);
 

@@ -16,6 +16,10 @@ export const PAN_DRAG_THRESHOLD = 3;
 /**
  * 命中这些节点的指针手势归组件自己（按钮、表单控件、可编辑区、
  * 以及显式声明 data-no-canvas-pan 的浮层），不用来平移画布。
+ *
+ * Monaco 用 EditContext 收键盘输入，焦点落的是它自己创建的 div.native-edit-context
+ * （role="textbox"，既不是 textarea 也不是 contenteditable）。漏掉它的话，
+ * 空格会被当成「按住空格拖画布」而 preventDefault，编辑器里就打不出空格。
  */
 export const INTERACTIVE_SELECTOR =
-  'button, a, input, textarea, select, [contenteditable="true"], [role="button"], [data-no-canvas-pan]';
+  'button, a, input, textarea, select, [contenteditable="true"], [role="textbox"], .monaco-editor, [role="button"], [data-no-canvas-pan]';

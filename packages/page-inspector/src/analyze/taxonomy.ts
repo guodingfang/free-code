@@ -1,9 +1,6 @@
 /**
- * 组件类型分类表。
- *
- * 这里刻意不依赖 `@free-code/components`（会把全部组件与 echarts / vxe-table 拖进包体）。
- * 分类表只服务于「结构统计 / 数据绑定检查 / 中文展示」，新增组件类型时同步维护即可；
- * 未知类型不会被当成错误，只会计入「业务 / 自定义组件」。
+ * 刻意不依赖 @free-code/components（会把 echarts / vxe-table 拖进包体）；
+ * 未知类型不视为错误，只计入「业务 / 自定义组件」。
  */
 
 /** 内置组件类型 → 中文名（与 apps/editor/src/config/components.ts 保持一致） */
@@ -145,7 +142,6 @@ export const FORM_ITEM_TYPES = createTypeSet([
 ]);
 
 /**
- * 需要数据才能出内容的组件。
  * 判定顺序：config.api 绑定 → props.data 有内容 → 表达式 / 属性绑定引用了接口或变量。
  */
 export const DATA_BOUND_TYPES = createTypeSet([...CHART_TYPES, ...TABLE_TYPES, 'DataCard']);

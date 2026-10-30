@@ -6,14 +6,11 @@ import { envOverrideKeys } from '../../interceptor/ruleMeta';
 import { isConditional, isEnabled, summarize } from '../model';
 import { chipCss, condCss, disabledCss, envCss, noteCss, overlayChipCss, struckCss } from '../styles';
 
-/** 一条规则 chip：摘要 + 条件 / 分环境 / 推演标注角标，完整信息走 tooltip */
 export default defineComponent({
   name: 'InterceptorRuleChip',
   props: {
     rule: { type: Object as PropType<any>, required: true },
-    /** 静态推演结论（被哪层覆盖 / 删除） */
     struck: { type: String, default: '' },
-    /** 是否属于「本页追加」层 */
     overlay: { type: Boolean, default: false },
   },
   setup(props) {

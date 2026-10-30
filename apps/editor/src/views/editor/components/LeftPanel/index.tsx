@@ -18,7 +18,6 @@ export default defineComponent({
     const editorStore = useEditorStore();
     const tabList: TabPaneProps[] = [
       { label: '组件仓库', lazy: true, name: LEFT_PANEL_TABS.elements, icon: SetUp, component: ElementStore },
-      // { label: '页面列表', lazy: true, name: '20', icon: Memo, component: PageList },
       { label: '页面大纲', lazy: true, name: LEFT_PANEL_TABS.outline, icon: DataAnalysis, component: PageTree },
       { label: '页面JSON', lazy: true, name: LEFT_PANEL_TABS.pageJson, icon: MessageBox, component: PageData },
       { label: '页面接口', lazy: true, name: LEFT_PANEL_TABS.interfaces, icon: Link, component: PageInterface },

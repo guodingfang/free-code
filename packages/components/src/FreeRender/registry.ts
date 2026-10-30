@@ -1,27 +1,20 @@
 import { defineAsyncComponent, defineComponent, h, type Component } from 'vue';
 
 /**
- * 组件注册表 —— 把 FreeRender 从「静态 `import * as Components from '../index'`」改为
- * 「type → 异步 loader」，让打包器把 demo 路由（1.1MB，含 echarts/vxe/全部组件）拆成
- * 核心引擎 + element + charts(echarts) + table(vxe) + 各组件小块，按需加载。
- *
- * 所有 loader 用静态 `import()` 字面量，Rollup/Rolldown 可静态分析 → 天然 code-splitting。
- * 每个组件目录 index.ts 统一命名导出 `{ default as X }` + `{ default as XConfig }`（已核对全量）。
+ * 组件注册表：type → 异步 loader，把 echarts/vxe 等重依赖拆成独立 chunk 按需加载；
+ * loader 均为静态 `import()` 字面量，打包器可静态分析。
+ * 各组件目录 index.ts 统一导出 `{ default as X }` + `{ default as XConfig }`。
  */
 export type ComponentLoader = () => Promise<Record<string, any>>;
-// Schema 的 slots 数组内部为宽松联合（virtual 条目无 label），FreeRender 消费时会过滤 + cast，
-// 这里如实放宽为 Record<string, any>，避免注册表强约束与各 Schema 实际形状冲突。
+// Schema slots 内部为宽松联合（virtual 条目无 label），这里如实放宽避免与各 Schema 形状冲突。
 export type ComponentConfig = Record<string, any>;
 
-/** 1) 组件异步注册表：type → () => import(组件 index).then(module => module.X) */
 export const componentRegistry: Record<string, ComponentLoader> = {
-  // —— Container ——
   Flex: () => import('../Container/Flex').then((module) => module.Flex),
   Form: () => import('../Container/Form').then((module) => module.Form),
   Grid: () => import('../Container/Grid').then((module) => module.Grid),
   Div: () => import('../Container/Div').then((module) => module.Div),
 
-  // —— Scene（重：vxe / echarts）——
   SearchForm: () => import('../Scene/SearchForm').then((module) => module.SearchForm),
   TablePro: () => import('../Scene/TablePro').then((module) => module.TablePro),
   ChartPro: () => import('../Scene/ChartPro').then((module) => module.ChartPro),
@@ -30,7 +23,6 @@ export const componentRegistry: Record<string, ComponentLoader> = {
   PageContainer: () => import('../Scene/PageContainer').then((module) => module.PageContainer),
   TabPanelPage: () => import('../Scene/TabPanelPage').then((module) => module.TabPanelPage),
 
-  // —— FormItems（16 个）——
   Input: () => import('../FormItems/Input').then((module) => module.Input),
   InputNumber: () => import('../FormItems/InputNumber').then((module) => module.InputNumber),
   Select: () => import('../FormItems/Select').then((module) => module.Select),
@@ -48,29 +40,24 @@ export const componentRegistry: Record<string, ComponentLoader> = {
   TreeSelect: () => import('../FormItems/TreeSelect').then((module) => module.TreeSelect),
   Upload: () => import('../FormItems/Upload').then((module) => module.Upload),
 
-  // —— Functional ——
   Tabs: () => import('../Functional/Tabs').then((module) => module.Tabs),
   Tab: () => import('../Functional/Tab').then((module) => module.Tab),
   Button: () => import('../Functional/Button').then((module) => module.Button),
   Pagination: () => import('../Functional/Pagination').then((m) => m.Pagination),
 
-  // —— Composite（组合组件：editor 拖入时快照子树）——
   Composite: () => import('../Composite').then((module) => module.Composite),
 
-  // —— LayoutComp ——
   Row: () => import('../LayoutComp/Row').then((module) => module.Row),
   Col: () => import('../LayoutComp/Col').then((module) => module.Col),
   Space: () => import('../LayoutComp/Space').then((module) => module.Space),
   Divider: () => import('../LayoutComp/Divider').then((module) => module.Divider),
 
-  // —— BasicComp ——
   Image: () => import('../BasicComp/Image').then((module) => module.Image),
   Title: () => import('../BasicComp/Title').then((module) => module.Title),
   Text: () => import('../BasicComp/Text').then((module) => module.Text),
   Link: () => import('../BasicComp/Link').then((module) => module.Link),
   Tag: () => import('../BasicComp/Tag').then((module) => module.Tag),
 
-  // —— Charts（8 个，均走 plugins/echarts）——
   PieChart: () => import('../Charts/PieChart').then((module) => module.PieChart),
   LineChart: () => import('../Charts/LineChart').then((module) => module.LineChart),
   ColumnChart: () => import('../Charts/ColumnChart').then((module) => module.ColumnChart),
@@ -81,7 +68,7 @@ export const componentRegistry: Record<string, ComponentLoader> = {
   RingProgress: () => import('../Charts/RingProgress').then((module) => module.RingProgress),
 };
 
-/** 2) Config 注册表：同步引入各 Schema（纯数据，已验证不含 echarts/vxe，零成本进核心 chunk） */
+/** Config 注册表：同步引入各 Schema（纯数据，不含 echarts/vxe，可进核心 chunk） */
 import FlexConfig from '../Container/Flex/Schema';
 import FormConfig from '../Container/Form/Schema';
 import GridConfig from '../Container/Grid/Schema';
@@ -198,17 +185,14 @@ export const configRegistry: Record<string, ComponentConfig> = {
   RingProgress: RingProgressConfig,
 };
 
-/** 3) defineAsyncComponent 包装缓存（模块级共享，避免每次渲染重建组件定义） */
+/** defineAsyncComponent 包装缓存：模块级共享，避免每次渲染重建组件定义 */
 const LoadingFallback = defineComponent({
   setup: () => () => h('div', { style: 'min-height: 40px' }),
 });
 
 export { LoadingFallback };
 
-/**
- * 根据注册表 maps 构造解析器（支持注入覆盖：FreeRender 的 registry prop 会先合并再调用本工厂）。
- * 每个解析器独立缓存 async 组件包装。
- */
+/** 构造解析器（可注入覆盖：FreeRender 的 registry prop 会先合并再调用本工厂），每个解析器独立缓存包装。 */
 export function createRegistryResolver(
   components: Record<string, ComponentLoader>,
   configs: Record<string, ComponentConfig>,
@@ -237,7 +221,7 @@ export function createRegistryResolver(
 }
 
 /** 默认解析器（内置全量注册表），供 FreeRender 无注入时使用。
- * 注：组件 Schema 查找命名为 resolveComponentConfig，避免与 ./resolveConfig.ts 的数据解析器 resolveConfig 冲突。 */
+ * Schema 查找命名为 resolveComponentConfig，避免与 ./resolveConfig.ts 的 resolveConfig 冲突。 */
 export const { resolveComponent, resolveConfig: resolveComponentConfig } = createRegistryResolver(
   componentRegistry,
   configRegistry,

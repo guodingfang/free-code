@@ -1,4 +1,5 @@
 import type { DataSource, RequestInterceptors } from '@free-code/types';
+import type { ModuleDataSourceDraft } from '@free-code/ai/drafts';
 import {
   apiResultMappingFromModel,
   apiResultMappingToModel,
@@ -72,6 +73,31 @@ export const formFromDataSource = (dataSource: DataSource | null): DataSourceFor
   form.expressionText = dataSource.expression || '';
   form.connection = dataSource.connection || '';
   form.sqlText = dataSource.sql || '';
+  return form;
+};
+
+/** 打开弹窗时按 AI 草稿生成表单（只用于新建；模块由用户选择，保存仍由用户确认） */
+export const formFromDraft = (draft: ModuleDataSourceDraft): DataSourceForm => {
+  const form = createEmptyForm();
+  form.code = draft.code;
+  form.name = draft.name;
+  form.moduleIds = [];
+  form.sourceType = draft.sourceType;
+  form.autoLoad = draft.autoLoad;
+  form.description = draft.description;
+  form.url = draft.url;
+  form.method = draft.method;
+  form.paramsText = stringifyJson(draft.params);
+  form.bodyText = stringifyJson(draft.body);
+  form.mockDataText = stringifyJson(draft.mockData);
+  form.resultCode = draft.result.code;
+  form.resultCodeValue = draft.result.codeValue;
+  form.resultData = draft.result.data;
+  form.resultMsg = draft.result.msg;
+  form.dataText = stringifyJson(draft.data);
+  form.expressionText = draft.expression;
+  form.connection = draft.connection;
+  form.sqlText = draft.sql;
   return form;
 };
 

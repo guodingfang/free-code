@@ -4,9 +4,7 @@ import type { StorageRef } from './types';
 const NUMBER_LITERAL_RE = /^-?\d+(\.\d+)?([eE][+-]?\d+)?/;
 
 /**
- * 把超出安全整数范围的整数字面量改写成字符串，供 JSON.parse 使用。
- * 19 位雪花 ID 超出 MAX_SAFE_INTEGER 会被静默舍入（填对了、发出去是另一个数，无报错），
- * 拦截器里只当字符串用，保留字面文本才符合意图。只扫描字符串之外的部分。
+ * 把超出安全整数范围的整数字面量改写成字符串：19 位雪花 ID 会被 JSON.parse 静默舍入，保留字面文本才符合意图。
  */
 function quoteUnsafeIntegers(text: string): string {
   let result = '';
@@ -55,9 +53,8 @@ const BARE_INTEGER_RE = /^-?\d+$/;
 export function parseValueText(text: string): unknown {
   const trimmed = (text ?? '').trim();
   if (!trimmed) return undefined;
-  // 顶层整数一律存字符串：19 位雪花 ID 超出 Number.MAX_SAFE_INTEGER，JSON.parse 会静默
-  // 舍入（…5762 → …5800）；而请求头 / query 最终本来就是字符串，当数字用没有任何收益。
-  // 小数与科学计数法仍按数字解析 —— 它们确实是数值，且不存在整数精度问题。
+  // 顶层整数一律存字符串：19 位 ID 会被 JSON.parse 静默舍入，而请求头 / query 本来就是字符串。
+  // 小数与科学计数法仍按数字解析（确实是数值，无整数精度问题）。
   if (BARE_INTEGER_RE.test(trimmed)) return trimmed;
   try {
     return JSON.parse(quoteUnsafeIntegers(trimmed));
@@ -77,11 +74,7 @@ export function stringifyValue(value: unknown): string {
 }
 
 /**
- * 分环境值 → 文本（raw JSON → 可编辑文本）。
- *
- * 与 stringifyValue 的差别是必须能**无损往返**：显式 `''` 要写成 `""`、`null` 要写成 `null`，
- * 否则再次打开表单时会被当成「未覆盖」或改型。字符串做一次 parseValueText 往返校验，
- * 会被改型（如 `"null"`、`"1.5"`、带首尾空格）时改用 JSON 字符串字面量保原样。
+ * 分环境值 → 文本：必须无损往返 —— 显式 `''` 写成 `""`、`null` 写成 `null`，否则重开表单会被当成未覆盖或改型。
  */
 export function stringifyEnvValue(value: unknown): string {
   if (value === null) return 'null';
@@ -123,9 +116,7 @@ export function storageExpr(ref: StorageRef): string {
 }
 
 /**
- * 存储读取表达式的反向解析（表单打开时用它把落盘文本还原成「值类型 = 存储」）。
- * 只认 storageExpr 生成的那一种形状 —— 手写的等价写法（单引号、变量拼 key）解析不出来，
- * 会落回「表达式」类型，值文本原样保留，不会丢内容。
+ * 存储读取表达式反向解析：只认 storageExpr 生成的形状，手写等价写法会落回「表达式」且原文保留。
  */
 const STORAGE_EXPR_RE = /^\{\{\s*(sessionStorage|localStorage)\.(getItem|json)\(\s*("(?:[^"\\]|\\.)*")\s*\)\s*\}\}$/;
 

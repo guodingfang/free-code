@@ -1,11 +1,8 @@
 import { css } from '@emotion/css';
 
 /**
- * 面板外壳样式。
- *
- * 共享包不使用 Tailwind：颜色全部走运行时 CSS 变量（由编辑器 / admin 的 token 注入）。
- * vue-element-plus-x 的组件样式带 `data-v-*` 作用域（每条规则多一层属性选择器），
- * 所以覆盖内部节点时统一用 `&&` 再抬一级权重，不靠加载顺序分胜负。
+ * 面板外壳样式：共享包不用 Tailwind，颜色走运行时 CSS 变量（由编辑器 / admin 的 token 注入）。
+ * vue-element-plus-x 的规则带 `data-v-*` 作用域，覆盖内部节点统一用 `&&` 抬权重，不靠加载顺序。
  */
 const surface = 'var(--background-color, var(--el-bg-color, #ffffff))';
 const subtle = 'var(--background-color-subtle, var(--el-fill-color-light, #f4f4f5))';
@@ -120,10 +117,8 @@ export const listLoadingCss = css({
 });
 
 /**
- * Conversations 组件把自己的一组默认值写成内联样式挂在内部 `<ul>` 上
- * （宽 280、高 0、白底、保留 10px 内边距），并用同一份 `backgroundColor`
- * 内联出吸顶分组标题的底色变量。类选择器赢不过内联样式，
- * 只能原样再传一次 `style` 把这几项改回栏位口径。
+ * Conversations 把宽高、白底、内边距和吸顶标题底色写成内联样式（类选择器赢不过），
+ * 只能原样再传一次 `style` 改回栏位口径。
  */
 export const conversationsStyle = {
   width: '100%',
@@ -133,10 +128,7 @@ export const conversationsStyle = {
   backgroundColor: subtle,
 };
 
-/**
- * Conversations 组件自带一套「卡片式」皮肤（等高 14px padding、右侧 20px 外边距、
- * 白底吸顶分组标题、投影），放进弹框侧栏会显得很挤且割裂，这里整体换成栏位风格。
- */
+/** Conversations 自带卡片式皮肤（大 padding、右侧外边距、白底吸顶标题、投影），放进弹框侧栏会挤且割裂，这里换成栏位风格 */
 export const conversationsCss = css({
   '&&.elx-conversations': {
     width: '100%',
@@ -155,6 +147,11 @@ export const conversationsCss = css({
     letterSpacing: '0.04em',
     color: textSecondary,
     background: subtle,
+  },
+  // 分组标题吸顶 z-index:20，ElScrollbar 滚动条只有 z-index:1 且贴右侧 6px，会被标题整条盖住；
+  // 把滚动条抬到 30，叠在标题右边缘上。
+  '&& .elx-conversations__scrollbar .el-scrollbar__bar': {
+    zIndex: 30,
   },
   '&& .elx-conversations-item': {
     padding: '7px 10px',

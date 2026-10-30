@@ -1,8 +1,3 @@
-/**
- * @description 提取菜单树中的每一项uniqueId
- * @param tree 树
- * @returns 每一项uniqueId组成的数组
- */
 export const extractPathList = (tree: any[]): any => {
   if (!Array.isArray(tree)) {
     console.warn("tree must be an array");
@@ -20,12 +15,7 @@ export const extractPathList = (tree: any[]): any => {
   return expandedPaths;
 };
 
-/**
- * @description 如果父级下children的length为1，删除children并自动组建唯一uniqueId
- * @param tree 树
- * @param pathList 每一项的id组成的数组
- * @returns 组件唯一uniqueId后的树
- */
+/** 父级 children 长度为 1 时删除 children，并给每个节点补 id / parentId / pathList / uniqueId */
 export const deleteChildren = (tree: any[], pathList = []): any => {
   if (!Array.isArray(tree)) {
     console.warn("menuTree must be an array");
@@ -47,12 +37,7 @@ export const deleteChildren = (tree: any[], pathList = []): any => {
   return tree;
 };
 
-/**
- * @description 创建层级关系
- * @param tree 树
- * @param pathList 每一项的id组成的数组
- * @returns 创建层级关系后的树
- */
+/** 给每个节点补 id / parentId / pathList 层级信息（不裁剪单子节点） */
 export const buildHierarchyTree = (tree: any[], pathList = []): any => {
   if (!Array.isArray(tree)) {
     console.warn("tree must be an array");
@@ -71,12 +56,6 @@ export const buildHierarchyTree = (tree: any[], pathList = []): any => {
   return tree;
 };
 
-/**
- * @description 广度优先遍历，根据唯一uniqueId找当前节点信息
- * @param tree 树
- * @param uniqueId 唯一uniqueId
- * @returns 当前节点信息
- */
 export const getNodeByUniqueId = (
   tree: any[],
   uniqueId: number | string
@@ -95,13 +74,6 @@ export const getNodeByUniqueId = (
   return getNodeByUniqueId(childrenList as any[], uniqueId);
 };
 
-/**
- * @description 向当前唯一uniqueId节点中追加字段
- * @param tree 树
- * @param uniqueId 唯一uniqueId
- * @param fields 需要追加的字段
- * @returns 追加字段后的树
- */
 export const appendFieldByUniqueId = (
   tree: any[],
   uniqueId: number | string,

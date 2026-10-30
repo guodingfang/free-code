@@ -1,8 +1,9 @@
 import { defineComponent } from 'vue';
 import type { PropType } from 'vue';
-import { ElSpace, ElTag } from 'element-plus';
+import { ElSpace, ElTag, ElTooltip } from 'element-plus';
 import Plus from '~icons/lucide/plus';
 import type { DataSource } from '@free-code/types';
+import { RenderIcon } from '@free-code/icons';
 import { TableGrid, VxeGridWrap } from '@free-code/plugins/vxe-grid';
 import { Button, Pagination } from '@free-code/ui';
 import { SOURCE_TYPE_LABEL, SOURCE_TYPE_TAG, STATUS_LABEL, STATUS_TAG, dataSourceColumns } from '../constants';
@@ -22,16 +23,27 @@ export default defineComponent({
     actions: { type: Object as PropType<DataSourceRowActions>, required: true },
     moduleName: { type: Function as PropType<(id?: string | null) => string>, required: true },
     onPageChange: { type: Function as PropType<(page: number, pageSize: number) => void>, required: true },
+    /** 点「AI 生成」时把触发元素传出去，助手面板贴着它展开 */
+    onAiGenerate: { type: Function as PropType<(event: MouseEvent) => void>, default: undefined },
   },
   setup(props) {
     return () => (
       <VxeGridWrap columns={dataSourceColumns} data={props.rows} loading={props.loading} autoHeight>
         {{
           'grid-header': () => (
-            <Button type="primary" onClick={() => props.actions.create()}>
-              <Plus />
-              新建数据源
-            </Button>
+            <div class="flex items-center gap-2">
+              <Button type="primary" onClick={() => props.actions.create()}>
+                <Plus />
+                新建数据源
+              </Button>
+              {props.onAiGenerate ? (
+                <ElTooltip content="AI 生成数据源" placement="top">
+                  <Button onClick={(event: MouseEvent) => props.onAiGenerate?.(event)}>
+                    <RenderIcon icon="lucide:sparkles" size={13} />
+                  </Button>
+                </ElTooltip>
+              ) : null}
+            </div>
           ),
           'grid-footer': () => (
             <Pagination

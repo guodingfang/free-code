@@ -35,10 +35,8 @@ export default defineComponent({
       return (
         <ElScrollbar class="h-full">
           <div class="flex flex-col pb-4">
-            {/* 数据源绑定 */}
             <BindingCard binding={binding} />
 
-            {/* 字段路径 / 数据处理（仅 API） */}
             {binding.sourceKind.value === 'api' ? (
               <>
                 <FieldPathCard binding={binding} />
@@ -46,7 +44,6 @@ export default defineComponent({
               </>
             ) : null}
 
-            {/* 数据预览 */}
             <PreviewSection binding={binding} />
 
             <TransformRuleDialog

@@ -216,9 +216,8 @@ export const errorMessageResponseInterceptor = (makeErrorMessage?: MakeErrorMess
       }
 
       let errorMessage: string;
-      // 兼容当前系统的错误响应 -> 后端返回的错误信息
-      // 注意这里只覆盖**传输层**失败：后端业务失败走的是 HTTP 200 + 非零 code，status 恒为 200，
-      // 这一类不靠状态码判断（见文件头说明）。
+      // 只覆盖**传输层**失败：后端业务失败走 HTTP 200 + 非零 code，status 恒为 200，
+      // 这一类不靠状态码判断（见 authenticateResponseInterceptor 的说明）。
       const status = error?.response?.status;
       switch (status) {
         case 400:

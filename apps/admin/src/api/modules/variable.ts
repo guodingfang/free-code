@@ -5,9 +5,8 @@ import { toEnabledStatus, toEnabledStatusCode, toStringArray, toStringId, toStri
 
 export namespace VariableApi {
   /**
-   * 后端 PgVariable。`id` / `moduleIds[]` 是 integer，前端是 string；`status` 是 integer。
-   * `valueType` 后端可能多一个 `array`，规格没给映射**不猜**，原样透传
-   * （只在规格写明映射时才转，与 api/component.ts 的 status 同一原则）。
+   * 后端 PgVariable：id / moduleIds 是 integer（前端转 string）、status 是 integer；
+   * `valueType` 可能多一个 `array`，规格没给映射不猜，原样透传（与 api/component.ts 的 status 同一原则）。
    */
   export interface PgVariable {
     id: number | string;
@@ -25,8 +24,7 @@ export namespace VariableApi {
 
   /**
    * 模块变量列表查询。`moduleIds` 是多选筛选（空 = 不过滤，非空 = 命中任一）。
-   * ⚠️ `status` / `valueType` 后端不认（请求体只有 page/pageSize/keyword/moduleIds），
-   * 传了会被静默忽略；也不做客户端补筛，分页接口只筛当页更误导。
+   * ⚠️ `status` / `valueType` 后端不认（请求体只有 page/pageSize/keyword/moduleIds），且分页接口不做客户端补筛。
    */
   export interface ListQuery {
     keyword?: string;
@@ -37,10 +35,7 @@ export namespace VariableApi {
     status?: string;
   }
 
-  /**
-   * 写方向 body：`POST /variables` 收整个实体（无 *CreateDTO），`moduleIds` 必填
-   * （模块变量没有「全局」档）。域对象里后端没有的字段用索引签名原样送出。
-   */
+  /** 写方向 body：`POST /variables` 收整个实体（无 *CreateDTO），`moduleIds` 必填（模块变量没有「全局」档）；域独有字段用索引签名原样送出。 */
   export interface WriteBody extends Partial<Omit<PgVariable, 'status' | 'id'>> {
     id?: string;
     status?: number;
@@ -50,7 +45,7 @@ export namespace VariableApi {
 
 /**
  * PgVariable → 域类型 ModuleVariable，在本文件（数据入口）收敛（理由同 `api/dataSource.ts`）：
- * id / moduleIds 转 string、status 转 `'enabled' | 'disabled'`、valueType 原样透传（见 `PgVariable` 第 3 条）。
+ * id / moduleIds 转 string、status 转 `'enabled' | 'disabled'`、valueType 原样透传（见 `PgVariable`）。
  */
 function toVariableItem(moduleVariable: VariableApi.PgVariable): ModuleVariable {
   const rawStatus: unknown = moduleVariable.status;

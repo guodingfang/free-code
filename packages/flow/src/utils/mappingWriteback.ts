@@ -1,13 +1,8 @@
 import type { FieldMapping } from '../types';
 
 /**
- * data-mapping 保存回路（第一阶段）：
- *   diffMappingEntries —— 比对「打开时的基线映射」与「用户编辑后的映射」→ 写回操作；
- *   applyMappingOps    —— 把操作落库到 elementsMap（就地 mutate config.props 的槽位字面量）。
- *
- * 写回只落在既有的 config.api / config.props 注入上，不造平行数据通路。
- * 第一阶段结构化槽位都是 literalKey（TablePro columns[].field / rowKey、ChartPro xField / series[].field）：
- *   改映射 = 把槽位字面量改成新源字段；解除 = 清空该字面量（''）。
+ * data-mapping 保存回路：diffMappingEntries 比对基线与编辑结果，applyMappingOps 就地写回
+ * elementsMap 的 config.props 槽位字面量（改映射 = 换字面量，解除 = 清空 ''），不造平行数据通路。
  */
 
 /** 一条映射的稳定条目（identify = compId + slotKey，字段值可参与比对） */

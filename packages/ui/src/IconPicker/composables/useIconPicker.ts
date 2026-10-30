@@ -29,10 +29,6 @@ export interface IconPickerApi {
   choose: (icon: string) => void;
 }
 
-/**
- * 图标候选与弹层状态：按 prefix 拉取 iconify 集合（缓存 / 在途去重见 iconCollections），
- * 与宿主传入的本地兜底清单合并后做关键字过滤与分页。
- */
 export function useIconPicker(options: IconPickerOptions, emit: IconPickerEmit): IconPickerApi {
   const visible = ref(false);
   const keyword = ref('');

@@ -97,6 +97,17 @@ export default {
       key: 'columnsConfig',
     },
     {
+      type: 'InputNumber',
+      label: '兜底最小列宽',
+      name: 'fallbackMinWidth',
+      props: {
+        placeholder: '如 80',
+        min: 0,
+        step: 10,
+      },
+      help: '列里没填「最小列宽」时用这个值兜底；列自己填了则以列配置为准。留空则不加最小宽度限制。',
+    },
+    {
       type: 'function',
       key: 'tableColumns',
       rendererName: 'TableColumns',
@@ -215,6 +226,8 @@ export default {
       rowKey: 'id',
       dataField: '',
       configField: '',
+      // 兜底最小列宽：列里没配 minWidth 时套用，空值不生效
+      fallbackMinWidth: undefined,
       columns: [{ field: 'id', title: 'ID', width: 80, align: 'center', visible: true, sortable: false }],
       columnsScript: '',
       columnsScriptEnabled: true,

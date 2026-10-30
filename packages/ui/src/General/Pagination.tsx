@@ -2,7 +2,6 @@ import { defineComponent, type PropType } from 'vue';
 import { ElPagination } from 'element-plus';
 import { css } from '@emotion/css';
 
-/** Pagination 数据模型：page / total / pageSize */
 export interface PaginationModel {
   page: number;
   total: number;
@@ -64,11 +63,7 @@ const paginationBlockClass = css({
   },
 });
 
-/**
- * 分页组件：以 modelValue（{ page, total, pageSize }）为唯一数据源。
- * - 翻页/改页大小都通过 emit('change', page, pageSize) 通知父组件
- * - isChangeSizeResetPage 控制「改页大小时自动回到第 1 页」（默认开启）
- */
+// 翻页/改页大小都 emit('change', page, pageSize)；isChangeSizeResetPage 控制改页大小时是否回到第 1 页。
 export const Pagination = defineComponent({
   name: 'Pagination',
   props: {

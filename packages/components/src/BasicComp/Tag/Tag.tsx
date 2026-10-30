@@ -1,6 +1,6 @@
 import { defineComponent } from 'vue';
 import type { ComponentType } from '@free-code/types';
-import { BaseComponent } from '../../Abstract';
+import { BaseComponent, containerFillStyle } from '../../Abstract';
 import { ElTag } from 'element-plus';
 
 export default defineComponent<ComponentType & { componentRef: any }>({
@@ -13,7 +13,9 @@ export default defineComponent<ComponentType & { componentRef: any }>({
       const { content, ...rest } = config.props || {};
       return (
         <div ref={componentRef} style={{ display: 'inline-block', ...config?.style }} data-id={id} data-type={type}>
-          <ElTag {...rest}>{content || slots?.default?.()}</ElTag>
+          <ElTag {...rest} style={containerFillStyle(config?.style)}>
+            {content || slots?.default?.()}
+          </ElTag>
         </div>
       );
     };

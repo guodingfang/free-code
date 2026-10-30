@@ -121,7 +121,6 @@ const Icon = (form: FormModel, props: FormSchemaItem) => (
   />
 );
 
-/** 根据 type 渲染对应的控件 */
 export const renderItem = (form: FormModel, props: FormSchemaItem, fullPlaceholder: boolean) => {
   switch (props.type) {
     case 'input':
@@ -151,7 +150,6 @@ export const renderItem = (form: FormModel, props: FormSchemaItem, fullPlacehold
   }
 };
 
-/** 单表单项渲染器：form 为数据对象，props 为 FormSchemaItem（含 type 等字段） */
 export const FormItem = defineComponent({
   name: 'FormItem',
   props: {

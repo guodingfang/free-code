@@ -95,9 +95,7 @@ export function scanConsumedPoints(element: any): ConsumedPoint[] {
 
 /**
  * 扫出某个 api（apiId）在整页被哪些组件消费了哪些字段。
- * 同一字段被多处消费（如两列同绑定）合并为一条，desc/label 取首个出现的可读语义。
- * @param elementsMap 页面组件快照（elementsMap[id]），调用方传深拷贝后的即可。
- * @param apiId ApiDefinition.id
+ * 同一字段被多处消费合并为一条，desc/label 取首个可读语义；elementsMap 传深拷贝后的即可。
  */
 export function scanConsumedOfApi(elementsMap: Record<string, any> | undefined, apiId: string): ConsumedPoint[] {
   if (!elementsMap || typeof elementsMap !== 'object') return [];

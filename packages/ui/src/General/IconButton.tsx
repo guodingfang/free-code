@@ -7,11 +7,8 @@ const wrapClass = css({
   flexShrink: 0,
 });
 
-/**
- * 激活态。基础样式在 setup 里用 `css()` 现算（尺寸随 props.size 变化），
- * Emotion 按插入顺序排布同权重规则——基础样式晚于这里插入，会把 bg/color 压回去。
- * 用 `&&` 抬到 (0,2,0)，不依赖样式注入顺序。
- */
+// 基础样式在 setup 里现算且晚于这里插入，Emotion 同权重按插入顺序覆盖，会压回 bg/color；
+// 用 `&&` 抬到 (0,2,0)，不依赖样式注入顺序。
 const activeClass = css({
   '&&': {
     background: 'color-mix(in srgb, var(--primary-color) 12%, transparent)',
@@ -23,18 +20,12 @@ const activeClass = css({
   },
 });
 
-/**
- * 通用图标按钮：Header / 编辑器工具栏 / 面板头共用。
- *
- * 传 `tip` 时自动包一层 tooltip，并且触发层是外层 span ——
- * disabled 的原生 button 在 Chrome 里不派发 mouseenter，直接挂 tooltip 不会显示。
- */
+// 传 tip 时包 tooltip，触发层用外层 span：disabled 的 button 在 Chrome 不派发 mouseenter。
 export const IconButton = defineComponent({
   name: 'IconButton',
   props: {
-    /** tooltip 文案；不传则不包 tooltip */
     tip: { type: String, default: '' },
-    /** aria-label；缺省回落到 tip */
+    /** 缺省回落到 tip */
     label: { type: String, default: '' },
     size: { type: Number, default: 28 },
     active: { type: Boolean, default: false },

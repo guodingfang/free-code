@@ -30,14 +30,8 @@ const ringSpin = keyframes({
   from: { transform: 'rotate(0turn)' },
   to: { transform: 'rotate(1turn)' },
 });
-
-// ==================== 浮层外壳 ====================
-
 /** 头部渐变底：把主题色稀释到表面色里，深浅主题都不会突兀 */
 const headerTint = `color-mix(in srgb, ${primary} 6%, ${surface})`;
-
-// ==================== 面板 ====================
-
 export const panelClass = css({
   display: 'flex',
   flexDirection: 'column',
@@ -111,9 +105,6 @@ export const noticeClass = css({
   fontSize: 11,
   lineHeight: '16px',
 });
-
-// ==================== 输入 ====================
-
 /**
  * ElInput 的 textarea：EP 的 .el-textarea__inner 是未分层样式，
  * 用 `&&` 抬一级权重（0,3,0），不依赖样式注入顺序。
@@ -149,9 +140,6 @@ export const inputClass = css({
     color: textDisabled,
   },
 });
-
-// ==================== 示例 ====================
-
 export const examplesClass = css({
   display: 'flex',
   flexWrap: 'wrap',
@@ -188,9 +176,6 @@ export const exampleClass = css({
     color: primary,
   },
 });
-
-// ==================== 结果区 ====================
-
 export const resultClass = css({
   minHeight: 92,
   maxHeight: 240,
@@ -291,9 +276,6 @@ export const dangerTextClass = css({
   lineHeight: '16px',
   color: danger,
 });
-
-// ==================== 底栏 ====================
-
 export const footerClass = css({
   display: 'flex',
   alignItems: 'center',

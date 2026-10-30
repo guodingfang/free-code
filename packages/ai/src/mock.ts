@@ -2,7 +2,6 @@ import type { AiChatRequest } from './types';
 
 const encoder = new TextEncoder();
 
-/** 根据用户输入拼接一段内置的 mock 回复 */
 function buildMockReply(content: string): string {
   const question = content.trim().replace(/\s+/g, ' ').slice(0, 80);
   return [
@@ -19,10 +18,7 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-/**
- * 内置 mock：以 ReadableStream 流式返回预设文案，
- * 与真实 SSE 接口走完全相同的渲染路径。
- */
+/** 内置 mock：以 ReadableStream 流式返回预设文案，与真实 SSE 接口走完全相同的渲染路径 */
 export const mockRequest: AiChatRequest = (content, signal) => {
   const reply = buildMockReply(content);
   const characters = Array.from(reply);
@@ -42,8 +38,6 @@ export const mockRequest: AiChatRequest = (content, signal) => {
       }
       controller.close();
     },
-    cancel() {
-      // 取消时无需额外清理
-    },
+    cancel() {},
   });
 };

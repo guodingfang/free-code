@@ -65,17 +65,14 @@ const icons = [
   ["ri/information-line", RiInformationLine]
 ];
 
-// 本地菜单图标，后端在路由的 icon 中返回对应的图标字符串并且前端在此处使用 addIcon 添加即可渲染菜单图标
+// 后端路由 icon 返回的名字需在此 addIcon 注册后才能渲染
 icons.forEach(([name, icon]) => {
   addIcon(name as string, getSvgInfo(icon as string));
 });
 
 /**
- * 已注册的本地图标名（iconify 写法 `ep:document`）。
- *
- * 给 IconPicker 当本地兜底候选：这里列出的图标离线也能渲染（`useRenderIcon` 对斜杠名走
- * IconifyIconOffline），排在在线结果之前，避免用户先选到只有联网才显示得出来的图标。
- * 单一真值仍是上面的 `icons` 数组 —— 加图标只改那一处。
+ * 已注册的本地图标名（iconify 写法 `ep:document`），给 IconPicker 当本地兜底候选，
+ * 排在在线结果前，避免用户选到只有联网才显示得出来的图标。单一真值仍是上面的 `icons` 数组。
  */
 export const OFFLINE_ICON_NAMES: string[] = icons.map(([name]) => String(name).replace('/', ':'));
 

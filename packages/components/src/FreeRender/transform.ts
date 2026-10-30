@@ -66,11 +66,8 @@ function applyToDict(items: any[], keyField: string, valueField?: string): Recor
 }
 
 /**
- * 对「数据项」应用单条逐项规则（rename / setValue / mapTo）：
- * - 数组 → 逐项递归（item 指向每个元素）；
- * - 单对象 → 直接应用（mapTo 返回投影后的新对象，其余原地修改）；
- * - 非对象值（string/number 等）→ 原样返回；
- * - 单条规则对单个 item 的异常仅 console.warn 并跳过，不影响其他项。
+ * 对单个数据项应用一条逐项规则（数组逐项递归、单对象直接应用、非对象原样返回），
+ * children 数组按同一规则递归；单项异常只 warn 并跳过。
  */
 function applyItemRule(node: any, rule: ApiTransform, baseContext: Record<string, any>): any {
   if (node == null || typeof node !== 'object') return node;
@@ -81,10 +78,23 @@ function applyItemRule(node: any, rule: ApiTransform, baseContext: Record<string
     return node;
   }
   try {
+    if (rule.type === 'mapTo') {
+      const projected = applyMapTo(node, rule.mapping);
+      // 映射表没写到 children 时，投影会把子树丢掉：从源节点补回，并按同一映射递归投影；
+      // 映射表自己写了 children 的，也把子树按同一映射处理一遍
+      if (!has(projected, 'children') && Array.isArray(node.children)) {
+        projected.children = applyItemRule(node.children, rule, baseContext);
+      } else if (Array.isArray(projected.children)) {
+        projected.children = applyItemRule(projected.children, rule, baseContext);
+      }
+      return projected;
+    }
     const itemContext = { ...baseContext, item: node };
     if (rule.type === 'rename') applyRename(node, rule.from, rule.to);
     else if (rule.type === 'setValue') applySetValue(node, rule.field, rule.value, itemContext);
-    else if (rule.type === 'mapTo') return applyMapTo(node, rule.mapping);
+    // children 子节点套用同一规则，嵌套数据才不会只处理第一层
+    if (Array.isArray(node.children)) node.children = applyItemRule(node.children, rule, baseContext);
+    return node;
   } catch (error) {
     console.warn('[applyTransforms] 规则执行失败，已跳过：', rule, error);
   }
@@ -92,12 +102,9 @@ function applyItemRule(node: any, rule: ApiTransform, baseContext: Record<string
 }
 
 /**
- * 对数据执行转换管道（纯函数，不改动入参与 dataStore 原始数据）：
- * - 多条按声明顺序执行，前一条结果作为后一条入参；
- * - 内部 cloneDeep，绝不修改入参引用；空转换直接返回原数据（不 clone，与无转换行为一致）；
- * - rename / setValue / mapTo 为逐项规则（数组逐项、单对象直接、mapTo 投影为新对象）；
- * - toDict 为整数组折叠规则（仅对数组生效，前一步是对象/标量时跳过并告警）；
- * - 每条规则可选 `path`：操作 sourceField 提取后的子路径，不影响其他字段。
+ * 执行转换管道（纯函数，不改动入参与 dataStore 原始数据）：
+ * 多条按声明顺序串联，内部 cloneDeep；rename/setValue/mapTo 逐项并对 children 递归，
+ * toDict 只对数组折叠；每条规则可选 `path` 作用于子路径。
  */
 export function applyTransforms(
   data: any,

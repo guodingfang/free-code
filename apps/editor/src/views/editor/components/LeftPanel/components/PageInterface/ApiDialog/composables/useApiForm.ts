@@ -97,7 +97,7 @@ export function useApiForm(options: { data: () => ApiDefinition | null }): ApiFo
         msg: form.resultMsg || 'msg',
       };
       // Mock：开关只在开启时写字段（关闭即删除）；数据体始终从草稿重建，
-      // 这样清空 mock 也能真正落库为空（旧逻辑「保留既有 mockData」会让清空失效）。
+      // 这样清空 mock 也能真正落库为空。
       if (form.useMock) definition.useMock = true;
       const mockData = parseJson(form.mockDataText);
       if (mockData !== undefined) definition.mockData = mockData;

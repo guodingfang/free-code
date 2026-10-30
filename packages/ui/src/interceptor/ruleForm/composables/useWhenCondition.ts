@@ -55,10 +55,7 @@ export function useWhenCondition(options: WhenConditionOptions): WhenConditionAp
   const showCustomWhen = computed(() => whenCustom.value);
 
   /**
-   * 条件合法性：非空且解析失败时预警。
-   * 运行时对解析失败是「按恒真放行」（见 @free-code/store passWhen），
-   * 所以写错条件不会报错、只会让规则对所有情况生效 —— 必须在编辑期暴露出来。
-   * 用空 context 试算：标识符取到 undefined 不影响「能否解析」。
+   * 条件合法性：运行时解析失败会「按恒真放行」（见 @free-code/store passWhen），必须在编辑期暴露。
    */
   const whenError = computed(() => {
     const whenExpr = options.draft.value.when;

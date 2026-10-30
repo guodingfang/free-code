@@ -1,9 +1,4 @@
-/**
- * 页面配置和属性值
- */
-
 export default {
-  // 页面属性配置JSON
   attrs: [
     {
       key: 'PageSet',
@@ -40,14 +35,12 @@ export default {
       sourceField: '',
     },
   },
-  // 组件事件
   events: [
     {
       value: 'onLoad',
       name: '初始化事件',
     },
   ],
-  // 插槽声明
   slots: [
     {
       name: 'header',

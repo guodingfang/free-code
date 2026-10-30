@@ -117,7 +117,6 @@ function pickMetrics(metrics: PageMetrics): Record<string, unknown> {
   return projected;
 }
 
-/** 诊断请求的 context：问题清单为主，页面规模与运行结果做背景；错误优先并截断 */
 export function buildDiagnoseContext(input: DiagnoseContextInput): Record<string, unknown> {
   const sorted = [...input.issues].sort((left, right) => SEVERITY_RANK[left.severity] - SEVERITY_RANK[right.severity]);
   const issues = sorted.slice(0, MAX_ISSUES).map(projectIssue);

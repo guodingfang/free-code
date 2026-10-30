@@ -26,7 +26,6 @@ export namespace LogApi {
   }
 }
 
-/** 日志列表（关键字/动作筛选 + 分页） */
 export async function getLogListApi(params: LogApi.ListQuery): Promise<ListResult<LogItem>> {
   return withTotal(await requestClient.post<WirePage<LogApi.LogVO>>('/logs/list', params));
 }

@@ -37,7 +37,7 @@ export default defineComponent({
                   <div class={ruleRowClass}>
                     <DragHandle drag={drag} />
                     <span class={ruleIndexClass}>{index + 1}</span>
-                    {/* ElTooltip 会把落点包成一层触发器，flex 撑满要挂在外层（与旧实现一致） */}
+                    {/* ElTooltip 会把落点包成一层触发器，flex 撑满要挂在外层 */}
                     <ElTooltip
                       content={transforms.getRuleSummary(rule)}
                       effect="dark"
@@ -79,7 +79,9 @@ export default defineComponent({
               <Plus size={13} strokeWidth={2} />
               添加转换规则
             </button>
-            <div class={hintClass}>按顺序执行，不改动原始数据源；拖拽左侧把手可调整顺序。</div>
+            <div class={hintClass}>
+              按顺序执行，不改动原始数据源；嵌套数据的 children 会逐层套用同一规则；拖拽把手可调整顺序。
+            </div>
           </div>
         </>
       );

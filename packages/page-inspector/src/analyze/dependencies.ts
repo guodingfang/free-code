@@ -14,7 +14,7 @@ const SOURCE_TYPE_LABELS: Record<string, string> = {
   expression: '表达式',
 };
 
-/** 默认值预览：最多 40 字符，避免把整段 mock 数据塞进依赖行 */
+/** 最多 40 字符，避免把整段 mock 数据塞进依赖行 */
 function formatValuePreview(value: any): string {
   if (value === undefined) return '';
   let text: string;
@@ -35,12 +35,8 @@ interface DependencyDefinition {
 }
 
 /**
- * 把引用记录与页面中的资产定义对齐，产出四个依赖分组：
- * 接口 / 变量 / 字典 / 样式集。
- *
- * - 定义侧存在、引用侧为 0 → `unused`
- * - 引用侧存在、定义侧为 0 → `defined: false`（悬空引用，追加在分组末尾）
- * - 样式集目录可能没传入（未加载完）：此时不做悬空判定，只展示 id
+ * 有定义无引用 → `unused`；有引用无定义 → `defined: false`（悬空，追加在分组末尾）。
+ * 样式集目录可能未加载完：此时不做悬空判定，只展示 id。
  */
 export function buildDependencies(
   snapshot: PageInspectorSnapshot,

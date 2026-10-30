@@ -77,7 +77,7 @@ export function assembleRequest({
   }
 
   // 模块环境配置（当前环境那一份）：url 前缀映射 / timeout / headers 都来自这里。
-  // 未配置（当前环境是空对象、或页面没有归属模块）时完全退回页面级配置，行为与过去一致。
+  // 未配置（当前环境是空对象、或页面没有归属模块）时完全退回页面级配置。
   const requestModuleId = resolveRequestModuleId(pageModuleId, definition);
   const moduleEnv = resolveModuleEnv(requestModuleId ? moduleEnvs[requestModuleId] : undefined, requestConfig.env);
 

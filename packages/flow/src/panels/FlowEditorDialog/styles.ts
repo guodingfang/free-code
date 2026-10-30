@@ -6,10 +6,8 @@ import '@vue-flow/controls/dist/style.css';
 import '@vue-flow/minimap/dist/style.css';
 
 /**
- * 全屏弹窗：ElDialog 的 class 会直接落在 `.el-dialog` 节点上（EP dialog-content 根元素），
- * 因此容器级规则用 `&` 命中自身（写 `& .el-dialog` 是后代选择器永远不会生效）。
- * 布局：.el-dialog(100% 高度 flex column) → header(定高) + body(flex:1) → canvasArea(flex:1) → flowWrap(flex:1)。
- * 每层 flex 子项都要 min-height:0，否则内容会把弹窗撑高而不是填满。
+ * ElDialog 的 class 直接落在 `.el-dialog` 上，容器级规则须用 `&` 命中自身（`& .el-dialog` 是后代选择器，永不生效）。
+ * 布局：.el-dialog(flex column) → header + body → canvasArea → flowWrap，每层 flex 子项都要 min-height:0。
  */
 export const dialogClass = css({
   display: 'flex',

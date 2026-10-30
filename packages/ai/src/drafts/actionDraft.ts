@@ -74,7 +74,6 @@ function summarize(action: Action, apiName: (apiId: string) => string): string {
   return `重置变量 ${paths.join('、') || '（未指定）'}`;
 }
 
-/** 组装 context：组件 / 事件 / 当前动作链 + 可用的接口与变量 */
 export function buildActionContext(input: ActionContextInput): Record<string, unknown> {
   const apis = input.apis || {};
   const apiList = Object.entries(apis)

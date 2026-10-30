@@ -69,7 +69,6 @@ export function useApiDialog(
     writes: () => formApi.form.variableWrites,
   });
 
-  // —— Mock 数据 ——
   // 草稿即真值：开关与 JSON 文本都由表单承载，保存时 toDef 统一落库；
   // 即时错误既给面板内联提示，也是保存前的拦截条件（非法 JSON 不落库）。
   const mockError = computed(() => mockDataError(formApi.form.useMock, formApi.form.mockDataText));
@@ -98,7 +97,6 @@ export function useApiDialog(
     navigation.ensureTab();
   };
 
-  // 打开时初始化草稿
   watch(
     () => props.modelValue,
     (visible) => {

@@ -116,7 +116,6 @@ export function playEffectOnce(target: HTMLElement, config: EffectConfig): void 
 
 /**
  * 元素交互效果指令。
- *
  * 只要元素有 effect 配置就必须始终挂载（编辑态传 `enabled: false`）：
  * Vue 只在挂载时执行 mounted，条件式挂载会让「切到预览」不补跑。
  */

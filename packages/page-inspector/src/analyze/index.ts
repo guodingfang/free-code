@@ -10,12 +10,7 @@ export interface AnalyzePageOptions {
   styleSets?: PageInspectorStyleSet[];
 }
 
-/**
- * 页面体检的唯一入口：纯函数，不依赖 Pinia / 组件注册表 / 网络。
- *
- * 调用方把 pageStore 直接传进来即可；分析只读传入的快照，
- * 因此这个包可以脱离编辑器单独测试。
- */
+/** 页面体检唯一入口：纯函数，只读传入快照，不依赖 Pinia / 组件注册表 / 网络，可脱离编辑器单测 */
 export function analyzePage(snapshot: PageInspectorSnapshot, options: AnalyzePageOptions = {}): PageReport {
   const scan = scanPage(snapshot);
   const references = collectReferences(snapshot, scan);

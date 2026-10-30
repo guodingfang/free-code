@@ -8,11 +8,7 @@ import ContractFieldList from './components/ContractFieldList';
 import ContractParamsTable from './components/ContractParamsTable';
 import { addRowClass, emptyClass, paginationClass, rootClass, switchLabelClass } from './styles';
 
-/**
- * 契约编辑器（递归字段树 + 请求参数表）—— @free-code/ui 展示层，无业务副作用。
- * modelValue 为 ApiContract；内部可编辑副本，结构化变更后整体 emit（推断按钮由调用方驱动）。
- * origin 徽标：consumed(消费) sample(样例) manual(手工) stale(失效→页面已不再使用，灰显)。
- */
+// 展示层：内部编辑副本，结构变更后整体 emit（推断按钮由调用方驱动）。
 export default defineComponent({
   name: 'ContractEditor',
   props: {

@@ -5,8 +5,7 @@ import { FLOW_COLORS } from './flowColors';
 
 /**
  * data-mapping 建图：在 page-overview 布局上把 api→组件 粗边按消费槽位展开成字段级连边。
- * 字段边从接口 data-out 扇出到组件底部手柄；命中样例/契约键为实线蓝，未命中红虚线
- * （无样例保守视为命中）。被展开的组件移除粗边，其余保留。纯函数，输出可直接渲染。
+ * 命中样例/契约键为实线蓝、未命中红虚线（无样例保守视为命中）；纯函数。
  */
 
 // 字段映射连边语义色（与数据绑定边同色；未命中用告警红）
@@ -37,7 +36,7 @@ export function buildDataMapping(source: PageOverviewSource = {}): DataMappingRe
   });
   const dataNodes = base.nodes.filter((node) => node.type !== 'componentNode');
 
-  // ---- 1) 每条 coarse bind 边 → (组件 → api) 主绑定 ----
+  // 1) 每条 coarse bind 边 → (组件 → api) 主绑定
   const bindingsByComponent = new Map<string, { edgeId: string; apiId: string; sourceField: string }>();
   base.edges.forEach((edge) => {
     const id = String(edge.id || '');
@@ -50,7 +49,7 @@ export function buildDataMapping(source: PageOverviewSource = {}): DataMappingRe
     bindingsByComponent.set(elId, { edgeId: id, apiId, sourceField: String(edge.label ?? '') });
   });
 
-  // ---- 2) 结构化组件的字段级槽位展开（含 handle 错位 & resolved） ----
+  // 2) 结构化组件的字段级槽位展开（含 handle 错位 & resolved）
   const apiFields: Record<string, string[]> = {};
   const candidatesOf = (apiId: string): string[] => {
     if (!apiFields[apiId]) apiFields[apiId] = contractCandidatesOf(apis[apiId], apiStates[apiId]?.data);
@@ -106,7 +105,7 @@ export function buildDataMapping(source: PageOverviewSource = {}): DataMappingRe
     expanded.set(elId, spots);
   });
 
-  // ---- 3) 组件节点补上底部字段手柄 ----
+  // 3) 组件节点补上底部字段手柄
   componentNodes.forEach((componentNode) => {
     const elId = componentNode.data?.config?.id as string | undefined;
     const spots = elId ? expanded.get(elId) : undefined;
@@ -123,7 +122,7 @@ export function buildDataMapping(source: PageOverviewSource = {}): DataMappingRe
     };
   });
 
-  // ---- 4) 连线：剔除被展开组件的 coarse 边，加入字段级边 ----
+  // 4) 连线：剔除被展开组件的 coarse 边，加入字段级边
   const dropCoarse = new Set<string>();
   expanded.forEach((_, elId) => {
     const binding = bindingsByComponent.get(elId);

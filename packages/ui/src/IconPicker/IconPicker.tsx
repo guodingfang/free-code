@@ -5,23 +5,16 @@ import { useIconPicker } from './composables/useIconPicker';
 import PickerPanel from './components/PickerPanel';
 import { pickerBtnClass, previewClass, rootClass } from './styles';
 
-/**
- * 图标选择器（输入框 + 图标网格弹层）。候选按 prefix 从 iconify collection 接口拉取
- * （见 iconCollections.ts），宿主可经 `icons` 传本地兜底清单（排在前面）。
- * 输入框始终可手填（iconfont / 私有集）；值为 `prefix:name`，后端别的写法由宿主转换。
- */
+/** 图标选择器：值为 `prefix:name`，输入框始终可手填（iconfont / 私有集），后端别的写法由宿主转换 */
 export default defineComponent({
   name: 'IconPicker',
   props: {
-    /** 当前图标名，形如 `ep:box` */
     modelValue: { type: String, default: '' },
-    /** 在线拉取的 iconify 集合前缀 */
     prefix: { type: String, default: 'ep' },
     /** 本地兜底候选（完整名，如 `ep:document`），永远排在在线结果之前 */
     icons: { type: Array as PropType<string[]>, default: () => [] },
     /** 是否请求 iconify 集合接口（离线场景可关掉，只留 `icons` 与手输） */
     autoFetch: { type: Boolean, default: true },
-    /** 每页图标数（6 列） */
     pageSize: { type: Number, default: 40 },
     placeholder: { type: String, default: '选择或输入图标名，如 ep:box' },
     disabled: { type: Boolean, default: false },

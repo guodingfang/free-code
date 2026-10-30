@@ -11,12 +11,14 @@ import {
   headerMainCss,
   overlayCss,
   splitLineCss,
+  subtitleCss,
+  titleCss,
 } from './styles';
 import { readFieldText } from '../shared/fieldAccess';
 
 /**
  * 场景级卡片容器（对齐 TablePro / ChartPro 的「保留结构，API 填数」）：
- * 容器能力 = 头部 / 内容 / 底部插槽 + 折叠 + 毛玻璃；
+ * 容器能力 = 头部 / 内容 / 底部插槽 + 折叠；
  * 额外支持绑定 config.api 后，标题 / 副标题 / 正文按字段名从接口数据中取值，
  * 并在加载中 / 失败时给出覆盖层。未绑定数据源时就是一个普通卡片容器。
  */
@@ -48,7 +50,10 @@ export default defineComponent<ComponentType & { componentRef: any }>({
     const titleText = computed(
       () => readFieldText(sourceData.value, cardProps.value.titleField) || cardProps.value.title || '',
     );
-    const subtitleText = computed(() => readFieldText(sourceData.value, cardProps.value.subtitleField));
+    /** 副标题：数据源字段优先，取不到回落静态 subtitle */
+    const subtitleText = computed(
+      () => readFieldText(sourceData.value, cardProps.value.subtitleField) || cardProps.value.subtitle || '',
+    );
     const contentText = computed(() => readFieldText(sourceData.value, cardProps.value.contentField));
 
     const toggleCollapsed = () => {
@@ -66,8 +71,11 @@ export default defineComponent<ComponentType & { componentRef: any }>({
       const { id, type, componentRef, config } = props;
       const settings = cardProps.value;
 
-      // 头部显示条件：showHeader 开启，且标题取到了值或存在 header 插槽内容
-      const showHeader = settings.showHeader !== false && (!!titleText.value || !!slots.header);
+      // 头部：标题 / 副标题跟着「显示头部」走；头部插槽再额外受「显示头部插槽」控制
+      const hasTitle = !!titleText.value;
+      const hasSubtitle = !!subtitleText.value;
+      const showHeaderSlot = settings.showSlotHeader !== false;
+      const showHeader = settings.showHeader !== false && (hasTitle || hasSubtitle || showHeaderSlot);
       const showSplitLine = settings.showHeaderSplitLine && !hideSplitLine.value;
       const bodyContent = slots?.default?.();
       const hasBodyContent = Array.isArray(bodyContent) ? bodyContent.length > 0 : !!bodyContent;
@@ -77,16 +85,17 @@ export default defineComponent<ComponentType & { componentRef: any }>({
       return (
         <div
           ref={componentRef}
-          class={cardCss(!!settings.glassCard)}
+          class={cardCss()}
           style={{ position: 'relative', ...config?.style }}
           data-id={id}
           data-type={type}
         >
-          {settings.showSlotHeader && showHeader && (
+          {showHeader && (
             <div class={headerCss}>
               <div class={headerMainCss}>
-                {slots.header ? slots.header() : <span class="cardpro-title">{titleText.value}</span>}
-                {subtitleText.value && <span class="cardpro-subtitle">{subtitleText.value}</span>}
+                {hasTitle && <span class={titleCss}>{titleText.value}</span>}
+                {hasSubtitle && <span class={subtitleCss}>{subtitleText.value}</span>}
+                {showHeaderSlot && slots.header?.()}
                 {settings.allowCollapse && (
                   <div class={collapseButtonCss} onClick={toggleCollapsed}>
                     <span>{collapsed.value ? '展开' : '收起'}</span>

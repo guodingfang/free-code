@@ -43,6 +43,8 @@ const definitions = {
     autoLoadElementId: 'el_deleted',
   },
   api_manual: { id: 'api_manual', name: '手工加载', sourceType: 'api', autoLoad: false, url: '/manual' },
+  // 组件 config.api 绑定：非 autoLoad，但组件挂载时由 ensureLoaded 立即加载，自检要一并重放
+  api_select: { id: 'api_select', name: '下拉选项', sourceType: 'api', autoLoad: false, url: '/select-options' },
   api_mock: { id: 'api_mock', name: 'Mock 接口', sourceType: 'api', autoLoad: true, useMock: true },
   api_expression: {
     id: 'api_expression',
@@ -72,6 +74,8 @@ const page = {
     { id: 'el_empty_table', type: 'TablePro' },
     { id: 'el_button', type: 'Button' },
     { id: 'el_broken_button', type: 'Button' },
+    { id: 'el_select', type: 'Select' },
+    { id: 'el_missing_binding', type: 'Select' },
   ],
   elementsMap: {
     el_table: { id: 'el_table', type: 'TablePro', name: '订单表格', config: { api: { apiId: 'api_network' } } },
@@ -86,6 +90,19 @@ const page = {
       type: 'Text',
       name: '标题文本',
       config: { props: { text: '{{ vars.missingVariable }}' } },
+    },
+    el_select: {
+      id: 'el_select',
+      type: 'Select',
+      name: '下拉框',
+      config: { api: { apiId: 'api_select' } },
+    },
+    // 绑定的数据源已被删除：运行时 ensureLoaded 会拿到「未找到数据源」，报告里要能定位到它
+    el_missing_binding: {
+      id: 'el_missing_binding',
+      type: 'Select',
+      name: '失效绑定下拉框',
+      config: { api: { apiId: 'api_deleted' } },
     },
     el_button: {
       id: 'el_button',
@@ -123,10 +140,13 @@ const page = {
 
 const preflight = buildRuntimeSelfCheckPreflight(page, 'dev', definitions);
 assert.equal(preflight.autoLoadCount, 8, `autoLoad 计数不对：${preflight.autoLoadCount}`);
-assert.equal(preflight.realRequestCount, 6, `真实请求计数不对：${preflight.realRequestCount}`);
+// 真实请求口径含组件绑定：autoLoad 的 6 个 + 下拉框选项 1 个
+assert.equal(preflight.realRequestCount, 7, `真实请求计数不对：${preflight.realRequestCount}`);
 assert.equal(preflight.mockCount, 1);
 assert.equal(preflight.expressionCount, 1);
 assert.equal(preflight.mountedCount, 1);
+assert.equal(preflight.boundCount, 2, `组件绑定计数不对：${preflight.boundCount}`);
+assert.deepEqual(preflight.boundNames, ['下拉选项', 'api_deleted'], `组件绑定清单不对：${preflight.boundNames}`);
 assert.deepEqual(preflight.skippedNames, ['挂载目标丢失'], `跳过的数据源不对：${preflight.skippedNames}`);
 assert.equal(preflight.eventCount, 2, `事件计数不对：${preflight.eventCount}`);
 assert.equal(preflight.writeActionCount, 1, `写请求动作计数不对：${preflight.writeActionCount}`);
@@ -138,9 +158,10 @@ assert.deepEqual(
 console.log('✓ 预检统计：autoLoad / 真实请求 / Mock / 表达式 / 挂载型 / 跳过 / 事件 / 写请求');
 
 const selection = selectRuntimeSelfCheckApiIds(page, definitions);
-assert.equal(selection.replayApiIds.length, 7);
+assert.equal(selection.replayApiIds.length, 9, `重放数量不对：${selection.replayApiIds.length}`);
 assert.deepEqual(selection.skippedApiIds, ['api_orphan']);
-console.log('✓ 重放列表排除挂载目标已删除的数据源');
+assert.deepEqual(selection.boundApiIds, ['api_select', 'api_deleted'], '组件绑定的数据源应进入重放列表');
+console.log('✓ 重放列表：排除挂载目标已删除的数据源，并纳入组件绑定的非 autoLoad 数据源');
 
 const now = Date.now();
 const probe = {
@@ -170,6 +191,16 @@ const probe = {
     api_mock: { apiId: 'api_mock', startedAt: now, finishedAt: now + 10, status: 'ok' },
     // 事件触发的非 autoLoad 数据源：一条成功、一条失败
     api_manual: { apiId: 'api_manual', startedAt: now, finishedAt: now + 30, status: 'ok' },
+    // 组件绑定：一个挂载即加载成功，一个绑定到已删除的数据源
+    api_select: { apiId: 'api_select', startedAt: now, finishedAt: now + 25, status: 'ok' },
+    api_deleted: {
+      apiId: 'api_deleted',
+      startedAt: now,
+      finishedAt: now + 5,
+      status: 'failed',
+      message: '未找到数据源: api_deleted',
+      errorName: 'Error',
+    },
     api_event_fail: {
       apiId: 'api_event_fail',
       startedAt: now,
@@ -220,6 +251,13 @@ const states = {
   api_mock: { loading: false, data: { total: 3 }, rawData: {}, error: undefined },
   api_manual: { loading: false, data: [{ id: 9 }], rawData: {}, error: undefined },
   api_event_fail: { loading: false, data: undefined, rawData: undefined, error: new Error('500') },
+  api_select: {
+    loading: false,
+    data: [{ label: '选项 A', value: 'a' }],
+    rawData: {},
+    error: undefined,
+  },
+  api_deleted: { loading: false, data: undefined, rawData: undefined, error: '未找到数据源: api_deleted' },
 };
 
 const report = buildRuntimeSelfCheckReport({
@@ -252,14 +290,17 @@ const report = buildRuntimeSelfCheckReport({
 const issuesById = new Map(report.issues.map((issue) => [issue.id, issue]));
 const requestsById = new Map(report.requests.map((request) => [request.apiId, request]));
 
-assert.equal(report.requests.length, 10, `结果表条目数不对：${report.requests.length}`);
+assert.equal(report.requests.length, 12, `结果表条目数不对：${report.requests.length}`);
 assert.equal(requestsById.get('api_orphan').status, 'skipped');
 assert.equal(requestsById.get('api_pending').status, 'pending');
 assert.equal(requestsById.get('api_network').status, 'failed');
 assert.equal(requestsById.get('api_ok').dataShape, '数组 · 2 条');
 assert.equal(requestsById.get('api_ok').durationMs, 40);
 assert.equal(requestsById.get('api_ok').trigger, 'autoLoad');
-console.log('✓ 结果表：成功 / 失败 / 未完成 / 跳过与数据形状');
+assert.equal(requestsById.get('api_select').trigger, 'binding', '组件绑定的数据源应标 binding');
+assert.equal(requestsById.get('api_select').status, 'ok');
+assert.equal(requestsById.get('api_deleted').trigger, 'binding');
+console.log('✓ 结果表：成功 / 失败 / 未完成 / 跳过与数据形状，组件绑定单独分组');
 
 const networkIssue = issuesById.get('runtime:api:api_network');
 assert.ok(networkIssue, '缺少网络失败问题');
@@ -278,6 +319,15 @@ assert.equal(emptyIssue.severity, 'warning');
 assert.equal(emptyIssue.kind, 'binding');
 assert.equal(emptyIssue.elementId, 'el_empty_table');
 console.log('✓ 成功但返回空数据 → warning，定位到引用组件');
+
+// 组件绑定的数据源失败：单独归类，并定位到绑定它的组件
+const bindingIssue = issuesById.get('runtime:binding-api:api_deleted');
+assert.ok(bindingIssue, '缺少组件绑定数据源的失败问题');
+assert.equal(bindingIssue.severity, 'error');
+assert.equal(bindingIssue.kind, 'api');
+assert.equal(bindingIssue.elementId, 'el_missing_binding', '应定位到绑定它的组件');
+assert.match(bindingIssue.title, /组件绑定的接口加载失败/);
+console.log('✓ 组件绑定的数据源：结果单独成行，失败归到绑定它的组件');
 
 const pendingIssue = issuesById.get('runtime:pending:api_pending');
 assert.ok(pendingIssue, '缺少未完成问题');

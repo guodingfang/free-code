@@ -19,7 +19,6 @@ const dividerClass = css({
   background: 'var(--border-color-light)',
 });
 
-/** 面板顶部的操作行（新增 / 导入 / 多选 / 批量操作） */
 export const PanelToolbar = defineComponent({
   name: 'PanelToolbar',
   setup(_, { slots }) {
@@ -27,5 +26,4 @@ export const PanelToolbar = defineComponent({
   },
 });
 
-/** 操作行里的竖直分隔线 */
 export const PanelDivider = () => <span class={dividerClass} />;

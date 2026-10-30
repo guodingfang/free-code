@@ -232,7 +232,6 @@ export function parseCopyDraft(done: AiStreamDone, targets: CopyTarget[]): AiDra
   return { value: null, error: 'AI 没有返回可解析的 JSON 文案列表' };
 }
 
-/** 预览：逐条展示「旧 → 新」，比裸 JSON 更容易确认 */
 export function formatCopyPreview(value: unknown): string {
   const draft = value as CopyDraft | null;
   const items = draft?.items || [];

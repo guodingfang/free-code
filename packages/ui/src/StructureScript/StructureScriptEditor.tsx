@@ -79,7 +79,6 @@ const toneClassOf = (tone: StatusTone): string => {
 
 const truncate = (value: string, limit: number): string => (value.length > limit ? `${value.slice(0, limit)}…` : value);
 
-/** 值的简短展示（变量当前值 / 字段名等），过长截断 */
 const previewOf = (value: unknown): string => {
   try {
     const text = JSON.stringify(value);
@@ -89,7 +88,6 @@ const previewOf = (value: unknown): string => {
   }
 };
 
-/** 变量类型小标签用的粗分类 */
 const typeOf = (value: unknown): string => {
   if (Array.isArray(value)) return 'array';
   if (value === null) return 'null';
@@ -97,10 +95,8 @@ const typeOf = (value: unknown): string => {
 };
 
 /**
- * 「结构脚本」编辑器（宿主提供上下文）。脚本求值返回数组，等价于 columns / grids；
- * 可用 vars / apis / data / rows / base / props，留空或报错则回落可视化配置。
- * 只依赖 props（modelValue / target / context / rowKeys），上下文收集由宿主做，
- * 使 ui 不依赖 store / components。只有「保存」emit，取消不影响已存脚本。
+ * 结构脚本编辑器（宿主提供上下文）：脚本求值返回数组，等价于 columns / grids，留空或报错则回落可视化配置；
+ * 上下文收集由宿主做，使 ui 不依赖 store / components，只有「保存」emit，取消不影响已存脚本。
  */
 export const StructureScriptEditor = defineComponent({
   name: 'StructureScriptEditor',
@@ -112,7 +108,6 @@ export const StructureScriptEditor = defineComponent({
     context: { type: Object as PropType<StructureScriptContext>, default: () => EMPTY_CONTEXT },
     /** 数据行字段候选（来自接口返回，脚本里写 rows[0].字段名） */
     rowKeys: { type: Array as PropType<string[]>, default: () => [] },
-    /** 区块标题，默认「结构脚本」 */
     title: { type: String, default: '结构脚本' },
     /** 标题下方的一句说明（宿主按所在区块写，例如放在「列配置」里时说明与列的关系） */
     hint: { type: String, default: '' },
@@ -127,7 +122,6 @@ export const StructureScriptEditor = defineComponent({
 
     const savedSource = computed(() => String(props.modelValue ?? ''));
     const hasScript = computed(() => Boolean(savedSource.value.trim()));
-    /** 有脚本 + 未停用 = 真正参与渲染 */
     const enabledFlag = computed(() => props.enabled !== false);
     const active = computed(() => hasScript.value && enabledFlag.value);
     const visible = ref(false);
@@ -136,7 +130,6 @@ export const StructureScriptEditor = defineComponent({
 
     const context = computed<StructureScriptContext>(() => props.context || EMPTY_CONTEXT);
 
-    /** 结构摘要：表格报列数，图表报图表数与系列数 */
     const summaryOf = (value: any[]): string => {
       if (isTable.value) return `返回 ${value.length} ${itemWord.value}`;
       const seriesCount = value.reduce(
@@ -146,7 +139,6 @@ export const StructureScriptEditor = defineComponent({
       return `返回 ${value.length} 个图表 · ${seriesCount} 个系列`;
     };
 
-    /** 校验只有两级：先编译（语法），再用当前上下文试运行一次（是否返回数组） */
     const validate = (source: string, scriptContext: StructureScriptContext): ValidationState => {
       const code = String(source ?? '').trim();
       if (!code) {
@@ -164,10 +156,7 @@ export const StructureScriptEditor = defineComponent({
     const savedValidation = computed(() => validate(savedSource.value, context.value));
     const draftValidation = computed(() => (visible.value ? validate(draft.value, context.value) : null));
 
-    /**
-     * 面板状态：未填写 / 已停用 / 启用（成功或报错）。
-     * 停用时不再试运行 —— 脚本不参与渲染，报错没有意义；错误仍在弹窗里实时校验。
-     */
+    /** 未填写 / 已停用 / 启用；停用时不再试运行 —— 脚本不参与渲染，报错没有意义，错误仍在弹窗里实时校验。 */
     const savedState = computed<{ type: 'success' | 'warning' | 'info'; tag: string; tone: StatusTone; text: string }>(
       () => {
         if (!hasScript.value) {

@@ -81,8 +81,6 @@ export function candidateKeysOfApi(definition: ApiDefinition | undefined, liveDa
   return candidateRowKeys(payloadOfApi(definition, liveData));
 }
 
-// ===== 契约出参样例结构推断（origin='sample'）=====
-
 /** 样例是否「可展示为示例值」（跳过 null / 空串等噪音） */
 const hasExample = (value: unknown): boolean => value !== null && value !== undefined && value !== '';
 

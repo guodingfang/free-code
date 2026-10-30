@@ -21,11 +21,7 @@ import {
   sectionTitleClass,
 } from './styles';
 
-/**
- * 主题设置气泡：明暗模式分段切换 + 预置主题色色板 + 自定义颜色 / 恢复默认。
- *
- * 可见性由外部 ref 控制，同时接住 `update:visible`——否则点空白处 Popover 不会关。
- */
+/** 主题设置气泡：明暗模式切换 + 预置色板 + 自定义颜色 / 恢复默认；可见性接住 `update:visible`，否则点空白处不会关。 */
 export default defineComponent({
   setup(_, { slots }) {
     const theme = useThemePopover();

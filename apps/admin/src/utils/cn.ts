@@ -1,4 +1,3 @@
-/** 可传给 cn 的类名值 */
 export type ClassValue = string | number | false | null | undefined;
 
 /**

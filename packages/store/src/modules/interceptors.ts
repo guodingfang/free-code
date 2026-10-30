@@ -65,8 +65,8 @@ function passWhen(when: string | undefined, context: Record<string, any>): boole
     // 口径与编辑器侧的合法性校验共用 evaluateCondition（含 {{ }} 与裸表达式两种写法）
     return Boolean(evaluateCondition(when, context));
   } catch (error) {
-    // 无法解析（含中文等）按恒真放行，避免误伤存量页面 —— 但不再静默：
-    // 静默恒真会让「条件写错」表现为「条件完全不生效」，极难排查。
+    // 无法解析（含中文等）按恒真放行并告警：静默恒真会让「条件写错」表现为
+    // 「条件完全不生效」，极难排查；告警也避免误伤存量页面。
     console.warn('[interceptors] 生效条件解析失败，已按恒真放行：', when, error);
     return true;
   }
@@ -81,7 +81,7 @@ export function applyBefore(
   for (const rule of activeRules(rules)) {
     if (!passWhen(rule.when, context)) continue;
     const { op } = rule;
-    // 按当前环境选载荷（未配置该环境时回落主值），其余求值逻辑与过去一致
+    // 按当前环境选载荷（未配置该环境时回落主值）
     const payload = pickEnvPayload('value' in rule ? rule.value : undefined, rule.valueByEnv, context.env);
     if (op === 'setHeader') {
       request.headers[rule.key] = String(resolveValue(payload, context) ?? '');

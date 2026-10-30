@@ -103,7 +103,6 @@ export function useTransformForm(options: TransformFormOptions): TransformFormAp
     form.mapping = initialForm.mapping.map((row) => ({ ...row }));
   };
 
-  // ===== 字段映射多选删除（与 PageVar/EventConfig 同模式：删除按钮不常驻，「多选」进入勾选态）=====
   const multi = useMultiSelect(() => form.mapping);
 
   const addMapping = () => form.mapping.push({ target: '', source: '' });

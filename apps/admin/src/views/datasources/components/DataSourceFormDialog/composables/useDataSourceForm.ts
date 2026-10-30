@@ -1,15 +1,18 @@
 import { computed, reactive, ref, watch } from 'vue';
 import { ElMessage } from 'element-plus';
 import type { DataSource, RequestInterceptors } from '@free-code/types';
+import type { ModuleDataSourceDraft } from '@free-code/ai/drafts';
 import { cloneJson, isBodyMethod } from '@free-code/utils';
 import { createDataSourceApi, updateDataSourceApi } from '@/api';
-import { buildPayloadFromForm, createEmptyForm, formFromDataSource } from '../utils';
+import { buildPayloadFromForm, createEmptyForm, formFromDataSource, formFromDraft } from '../utils';
 import type { DataSourceForm } from '../types';
 
 interface DataSourceFormOptions {
   /** 弹窗可见性（getter：composable 只在 setup 中创建一次） */
   visible: () => boolean;
   dataSource: () => DataSource | null;
+  /** AI 生成的草稿：只用于新建，编辑已有数据源时忽略 */
+  draft?: () => ModuleDataSourceDraft | null;
   onSaved: () => void;
   onClose: () => void;
 }
@@ -30,11 +33,12 @@ export const useDataSourceForm = (options: DataSourceFormOptions) => {
    */
   const bodyMethod = computed(() => isBodyMethod(form.method));
 
-  // 每次打开按 dataSource 初始化表单（编辑填充 / 新建清空）
+  // 每次打开按 dataSource / AI 草稿初始化表单（编辑填充 / 新建预填 / 空白新建）
   watch(options.visible, (visible) => {
     if (!visible) return;
     const dataSource = options.dataSource();
-    Object.assign(form, formFromDataSource(dataSource));
+    const draft = dataSource ? null : (options.draft?.() ?? null);
+    Object.assign(form, draft ? formFromDraft(draft) : formFromDataSource(dataSource));
     interceptorsDraft.value = dataSource?.interceptors ? cloneJson(dataSource.interceptors) : null;
     showMockPreview.value = false;
   });

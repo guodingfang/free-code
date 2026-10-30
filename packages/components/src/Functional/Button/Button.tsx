@@ -1,6 +1,6 @@
 import { defineComponent } from 'vue';
 import type { ComponentType } from '@free-code/types';
-import { BaseComponent } from '../../Abstract';
+import { BaseComponent, containerFillStyle } from '../../Abstract';
 import { ElButton } from 'element-plus';
 
 export default defineComponent<ComponentType & { componentRef: any; onClick?: Function }>({
@@ -11,7 +11,7 @@ export default defineComponent<ComponentType & { componentRef: any; onClick?: Fu
       const { label, ...buttonProps } = config.props || {};
       return (
         <div ref={componentRef} style={{ display: 'inline-block', ...config?.style }} data-id={id} data-type={type}>
-          <ElButton {...buttonProps} onClick={() => props.onClick?.()}>
+          <ElButton {...buttonProps} style={containerFillStyle(config?.style)} onClick={() => props.onClick?.()}>
             {label || slots?.default?.()}
           </ElButton>
         </div>

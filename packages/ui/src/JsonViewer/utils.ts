@@ -8,7 +8,6 @@ export interface VjsNode {
   type: string;
 }
 
-// 递归按 key 排序
 export const sortJson = (value: any): any => {
   if (Array.isArray(value)) return value.map(sortJson);
   if (value && typeof value === 'object') {
@@ -49,8 +48,7 @@ export const resolveByPath = (root: any, path: string): any => {
   return current;
 };
 
-// 复制到剪贴板：安全上下文优先用异步 Clipboard API，非安全上下文（如局域网 IP 访问编辑器）
-// 或 API 不可用时降级到隐藏 textarea + execCommand，避免 vue-json-pretty 默认复制的静默失败
+// 安全上下文用 Clipboard API，其余降级到隐藏 textarea + execCommand（避免默认复制静默失败）
 export const copyText = async (text: string): Promise<boolean> => {
   try {
     if (navigator.clipboard && window.isSecureContext) {

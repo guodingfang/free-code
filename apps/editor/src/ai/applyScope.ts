@@ -1,8 +1,6 @@
 /**
  * AI 结果的局部应用：只把选中元素的子树替换进当前页面，页面其他部分保持不动。
- *
- * 模型改的是「整页」（后端 page_modify 约定），但用户选中的是一个组件，
- * 应用时必须把改动收窄回选区，否则一次小调整会把并发编辑的其他区域一起覆盖。
+ * 模型改的是「整页」，但用户选中的是一个组件；不收窄回选区，一次小调整就会把并发编辑的其他区域一起覆盖。
  */
 import type { ComItemType, ComponentEntryType } from '@free-code/types';
 import { collectDescendantIds, findNodeById } from '@free-code/store/src/modules/editor/treeUtils';

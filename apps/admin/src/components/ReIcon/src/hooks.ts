@@ -3,15 +3,9 @@ import { h, defineComponent, type Component } from "vue";
 import { FontIcon, IconifyIconOnline, IconifyIconOffline } from "../index";
 import { resolveMenuIcon } from "./menuIcons";
 
-/**
- * 支持 `iconfont`、自定义 `svg` 以及 `iconify` 中所有的图标
- * @see 点击查看文档图标篇 {@link https://pure-admin.cn/pages/icon/}
- * @param icon 必传 图标
- * @param attrs 可选 iconType 属性
- * @returns Component
- */
+/** 渲染图标：支持 iconfont、自定义 svg 与 iconify。@see https://pure-admin.cn/pages/icon/ */
 export function useRenderIcon(icon: any, attrs?: iconType): Component {
-  // 菜单图标：优先用本地 lucide 图标表（见 menuIcons.ts），解析不出来再走下面的老逻辑
+  // 菜单图标优先查本地 lucide 表（见 menuIcons.ts），解析不出来再走下面的老逻辑
   if (typeof icon === "string") {
     const localIcon = resolveMenuIcon(icon);
     if (localIcon) {
@@ -24,11 +18,8 @@ export function useRenderIcon(icon: any, attrs?: iconType): Component {
     }
   }
 
-  // iconfont
   const ifReg = /^IF-/;
-  // typeof icon === "function" 属于SVG
   if (ifReg.test(icon)) {
-    // iconfont
     const name = icon.split(ifReg)[1];
     const iconName = name.slice(
       0,
@@ -46,7 +37,6 @@ export function useRenderIcon(icon: any, attrs?: iconType): Component {
       }
     });
   } else if (typeof icon === "function" || typeof icon?.render === "function") {
-    // svg
     return attrs ? h(icon, { ...attrs }) : icon;
   } else if (typeof icon === "object") {
     return defineComponent({
@@ -59,7 +49,7 @@ export function useRenderIcon(icon: any, attrs?: iconType): Component {
       }
     });
   } else {
-    // 通过是否存在 : 符号来判断是在线还是本地图标，存在即是在线图标，反之
+    // 含 `:` 走在线图标，否则走本地
     return defineComponent({
       name: "Icon",
       render() {

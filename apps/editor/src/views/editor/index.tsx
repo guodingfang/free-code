@@ -50,8 +50,7 @@ export default defineComponent({
       const pageId = route.query.pageId as string | undefined;
       try {
         const payload = await bootstrapEditor(pageId);
-        // 指定了 pageId 却拿不到工作副本（回落演示数据或连演示数据都没有）时才提示，
-        // 与改造前的提示时机一致
+        // 指定了 pageId 却拿不到工作副本（回落演示数据或连演示数据都没有）时才提示
         if (pageId && (!payload || payload.source === 'demo')) {
           ElMessage.warning('页面加载失败，使用演示数据');
         }

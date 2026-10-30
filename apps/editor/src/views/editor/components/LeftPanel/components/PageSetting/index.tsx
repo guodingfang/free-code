@@ -8,7 +8,6 @@ import PageStyleSetConfig from '@/components/PageStyleSetConfig';
 /**
  * 左侧「设置」面板。左栏最窄 310px：只读信息用 bordered ElDescriptions，
  * 可编辑字段用「标签在上」竖排。内容仅：页面信息 / 页面样式 / 当前环境 / 页面级拦截器。
- * 系统级只读信息与外观配置已移除（外观统一走样式集与 token，接口/变量/字典有各自 tab）。
  */
 const rootClass =
   'flex flex-col pb-5 [&>div+div]:mt-4 [&>div+div]:pt-4 [&>div+div]:border-t [&>div+div]:border-border-light';
@@ -81,7 +80,6 @@ export default defineComponent({
               </ElDescriptions>
             </div>
 
-            {/* 页面样式集 */}
             <div class={sectionClass}>
               <SectionTitle>页面样式</SectionTitle>
               <PageStyleSetConfig compact showHeader={false} />
@@ -130,7 +128,6 @@ export default defineComponent({
               ) : null}
             </div>
 
-            {/* 页面级请求拦截器 */}
             <div class={sectionClass}>
               <SectionTitle>页面级请求拦截器</SectionTitle>
               <div class={hintClass}>对本页全部接口生效，整体生效链见接口弹窗的「拦截器」Tab。</div>

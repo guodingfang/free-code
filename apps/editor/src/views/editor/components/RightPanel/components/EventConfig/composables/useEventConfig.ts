@@ -22,14 +22,12 @@ export interface EventConfigApi {
   /** 数据源 id → 名称（动作摘要显示接口名，找不到时调用方回退显示 id） */
   apiNameOf: (apiId: string) => string | undefined;
 
-  // —— 动作编辑弹窗 ——
   editState: Ref<{ event: { value: string; name: string }; index: number; isNew: boolean } | null>;
   currentAction: ComputedRef<any>;
   openEdit: (event: { value: string; name: string }, index: number) => void;
   closeEdit: () => void;
   onSaved: (payload: { type: string; params: Record<string, any> }) => void;
 
-  // —— 动作新增 / 排序 / 流程编排 ——
   addAction: (event: { value: string; name: string }) => void;
   handleActionReorder: (eventValue: string, from: number, to: number) => void;
   openFlowEditor: (event: { value: string; name: string }) => void;
@@ -37,7 +35,6 @@ export interface EventConfigApi {
   flowSource: Ref<any>;
   handleFlowSave: (payload: { mode: FlowMode; nodes: any[]; edges: any[] }) => void;
 
-  // —— 卡内多选删除（按事件作用域） ——
   inMulti: (eventValue: string) => boolean;
   isChecked: (eventValue: string, index: number) => boolean;
   selectedCount: (eventValue: string) => number;
@@ -58,7 +55,6 @@ export function useEventConfig(): EventConfigApi {
 
   const apiNameOf = (apiId: string): string | undefined => pageStore.apis?.[apiId]?.name;
 
-  // ===== 流程编辑器状态 =====
   const flowVisible = ref(false);
   const flowSource = ref<any>(null);
 
@@ -90,7 +86,6 @@ export function useEventConfig(): EventConfigApi {
     flowVisible.value = false;
   };
 
-  // ===== 编辑弹窗状态 =====
   /** isNew=true 表示「添加动作」：不落库，点保存才 push 进 events，取消则什么都不写 */
   const editState = ref<{ event: { value: string; name: string }; index: number; isNew: boolean } | null>(null);
   const currentAction = computed(() => {
@@ -138,7 +133,6 @@ export function useEventConfig(): EventConfigApi {
     openAdd(event);
   };
 
-  // ===== 卡内多选删除（删除按钮平时不显示，标题处「多选」进入） =====
   const multi = createMultiSelect();
 
   const removeSelected = async (event: { value: string }) => {

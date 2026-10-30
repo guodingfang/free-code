@@ -13,11 +13,8 @@ import type { MarkdownLocalePartial } from 'x-markdown-vue';
 import { aiTokens } from '../styles';
 
 /**
- * Markdown 渲染（x-markdown-vue 的轻封装）。
- *
- * 解析器 + shiki + mermaid 加起来体积很大，所以组件本身走 `defineAsyncComponent`：
- * 只有真正渲染 Markdown 时才拉取对应的 chunk，纯文本回复不会触发。
- * 样式入口 `x-markdown-vue/style` 也放在同一个 loader 里，跟着异步 chunk 按需加载。
+ * Markdown 渲染（x-markdown-vue 的轻封装）：解析器 + shiki + mermaid 体积很大，走 `defineAsyncComponent` 按需加载，
+ * 纯文本回复不会触发；样式入口 `x-markdown-vue/style` 也放在同一个 loader 里。
  */
 
 /** 渲染器的 zh-CN 文案随组件异步加载，避免静态 import 把主包拽回来 */
@@ -32,9 +29,8 @@ const MarkdownRenderer = defineAsyncComponent(async () => {
 const monoFont = 'var(--font-family-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace)';
 
 /**
- * 渲染器根节点自带内联的背景 / 文字色 / 16px padding，
- * 内联样式只能靠 `!important` 覆盖；这里改用 attrs 透传 `style`（组件把 attrs 展开在内联样式之后），
- * 既不用 !important，也能让暗色主题继续由 token 承担。
+ * 渲染器根节点自带内联背景 / 文字色 / padding，只能靠 `!important` 覆盖；
+ * 这里改用 attrs 透传 `style`（展开在内联样式之后），既不用 !important，暗色主题也继续由 token 承担。
  */
 const rendererStyle = {
   backgroundColor: 'transparent',
@@ -43,10 +39,7 @@ const rendererStyle = {
   fontSize: 'inherit',
 };
 
-/**
- * 渲染器只负责把 Markdown 转成 HTML 结构，不带正文排版样式。
- * 这里统一接回仓库 token（颜色一律走 CSS 变量，组件不内置深色配色）。
- */
+/** 渲染器不带正文排版样式，这里统一接回仓库 token（颜色走 CSS 变量，不内置深色配色） */
 const markdownCss = css({
   fontSize: 14,
   lineHeight: 1.75,
@@ -140,9 +133,8 @@ const markdownCss = css({
     borderRadius: 8,
   },
 
-  // 代码块：组件自带黑底/白底配色，这里接回 token；标题栏的复制、折叠按钮保留。
-  // `--dark` 变体与组件自身的 `.x-md-code-block.x-md-code-block--dark[data-v-*]` 权重相同，
-  // 谁后注入谁赢，所以暗色规则再加一层类名稳定压住。
+  // 代码块接回 token；`--dark` 变体与组件自身规则权重相同、靠注入顺序分胜负，
+  // 所以暗色规则再加一层类名稳定压住。
   '& .x-md-renderer .x-md-code-block': {
     margin: '0 0 10px',
     borderRadius: 10,
@@ -234,7 +226,6 @@ export default defineComponent({
   name: 'AiMarkdown',
   props: {
     markdown: { type: String, required: true },
-    /** 代码块最大高度，超出后内部滚动 */
     codeMaxHeight: { type: String, default: '320px' },
     showCodeBlockHeader: { type: Boolean, default: true },
     stickyCodeBlockHeader: { type: Boolean, default: false },

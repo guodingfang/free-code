@@ -4,20 +4,16 @@ import type { ComponentConfigItem } from '@free-code/types';
 import { storeRequestClient } from '../request';
 
 export const useComponentStore = defineStore('component', () => {
-  /** 全量组件配置列表 */
   const configs = ref<ComponentConfigItem[]>([]);
-  /** 是否已加载 */
   const loaded = ref(false);
   const loading = ref(false);
 
-  /** type → config 的快速查找 Map */
   const configMap = computed<Record<string, ComponentConfigItem>>(() => {
     const map: Record<string, ComponentConfigItem> = {};
     for (const configItem of configs.value) map[configItem.type] = configItem;
     return map;
   });
 
-  /** 按 type 获取配置 */
   function getConfig(type: string): ComponentConfigItem | undefined {
     return configMap.value[type];
   }
@@ -30,7 +26,6 @@ export const useComponentStore = defineStore('component', () => {
     return configMap.value[type]?.childTypes ?? null;
   }
 
-  /** 判断 type 是否禁用 */
   function isDisabled(type: string): boolean {
     return configMap.value[type]?.disabled ?? false;
   }
@@ -38,7 +33,7 @@ export const useComponentStore = defineStore('component', () => {
   /** 判断 type 是否允许拖入指定父组件（限制对所有插槽统一生效，故无插槽参数） */
   function isChildAllowed(type: string, childType: string): boolean {
     const allowed = getChildTypes(type);
-    if (!allowed || allowed.length === 0) return true; // null / 空 = 不限制
+    if (!allowed || allowed.length === 0) return true;
     return allowed.includes(childType);
   }
 
@@ -101,7 +96,6 @@ export const useComponentStore = defineStore('component', () => {
     loaded.value = true;
   }
 
-  /** 单条更新（PATCH） */
   async function updateConfig(id: string, patch: Partial<ComponentConfigItem>) {
     const updated = await storeRequestClient.post<ComponentConfigItem>('/component-configs/update', { id, ...patch });
     if (updated) {

@@ -14,8 +14,7 @@ export const DEFAULT_SETTINGS: SystemSettings = {
 
 export namespace SystemApi {
   /**
-   * 后端 SysSettings：两个开关是 integer 1/0，域类型是布尔，读写都要转
-   * （读不转 → ElSwitch 挂载时自己 emit；写不转 → Jackson 绑 Integer 报错）。
+   * 后端 SysSettings：两个开关是 integer 1/0，读写都要转（读不转 → ElSwitch 挂载时自己 emit；写不转 → Jackson 绑 Integer 报错）；
    * `theme` 裸 string，收口时归一成 `'light' | 'dark'`。
    */
   export interface SysSettings {
@@ -32,8 +31,7 @@ export namespace SystemApi {
   }
 
   /**
-   * POST /system 的 body 就是 SysSettings 实体本身（快照里没有 SysSettingsDTO），
-   * 两个开关写方向送 integer；调用方只送改动字段，故其余字段为可选。
+   * POST /system 的 body 就是 SysSettings 实体本身（没有 SysSettingsDTO）；两个开关写方向送 integer，调用方只送改动字段，故其余字段可选。
    */
   export type SaveDTO = Partial<Omit<SysSettings, 'enableRegister' | 'enableReview'>> & {
     enableRegister?: number;
@@ -49,7 +47,6 @@ function toIntegerFlag(value: unknown): number {
   return value === true || value === 1 || value === '1' ? 1 : 0;
 }
 
-/** SysSettings → 域类型：两个开关转布尔，`theme` 收成联合类型 */
 function toSystemSettings(settings: SystemApi.SysSettings): SystemSettings {
   return {
     id: settings.id,

@@ -1,8 +1,4 @@
-/**
- * iconify 集合图标名拉取：`@iconify/vue` 只能按名渲染，`@iconify/json` 全量太大，
- * 故候选列表走 iconify collection 接口。按集合缓存 + 在途去重（多个选择器会并发）；
- * 失败返回空数组不抛错，由宿主的本地 `icons` 兜底，手输图标名仍可用。
- */
+/** 候选列表走 iconify collection 接口（`@iconify/json` 全量太大）；按集合缓存 + 在途去重，失败返回空数组不抛错 */
 
 const ICONIFY_COLLECTION_API = 'https://api.iconify.design/collection';
 
@@ -15,7 +11,6 @@ interface IconifyCollectionResponse {
   categories?: Record<string, string[]>;
 }
 
-/** prefix → 该集合的全部图标名（`prefix:name`） */
 const ICONS_MAP: Record<string, string[]> = {};
 /** prefix → 在途请求，避免同一集合被并发拉取 */
 const PENDING: Record<string, Promise<string[]>> = {};
@@ -27,7 +22,6 @@ function toIconNames(prefix: string, body: IconifyCollectionResponse): string[] 
   return Array.from(new Set(names.filter(Boolean).map((name) => `${prefix}:${name}`)));
 }
 
-/** 拉取某个 iconify 集合的全部图标名；失败返回空数组。 */
 export async function fetchIconsData(prefix: string): Promise<string[]> {
   if (!prefix) return [];
 

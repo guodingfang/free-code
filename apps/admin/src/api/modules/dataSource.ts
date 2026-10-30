@@ -5,8 +5,7 @@ import { toEnabledStatus, toEnabledStatusCode, toStringArray, toStringId, toStri
 
 export namespace DataSourceApi {
   /**
-   * 后端 PgDataSource：id/moduleIds 为 integer（前端 string）；status 快照是 integer 而 mock 返回
-   * 'enabled' 字符串，两种都收；sourceType 无 enum，原样透传（不猜白名单）。
+   * 后端 PgDataSource：id/moduleIds 为 integer（前端转 string）；status 收 integer 与 'enabled' 两种；sourceType 无 enum，原样透传。
    * 后端没有 autoLoad/baseApi/timeout 等域类型字段。
    */
   export interface PgDataSource {
@@ -21,10 +20,7 @@ export namespace DataSourceApi {
     updatedAt: string;
   }
 
-  /**
-   * moduleIds 为空即不按模块过滤；status 参数后端不认（GenericListDTO 只有 page/pageSize/keyword/moduleIds），
-   * 且服务端分页下不做客户端补筛。
-   */
+  /** moduleIds 为空即不按模块过滤；status 后端不认（GenericListDTO 只有 page/pageSize/keyword/moduleIds），服务端分页下也不做客户端补筛。 */
   export interface ListQuery {
     keyword?: string;
     page: number;
@@ -33,10 +29,7 @@ export namespace DataSourceApi {
     status?: string;
   }
 
-  /**
-   * 写方向：/dataSources 与 /update 都收整个实体（无 *UpdateDTO）；域独有字段后端会忽略，
-   * 故用索引签名兜住。
-   */
+  /** 写方向：/dataSources 与 /update 都收整个实体（无 *UpdateDTO），域独有字段后端会忽略，故用索引签名兜住。 */
   export interface WriteBody extends Partial<Omit<PgDataSource, 'status' | 'id'>> {
     id?: string;
     status?: number | string;
@@ -45,8 +38,7 @@ export namespace DataSourceApi {
 }
 
 /**
- * 入口收敛：id/moduleIds → string（跨实体比较需同型）、status 归一、autoLoad 显式 false
- * （ElSwitch 拿到非布尔值会挂载时 emit change）；sourceType 原样透传。
+ * 入口收敛：id/moduleIds → string（跨实体比较需同型）、status 归一；autoLoad 显式 false（ElSwitch 拿到非布尔值会挂载时 emit change）。
  */
 function toDataSourceItem(source: DataSourceApi.PgDataSource): DataSource {
   const rawStatus: unknown = source.status;

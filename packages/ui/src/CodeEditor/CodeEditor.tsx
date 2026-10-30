@@ -1,9 +1,11 @@
 import { defineComponent, ref } from 'vue';
+import { ElMessage } from 'element-plus';
 import { useTheme } from '../Themes';
 import CodeEditorDialog from './CodeEditorDialog';
 import ExpandButton from './components/ExpandButton';
+import FormatButton from './components/FormatButton';
 import { useMonacoEditor } from './composables/useMonacoEditor';
-import { editorSizeClass, wrapClass } from './styles';
+import { editorSizeClass, toolbarClass, wrapClass } from './styles';
 
 export default defineComponent({
   props: {
@@ -42,12 +44,10 @@ export default defineComponent({
   setup: (props, { emit, expose }) => {
     const editorContainer = ref<HTMLElement>();
     const dialogRef = ref<{ openDialog: () => void }>();
-    // 主题用共享的 isDark，不用 vueuse 的 useDark()：
-    // 后者只在初始化时读 localStorage，主题切换是同标签页写入，
-    // useStorage 监听不到（storage 事件只在其它标签页触发），表现就是必须刷新才换主题。
+    // 用共享的 isDark 而非 useDark()：后者只在初始化时读 localStorage，同标签页切换主题不触发 storage 事件。
     const { isDark } = useTheme();
 
-    const { insertAtCursor } = useMonacoEditor({
+    const { insertAtCursor, formatDocument, focus } = useMonacoEditor({
       container: editorContainer,
       modelValue: () => props.modelValue,
       language: () => props.language,
@@ -60,23 +60,34 @@ export default defineComponent({
       dialogRef.value?.openDialog();
     };
 
-    expose({ insertAtCursor });
+    /** 格式化没有产生改动 = 内容本就规整，或该语言没有格式化 provider（如 sql） */
+    const handleFormat = async () => {
+      const changed = await formatDocument();
+      // 点按钮会把焦点从编辑器挪走，格式化完还回去，用户可以直接接着写
+      focus();
+      if (!changed) ElMessage.warning('没有可格式化的改动（该语言可能不支持格式化）');
+    };
+
+    expose({ insertAtCursor, formatDocument });
 
     return () => (
       <div ref={editorContainer} class={[wrapClass, editorSizeClass(props.width, props.height)]}>
+        {props.expandable || !props.readOnly ? (
+          <div class={toolbarClass}>
+            {props.readOnly ? null : <FormatButton onFormat={handleFormat} />}
+            {props.expandable ? <ExpandButton onOpen={openDialog} /> : null}
+          </div>
+        ) : null}
         {props.expandable ? (
-          <>
-            <ExpandButton onOpen={openDialog} />
-            <CodeEditorDialog
-              ref={dialogRef}
-              height="60vh"
-              title={props.title}
-              value={props.modelValue}
-              language={props.language}
-              readOnly={props.readOnly}
-              onEditorChange={(value: any) => emit('update:modelValue', value)}
-            />
-          </>
+          <CodeEditorDialog
+            ref={dialogRef}
+            height="60vh"
+            title={props.title}
+            value={props.modelValue}
+            language={props.language}
+            readOnly={props.readOnly}
+            onEditorChange={(value: any) => emit('update:modelValue', value)}
+          />
         ) : null}
       </div>
     );

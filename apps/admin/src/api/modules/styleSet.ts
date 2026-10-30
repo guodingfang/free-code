@@ -4,13 +4,8 @@ import { toEnabledStatus, toEnabledStatusCode, toStringId } from '../normalize';
 
 export namespace StyleSetApi {
   /**
-   * 后端 PgStyleSet（快照 #/components/schemas/PgStyleSet）。三处与域类型 StyleSet 不一样：
-   *
-   *  1. `id` 是 **integer(int64)** —— 按 README 已知限制 5（Long 会序列化成字符串，未实测）
-   *     两种都收，入口一律 `toStringId` 收敛成 string；
-   *  2. `status` 是 integer（1 启用 / 0 停用），域类型是 `'enabled' | 'disabled'`；
-   *  3. `tokens` 在快照里是裸 `object` —— 实际是「token 名 → CSS 值」，值都是字符串，
-   *     所以按 `Record<string, string>` 声明（与域类型一致）。
+   * 后端 PgStyleSet：id 为 integer(int64)（Long 可能序列化成字符串，两种都收）、status 为 integer（1 启用 / 0 停用）；
+   * `tokens` 快照是裸 object，实际是「token 名 → CSS 值」的字符串映射。
    */
   export interface PgStyleSet {
     id: number | string;
@@ -23,10 +18,7 @@ export namespace StyleSetApi {
     updatedAt: string;
   }
 
-  /**
-   * 列表查询参数（前端契约，不是后端 DTO）：`POST /styleSets/list` **没有请求体** ——
-   * keyword / status / page / pageSize 后端一律忽略（见 `getStyleSetListApi`）。
-   */
+  /** 列表查询参数（前端契约，不是后端 DTO）：`POST /styleSets/list` 没有请求体，keyword / status / page / pageSize 后端一律忽略。 */
   export interface ListQuery {
     keyword?: string;
     page: number;
@@ -50,18 +42,14 @@ export namespace StyleSetApi {
 }
 
 /**
- * 样式集三处差异在本文件（数据入口）收敛：
- * 1. `/styleSets/list` 返回裸数组、无请求体，keyword / status / 分页均被忽略 ——
- *    该接口本就不分页，筛选与客户端分页在入口补齐（分页接口不能这么补）；
- * 2. `status` integer → `'enabled' | 'disabled'`（否则 tag 与筛选都不对）；
- * 3. `id` integer → string，模块详情页靠同类型 `includes` 判勾选。
+ * 入口收敛：`/styleSets/list` 返回裸数组、无请求体（keyword / status / 分页均被忽略），筛选与客户端分页在此补齐；
+ * `status` integer → 枚举，`id` integer → string（模块详情页靠同类型 `includes` 判勾选）。
  */
 function toStyleSetItem(styleSet: StyleSetApi.PgStyleSet): StyleSet {
   const rawStatus: unknown = styleSet.status;
   return { ...styleSet, id: toStringId(styleSet.id), status: toEnabledStatus(rawStatus) };
 }
 
-/** 样式集列表。接口本身不分页不筛选（见上），在入口补齐。 */
 export async function getStyleSetListApi(params: StyleSetApi.ListQuery): Promise<StyleSetListResult> {
   const rows = await requestClient.post<StyleSetApi.PgStyleSet[]>('/styleSets/list');
   if (!Array.isArray(rows)) return { list: [], total: 0 };

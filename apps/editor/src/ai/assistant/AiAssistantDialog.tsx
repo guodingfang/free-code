@@ -1,4 +1,4 @@
-import { defineAsyncComponent, defineComponent, onBeforeUnmount, ref, watch } from 'vue';
+import { defineAsyncComponent, defineComponent, onBeforeUnmount, PropType, ref, watch } from 'vue';
 import { ElMessage } from 'element-plus';
 import { Dialog } from '@free-code/ui';
 import { usePageStore } from '@free-code/store';
@@ -7,12 +7,65 @@ import { aiAssistantPrompts, aiAssistantWelcome } from '../prompts';
 import { useAiAssistant, type AiChatExpose } from './useAiAssistant';
 import { useAiConversations } from './useAiConversations';
 
-/**
- * AI 对话包体量不小（vue-element-plus-x），按需加载：
+/** AI 对话包体量不小（vue-element-plus-x），按需加载：
  * 弹框首次打开时才 import，不拖慢编辑器首屏。
+ *
+ * loading / error 组件不能省：defineAsyncComponent 默认在加载失败时只渲染一个注释节点，
+ * 弹框正文就是一片空白——看不出是「还没加载」还是「加载挂了」。
  */
-const AiChat = defineAsyncComponent(() => import('@free-code/ai').then((module) => module.AiChat));
-const AiChatPanel = defineAsyncComponent(() => import('@free-code/ai').then((module) => module.AiChatPanel));
+const AiChatLoading = defineComponent({
+  name: 'AiChatLoading',
+  setup() {
+    return () => (
+      <div class="flex h-full w-full items-center justify-center text-[13px] text-foreground-secondary">
+        AI 助手加载中…
+      </div>
+    );
+  },
+});
+
+const AiChatLoadError = defineComponent({
+  name: 'AiChatLoadError',
+  props: {
+    retry: { type: Function as PropType<() => void>, default: () => () => {} },
+  },
+  setup(props) {
+    return () => (
+      <div class="flex h-full w-full flex-col items-center justify-center gap-3 px-6 text-center">
+        <span class="text-[13px] leading-5 text-foreground-secondary">AI 助手资源加载失败，请检查网络后重试</span>
+        <button
+          type="button"
+          /* 编辑器没引 Tailwind preflight，原生 button 的 UA 边框还在，要显式清掉 */
+          class="h-8 px-3 border-0 rounded-lg cursor-pointer text-[12px] text-primary bg-[var(--el-color-primary-light-9)] hover:bg-[var(--el-color-primary-light-8)]"
+          onClick={() => props.retry()}
+        >
+          重新加载
+        </button>
+      </div>
+    );
+  },
+});
+
+const aiAsyncShell = {
+  loadingComponent: AiChatLoading,
+  errorComponent: AiChatLoadError,
+  delay: 200,
+  timeout: 30000,
+  onError(_error: Error, retry: () => void, fail: () => void, attempts: number) {
+    // 只自动重试一次：dev 下依赖重新预构建会短暂 504，重试通常能过；再失败就交给用户点「重新加载」
+    if (attempts <= 1) retry();
+    else fail();
+  },
+};
+
+const AiChat = defineAsyncComponent({
+  ...aiAsyncShell,
+  loader: () => import('@free-code/ai').then((module) => module.AiChat),
+});
+const AiChatPanel = defineAsyncComponent({
+  ...aiAsyncShell,
+  loader: () => import('@free-code/ai').then((module) => module.AiChatPanel),
+});
 
 /** Element Plus 弹框内部节点覆盖，样式在 style/element-plus-skin.css */
 const dialogClass = 'editor-ai-dialog';

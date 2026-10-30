@@ -9,7 +9,6 @@ export const COLOR_TOKEN_OPTIONS = [
   { label: '自定义颜色', value: '__custom__' },
 ];
 
-/** 字重 Token 选项 */
 export const FONT_WEIGHT_OPTIONS = getTokenOptions({ types: ['select'], excludeGroups: ['effect', 'motion'] }).map(
   (option) => ({ label: option.label, value: option.value }),
 );

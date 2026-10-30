@@ -1,4 +1,4 @@
-import { defineComponent, ref, computed, onMounted, onBeforeUnmount, watch, PropType } from 'vue';
+import { defineComponent, ref, computed, nextTick, onMounted, onBeforeUnmount, watch, PropType } from 'vue';
 import EditorFreeRender from '@/components/EditorFreeRender';
 import { Tool, ToolBar } from './components';
 import { debounce } from 'lodash-es';
@@ -40,11 +40,9 @@ export default defineComponent({
       editorStore._historyPast.forEach((item) => {
         list.push({ label: item.label, active: false, future: false });
       });
-      // 当前位置
       if (list.length > 0) {
         list[list.length - 1].active = true;
       }
-      // future（重做栈）
       editorStore._historyFuture.forEach((item) => {
         list.push({ label: item.label, active: false, future: true });
       });
@@ -65,7 +63,18 @@ export default defineComponent({
       { flush: 'post' },
     );
 
-    // 键盘快捷键
+    // 大纲点节点 → 把该组件平移到视口中央。定位必须走 pan：
+    // 舞台是 overflow-hidden，scrollIntoView 会把画布从平移模型里滚出去（表现为滚不到底）。
+    watch(
+      () => editorStore.revealRequest?.revision,
+      () => {
+        const elementId = editorStore.revealRequest?.elementId;
+        if (!elementId) return;
+        nextTick(() => viewport.revealElement(elementId));
+      },
+      { flush: 'post' },
+    );
+
     const handleKeydown = (event: KeyboardEvent) => {
       // 自检期间画布正在重放，撤销 / 重做会改结构，直接禁用
       if (editorStore.runtimeSelfCheckRunning) return;

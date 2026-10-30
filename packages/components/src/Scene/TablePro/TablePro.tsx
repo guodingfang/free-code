@@ -30,6 +30,12 @@ export default defineComponent<ComponentType & { componentRef: any }>({
       return undefined;
     });
 
+    // 兜底最小列宽：列里没配 minWidth 时套用；非正数 / 空值视为未配置
+    const fallbackMinWidth = computed(() => {
+      const value = Number(tableProps.value.fallbackMinWidth);
+      return Number.isFinite(value) && value > 0 ? value : undefined;
+    });
+
     // 原始列配置：visible: false 映射为 hidden: true（VxeGridWrap 按 hidden 过滤）
     // configField 返回对象时，按 { [field]: { visible?: boolean } } 控制显隐
     const rawColumns = computed(() => {
@@ -45,7 +51,8 @@ export default defineComponent<ComponentType & { componentRef: any }>({
           field: column.field,
           title: column.title,
           width: column.width || undefined,
-          minWidth: column.minWidth || undefined,
+          // 列自己的最小列宽优先，没配才吃兜底值
+          minWidth: column.minWidth || fallbackMinWidth.value || undefined,
           align: column.align || 'left',
           sortable: column.sortable || false,
           fixed: column.fixed || undefined,

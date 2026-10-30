@@ -19,7 +19,6 @@ function addPathMatch() {
   }
 }
 
-/** 处理缓存路由（添加、删除、刷新） */
 function handleAliveRoute({ name }: ToRouteType, mode?: string) {
   switch (mode) {
     case 'add':
@@ -66,7 +65,6 @@ function handleTopMenu(route) {
   }
 }
 
-/** 获取所有菜单中的第一个菜单（顶级菜单） */
 function getTopMenu(tag = false): menuType {
   const topMenu = handleTopMenu(usePermissionStoreHook().wholeMenus[0]?.children[0]);
   tag && useMultiTagsStoreHook().handleTags('push', topMenu);

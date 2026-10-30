@@ -92,12 +92,6 @@ const cardContainerClass = css({
   },
 });
 
-/**
- * 通用卡片容器：可选玻璃卡片、header 具名插槽、分割线、折叠能力。
- * - header 插槽渲染头部内容；allowCollapse 时头部右侧出现「收起/展开」
- * - showHeaderSplitLine 在头部下方渲染三段式彩色分割线
- * - maxContentHeight 控制内容区最大高度（配合 allowCollapse 做折叠动画）
- */
 export const Card = defineComponent({
   name: 'Card',
   props: {

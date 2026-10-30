@@ -9,7 +9,6 @@ import { actionClass, indexClass } from '../styles';
 // 大整数以字符串形式解析，避免精度丢失
 const JSONBigString = JSONBig({ storeAsString: true });
 
-/** 工具栏「展开 / 收起」状态 */
 export type ToggleState = 'default' | 'expand' | 'collapse';
 
 export type JsonViewerEmit = {
@@ -32,7 +31,6 @@ export interface JsonViewerApi {
   openDialog: () => void;
 }
 
-/** JsonViewer 的数据解析、主题、展开态与节点渲染回调 */
 export function useJsonViewer(props: Readonly<JsonViewerProps>, emit: JsonViewerEmit): JsonViewerApi {
   const rootElement = ref<HTMLElement | null>(null);
   const dialogRef = ref<{ openDialog: () => void }>();
@@ -66,10 +64,8 @@ export function useJsonViewer(props: Readonly<JsonViewerProps>, emit: JsonViewer
     return false;
   });
 
-  // ===== 工具栏「展开 / 收起」=====
-  // vue-json-pretty 内部用 hiddenPaths 响应式维护折叠态，deep 的 watch 只在新值为真值时重建
-  // （`if (t) d.hiddenPaths = ...`），所以 deep=0 的「收起」动态切换不生效，必须配合 key 强制重建，
-  // 让新实例在 setup 里按 props.deep 初始化 hiddenPaths。
+  // vue-json-pretty 的 deep watch 只在新值为真值时重建 hiddenPaths，deep=0 的「收起」不生效，
+  // 必须配合 key 强制重建实例，让新实例在 setup 里按 props.deep 初始化。
   const toggleState = ref<ToggleState>('default');
   const viewKey = ref(0);
   const effectiveDeep = computed(() => {
@@ -95,7 +91,7 @@ export function useJsonViewer(props: Readonly<JsonViewerProps>, emit: JsonViewer
       : undefined,
   );
 
-  // 复制操作：自实现 copyText（带 execCommand 降级），同时触发 action 事件并给出可见反馈
+  // 自实现 copyText（execCommand 降级），同时触发 action 事件并给出可见反馈
   const renderNodeActions = computed(() =>
     props.copyable && !props.previewMode
       ? (options: { node: VjsNode }) => {

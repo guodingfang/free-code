@@ -31,7 +31,7 @@ export default defineComponent({
     const dataStore = useDataStore();
     const dialogVisible = ref(false);
     const importVisible = ref(false);
-    const editingApi = ref<ApiDefinition | null>(null); // 正在编辑的数据源，null 表示新增
+    const editingApi = ref<ApiDefinition | null>(null);
     const readonlyApi = ref(false);
     /** 打开弹窗时默认激活的 Tab（列表徽标点击 → 直接落到「拦截器」Tab） */
     const initialTab = ref('request');
@@ -39,7 +39,6 @@ export default defineComponent({
     const previewValue = ref<ApiDefinition | null>(null);
     const previewTitle = ref('数据源数据');
 
-    /** 点击数据源名称：打开 JSON 预览 */
     const openPreview = (api: ApiDefinition) => {
       previewValue.value = { ...api };
       previewTitle.value = `数据源 · ${api.name}`;
@@ -49,7 +48,7 @@ export default defineComponent({
     const apis = computed(() => pageStore.apis || {});
     const list = computed(() => Object.values(apis.value));
 
-    // —— AI 生成数据源：粘贴 cURL / 接口文档即可生成一条新的 api 数据源 ——
+    // AI 生成数据源：粘贴 cURL / 接口文档即可生成一条新的 api 数据源
     const aiVisible = ref(false);
     const aiAnchor = ref<HTMLElement | null>(null);
     const openAi = (event: MouseEvent) => {
@@ -117,7 +116,6 @@ export default defineComponent({
       dialogVisible.value = true;
     };
 
-    /** 打开弹窗并落到指定 Tab（拦截器徽标入口） */
     const openApiTab = (api: ApiDefinition, tab: string) => {
       editingApi.value = api;
       readonlyApi.value = api.source?.mode === 'reference';
@@ -127,10 +125,8 @@ export default defineComponent({
 
     /**
      * 接口列表行徽标：
-     * - 变量目标：返回 data 写入页面变量时显示（可多条字段级映射，合并成一条徽标），点击落到「出参」Tab
-     * - 拦截器生效链：按该接口有效链统计模块(L1)/页面(L2)/本接口(L3)/页面追加，
-     *   任一启用规则即显示；点击打开「拦截器」Tab 洋葱。
-     *   L1 对所有接口生效：reference 用自己 source.moduleId，自建接口用页面归属模块。
+     * - 变量目标 → 出参 Tab；拦截器生效链（模块 L1 / 页面 L2 / 本接口 L3 / 页面追加）任一启用即显示 → 拦截器 Tab。
+     * - L1 归属：reference 用自己的 source.moduleId，自建接口用页面归属模块。
      */
     const badgesOf = (api: ApiDefinition): DataItemBadge[] => {
       const badges: DataItemBadge[] = [];
@@ -190,7 +186,7 @@ export default defineComponent({
       return badges;
     };
 
-    // ===== 多选删除（与 EventConfig 同模式：删除按钮平时不显示，列表头部「多选」进入勾选态）=====
+    // 多选删除：删除按钮平时不显示，列表头部「多选」进入勾选态（与 EventConfig 同模式）
     const {
       multiMode,
       toggleMulti,
@@ -203,7 +199,6 @@ export default defineComponent({
       checkedIndexes,
     } = useMultiSelect(() => list.value);
 
-    /** 批量删除勾选数据源（带二次确认），删除后退出多选 */
     const removeSelected = async () => {
       const count = selectedCount();
       if (!count) return;
@@ -215,7 +210,7 @@ export default defineComponent({
       cancelMulti();
     };
 
-    /** 数据源拖拽排序（重建 apis 对象保持插入顺序） */
+    /** 重建 apis 对象以保持插入顺序 */
     const handleReorder = (from: number, to: number) => {
       pageStore.reorderApi(from, to);
     };

@@ -1,7 +1,6 @@
 import { css } from '@emotion/css';
 import { ORIGIN_META } from './constants';
 
-/* ===== 容器：每个区块是一张卡片（次级面标题条 + 表面色内容区） ===== */
 export const rootClass = css({
   display: 'flex',
   flexDirection: 'column',
@@ -55,8 +54,7 @@ export const switchLabelClass = css({
   cursor: 'pointer',
 });
 
-/* ===== 字段行 ===== */
-// 操作按钮默认隐藏，悬浮 / 键盘聚焦时出现，行内只留「名称 + 类型 + 必填 + 来源」
+// 操作按钮默认隐藏，hover / 键盘聚焦时出现
 export const rowClass = css({
   display: 'flex',
   alignItems: 'center',
@@ -169,7 +167,7 @@ export const dangerIconBtnClass = css({
   },
 });
 
-// 信息按钮常驻（提示该字段还带描述 / 示例），有描述时点亮主色
+// 信息按钮常驻；有描述时点亮主色
 export const infoBtnClass = css({
   flexShrink: 0,
   '&:hover:not(:disabled)': {

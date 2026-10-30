@@ -36,7 +36,6 @@ export function usePublishedComponents() {
 
   /**
    * 「存为组件」成功后调用：标记过期，下次挂载页签重新取。
-   * 已挂载的列表保持现状（与改动前「只在挂载时取一次」的行为一致）。
    */
   const invalidate = () => {
     listRequest = null;

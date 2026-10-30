@@ -21,11 +21,7 @@ const footerClass = css({
 const footerActionsCss = css({ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 });
 
 /**
- * InterceptorConfigDialog —— 某「一层」请求拦截器编辑弹窗（模块 / 页面 / 接口 共用）。
- *
- * 弹窗只负责「草稿 + 确定/取消」边界：规则列表由 InterceptorRuleList 渲染并即时序列化为
- * `draft`，取消直接丢弃；「确定」把 draft emit 给宿主。规则本身的增删改由列表内嵌的
- * RuleFormDialog 完成。
+ * 某层请求拦截器编辑弹窗（模块 / 页面 / 接口共用）：维护本地草稿，确定时 emit 给宿主，取消整体丢弃。
  */
 export default defineComponent({
   name: 'InterceptorConfigDialog',

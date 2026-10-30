@@ -1,5 +1,4 @@
 export default {
-  // 组件属性配置JSON
   attrs: [
     {
       type: 'Title',

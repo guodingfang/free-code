@@ -1,8 +1,7 @@
 import type { ApiDefinition, ComItemType, EventType, PageDictRef, PageVariable } from '@free-code/types';
 
 /**
- * 页面检查快照：只声明分析需要的字段。调用方直接传 `usePageStore()`（结构兼容且响应式，
- * 弹框打开期间的改动会触发重新分析）。
+ * 只声明分析需要的字段；调用方直接传 `usePageStore()`，弹框打开期间的改动会触发重新分析。
  */
 export interface PageInspectorSnapshot {
   pageId?: string;
@@ -50,8 +49,6 @@ export interface PageInspectorStyleSet {
   name: string;
 }
 
-// ==================== 结构扫描 ====================
-
 /** 组件树上的一个节点（只含结构与身份，不重复存 config） */
 export interface ElementNode {
   id: string;
@@ -80,8 +77,6 @@ export interface PageScanResult {
   duplicateIds: string[];
 }
 
-// ==================== 引用扫描 ====================
-
 export type ReferenceKind = 'api' | 'variable' | 'dict' | 'styleSet';
 
 /** 一条「页面资产 ← 引用方」记录；同一组件对同一资产只保留一条，多种引用方式合并进 vias */
@@ -92,11 +87,9 @@ export interface ReferenceRecord {
   elementId: string | null;
   elementName: string;
   elementType?: string;
-  /** 引用方式：数据绑定 / 属性绑定 / 表达式 / 表单字段 / 事件动作 / 元素样式集 / 页面样式集 / 页面事件 */
+  /** 引用方式：数据绑定 / 属性绑定 / 表达式 / 表单字段 / 事件动作 / 样式集 / 页面事件 */
   vias: string[];
 }
-
-// ==================== 依赖 ====================
 
 export type DependencyKind = ReferenceKind;
 
@@ -119,8 +112,6 @@ export interface DependencyGroup {
   items: DependencyItem[];
   unusedCount: number;
 }
-
-// ==================== 指标 ====================
 
 export interface TypeDistributionItem {
   type: string;
@@ -153,8 +144,6 @@ export interface PageMetrics {
   typeDistribution: TypeDistributionItem[];
 }
 
-// ==================== 检查项 ====================
-
 export type IssueSeverity = 'error' | 'warning' | 'info';
 export type IssueCategory = 'structure' | 'reference' | 'binding' | 'config' | 'runtime';
 
@@ -179,8 +168,6 @@ export interface IssueCounts {
 
 export type PageHealth = 'good' | 'warning' | 'error';
 
-// ==================== 报告 ====================
-
 export interface PageReport {
   metrics: PageMetrics;
   dependencies: DependencyGroup[];
@@ -189,7 +176,6 @@ export interface PageReport {
   health: PageHealth;
 }
 
-/** 定位请求：编辑器据此选中组件并滚动到可见区域 */
 export interface PageInspectorLocatePayload {
   elementId: string;
   elementType?: string;

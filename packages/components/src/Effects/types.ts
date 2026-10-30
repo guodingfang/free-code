@@ -27,15 +27,12 @@ export interface EffectInstance {
 export interface EffectPreset {
   type: EffectType;
   label: string;
-  /** 与 EFFECT_TOKEN_DEFS 同源的兜底值，供无 ThemeProvider 时使用 */
   tokenDefaults: Partial<Record<EffectTokenKey, string>>;
-  /** 挂载并返回清理句柄 */
   mount: (target: HTMLElement, config: ResolvedEffectConfig, context: EffectContext) => EffectInstance;
   /** 编辑器「播放」按钮：即使 enabled=false 也能单次演示 */
   playOnce?: (target: HTMLElement, config: ResolvedEffectConfig, context: EffectContext) => void;
 }
 
-/** `vEffect` 指令的绑定值 */
 export interface EffectDirectiveValue {
   effects?: EffectConfig[];
   /** 默认 true；编辑器编辑态传 false */

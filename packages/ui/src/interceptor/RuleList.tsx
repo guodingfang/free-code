@@ -7,10 +7,7 @@ import RuleSection from './ruleList/components/RuleSection';
 import { captionCss, captionHintCss, captionRowCss, countCss, readonlyTagCss, rootCss } from './ruleList/styles';
 
 /**
- * 某一层拦截器的规则列表（可编辑 / 只读）。直接以 modelValue 为数据源，
- * 任何改动立即序列化后 emit update:modelValue，宿主无需「确定」；
- * 行都是已校验规则（编辑走 RuleFormDialog），所以不会丢草稿。
- * `only` 限定阶段，`readonly` 只留查看。
+ * 某一层拦截器的规则列表（可编辑 / 只读）：以 modelValue 为数据源，改动立即序列化后 emit，无需再套「确定」。
  */
 export default defineComponent({
   name: 'InterceptorRuleList',

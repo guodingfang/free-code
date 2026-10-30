@@ -5,9 +5,8 @@ import { toNumber, toStringArray, toStringIds, withTotal } from '../normalize';
 
 export namespace DictApi {
   /**
-   * 后端 PgDict（与 admin 同一份快照）两处差异：`id` / `moduleIds[]` 是 integer
-   * （属性面板要与页面 moduleId 比较，必须同型）；`items` 是 Map<String,String>，`sort` 读回要转。
-   * 字典与模块多对多：**空数组 = 全局字典**。
+   * 后端 PgDict（与 admin 同一份快照）：`id` / `moduleIds[]` 是 integer，属性面板要与页面 moduleId 同型比较；
+   * `items` 是 Map<String,String>，`sort` 读回要转。字典与模块多对多，**空数组 = 全局字典**。
    */
   export interface PgDict {
     id: string;
@@ -35,9 +34,7 @@ function toDictEntry(raw: Record<string, string>): DictEntry {
 
 /**
  * PgDict → 域类型 DictItem：id / moduleIds 转 string，items 收口。
- *
- * `moduleIds` 缺失时给空数组（不是 `null`）：编辑器按「空数组 = 全局字典」分流，
- * 保持与 admin 侧同一口径。
+ * `moduleIds` 缺失时给空数组（不是 `null`）：编辑器按「空数组 = 全局字典」分流，与 admin 同口径。
  */
 function toDictItem(dict: DictApi.PgDict): DictItem {
   return {
@@ -49,10 +46,8 @@ function toDictItem(dict: DictApi.PgDict): DictItem {
 
 /**
  * 编辑器侧字典列表（供属性面板「字典」绑定来源选择 dictType）。
- * 按模块作用域过滤：传 moduleId 时查「关联该模块」的字典（moduleIds 单元素）；不传返回全部
- *（后端对空 moduleIds 不加模块条件，所以干脆不送这个键）。
- *
- * 取不到时给空列表（今天 `code !== 0 → { list: [], total: 0 }` 同款）。
+ * 传 moduleId 时查关联该模块的字典；不传就干脆不送 moduleIds（后端对空 moduleIds 不加模块条件）。
+ * 取不到时给空列表。
  */
 export async function getDictListApi(moduleId?: string | null): Promise<DictListResult> {
   const page = await requestClient.post<WirePage<DictApi.PgDict> | null>('/dicts/list', {

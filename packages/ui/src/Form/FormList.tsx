@@ -27,7 +27,6 @@ const groupClass = css({
   },
 });
 
-/** 根据配置项生成校验规则（required + 自定义 rules） */
 const getRules = (item: FormSchemaItem): any[] => {
   let rules: any[] = [];
   if (item.required) {
@@ -43,11 +42,7 @@ const getRules = (item: FormSchemaItem): any[] => {
   return rules;
 };
 
-/**
- * Schema 驱动的表单容器。
- * - modelValue 为数据对象（直接引用，内部控件直接改其字段，父组件同一对象可见）
- * - schema 为 FormSchemaItem[]，支持分组（isGroup + children）与具名插槽覆盖（slot 名为字段 value）
- */
+// modelValue 由内部控件原地修改（父组件同一对象可见）；支持 isGroup 分组与按字段 value 命名的插槽覆盖。
 export const FormList = defineComponent({
   name: 'FormList',
   props: {
@@ -100,7 +95,6 @@ export const FormList = defineComponent({
     expose({ clearValidate, resetFields, validate });
 
     const renderSchemaItem = (item: FormSchemaItem) => {
-      // 普通表单项
       if (!item.isGroup) {
         return (
           <ElFormItem
@@ -119,7 +113,6 @@ export const FormList = defineComponent({
         );
       }
 
-      // 分组（区间字段，如 起止时间）
       const children = item.children;
       if (children?.length) {
         return (

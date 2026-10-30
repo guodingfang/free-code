@@ -47,11 +47,6 @@ const dataImageCardClass = css({
   },
 });
 
-/**
- * 带图标的横向数据卡片：左侧图标（icon 属性或 icon 具名插槽）+ 右侧 label/value 列表。
- * 原 demo 使用 @/assets 本地图片，包内无法解析，改为 icon 属性传入图片地址，
- * 需要更灵活的渲染时可用 icon 具名插槽覆盖。
- */
 export const DataImageCard = defineComponent({
   name: 'DataImageCard',
   props: {

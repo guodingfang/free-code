@@ -20,6 +20,7 @@ export default {
     },
     { type: 'ColorPicker', label: '选中色', name: 'textColor' },
     { type: 'ColorPicker', label: '填充色', name: 'fill' },
+    { type: 'Switch', label: '按钮形式', name: 'button', help: '开启后选项以按钮组形式展示（el-radio-button）' },
     { type: 'Switch', label: '禁用', name: 'disabled' },
   ],
   config: {
@@ -30,6 +31,7 @@ export default {
         { label: '选项2', value: '2' },
       ],
       size: '',
+      button: false,
       disabled: false,
     },
     style: {

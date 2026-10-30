@@ -63,8 +63,7 @@ export const expandBtnClass = css({
   },
 });
 
-// 右下角「展开 / 收起」工具栏：紧挨全屏按钮左侧，与它一样 hover / 聚焦时才显示
-// right = 12（容器边距）+ 26（全屏按钮宽）+ 6（间距）
+// 位于全屏按钮左侧：right 44 = 12（容器边距）+ 26（全屏按钮宽）+ 6（间距）
 export const toolbarClass = css({
   position: 'absolute',
   right: '44px',

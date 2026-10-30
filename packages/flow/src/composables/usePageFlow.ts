@@ -5,11 +5,7 @@ import { useFlowEditor } from './useFlowEditor';
 export function usePageFlow() {
   const editor = useFlowEditor();
 
-  /**
-   * 从 pageStore 收集所有 ApiDefinition 和组件的 ApiRef，构建全局数据流图
-   * @param apis 页面级 API 定义列表
-   * @param elementsMap 页面所有组件的扁平 Map
-   */
+  /** 从 pageStore 收集所有 ApiDefinition 和组件的 ApiRef，构建全局数据流图 */
   function initFromPage(apis: any[], elementsMap: Record<string, any>) {
     const nodes: FlowNode[] = [];
     const edges: FlowEdge[] = [];

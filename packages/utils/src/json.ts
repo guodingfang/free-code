@@ -1,5 +1,3 @@
-/** JSON 读写工具：空文本 → undefined、非法文本原样返回、对象缩进 2 空格。 */
-
 /** 深拷贝 JSON 可序列化值；null / undefined 原样返回 */
 export const cloneJson = <T>(value: T): T => (value == null ? value : (JSON.parse(JSON.stringify(value)) as T));
 

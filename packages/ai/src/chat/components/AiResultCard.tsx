@@ -91,7 +91,6 @@ const actionsGroupCss = css({
   gap: 8,
 });
 
-/** 「查看结构」展开后的代码区：与摘要之间用分隔线断开，避免和校验信息糊在一起 */
 const structureCss = css({
   display: 'flex',
   flexDirection: 'column',
@@ -145,7 +144,6 @@ function stringifySchema(schema?: Record<string, unknown>): string {
   }
 }
 
-/** 助手消息下方的结果卡片：变更摘要 + 校验结果 + 结构预览 + 应用入口 */
 export default defineComponent({
   name: 'AiResultCard',
   props: {

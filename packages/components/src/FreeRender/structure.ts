@@ -4,11 +4,7 @@ import { cloneDeep } from 'lodash-es';
 
 /**
  * 结构脚本（TablePro.columnsScript / ChartPro.gridsScript）的运行时接入。
- *
- * 在 `resolveConfig` 的数据注入与表达式求值之后执行：此时 props.data 已注入、
- * columns / grids 里的 {{ }} 已解析，脚本拿到的 base 就是「最终可视化配置」。
- * 脚本结果写回 props.columns / props.grids，后续组件里的取数、显隐过滤照常生效。
- *
+ * 在 resolveConfig 的数据注入与表达式求值之后执行，结果写回 props.columns / props.grids；
  * 任何失败（语法 / 运行 / 返回非数组）都只 warn 一次并保留 base，不让渲染链抛错。
  */
 
@@ -44,13 +40,7 @@ export function extractRows(data: unknown, dataField: string): any[] | undefined
   return undefined;
 }
 
-/**
- * 逐个执行已启用的结构脚本，把结果写回 config.props。
- *
- * @param config      已做数据注入 / 表达式求值的 config（就地修改 props.columns / props.grids）
- * @param scripts     从 props 里摘出来的脚本源码与启停开关（`*ScriptEnabled === false` = 停用）
- * @param baseContext buildExpressionContext 的结果（vars / apis）
- */
+/** 逐个执行已启用的结构脚本，把结果就地写回 config.props。 */
 export function applyStructureScripts(
   config: ConfigType,
   scripts: StructureScripts,

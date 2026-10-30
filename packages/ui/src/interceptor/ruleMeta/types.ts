@@ -5,11 +5,7 @@ export type Phase = 'before' | 'after';
 export type RuleField = 'key' | 'path' | 'field' | 'value' | 'message' | 'when';
 
 /**
- * 值来源类型 —— 表单上「值类型」那一排分段按钮的选项。
- * 三者**落盘都是同一份文本**（见 parseValueText），区别只在表单给什么控件：
- *   - const   普通输入框，原样发出（JSON 字面量或普通字符串）
- *   - expr    代码编辑器，运行期按 {{ }} 求值
- *   - storage session/local 选择 + key，生成只读读取表达式
+ * 值来源类型（「值类型」分段按钮的选项）：三者落盘都是同一份文本，区别只在表单给什么控件。
  */
 export type ValueSource = 'const' | 'expr' | 'storage';
 

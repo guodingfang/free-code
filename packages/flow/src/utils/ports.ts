@@ -1,11 +1,6 @@
 /**
- * 组件节点各语义端口的单一来源（构建器 buildPageOverview 与 组件节点 ComponentNode 共用）。
- *
- * side 为吸附边；type 区分 source/target；color 与连线颜色一致；
- * offset 为沿吸附边中心偏移百分比（左右边→自上而下，上下边→自左而右）。
- *
- * data-in* 是「数据进入」端口，trigger-* 是「事件触发输出」端口；带 -t/-b 后缀的走行间空隙，
- * 用于同排组件靠右仍需要与右侧接口相连的情况，避免横穿同排兄弟。
+ * 组件节点各语义端口的单一来源（buildPageOverview 与 ComponentNode 共用）：side/type/color/offset
+ * 对应吸附边、方向、连线色与沿边偏移；data-in* 进数据、trigger-* 出事件，-t/-b 后缀走行间空隙避免横穿同排兄弟。
  */
 import { FLOW_COLORS } from './flowColors';
 

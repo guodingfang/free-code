@@ -1,13 +1,8 @@
 import { requestClient } from '@/api/request';
 
 /**
- * AI 能力探测（非流接口）。
- *
- * 流式对话不在这里：它走 `@free-code/ai/stream` 的 `streamAiChatEvents`
- * （`fetch` + `ReadableStream`，axios 拿不到增量 chunk），与本模块共用同一个 baseURL / token。
- *
- * 路径不带 `/api`：`requestClient` 的 baseURL 已经是 `VITE_BASE_URL`（默认 `/api`），
- * 文档里的 `{baseURL}/api/ai/config` 对应这里的 `/ai/config`。
+ * AI 能力探测（非流接口）；流式对话走 `@free-code/ai/stream`。
+ * 路径不带 `/api`：`requestClient` 的 baseURL 已是 `VITE_BASE_URL`，文档的 `{baseURL}/api/ai/config` 对应 `/ai/config`。
  */
 export namespace AiApi {
   export interface AiConfigScene {

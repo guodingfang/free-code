@@ -1,9 +1,7 @@
 export { Page, PageConfig } from './Page';
 export * from './Container';
-// Scene（vxe-table）/ Charts（echarts）不在桶入口静态再导出：
-// 一旦 `export *`，任何 `import { ... } from '@free-code/components'` 的模块（含 renderer 的
-// RendererRoot、editor 的画布）都会在首屏把 vxe-table + echarts 整包拽进来（dev 下约 12MB）。
-// 运行时组件统一走 componentRegistry 的异步 loader，Schema 走 configRegistry（纯数据）。
+// Scene（vxe-table）/ Charts（echarts）不进桶入口：`export *` 会让所有 importer（含 renderer 首屏）
+// 把 vxe + echarts 整包拽进来（dev 下约 12MB）。运行时组件走 componentRegistry 异步 loader，Schema 走 configRegistry。
 export * from './FormItems';
 export * from './Functional';
 export * from './LayoutComp';

@@ -216,7 +216,7 @@ export interface ApiType {
   preApi: string;
   prdApi: string;
   method: 'GET' | 'POST' | 'PUT' | 'DELETE';
-  sourceType?: string; // 枚举值
+  sourceType?: string;
   // 静态数据源映射
   source: any;
   // 数据源取值映射，如 { code: { list: [] } } 配 sourceField: 'list'

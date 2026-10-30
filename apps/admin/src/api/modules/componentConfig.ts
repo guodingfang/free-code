@@ -4,11 +4,8 @@ import { toStringArray, toStringId } from '../normalize';
 
 export namespace ComponentConfigApi {
   /**
-   * 后端 PgComponentConfig（快照 #/components/schemas/PgComponentConfig）。
-   *
-   * `id` 是 integer、`disabled` 是 integer 0/1、`source` 是裸 string（域类型是 `system | custom`）。
-   * `childTypes` 是**扁平**的 `string[]`（后端没有"按插槽限制"这一维）。
-   * 后端**没有** `remoteUrl` / `remoteCssUrl` / `override` 三个字段（那三个是 mock 时期编的）。
+   * 后端 PgComponentConfig：id / disabled 是 integer，source 是裸 string；childTypes 是扁平 `string[]`（后端无「按插槽限制」维度）。
+   * 后端没有 `remoteUrl` / `remoteCssUrl` / `override`（那三个是 mock 时期编的）。
    */
   export interface PgComponentConfig {
     id: number | string;
@@ -30,11 +27,7 @@ export namespace ComponentConfigApi {
     disabled?: number;
   }
 
-  /**
-   * 写方向 body：`POST /component-configs/update` 收的是**整个实体**（快照里没有 *UpdateDTO），
-   * 只送改动字段即可。`disabled` 写方向转 1/0；`childTypes` 允许 null（后端语义：不限制）。
-   * 索引签名兜住域类型独有的字段（remoteUrl / remoteCssUrl / override），原样透传、后端忽略。
-   */
+  /** 写方向 body：`POST /component-configs/update` 收整个实体（无 *UpdateDTO），只送改动字段；`disabled` 转 1/0，`childTypes` 允许 null（不限制）。 */
   export interface UpdateDTO extends Partial<Omit<PgComponentConfig, 'id' | 'disabled' | 'childTypes'>> {
     id: string;
     disabled?: number;
@@ -44,12 +37,8 @@ export namespace ComponentConfigApi {
 }
 
 /**
- * 组件配置只有 list / update 两个接口：配置由服务端按注册表播种，没有创建者概念，
- * 新建 / 详情 / 删除在后端无语义（已删）。停用请用 `disabled` 字段。
- * 三处形状差异在本文件（数据入口）收敛：
- * 1. `disabled` 后端 integer 0/1 → 布尔：ElSwitch 拿到非严格布尔会在挂载时自己 emit change；
- * 2. `childTypes` 后端扁平 `string[]`，**不**还原成按插槽分组（后端没有这一维）；
- * 3. `/component-configs/list` 无请求体，source / groupName 等参数被忽略，筛选在本入口做。
+ * 组件配置只有 list / update（服务端按注册表播种，无新建/详情/删除）。三处形状差异在此收敛：
+ * `disabled` integer → 布尔（否则 ElSwitch 挂载时自己 emit）、`childTypes` 保持扁平、list 无请求体故筛选在此做。
  */
 function toComponentConfigItem(configItem: ComponentConfigApi.PgComponentConfig): ComponentConfigItem {
   const rawDisabled: unknown = configItem.disabled;

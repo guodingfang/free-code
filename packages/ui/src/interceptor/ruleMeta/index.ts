@@ -1,8 +1,5 @@
 /**
- * interceptor 规则元数据与序列化 —— 规则 UI 的单一事实源（表单 / 层弹窗 / 入口 / 洋葱视图共用）。
- * 值以文本承载，语义与运行时一致：顶层整数字面量按字符串存（避免 19 位 ID 被舍入）；
- * 含 {{ }} 原样存；其余能 JSON.parse 的按字面量存。when 为单行文本，enabled 默认 true。
- * 分层：types / ops（操作表与校验）/ env（值文本编解码），本文件是序列化与桶导出。
+ * interceptor 规则元数据与序列化，规则 UI 的单一事实源；值以文本承载（顶层整数按字符串存，避免 19 位 ID 被舍入）。
  */
 import type { AfterRequestRule, BeforeRequestRule, RequestInterceptors } from '@free-code/types';
 import { OP_META, hasValueField, needField, needKey, needMessage, validateRow } from './ops';

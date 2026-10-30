@@ -3,13 +3,9 @@ import type { WirePage } from '../normalize';
 import { withTotal } from '../normalize';
 
 /**
- * AI 助手非流接口（能力探测 / 会话 CRUD）。
- *
- * 流式对话**不在**这里：它走 `@free-code/ai` 的 `streamAiChatEvents`（fetch + ReadableStream，
- * 不能经 axios —— axios 拿不到增量 chunk）。两者共用同一个 baseURL 与 token。
- *
- * 路径不带 `/api`：`requestClient` 的 baseURL 已经是 `VITE_BASE_URL`（默认 `/api`），
- * 文档里的 `{baseURL}/api/ai/config` 对应这里的 `/ai/config`。
+ * AI 助手非流接口（能力探测 / 会话 CRUD）。流式对话不在这里：它走 `@free-code/ai` 的
+ * `streamAiChatEvents`（fetch + ReadableStream，axios 拿不到增量 chunk），两者共用同一 baseURL 与 token。
+ * 路径不带 `/api`：`requestClient` 的 baseURL 已是 `VITE_BASE_URL`（默认 `/api`）。
  */
 export namespace AiApi {
   export interface AiConfigScene {

@@ -37,7 +37,6 @@ export default defineComponent({
       return tabs;
     });
 
-    // 切换 Tab 列表时，如果当前 Tab 不在新列表中，回到第一个
     watch(tabList, (list) => {
       if (!list.some((tab) => tab.name === currentTabIndex.value)) {
         currentTabIndex.value = list[0]?.name || '';

@@ -46,11 +46,7 @@ const disabledBadgeCss = css({
 });
 
 /**
- * InterceptorConfigEntry —— 某「一层」请求拦截器的一行入口（模块 / 页面 / 接口 共用）。
- *
- * 替代原先内嵌平铺的规则编辑器：只渲染一行摘要（前置 n · 后置 m / 已停用 / 未配置）+ 操作按钮，
- * 点击打开公共的 InterceptorConfigDialog 编辑；确定后 emit update:modelValue（提交边界仍在宿主）。
- * readonly 时按钮为「查看」（打开只读弹窗核对完整字段）。
+ * 某层请求拦截器的一行入口（模块 / 页面 / 接口共用）：展示摘要 + 操作按钮，点击打开 InterceptorConfigDialog。
  */
 export default defineComponent({
   name: 'InterceptorConfigEntry',

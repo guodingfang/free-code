@@ -1,7 +1,6 @@
 import { css } from '@emotion/css';
 
 export const rootClass = css({ width: '100%' });
-/** 输入框左侧的当前图标预览：与文本同高，不抢输入区宽度 */
 export const previewClass = css({
   display: 'inline-flex',
   alignItems: 'center',

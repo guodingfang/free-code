@@ -437,6 +437,8 @@
   height: 32px;
   border-radius: 6px;
   padding-right: 6px;
+  /* 行内自带悬停工具条与改名输入框，不裁掉会顶出面板宽度 */
+  overflow: hidden;
 }
 
 .editor-surface .el-tree-node__content:hover {
@@ -450,6 +452,22 @@
 
 .editor-surface .el-tree-node:focus > .el-tree-node__content {
   background: var(--background-color-hover);
+}
+
+/* 虚拟插槽分组（头部 / 底部…）不是真实组件，弱化成提示行；点它只切换展开，不该有选中态 */
+.editor-surface .el-tree-node.page-tree-slot-group > .el-tree-node__content {
+  color: var(--foreground-color-secondary);
+}
+
+.editor-surface .el-tree-node.page-tree-slot-group.is-current > .el-tree-node__content {
+  background: transparent;
+  color: var(--foreground-color-secondary);
+}
+
+/* 拖进容器 / 插槽分组时的内嵌高亮：EP 默认只给 .el-tree-node__label 上色，自定义行没有这个类 */
+.editor-surface .el-tree-node.is-drop-inner > .el-tree-node__content {
+  background: color-mix(in srgb, var(--primary-color) 12%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary-color) 45%, transparent);
 }
 
 /* 表单 */

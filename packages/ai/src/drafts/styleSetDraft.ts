@@ -11,12 +11,7 @@ import type { StyleSetMode } from '@free-code/types';
 import { TOKEN_CATALOG, TOKEN_GROUP_LABELS } from '@free-code/ui/src/Themes/tokenCatalog';
 import type { AiDraftParseResult } from './types';
 
-/**
- * 样式集 AI 生成：提示词上下文与模型输出解析。
- *
- * 模型输出一律按不可信数据处理：只接受 `STYLE_SET_TOKEN_KEYS` 词表内的 key，
- * 其它 key 只展示、不落库。
- */
+/** 样式集 AI 生成：提示词上下文与模型输出解析 */
 
 /** 面板展示与「应用到表单」用的样式集草稿 */
 export interface StyleSetDraft {
@@ -149,10 +144,7 @@ export function toCodeSuggestion(code: string): string {
     .slice(0, 50);
 }
 
-/**
- * 解析 `done`：优先结构化 `result.schema`，其次正文 JSON。
- * 结构化结果里也可能没有 tokens（例如场景还没真正落地），此时继续尝试正文。
- */
+/** 优先结构化 `result.schema`，其次正文 JSON；结构化结果里没有 tokens 时继续尝试正文 */
 export function parseStyleSetDraft(done: AiStreamDone): AiDraftParseResult {
   const structured = asRecord(done.result?.schema);
   if (structured) {

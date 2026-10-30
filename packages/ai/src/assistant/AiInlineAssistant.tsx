@@ -323,7 +323,8 @@ export default defineComponent({
             v-model={prompt.value}
             class={inputClass}
             type="textarea"
-            rows={3}
+            // 随内容撑高，最多 10 行；超出后在输入框内部滚动，不把整个弹框顶出视口
+            autosize={{ minRows: 3, maxRows: 10 }}
             resize="none"
             maxlength={20000}
             show-word-limit

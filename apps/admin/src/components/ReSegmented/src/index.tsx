@@ -23,27 +23,24 @@ const props = {
     type: Array<OptionsType>,
     default: () => []
   },
-  /** 默认选中，按照第一个索引为 `0` 的模式，可选（`modelValue`只有传`number`类型时才为响应式） */
+  /** `modelValue` 只有传 `number` 时才为响应式，否则用 index 0 */
   modelValue: {
     type: undefined,
     require: false,
     default: "0"
   },
-  /** 将宽度调整为父元素宽度	 */
   block: {
     type: Boolean,
     default: false
   },
-  /** 控件尺寸 */
   size: {
     type: String as PropType<"small" | "default" | "large">
   },
-  /** 是否全局禁用，默认 `false` */
   disabled: {
     type: Boolean,
     default: false
   },
-  /** 当内容发生变化时，设置 `resize` 可使其自适应容器位置 */
+  /** 内容变化时自动重新测量，使选中块跟随容器位置 */
   resize: {
     type: Boolean,
     default: false

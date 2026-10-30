@@ -1,10 +1,13 @@
 import { defineComponent, reactive, ref, onMounted, computed } from 'vue';
-import { ElMessage, ElMessageBox, ElSpace, ElTag } from 'element-plus';
+import { ElMessage, ElMessageBox, ElSpace, ElTag, ElTooltip } from 'element-plus';
 import Plus from '~icons/lucide/plus';
 import type { DictItem, ModuleItem } from '@free-code/types';
+import type { ModuleDictDraft } from '@free-code/ai/drafts';
+import { RenderIcon } from '@free-code/icons';
 import { deleteDictApi, getDictListApi, getModuleListApi } from '@/api';
 import { VxeGridWrap, TableGrid, type ITableColumn } from '@free-code/plugins/vxe-grid';
 import { Button, Card, Page, Pagination, SearchForm, type FormSchemaItem } from '@free-code/ui';
+import AiModuleDictAssistant from './components/AiModuleDictAssistant';
 import DictFormDialog from './components/DictFormDialog';
 
 export default defineComponent({
@@ -23,6 +26,11 @@ export default defineComponent({
     // 弹窗状态（内容封装在独立组件中）
     const dictVisible = ref(false);
     const dictEdit = ref<DictItem | null>(null);
+
+    // AI 生成：先出草稿，再带着草稿打开新建表单（保存仍由用户确认）
+    const aiVisible = ref(false);
+    const aiAnchor = ref<HTMLElement | null>(null);
+    const aiDraft = ref<ModuleDictDraft | null>(null);
 
     const moduleName = (id: string): string => modules.value.find((module) => module.id === id)?.name || id;
 
@@ -50,11 +58,20 @@ export default defineComponent({
 
     const openCreate = () => {
       dictEdit.value = null;
+      aiDraft.value = null;
       dictVisible.value = true;
     };
 
     const openEdit = (row: DictItem) => {
       dictEdit.value = row;
+      aiDraft.value = null;
+      dictVisible.value = true;
+    };
+
+    const handleAiApply = (draft: ModuleDictDraft) => {
+      dictEdit.value = null;
+      aiDraft.value = draft;
+      aiVisible.value = false;
       dictVisible.value = true;
     };
 
@@ -148,10 +165,22 @@ export default defineComponent({
           <VxeGridWrap columns={columns} data={list.value} loading={loading.value} autoHeight>
             {{
               'grid-header': () => (
-                <Button type="primary" onClick={openCreate}>
-                  <Plus />
-                  新建字典
-                </Button>
+                <div class="flex items-center gap-2">
+                  <Button type="primary" onClick={openCreate}>
+                    <Plus />
+                    新建字典
+                  </Button>
+                  <ElTooltip content="AI 生成字典" placement="top">
+                    <Button
+                      onClick={(event: MouseEvent) => {
+                        aiAnchor.value = event.currentTarget as HTMLElement;
+                        aiVisible.value = true;
+                      }}
+                    >
+                      <RenderIcon icon="lucide:sparkles" size={13} />
+                    </Button>
+                  </ElTooltip>
+                </div>
               ),
               'grid-footer': () => (
                 <Pagination
@@ -201,7 +230,21 @@ export default defineComponent({
           </VxeGridWrap>
         </Card>
 
-        <DictFormDialog v-model={dictVisible.value} dict={dictEdit.value} modules={modules.value} onSaved={load} />
+        <DictFormDialog
+          v-model={dictVisible.value}
+          dict={dictEdit.value}
+          modules={modules.value}
+          draft={aiDraft.value}
+          onSaved={load}
+        />
+        <AiModuleDictAssistant
+          modelValue={aiVisible.value}
+          onUpdate:modelValue={(visible: boolean) => (aiVisible.value = visible)}
+          anchor={aiAnchor.value}
+          existing={list.value}
+          modules={modules.value}
+          onApply={handleAiApply}
+        />
       </Page>
     );
   },

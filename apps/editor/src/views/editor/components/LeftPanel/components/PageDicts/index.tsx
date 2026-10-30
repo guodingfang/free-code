@@ -97,7 +97,6 @@ export default defineComponent({
       return dictTypeName ? `字典 · ${dictTypeName}` : '字典数据';
     });
 
-    // 多选删除
     const {
       multiMode,
       toggleMulti,

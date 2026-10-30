@@ -19,8 +19,7 @@ const warnedTypes = new Set<string>();
 
 /**
  * 核心渲染引擎：递归渲染 elements 树，Editor / Renderer 共用。
- * 支持 default + Schema 声明的具名插槽（如 Card 的 header/footer）。
- * 组件走 type → 异步 loader 注册表，echarts/vxe 等重依赖按需拆 chunk；可经 registry prop 注入覆盖。
+ * 组件走 type → 异步 loader 注册表（echarts/vxe 等重依赖按需拆 chunk）；可经 registry prop 注入覆盖。
  */
 export default defineComponent({
   props: {
@@ -32,7 +31,6 @@ export default defineComponent({
       >,
       default: () => ({}),
     },
-    /** false 时整页不播放交互效果（默认 true） */
     effectsEnabled: { type: Boolean, default: true },
     /** 元素级样式集作用域包装器；FreeRender 不依赖 @free-code/ui，由调用方注入 ThemeProvider */
     renderThemeScope: {
@@ -79,7 +77,6 @@ export default defineComponent({
         ...((ComponentConfig?.slots || []) as ComponentSlotDef[]).filter((slotDef) => !slotDef.virtual),
       ];
 
-      // default 用 elements，具名插槽用 slots
       const getSlotElements = (slotName: string): ComItemType[] => {
         if (slotName === 'default') return element.elements || [];
         return element.slots?.find((slot) => slot.name === slotName)?.elements || [];

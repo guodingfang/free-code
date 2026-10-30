@@ -19,11 +19,7 @@ export interface EnvValuesApi {
 }
 
 /**
- * 分环境取值（valueByEnv）的表单态。
- *
- * 普通规则覆盖 value，fail 覆盖 message；都没配置的环境回落到主值。
- * 每个环境独立选「值来源」：常量 / 表达式 / 存储 —— 所以 dev 可以是常量、
- * prd 从 localStorage 拿，都落在同一份文本里（存储串仍是 {{ }} 表达式，运行时照常求值）。
+ * 分环境取值（valueByEnv）的表单态：普通规则覆盖 value、fail 覆盖 message，未配置的环境回落到主值；每个环境独立选值来源。
  */
 export function useEnvValues(draft: RuleDraftApi): EnvValuesApi {
   /** 已有覆盖时自动展开，否则默认收起（不占版面） */
@@ -32,7 +28,7 @@ export function useEnvValues(draft: RuleDraftApi): EnvValuesApi {
   const envDraft = ref<Record<EnvKey, EnvDraftEntry>>(buildEnvDraft(draft.draft.value));
 
   draft.registerReset((reason) => {
-    // 打开弹窗 → 按已有覆盖决定是否展开；切换操作类型不改展开态（与拆分前一致）
+    // 打开弹窗时按已有覆盖决定是否展开；切换操作类型不改展开态
     if (reason === 'open') envExpanded.value = envOverrideKeys(draft.draft.value.valueByEnv).length > 0;
     envDraft.value = buildEnvDraft(draft.draft.value);
   });

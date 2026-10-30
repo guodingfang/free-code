@@ -120,7 +120,7 @@ export function useAiConversations() {
     try {
       await fetchPage(page.value + 1, true);
     } catch {
-      // 同上
+      // 失败提示由 requestClient 拦截器统一给出
     } finally {
       loadMoreLoading.value = false;
     }

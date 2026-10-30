@@ -1,9 +1,8 @@
 import type { Component } from 'vue';
 
 /**
- * 菜单图标表：历史数据是 `ep/monitor` 这类 EP 图标，风格与 lucide 不一致，
- * 故统一写 `lucide:<名字>`（裸名字也认）由 resolveMenuIcon 解析。
- * 未登记的名字返回 undefined，useRenderIcon 回退 iconify 解析。
+ * 菜单图标表：历史数据是 `ep/monitor` 这类 EP 图标，风格与 lucide 不一致，故统一映射到 lucide。
+ * 支持 `lucide:<名字>` 与裸名字；未登记的名字返回 undefined，由 useRenderIcon 回退 iconify 解析。
  */
 import LayoutDashboard from '~icons/lucide/layout-dashboard';
 import Gauge from '~icons/lucide/gauge';
@@ -139,10 +138,8 @@ export const menuIcons: Record<string, Component> = {
 };
 
 /**
- * 历史图标名 → 新图标名。
- *
- * 覆盖静态路由里用过的 `ep/*`、pure-admin 外壳用过的 `ri/*`，以及后端菜单里可能出现的裸名字
- * 与菜单编码。老的图标字符串不用逐条改，就能直接显示成新图标。
+ * 历史图标名 → 新图标名：覆盖静态路由的 `ep/*`、pure-admin 外壳的 `ri/*` 及后端菜单裸名字，
+ * 老图标字符串无需逐条改即可显示成新图标。
  */
 export const legacyMenuIcons: Record<string, string> = {
   // Element Plus 图标名（ep/xxx 去掉前缀）
@@ -195,10 +192,8 @@ export const legacyMenuIcons: Record<string, string> = {
 };
 
 /**
- * 把菜单里的图标描述解析成可直接渲染的组件。
- *
- * 支持 `lucide:layout-dashboard`、`lucide/layout-dashboard`、`layout-dashboard`，
- * 以及历史写法 `ep/monitor`、`ri/search-line`。解析不出来返回 undefined，由调用方兜底。
+ * 把菜单图标描述解析成可渲染组件。
+ * 支持 `lucide:layout-dashboard`、`lucide/layout-dashboard`、`layout-dashboard` 及历史写法 `ep/monitor`、`ri/search-line`。
  */
 export function resolveMenuIcon(icon?: unknown): Component | undefined {
   if (typeof icon !== 'string') return undefined;

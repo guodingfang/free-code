@@ -36,6 +36,11 @@ const RUNTIME_SELF_CHECK_EVENT_BUDGET_MS = 20_000;
 const RUNTIME_SELF_CHECK_ACTION_WAIT_MS = 10_000;
 /** 动作触发的接口结束后再观察这么久才继续（让写入 / 重渲染落定） */
 const RUNTIME_SELF_CHECK_ACTION_SETTLE_MS = 300;
+/**
+ * 组件绑定的数据源在重挂载后这么久仍没有状态，就认定它不会触发（组件没渲染 / 数据源已删除），
+ * 不再等它到超时。autoLoad 走队列，缺失仍按「跳过」汇报；组件绑定缺失同样只标跳过。
+ */
+const RUNTIME_SELF_CHECK_BINDING_GRACE_MS = 1_500;
 
 export type { RuntimeSelfCheckRunOptions };
 
@@ -43,10 +48,15 @@ interface SettleResult {
   timedOut: boolean;
 }
 
-/** 每个 apiId 有状态且非 loading 后再静默 SETTLE_MS；始终没触发的由构建层标「未完成」。 */
+/**
+ * 每个 apiId 有状态且非 loading 后再静默 SETTLE_MS；始终没触发的由构建层标「未完成」。
+ * `optionalApiIds`（组件绑定）允许在宽限期后缺席 —— 它们的加载由组件挂载触发，不经过队列。
+ */
 async function waitForAutoLoadSettle(
   dataStore: ReturnType<typeof useDataStore>,
   apiIds: string[],
+  optionalApiIds: Set<string>,
+  mountedAt: number,
   onProgress: (finished: number, total: number) => void,
 ): Promise<SettleResult> {
   if (!apiIds.length) return { timedOut: false };
@@ -68,9 +78,11 @@ async function waitForAutoLoadSettle(
       lastChangeAt = Date.now();
     }
 
+    const bindingGraceElapsed = Date.now() - mountedAt >= RUNTIME_SELF_CHECK_BINDING_GRACE_MS;
     const finished = apiIds.filter((apiId) => {
       const state = dataStore.states[apiId];
-      return Boolean(state) && !state.loading;
+      if (state) return !state.loading;
+      return optionalApiIds.has(apiId) && bindingGraceElapsed;
     }).length;
     onProgress(finished, apiIds.length);
 
@@ -190,7 +202,7 @@ async function runEventTargets(
 }
 
 /**
- * 在画布上真实跑一遍页面并生成报告：快照 → 重放 autoLoad → 演练事件 → 汇报 → `finally` 复原。
+ * 在画布上真实跑一遍页面并生成报告：快照 → 重放 autoLoad 与组件绑定数据源 → 演练事件 → 汇报 → `finally` 复原。
  * 自检期间的接口失败不弹全局提示（`silentError`），原文已进报告。
  */
 export async function runRuntimeSelfCheck(
@@ -206,7 +218,7 @@ export async function runRuntimeSelfCheck(
   const pageIdBeforeRun = pageStore.pageId;
   const env = resolveActiveEnv(dataStore.requestConfig.env);
   const definitions = { ...dataStore.definitions };
-  const { replayApiIds } = selectRuntimeSelfCheckApiIds(pageStore, definitions);
+  const { replayApiIds, boundApiIds } = selectRuntimeSelfCheckApiIds(pageStore, definitions);
   const eventTargets = options.includeEvents ? selectRuntimeSelfCheckEvents(pageStore, definitions) : [];
   const realRequestCount = replayApiIds.filter((apiId) => {
     const definition = definitions[apiId];
@@ -226,13 +238,21 @@ export async function runRuntimeSelfCheck(
 
   try {
     dataStore.beginRuntimeSelfCheck(replayApiIds);
-    // 重挂载画布：挂载型与页面级 autoLoad 按「首次进入页面」语义重放
+    // 重挂载画布：autoLoad 按「首次进入页面」语义重放；组件绑定（config.api）走
+    // FreeRender 挂载时的 ensureLoaded，状态已清空，同样会重新请求
     editorStore.runtimeSelfCheckRevision += 1;
     await nextTick();
+    const mountedAt = Date.now();
 
-    const settle = await waitForAutoLoadSettle(dataStore, replayApiIds, (finished, total) => {
-      editorStore.runtimeSelfCheckProgress = { finished, total, phase: 'autoLoad' };
-    });
+    const settle = await waitForAutoLoadSettle(
+      dataStore,
+      replayApiIds,
+      new Set(boundApiIds),
+      mountedAt,
+      (finished, total) => {
+        editorStore.runtimeSelfCheckProgress = { finished, total, phase: 'autoLoad' };
+      },
+    );
 
     // 无事件演练时不切阶段，遮罩保持「已重放 N/N」终态
     if (eventTargets.length > 0) {

@@ -1,7 +1,6 @@
 import { defineComponent, type PropType } from 'vue';
 import { css } from '@emotion/css';
 
-/** 数据项：label 名称 + value 数值 */
 export interface DataCardItem {
   label: string;
   value: string | number;
@@ -39,7 +38,6 @@ const dataCardClass = css({
   },
 });
 
-/** 纵向数据卡片：一列 label/value 数据项 */
 export const DataCard = defineComponent({
   name: 'DataCard',
   props: {

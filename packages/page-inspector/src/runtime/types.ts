@@ -2,8 +2,8 @@ import type { Action, ApiDefinition, ApiState, RuntimeSelfCheckProbe } from '@fr
 import type { IssueCounts, PageInspectorSnapshot, PageIssue } from '../analyze/types';
 
 /**
- * 运行时自检报告模型：描述「真实跑了一遍」的结果（环境/耗时/加载结果），
- * 与静态体检 analyze 区分；纯数据，不依赖 Vue / Pinia / 网络。
+ * 运行时自检报告模型：描述「真实跑了一遍」的结果，与静态体检 analyze 区分；
+ * 纯数据，不依赖 Vue / Pinia / 网络。
  */
 
 export type RuntimeSelfCheckIssueKind = 'api' | 'render' | 'binding' | 'variable' | 'event' | 'warning' | 'timeout';
@@ -22,7 +22,8 @@ export interface RuntimeSelfCheckRequestOutcome {
   durationMs?: number;
   /** 数据形状摘要，如「数组 · 12 条」/「空」 */
   dataShape: string;
-  trigger: 'autoLoad' | 'event';
+  /** autoLoad = 页面级自动加载；binding = 组件 config.api 绑定（挂载即加载）；event = 事件动作触发 */
+  trigger: 'autoLoad' | 'binding' | 'event';
   mountedElementId?: string;
 }
 
@@ -53,14 +54,18 @@ export interface RuntimeSelfCheckReport {
 
 export interface RuntimeSelfCheckPreflight {
   env: string;
+  /** 页面级 autoLoad 数据源数量 */
   autoLoadCount: number;
-  /** 会真实请求的数量（sourceType=api 且未开 Mock） */
+  /** 组件 config.api 绑定的、非 autoLoad 的数据源数量（组件挂载即加载） */
+  boundCount: number;
+  /** 会真实请求的数量（sourceType=api 且未开 Mock；含 autoLoad 与组件绑定） */
   realRequestCount: number;
   mockCount: number;
   expressionCount: number;
   staticCount: number;
   mountedCount: number;
   autoLoadNames: string[];
+  boundNames: string[];
   /** 挂载组件已被删除、本次会跳过的数据源 */
   skippedNames: string[];
   eventCount: number;

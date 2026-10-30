@@ -17,7 +17,11 @@ export default defineComponent({
     const editorStore = useEditorStore();
     return () => {
       if (props.elements.length) {
-        return props.elements.map((element) => <DropElement key={element.id} element={element} />);
+        return [
+          ...props.elements.map((element) => <DropElement key={element.id} element={element} />),
+          // 根级末尾追加位：页面已有内容时也能拖一个根级组件到最下方
+          editorStore.isPreview ? null : <RootDropZone key="__root_trailing__" trailing />,
+        ];
       }
       if (editorStore.isPreview) {
         return null;

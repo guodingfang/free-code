@@ -1,9 +1,4 @@
-/**
- * 模型输出的 JSON 收敛工具（与 UI 无关）。
- *
- * 模型常把 JSON 包在代码围栏或说明文字里，也可能直接返回数组；调用方拿到的是
- * `unknown`，必须再用各自的业务校验器收窄。
- */
+/** 模型输出的 JSON 收敛工具（与 UI 无关）：模型常把 JSON 包在代码围栏或说明文字里，调用方需再用业务校验器收窄 */
 
 export function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value);

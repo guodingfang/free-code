@@ -8,10 +8,8 @@ const LEGACY_TOKENS_KEY = 'free-code:theme-tokens';
 const DARK_STORAGE_KEY = 'vueuse-color-scheme';
 
 /**
- * 主题状态单例。`html.dark` 类是暗色唯一事实来源（admin 由 PureAdmin 增删，editor/renderer
- * 由 ThemesPopover 写 isDark），故：初始值先读 DOM 类；isDark 变化改写类；外部改类经
- * MutationObserver 同步回来；仅在变化时写回 vueuse-color-scheme 供下次启动恢复。
- * token 覆盖走本地 reactive + localStorage。
+ * 主题状态单例：`html.dark` 类是暗色唯一事实来源（初始值先读 DOM 类，isDark 变化改写类，
+ * 外部改类经 MutationObserver 同步回来）；token 覆盖走本地 reactive + localStorage。
  */
 const DARK_CLASS = 'dark';
 
@@ -75,11 +73,7 @@ function readStoredTokens(key: string): StoredOverrides {
   }
 }
 
-/**
- * 只保存与内置默认值不同的键。
- * 早期版本保存的是整套 token 快照，导致 tokenCatalog 升级后旧值仍然生效；
- * 现在默认值永远来自代码，本地只叠加用户真正改过的项。
- */
+/** 只保存与内置默认值不同的键：默认值永远来自代码，避免早期整套快照导致升级后旧值仍然生效。 */
 function diffFromDefaults(tokens: CoreTokens, defaults: CoreTokens): TokenOverrides {
   return Object.fromEntries(
     (Object.keys(defaults) as (keyof CoreTokens)[])
@@ -146,7 +140,6 @@ function apply() {
   element.setAttribute('data-vxe-ui-theme', isDark.value ? 'dark' : 'light');
 }
 
-/** 修改当前 mode 下的某个语义 token */
 function setToken(key: keyof CoreTokens, value: string) {
   const tokens = isDark.value ? dark : light;
   tokens[key] = value;
@@ -154,7 +147,6 @@ function setToken(key: keyof CoreTokens, value: string) {
   apply();
 }
 
-/** 恢复 varConfig.ts 默认值 */
 function reset() {
   Object.assign(light, lightTokens);
   Object.assign(dark, darkTokens);
@@ -162,7 +154,6 @@ function reset() {
   apply();
 }
 
-// 切换暗色时重放主题
 watch(isDark, () => apply());
 
 // 模块加载时应用一次（isDark 已按当前 DOM 类初始化）

@@ -35,12 +35,7 @@ function elementIssueFields(node: { id: string; name: string; type: string } | n
 }
 
 /**
- * 页面检查规则集。
- *
- * 设计原则：
- * - 只报「从当前页面数据能确定」的问题，不做猜测（例如不因为表单字段没填 name 报警 —— 新拖入的表单项默认就没有 name）；
- * - 每条问题尽量带 elementId，让用户能一键定位到画布；
- * - 同一组件对同一资产的重复引用已在 references 阶段合并，这里不会再刷屏。
+ * 只报「从当前页面数据能确定」的问题，不做猜测；同组件对同资产的重复引用已在 references 阶段合并。
  */
 export function collectIssues(
   snapshot: PageInspectorSnapshot,
@@ -63,7 +58,6 @@ export function collectIssues(
   const issues: PageIssue[] = [];
   const addIssue = (issue: PageIssue) => issues.push(issue);
 
-  // —— 结构：组件树 / elementsMap 的一致性 ——
   if (scan.nodes.length === 0) {
     addIssue({
       id: 'empty-page',
@@ -123,7 +117,6 @@ export function collectIssues(
       });
     });
 
-  // —— 引用：悬空引用 / 未使用资产 ——
   references.forEach((record) => {
     let defined = true;
     if (record.kind === 'api') defined = apiIds.has(record.key);
@@ -169,7 +162,6 @@ export function collectIssues(
       });
   });
 
-  // —— 接口配置 ——
   Object.entries(apis).forEach(([apiId, definition]) => {
     // 使用 Mock 数据时运行时不发请求，缺地址不是问题；但 mock 内容不能为空
     const usesMock = definition?.useMock === true;
@@ -230,7 +222,6 @@ export function collectIssues(
     }
   });
 
-  // —— 配置：数据组件未绑定数据 ——
   scan.nodes.forEach((node) => {
     if (!DATA_BOUND_TYPES.has(node.type)) return;
     const entry = elementsMap[node.id];
@@ -251,7 +242,6 @@ export function collectIssues(
     });
   });
 
-  // —— 配置：表单项字段名重复 ——
   const fieldNameGroups = new Map<string, ElementNode[]>();
   scan.nodes.forEach((node) => {
     const fieldName = elementsMap[node.id]?.config?.props?.formItem?.name;
@@ -274,7 +264,6 @@ export function collectIssues(
     });
   });
 
-  // —— 配置：事件与动作 ——
   const inspectEvents = (
     events: unknown,
     ownerName: string,

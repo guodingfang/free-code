@@ -1,7 +1,7 @@
 import { defineComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import type { DefineComponent } from 'vue';
 import { ElDialog, ElScrollbar } from 'element-plus';
-import { css } from '@emotion/css';
+import { css, injectGlobal } from '@emotion/css';
 
 /** 自有 props；其余属性（width / append-to-body 等）透传给 el-dialog */
 interface DialogProps {
@@ -14,18 +14,29 @@ interface DialogProps {
   scrollable?: boolean;
   /** 正文溢出后钉住高度，内容变矮（切页签 / 加载完成）不再回缩 */
   stableHeight?: boolean;
+  /** 水平垂直居中（默认开）；传 false 退回 EP 默认的顶部对齐 */
+  alignCenter?: boolean;
   [key: string]: any;
 }
+
+/** 挂到遮罩层（.el-overlay）上的类名，用来只给本组件的弹窗补居中 */
+const CENTER_OVERLAY_CLASS = 'free-code-dialog-center';
+
+// EP 的 align-center 只给 .el-dialog 加 margin: auto，但父级 .el-overlay-dialog 是块级元素，
+// 纵向 auto margin 会被算成 0；这里把父级改成 flex，超出视口时 auto margin 归零、正文滚动。
+injectGlobal({
+  [`.${CENTER_OVERLAY_CLASS} .el-overlay-dialog`]: {
+    display: 'flex',
+  },
+});
 
 const dialogClass = css({
   background: 'var(--background-color)',
   borderRadius: '10px',
   border: '1px solid var(--border-color)',
   padding: '20px !important',
-  /**
-   * 弹窗不越过视口：EP 默认 margin 扣掉后只剩 `85dvh - 50px`；超出由正文滚动，
-   * 避免「整页 + 正文」双滚动条，也避免 align-center 时头部被顶出视口。
-   */
+  // 弹窗不越过视口：EP 默认 margin 扣掉后只剩 calc(85dvh - 50px)，超出由正文滚动，
+  // 避免「整页 + 正文」双滚动条，也避免 align-center 时头部被顶出视口。
   display: 'flex',
   flexDirection: 'column',
   maxHeight: 'calc(85dvh - 50px)',
@@ -67,11 +78,8 @@ const contentClass = css({
   overflow: 'hidden',
 });
 
-/**
- * 正文滚动区（用 EP ElScrollbar 保持视觉一致）。
- * 高度必须靠 flex 传递：max-height 链上百分比解析不到确定高度，wrap 会卡在 max-height 被裁掉。
- * ⚠️ 两个规则都必须是直接子代（`>`），否则会命中内容里嵌套的滚动区使其滚不动。
- */
+// 高度必须靠 flex 传递：max-height 链上百分比解析不到确定高度，wrap 会卡在 max-height 被裁掉。
+// ⚠️ 两条规则必须是直接子代（`>`），否则会命中内容里嵌套的滚动区使其滚不动。
 const scrollAreaClass = css({
   flex: '1 1 auto',
   minHeight: '0',
@@ -95,10 +103,6 @@ const footerClass = css({
   paddingTop: '20px',
 });
 
-/**
- * 通用弹窗：attrs 透传 el-dialog，支持 header/footer 插槽；正文默认包滚动容器，
- * `scrollable={false}` 时交给内容自滚；溢出后稳定高度（`stableHeight`，默认开）。
- */
 export const Dialog = defineComponent({
   name: 'Dialog',
   inheritAttrs: false,
@@ -131,10 +135,14 @@ export const Dialog = defineComponent({
       type: Boolean,
       default: true,
     },
+    alignCenter: {
+      type: Boolean,
+      default: true,
+    },
   },
   emits: ['update:modelValue'],
   setup(props, { emit, attrs, slots }) {
-    const { class: customClass, ...restAttrs } = attrs;
+    const { class: customClass, modalClass: customModalClass, ...restAttrs } = attrs;
 
     // 稳定高度：正文一旦溢出就钉住当时可用高度，防止切页签/加载完成时弹框跳动；
     // 从未溢出过的短内容仍按内容撑开。
@@ -211,6 +219,9 @@ export const Dialog = defineComponent({
         onUpdate:modelValue={(value: boolean) => emit('update:modelValue', value)}
         title={props.title}
         class={[dialogClass, customClass]}
+        alignCenter={props.alignCenter}
+        // modalClass 的类型是 String：多个类名拼成一个字符串，传数组 Vue 会报类型校验警告
+        modalClass={[props.alignCenter ? CENTER_OVERLAY_CLASS : '', customModalClass].filter(Boolean).join(' ')}
         closeOnClickModal={false}
         v-slots={{
           header: slots.header

@@ -1,11 +1,6 @@
 import { css } from '@emotion/css';
 
-/**
- * 「结构脚本」控件的样式。
- *
- * 这个组件住在 `@free-code/ui`，所以不能用 Tailwind（ui 不经过 editor / admin 的
- * Tailwind 扫描），全部用 Emotion + 语义 token（`var(--*)`，与 Themes 注入的变量同一套）。
- */
+/** 「结构脚本」控件样式：ui 不经过 editor / admin 的 Tailwind 扫描，全部用 Emotion + 语义 token（`var(--*)`）。 */
 
 /** 控件本体：贴在宿主区块（列配置 / 图表数据）末尾，用顶部分隔线区分 */
 export const panelClass = css({
@@ -69,12 +64,9 @@ export const actionsClass = css({
   gap: '8px',
 });
 
-/* ===== 弹窗 ===== */
-
 /**
- * 弹窗正文一行两列（左编辑器、右上下文），高度必须显式给到这一行：
- * 靠内容撑开会被顶出 overflow 容器、ElScrollbar 无滚动空间；只写 flex:1 又塌成一行。
- * `100dvh - 235px` 与 Dialog 的 `max-height: calc(85dvh - 50px)` 同源（扣页头页脚与 padding）。
+ * 弹窗正文一行两列（左编辑器、右上下文），高度必须显式给到这一行：靠内容撑开会被顶出 overflow 容器、
+ * ElScrollbar 无滚动空间；`100dvh - 235px` 与 Dialog 的 `max-height: calc(85dvh - 50px)` 同源。
  */
 export const dialogRowClass = css({
   display: 'flex',
@@ -110,10 +102,7 @@ export const editorWrapClass = css({
   flex: 1,
 });
 
-/**
- * 右列只负责定位与宽度；ElScrollbar 用内联 `position: absolute; inset: 0` 钉在行高上
- * （EP 未分层的 `.el-scrollbar { position: relative }` 会压过 Emotion/Tailwind 的类）。
- */
+/** 右列只负责定位与宽度；ElScrollbar 用内联 absolute 钉在行高上（EP 未分层的 `.el-scrollbar` 会压过这些类）。 */
 export const rightPanelClass = css({
   position: 'relative',
   flexShrink: 0,
@@ -126,7 +115,6 @@ export const scrollContentClass = css({
   padding: '0 16px 20px',
 });
 
-/** 右栏顶部标题区：图标徽标 + 标题 */
 export const panelHeaderClass = css({
   display: 'flex',
   alignItems: 'center',
@@ -175,7 +163,6 @@ export const collapseClass = css({
     fontSize: '12px',
     color: 'var(--foreground-color-secondary)',
   },
-  // 悬停 / 展开时标题与图标转主色，给可点击的行一点反馈
   '& .el-collapse-item__header:hover .structure-script-section-title, & .el-collapse-item__header:hover .structure-script-section-icon, & .el-collapse-item__header.is-active .structure-script-section-icon':
     {
       color: 'var(--primary-color)',

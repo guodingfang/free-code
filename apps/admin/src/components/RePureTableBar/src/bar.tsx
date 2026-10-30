@@ -26,16 +26,14 @@ import SettingIcon from "@/assets/table-bar/settings.svg?component";
 import CollapseIcon from "@/assets/table-bar/collapse.svg?component";
 
 const props = {
-  /** 头部最左边的标题 */
   title: {
     type: String,
     default: "列表"
   },
-  /** 对于树形表格，如果想启用展开和折叠功能，传入当前表格的ref即可 */
+  /** 树形表格要启用展开/折叠时，传入当前表格的 ref */
   tableRef: {
     type: Object as PropType<any>
   },
-  /** 需要展示的列 */
   columns: {
     type: Array as PropType<TableColumnList>,
     default: () => []
@@ -182,7 +180,6 @@ export default defineComponent({
       )
     };
 
-    /** 列展示拖拽排序 */
     const rowDrop = (event: { preventDefault: () => void }) => {
       event.preventDefault();
       nextTick(() => {

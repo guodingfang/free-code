@@ -6,10 +6,8 @@ import PhaseBlock from './components/PhaseBlock';
 import { dividerCss, emptyCss, phaseEmptyCss, rootBoxCss, rootFlatCss } from './styles';
 
 /**
- * 拦截器「生效链」紧凑只读视图：L1 模块 · L2 页面 · L3 接口按 Koa 洋葱折叠成两阶段，
- * 前置 L1→L2→L3 → 请求 → 后置 L3→页面追加→L2→L1，每层一行。
- * 某层 null 表示不参与，空对象表示无规则不占行；enabled=false 灰显斜体；
- * when 规则加「条件」角标（设计期不推演）；前置阶段按顺序静态推演同 key 覆盖 / 删除并画删除线。
+ * 拦截器「生效链」只读视图：按 Koa 洋葱折叠，前置 L1→L2→L3、后置 L3→overlay→L2→L1；
+ * 层为 null 表示不参与，空对象不占行；前置按顺序静态推演同 key 覆盖 / 删除。
  */
 export default defineComponent({
   name: 'InterceptorOnion',
@@ -32,9 +30,7 @@ export default defineComponent({
       return list;
     });
 
-    /** before 侧层（外→内 L1→L2→L3） */
     const beforeLayers = computed(() => layerDefs.value.filter((layerDef) => layerDef.beforePhase));
-    /** after 侧层（内→外 L3 → overlay → L2 → L1） */
     const afterLayers = computed(() => {
       const iface = layerDefs.value.find((layerDef) => layerDef.key === 'iface');
       const page = layerDefs.value.find((layerDef) => layerDef.key === 'page');
@@ -56,7 +52,6 @@ export default defineComponent({
     /** 前置规则 id → struck 标注；不可推演的规则不出现在结果里 */
     const deduced = computed(() => deduceBefore(beforeLayers.value));
 
-    /** 只列有规则的层：空层不占行高，「未配置」由阶段级空态统一表达 */
     const beforeRows = computed(() => beforeLayers.value.filter((layer) => (layer.value?.before || []).length > 0));
     const afterRows = computed(() => afterLayers.value.filter((layer) => (layer.value?.after || []).length > 0));
 

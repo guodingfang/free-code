@@ -126,7 +126,6 @@ function sampleTextOf(sample: unknown): string | undefined {
   }
 }
 
-/** 组装 context：接口信息 + 契约路径清单 + 响应样例 */
 export function buildContractContext(input: ContractContextInput): Record<string, unknown> {
   const contract = input.contract || null;
   const sampleText = sampleTextOf(input.sample);
@@ -159,10 +158,7 @@ function normalizeEnum(raw: unknown): unknown[] | undefined {
   return values.length ? values : undefined;
 }
 
-/**
- * 模型输出一律不可信：path 必须命中现有契约、只补空缺描述（已有描述不覆盖），
- * 分页指针必须能在顶层字段里找到。
- */
+/** 模型输出一律不可信：path 必须命中现有契约、只补空缺描述；分页指针必须能在顶层字段里找到 */
 export function normalizeContractNotes(raw: unknown, contract: ApiContract | null | undefined): AiDraftParseResult {
   if (!isPlainRecord(raw)) return { value: null, error: 'AI 结果不是 JSON 对象' };
   const rawNotes = [raw.notes, raw.fields, raw.items].find((value) => Array.isArray(value) && value.length) as

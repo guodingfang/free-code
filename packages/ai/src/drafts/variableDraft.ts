@@ -79,7 +79,6 @@ function coerceDefault(value: unknown, type: VariableValueType): any {
   return String(value);
 }
 
-/** 组装 context：页面名 + 已有变量 + 已绑定字段 */
 export function buildVariableContext(input: VariableContextInput): Record<string, unknown> {
   return {
     variableSchema: {

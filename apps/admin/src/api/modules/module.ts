@@ -4,9 +4,8 @@ import { toEnabledStatus, toEnabledStatusCode, toStringArray } from '../normaliz
 
 export namespace ModuleApi {
   /**
-   * 后端 ModuleVO：status 是 integer；styleSetIds 规格为 number[] 但 Long 可能序列化成字符串，
-   * 两者都收；envs/defaultDictScopes 是裸 object（无契约），原样透传不猜结构；
-   * interceptors 是模块级 L1 拦截器，单个 Object 不随环境。
+   * 后端 ModuleVO：status 是 integer；styleSetIds 收 number / string 两种（Long 可能序列化成字符串）；
+   * envs/defaultDictScopes 是裸 object（无契约），原样透传不猜结构。
    */
   export interface ModuleVO {
     id: string;
@@ -42,10 +41,7 @@ export namespace ModuleApi {
     icon?: string;
   }
 
-  /**
-   * ⚠️ 规格必填 id + code + name，而详情页局部保存只送 styleSetIds/envs，后端若严格校验会回 1001
-   * （既有契约缺口，只记录在案）。
-   */
+  /** ⚠️ 规格必填 id + code + name，而详情页局部保存只送 styleSetIds/envs，后端严格校验会回 1001（契约缺口，只记录在案）。 */
   export interface UpdateDTO extends Partial<CreateDTO> {
     id: string;
     envs?: ModuleItem['envs'];
@@ -57,9 +53,8 @@ export namespace ModuleApi {
 }
 
 /**
- * 入口收敛三处差异：status 归一（否则筛选/标签全错）、id 与 styleSetIds 转 string
- * （includes 比较需同型）；/modules/list 返回裸数组且无请求体，故在入口做客户端筛选+分页
- * （该接口本就返回全量，分页接口不可这样补）。
+ * 入口收敛：status 归一、id 与 styleSetIds 转 string（includes 比较需同型）；
+ * /modules/list 返回裸数组且无请求体，故在入口做客户端筛选+分页（该接口本就返回全量）。
  */
 function toModuleItem(module: ModuleApi.ModuleVO): ModuleItem {
   const rawStatus: unknown = module.status;
@@ -67,7 +62,6 @@ function toModuleItem(module: ModuleApi.ModuleVO): ModuleItem {
     ...module,
     status: toEnabledStatus(rawStatus),
     styleSetIds: toStringArray(module.styleSetIds),
-    // 裸 object 无内部契约，原样透传不猜
     envs: (module.envs ?? {}) as ModuleItem['envs'],
     defaultDictScopes: module.defaultDictScopes as unknown as ModuleItem['defaultDictScopes'],
   };

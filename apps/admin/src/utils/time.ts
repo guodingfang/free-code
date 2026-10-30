@@ -1,10 +1,6 @@
 /**
- * 时间展示工具。
- *
- * 后端时间戳形如 `2026-10-26T17:19:47.118`（服务器本地时间，**不带时区**，见
- * docs/AI前端对接文档.md）。`new Date()` 按浏览器本地时区解析这类字符串，
- * 在「服务器与浏览器同一时区」的前提下算相对时间是安全的；解析失败时原样返回，
- * 不猜、也不显示 Invalid Date。
+ * 后端时间戳形如 `2026-10-26T17:19:47.118`（服务器本地时间，不带时区）：`new Date()` 按浏览器本地时区解析，
+ * 仅在「服务器与浏览器同一时区」的前提下算相对时间才安全；解析失败时原样返回。
  */
 
 const MINUTE = 60_000;
@@ -25,7 +21,6 @@ export function localDateKey(date = new Date()): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
-/** 时钟 `HH:mm`，看板页头的「更新于」用它 */
 export function formatClockTime(date = new Date()): string {
   return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }

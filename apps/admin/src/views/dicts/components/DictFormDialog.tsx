@@ -7,6 +7,7 @@ import Plus from '~icons/lucide/plus';
 import type { DictEntry, DictItem, ModuleItem } from '@free-code/types';
 import { createDictApi, updateDictApi } from '@/api';
 import { Button, Dialog } from '@free-code/ui';
+import type { ModuleDictDraft } from '@free-code/ai/drafts';
 import { confirmDelete } from '@/utils/confirm';
 
 interface ItemRow {
@@ -37,6 +38,8 @@ export default defineComponent({
     modelValue: { type: Boolean, default: false },
     dict: { type: Object as () => DictItem | null, default: null },
     modules: { type: Array as () => ModuleItem[], default: () => [] },
+    /** AI 生成的草稿：新建时预填类型 / 名称 / 备注 / 条目（保存仍由用户确认） */
+    draft: { type: Object as () => ModuleDictDraft | null, default: null },
   },
   emits: ['update:modelValue', 'saved'],
   setup(props, { emit }) {
@@ -48,12 +51,16 @@ export default defineComponent({
       () => props.modelValue,
       (visible) => {
         if (!visible) return;
+        // AI 草稿只用于新建；编辑已有字典时以服务端数据为准
         const dict = props.dict;
-        form.dictType = dict?.dictType || '';
-        form.dictTypeName = dict?.dictTypeName || '';
+        const draft = dict ? null : props.draft;
+        form.dictType = dict?.dictType || draft?.dictType || '';
+        form.dictTypeName = dict?.dictTypeName || draft?.dictTypeName || '';
+        // 模块 ID 模型不知道，留给用户在表单里选
         form.moduleIds = [...(dict?.moduleIds || [])];
-        form.remark = dict?.remark || '';
-        itemRows.value = dict?.items?.length ? dict.items.map((item) => ({ code: item.code, label: item.label })) : [];
+        form.remark = dict?.remark || draft?.remark || '';
+        const sourceItems = dict?.items || draft?.items;
+        itemRows.value = sourceItems?.length ? sourceItems.map((item) => ({ code: item.code, label: item.label })) : [];
       },
     );
 

@@ -10,7 +10,7 @@ import type { ModuleItem } from '@free-code/types';
 
 /**
  * 存为组合组件：画布选中子树 → 序列化为资产 content → POST 到模块组件库。
- * 编码/名称/归属模块必填；归属模块默认取页面关联模块（Part 1 引入 pageStore.moduleId）。
+ * 编码/名称/归属模块必填；归属模块默认取页面关联模块（pageStore.moduleId）。
  */
 export default defineComponent({
   name: 'SaveCompositeDialog',

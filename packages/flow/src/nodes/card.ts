@@ -2,16 +2,11 @@ import { css } from '@emotion/css';
 import { FLOW_COLORS } from '../utils/flowColors';
 
 /**
- * 节点卡片共享样式 —— 四种节点「卡片语言」的唯一出处：表面色底 + 1px 细边 +
- * 左侧 3px 语义色条 + 圆角图标块 + 标题行，语义信息放 meta 行；差异由调用方注入。
- * 尺寸：宽度由调用方内联控制（页面总览依赖固定盒宽）；高度按 ≈64px 估
- * （buildPageOverview 的 COMPONENT_HEIGHT 依此推导）；端口 8px 圆点 + 2px 色环。
+ * 节点卡片共享样式：表面色底 + 1px 细边 + 左侧 3px 语义色条 + 图标块 + 标题行；宽度由调用方内联，
+ * 高度按 ≈64px 估（buildPageOverview 的 COMPONENT_HEIGHT 依此推导），端口 8px 圆点 + 2px 色环。
  */
 
-/**
- * 稳定类名：Emotion 生成的类名不可预测，弹窗样式表用 `.flow-node-card`
- * 命中卡片的 hover / 选中态（`.vue-flow__node.selected .flow-node-card`）。
- */
+/** 稳定类名：Emotion 类名不可预测，弹窗样式表靠 `.flow-node-card` 命中 hover / 选中态 */
 export const FLOW_NODE_CARD_CLASS = 'flow-node-card';
 
 /** 卡片容器（左侧 3px 色条颜色由 style.borderLeftColor 注入） */

@@ -3,10 +3,7 @@ import { requestClient } from '@/api/request';
 
 export namespace RoleApi {
   /**
-   * 后端 RoleVO（快照 #/components/schemas/RoleVO）。
-   *
-   * 比域类型 RoleItem 多一个 `isBuiltin: integer` —— 后端拿它保护内置角色（视图层暂不消费，
-   * 所以"内置角色不能删"这类规则目前是缺的）。其余字段与 RoleItem 同形。
+   * 后端 RoleVO 比域类型 RoleItem 多一个 `isBuiltin`（后端拿它保护内置角色；视图暂不消费，所以「内置角色不能删」规则目前缺失）。
    */
   export interface RoleVO {
     id: string;
@@ -33,12 +30,7 @@ export namespace RoleApi {
   }
 }
 
-/**
- * 角色列表。
- *
- * 后端返回**裸数组**、不分页（`RoleListDTO` 只有 `keyword`，没有 page/pageSize），
- * 所以这里没有 total，视图也不需要分页器。
- */
+/** 后端返回裸数组、不分页（`RoleListDTO` 只有 `keyword`），所以这里没有 total，视图也不需要分页器。 */
 export async function getRoleListApi(): Promise<RoleItem[]> {
   return requestClient.post<RoleApi.RoleVO[]>('/roles/list', {});
 }

@@ -27,7 +27,6 @@ const FormItemStyle = 'pl-4 pr-4 mb-2!';
 const DragHandleStyle =
   'cursor-grab mr-2 text-foreground-secondary text-[14px] select-none shrink-0 active:cursor-grabbing';
 
-/** 列配置项默认值 */
 const createColumn = () => ({
   field: '',
   title: '',

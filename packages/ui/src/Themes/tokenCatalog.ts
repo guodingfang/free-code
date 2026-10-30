@@ -24,13 +24,11 @@ export type TokenGroupId =
 
 export interface TokenDef {
   key: StyleSetTokenKey;
-  /** 中文名 */
   label: string;
   group: TokenGroupId;
   type: StyleSetTokenType;
   defaultLight: string;
   defaultDark: string;
-  /** select 类型的可选项 */
   options?: readonly string[];
 }
 
@@ -47,10 +45,7 @@ const defineToken = (
   options?: readonly string[],
 ): TokenDef => ({ key, label, group, type, defaultLight, defaultDark, options });
 
-/**
- * 顺序即 Admin 表单与 Token 选择器的展示顺序。
- * `Record<CoreTokenKey, TokenDef>` 会在编译期提示遗漏 —— 新增 token 必须同时登记。
- */
+/** 顺序即 Admin 表单与 Token 选择器的展示顺序；`Record<CoreTokenKey, TokenDef>` 在编译期提示遗漏。 */
 const CORE_TOKEN_CATALOG: Record<CoreTokenKey, TokenDef> = {
   // 品牌色（5）：深色不需要另一套色相，提亮即可（白字在主色上的对比度保持 > 3.5）
   '--primary-color': defineToken('--primary-color', '主题色', 'brand', 'color', '#3185dc', '#3b82f6'),
@@ -116,9 +111,8 @@ const CORE_TOKEN_CATALOG: Record<CoreTokenKey, TokenDef> = {
   ),
   '--foreground-color-link': defineToken('--foreground-color-link', '链接文字', 'text', 'color', '#3185dc', '#60a5fa'),
 
-  // 背景（8）
-  // 语义：background / white = 卡片与面板表面；subtle = 栏位/表头/斑马纹；
-  // emphasis = 页面画布（比表面更暗一档，用来托起卡片）；hover/active = 交互态。
+  // 背景（8）：background / white = 卡片与面板表面；subtle = 栏位/表头/斑马纹；
+  // emphasis = 页面画布（比表面更暗一档，托起卡片）；hover/active = 交互态。
   '--background-color': defineToken('--background-color', '主背景', 'background', 'color', '#ffffff', '#18181b'),
   '--background-color-subtle': defineToken(
     '--background-color-subtle',
@@ -328,7 +322,6 @@ const CORE_TOKEN_CATALOG: Record<CoreTokenKey, TokenDef> = {
   '--control-height-lg': defineToken('--control-height-lg', '大控件高度', 'control', 'length', '40px'),
 };
 
-/** 效果 token 默认值来自 EFFECT_TOKEN_DEFS，避免与效果运行时两处漂移 */
 const EFFECT_TOKEN_CATALOG = EFFECT_TOKEN_DEFS.reduce(
   (catalog, def) => {
     catalog[def.key] = {
@@ -345,7 +338,6 @@ const EFFECT_TOKEN_CATALOG = EFFECT_TOKEN_DEFS.reduce(
   {} as Record<EffectTokenKey, TokenDef>,
 );
 
-/** 完整词表：核心 token + 效果 token */
 export const TOKEN_CATALOG: Record<StyleSetTokenKey, TokenDef> = {
   ...CORE_TOKEN_CATALOG,
   ...EFFECT_TOKEN_CATALOG,
@@ -382,7 +374,6 @@ export const TOKEN_GROUP_LABELS: Record<TokenGroupId, string> = Object.fromEntri
   GROUP_DEFS.map((group) => [group.id, group.label]),
 ) as Record<TokenGroupId, string>;
 
-/** 完整核心 token（浅色 / 深色默认值） */
 export type CoreTokens = Record<StyleSetTokenKey, string>;
 
 export const lightTokens: CoreTokens = Object.fromEntries(
@@ -393,7 +384,6 @@ export const darkTokens: CoreTokens = Object.fromEntries(
   STYLE_SET_TOKEN_KEYS.map((key) => [key, TOKEN_CATALOG[key].defaultDark]),
 ) as CoreTokens;
 
-/** 某模式下的基础 token */
 export function getBaseTokens(mode: StyleSetMode): CoreTokens {
   return mode === 'dark' ? darkTokens : lightTokens;
 }
@@ -414,10 +404,7 @@ export interface TokenOptionFilter {
   excludeGroups?: TokenGroupId[];
 }
 
-/**
- * Token 选择器选项：值为 `var(--token)`，标签为 `分组 · 中文名`。
- * 分组信息保留在字段上，供 ElOptionGroup 使用。
- */
+/** Token 选择器选项：值为 `var(--token)`，标签为 `分组 · 中文名`，分组字段供 ElOptionGroup 使用。 */
 export function getTokenOptions(filter: TokenOptionFilter = {}): TokenSelectOption[] {
   const types = filter.types ? new Set(filter.types) : null;
   const excludeGroups = filter.excludeGroups ? new Set(filter.excludeGroups) : null;

@@ -55,7 +55,6 @@ function sampleOf(value: unknown, depth = 0): unknown {
   return undefined;
 }
 
-/** 组装请求 context：契约、当前 Mock、运行时样例与请求参数 */
 export function buildMockContext(input: MockContextInput): Record<string, unknown> {
   const api: Record<string, unknown> = {};
   if (input.name) api.name = input.name;

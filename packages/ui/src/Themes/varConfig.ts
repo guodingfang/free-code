@@ -7,10 +7,6 @@ export type { CoreTokens } from './tokenCatalog';
 /** CSS 变量集合：核心 token + 适配器派生变量 */
 export type ThemeVars = Record<string, string>;
 
-// ============================================================
-// Layer 2: Element Plus 适配器
-// ============================================================
-
 /** 生成一组 Element Plus 色阶（light-3/5/7/8/9 + dark-2） */
 function buildElementPlusColorScale(color: string, background: string, emphasis: string): ThemeVars {
   const light3 = mixColor(color, background, 0.3);
@@ -45,11 +41,9 @@ export function adaptElementPlus(tokens: CoreTokens): ThemeVars {
     );
 
   return {
-    // 品牌色及其色阶
     '--el-color-primary': primary,
     ...mapScale('primary', primary),
 
-    // 反馈色及其色阶
     '--el-color-success': tokens['--success-color'],
     ...mapScale('success', tokens['--success-color']),
     '--el-color-warning': tokens['--warning-color'],
@@ -61,7 +55,6 @@ export function adaptElementPlus(tokens: CoreTokens): ThemeVars {
     '--el-color-info': tokens['--info-color'],
     ...mapScale('info', tokens['--info-color']),
 
-    // 文本
     '--el-text-color-primary': tokens['--foreground-color-emphasis'],
     '--el-text-color-regular': tokens['--foreground-color'],
     '--el-text-color-secondary': tokens['--foreground-color-secondary'],
@@ -82,7 +75,6 @@ export function adaptElementPlus(tokens: CoreTokens): ThemeVars {
     '--el-fill-color-darker': tokens['--background-color-active'],
     '--el-fill-color-blank': tokens['--background-color'],
 
-    // 边框
     '--el-border-color': tokens['--border-color'],
     '--el-border-color-light': tokens['--border-color-light'],
     '--el-border-color-lighter': tokens['--border-color-light'],
@@ -91,7 +83,6 @@ export function adaptElementPlus(tokens: CoreTokens): ThemeVars {
     '--el-border-color-darker': tokens['--border-color-strong'],
     '--el-border-radius-base': tokens['--border-radius'],
 
-    // 遮罩
     '--el-mask-color': tokens['--overlay-color'],
     '--el-mask-color-extra-light': tokens['--overlay-color'],
     '--el-overlay-color-lighter': tokens['--overlay-color'],
@@ -116,10 +107,6 @@ export function adaptElementPlus(tokens: CoreTokens): ThemeVars {
     '--el-transition-duration-fast': tokens['--transition-duration-fast'],
   };
 }
-
-// ============================================================
-// Layer 3: VXE Table 适配器
-// ============================================================
 
 export function adaptVxe(tokens: CoreTokens): ThemeVars {
   return {
@@ -148,10 +135,6 @@ export function adaptVxe(tokens: CoreTokens): ThemeVars {
   };
 }
 
-// ============================================================
-// Layer 4: 布局常量（不从 API 获取，前端静态定义）
-// ============================================================
-
 export const layoutVars: ThemeVars = {
   '--app-container-padding': '0px',
   '--app-tabs-header-height': '56px',
@@ -162,10 +145,6 @@ export const layoutVars: ThemeVars = {
 export function resolveLayoutVars(): ThemeVars {
   return { ...layoutVars };
 }
-
-// ============================================================
-// 组合函数：核心 token → 完整 CSS 变量集
-// ============================================================
 
 /** 核心 token + Element Plus + vxe，不含布局常量 */
 export function resolveThemeTokens(tokens: CoreTokens): ThemeVars {
@@ -183,10 +162,6 @@ export function resolveTheme(tokens: CoreTokens): ThemeVars {
     ...layoutVars,
   };
 }
-
-// ============================================================
-// 向后兼容（deprecated — 建议直接使用 resolveTheme + tokens）
-// ============================================================
 
 /** @deprecated 使用 resolveTheme(lightTokens) 替代 */
 export const lightVars: ThemeVars = resolveTheme(lightTokens);
