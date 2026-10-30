@@ -10,6 +10,7 @@ import { basicGridClass, fieldClass, fieldLabelClass, footerActionsClass, requir
 /**
  * 页面字典新增/编辑弹框。
  * - data 为 null 时「新增」，否则「编辑」；reference 模式只读
+ * - draft：AI 草稿，新增模式下预填
  * - 基础信息与「字典条目」一起编辑，条目直接存进页面 JSON（本地 / 快照字典），
  *   保存后立即写入 dictStore，画布与预览无需刷新即可使用
  */
@@ -19,14 +20,18 @@ export default defineComponent({
     modelValue: { type: Boolean, default: false },
     data: { type: Object as PropType<PageDictRef | null>, default: null },
     readonly: { type: Boolean, default: false },
+    /** AI 草稿：仅 data 为 null（新增）时生效 */
+    draft: { type: Object as PropType<PageDictRef | null>, default: null },
   },
-  emits: ['update:modelValue'],
+  emits: ['update:modelValue', 'saved'],
   setup(props, { emit }) {
     const api = useDictDraft({
       visible: () => props.modelValue,
       data: () => props.data,
+      draft: () => props.draft,
       readonly: () => props.readonly,
       onClose: () => emit('update:modelValue', false),
+      onSaved: () => emit('saved'),
     });
 
     return () => (

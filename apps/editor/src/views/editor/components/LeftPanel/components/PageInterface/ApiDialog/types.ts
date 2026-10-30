@@ -66,6 +66,8 @@ export interface ApiDialogProps {
   readonly: boolean;
   editableContract: boolean;
   initialTab: string;
+  /** AI 草稿：data 为 null（新增）时预填；保存仍是新增 */
+  draft: ApiDefinition | null;
 }
 
 type FormValidateRef = Ref<{ validate: () => Promise<any> } | undefined>;

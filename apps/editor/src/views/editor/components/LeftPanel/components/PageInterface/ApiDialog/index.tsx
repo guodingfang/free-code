@@ -42,8 +42,10 @@ export default defineComponent({
     editableContract: { type: Boolean, default: false },
     /** 打开时默认激活的 Tab：request / mock / response / interceptor / contract */
     initialTab: { type: String, default: 'request' },
+    /** AI 草稿：data 为 null（新增）时预填表单 */
+    draft: { type: Object as PropType<ApiDefinition | null>, default: null },
   },
-  emits: ['update:modelValue'],
+  emits: ['update:modelValue', 'saved'],
   setup(props, { emit }) {
     const api = useApiDialog(props, emit);
 

@@ -1,4 +1,4 @@
-# 样式集与设计 Token 体系
+﻿# 样式集与设计 Token 体系
 
 > 状态：设计稿（待评审）  
 > 范围：`packages/types`、`packages/ui`、`packages/components`（含 `src/Effects`）、`packages/store`、`packages/renderer`、`packages/plugins`、`apps/admin`、`apps/editor`、`apps/renderer`  
@@ -32,9 +32,9 @@
 
 - 一次性建立完整的基础 Token 词表（约 85 个），保留现有语义名（去掉毛玻璃后 13 个），后续可扩展。
 - 提供 `ThemeProvider`：支持嵌套、页面级 + 元素级作用域，行为类似 Element Plus 的 ConfigProvider。
-- 样式集组合模型：**模式标签 + 有序叠加**（`light` / `dark` / `both`）。
+- 样式集组合模型：**模式标签 + 按模式单选 + 替换**（`light` / `dark` / `both`）。
 - 页面级三态：跟随模块 / 不使用 / 自定义。
-- 元素级：可以为单个组件子树叠加一个样式集。
+- 元素级：可以为单个组件子树替换页面级样式集。
 - 样式面板：每个样式属性都可以选择 token，而不只是写死值。
 - 运行时（renderer）与设计时（editor）使用同一套 Provider 和同一套 token 解析逻辑。
 - 样式集提供 `--effect-*` token，效果外观随样式集与明暗模式变化。
@@ -44,7 +44,7 @@
 
 ### 2.2 非目标 / 明确边界
 
-- **元素级样式集是叠加，不是替换**：未定义的 token 继续从父级继承。
+- **元素级样式集同样是替换**：子树用基础 token + 它的 token 重新起一套，未定义的 token 回落到平台默认，不继承页面样式集的颜色。
 - **明暗模式是页面级的**：元素级只换样式集，不单独切 light/dark。
 - **编辑器画布不把变量写到 `<html>`**：避免页面样式集污染编辑器左右面板；只有 renderer 根 Provider 可选 `applyToRoot`。
 - **不解决局部样式作用域污染**：`scopeCss` 的编译/隔离不在本期范围。
@@ -87,38 +87,40 @@
 - `__mode` 不参与 CSS 变量输出，应用前会被剥离。
 - 存量样式集没有 `__mode`，一律按 `both` 处理，保证向后兼容。
 
-### 3.2 有序叠加
+### 3.2 替换语义
 
-- 一个样式集列表按数组顺序应用，**越靠后优先级越高**。
-- 重复 id 只保留第一次出现的位置（去重）。
-- 模式不匹配或 `status === 'disabled'` 的样式集在应用时跳过。
-- 同一模块可以同时关联浅色集和深色集；运行时按当前模式自动挑选。
+- 生效的是**一条**样式集：按有序 id 取「最后一个可用」的（启用、且对当前模式生效），它的 token 整体生效，其余选中的样式集完全不参与。
+- 没定义的 Token 回落到平台默认（`lightTokens` / `darkTokens`），**不继承**被替换掉的样式集。所以选中 `shanxi_classic_blue`（17 个 token、不含 `--primary-color`）时主色就是平台默认色，不会残留上一套的绿色。
+- 模式不匹配或 `status === 'disabled'` 的样式集跳过；重复 id 去重。
+- 页面级按模式单选：浅色一条、深色一条，由 `pickStyleSetIdForMode` 在存下的 id 里挑选——精确匹配当前模式的优先，其次通用集（`__mode: both`），同类取最后。
+
+编辑器右侧面板把这条语义显式化：「浅色模式 / 深色模式」两个下拉各选一条，下拉只列该模式与通用集；下方给出 `当前（浅色/深色）下生效：<样式集名>` 与 `主色 --primary-color：<值> 来自 <来源>`，「查看生效 Token → Token 来源」逐条列出每个 Token 由谁提供（没有被样式集覆盖的记为「默认主题」）。
 
 ### 3.3 页面级三态
 
-| `page.styleSetIds` | 语义                                |
-| ------------------ | ----------------------------------- |
-| `undefined`        | 跟随模块：使用 `module.styleSetIds` |
-| `[]`               | 显式不使用任何样式集                |
-| `string[]`         | 覆盖模块列表，按数组顺序应用        |
+| `page.styleSetIds` | 语义                                                        |
+| ------------------ | ----------------------------------------------------------- |
+| `undefined`        | 跟随模块：使用 `module.styleSetIds`                           |
+| `[]`               | 显式不使用任何样式集                                        |
+| `string[]`         | 自定义：浅色、深色各一条                                    |
 
 页面级自定义只能从「模块已关联且已启用」的样式集里选，避免页面引用到模块范围之外的资源。
 
-### 3.4 元素级叠加
+### 3.4 元素级替换
 
 元素配置上增加：
 
 ```ts
 interface ConfigType {
   // ...
-  /** 元素级样式集：在父级继承链末尾追加，未定义的 token 继续继承 */
+  /** 元素级样式集：在该元素子树内替换页面级样式集 */
   styleSetId?: string;
 }
 ```
 
 - `undefined`：完全继承父级。
-- `string`：在该元素子树内追加一个样式集；它只覆盖自己定义的 token。
-- 元素级不能选择模块外的样式集；解析不到时静默忽略。
+- `string`：该元素子树的 token = 基础 token + 这一条的 token，页面级样式集不再参与（`ThemeProvider` 以父级的 `baseTokens` 为底，而不是父级合并后的 token）。
+- 元素级不能选择模块外的样式集；解析不到时静默忽略，子树退回页面级结果。
 
 ### 3.5 效果配置语义
 
@@ -362,9 +364,12 @@ const styleSets = computed(() => props.styleSets ?? parent?.styleSets.value ?? [
 
 const styleSetIds = computed(() => [...(parent?.styleSetIds.value ?? []), ...(props.styleSetIds ?? [])]);
 
-const baseTokens = computed(
-  () => props.tokens ?? parent?.tokens.value ?? (mode.value === 'dark' ? darkTokens : lightTokens),
-);
+const baseTokens = computed(() => {
+  if (props.tokens) return { ...(mode.value === 'dark' ? darkTokens : lightTokens), ...props.tokens };
+  // 以父级**基础** token 为底：元素级样式集是替换页面级，不能继承页面样式集的颜色
+  if (parent) return parent.baseTokens.value;
+  return mode.value === 'dark' ? darkTokens : lightTokens;
+});
 
 const mergedTokens = computed(() => ({
   ...baseTokens.value,
@@ -379,8 +384,8 @@ const vars = computed(() => ({
 
 关键点：
 
-1. **先继承、后叠加**：父级的 token 与 styleSetIds 都进入本层计算，子层只需声明增量。
-2. **样式集只在被选中时覆盖**：`composeStyleSetTokens` 返回的 key 才进入 `Object.assign`，未定义的 token 自然继承。
+1. **id 继承，token 不继承父级结果**：父级 `styleSetIds` 进入本层一起选「最后一条」，基础 token 则取父级的 `baseTokens`（不含任何样式集）。
+2. **替换在最后一层落地**：`composeStyleSetTokens` 只返回最后一条可用样式集的 token；本层声明了元素级样式集就由它胜出，否则沿用页面那条。
 3. **适配器最后跑**：`--el-*` / `--vxe-*` 始终基于合并后的核心 token 重新计算，所以样式集改 `--primary-color` 后，EP 的 light-3 等色阶也会跟着变。
 4. **布局变量只在根层**：避免元素级 Provider 把 `--app-aside-width` 之类的布局常量重复写进子树。
 
@@ -447,6 +452,7 @@ Element Plus 的 Dialog / Drawer / Tooltip / Message 以及部分第三方组件
 ### 5.8 与现有主题系统的关系
 
 - `themeState`（`packages/ui/src/Themes/themeState.ts`）继续负责编辑器/管理端自身的明暗切换与 `<html>` 默认变量。
+- **亮暗只能读 `useTheme().isDark`（或 `[data-theme-scope]` 的 `data-theme-mode`），不要用 vueuse 的 `useDark()`**：后者按系统偏好初始化并回写 `<html>.dark`，一个跟随亮暗的组件挂载就能把整套界面的主题切走（`JsonViewer`、`useECharts` 都踩过）。
 - `ThemeProvider` 负责页面子树；它不修改 `html.dark`，只消费传入的 `mode`。
 - 根 Provider 的 `applyToRoot` 会覆盖 `themeState` 写入的内联变量；卸载时恢复，因此不会破坏编辑器/管理端。
 - `ThemeScope` 删除：它只被 `apps/renderer/src/views/demo/index.tsx` 使用，迁移后无消费方。
@@ -758,6 +764,8 @@ interface PageState {
 }
 ```
 
+⚠️ `styleSetIds` **必须同时出现在 `state()` 的返回值里**（值为 `undefined`）。Pinia 4 的 options store 用 `toRefs(pinia.state.value[id])` 建 store 属性，只在接口上声明的字段会游离在 `$state` 之外：`$patch` 改不到、`modelValue` 之外的读取虽然能 reactive，但 `$state` 序列化会**整份丢掉**——保存、页面 JSON 预览、AI 上下文、发布快照读到的都是「跟随模块」。
+
 `setPageData` 增加：
 
 ```ts
@@ -772,7 +780,7 @@ this.styleSetIds = Array.isArray(data.styleSetIds) ? data.styleSetIds : undefine
 const schema = JSON.parse(JSON.stringify(toRaw(pageStore.$state)));
 ```
 
-新字段会自动进入 schema 并落库。
+字段在 `state()` 里就会自动进入 schema；值为 `undefined` 时 `JSON.stringify` 省略该键，后端仍读到「跟随模块」。
 
 ### 8.3 元素级编辑
 
@@ -1059,21 +1067,19 @@ effectsEnabled?: boolean; // 默认 true；false 时不给任何元素挂载效�
 
 #### ECharts
 
+`packages/plugins/src/echarts/theme.ts`（token 主题工厂）：
+
+- `buildTokenTheme(element)`：一次 `getComputedStyle` 读出语义 token，现算主题对象 —— `color`（品牌主色 + 一组固定顺序的预设分类色相，亮暗各一套）、`textStyle / title / legend / tooltip`、四类坐标轴（轴线、刻度、标签、分隔线）、`dataZoom`、`markPoint`；
+- 系列色板**不再取语义 token 列表**：`--foreground-*` 是灰阶文字色，数据项一多（饼图几十项）就会循环出灰白色；预设色相在各自表面上通过了相邻对色相分离与对比度校验，超过 9 个系列从第一个色相继续循环；
+- 无 ThemeProvider 作用域时按亮暗退回 JSON 主题；token 缺失时用 `FALLBACK_COLORS` 兜底；
+- `readScopeMode(element)` 取最近 `[data-theme-scope]` 的 `data-theme-mode`；`resolvePalette(element)` 供 option 默认 palette 复用。
+
 `packages/plugins/src/echarts/useECharts.ts`：
 
-- 新增 `resolveTokenValue(element, value)`：
-  - 匹配 `var(--x)` 与 `var(--x, fallback)`；
-  - 用 `getComputedStyle(element).getPropertyValue('--x')` 解析；
-  - 支持整串与嵌入（渐变、`rgba(var(...))`）。
-- 新增 `resolveTokenValuesDeep(element, option)`：
-  - 深遍历 option；
-  - 跳过函数；
-  - 返回新对象，不修改原 option。
-- 初始化与 `setOption` 前先解析；
-- 未提供 `option.color` 时，用 `[primary, success, warning, danger, info]` 的解析值作为默认 palette；
-- 观察最近的 `[data-theme-scope]` 的 `data-theme-mode` / `data-theme-version` 变化（`MutationObserver`）：
-  - 变化时 `dispose()` → 重新 `init()` → 重新解析并 `setOption`；
-- 保留现有 `useDark` 监听作为兜底。
+- option 里的 `var(--x)` / `var(--x, fallback)` 在 `setOption` 前按当前作用域解析成具体值（canvas 不解析 CSS 变量）；
+- 主题对象序列化结果作为「token 指纹」：指纹变化 → `dispose()` → `echarts.init(el, theme)` → 重新 `setOption`；未变化只更新 option；
+- 观察最近 `[data-theme-scope]` 的 `data-theme-mode` / `data-theme-version`（`MutationObserver`）：切亮暗、换样式集都会让 Provider 提升版本号，从而触发重建；
+- 没有 ThemeProvider 时由同一个 `MutationObserver` 观察 `<html>` 的 class；**不要用 `useDark()`**，它按系统偏好初始化并回写 `<html>.dark`。
 
 代表性硬编码颜色（`CardPro`、`DataCard`、`ChartPro`、各图表默认色）改为 token；不要求一次清空所有硬编码色。
 
@@ -1359,9 +1365,9 @@ pnpm --filter renderer typecheck
 
 | 决策           | 选择                                 | 理由                                             |
 | -------------- | ------------------------------------ | ------------------------------------------------ |
-| 组合模型       | 模式标签 + 有序叠加                  | 满足多套样式集、浅深色分类、后期扩展             |
+| 组合模型       | 模式标签 + 按模式单选 + 替换         | 一套配色完整生效，避免多套拼出来的「缝合」主题   |
 | Provider 层级  | 页面级 + 元素级                      | 页面统一主题，元素局部变化                       |
-| 元素级语义     | 叠加而非替换                         | 未定义 token 继续继承，避免子树「失去主题」      |
+| 元素级语义     | 替换页面级                           | 子树不会混着两套配色，未定义的 token 回落到平台默认 |
 | 页面级语义     | 三态（跟随 / 不使用 / 自定义）       | 显式表达「没有配置」与「配置为空」               |
 | token 命名     | 沿用现有语义名 + 扩展                | 降低迁移成本                                     |
 | 词表范围       | 基础层全套                           | 一次建立完整设计语言                             |

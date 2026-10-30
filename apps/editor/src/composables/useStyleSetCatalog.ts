@@ -1,6 +1,7 @@
 import { computed, ref, shallowRef, watch } from 'vue';
 import { usePageStore } from '@free-code/store';
-import { collectElementStyleSetIds, resolvePageStyleSetIds, uniqueStyleSetIds, type StyleSet } from '@free-code/types';
+import { pickStyleSetIdForMode, resolvePageStyleSetIds, type StyleSet, type StyleSetMode } from '@free-code/types';
+import { useTheme } from '@free-code/ui';
 import { getStyleSetListApi } from '@/api';
 
 /**
@@ -47,20 +48,31 @@ export function primeStyleSetCatalog(list: StyleSet[]) {
 
 /**
  * 页面样式集目录与生效 id：moduleStyleSetIds（模块关联的有序子集）→ pageStyleSetIds
- * （三态解析结果）→ canvasStyleSetIds（页面级 + 元素级，供 ThemeProvider 注入）。
+ * （三态解析 + 按当前模式的单选）→ canvasStyleSetIds（画布根 Provider 只吃页面那一条）。
  * `styleSets` 仍是模块关联子集，不是全量目录。
  */
 export function useStyleSetCatalog() {
   const pageStore = usePageStore();
+  const { isDark } = useTheme();
 
   const catalogMap = computed(() => new Map(catalog.value.map((styleSet) => [String(styleSet.id), styleSet])));
   /** 模块给的是原始 id 列表；目录里已经不存在的（如被软删）不展示，顺序保持模块配置顺序 */
   const moduleStyleSetIds = computed(() => pageStore.moduleStyleSetIds.filter((id) => catalogMap.value.has(id)));
   const styleSets = computed(() => moduleStyleSetIds.value.map((id) => catalogMap.value.get(id) as StyleSet));
-  const pageStyleSetIds = computed(() => resolvePageStyleSetIds(pageStore.styleSetIds, moduleStyleSetIds.value));
-  const canvasStyleSetIds = computed(() =>
-    uniqueStyleSetIds([...pageStyleSetIds.value, ...collectElementStyleSetIds(pageStore.elementsMap)]),
-  );
+  const currentMode = computed<StyleSetMode>(() => (isDark.value ? 'dark' : 'light'));
+  // 页面把浅色、深色两条存在同一个数组里，画布只吃当前模式的那一条：样式集是「替换」，
+  // 两条一起喂进去等于让另一种模式的配色参与合并
+  const pageStyleSetIds = computed(() => {
+    const effectiveId = pickStyleSetIdForMode(
+      styleSets.value,
+      resolvePageStyleSetIds(pageStore.styleSetIds, moduleStyleSetIds.value),
+      currentMode.value,
+    );
+    return effectiveId ? [effectiveId] : [];
+  });
+  // 画布根 Provider 只拿页面那一条。元素级样式集由 DropElement 各自的 Provider 追加——
+  // 都塞进根 Provider 的话，最后一个元素级样式集会把页面级整体替换掉（替换语义下就是「页面选了没反应」）
+  const canvasStyleSetIds = computed(() => pageStyleSetIds.value);
 
   // 目录是全量的，一次就够；页面没有归属模块时不发请求
   watch(
@@ -75,6 +87,7 @@ export function useStyleSetCatalog() {
     styleSets,
     loading: catalogLoading,
     moduleStyleSetIds,
+    currentMode,
     pageStyleSetIds,
     canvasStyleSetIds,
     reload: (force = true) => ensureStyleSetCatalog(force),

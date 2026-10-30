@@ -47,16 +47,7 @@ export default {
   config: {
     props: {
       formItem: { label: '级联选择' },
-      options: [
-        {
-          value: 'guide',
-          label: '指南',
-          children: [
-            { value: 'intro', label: '介绍' },
-            { value: 'install', label: '安装' },
-          ],
-        },
-      ],
+      options: [],
       size: '',
       placeholder: '请选择',
       showAllLevels: true,

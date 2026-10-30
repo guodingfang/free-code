@@ -23,6 +23,7 @@ const createEmpty = (): PageVariable => ({ name: '', defaultValue: '', type: 'st
 /**
  * 页面变量新增/编辑弹框。
  * - modelValue 控制显隐；data 为 null 时是「新增」，否则是「编辑」
+ * - draft：AI 草稿，新增模式下预填表单但仍是「新增」（不会误删同名已有变量）
  * - 表单由 FormList（schema 驱动）+ Dialog 封装，name/type 必填校验
  * - 保存逻辑（类型转换 / 重命名 / upsertVariable）内聚在组件内
  */
@@ -32,8 +33,10 @@ export default defineComponent({
     modelValue: { type: Boolean, default: false },
     data: { type: Object as PropType<PageVariable | null>, default: null },
     readonly: { type: Boolean, default: false },
+    /** AI 草稿：仅 data 为 null（新增）时生效 */
+    draft: { type: Object as PropType<PageVariable | null>, default: null },
   },
-  emits: ['update:modelValue'],
+  emits: ['update:modelValue', 'saved'],
   setup(props, { emit }) {
     const pageStore = usePageStore();
     const formRef = ref<{ validate: () => Promise<any> }>();
@@ -108,14 +111,16 @@ export default defineComponent({
     });
 
     const init = () => {
-      if (props.data) {
+      // 草稿只在新增时预填：editingName 留空，保存走 upsert 而不是「改名」
+      const source = props.data || props.draft;
+      if (source) {
         Object.assign(draft, {
-          name: props.data.name,
-          defaultValue: initVariableValueText(props.data.defaultValue, props.data.type || 'string'),
-          type: props.data.type || 'string',
-          description: props.data.description || '',
+          name: source.name,
+          defaultValue: initVariableValueText(source.defaultValue, source.type || 'string'),
+          type: source.type || 'string',
+          description: source.description || '',
         });
-        editingName.value = props.data.name;
+        editingName.value = props.data ? props.data.name : null;
       } else {
         Object.assign(draft, createEmpty());
         editingName.value = null;
@@ -145,6 +150,8 @@ export default defineComponent({
       };
       if (editingName.value && editingName.value !== variable.name) pageStore.removeVariable(editingName.value);
       pageStore.upsertVariable(variable);
+      // saved 先于关闭：调用方据此推进队列里的下一条草稿（取消不会触发）
+      emit('saved');
       close();
     };
 

@@ -1,4 +1,4 @@
-import { computed, defineComponent, ref } from 'vue';
+import { computed, defineComponent, nextTick, ref, watch } from 'vue';
 import { ElCheckbox, ElMessage, ElScrollbar } from 'element-plus';
 import type { CheckboxValueType } from 'element-plus';
 import { usePageStore, useDictStore } from '@free-code/store';
@@ -66,16 +66,38 @@ export default defineComponent({
     };
     const parse = (done: AiStreamDone) => parseDictDraft(done, sentDicts);
 
-    /** 批量新增本地字典；编码重复已在解析阶段剔除 */
+    // AI 草稿是多条：逐条开新增弹框预填，保存后才写入（取消即丢弃剩余）
+    const draftQueue = ref<PageDictRef[]>([]);
+    const draftDict = ref<PageDictRef | null>(null);
+    const draftVisible = ref(false);
+    let draftSaved = false;
+
+    const openNextDraft = () => {
+      const next = draftQueue.value.shift();
+      draftDict.value = next ?? null;
+      draftVisible.value = Boolean(next);
+    };
+
     const applyDraft = (value: unknown) => {
       const items = (value as DictDraft | null)?.items || [];
       if (!items.length) {
         ElMessage.info('没有可新增的字典');
         return;
       }
-      items.forEach((item) => pageStore.upsertDict(item.dict));
-      ElMessage.success(`已添加 ${items.length} 个字典`);
+      draftQueue.value = items.map((item) => ({ ...item.dict }));
+      openNextDraft();
     };
+
+    watch(draftVisible, (visible) => {
+      if (visible) return;
+      // 保存后弹框自己会关：接着开下一条；取消则把队列清空
+      if (draftSaved) {
+        draftSaved = false;
+        if (draftQueue.value.length) nextTick(openNextDraft);
+        return;
+      }
+      draftQueue.value = [];
+    });
 
     /** 点击字典名称：打开 JSON 预览（本地 / 快照字典自带条目，纯引用字典按来源模块现拉） */
     let previewToken = 0;
@@ -206,6 +228,12 @@ export default defineComponent({
         ) : null}
 
         <DictDialog v-model={dialogVisible.value} data={editingDict.value} readonly={readonlyDict.value} />
+        <DictDialog
+          v-model={draftVisible.value}
+          data={null}
+          draft={draftDict.value}
+          onSaved={() => (draftSaved = true)}
+        />
         <ImportDictsDialog v-model={importVisible.value} />
         <DataPreviewDialog v-model={previewVisible.value} title={previewTitle.value} value={previewValue.value} />
         <AiInlineAssistant
@@ -213,7 +241,8 @@ export default defineComponent({
           onUpdate:modelValue={(visible: boolean) => (aiVisible.value = visible)}
           anchor={aiAnchor.value}
           title="AI 生成页面字典"
-          description="描述枚举含义与可选值，AI 会生成字典编码、名称与条目；编码已存在时不会覆盖。"
+          description="描述枚举含义与可选值，AI 会生成字典编码、名称与条目；确认后逐条打开新增弹框，检查无误再保存。"
+          hint="应用会打开新增弹框并预填草稿，保存后才真正新增；编码已存在时不会覆盖。"
           applyLabel="添加字典"
           sceneRule={DICT_SCENE}
           buildContext={buildContext}

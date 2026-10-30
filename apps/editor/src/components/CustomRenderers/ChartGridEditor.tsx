@@ -131,6 +131,9 @@ export default defineComponent({
       Boolean(String(props.formData?.gridsScript || '').trim()) && props.formData?.gridsScriptEnabled !== false;
 
     const openAi = async (event: MouseEvent) => {
+      // currentTarget 只在事件派发期间有效：await 之后再读已经是 null，
+      // 助手弹框靠 anchor 定位（anchor 为空就不渲染），必须先同步取下来
+      const anchor = event.currentTarget as HTMLElement | null;
       if (hasEnabledScript()) {
         try {
           await ElMessageBox.confirm(
@@ -142,7 +145,7 @@ export default defineComponent({
           return;
         }
       }
-      aiAnchor.value = event.currentTarget as HTMLElement;
+      aiAnchor.value = anchor;
       aiVisible.value = true;
     };
 

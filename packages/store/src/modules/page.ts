@@ -90,6 +90,9 @@ export const usePageStore = defineStore('page', {
       apis: {},
       variables: [],
       dicts: [],
+      // 必须出现在 state() 里：只在接口上声明会让 store 属性游离于 `$state` 之外，
+      // 保存序列化 `$state` 就丢掉整个页面样式集（含顺序），预览/发布只回落到模块
+      styleSetIds: undefined,
       elements: [],
       elementsMap: {},
     };

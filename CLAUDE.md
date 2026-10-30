@@ -231,6 +231,7 @@ RendererRoot (packages/renderer)
 - 颜色唯一来源 `packages/ui/src/Themes/tokenCatalog.ts`，themeState 计算后内联到 `<html>`
 - 组件自身 `config.style` 由组件内联应用；`scopeCss / scopeStyle` 目前只做编辑与存储，**运行时渲染器不消费**（别以为写了会生效）
 - 样式集（style sets）通过 `styleSets / styleSetIds` 注入，主题作用域由 `renderThemeScope` 提供
+- ECharts 主题由 `packages/plugins/src/echarts/theme.ts` 从当前作用域 token 现算，`useECharts` 按主题指纹重建实例（切亮暗 / 换样式集即时生效）；`themes/*.json` 只在没有 ThemeProvider 时兜底
 
 ## 页面体检（packages/page-inspector）
 

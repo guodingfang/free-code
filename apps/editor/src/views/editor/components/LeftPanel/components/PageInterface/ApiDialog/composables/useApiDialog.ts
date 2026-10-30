@@ -13,14 +13,17 @@ import { useApiVariableWrites } from './useApiVariableWrites';
 
 type FormValidateRef = { validate: () => Promise<any> } | undefined;
 
+/** update:modelValue 之外还要报「已保存」，调用方用它推进 AI 草稿队列 */
+export interface ApiDialogEmit {
+  (event: 'update:modelValue', value: boolean): void;
+  (event: 'saved'): void;
+}
+
 /**
  * 数据源弹框的组合根：把表单 / 挂载树 / 分段 Schema / 契约 / 拦截器 / 变量写入各自的 composable
  * 组装成面板共享的一份状态与动作，并负责初始化与保存。
  */
-export function useApiDialog(
-  props: ApiDialogProps,
-  emit: (event: 'update:modelValue', value: boolean) => void,
-): ApiDialogApi {
+export function useApiDialog(props: ApiDialogProps, emit: ApiDialogEmit): ApiDialogApi {
   const pageStore = usePageStore();
   const dataStore = useDataStore();
 
@@ -48,7 +51,8 @@ export function useApiDialog(
   });
   const interceptors = useApiInterceptors({ data: () => props.data });
   const contract = useApiContract({
-    data: () => props.data,
+    // 草稿可能自带契约（AI 从样例推断出来的），初始化同一份来源
+    data: () => props.data ?? props.draft ?? null,
     toDef: formApi.toDef,
     isBodyMethod: formApi.isBodyMethod,
   });
@@ -89,7 +93,9 @@ export function useApiDialog(
 
   const init = () => {
     navigation.resetTab();
+    // 草稿只预填、不当已有记录：保存后落到草稿自带的 id 上
     if (props.data) formApi.fillFromData(props.data);
+    else if (props.draft) formApi.fillFromDraft(props.draft);
     else formApi.resetForCreate();
     contract.resetContract();
     interceptors.resetInterceptors();
@@ -156,6 +162,8 @@ export function useApiDialog(
     }
     variableWrites.applyVariableWrites(definition);
     pageStore.upsertApi(definition);
+    // saved 先于关闭：调用方据此推进 AI 草稿队列（取消不会触发）
+    emit('saved');
     handleClose();
   };
 

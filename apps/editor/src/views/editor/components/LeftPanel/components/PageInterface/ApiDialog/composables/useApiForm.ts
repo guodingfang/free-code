@@ -12,6 +12,8 @@ export interface ApiFormApi {
   /** 当前挂载组件 id（空串 = 页面加载）：树选择清空时可能写 undefined，统一按空串处理 */
   currentAutoLoadElementId: ComputedRef<string>;
   fillFromData: (data: ApiDefinition) => void;
+  /** AI 草稿预填：字段同编辑，语义仍是新增 */
+  fillFromDraft: (draft: ApiDefinition) => void;
   resetForCreate: () => void;
   toDef: () => ApiDefinition;
   isBodyMethod: () => boolean;
@@ -66,6 +68,12 @@ export function useApiForm(options: { data: () => ApiDefinition | null }): ApiFo
     isEdit.value = false;
   };
 
+  /** 草稿带自己的 id（调用方先 createId），保存时 upsert 到这条新记录上 */
+  const fillFromDraft = (draft: ApiDefinition) => {
+    fillFromData(draft);
+    isEdit.value = false;
+  };
+
   /** 由表单草稿构造 ApiDefinition（不含契约；契约由 contractDraft 独立带出） */
   const toDef = (): ApiDefinition => {
     const data = options.data();
@@ -116,5 +124,14 @@ export function useApiForm(options: { data: () => ApiDefinition | null }): ApiFo
     return definition;
   };
 
-  return { form, isEdit, currentAutoLoadElementId, fillFromData, resetForCreate, toDef, isBodyMethod };
+  return {
+    form,
+    isEdit,
+    currentAutoLoadElementId,
+    fillFromData,
+    fillFromDraft,
+    resetForCreate,
+    toDef,
+    isBodyMethod,
+  };
 }

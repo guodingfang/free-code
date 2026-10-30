@@ -5,6 +5,7 @@ import { RendererRoot } from '@free-code/renderer';
 import { darkTokens, lightTokens, useTheme } from '@free-code/ui';
 import {
   collectElementStyleSetIds,
+  pickStyleSetIdForMode,
   resolvePageStyleSetIds,
   uniqueStyleSetIds,
   type ModuleItem,
@@ -28,6 +29,11 @@ export default defineComponent({
     const { isDark } = useTheme();
     const mode = computed<'light' | 'dark'>(() => (isDark.value ? 'dark' : 'light'));
     const baseTokens = computed(() => (isDark.value ? darkTokens : lightTokens));
+    // 页面级样式集是「每种模式一条 + 替换」：只把当前模式命中的那条喂给根 Provider
+    const effectiveStyleSetIds = computed(() => {
+      const effectiveId = pickStyleSetIdForMode(styleSets.value, styleSetIds.value, mode.value);
+      return effectiveId ? [effectiveId] : [];
+    });
 
     const loadStyleSets = async (moduleData: ModuleItem, pageStyleSetIds?: string[]) => {
       const moduleStyleSetIds = moduleData.styleSetIds || [];
@@ -115,7 +121,7 @@ export default defineComponent({
             config={currentPage.config}
             module={pageModule.value}
             styleSets={styleSets.value}
-            styleSetIds={styleSetIds.value}
+            styleSetIds={effectiveStyleSetIds.value}
             mode={mode.value}
             baseTokens={baseTokens.value}
           />

@@ -1,28 +1,16 @@
 import { ref, watch, onMounted, onUnmounted, onActivated, shallowRef, type Ref } from 'vue';
-import { useDark } from '@vueuse/core';
 import { useResizeObserver } from '@vueuse/core';
 import echarts from './setup';
+import { buildTokenTheme, readScopeMode, resolvePalette } from './theme';
 import type { EChartsOption } from 'echarts';
 
-type ChartMode = 'light' | 'dark';
-
-const PALETTE_TOKENS = [
-  '--primary-color',
-  '--success-color',
-  '--warning-color',
-  '--danger-color',
-  '--info-color',
-  '--foreground-color-active',
-  '--foreground-color-secondary',
-];
-
-/** 图表配置可写 `var(--token)`：ECharts canvas 不解析 CSS 变量，绘制前按当前作用域解析成具体值。 */
+/** 图表配置可写 `var(--token, 兜底值)`：ECharts canvas 不解析 CSS 变量，绘制前按当前作用域解析成具体值。 */
 function resolveCssVariables(value: string, element: HTMLElement): string {
   if (!value.includes('var(')) return value;
   const computedStyle = getComputedStyle(element);
-  return value.replace(/var\((--[\w-]+)\)/g, (match, name: string) => {
+  return value.replace(/var\(\s*(--[\w-]+)\s*(?:,\s*([^)]*))?\)/g, (match, name: string, fallback?: string) => {
     const resolved = computedStyle.getPropertyValue(name).trim();
-    return resolved || match;
+    return resolved || fallback?.trim() || match;
   });
 }
 
@@ -39,26 +27,23 @@ function resolveTokenValues<T>(value: T, element: HTMLElement): T {
   return value;
 }
 
-/** 读取最近 ThemeProvider 作用域的明暗模式（画布/元素级 Provider 可能不同于 html） */
-function readScopeMode(element: HTMLElement | null): ChartMode {
-  const scope = element?.closest('[data-theme-scope]') as HTMLElement | null;
-  const scopeMode = scope?.dataset.themeMode;
-  if (scopeMode === 'light' || scopeMode === 'dark') return scopeMode;
-  return typeof document !== 'undefined' && document.documentElement.classList.contains('dark') ? 'dark' : 'light';
-}
-
-function resolvePalette(element: HTMLElement): string[] | undefined {
-  const computedStyle = getComputedStyle(element);
-  const colors = PALETTE_TOKENS.map((key) => computedStyle.getPropertyValue(key).trim()).filter(Boolean);
-  return colors.length ? colors : undefined;
+/** 在 ThemeProvider 作用域内用现算 token 主题，否则退回 JSON 主题（按亮暗） */
+function resolveChartTheme(container: HTMLElement): { theme: string | Record<string, unknown>; key: string } {
+  if (!container.closest('[data-theme-scope]')) {
+    const mode = readScopeMode(container);
+    return { theme: mode, key: `mode:${mode}` };
+  }
+  const theme = buildTokenTheme(container);
+  // 主题对象字段顺序固定，序列化结果可直接当「token 指纹」比较
+  return { theme, key: JSON.stringify(theme) };
 }
 
 export function useECharts(getOption: () => EChartsOption) {
   const containerRef: Ref<HTMLDivElement | null> = ref(null);
-  const isDark = useDark();
   const chartRef = shallowRef<ReturnType<typeof echarts.init> | null>(null);
   let rawOption: EChartsOption = {};
-  let currentMode: ChartMode = 'light';
+  /** 当前实例的主题指纹：token 或亮暗变化就重建实例，否则只更新 option */
+  let currentThemeKey = '';
   let observer: MutationObserver | null = null;
   /** 容器脱离文档期间被推迟的渲染（见 renderChart 里的说明） */
   let renderPending = false;
@@ -74,11 +59,11 @@ export function useECharts(getOption: () => EChartsOption) {
     return resolved;
   };
 
-  const createChart = (mode: ChartMode) => {
+  const createChart = (theme: string | Record<string, unknown>, themeKey: string) => {
     if (!containerRef.value) return;
     chartRef.value?.dispose();
-    chartRef.value = echarts.init(containerRef.value, mode);
-    currentMode = mode;
+    chartRef.value = echarts.init(containerRef.value, theme);
+    currentThemeKey = themeKey;
     chartRef.value.setOption(buildOption(rawOption), true);
   };
 
@@ -94,15 +79,15 @@ export function useECharts(getOption: () => EChartsOption) {
       return;
     }
     renderPending = false;
-    const mode = readScopeMode(containerRef.value);
-    if (!chartRef.value || mode !== currentMode) {
-      createChart(mode);
+    const { theme, key } = resolveChartTheme(containerRef.value);
+    if (!chartRef.value || key !== currentThemeKey) {
+      createChart(theme, key);
       return;
     }
     chartRef.value.setOption(buildOption(rawOption), true);
   };
 
-  // 主题作用域变化：Provider 会更新 data-theme-version / data-theme-mode，需要重新解析 token
+  // 主题作用域变化（切亮暗 / 换样式集）：Provider 会更新 data-theme-mode / data-theme-version，需重算 token 主题
   const observeScope = () => {
     const container = containerRef.value;
     if (!container || typeof MutationObserver === 'undefined') return;
@@ -114,12 +99,8 @@ export function useECharts(getOption: () => EChartsOption) {
     });
   };
 
-  // 兜底：没有 ThemeProvider 时跟随 html.dark
-  watch(isDark, () => {
-    if (!containerRef.value) return;
-    if (containerRef.value.closest('[data-theme-scope]')) return;
-    renderChart(rawOption);
-  });
+  // 亮暗兜底交给 observeScope：没有 ThemeProvider 时它观察的就是 <html> 的 class。
+  // 不用 useDark()——它按系统偏好初始化并回写 <html>.dark，图表挂载会改掉整个界面的主题
 
   watch(
     getOption,

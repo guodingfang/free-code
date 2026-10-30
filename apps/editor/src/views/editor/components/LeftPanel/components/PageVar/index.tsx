@@ -1,4 +1,4 @@
-import { computed, defineComponent, ref } from 'vue';
+import { computed, defineComponent, nextTick, ref, watch } from 'vue';
 import { ElCheckbox, ElMessage, ElScrollbar } from 'element-plus';
 import type { CheckboxValueType } from 'element-plus';
 import { usePageStore } from '@free-code/store';
@@ -78,16 +78,38 @@ export default defineComponent({
     };
     const parse = (done: AiStreamDone) => parseVariableDraft(done, sentVariables);
 
-    /** 批量新增变量；重名已在解析阶段剔除，不会覆盖已有变量 */
+    // AI 草稿是多条：逐条开新增弹框预填，保存后才写入（取消即丢弃剩余）
+    const draftQueue = ref<PageVariable[]>([]);
+    const draftVariable = ref<PageVariable | null>(null);
+    const draftVisible = ref(false);
+    let draftSaved = false;
+
+    const openNextDraft = () => {
+      const next = draftQueue.value.shift();
+      draftVariable.value = next ?? null;
+      draftVisible.value = Boolean(next);
+    };
+
     const applyDraft = (value: unknown) => {
       const items = (value as VariableDraft | null)?.items || [];
       if (!items.length) {
         ElMessage.info('没有可新增的变量');
         return;
       }
-      items.forEach((item) => pageStore.upsertVariable(item.variable));
-      ElMessage.success(`已添加 ${items.length} 个变量`);
+      draftQueue.value = items.map((item) => ({ ...item.variable }));
+      openNextDraft();
     };
+
+    watch(draftVisible, (visible) => {
+      if (visible) return;
+      // 保存后弹框自己会关：接着开下一条；取消则把队列清空
+      if (draftSaved) {
+        draftSaved = false;
+        if (draftQueue.value.length) nextTick(openNextDraft);
+        return;
+      }
+      draftQueue.value = [];
+    });
 
     const {
       multiMode,
@@ -200,6 +222,12 @@ export default defineComponent({
         ) : null}
 
         <VariableDialog v-model={dialogVisible.value} data={editingVariable.value} readonly={readonlyVar.value} />
+        <VariableDialog
+          v-model={draftVisible.value}
+          data={null}
+          draft={draftVariable.value}
+          onSaved={() => (draftSaved = true)}
+        />
         <ImportVariablesDialog v-model={importVisible.value} />
         <DataPreviewDialog v-model={previewVisible.value} title={previewTitle.value} value={previewValue.value} />
         <AiInlineAssistant
@@ -207,7 +235,8 @@ export default defineComponent({
           onUpdate:modelValue={(visible: boolean) => (aiVisible.value = visible)}
           anchor={aiAnchor.value}
           title="AI 生成页面变量"
-          description="描述需要的查询条件或状态，AI 会结合页面已绑定的字段生成变量；已存在的变量不会覆盖。"
+          description="描述需要的查询条件或状态，AI 会结合页面已绑定的字段生成变量；确认后逐条打开新增弹框，检查无误再保存。"
+          hint="应用会打开新增弹框并预填草稿，保存后才真正新增；已存在的变量不会覆盖。"
           applyLabel="添加变量"
           sceneRule={VARIABLE_SCENE}
           buildContext={buildContext}

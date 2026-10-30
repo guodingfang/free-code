@@ -1,7 +1,7 @@
 import { computed, ref, type ComputedRef, type Ref } from 'vue';
-import { useDark } from '@vueuse/core';
 import JSONBig from 'json-bigint';
 import { ElMessage } from 'element-plus';
+import { useTheme } from '../../Themes';
 import type { JsonViewerAction, JsonViewerProps, JsonViewerToggle, JsonViewerValue } from '../types';
 import { copyText, formatDates, resolveByPath, sortJson, type VjsNode } from '../utils';
 import { actionClass, indexClass } from '../styles';
@@ -34,9 +34,10 @@ export interface JsonViewerApi {
 export function useJsonViewer(props: Readonly<JsonViewerProps>, emit: JsonViewerEmit): JsonViewerApi {
   const rootElement = ref<HTMLElement | null>(null);
   const dialogRef = ref<{ openDialog: () => void }>();
-  // 跟随应用 / 系统暗色主题；theme 为 light / dark 时显式覆盖
-  const isSystemDark = useDark();
-  const isDark = computed(() => (props.theme === 'dark' ? true : props.theme === 'light' ? false : isSystemDark.value));
+  // 跟随应用主题；theme 为 light / dark 时显式覆盖。
+  // ⚠️ 不能用 useDark()：它按系统偏好初始化并回写 <html>.dark，挂载一个 JsonViewer 就会把整套界面的主题切走
+  const { isDark: appIsDark } = useTheme();
+  const isDark = computed(() => (props.theme === 'dark' ? true : props.theme === 'light' ? false : appIsDark.value));
 
   const data = computed(() => {
     let parsed: any = props.value;

@@ -37,7 +37,9 @@ const ThemeProvider = defineComponent({
       if (props.tokens) {
         return { ...(mode.value === 'dark' ? darkTokens : lightTokens), ...props.tokens };
       }
-      if (parent) return parent.tokens.value;
+      // 继承父级的**基础** token，而不是父级合并后的结果：元素级样式集要整体替换页面级，
+      // 拿到合并值的话，子级没定义的 token 会继续沿用页面样式集的颜色
+      if (parent) return parent.baseTokens.value;
       return mode.value === 'dark' ? darkTokens : lightTokens;
     });
 
@@ -83,6 +85,7 @@ const ThemeProvider = defineComponent({
       styleSetIds,
       styleSets,
       tokens: mergedTokens,
+      baseTokens,
       vars,
     };
     provide(THEME_CONTEXT_KEY, context);

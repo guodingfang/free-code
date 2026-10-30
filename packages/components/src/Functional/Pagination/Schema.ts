@@ -11,11 +11,11 @@ export default {
       label: '尺寸',
       name: 'size',
       props: {
+        // 传空串即默认尺寸；EP 的 small 开关已废弃，小型分页统一走这里
         options: [
           { label: '默认', value: '' },
-          { label: 'large', value: 'large' },
-          { label: 'default', value: 'default' },
-          { label: 'small', value: 'small' },
+          { label: '大', value: 'large' },
+          { label: '小', value: 'small' },
         ],
       },
     },
@@ -75,25 +75,7 @@ export default {
       type: 'Input',
       label: '分页布局',
       name: 'layout',
-      props: { placeholder: 'layout of Pagination, elements separated' },
-    },
-    {
-      type: 'Input',
-      label: '附加尺寸挂载目标',
-      name: 'appendSizeTo',
-      props: { placeholder: 'which element the size dropdown appends ' },
-    },
-    {
-      type: 'Input',
-      label: '上一页文字',
-      name: 'prevText',
-      props: { placeholder: 'text for the prev button' },
-    },
-    {
-      type: 'Input',
-      label: '下一页文字',
-      name: 'nextText',
-      props: { placeholder: 'text for the next button' },
+      props: { placeholder: '如 prev, pager, next, jumper, ->, total' },
     },
     {
       type: 'Switch',
@@ -105,17 +87,6 @@ export default {
       label: '单页时隐藏',
       name: 'hideOnSinglePage',
     },
-    {
-      type: 'Switch',
-      label: '小型分页',
-      name: 'small',
-    },
-    {
-      type: 'TextArea',
-      label: '内容',
-      name: 'content',
-      props: { placeholder: '组件默认插槽里的文本内容' },
-    },
   ],
   config: {
     props: {
@@ -126,13 +97,8 @@ export default {
       pageCount: undefined,
       currentPage: 1,
       layout: 'prev, pager, next, jumper, ->, total',
-      appendSizeTo: '',
-      prevText: '',
-      nextText: '',
       disabled: false,
       hideOnSinglePage: false,
-      small: false,
-      content: '',
     },
     style: {
       backgroundColor: 'var(--background-color)',

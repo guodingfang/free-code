@@ -7,6 +7,8 @@ export interface ThemeContext {
   styleSets: ComputedRef<StyleSet[]>;
   /** 合并后的核心 token（未经过适配器） */
   tokens: ComputedRef<Record<string, string>>;
+  /** 不含任何样式集的模式基础 token：子 Provider 以它为底，样式集才是「替换」而不是「叠加到父级结果上」 */
+  baseTokens: ComputedRef<Record<string, string>>;
   /** 最终 CSS 变量（核心 + EP + vxe；根层额外含布局常量） */
   vars: ComputedRef<Record<string, string>>;
 }

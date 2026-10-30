@@ -10,8 +10,11 @@ export interface DictDraftOptions {
   visible: () => boolean;
   /** 正在编辑的字典；null 表示新增 */
   data: () => PageDictRef | null;
+  /** AI 草稿：data 为 null（新增）时预填 */
+  draft: () => PageDictRef | null;
   readonly: () => boolean;
   onClose: () => void;
+  onSaved: () => void;
 }
 
 export interface DictDraftApi {
@@ -49,12 +52,14 @@ export function useDictDraft(options: DictDraftOptions): DictDraftApi {
     const token = ++initToken;
     loadingItems.value = false;
     const data = options.data();
-    form.dictType = data?.dictType || '';
-    form.dictTypeName = data?.dictTypeName || '';
-    form.description = data?.description || '';
+    // 草稿只用于新增：editingType 留空，保存走新增而不是「改名编码」
+    const draft = data ? null : options.draft();
+    form.dictType = data?.dictType || draft?.dictType || '';
+    form.dictTypeName = data?.dictTypeName || draft?.dictTypeName || '';
+    form.description = data?.description || draft?.description || '';
     editingType.value = data?.dictType || null;
     if (!data) {
-      itemRows.value = [];
+      itemRows.value = (draft?.items || []).map((item) => ({ code: item.code, label: item.label }));
       return;
     }
     if (data.items !== undefined) {
@@ -133,6 +138,8 @@ export function useDictDraft(options: DictDraftOptions): DictDraftApi {
       items,
     };
     pageStore.upsertDict(dict);
+    // saved 先于关闭：调用方据此推进队列里的下一条草稿（取消不会触发）
+    options.onSaved();
     close();
   };
 

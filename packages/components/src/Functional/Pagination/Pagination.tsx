@@ -80,6 +80,7 @@ export default defineComponent<
 
     return () => {
       const { id, type, componentRef, config } = props;
+      // 面板已不再提供 content 字段，这里保留是为了存量页面里已经填过的文本不凭空消失
       const { content, total, ...rest } = config?.props || {};
       return (
         <div ref={componentRef} style={config?.style} data-id={id} data-type={type}>

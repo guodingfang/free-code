@@ -183,25 +183,63 @@ export function uniqueStyleSetIds(ids: Array<string | number | null | undefined>
 }
 
 /**
- * 按有序 id 组合：越靠后优先级越高，跳过停用 / 模式不匹配的；
- * 只含样式集显式定义的 token，未定义的继续继承父级。
+ * 按有序 id 取「最后一个可用」的样式集：启用、且对当前模式生效。
+ * 叠加语义是**替换**——只有这一条的 token 生效，前面被选中的样式集整体让位。
+ */
+export function pickEffectiveStyleSet(
+  styleSets: StyleSet[] | null | undefined,
+  styleSetIds: string[] | null | undefined,
+  mode: StyleSetMode,
+): StyleSet | undefined {
+  const styleSetMap = new Map<string, StyleSet>();
+  (styleSets || []).forEach((styleSet) => styleSetMap.set(String(styleSet.id), styleSet));
+
+  let winner: StyleSet | undefined;
+  uniqueStyleSetIds(styleSetIds).forEach((id) => {
+    const styleSet = styleSetMap.get(id);
+    if (!styleSet || styleSet.status === 'disabled') return;
+    if (!isStyleSetModeMatched(styleSet.tokens, mode)) return;
+    winner = styleSet;
+  });
+  return winner;
+}
+
+/**
+ * 替换语义的组合：只输出最后一条可用样式集的 token。
+ * 未定义的 token 由调用方回落到基础主题，**不继承**前面被替换掉的样式集。
  */
 export function composeStyleSetTokens(
   styleSets: StyleSet[] | null | undefined,
   styleSetIds: string[] | null | undefined,
   mode: StyleSetMode,
 ): Record<string, string> {
+  const winner = pickEffectiveStyleSet(styleSets, styleSetIds, mode);
+  return winner ? sanitizeStyleSetTokens(winner.tokens) : {};
+}
+
+/**
+ * 页面级「每种模式各选一条」的生效 id：精确匹配当前模式的优先，其次通用集，同类取最后。
+ * 页面把浅色、深色两条都存在同一个 `styleSetIds` 里，靠这条规则挑出当前模式该用谁。
+ */
+export function pickStyleSetIdForMode(
+  styleSets: StyleSet[] | null | undefined,
+  styleSetIds: string[] | null | undefined,
+  mode: StyleSetMode,
+): string | undefined {
   const styleSetMap = new Map<string, StyleSet>();
   (styleSets || []).forEach((styleSet) => styleSetMap.set(String(styleSet.id), styleSet));
 
-  const result: Record<string, string> = {};
+  const candidates: StyleSet[] = [];
   uniqueStyleSetIds(styleSetIds).forEach((id) => {
     const styleSet = styleSetMap.get(id);
     if (!styleSet || styleSet.status === 'disabled') return;
     if (!isStyleSetModeMatched(styleSet.tokens, mode)) return;
-    Object.assign(result, sanitizeStyleSetTokens(styleSet.tokens));
+    candidates.push(styleSet);
   });
-  return result;
+  const exact = candidates.filter((styleSet) => readStyleSetMode(styleSet.tokens) === mode);
+  const pool = exact.length ? exact : candidates;
+  const winner = pool.length ? pool[pool.length - 1] : undefined;
+  return winner ? String(winner.id) : undefined;
 }
 
 /** undefined = 跟随模块；[] = 显式不使用；string[] = 覆盖模块 */

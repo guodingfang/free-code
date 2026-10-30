@@ -1,5 +1,5 @@
 import { computed, defineComponent, ref } from 'vue';
-import { ElCheckbox, ElMessage, ElScrollbar } from 'element-plus';
+import { ElCheckbox, ElScrollbar } from 'element-plus';
 import type { CheckboxValueType } from 'element-plus';
 import { useDataStore, usePageStore } from '@free-code/store';
 import type { ApiDefinition } from '@free-code/types';
@@ -74,10 +74,8 @@ export default defineComponent({
       return `${name} ${index}`;
     };
 
-    /** 应用草稿即新增数据源（默认页面加载时自动请求），后续仍可在弹框中调整 */
-    const applyDraft = (value: unknown) => {
-      const draft = value as ApiDraft | null;
-      if (!draft) return;
+    /** 草稿 → 数据源定义（默认页面加载时自动请求），交给新增弹框预填，保存后才落库 */
+    const draftToDefinition = (draft: ApiDraft): ApiDefinition => {
       const id = createId('api', 6);
       const method = draft.method || 'GET';
       const definition: ApiDefinition = {
@@ -98,8 +96,18 @@ export default defineComponent({
       const requestArgs = rowsToApiArgs(draft.requestArgs || [], apiArgDefaultMode(method));
       if (hasApiArgs(requestArgs)) definition.requestArgs = requestArgs;
       if (draft.contract) definition.contract = draft.contract;
-      pageStore.upsertApi(definition);
-      ElMessage.success(`已生成数据源「${definition.name}」，可点击编辑继续调整`);
+      return definition;
+    };
+
+    // AI 草稿弹框：与「新增」共用 ApiDialog，data 为 null + draft 预填
+    const draftApi = ref<ApiDefinition | null>(null);
+    const draftVisible = ref(false);
+
+    const applyDraft = (value: unknown) => {
+      const draft = value as ApiDraft | null;
+      if (!draft) return;
+      draftApi.value = draftToDefinition(draft);
+      draftVisible.value = true;
     };
 
     const startCreate = () => {
@@ -308,13 +316,14 @@ export default defineComponent({
           editableContract={readonlyApi.value}
           initialTab={initialTab.value}
         />
+        <ApiDialog v-model={draftVisible.value} data={null} draft={draftApi.value} />
         <AiInlineAssistant
           modelValue={aiVisible.value}
           onUpdate:modelValue={(visible: boolean) => (aiVisible.value = visible)}
           anchor={aiAnchor.value}
           title="AI 生成数据源"
-          description="粘贴 cURL / 接口文档 / 样例响应，AI 会整理成新的 api 数据源；生成后可在编辑弹框里继续调整。"
-          hint="应用会新增一条数据源，默认页面加载时自动请求；已有的数据源不会被修改。"
+          description="粘贴 cURL / 接口文档 / 样例响应，AI 会整理成一条新的 api 数据源；确认后打开新增弹框，检查无误再保存。"
+          hint="应用会打开新增弹框并预填草稿（默认页面加载时自动请求），保存后才真正新增；已有的数据源不会被修改。"
           applyLabel="生成数据源"
           sceneRule={API_DRAFT_SCENE}
           buildContext={buildContext}
