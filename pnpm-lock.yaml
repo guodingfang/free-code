@@ -368,46 +368,6 @@ importers:
         specifier: ^5.1.0
         version: 5.1.2(vue@3.5.40(typescript@5.9.3))
 
-  apps/component-playground:
-    dependencies:
-      '@emotion/css':
-        specifier: 'catalog:'
-        version: 11.13.5
-      '@free-code/components':
-        specifier: workspace:*
-        version: link:../../packages/components
-      '@free-code/ui':
-        specifier: workspace:*
-        version: link:../../packages/ui
-      '@free-code/utils':
-        specifier: workspace:*
-        version: link:../../packages/utils
-      element-plus:
-        specifier: 'catalog:'
-        version: 2.14.3(vue@3.5.40(typescript@5.9.3))
-      normalize.css:
-        specifier: 'catalog:'
-        version: 8.0.1
-      pinia:
-        specifier: 'catalog:'
-        version: 4.0.2(@vue/devtools-api@8.2.1)(typescript@5.9.3)(vue@3.5.40(typescript@5.9.3))
-      vue:
-        specifier: 'catalog:'
-        version: 3.5.40(typescript@5.9.3)
-      vue-router:
-        specifier: 'catalog:'
-        version: 5.2.0(@vue/compiler-sfc@3.5.40)(esbuild@0.28.1)(pinia@4.0.2(@vue/devtools-api@8.2.1)(typescript@5.9.3)(vue@3.5.40(typescript@5.9.3)))(rolldown@1.1.5)(rollup@4.63.1)(vite@8.1.5(@types/node@26.1.2)(esbuild@0.28.1)(jiti@2.7.0)(sass@1.102.0)(terser@5.51.2)(yaml@2.9.0))(vue@3.5.40(typescript@5.9.3))
-    devDependencies:
-      '@vitejs/plugin-vue':
-        specifier: 'catalog:'
-        version: 6.0.8(vite@8.1.5(@types/node@26.1.2)(esbuild@0.28.1)(jiti@2.7.0)(sass@1.102.0)(terser@5.51.2)(yaml@2.9.0))(vue@3.5.40(typescript@5.9.3))
-      '@vitejs/plugin-vue-jsx':
-        specifier: 'catalog:'
-        version: 5.1.6(vite@8.1.5(@types/node@26.1.2)(esbuild@0.28.1)(jiti@2.7.0)(sass@1.102.0)(terser@5.51.2)(yaml@2.9.0))(vue@3.5.40(typescript@5.9.3))
-      vite:
-        specifier: 'catalog:'
-        version: 8.1.5(@types/node@26.1.2)(esbuild@0.28.1)(jiti@2.7.0)(sass@1.102.0)(terser@5.51.2)(yaml@2.9.0)
-
   apps/editor:
     dependencies:
       '@element-plus/icons-vue':
@@ -510,6 +470,61 @@ importers:
       vite-plugin-monaco-editor:
         specifier: 'catalog:'
         version: 1.1.0(monaco-editor@0.56.0)
+
+  apps/handbook:
+    dependencies:
+      '@emotion/css':
+        specifier: 'catalog:'
+        version: 11.13.5
+      '@free-code/components':
+        specifier: workspace:*
+        version: link:../../packages/components
+      '@free-code/icons':
+        specifier: workspace:*
+        version: link:../../packages/icons
+      '@free-code/renderer':
+        specifier: workspace:*
+        version: link:../../packages/renderer
+      '@free-code/store':
+        specifier: workspace:*
+        version: link:../../packages/store
+      '@free-code/types':
+        specifier: workspace:*
+        version: link:../../packages/types
+      '@free-code/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      '@free-code/utils':
+        specifier: workspace:*
+        version: link:../../packages/utils
+      element-plus:
+        specifier: 'catalog:'
+        version: 2.14.3(vue@3.5.40(typescript@5.9.3))
+      normalize.css:
+        specifier: 'catalog:'
+        version: 8.0.1
+      pinia:
+        specifier: 'catalog:'
+        version: 4.0.2(@vue/devtools-api@8.2.1)(typescript@5.9.3)(vue@3.5.40(typescript@5.9.3))
+      vue:
+        specifier: 'catalog:'
+        version: 3.5.40(typescript@5.9.3)
+      vue-router:
+        specifier: 'catalog:'
+        version: 5.2.0(@vue/compiler-sfc@3.5.40)(esbuild@0.28.1)(pinia@4.0.2(@vue/devtools-api@8.2.1)(typescript@5.9.3)(vue@3.5.40(typescript@5.9.3)))(rolldown@1.1.5)(rollup@4.63.1)(vite@8.1.5(@types/node@26.1.2)(esbuild@0.28.1)(jiti@2.7.0)(sass@1.102.0)(terser@5.51.2)(yaml@2.9.0))(vue@3.5.40(typescript@5.9.3))
+    devDependencies:
+      '@internal/vite-config':
+        specifier: workspace:*
+        version: link:../../packages/internal/vite-config
+      '@tailwindcss/vite':
+        specifier: 'catalog:'
+        version: 4.3.3(vite@8.1.5(@types/node@26.1.2)(esbuild@0.28.1)(jiti@2.7.0)(sass@1.102.0)(terser@5.51.2)(yaml@2.9.0))
+      tailwindcss:
+        specifier: 'catalog:'
+        version: 4.3.3
+      vite:
+        specifier: 'catalog:'
+        version: 8.1.5(@types/node@26.1.2)(esbuild@0.28.1)(jiti@2.7.0)(sass@1.102.0)(terser@5.51.2)(yaml@2.9.0)
 
   apps/renderer:
     dependencies:

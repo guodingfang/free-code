@@ -1,0 +1,110 @@
+export default {
+  attrs: [
+    {
+      type: 'Title',
+      label: '基础配置',
+      key: 'basic',
+    },
+    {
+      type: 'Input',
+      label: '上传地址',
+      name: 'action',
+      props: { placeholder: '/api/upload' },
+    },
+    {
+      type: 'Input',
+      label: '字段名',
+      name: 'name',
+      props: { placeholder: 'file' },
+    },
+    {
+      type: 'Input',
+      label: '请求头(JSON)',
+      name: 'headers',
+      props: { placeholder: '{"Token":"xxx"}' },
+    },
+    {
+      type: 'Input',
+      label: '按钮文案',
+      name: 'buttonText',
+      props: { placeholder: '点击上传' },
+    },
+    {
+      type: 'Select',
+      label: '列表类型',
+      name: 'listType',
+      props: {
+        options: [
+          { label: '文本', value: 'text' },
+          { label: '图片', value: 'picture' },
+          { label: '卡片', value: 'picture-card' },
+        ],
+      },
+    },
+    {
+      type: 'Switch',
+      label: '拖拽上传',
+      name: 'drag',
+      help: '开启后上传区变成虚线拖放框，按钮文案不再显示。',
+    },
+    {
+      type: 'Switch',
+      label: '自动上传',
+      name: 'autoUpload',
+      help: '关闭后只选择文件，由事件里的接口动作负责提交。',
+    },
+    {
+      type: 'Switch',
+      label: '多选',
+      name: 'multiple',
+    },
+    {
+      type: 'InputNumber',
+      label: '数量限制',
+      name: 'limit',
+      props: { min: 1, placeholder: '不限' },
+    },
+    {
+      type: 'Input',
+      label: '文件类型',
+      name: 'accept',
+      props: { placeholder: '如 image/*,.pdf' },
+    },
+    {
+      type: 'Switch',
+      label: '显示文件列表',
+      name: 'showFileList',
+    },
+    {
+      type: 'Switch',
+      label: '禁用',
+      name: 'disabled',
+    },
+    {
+      type: 'Input',
+      label: '提示文字',
+      name: 'tip',
+      props: { placeholder: '如 支持 PDF / Word，单个不超过 10MB' },
+    },
+  ],
+  config: {
+    props: {
+      action: '/api/upload',
+      name: 'file',
+      headers: '',
+      buttonText: '点击上传',
+      listType: 'text',
+      drag: false,
+      autoUpload: true,
+      multiple: false,
+      limit: undefined,
+      accept: '',
+      showFileList: true,
+      disabled: false,
+      tip: '',
+    },
+    style: {},
+    events: [],
+  },
+  events: [{ value: 'onChange', name: '文件变更事件' }],
+};

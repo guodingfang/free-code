@@ -1,32 +1,18 @@
 const routes = [
   {
     path: '/',
-    redirect: '/flex',
+    name: 'overview',
+    component: () => import('@/views/OverviewPage'),
   },
   {
-    path: '/flex',
-    name: 'flex',
-    component: () => import('@/views/FlexDemo'),
+    path: '/component/:type',
+    name: 'component',
+    component: () => import('@/views/ComponentPage'),
+    props: true,
   },
   {
-    path: '/form',
-    name: 'form',
-    component: () => import('@/views/FormDemo'),
-  },
-  {
-    path: '/input',
-    name: 'input',
-    component: () => import('@/views/InputDemo'),
-  },
-  {
-    path: '/tabs',
-    name: 'tabs',
-    component: () => import('@/views/TabsDemo'),
-  },
-  {
-    path: '/json-viewer',
-    name: 'json-viewer',
-    component: () => import('@/views/JsonViewerDemo'),
+    path: '/:pathMatch(.*)*',
+    redirect: '/',
   },
 ];
 

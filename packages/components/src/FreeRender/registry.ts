@@ -44,6 +44,11 @@ export const componentRegistry: Record<string, ComponentLoader> = {
   Tab: () => import('../Functional/Tab').then((module) => module.Tab),
   Button: () => import('../Functional/Button').then((module) => module.Button),
   Pagination: () => import('../Functional/Pagination').then((m) => m.Pagination),
+  FileUpload: () => import('../Functional/FileUpload').then((module) => module.FileUpload),
+  List: () => import('../Functional/List').then((module) => module.List),
+  Descriptions: () => import('../Functional/Descriptions').then((module) => module.Descriptions),
+  Empty: () => import('../Functional/Empty').then((module) => module.Empty),
+  Steps: () => import('../Functional/Steps').then((module) => module.Steps),
 
   Composite: () => import('../Composite').then((module) => module.Composite),
 
@@ -103,6 +108,11 @@ import TabsConfig from '../Functional/Tabs/Schema';
 import TabConfig from '../Functional/Tab/Schema';
 import ButtonConfig from '../Functional/Button/Schema';
 import PaginationConfig from '../Functional/Pagination/Schema';
+import FileUploadConfig from '../Functional/FileUpload/Schema';
+import ListConfig from '../Functional/List/Schema';
+import DescriptionsConfig from '../Functional/Descriptions/Schema';
+import EmptyConfig from '../Functional/Empty/Schema';
+import StepsConfig from '../Functional/Steps/Schema';
 
 import CompositeConfig from '../Composite/Schema';
 
@@ -161,6 +171,11 @@ export const configRegistry: Record<string, ComponentConfig> = {
   Tab: TabConfig,
   Button: ButtonConfig,
   Pagination: PaginationConfig,
+  FileUpload: FileUploadConfig,
+  List: ListConfig,
+  Descriptions: DescriptionsConfig,
+  Empty: EmptyConfig,
+  Steps: StepsConfig,
 
   Composite: CompositeConfig,
 

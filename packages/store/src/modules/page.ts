@@ -448,6 +448,25 @@ export const usePageStore = defineStore('page', {
       }
     },
 
+    /**
+     * 手动刷新模块侧数据（数据源 / 变量 / 字典 / 样式集关联）：模块详情按模块缓存，不清掉就永远拿旧 L1 / envs。
+     * 引用项的外部数据都在 _resolveReferences 里重拉，这里只负责失效缓存再跑一遍。
+     */
+    async refreshModuleData(): Promise<void> {
+      const moduleIds = new Set<string>();
+      if (this.moduleId) moduleIds.add(String(this.moduleId));
+      const collect = (source?: ImportSource) => {
+        if (source?.mode === 'reference' && source.moduleId) moduleIds.add(String(source.moduleId));
+      };
+      (this.variables || []).forEach((variableItem) => collect(variableItem.source));
+      (this.dicts || []).forEach((dictItem) => collect(dictItem.source));
+      Object.values(this.apis || {}).forEach((apiItem) => collect(apiItem.source));
+      moduleIds.forEach((moduleId) => moduleContextLoaded.delete(moduleId));
+      // 页面模块详情必须等落定：样式集关联只在它返回里，调用方紧接着刷目录才能拿到新 id
+      if (this.moduleId) await this.refreshModuleContext(String(this.moduleId));
+      await this._resolveReferences();
+    },
+
     setPageName(name: string) {
       this.pageName = name;
     },

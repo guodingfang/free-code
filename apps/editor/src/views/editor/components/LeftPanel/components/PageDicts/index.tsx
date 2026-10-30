@@ -6,6 +6,7 @@ import { RenderIcon } from '@free-code/icons';
 import type { PageDictRef } from '@free-code/types';
 import type { AiStreamDone } from '@free-code/ai/stream';
 import DataItemRender from '@/components/DataItemRender';
+import DetailCard from '@/components/DetailCard';
 import DataPreviewDialog from '@/components/DataPreviewDialog';
 import { AiInlineAssistant } from '@free-code/ai/assistant';
 import { collectPageFields, buildDictContext, formatDictPreview, parseDictDraft } from '@free-code/ai/drafts';
@@ -13,6 +14,7 @@ import type { DictDraft } from '@free-code/ai/drafts';
 import { DICT_SCENE } from '@free-code/ai/scenes';
 import { Button, PanelEmpty, PanelToolbar } from '@free-code/ui';
 import { confirmDelete } from '@/utils/confirm';
+import { referenceModuleName } from '@/utils/moduleSource';
 import { useMultiSelect } from '@/composables/useMultiSelect';
 import DictDialog from './DictDialog';
 import ImportDictsDialog from './ImportDictsDialog';
@@ -143,6 +145,49 @@ export default defineComponent({
 
     const handleReorder = (from: number, to: number) => pageStore.reorderDict(from, to);
 
+    /**
+     * hover 详情：本地 / 快照取页面数据，引用字典读运行时缓存（按来源模块拉取）。
+     * 条目多时在卡片内滚动，不把页面撑开。
+     */
+    const buildDictDetail = (dict: PageDictRef) => {
+      const dictState = dict.items === undefined ? dictStore.dicts[dict.dictType] : undefined;
+      const items = dict.items ?? dictState?.items ?? [];
+      const sourceModule = referenceModuleName(dict.source);
+      const countText = items.length
+        ? `共 ${items.length} 项`
+        : dictState?.loading
+          ? '正在按模块拉取条目…'
+          : '暂无条目';
+      return (
+        <DetailCard
+          title={dict.dictTypeName}
+          code={dict.dictType}
+          description={dict.description}
+          meta={sourceModule ? `${countText} · 引用自模块 ${sourceModule}` : countText}
+        >
+          {items.length ? (
+            <div class="max-h-56 divide-y divide-border-light overflow-y-auto rounded-md border border-border-light">
+              {items.map((item) => (
+                <div
+                  key={item.code}
+                  class="flex items-center justify-between gap-3 px-2 py-[5px] transition-colors hover:bg-muted"
+                >
+                  <span class="min-w-0 truncate text-foreground">{item.label}</span>
+                  <span class="shrink-0 rounded bg-muted px-1 font-mono text-[11px] text-muted-foreground">
+                    {item.code}
+                  </span>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div class="rounded-md border border-dashed border-border-light px-2 py-3 text-center text-[11px] text-muted-foreground">
+              {dictState?.loading ? '正在按模块拉取条目…' : '暂无条目'}
+            </div>
+          )}
+        </DetailCard>
+      );
+    };
+
     return () => (
       <div class="flex flex-col h-full">
         <PanelToolbar class={moduleHeaderClass}>
@@ -197,6 +242,7 @@ export default defineComponent({
                   tag={dict.dictType}
                   description={dict.description}
                   isReference={dict.source?.mode === 'reference'}
+                  hoverDetail={() => buildDictDetail(dict)}
                   extraTags={
                     dict.items !== undefined ? [{ label: `${dict.items.length} 项`, title: '页面本地字典条目' }] : []
                   }

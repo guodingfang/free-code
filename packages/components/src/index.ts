@@ -31,3 +31,6 @@ export {
   resolveComponentConfig,
 } from './FreeRender/registry';
 export type { ComponentLoader, ComponentConfig } from './FreeRender/registry';
+// 组件清单（标题 / 分组）：编辑器组件库与组件手册共用，纯数据
+export { componentCatalog } from './catalog';
+export type { ComponentCatalogGroup, ComponentCatalogItem } from './catalog';

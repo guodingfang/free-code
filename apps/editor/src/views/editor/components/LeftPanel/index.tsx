@@ -1,12 +1,15 @@
-import { computed, defineComponent } from 'vue';
+import { computed, defineComponent, ref } from 'vue';
+import { ElMessage } from 'element-plus';
 import { SetUp, DataAnalysis, MessageBox, Link, Operation, Coin, Setting } from '@element-plus/icons-vue';
-import { PanelLeftClose } from '@free-code/icons';
+import { PanelLeftClose, RefreshCw, BookOpen } from '@free-code/icons';
 import { IconButton, PanelHeader } from '@free-code/ui';
 import { Tabs, TabPaneProps } from '@free-code/ui/src/Tabs';
-import { useEditorStore } from '@free-code/store';
+import { useEditorStore, usePageStore } from '@free-code/store';
 import { ElementStore, PageTree, PageData, PageInterface, PageVar, PageDicts, PageSetting } from './components';
 import { cn } from '@/utils/cn';
 import { LEFT_PANEL_TABS } from '@/config/leftPanel';
+import { HANDBOOK_URL } from '@/config/appUrls';
+import { ensureStyleSetCatalog } from '@/composables/useStyleSetCatalog';
 import { leftRailClass } from '../../styles/editorUi';
 
 export default defineComponent({
@@ -16,6 +19,7 @@ export default defineComponent({
   emits: ['toggleOpen'],
   setup(props, { emit }) {
     const editorStore = useEditorStore();
+    const pageStore = usePageStore();
     const tabList: TabPaneProps[] = [
       { label: '组件仓库', lazy: true, name: LEFT_PANEL_TABS.elements, icon: SetUp, component: ElementStore },
       { label: '页面大纲', lazy: true, name: LEFT_PANEL_TABS.outline, icon: DataAnalysis, component: PageTree },
@@ -34,33 +38,78 @@ export default defineComponent({
     const handleHideOpen = () => {
       emit('toggleOpen', false);
     };
+    const refreshing = ref(false);
+
+    /** 重拉模块侧数据源 / 变量 / 字典，并强制刷新样式集目录（模块关联可能同时变了） */
+    const handleRefresh = async () => {
+      if (refreshing.value) return;
+      refreshing.value = true;
+      try {
+        await Promise.all([pageStore.refreshModuleData(), ensureStyleSetCatalog(true)]);
+        ElMessage.success('已刷新模块数据');
+      } catch {
+        ElMessage.error('刷新失败，稍后重试');
+      } finally {
+        refreshing.value = false;
+      }
+    };
+
+    const openHandbook = () => {
+      window.open(HANDBOOK_URL, '_blank', 'noopener');
+    };
     return () => (
-      <Tabs
-        class={cn(
-          leftRailClass,
-          '[&>.el-tabs__content]:transition-opacity [&>.el-tabs__content]:duration-150',
-          props.isOpen
-            ? '[&>.el-tabs__content]:opacity-100'
-            : '[&>.el-tabs__content]:opacity-0 [&>.el-tabs__content]:pointer-events-none',
-        )}
-        v-model={editorStore.leftPanelTab}
-        onTabClick={handleShowOpen}
-        tabPosition="left"
-        options={tabList}
-        v-slots={{
-          paneHeader: () => (
-            <PanelHeader title={currentTabLabel.value}>
-              {{
-                extra: () => (
-                  <IconButton tip="收起面板" placement="left" label="收起左侧面板" onClick={handleHideOpen}>
-                    <PanelLeftClose size={15} />
-                  </IconButton>
-                ),
-              }}
-            </PanelHeader>
-          ),
-        }}
-      />
+      <div class="relative h-full">
+        <Tabs
+          class={cn(
+            leftRailClass,
+            '[&>.el-tabs__content]:transition-opacity [&>.el-tabs__content]:duration-150',
+            props.isOpen
+              ? '[&>.el-tabs__content]:opacity-100'
+              : '[&>.el-tabs__content]:opacity-0 [&>.el-tabs__content]:pointer-events-none',
+          )}
+          v-model={editorStore.leftPanelTab}
+          onTabClick={handleShowOpen}
+          tabPosition="left"
+          options={tabList}
+          v-slots={{
+            paneHeader: () => (
+              <PanelHeader title={currentTabLabel.value}>
+                {{
+                  extra: () => (
+                    <>
+                      {editorStore.leftPanelTab === LEFT_PANEL_TABS.elements ? (
+                        <IconButton
+                          tip="打开组件手册"
+                          placement="left"
+                          label="在新窗口打开组件手册"
+                          onClick={openHandbook}
+                        >
+                          <BookOpen size={15} />
+                        </IconButton>
+                      ) : null}
+                      <IconButton tip="收起面板" placement="left" label="收起左侧面板" onClick={handleHideOpen}>
+                        <PanelLeftClose size={15} />
+                      </IconButton>
+                    </>
+                  ),
+                }}
+              </PanelHeader>
+            ),
+          }}
+        />
+        {/* 刷新对所有面板生效（一次重拉三个模块的引用数据），放轨道底部而不是各面板头 */}
+        <div class="absolute bottom-2 left-0 z-10 flex w-10 justify-center">
+          <IconButton
+            tip="刷新模块数据"
+            placement="right"
+            label="重新拉取模块侧的数据源 / 变量 / 字典 / 样式集"
+            disabled={refreshing.value}
+            onClick={handleRefresh}
+          >
+            <RefreshCw size={15} class={refreshing.value ? 'animate-spin' : ''} />
+          </IconButton>
+        </div>
+      </div>
     );
   },
 });

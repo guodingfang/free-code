@@ -7,7 +7,7 @@
     "dev:admin": "turbo run dev --filter=admin",
     "dev:editor": "turbo run dev --filter=editor",
     "dev:renderer": "turbo run dev --filter=renderer",
-    "dev:playground": "turbo run dev --filter=component-playground",
+    "dev:handbook": "turbo run dev --filter=handbook",
     "build": "turbo run build",
     "build:admin": "turbo run build --filter=admin",
     "build:editor": "turbo run build --filter=editor",

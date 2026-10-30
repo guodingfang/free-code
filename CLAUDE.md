@@ -30,7 +30,7 @@ pnpm dev             # 所有应用 (turbo run dev)
 pnpm dev:editor      # 编辑器，端口 9538
 pnpm dev:renderer    # 渲染器 demo，端口 9540
 pnpm dev:admin       # 管理端
-pnpm dev:playground  # 组件演练场
+pnpm dev:handbook    # 组件说明手册
 pnpm build           # 构建所有应用
 pnpm lint            # ESLint（当前不可用，见「质量门禁」）
 pnpm typecheck       # 各包/应用 vue-tsc --noEmit
@@ -49,7 +49,7 @@ apps/
 ├── admin                 # PC 管理端：登录/页面与回收站/组件/模块/模板/资产(字典·样式集·数据源·变量)/系统(用户·角色·菜单·日志·设置)
 ├── editor                # 编辑器（设计时，核心应用）
 ├── renderer              # 渲染器 demo（运行时跑已保存的页面）
-└── component-playground  # 组件演练场
+└── handbook              # 组件说明手册（所有组件的说明 + 实时示例）
 
 packages/
 ├── components            # 组件库 + 递归渲染引擎 FreeRender + 事件分发 + Effects + 组件注册表
@@ -153,7 +153,7 @@ export default {
 };
 ```
 
-左侧仓库展示哪些组件由 `apps/editor/src/config/components.ts` 决定。
+左侧仓库展示哪些组件由 `@free-code/components` 的 `componentCatalog` 决定（纯数据清单，组件手册共用），`apps/editor/src/config/components.ts` 只补图标。
 
 ## 页面数据模型
 

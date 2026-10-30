@@ -16,16 +16,76 @@ import {
 } from '@free-code/ai/drafts';
 import type { VariableDraft } from '@free-code/ai/drafts';
 import { VARIABLE_SCENE } from '@free-code/ai/scenes';
-import { Button, PanelEmpty, PanelToolbar } from '@free-code/ui';
+import { Button, JsonViewer, PanelEmpty, PanelToolbar } from '@free-code/ui';
 import DataItemRender from '@/components/DataItemRender';
+import DetailCard from '@/components/DetailCard';
 import DataPreviewDialog from '@/components/DataPreviewDialog';
 import { confirmDelete } from '@/utils/confirm';
+import { referenceModuleName } from '@/utils/moduleSource';
 import { useMultiSelect } from '@/composables/useMultiSelect';
 import { hintTextClass, moduleHeaderClass } from '../../../../styles/editorUi';
 
 const grow = 'flex-1';
 const listClass = 'flex flex-col gap-2 pt-2.5 px-3 pb-4';
 const opRow = 'flex items-center gap-2 px-3 py-2 border-t border-border-light';
+
+/** 空值统一显示占位，避免详情卡里出现空白行 */
+const hasDefaultValue = (value: any) => value !== undefined && value !== null && value !== '';
+
+/** 详情卡高度按 JSON 行数收放：短值不留大片空白，长值在卡内滚动 */
+const detailViewerHeight = (value: any): string => {
+  let lines = 1;
+  try {
+    lines = JSON.stringify(value, null, 2).split('\n').length;
+  } catch {
+    // 循环引用等无法序列化的值按单行处理，交给 JsonViewer 自己兜底
+  }
+  return `${Math.min(220, Math.max(48, lines * 22 + 16))}px`;
+};
+
+/** 原始类型按一行代码展示：JsonViewer 会把字符串当 JSON 再解析，'123' 会变成数字 123 */
+const codeLineText = (value: any): string => {
+  try {
+    return JSON.stringify(value);
+  } catch {
+    return String(value);
+  }
+};
+
+/** hover 详情：名称 + 类型胶囊 + 描述 / 来源 + 默认值（对象 / 数组走 JsonViewer 代码树） */
+const buildVariableDetail = (variable: PageVariable) => {
+  const sourceModule = referenceModuleName(variable.source);
+  const defaultValue = variable.defaultValue;
+  return (
+    <DetailCard
+      title={variable.name}
+      code={variable.type}
+      description={variable.description}
+      meta={sourceModule ? `引用自模块 ${sourceModule}` : ''}
+    >
+      <div class="mb-1 text-[11px] leading-4 text-muted-foreground">默认值</div>
+      {!hasDefaultValue(defaultValue) ? (
+        <div class="rounded-md border border-border-light bg-muted px-2 py-1.5 font-mono text-[11px] leading-[18px] text-muted-foreground">
+          （空）
+        </div>
+      ) : typeof defaultValue === 'object' ? (
+        <div class="overflow-hidden rounded-md border border-border-light">
+          <JsonViewer
+            value={defaultValue}
+            height={detailViewerHeight(defaultValue)}
+            expanded
+            expandable={false}
+            boxed={false}
+          />
+        </div>
+      ) : (
+        <div class="max-h-40 overflow-auto rounded-md border border-border-light bg-muted px-2 py-1.5 font-mono text-[11px] leading-[18px] break-all">
+          {codeLineText(defaultValue)}
+        </div>
+      )}
+    </DetailCard>
+  );
+};
 
 export default defineComponent({
   setup() {
@@ -194,6 +254,7 @@ export default defineComponent({
                   tag={variable.type}
                   description={variable.description}
                   isReference={variable.source?.mode === 'reference'}
+                  hoverDetail={() => buildVariableDetail(variable)}
                   multiMode={multiMode.value}
                   checked={isChecked(index)}
                   onToggleCheck={() => toggleCheck(index)}

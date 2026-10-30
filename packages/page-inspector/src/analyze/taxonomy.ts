@@ -144,7 +144,7 @@ export const FORM_ITEM_TYPES = createTypeSet([
 /**
  * 判定顺序：config.api 绑定 → props.data 有内容 → 表达式 / 属性绑定引用了接口或变量。
  */
-export const DATA_BOUND_TYPES = createTypeSet([...CHART_TYPES, ...TABLE_TYPES, 'DataCard']);
+export const DATA_BOUND_TYPES = createTypeSet([...CHART_TYPES, ...TABLE_TYPES, 'DataCard', 'Descriptions', 'List']);
 
 /** 全部内置类型；不在这里的类型视为业务组件 / 自定义组件 */
 export const KNOWN_COMPONENT_TYPES = createTypeSet(Object.keys(COMPONENT_TYPE_LABELS));

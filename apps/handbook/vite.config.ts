@@ -1,20 +1,9 @@
-import { defineConfig } from 'vite';
-import vue from '@vitejs/plugin-vue';
-import vueJsx from '@vitejs/plugin-vue-jsx';
-import path from 'path';
+import { createViteConfig } from '@internal/vite-config';
+import tailwindcss from '@tailwindcss/vite';
 
-export default defineConfig({
-  resolve: {
-    alias: {
-      '@': path.resolve(__dirname, './src'),
-    },
-  },
-  server: {
-    host: '0.0.0.0',
-    cors: true,
-    port: 9541,
-    // 端口被占直接报错：顺延会顶掉相邻应用固定分配的端口（见 @internal/vite-config）
-    strictPort: true,
-  },
-  plugins: [vue(), vueJsx({})],
+export default createViteConfig({
+  dirname: __dirname,
+  port: 9541,
+  // Tailwind v4：CSS-first 配置见 src/style/tailwind.css（只引 theme/utilities，不引 preflight）
+  plugins: [tailwindcss()],
 });

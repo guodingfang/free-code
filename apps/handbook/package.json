@@ -1,5 +1,5 @@
 {
-  "name": "component-playground",
+  "name": "handbook",
   "version": "0.0.0",
   "private": true,
   "scripts": {
@@ -10,10 +10,14 @@
     "clean": "rm -rf dist"
   },
   "dependencies": {
+    "@emotion/css": "catalog:",
     "@free-code/components": "workspace:*",
+    "@free-code/icons": "workspace:*",
+    "@free-code/renderer": "workspace:*",
+    "@free-code/store": "workspace:*",
+    "@free-code/types": "workspace:*",
     "@free-code/ui": "workspace:*",
     "@free-code/utils": "workspace:*",
-    "@emotion/css": "catalog:",
     "element-plus": "catalog:",
     "normalize.css": "catalog:",
     "pinia": "catalog:",
@@ -21,8 +25,9 @@
     "vue-router": "catalog:"
   },
   "devDependencies": {
-    "@vitejs/plugin-vue": "catalog:",
-    "@vitejs/plugin-vue-jsx": "catalog:",
+    "@internal/vite-config": "workspace:*",
+    "@tailwindcss/vite": "catalog:",
+    "tailwindcss": "catalog:",
     "vite": "catalog:"
   }
 }

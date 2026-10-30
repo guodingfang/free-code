@@ -1,6 +1,6 @@
 import { defineComponent } from 'vue';
 import type { PropType } from 'vue';
-import { ElCheckbox, ElTag, ElTooltip } from 'element-plus';
+import { ElCheckbox, ElPopover, ElTag, ElTooltip } from 'element-plus';
 import { cn } from '@/utils/cn';
 import { SortableRow, DragHandle } from '@/components/SortableRow';
 import { Button } from '@free-code/ui';
@@ -48,6 +48,8 @@ export default defineComponent({
     tag: { type: String, default: '' },
     description: { type: String, default: '' },
     isReference: { type: Boolean, default: false },
+    /** hover 预览：返回变量默认值 / 字典条目等详情；不传则保持行内原样 */
+    hoverDetail: { type: Function as PropType<() => any>, default: undefined },
 
     multiMode: { type: Boolean, default: false },
     checked: { type: Boolean, default: false },
@@ -58,116 +60,144 @@ export default defineComponent({
     extraTags: { type: Array as PropType<DataItemBadge[]>, default: () => [] },
   },
   setup(props) {
-    return () => (
-      <SortableRow
-        key={props.name}
-        type={props.sortType}
-        index={props.index}
-        draggable={props.draggable}
-        onReorder={props.onReorder}
-      >
-        {({ drag }: { drag: (element: any) => void }) => (
-          <div class={cn(row, props.multiMode && checkRow)} onClick={props.multiMode ? props.onToggleCheck : undefined}>
-            {!props.multiMode ? <DragHandle drag={drag} /> : null}
-            {props.multiMode ? <ElCheckbox modelValue={props.checked} style={{ pointerEvents: 'none' }} /> : null}
-            <div class={content}>
-              <div class={nameLine}>
+    return () => {
+      // 多选态整行是勾选操作，悬浮详情卡会挡手
+      const hoverDetail = props.multiMode ? undefined : props.hoverDetail;
+      const contentNode = (
+        <div class={content}>
+          <div class={nameLine}>
+            <ElTooltip
+              content={props.name}
+              effect="dark"
+              placement="top"
+              show-after={300}
+              disabled={Boolean(hoverDetail)}
+              style={{ flex: '1', minWidth: '0' }}
+            >
+              <span
+                class={cn(nameText, props.onNameClick && nameClickable)}
+                role={props.onNameClick ? 'button' : undefined}
+                tabindex={props.onNameClick ? 0 : undefined}
+                onClick={
+                  props.onNameClick
+                    ? (event: MouseEvent) => {
+                        event.stopPropagation();
+                        props.onNameClick!(event);
+                      }
+                    : undefined
+                }
+                onKeydown={(event: KeyboardEvent) => {
+                  if (!props.onNameClick || (event.key !== 'Enter' && event.key !== ' ')) return;
+                  event.preventDefault();
+                  event.stopPropagation();
+                  props.onNameClick(event);
+                }}
+              >
+                {props.name}
+              </span>
+            </ElTooltip>
+            {props.tag ? (
+              <ElTag size="small" type="info">
+                {props.tag}
+              </ElTag>
+            ) : null}
+            {props.isReference ? (
+              <ElTag size="small" type="warning">
+                引用
+              </ElTag>
+            ) : null}
+          </div>
+          {/* 徽标与备注放在次行：名称始终独占首行，不会因为类型 / 变量 / 拦截器标签被挤没 */}
+          {props.description || props.extraTags.length ? (
+            <div class={metaLine}>
+              {props.description ? (
                 <ElTooltip
-                  content={props.name}
+                  content={props.description}
                   effect="dark"
                   placement="top"
                   show-after={300}
-                  style={{ flex: '1', minWidth: '0' }}
+                  disabled={Boolean(hoverDetail)}
                 >
-                  <span
-                    class={cn(nameText, props.onNameClick && nameClickable)}
-                    role={props.onNameClick ? 'button' : undefined}
-                    tabindex={props.onNameClick ? 0 : undefined}
-                    onClick={
-                      props.onNameClick
-                        ? (event: MouseEvent) => {
-                            event.stopPropagation();
-                            props.onNameClick!(event);
-                          }
-                        : undefined
-                    }
-                    onKeydown={(event: KeyboardEvent) => {
-                      if (!props.onNameClick || (event.key !== 'Enter' && event.key !== ' ')) return;
-                      event.preventDefault();
-                      event.stopPropagation();
-                      props.onNameClick(event);
-                    }}
-                  >
-                    {props.name}
-                  </span>
+                  <div class={descText}>{props.description}</div>
                 </ElTooltip>
-                {props.tag ? (
-                  <ElTag size="small" type="info">
-                    {props.tag}
-                  </ElTag>
-                ) : null}
-                {props.isReference ? (
-                  <ElTag size="small" type="warning">
-                    引用
-                  </ElTag>
-                ) : null}
-              </div>
-              {/* 徽标与备注放在次行：名称始终独占首行，不会因为类型 / 变量 / 拦截器标签被挤没 */}
-              {props.description || props.extraTags.length ? (
-                <div class={metaLine}>
-                  {props.description ? (
-                    <ElTooltip content={props.description} effect="dark" placement="top" show-after={300}>
-                      <div class={descText}>{props.description}</div>
+              ) : null}
+              {props.extraTags.length ? (
+                <div class={badgeLine}>
+                  {props.extraTags.map((badge) => (
+                    <ElTooltip
+                      key={badge.label}
+                      content={badge.title || badge.label}
+                      effect="dark"
+                      placement="top"
+                      show-after={200}
+                    >
+                      <ElTag
+                        size="small"
+                        class={badgeCss}
+                        style={badge.color ? { color: badge.color, background: badge.bg || 'transparent' } : undefined}
+                        onClick={(event: MouseEvent) => {
+                          // 多选态整行就是勾选操作：徽标不再抢点击，点上去等同点行
+                          if (props.multiMode || !badge.onClick) return;
+                          event.stopPropagation();
+                          badge.onClick();
+                        }}
+                      >
+                        {badge.label}
+                      </ElTag>
                     </ElTooltip>
-                  ) : null}
-                  {props.extraTags.length ? (
-                    <div class={badgeLine}>
-                      {props.extraTags.map((badge) => (
-                        <ElTooltip
-                          key={badge.label}
-                          content={badge.title || badge.label}
-                          effect="dark"
-                          placement="top"
-                          show-after={200}
-                        >
-                          <ElTag
-                            size="small"
-                            class={badgeCss}
-                            style={
-                              badge.color ? { color: badge.color, background: badge.bg || 'transparent' } : undefined
-                            }
-                            onClick={(event: MouseEvent) => {
-                              // 多选态整行就是勾选操作：徽标不再抢点击，点上去等同点行
-                              if (props.multiMode || !badge.onClick) return;
-                              event.stopPropagation();
-                              badge.onClick();
-                            }}
-                          >
-                            {badge.label}
-                          </ElTag>
-                        </ElTooltip>
-                      ))}
-                    </div>
-                  ) : null}
+                  ))}
                 </div>
               ) : null}
             </div>
-            {!props.multiMode ? (
-              <div class={hoverZone}>
-                {props.isReference ? (
-                  <Button size="small" plain onClick={() => props.onEdit()}>
-                    查看
-                  </Button>
-                ) : (
-                  <Button size="small" onClick={() => props.onEdit()}>
-                    编辑
-                  </Button>
-                )}
-              </div>
-            ) : null}
-          </div>
-        )}
-      </SortableRow>
-    );
+          ) : null}
+        </div>
+      );
+      // 详情卡挂在内容列上而不是整行：拖拽把手和 hover 操作按钮不触发预览；
+      // 内层名称 / 备注 tooltip 要禁用，否则会和详情卡叠在一起。
+      // persistent=false：字典条目可能几百条，不能给每行都常驻渲染一份隐藏内容。
+      const contentSlot = hoverDetail ? (
+        <ElPopover trigger="hover" placement="right-start" width={320} showAfter={300} persistent={false}>
+          {{
+            reference: () => contentNode,
+            default: () => hoverDetail(),
+          }}
+        </ElPopover>
+      ) : (
+        contentNode
+      );
+      return (
+        <SortableRow
+          key={props.name}
+          type={props.sortType}
+          index={props.index}
+          draggable={props.draggable}
+          onReorder={props.onReorder}
+        >
+          {({ drag }: { drag: (element: any) => void }) => (
+            <div
+              class={cn(row, props.multiMode && checkRow)}
+              onClick={props.multiMode ? props.onToggleCheck : undefined}
+            >
+              {!props.multiMode ? <DragHandle drag={drag} /> : null}
+              {props.multiMode ? <ElCheckbox modelValue={props.checked} style={{ pointerEvents: 'none' }} /> : null}
+              {contentSlot}
+              {!props.multiMode ? (
+                <div class={hoverZone}>
+                  {props.isReference ? (
+                    <Button size="small" plain onClick={() => props.onEdit()}>
+                      查看
+                    </Button>
+                  ) : (
+                    <Button size="small" onClick={() => props.onEdit()}>
+                      编辑
+                    </Button>
+                  )}
+                </div>
+              ) : null}
+            </div>
+          )}
+        </SortableRow>
+      );
+    };
   },
 });

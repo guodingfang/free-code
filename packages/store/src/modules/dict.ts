@@ -115,6 +115,14 @@ export const useDictStore = defineStore('dict', {
         const list: any[] = body?.list || [];
         dicts.forEach((dictItem) => {
           const remote = list.find((record: any) => record?.dictType === dictItem.dictType);
+          // 引用字典以模块为唯一真值：改名 / 改备注后，编辑器不刷新整页也能跟上
+          if (remote) {
+            if (typeof remote.dictTypeName === 'string' && remote.dictTypeName) {
+              dictItem.dictTypeName = remote.dictTypeName;
+            }
+            const description = typeof remote.remark === 'string' ? remote.remark : remote.description;
+            if (typeof description === 'string') dictItem.description = description;
+          }
           // 模块里找不到（字典被删 / 多对多关系改了）就收敛成空列表，别让组件永远停在加载态
           this._apply(dictItem.dictType, toItems(remote?.items));
         });
