@@ -3,7 +3,7 @@
  *
  * 只放「有哪些组件、中文名、分组」这类纯数据：运行时组件走 componentRegistry，
  * Schema 走 configRegistry，图标走 @free-code/icons 的 componentIconMap。
- * 清单里可能包含尚未实现/未注册的类型（如 Modal、IFrame），消费方以注册表为准过滤。
+ * 清单里可能包含尚未实现/未注册的类型（如 Modal），消费方以注册表为准过滤。
  */
 export interface ComponentCatalogItem {
   type: string;
@@ -117,6 +117,9 @@ export const componentCatalog: ComponentCatalogGroup[] = [
   {
     key: 'MicroApp',
     title: '微服务',
-    items: [{ type: 'IFrame', name: 'IFrame', disabled: true }],
+    items: [
+      { type: 'IFrame', name: 'IFrame' },
+      { type: 'QiankunApp', name: '乾坤子应用' },
+    ],
   },
 ];

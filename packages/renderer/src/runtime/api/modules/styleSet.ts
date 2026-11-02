@@ -1,6 +1,6 @@
 import type { StyleSet } from '@free-code/types';
-import { requestClient } from '@/api/request';
-import { toEnabledStatus, toStringId } from '../normalize';
+import { rendererRequestClient } from '../../request';
+import { toEnabledStatus, toStringId } from '../../normalize';
 
 export namespace StyleSetApi {
   /** id/status 是 integer；tokens 是裸 object（token 名 → CSS 字符串值） */
@@ -32,7 +32,7 @@ function toStyleSetItem(styleSet: StyleSetApi.PgStyleSet): StyleSet {
  */
 export async function getStyleSetsApi(ids: string[]): Promise<StyleSet[]> {
   if (!ids.length) return [];
-  const catalog = await requestClient.post<StyleSetApi.PgStyleSet[] | null>('/styleSets/list');
+  const catalog = await rendererRequestClient.post<StyleSetApi.PgStyleSet[] | null>('/styleSets/list');
   const styleSetById = new Map<string, StyleSet>();
   for (const styleSet of Array.isArray(catalog) ? catalog : []) {
     const item = toStyleSetItem(styleSet);

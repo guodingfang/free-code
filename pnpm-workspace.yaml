@@ -36,6 +36,7 @@ catalog:
   normalize.css: ^8.0.1
   pinia: ^4.0.2
   prettier: ^3.9.6
+  qiankun: ^2.10.16
   react-dnd-html5-backend: ^16.0.1
   sass: ^1.102.0
   shiki: ^3.23.0

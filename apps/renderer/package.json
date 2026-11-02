@@ -8,14 +8,11 @@
     "preview": "vite preview",
     "typecheck": "vue-tsc --noEmit",
     "lint": "eslint src --fix --ext .js,.ts,.vue,.tsx",
-    "clean": "node -e \"fs.rmSync(_.dist._,{recursive:true,force:true})\""
+    "clean": "rm -rf dist"
   },
   "dependencies": {
     "@emotion/css": "catalog:",
-    "@free-code/components": "workspace:*",
-    "@free-code/plugins": "workspace:*",
     "@free-code/renderer": "workspace:*",
-    "@free-code/request": "workspace:*",
     "@free-code/store": "workspace:*",
     "@free-code/types": "workspace:*",
     "@free-code/ui": "workspace:*",

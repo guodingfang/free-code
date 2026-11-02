@@ -74,6 +74,7 @@ export const componentIconMap: Record<string, string> = {
 
   // 微服务
   IFrame: 'lucide:monitor',
+  QiankunApp: 'lucide:boxes',
 
   // 页面结构节点
   Page: 'lucide:file',

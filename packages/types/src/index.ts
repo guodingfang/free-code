@@ -1,11 +1,13 @@
 import type { VNode, CSSProperties } from 'vue';
 import type { EffectConfig } from './effect';
 import type { EnvKey } from './env';
+import type { PageMicroAppConfig } from './microApp';
 
 export * from './styleSet';
 export * from './effect';
 export * from './theme';
 export * from './env';
+export * from './microApp';
 export interface IDragTarget {
   icon?: string;
   name: string;
@@ -698,6 +700,8 @@ export interface PageConfig {
   scopeCss: string;
   scopeStyle: CSSProperties;
   events: EventType[];
+  /** 页面作为乾坤子应用对外提供服务的开关与集成默认值 */
+  microApp?: PageMicroAppConfig;
   api: {
     sourceType: 'json' | 'api';
     id: string;
@@ -717,6 +721,7 @@ export function createDefaultPageConfig(): PageConfig {
     scopeCss: '',
     scopeStyle: {},
     events: [],
+    microApp: { enabled: false, themeMode: 'inherit' },
     api: { sourceType: 'json', id: '', source: {}, sourceField: '' },
   };
 }

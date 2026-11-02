@@ -171,6 +171,7 @@ const TYPE_ICONS: Record<string, any> = {
   Col: Columns2,
   // 微服务
   IFrame: Monitor,
+  QiankunApp: Boxes,
 };
 
 /** 未登记的类型按分类兜底，业务 / 自定义组件用积木图标 */

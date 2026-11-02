@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 这是一个**低代码页面搭建平台**（Low-Code Page Builder），基于 Vue 3 + TypeScript + Vite 构建。用户在可视化编辑器里拖拽组件搭页面，配置数据源 / 变量 / 字典 / 事件，页面数据落库后由渲染器在运行时解释执行——表达式、自动加载、事件动作、样式集等都由运行时引擎完成，不是静态 JSON 直出。
 
-仓库是一个 **pnpm + turborepo 的 monorepo**：`apps/` 下 4 个应用，`packages/` 下 13 个共享包 + `packages/internal/vite-config`。
+仓库是一个 **pnpm + turborepo 的 monorepo**：`apps/` 下 5 个应用，`packages/` 下 13 个共享包 + `packages/internal/vite-config`。
 
 ## 技术栈
 
@@ -29,9 +29,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 pnpm dev             # 所有应用 (turbo run dev)
 pnpm dev:editor      # 编辑器，端口 9538
 pnpm dev:renderer    # 渲染器 demo，端口 9540
+pnpm dev:renderer-micro # 乾坤子应用开发 harness，端口 9542
 pnpm dev:admin       # 管理端
 pnpm dev:handbook    # 组件说明手册
-pnpm build           # 构建所有应用
+pnpm build           # 构建所有应用（含 renderer-micro）
 pnpm lint            # ESLint（当前不可用，见「质量门禁」）
 pnpm typecheck       # 各包/应用 vue-tsc --noEmit
 pnpm typecheck:tests # tests/ 目录类型检查
@@ -48,12 +49,13 @@ pnpm clean           # 清理 dist 产物
 apps/
 ├── admin                 # PC 管理端：登录/页面与回收站/组件/模块/模板/资产(字典·样式集·数据源·变量)/系统(用户·角色·菜单·日志·设置)
 ├── editor                # 编辑器（设计时，核心应用）
-├── renderer              # 渲染器 demo（运行时跑已保存的页面）
+├── renderer              # 渲染器站点（运行时跑已保存的页面）
+├── renderer-micro        # 页面作为乾坤子应用的入口（ESM lib + classic loader）
 └── handbook              # 组件说明手册（所有组件的说明 + 实时示例）
 
 packages/
 ├── components            # 组件库 + 递归渲染引擎 FreeRender + 事件分发 + Effects + 组件注册表
-├── renderer              # RendererRoot：渲染器入口（极薄包装，注入 store / 注册表 / 主题）
+├── renderer              # RendererRoot（桶入口）+ runtime 子入口：页面/模块/样式集取数 + 平台请求客户端
 ├── store                 # Pinia：page / editor / data / variable / dict / component / user / counter
 ├── types                 # 全部 TS 类型定义（含页面 Schema、ApiDefinition、RuntimeSelfCheckProbe 等）
 ├── ui                    # 通用 UI：Tabs / Panel / Dialog / Form / Card / Themes / CodeEditor / ContractEditor / JsonViewer / 拦截器面板
@@ -133,12 +135,13 @@ packages/components/src/
 ├── BasicComp/      Image, Title, Text, Link, Tag
 ├── Composite/      组合组件
 ├── Scene/          SearchForm, TablePro, ChartPro, CardPro, TabPanelPage（vxe）
+├── MicroApp/       IFrame, QiankunApp 乾坤子应用（qiankun，未进桶入口）
 ├── Effects/        vEffect 指令 + effectRegistry + 预设动效
 ├── events/         dispatcher：buildEventHandlers / runActions
 └── index.ts        桶入口
 ```
 
-**桶入口约束（首屏体积）**：`Scene`（vxe-table）与 `Charts`（echarts）**不进桶入口**，只用 `componentRegistry`（异步 loader）取运行时组件、`configRegistry`（纯数据 Schema）取配置。一旦 `export *` 进来，renderer 的 RendererRoot、editor 的画布 EditorFreeRender / PropsConfig / DragElementItem 等所有 `@free-code/components` 的 importer 都会在首屏把 vxe + echarts 整包拽进来（dev 下约 12MB）。
+**桶入口约束（首屏体积）**：`Scene`（vxe-table）、`Charts`（echarts）与 `MicroApp`（qiankun）**不进桶入口**，只用 `componentRegistry`（异步 loader）取运行时组件、`configRegistry`（纯数据 Schema）取配置。一旦 `export *` 进来，renderer 的 RendererRoot、editor 的画布 EditorFreeRender / PropsConfig / DragElementItem 等所有 `@free-code/components` 的 importer 都会在首屏把 vxe + echarts + qiankun 整包拽进来（dev 下约 12MB）。
 
 同理：**不要 `import * as Components`**（静态 `import *` 无法被裁剪）；不要从 `@free-code/flow`、`@free-code/ui` 的桶入口取重依赖（flow 桶带 vue-flow + monaco；`CodeEditor` 走 `@free-code/ui/src/CodeEditor` 深导入 + `defineAsyncComponent`）。
 
@@ -279,6 +282,7 @@ RendererRoot (packages/renderer)
 - `@/` → 各 app 的 `src/`（由 `packages/internal/vite-config` 注入）
 - `@free-code/*` → workspace 包
 - 各 app 的 API client 放各自 `src/api/*`（非共享包）：admin / editor / renderer 各一套 `request.ts` + 领域模块
+- 渲染器的页面 / 模块 / 样式集取数在 `@free-code/renderer/runtime`：独立站点与乾坤子应用共用；`@free-code/renderer` 桶入口只导出 `RendererRoot`，不要往桶里加请求客户端（handbook 只做静态渲染）
 - 编辑器 vite.config 额外把 `@free-code/ui/src` 别名指向源码，实现 monaco 按需加载
 
 ## 关键工具模块
@@ -356,7 +360,7 @@ RendererRoot (packages/renderer)
 - 静态：`pnpm typecheck` + `pnpm typecheck:tests`；改动包的 `pnpm --filter <pkg> typecheck`
 - 单测：`pnpm test`（vitest，`tests/` 目录）
 - 格式：`pnpm exec prettier --check <改动文件>`（**ESLint 10 在本仓库不可用**，用 prettier 替代；`pnpm lint` 会挂）
-- 生产验证：editor / renderer 走 `npx vite build` + `npx vite preview`，确认首屏没有 echarts / vxe / monaco
+- 生产验证：editor / renderer / renderer-micro 走 `npx vite build` + `npx vite preview`，确认首屏没有 echarts / vxe / monaco
 - 已知历史问题见 `docs/quality-and-testing.md` §7（旧 `.vue` 页面、无渲染/拖拽测试等）
 
 ## 文档索引（docs/）
@@ -376,3 +380,4 @@ RendererRoot (packages/renderer)
 | `editor-bootstrap-backend.md` | 编辑器启动与后端引导 |
 | `style-set-new-energy-shaanxi.md` | 新能源陕西样式集 |
 | `component-splitting-refactor-plan.md` | 组件拆分重构计划 |
+| `qiankun-child-app-design.md` | 页面作为乾坤子应用：页面级开关、MicroProps、独立子应用 `apps/renderer-micro`、ESM + classic loader 构建、父应用接入 |

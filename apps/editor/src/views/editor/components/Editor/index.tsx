@@ -197,7 +197,7 @@ export default defineComponent({
             <div
               id="editor"
               ref={viewport.canvasRef}
-              class="relative bg-background-emphasis"
+              class={cn('relative bg-background-emphasis', editorStore.isPreview && 'is-preview')}
               style={{ width: `${props.pageWidth}px` }}
             >
               <Tool hoverTarget={hoverTarget.value} />

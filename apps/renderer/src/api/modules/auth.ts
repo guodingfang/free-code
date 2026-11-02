@@ -6,7 +6,7 @@ import type {
   TicketResult,
   TicketTarget,
 } from '@free-code/types';
-import { requestClient } from '@/api/request';
+import { rendererRequestClient as requestClient } from '@free-code/renderer/runtime';
 
 /** 平台鉴权接口：走本应用 requestClient（登录态），不走页面数据引擎的 `@free-code/utils/axios`。 */
 

@@ -28,6 +28,7 @@
     "@free-code/store": "workspace:*",
     "@free-code/plugins": "workspace:*",
     "lodash-es": "catalog:",
+    "qiankun": "catalog:",
     "vxe-table": "catalog:",
     "vxe-pc-ui": "catalog:"
   },

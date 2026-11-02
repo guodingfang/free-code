@@ -50,6 +50,10 @@ export const componentRegistry: Record<string, ComponentLoader> = {
   Empty: () => import('../Functional/Empty').then((module) => module.Empty),
   Steps: () => import('../Functional/Steps').then((module) => module.Steps),
 
+  // MicroApp 不经根桶：QiankunApp 的 chunk 必须独立，iframe 不能替它把 qiankun 带进来
+  IFrame: () => import('../MicroApp/IFrame').then((module) => module.IFrame),
+  QiankunApp: () => import('../MicroApp/QiankunApp').then((module) => module.QiankunApp),
+
   Composite: () => import('../Composite').then((module) => module.Composite),
 
   Row: () => import('../LayoutComp/Row').then((module) => module.Row),
@@ -114,6 +118,9 @@ import DescriptionsConfig from '../Functional/Descriptions/Schema';
 import EmptyConfig from '../Functional/Empty/Schema';
 import StepsConfig from '../Functional/Steps/Schema';
 
+import IFrameConfig from '../MicroApp/IFrame/Schema';
+import QiankunAppConfig from '../MicroApp/QiankunApp/Schema';
+
 import CompositeConfig from '../Composite/Schema';
 
 import RowConfig from '../LayoutComp/Row/Schema';
@@ -176,6 +183,9 @@ export const configRegistry: Record<string, ComponentConfig> = {
   Descriptions: DescriptionsConfig,
   Empty: EmptyConfig,
   Steps: StepsConfig,
+
+  IFrame: IFrameConfig,
+  QiankunApp: QiankunAppConfig,
 
   Composite: CompositeConfig,
 

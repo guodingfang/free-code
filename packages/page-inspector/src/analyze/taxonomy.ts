@@ -70,6 +70,7 @@ export const COMPONENT_TYPE_LABELS: Record<string, string> = {
   Col: '列组件',
   // 微服务
   IFrame: 'IFrame',
+  QiankunApp: '乾坤子应用',
 };
 
 const createTypeSet = (types: string[]): ReadonlySet<string> => new Set(types);

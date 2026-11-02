@@ -105,6 +105,9 @@ catalogs:
     prettier:
       specifier: ^3.9.6
       version: 3.9.6
+    qiankun:
+      specifier: ^2.10.16
+      version: 2.10.16
     react-dnd-html5-backend:
       specifier: ^16.0.1
       version: 16.0.1
@@ -531,18 +534,9 @@ importers:
       '@emotion/css':
         specifier: 'catalog:'
         version: 11.13.5
-      '@free-code/components':
-        specifier: workspace:*
-        version: link:../../packages/components
-      '@free-code/plugins':
-        specifier: workspace:*
-        version: link:../../packages/plugins
       '@free-code/renderer':
         specifier: workspace:*
         version: link:../../packages/renderer
-      '@free-code/request':
-        specifier: workspace:*
-        version: link:../../packages/request
       '@free-code/store':
         specifier: workspace:*
         version: link:../../packages/store
@@ -570,6 +564,49 @@ importers:
       vue-router:
         specifier: 'catalog:'
         version: 5.2.0(@vue/compiler-sfc@3.5.40)(esbuild@0.28.1)(pinia@4.0.2(@vue/devtools-api@8.2.1)(typescript@5.9.3)(vue@3.5.40(typescript@5.9.3)))(rolldown@1.1.5)(rollup@4.63.1)(vite@8.1.5(@types/node@26.1.2)(esbuild@0.28.1)(jiti@2.7.0)(sass@1.102.0)(terser@5.51.2)(yaml@2.9.0))(vue@3.5.40(typescript@5.9.3))
+    devDependencies:
+      '@internal/vite-config':
+        specifier: workspace:*
+        version: link:../../packages/internal/vite-config
+      '@vitejs/plugin-vue':
+        specifier: 'catalog:'
+        version: 6.0.8(vite@8.1.5(@types/node@26.1.2)(esbuild@0.28.1)(jiti@2.7.0)(sass@1.102.0)(terser@5.51.2)(yaml@2.9.0))(vue@3.5.40(typescript@5.9.3))
+      '@vitejs/plugin-vue-jsx':
+        specifier: 'catalog:'
+        version: 5.1.6(vite@8.1.5(@types/node@26.1.2)(esbuild@0.28.1)(jiti@2.7.0)(sass@1.102.0)(terser@5.51.2)(yaml@2.9.0))(vue@3.5.40(typescript@5.9.3))
+      sass:
+        specifier: 'catalog:'
+        version: 1.102.0
+      unplugin-element-plus:
+        specifier: 'catalog:'
+        version: 0.11.2(magic-string@1.4.5)(magicast@0.5.4)(rolldown@1.1.5)
+      vite:
+        specifier: 'catalog:'
+        version: 8.1.5(@types/node@26.1.2)(esbuild@0.28.1)(jiti@2.7.0)(sass@1.102.0)(terser@5.51.2)(yaml@2.9.0)
+
+  apps/renderer-micro:
+    dependencies:
+      '@free-code/renderer':
+        specifier: workspace:*
+        version: link:../../packages/renderer
+      '@free-code/types':
+        specifier: workspace:*
+        version: link:../../packages/types
+      '@free-code/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      '@free-code/utils':
+        specifier: workspace:*
+        version: link:../../packages/utils
+      element-plus:
+        specifier: 'catalog:'
+        version: 2.14.3(vue@3.5.40(typescript@5.9.3))
+      pinia:
+        specifier: 'catalog:'
+        version: 4.0.2(@vue/devtools-api@8.2.1)(typescript@5.9.3)(vue@3.5.40(typescript@5.9.3))
+      vue:
+        specifier: 'catalog:'
+        version: 3.5.40(typescript@5.9.3)
     devDependencies:
       '@internal/vite-config':
         specifier: workspace:*
@@ -665,6 +702,9 @@ importers:
       lodash-es:
         specifier: 'catalog:'
         version: 4.18.1
+      qiankun:
+        specifier: 'catalog:'
+        version: 2.10.16
       vue:
         specifier: 'catalog:'
         version: 3.5.40(typescript@5.9.3)
@@ -836,6 +876,9 @@ importers:
       '@free-code/ui':
         specifier: workspace:*
         version: link:../ui
+      '@free-code/utils':
+        specifier: workspace:*
+        version: link:../utils
       vue:
         specifier: 'catalog:'
         version: 3.5.40(typescript@5.9.3)
@@ -3040,9 +3083,6 @@ packages:
     resolution: {integrity: sha512-Zf5H2Kxt2xjTvbJvP2ZWLEICxA6j+hAmMzIlypy4xcBg1vKVnx89Wy0GbS+kf5cwCVFFzdCFh2XSCFNULS6csw==}
     engines: {node: '>= 0.4'}
 
-  es-module-lexer@2.3.1:
-    resolution: {integrity: sha512-shc1dbU90Yl/xq1QrC7QRtfcwURZuVRfPhZbDoldJ1cn1gzDvBaBWlv0eFolj5+0znnPJz5TXLxsN77X/12KTA==}
-
   es-module-lexer@2.3.2:
     resolution: {integrity: sha512-poHGpORABojJJucnV9KbOavETW8lBVnphkW77ER5/BQ5Fz7oXSoCNek7IH3vR5nRjdsEz926ibFYX8KtLQmdyw==}
 
@@ -3359,6 +3399,9 @@ packages:
   import-fresh@3.3.1:
     resolution: {integrity: sha512-TR3KfrTZTYLPB6jUjfx6MF9WcWrHL9su5TObK4ZkYgBdWKPOFoSoQIdEuTuR82pmtxH2spWG9h6etwfr1pLBqQ==}
     engines: {node: '>=6'}
+
+  import-html-entry@1.17.0:
+    resolution: {integrity: sha512-2SDsRlGlE8bqdnGqsOyiDPEWlzJR0jNW4LWopnZl5QE1Yd0nJ7fykWo2GaKUF7Jq7pR0g3dElhuJHyamTt1gPQ==}
 
   import-meta-resolve@4.2.0:
     resolution: {integrity: sha512-Iqv2fzaTQN28s/FwZAoFq0ZSs/7hMAHJVX+w8PZl3cY19Pxk6jFFalxQoIfW2826i/fDLXv8IiEZRIT0lDuWcg==}
@@ -4056,6 +4099,9 @@ packages:
     resolution: {integrity: sha512-vYt7UD1U9Wg6138shLtLOvdAu+8DsC/ilFtEVHcH+wydcSpNE20AfSOduf6MkRFahL5FY7X1oU7nKVZFtfq8Fg==}
     engines: {node: '>=6'}
 
+  qiankun@2.10.16:
+    resolution: {integrity: sha512-Q3tSVUrPnzx8ckEOKIoPnhb5LE28FPKyan/r6jEuGJGqTbIy+3rp6E2/KfU82ZI4yZpef9LFTrnxdj49jAEsmw==}
+
   quansync@0.2.11:
     resolution: {integrity: sha512-AifT7QEbW9Nri4tAwR5M/uzpBuqfZf+zwaEM/QkzEjj7NBuFD2rBuy0K3dE+8wltbezDV7JMA0WfnCPYRSYbXA==}
 
@@ -4233,6 +4279,9 @@ packages:
 
   shiki@3.23.0:
     resolution: {integrity: sha512-55Dj73uq9ZXL5zyeRPzHQsK7Nbyt6Y10k5s7OjuFZGMhpp4r/rsLBH0o/0fstIzX1Lep9VxefWljK/SKCzygIA==}
+
+  single-spa@5.9.5:
+    resolution: {integrity: sha512-9SQdmsyz4HSP+3gs6PJzhkaMEg+6zTlu9oxIghnwUX3eq+ajq4ft5egl0iyR55LAmO/UwvU8NgIWs/ZyQMa6dw==}
 
   sortablejs@1.15.7:
     resolution: {integrity: sha512-Kk8wLQPlS+yi1ZEf48a4+fzHa4yxjC30M/Sr2AnQu+f/MPwvvX9XjZ6OWejiz8crBsLwSq8GHqaxaET7u6ux0A==}
@@ -5497,7 +5546,7 @@ snapshots:
       detect-libc: 2.1.2
       is-glob: 4.0.3
       node-addon-api: 7.1.1
-      picomatch: 4.0.5
+      picomatch: 4.0.7
     optionalDependencies:
       '@parcel/watcher-android-arm64': 2.6.0
       '@parcel/watcher-darwin-arm64': 2.6.0
@@ -6933,8 +6982,6 @@ snapshots:
 
   es-errors@1.3.0: {}
 
-  es-module-lexer@2.3.1: {}
-
   es-module-lexer@2.3.2: {}
 
   es-object-atoms@1.1.2:
@@ -7318,6 +7365,10 @@ snapshots:
     dependencies:
       parent-module: 1.0.1
       resolve-from: 4.0.0
+
+  import-html-entry@1.17.0:
+    dependencies:
+      '@babel/runtime': 7.29.7
 
   import-meta-resolve@4.2.0: {}
 
@@ -8126,6 +8177,13 @@ snapshots:
 
   punycode@2.3.1: {}
 
+  qiankun@2.10.16:
+    dependencies:
+      '@babel/runtime': 7.29.7
+      import-html-entry: 1.17.0
+      lodash: 4.18.1
+      single-spa: 5.9.5
+
   quansync@0.2.11: {}
 
   radash@12.1.1: {}
@@ -8392,6 +8450,8 @@ snapshots:
       '@shikijs/vscode-textmate': 10.1.0
       '@types/hast': 3.0.5
 
+  single-spa@5.9.5: {}
+
   sortablejs@1.15.7: {}
 
   source-map-js@1.2.1: {}
@@ -8586,7 +8646,7 @@ snapshots:
   unplugin-element-plus@0.11.2(magic-string@1.4.5)(magicast@0.5.4)(rolldown@1.1.5):
     dependencies:
       '@nuxt/kit': 4.5.1(magic-string@1.4.5)(magicast@0.5.4)(rolldown@1.1.5)(unplugin@2.3.11)
-      es-module-lexer: 2.3.1
+      es-module-lexer: 2.3.2
       escape-string-regexp: 5.0.0
       rolldown-string: 0.2.1
       unplugin: 2.3.11
@@ -8689,7 +8749,7 @@ snapshots:
   vite@8.1.5(@types/node@26.1.2)(esbuild@0.28.1)(jiti@2.7.0)(sass@1.102.0)(terser@5.51.2)(yaml@2.9.0):
     dependencies:
       lightningcss: 1.33.0
-      picomatch: 4.0.5
+      picomatch: 4.0.7
       postcss: 8.5.24
       rolldown: 1.1.5
       tinyglobby: 0.2.17

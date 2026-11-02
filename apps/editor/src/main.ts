@@ -10,6 +10,8 @@ import router from '@/router';
 import './style/tailwind.css';
 // Element Plus 内部节点的皮肤层（普通 CSS，不进 @layer：需要压过 EP 自身的未分层样式）
 import './style/element-plus-skin.css';
+// 画布内 iframe / 子应用的指针事件屏蔽（编辑器专属，不影响预览与渲染器）
+import './style/canvas-embed.css';
 
 // `@free-code/store` 不依赖任何一端的 api 层，鉴权 HTTP 由各应用注入（见 store 的 UserAuthApi）。
 // 必须早于 bootstrapFromTicket —— 兑换票据会立刻用到它。

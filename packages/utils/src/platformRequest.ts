@@ -24,9 +24,29 @@ function resolveBaseURL(): string {
   return typeof import.meta !== 'undefined' ? (import.meta as any).env?.VITE_BASE_URL || '/api' : '/api';
 }
 
+/** 已创建的平台客户端：运行时覆盖 baseURL 时要一起改（含 store / 各 app 的 api client） */
+const platformClients = new Set<RequestClient>();
+/** 子应用先于客户端创建时注入的地址；后创建的客户端直接用它 */
+let runtimeBaseURL: string | null = null;
+
+/**
+ * 子应用运行时覆盖网关地址（父应用注入的 `apiBaseURL`）。
+ * 传空值恢复构建期默认值；显式传入 `baseURL` 的客户端不受影响。
+ */
+export function configurePlatformBaseURL(baseURL?: string | null): void {
+  runtimeBaseURL = baseURL || null;
+  const nextBaseURL = runtimeBaseURL || resolveBaseURL();
+  platformClients.forEach((client) => {
+    client.instance.defaults.baseURL = nextBaseURL;
+  });
+}
+
 export function createPlatformRequestClient(options: PlatformRequestClientOptions = {}): RequestClient {
   const { notifyError, ...clientOptions } = options;
-  const client = new RequestClient({ timeout: 60_000, baseURL: resolveBaseURL(), ...clientOptions });
+  const hasExplicitBaseURL = Boolean(clientOptions.baseURL);
+  const client = new RequestClient({ timeout: 60_000, baseURL: runtimeBaseURL || resolveBaseURL(), ...clientOptions });
+  // 显式指定 baseURL 的客户端（外部系统）不参与运行时覆盖
+  if (!hasExplicitBaseURL) platformClients.add(client);
 
   // 平台令牌兜底注入：调用方显式指定的 authorization 优先（外部系统凭证不能被覆盖）。
   // 用 AxiosHeaders.has() 而不是读 config.headers.authorization —— has 是大小写不敏感的

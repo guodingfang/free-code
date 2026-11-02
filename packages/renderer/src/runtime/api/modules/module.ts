@@ -1,6 +1,6 @@
 import type { ModuleItem } from '@free-code/types';
-import { requestClient } from '@/api/request';
-import { toEnabledStatus, toStringArray, toStringId } from '../normalize';
+import { rendererRequestClient } from '../../request';
+import { toEnabledStatus, toStringArray, toStringId } from '../../normalize';
 
 export namespace ModuleApi {
   /**
@@ -41,6 +41,6 @@ function toModuleItem(module: ModuleApi.ModuleVO): ModuleItem {
 
 /** null = 后端没给数据（含业务失败） */
 export async function getModuleApi(id: string): Promise<ModuleItem | null> {
-  const module = await requestClient.get<ModuleApi.ModuleVO | null>('/modules/detail', { params: { id } });
+  const module = await rendererRequestClient.get<ModuleApi.ModuleVO | null>('/modules/detail', { params: { id } });
   return module ? toModuleItem(module) : null;
 }

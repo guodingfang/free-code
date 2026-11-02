@@ -1,6 +1,6 @@
 import type { ComponentConfigItem, PageConfig, PageMeta, PageSchema, StyleSet, SystemSettings } from '@free-code/types';
 import type { ModuleContext } from '@free-code/store';
-import { createDefaultPageConfig } from '@free-code/types';
+import { createDefaultPageConfig, resolveMicroAppConfig } from '@free-code/types';
 import { requestClient } from '@/api/request';
 import { toStyleSetItem } from './styleSet';
 import type { StyleSetApi } from './styleSet';
@@ -52,6 +52,8 @@ function toPageConfig(raw: unknown): PageConfig {
     scopeCss: source.scopeCss ?? defaults.scopeCss,
     scopeStyle: source.scopeStyle ?? defaults.scopeStyle,
     events: Array.isArray(source.events) ? source.events : defaults.events,
+    // 页面级子应用配置随 schema 落库；resolve 同时剥掉旧版本遗留的 appName / delivery / allowedOrigins
+    microApp: resolveMicroAppConfig(source),
     // sourceType 在线上是裸 string（不是枚举），收窄成联合类型
     api: {
       sourceType: api.sourceType === 'api' ? 'api' : 'json',

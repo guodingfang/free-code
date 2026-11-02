@@ -30,7 +30,31 @@ const AUTH_EXPIRED_CODE = 1002;
 
 const storage = (): Storage | null => (typeof localStorage !== 'undefined' ? localStorage : null);
 
+/**
+ * 子应用运行时由父应用注入令牌：只从内存读，**不读写父应用 origin 的 localStorage**
+ *（否则会和父应用 / 同域其它子应用的登录态互相覆盖）。
+ */
+type AccessTokenProvider = () => string;
+let accessTokenProvider: AccessTokenProvider | null = null;
+/** 子应用模式下换牌归父应用管：关掉本端的刷新，避免拿父应用 localStorage 的 RT 去换牌 */
+let authRefreshEnabled = true;
+
+export function configureAccessTokenProvider(provider: AccessTokenProvider | null): void {
+  accessTokenProvider = provider;
+}
+
+export function configureAuthRefreshEnabled(enabled: boolean): void {
+  authRefreshEnabled = enabled;
+}
+
 export function getAccessToken(): string {
+  if (accessTokenProvider) {
+    try {
+      return accessTokenProvider() || '';
+    } catch {
+      return '';
+    }
+  }
   return storage()?.getItem(ACCESS_TOKEN_KEY) || '';
 }
 
@@ -149,6 +173,9 @@ async function doRefresh(bare: AxiosInstance, depth = 0): Promise<string> {
 
 /** 单飞：并发调用共享同一次刷新 */
 function refreshOnce(bare: AxiosInstance): Promise<string> {
+  if (!authRefreshEnabled) {
+    return Promise.reject(new Error('子应用登录态由父应用管理，不发起换牌'));
+  }
   if (!refreshPromise) {
     refreshPromise = doRefresh(bare).finally(() => {
       refreshPromise = null;

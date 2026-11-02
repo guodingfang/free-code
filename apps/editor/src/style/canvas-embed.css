@@ -1,0 +1,8 @@
+/**
+ * 画布里的嵌入内容（iframe / 乾坤子应用）会把指针事件全部吃掉，导致点不中组件、拖不动排序。
+ * 预览模式下页面交互归组件本身，不能屏蔽（`is-preview` 由 Editor/index.tsx 按 editorStore 切换）。
+ */
+#editor:not(.is-preview) iframe,
+#editor:not(.is-preview) [data-micro-app-container] {
+  pointer-events: none;
+}

@@ -2,14 +2,20 @@ import { defineStore } from 'pinia';
 import {
   ComponentEntryType,
   ApiDefinition,
-  EventType,
   ComItemType,
   PageVariable,
   PageConfigProps,
   PageDictRef,
   createDefaultPageConfig,
 } from '@free-code/types';
-import type { EnvKey, ImportSource, ModuleEnvConfig, RequestInterceptors } from '@free-code/types';
+import type {
+  EnvKey,
+  ImportSource,
+  ModuleEnvConfig,
+  PageConfig,
+  PageMicroAppConfig,
+  RequestInterceptors,
+} from '@free-code/types';
 import { cloneDeep } from 'lodash-es';
 import { shallowRef } from 'vue';
 import type { CSSProperties } from 'vue';
@@ -27,19 +33,7 @@ export interface PageState {
   /** 取自 `GET /modules/detail`；只读展示，不写回页面 JSON */
   moduleName?: string | null;
   preview_img: string;
-  config: {
-    props: PageConfigProps;
-    style: CSSProperties;
-    scopeCss: string;
-    scopeStyle: CSSProperties;
-    events: EventType[];
-    api: {
-      sourceType: 'json' | 'api';
-      id: string;
-      source: any;
-      sourceField: string;
-    };
-  };
+  config: PageConfig;
   events: Array<{ name: string; value: string }>;
   apis?: Record<string, ApiDefinition>;
   variables?: PageVariable[];
@@ -489,6 +483,11 @@ export const usePageStore = defineStore('page', {
       if (payload.scopeCss !== undefined) this.config.scopeCss = payload.scopeCss;
       if (payload.scopeStyle !== undefined) this.config.scopeStyle = payload.scopeStyle;
       if (payload.style !== undefined) this.config.style = payload.style;
+    },
+
+    /** 子应用服务开关 / 集成默认值；随页面 schema 落库，不影响运行中的请求 */
+    setMicroAppConfig(partial: Partial<PageMicroAppConfig>) {
+      this.config.microApp = { ...(this.config.microApp ?? { enabled: false }), ...partial };
     },
   },
 });

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>free-code micro</title>
+    <link rel="stylesheet" href="./entry.css" />
+  </head>
+  <body>
+    <div id="app"></div>
+    <!--
+      乾坤的 import-html-entry 只执行 classic script；ESM 入口在下面用动态 import 拉。
+      appName 必须与父应用 registerMicroApps / loadMicroApp 的 name 一致。
+      共享入口用 free-code-renderer；部署层按页生成入口时，可在本段之前覆盖
+      __FREE_CODE_MICRO_APP_NAME__ / __FREE_CODE_MICRO_PAGE_ID__。
+    -->
+    <script>
+      (function () {
+        var appName = window.__FREE_CODE_MICRO_APP_NAME__ || 'free-code-renderer';
+        var defaultPageId = window.__FREE_CODE_MICRO_PAGE_ID__ || '';
+        var injectedBase = window.__INJECTED_PUBLIC_PATH_BY_QIANKUN__;
+        var base = injectedBase || new URL('./', window.location.href).href;
+        var loading = null;
+
+        function loadEntry() {
+          if (!loading) {
+            // 失败要清掉缓存，否则一次网络抖动会让该入口后续所有 mount 都拿到同一个 rejected promise
+            loading = import(new URL('entry.js', base).href).catch(function (error) {
+              loading = null;
+              throw error;
+            });
+          }
+          return loading;
+        }
+
+        function withDefaults(props) {
+          props = props || {};
+          if (!props.pageId && defaultPageId) {
+            return Object.assign({}, props, { pageId: defaultPageId });
+          }
+          return props;
+        }
+
+        window[appName] = {
+          bootstrap: function () {
+            return loadEntry().then(function (module) {
+              return module.bootstrap();
+            });
+          },
+          mount: function (props) {
+            return loadEntry().then(function (module) {
+              return module.mount(withDefaults(props));
+            });
+          },
+          unmount: function (props) {
+            return loadEntry().then(function (module) {
+              return module.unmount(props);
+            });
+          },
+        };
+      })();
+    </script>
+  </body>
+</html>

@@ -89,11 +89,19 @@ function reportFailure(text: string, config?: PageApiRequestConfig): Error {
   return new Error(text);
 }
 
-const baseURL = typeof import.meta !== 'undefined' ? (import.meta as any).env?.VITE_BASE_URL || '/api' : '/api';
+const defaultBaseURL = typeof import.meta !== 'undefined' ? (import.meta as any).env?.VITE_BASE_URL || '/api' : '/api';
 
 /**
  * 页面接口专用的裸 axios 实例（导出 `RequestClient.instance`）：数据引擎按接口配置自行拼请求，不走 preset 解包。
  */
-export const pageApiClient = createPageApiClient(baseURL).instance;
+export const pageApiClient = createPageApiClient(defaultBaseURL).instance;
+
+/**
+ * 子应用运行时覆盖网关地址（父应用注入的 `apiBaseURL`）。
+ * 传空值恢复构建期默认值；只影响未配置 apiPrefix / 绝对地址的页面接口。
+ */
+export function configurePageApiBaseURL(baseURL?: string | null): void {
+  pageApiClient.defaults.baseURL = baseURL || defaultBaseURL;
+}
 
 export default pageApiClient;

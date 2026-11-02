@@ -1,8 +1,28 @@
-import { defineComponent, computed } from 'vue';
-import { ElDescriptions, ElDescriptionsItem, ElOption, ElScrollbar, ElSelect } from 'element-plus';
+import { defineComponent, computed, h } from 'vue';
+import {
+  ElButton,
+  ElDescriptions,
+  ElDescriptionsItem,
+  ElMessage,
+  ElMessageBox,
+  ElOption,
+  ElScrollbar,
+  ElSelect,
+  ElSwitch,
+} from 'element-plus';
 import { resolveActiveEnv, useDataStore, usePageStore } from '@free-code/store';
-import { ENV_KEYS, ENV_LABELS, isEnvKey, type RequestInterceptors } from '@free-code/types';
-import { InterceptorConfigEntry, SectionTitle } from '@free-code/ui';
+import {
+  DEFAULT_MICRO_APP_NAME,
+  ENV_KEYS,
+  ENV_LABELS,
+  isEnvKey,
+  resolveMicroAppConfig,
+  resolveMicroAppPageName,
+  type MicroAppThemeMode,
+  type PageMicroAppConfig,
+  type RequestInterceptors,
+} from '@free-code/types';
+import { InterceptorConfigEntry, SectionTitle, copyText } from '@free-code/ui';
 import PageStyleSetConfig from '@/components/PageStyleSetConfig';
 
 /**
@@ -29,6 +49,63 @@ export default defineComponent({
     const dataStore = useDataStore();
 
     const config = computed(() => pageStore.config.props);
+
+    // 页面开关只决定「允许 / 拒绝挂载」；入口地址、应用名与允许来源都属于部署层。
+    const microApp = computed(() => resolveMicroAppConfig(pageStore.config));
+    const microAppName = computed(() => resolveMicroAppPageName(pageStore.pageId));
+    const microBase = computed(() => {
+      const configured = (import.meta.env.VITE_MICRO_URL as string | undefined)?.trim();
+      const rendererBase = (import.meta.env.VITE_RENDERER_URL as string | undefined)?.trim() || 'http://localhost:9540';
+      const base = configured || `${rendererBase.replace(/\/+$/, '')}/micro/`;
+      return base.endsWith('/') ? base : `${base}/`;
+    });
+    const sharedMicroEntry = computed(() => microBase.value);
+    const pageMicroEntry = computed(() => `${microBase.value}${pageStore.pageId || '{页面ID}'}/`);
+    const registrationSnippet = computed(() =>
+      [
+        'loadMicroApp({',
+        `  name: '${DEFAULT_MICRO_APP_NAME}',`,
+        `  entry: '${sharedMicroEntry.value}',`,
+        "  container: '#subapp',",
+        `  props: { pageId: '${pageStore.pageId}' },`,
+        '});',
+      ].join('\n'),
+    );
+    const updateMicroApp = (partial: Partial<PageMicroAppConfig>) => {
+      pageStore.setMicroAppConfig(partial);
+    };
+
+    const copyRegistration = async () => {
+      if (await copyText(registrationSnippet.value)) {
+        ElMessage.success('已复制接入代码');
+        return;
+      }
+      // 内网 http 下 Clipboard API 不可用，execCommand 也可能被策略禁用：摊开代码让用户手动选中
+      ElMessageBox.alert(
+        h(
+          'pre',
+          {
+            style: {
+              margin: '0',
+              padding: '12px',
+              maxHeight: '240px',
+              overflow: 'auto',
+              border: '1px solid var(--border-color-light)',
+              borderRadius: '4px',
+              background: 'var(--background-color-subtle)',
+              color: 'var(--foreground-color)',
+              fontSize: '12px',
+              lineHeight: '1.6',
+              whiteSpace: 'pre-wrap',
+              userSelect: 'text',
+            },
+          },
+          registrationSnippet.value,
+        ),
+        '请手动复制接入代码',
+        { confirmButtonText: '知道了' },
+      );
+    };
 
     // 模块名称来自 modules/detail（页面详情不再带模块数据）；没有就退回模块 ID
     const moduleName = computed(() => pageStore.moduleName || pageStore.moduleId || '—');
@@ -83,6 +160,60 @@ export default defineComponent({
             <div class={sectionClass}>
               <SectionTitle>页面样式</SectionTitle>
               <PageStyleSetConfig compact showHeader={false} />
+            </div>
+
+            <div class={sectionClass}>
+              <SectionTitle>子应用服务</SectionTitle>
+              <div class="flex items-center justify-between gap-2">
+                <span class={fieldLabelClass}>允许作为子应用被集成</span>
+                <ElSwitch
+                  modelValue={microApp.value.enabled}
+                  onChange={(value: string | number | boolean) => updateMicroApp({ enabled: value === true })}
+                  size="small"
+                />
+              </div>
+              <div class={hintClass}>
+                关闭时子应用挂载会显示「未开启子应用服务」；该开关不能替代后端权限与跨域控制。
+              </div>
+              {microApp.value.enabled ? (
+                <div class="flex flex-col gap-2.5">
+                  <div class={fieldClass}>
+                    <span class={fieldLabelClass}>主题</span>
+                    <ElSelect
+                      modelValue={microApp.value.themeMode}
+                      onChange={(value: unknown) => updateMicroApp({ themeMode: value as MicroAppThemeMode })}
+                      size="small"
+                      style={{ width: '100%' }}
+                    >
+                      <ElOption label="跟随父应用" value="inherit" />
+                      <ElOption label="浅色" value="light" />
+                      <ElOption label="深色" value="dark" />
+                    </ElSelect>
+                    <span class={hintClass}>「跟随父应用」读父应用传入的 mode；父应用没传时按浅色。</span>
+                  </div>
+                  <ElDescriptions column={1} border size="small">
+                    <ElDescriptionsItem label="共享入口">
+                      <span class={monoClass}>{sharedMicroEntry.value}</span>
+                    </ElDescriptionsItem>
+                    <ElDescriptionsItem label="共享应用名">
+                      <span class={monoClass}>{DEFAULT_MICRO_APP_NAME}</span>
+                    </ElDescriptionsItem>
+                    <ElDescriptionsItem label="每页入口">
+                      <span class={monoClass}>{pageMicroEntry.value}</span>
+                    </ElDescriptionsItem>
+                    <ElDescriptionsItem label="每页应用名">
+                      <span class={monoClass}>{microAppName.value}</span>
+                    </ElDescriptionsItem>
+                  </ElDescriptions>
+                  <div class={hintClass}>
+                    应用名与入口地址由部署层决定；每页入口通过 __FREE_CODE_MICRO_APP_NAME__ /
+                    __FREE_CODE_MICRO_PAGE_ID__ 注入。页面数据可传 props.page，也可只传 pageId。
+                  </div>
+                  <ElButton size="small" onClick={() => void copyRegistration()}>
+                    复制接入代码
+                  </ElButton>
+                </div>
+              ) : null}
             </div>
 
             {/* 环境配置：只有环境可切换，其余参数是模块侧配置的只读展示 */}

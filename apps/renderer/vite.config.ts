@@ -2,7 +2,7 @@ import { createViteConfig } from '@internal/vite-config';
 import { defineConfig, loadEnv } from 'vite';
 
 /** 网关默认地址；用 VITE_PROXY_TARGET 覆盖（见 .env） */
-const DEFAULT_PROXY_TARGET = 'http://192.168.9.147:8080';
+const DEFAULT_PROXY_TARGET = 'http://192.168.9.123:8080';
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, __dirname, '');

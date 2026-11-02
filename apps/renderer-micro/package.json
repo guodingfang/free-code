@@ -1,0 +1,29 @@
+{
+  "name": "renderer-micro",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "vite --port 9542 --open /micro/dev.html",
+    "build": "vue-tsc --noEmit && vite build && node scripts/copy-entry.mjs",
+    "preview": "vite preview --port 9543",
+    "typecheck": "vue-tsc --noEmit",
+    "clean": "rm -rf dist"
+  },
+  "dependencies": {
+    "@free-code/renderer": "workspace:*",
+    "@free-code/types": "workspace:*",
+    "@free-code/ui": "workspace:*",
+    "@free-code/utils": "workspace:*",
+    "element-plus": "catalog:",
+    "pinia": "catalog:",
+    "vue": "catalog:"
+  },
+  "devDependencies": {
+    "@internal/vite-config": "workspace:*",
+    "@vitejs/plugin-vue": "catalog:",
+    "@vitejs/plugin-vue-jsx": "catalog:",
+    "sass": "catalog:",
+    "unplugin-element-plus": "catalog:",
+    "vite": "catalog:"
+  }
+}
