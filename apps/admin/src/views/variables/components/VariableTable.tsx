@@ -2,6 +2,8 @@ import { defineComponent } from 'vue';
 import type { PropType } from 'vue';
 import { ElSpace, ElTag, ElTooltip } from 'element-plus';
 import Plus from '~icons/lucide/plus';
+import Pencil from '~icons/lucide/pencil';
+import Trash2 from '~icons/lucide/trash-2';
 import type { ModuleVariable } from '@free-code/types';
 import { RenderIcon } from '@free-code/icons';
 import { TableGrid, VxeGridWrap } from '@free-code/plugins/vxe-grid';
@@ -84,9 +86,11 @@ export default defineComponent({
                 action: ({ row }: any) => (
                   <ElSpace>
                     <Button size="small" link type="primary" onClick={() => props.actions.edit(row)}>
+                      <Pencil />
                       编辑
                     </Button>
                     <Button size="small" link type="danger" onClick={() => props.actions.remove(row)}>
+                      <Trash2 />
                       删除
                     </Button>
                   </ElSpace>

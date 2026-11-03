@@ -3,7 +3,14 @@ import { css } from '@emotion/css';
 import { useRoute } from 'vue-router';
 import { RendererRoot } from '@free-code/renderer';
 import { darkTokens, lightTokens, useTheme } from '@free-code/ui';
-import { pickStyleSetIdForMode, type ModuleItem, type PageSchema, type StyleSet } from '@free-code/types';
+import {
+  pickStyleSetIdForMode,
+  isPreviewEnv,
+  type ModuleItem,
+  type PageSchema,
+  type PreviewEnv,
+  type StyleSet,
+} from '@free-code/types';
 import { dismissAppLoading } from '@free-code/utils';
 import { loadPageRuntime } from '@free-code/renderer/runtime';
 
@@ -11,17 +18,23 @@ export default defineComponent({
   setup() {
     const route = useRoute();
     const page = ref<PageSchema | null>(null);
-    /** 页面归属模块详情：L1 拦截器 + 多环境配置（envs）+ 样式集都出自这一份 */
     const pageModule = ref<ModuleItem | null>(null);
+    const loadErrorCode = ref<number | undefined>();
 
-    // —— 样式集 ——
-    // 生效顺序：页面三态解析 → 模块有序 id；元素级样式集单独追加进目录供子树 Provider 使用
+    const requestedEnv = computed<PreviewEnv | undefined>(() =>
+      isPreviewEnv(route.query.env) ? route.query.env : undefined,
+    );
+
+    const loadNotice = computed(() => {
+      if (loadErrorCode.value === 1003) return '登录状态已失效，无法查看该环境的内容';
+      return requestedEnv.value ? '该环境暂无内容，或页面不存在' : '';
+    });
+
     const styleSets = ref<StyleSet[]>([]);
     const pageStyleSetIds = ref<string[]>([]);
     const { isDark } = useTheme();
     const mode = computed<'light' | 'dark'>(() => (isDark.value ? 'dark' : 'light'));
     const baseTokens = computed(() => (isDark.value ? darkTokens : lightTokens));
-    // 页面级样式集是「每种模式一条 + 替换」：只把当前模式命中的那条喂给根 Provider
     const effectiveStyleSetIds = computed(() => {
       const effectiveId = pickStyleSetIdForMode(styleSets.value, pageStyleSetIds.value, mode.value);
       return effectiveId ? [effectiveId] : [];
@@ -31,6 +44,7 @@ export default defineComponent({
       try {
         const runtime = await loadPageRuntime({
           pageId: route.query.pageId as string | undefined,
+          pageEnv: requestedEnv.value,
           themeModuleId: route.query.moduleId as string | undefined,
           fallbackToDemo: true,
           trackVisit: true,
@@ -39,8 +53,8 @@ export default defineComponent({
         pageModule.value = runtime.module;
         styleSets.value = runtime.styleSets;
         pageStyleSetIds.value = runtime.pageStyleSetIds;
+        loadErrorCode.value = runtime.publishedErrorCode;
       } finally {
-        // 首屏加载层（index.html 的 #app-loading）等到页面 + 主题都就位再收
         dismissAppLoading();
       }
     });
@@ -48,7 +62,25 @@ export default defineComponent({
     return () => {
       const currentPage = page.value;
       if (!currentPage) {
-        return <div class={css({ width: '100%', height: '100%' })} />;
+        return (
+          <div class={css({ width: '100%', height: '100%' })}>
+            {loadNotice.value ? (
+              <div
+                class={css({
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  minHeight: '160px',
+                  padding: '16px',
+                  fontSize: '13px',
+                  color: 'var(--foreground-secondary, #909399)',
+                })}
+              >
+                {loadNotice.value}
+              </div>
+            ) : null}
+          </div>
+        );
       }
       return (
         <div class={css({ width: '100%', height: '100%' })}>

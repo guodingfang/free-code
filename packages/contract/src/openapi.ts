@@ -16,11 +16,11 @@ export interface BuildOpenApiOptions {
   title?: string;
   /** 公共 API 前缀（相对路径时作为 servers[].url，如 /gateway） */
   apiPrefix?: string;
-  /** 生效环境：命中时优先取 definition.stgApi/preApi/prdApi 作为绝对端点 */
-  env?: '' | 'stg' | 'pre' | 'prd';
+  /** 生效环境：命中时优先取 definition.testApi/preApi/prdApi 作为绝对端点 */
+  env?: '' | 'test' | 'pre' | 'prd';
 }
 
-const ENV_KEY = { stg: 'stgApi', pre: 'preApi', prd: 'prdApi' } as const;
+const ENV_KEY = { test: 'testApi', pre: 'preApi', prd: 'prdApi' } as const;
 
 const BODY_METHODS = new Set(['POST', 'PUT', 'DELETE']);
 
@@ -139,7 +139,7 @@ function operationOf(apiId: string, definition: ApiDefinition, apiPrefix?: strin
 /**
  * 页面 apis → OpenAPI 3.0 文档。
  * @param apis  页面级数据源字典（usePageStore.apis）
- * @param options env/标题/公共前缀；env 命中时该 api 若配了 stgApi/preApi/prdApi 则以其为端点
+ * @param options env/标题/公共前缀；env 命中时该 api 若配了 testApi/preApi/prdApi 则以其为端点
  */
 export function buildOpenApi3(
   apis: Record<string, ApiDefinition> | undefined,
@@ -151,7 +151,10 @@ export function buildOpenApi3(
     if (definition.sourceType !== 'api') return;
     // 命中环境则用环境端点（全量绝对 url），否则用 definition.url
     const envUrlKey = options.env ? ENV_KEY[options.env] : undefined;
-    const envUrl = envUrlKey ? (definition as any)[envUrlKey] : undefined;
+    // 历史页面把测试环境 URL 存在 stgApi，读时兼容
+    const envUrl = envUrlKey
+      ? ((definition as any)[envUrlKey] ?? (options.env === 'test' ? (definition as any).stgApi : undefined))
+      : undefined;
     const endpoint = splitEndpoint(envUrl || definition.url || '', options.apiPrefix);
     endpoint.servers.forEach((server) => servers.add(server));
     const operation = operationOf(apiId, definition, options.apiPrefix);

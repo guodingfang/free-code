@@ -10,9 +10,9 @@ export const SOURCE_TYPE_OPTIONS: { label: string; value: ApiSourceType }[] = [
   { label: 'SQL 数据库', value: 'database' },
 ];
 
-export const ENV_FIELDS: { key: 'baseApi' | 'stgApi' | 'preApi' | 'prdApi'; label: string; placeholder: string }[] = [
+export const ENV_FIELDS: { key: 'baseApi' | 'testApi' | 'preApi' | 'prdApi'; label: string; placeholder: string }[] = [
   { key: 'baseApi', label: '开发环境 URL', placeholder: '/api/users' },
-  { key: 'stgApi', label: '测试环境 URL', placeholder: 'https://stg.example.com/api/users' },
+  { key: 'testApi', label: '测试环境 URL', placeholder: 'https://test.example.com/api/users' },
   { key: 'preApi', label: '预发环境 URL', placeholder: 'https://pre.example.com/api/users' },
   { key: 'prdApi', label: '生产环境 URL', placeholder: 'https://api.example.com/api/users' },
 ];

@@ -24,7 +24,7 @@ export const createEmptyForm = (): DataSourceForm => {
     method: 'GET',
     timeout: 10000,
     baseApi: '',
-    stgApi: '',
+    testApi: '',
     preApi: '',
     prdApi: '',
     headerRows: [],
@@ -58,7 +58,8 @@ export const formFromDataSource = (dataSource: DataSource | null): DataSourceFor
   form.method = (dataSource.method as DataSourceForm['method']) || 'GET';
   form.timeout = dataSource.timeout;
   form.baseApi = dataSource.baseApi || '';
-  form.stgApi = dataSource.stgApi || '';
+  // 历史数据把测试环境 URL 存在 stgApi；读时兼容，保存后收敛为 testApi
+  form.testApi = dataSource.testApi || (dataSource as DataSource & { stgApi?: string }).stgApi || '';
   form.preApi = dataSource.preApi || '';
   form.prdApi = dataSource.prdApi || '';
   form.headerRows = headerRowsFromRecord(dataSource.headers);
@@ -121,7 +122,7 @@ export const buildPayloadFromForm = (
     payload.method = form.method;
     payload.timeout = form.timeout ?? undefined;
     payload.baseApi = form.baseApi.trim() || undefined;
-    payload.stgApi = form.stgApi.trim() || undefined;
+    payload.testApi = form.testApi.trim() || undefined;
     payload.preApi = form.preApi.trim() || undefined;
     payload.prdApi = form.prdApi.trim() || undefined;
     payload.headers = headerRowsToRecord(form.headerRows);

@@ -1,0 +1,188 @@
+import type {
+  ApiDefinition,
+  ApiSourceType,
+  DictEntry,
+  ModuleItem,
+  PageDictRef,
+  PageSchema,
+  PageVariable,
+  StyleSet,
+} from '@free-code/types';
+import { resolvePageConfig } from '@free-code/types';
+import { toEnabledStatus, toModuleEnvs, toStringArray, toStringId } from '../normalize';
+import { toStyleSetItem } from './styleSet';
+import type { StyleSetApi } from './styleSet';
+import type { PublishedPageApi } from './publishedPage';
+
+export interface PublishedPageRuntime {
+  page: PageSchema;
+  module: ModuleItem | null;
+  styleSets: StyleSet[];
+}
+
+function toPageSchema(snapshot: PublishedPageApi.PageSnapshot): PageSchema {
+  const elementsMap = snapshot.elementsMap;
+  const apis = snapshot.apis;
+  return {
+    ...snapshot,
+    pageId: toStringId(snapshot.pageId),
+    pageName: typeof snapshot.pageName === 'string' ? snapshot.pageName : '',
+    moduleId:
+      snapshot.moduleId === null || snapshot.moduleId === undefined ? snapshot.moduleId : String(snapshot.moduleId),
+    config: resolvePageConfig(snapshot.config),
+    events: Array.isArray(snapshot.events) ? snapshot.events : [],
+    elements: Array.isArray(snapshot.elements) ? snapshot.elements : [],
+    elementsMap:
+      elementsMap && typeof elementsMap === 'object' && !Array.isArray(elementsMap)
+        ? (elementsMap as PageSchema['elementsMap'])
+        : {},
+    apis: apis && typeof apis === 'object' && !Array.isArray(apis) ? (apis as Record<string, ApiDefinition>) : {},
+  };
+}
+
+function toPublishedModule(module: PublishedPageApi.PublicModuleVO): ModuleItem {
+  const rawStatus: unknown = module.status;
+  return {
+    id: toStringId(module.id),
+    code: module.code ?? '',
+    name: module.name ?? '',
+    status: toEnabledStatus(rawStatus),
+    icon: module.icon,
+    envs: toModuleEnvs(module.envs),
+    interceptors: module.interceptors as unknown as ModuleItem['interceptors'],
+    styleSetIds: toStringArray(module.styleSetIds),
+    createdAt: '',
+    updatedAt: '',
+  };
+}
+
+function toDictEntries(items: PublishedPageApi.PublicDictItemVO[] | null | undefined): DictEntry[] {
+  return (items ?? [])
+    .filter((item) => typeof item?.code === 'string' && item.code)
+    .map((item) => {
+      const sort = Number(item.sort);
+      return {
+        code: item.code as string,
+        label: item.label || (item.code as string),
+        ...(Number.isFinite(sort) ? { sort } : {}),
+        ...(item.ext ? { ext: item.ext } : {}),
+      };
+    });
+}
+
+function toDictRefs(dicts: PublishedPageApi.PublicDictVO[] | null | undefined): PageDictRef[] {
+  return (dicts ?? [])
+    .filter((dict) => typeof dict?.dictType === 'string' && dict.dictType)
+    .map((dict) => ({
+      dictType: dict.dictType as string,
+      dictTypeName: dict.dictTypeName || (dict.dictType as string),
+      items: toDictEntries(dict.items),
+    }));
+}
+
+function mergeDicts(pageDicts: unknown, publishedDicts: PageDictRef[]): PageDictRef[] {
+  const merged = new Map<string, PageDictRef>();
+  publishedDicts.forEach((dict) => merged.set(dict.dictType, dict));
+  const pageLocalDicts: PageDictRef[] = Array.isArray(pageDicts) ? pageDicts : [];
+  pageLocalDicts.forEach((dict) => {
+    if (!dict?.dictType) return;
+    const aggregated = merged.get(dict.dictType);
+    const localItems = Array.isArray(dict.items) && dict.items.length ? dict.items : undefined;
+    merged.set(dict.dictType, {
+      ...(aggregated ?? { dictType: dict.dictType, dictTypeName: dict.dictType }),
+      ...dict,
+      items: localItems ?? aggregated?.items,
+    });
+  });
+
+  return [...merged.values()].map((dict) => ({
+    ...dict,
+    items: dict.items ?? [],
+    source: dict.source ? { ...dict.source, mode: 'snapshot' } : undefined,
+  }));
+}
+
+function mergeVariables(
+  pageVariables: PageVariable[] | undefined,
+  publishedVariables: PublishedPageApi.PublicVariableVO[],
+): PageVariable[] {
+  const variables = Array.isArray(pageVariables) ? pageVariables : [];
+  if (!publishedVariables.length) return variables;
+  const byCode = new Map<string, PublishedPageApi.PublicVariableVO>();
+  publishedVariables.forEach((variable) => {
+    if (variable?.code) byCode.set(variable.code, variable);
+  });
+  return variables.map((variable) => {
+    const remote = variable.source?.mode === 'reference' ? byCode.get(variable.name) : undefined;
+    if (!remote) return variable;
+    return {
+      ...variable,
+      defaultValue: remote.value !== undefined ? remote.value : variable.defaultValue,
+      type: remote.valueType ?? variable.type,
+      description: remote.description ?? variable.description,
+    };
+  });
+}
+
+const API_SOURCE_TYPES: ApiSourceType[] = ['api', 'database', 'static', 'expression'];
+
+function toApiWire(dataSource: PublishedPageApi.PublicDataSourceVO): Partial<ApiDefinition> {
+  const wire: Partial<ApiDefinition> = {};
+  if (dataSource.name) wire.name = dataSource.name;
+  if (typeof dataSource.sourceType === 'string' && (API_SOURCE_TYPES as string[]).includes(dataSource.sourceType)) {
+    wire.sourceType = dataSource.sourceType as ApiSourceType;
+  }
+  if (dataSource.url !== undefined) wire.url = dataSource.url;
+  if (
+    dataSource.method === 'GET' ||
+    dataSource.method === 'POST' ||
+    dataSource.method === 'PUT' ||
+    dataSource.method === 'DELETE'
+  ) {
+    wire.method = dataSource.method;
+  }
+  if (dataSource.headers) wire.headers = dataSource.headers as Record<string, string>;
+  if (dataSource.params !== undefined) wire.params = dataSource.params as ApiDefinition['params'];
+  if (dataSource.body !== undefined) wire.body = dataSource.body;
+  if (dataSource.result) wire.result = dataSource.result as ApiDefinition['result'];
+  if (dataSource.mockData !== undefined) wire.mockData = dataSource.mockData;
+  if (dataSource.interceptors) {
+    wire.interceptors = dataSource.interceptors as unknown as ApiDefinition['interceptors'];
+  }
+  return wire;
+}
+
+function mergeReferenceApis(
+  apis: Record<string, ApiDefinition> | undefined,
+  dataSources: PublishedPageApi.PublicDataSourceVO[],
+): Record<string, ApiDefinition> {
+  const merged: Record<string, ApiDefinition> = { ...(apis ?? {}) };
+  if (!dataSources.length) return merged;
+  const byId = new Map<string, PublishedPageApi.PublicDataSourceVO>();
+  dataSources.forEach((dataSource) => {
+    if (dataSource?.id !== undefined && dataSource.id !== null) byId.set(String(dataSource.id), dataSource);
+  });
+  Object.entries(merged).forEach(([key, api]) => {
+    if (api?.source?.mode !== 'reference') return;
+    const remote = byId.get(String(api.id || key));
+    if (!remote) return;
+    merged[key] = { ...api, ...toApiWire(remote) };
+  });
+  return merged;
+}
+
+export function toPublishedPageRuntime(data: PublishedPageApi.PublishedPageVO): PublishedPageRuntime | null {
+  if (!data?.page || typeof data.page !== 'object' || Array.isArray(data.page)) return null;
+
+  const page = toPageSchema(data.page);
+  const dataSources = Array.isArray(data.dataSources) ? data.dataSources : [];
+  page.dicts = mergeDicts(page.dicts, toDictRefs(data.dicts));
+  page.variables = mergeVariables(page.variables, Array.isArray(data.variables) ? data.variables : []);
+  page.apis = mergeReferenceApis(page.apis, dataSources);
+
+  return {
+    page,
+    module: data.module ? toPublishedModule(data.module) : null,
+    styleSets: Array.isArray(data.styleSets) ? data.styleSets.map(toStyleSetItem) : [],
+  };
+}

@@ -20,7 +20,7 @@ import { headerClass } from './styles';
 export default defineComponent({
   name: 'EditorHeader',
   setup() {
-    const { pageId, saving, publishing, handleSave, handlePublish, handlePreview } = usePageActions();
+    const { pageId, saving, publishing, previewEnvs, handleSave, handlePublish, handlePreview } = usePageActions();
     const pageStore = usePageStore();
     const editorStore = useEditorStore();
     // 样式集目录与画布 / 左栏共用同一个请求缓存，不会额外打接口
@@ -84,6 +84,7 @@ export default defineComponent({
             pageId={pageId}
             saving={saving.value}
             publishing={publishing.value}
+            previewEnvs={previewEnvs.value}
             onPreview={handlePreview}
             onSave={handleSave}
             onPublish={handlePublish}

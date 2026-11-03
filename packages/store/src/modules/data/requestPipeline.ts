@@ -32,6 +32,29 @@ export type ModuleEnvs = Record<string, Partial<Record<EnvKey, ModuleEnvConfig>>
 /** 模块级全局拦截器（L1，key=moduleId） */
 export type ModuleInterceptors = Record<string, RequestInterceptors | undefined>;
 
+/** 取 baseURL 的路径段（绝对地址取 pathname）：用来识别 URL 是否已经自带了同一前缀 */
+function basePathOf(baseURL?: string): string {
+  if (!baseURL) return '';
+  try {
+    return new URL(baseURL, 'http://free-code.invalid').pathname.replace(/\/+$/, '');
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * 数据源 URL 约定自带网关前缀（如 `/api/users`）。模块 env 命中时上面已改写成绝对地址；
+ * 没命中时 baseURL（页面 apiPrefix 或实例默认 `/api`）还会再拼一次，得到 `/api/api/users`。
+ * 只剥离相对 URL 开头重复的那一段；绝对地址 axios 本来就忽略 baseURL。
+ */
+function stripDuplicateBasePath(url: string, baseURL?: string): string {
+  if (!url || /^([a-z][a-z\d+\-.]*:)?\/\//i.test(url)) return url;
+  const basePath = basePathOf(baseURL);
+  if (!basePath || basePath === '/') return url;
+  if (url !== basePath && !url.startsWith(`${basePath}/`)) return url;
+  return url.slice(basePath.length) || '/';
+}
+
 export interface AssembleRequestInput {
   definition: ApiDefinition;
   params?: Record<string, any>;
@@ -80,12 +103,16 @@ export function assembleRequest({
   // 未配置（当前环境是空对象、或页面没有归属模块）时完全退回页面级配置。
   const requestModuleId = resolveRequestModuleId(pageModuleId, definition);
   const moduleEnv = resolveModuleEnv(requestModuleId ? moduleEnvs[requestModuleId] : undefined, requestConfig.env);
+  // 页面 apiPrefix 作为「模块没配这个环境」时的回退；没配时由 pageApiClient 的实例 baseURL 兜底。
+  // 两者都要和 URL 自带的前缀去重，否则 /api 与 /api/xxx 会拼成 /api/api/xxx。
+  const baseURL = requestConfig.apiPrefix || undefined;
 
   return {
-    url: applyModuleEnvUrl(resolveEnvUrl(definition, requestConfig.env), moduleEnv),
-    // 模块把 url 映射成绝对地址后 baseURL 不再参与拼接（axios 对绝对 url 直接忽略）；
-    // 页面 apiPrefix 仍保留，作为「模块没配这个环境」时的回退。
-    baseURL: requestConfig.apiPrefix || undefined,
+    url: stripDuplicateBasePath(
+      applyModuleEnvUrl(resolveEnvUrl(definition, requestConfig.env), moduleEnv),
+      baseURL || pageApiClient.defaults.baseURL,
+    ),
+    baseURL,
     timeout: moduleEnv?.timeout || requestConfig.timeout || undefined,
     method,
     // 模块环境请求头在前、接口自定义头在后：接口层写的同键覆盖模块默认值

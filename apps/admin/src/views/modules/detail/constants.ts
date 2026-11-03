@@ -4,6 +4,7 @@ import Coin from '~icons/lucide/coins';
 import Collection from '~icons/lucide/book-open';
 import Connection from '~icons/lucide/database';
 import DataLine from '~icons/lucide/chart-line';
+import FileText from '~icons/lucide/file-text';
 import InfoFilled from '~icons/lucide/info';
 import SetUp from '~icons/lucide/sliders-horizontal';
 import type { ITableColumn } from '@free-code/plugins/vxe-grid';
@@ -54,6 +55,35 @@ export const SECTION_META: SectionDef[] = [
     icon: Box,
     description: '模块私有的组合组件，仅在本模块的编辑器中可用。',
   },
+  {
+    key: 'pages',
+    label: '页面',
+    icon: FileText,
+    description: '归属本模块的页面，可直接进入编辑器修改或打开预览。',
+  },
+];
+
+export const modulePageColumns: ITableColumn[] = [
+  { field: 'name', title: '页面名称', minWidth: 190, align: 'left' },
+  { field: 'description', title: '描述', minWidth: 190, align: 'left', slots: { default: 'description' } },
+  { field: 'status', title: '状态', width: 90, slots: { default: 'status' } },
+  {
+    field: 'version',
+    title: '版本',
+    width: 80,
+    align: 'center',
+    formatter: ({ cellValue }: { cellValue?: number }) => (cellValue ? `v${cellValue}` : '—'),
+  },
+  // PageMeta 没有环境字段，由 useModuleDetail 按页面查 /pages/versions 后回填
+  { field: 'publishInfo', title: '发布信息', minWidth: 200, align: 'left', slots: { default: 'publishInfo' } },
+  {
+    field: 'author',
+    title: '作者',
+    width: 110,
+    formatter: ({ cellValue }: { cellValue?: string }) => cellValue || '—',
+  },
+  { field: 'updatedAt', title: '更新时间', width: 175 },
+  { field: 'action', title: '操作', width: 140, fixed: 'right', slots: { default: 'action' } },
 ];
 
 export const dictColumns: ITableColumn[] = [
@@ -79,18 +109,6 @@ export const dataSourceColumns: ITableColumn[] = [
   { field: 'description', title: '描述', minWidth: 180, align: 'left', slots: { default: 'description' } },
   { field: 'updatedAt', title: '更新时间', width: 175 },
 ];
-
-export const componentStatusLabel: Record<string, string> = {
-  draft: '草稿',
-  published: '已发布',
-  offline: '已下线',
-  deprecated: '已废弃',
-};
-export const componentVisibilityLabel: Record<string, string> = {
-  platform: '平台内置',
-  shared: '团队共享',
-  module: '模块私有',
-};
 
 export const componentColumns: ITableColumn[] = [
   { field: 'code', title: '编码', width: 150 },
@@ -118,6 +136,7 @@ export const variableColumns: ITableColumn[] = [
   { field: 'updatedAt', title: '更新时间', width: 175 },
 ];
 
+export const PAGE_EMPTY_HINT = '暂无归属页面，请在「页面管理」中创建并关联本模块';
 export const DICT_EMPTY_HINT = '暂无关联字典，请先在「字典管理」中创建并绑定本模块';
 export const DATA_SOURCE_EMPTY_HINT = '暂无数据源，请先在「数据源管理」中创建';
 export const VARIABLE_EMPTY_HINT = '暂无模块变量，请先在「变量管理」中创建';

@@ -1,4 +1,4 @@
-import { onMounted, reactive, ref } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import type { ComponentAsset, ComponentStatus, ModuleItem } from '@free-code/types';
 import type { FormSchemaItem } from '@free-code/ui';
@@ -48,27 +48,27 @@ export const useCustomComponents = () => {
     dialogVisible.value = true;
   };
 
+  /** 后端只有启用 / 停用两态：直接给出切换到相反状态的动作；key 供视图层映射图标 */
   const statusActions = (row: ComponentAsset) => {
-    const items: { label: string; type: 'primary' | 'warning' | 'danger'; action: () => void }[] = [];
-    if (row.status === 'draft' || row.status === 'offline') {
+    const items: {
+      key: 'enable' | 'disable';
+      label: string;
+      type: 'primary' | 'warning';
+      action: () => void;
+    }[] = [];
+    if (row.status === 'enabled') {
       items.push({
-        label: '发布',
-        type: 'primary',
-        action: () => onStatus(row, 'published', `发布「${row.name}」？发布后版本 +1，编辑器可拖入使用。`),
-      });
-    }
-    if (row.status === 'published') {
-      items.push({
-        label: '下线',
+        key: 'disable',
+        label: '停用',
         type: 'warning',
-        action: () => onStatus(row, 'offline', `下线「${row.name}」？下线后编辑器不再可拖入。`),
+        action: () => onStatus(row, 'disabled', `停用「${row.name}」？停用后编辑器不再可拖入使用。`),
       });
-    }
-    if (row.status === 'published' || row.status === 'offline') {
+    } else {
       items.push({
-        label: '废弃',
-        type: 'danger',
-        action: () => onStatus(row, 'deprecated', `废弃「${row.name}」？废弃为终态，不可恢复。`),
+        key: 'enable',
+        label: '启用',
+        type: 'primary',
+        action: () => onStatus(row, 'enabled', `启用「${row.name}」？启用后编辑器可拖入使用。`),
       });
     }
     return items;
@@ -104,7 +104,8 @@ export const useCustomComponents = () => {
     }
   };
 
-  const searchProps: FormSchemaItem[] = [
+  // 模块选项来自异步加载的 modules，必须用 computed，否则 setup 时拿到的是空数组
+  const searchProps = computed<FormSchemaItem[]>(() => [
     {
       label: '编码/名称',
       value: 'keyword',
@@ -125,10 +126,7 @@ export const useCustomComponents = () => {
       default: searchForm.moduleId,
       type: 'select',
       width: '180px',
-      options: [
-        { label: '全部', value: 'all' },
-        ...modules.value.map((module) => ({ label: module.name, value: module.id })),
-      ],
+      options: modules.value.map((module) => ({ label: module.name, value: module.id })),
       props: { clearable: true, filterable: true, placeholder: '全部' },
       change: onSearch,
     },
@@ -142,7 +140,7 @@ export const useCustomComponents = () => {
       props: { clearable: true, placeholder: '全部状态' },
       change: onSearch,
     },
-  ];
+  ]);
 
   onMounted(async () => {
     load();

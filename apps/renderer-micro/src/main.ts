@@ -1,0 +1,82 @@
+import { createApp } from 'vue';
+import { createPinia } from 'pinia';
+import { qiankunWindow, renderWithQiankun } from 'vite-plugin-qiankun/dist/helper';
+import 'element-plus/es/components/message/style/css';
+import RootApp from './App';
+import { MicroPropsKey } from '@/composables/useMicroProps';
+import { configureRuntime, resolveMicroProps } from '@/config/runtime';
+import { createMicroRouter } from '@/router';
+import type { MicroProps } from '@/types';
+import './style/message.css';
+
+interface MicroAppHandle {
+  dispose(): void;
+}
+
+let handle: MicroAppHandle | null = null;
+let generation = 0;
+
+function teardown(): void {
+  if (!handle) return;
+  handle.dispose();
+  handle = null;
+}
+
+function resolveMountTarget(props: MicroProps): HTMLElement | null {
+  if (props.container) {
+    return (props.container.querySelector('#app') as HTMLElement | null) ?? props.container;
+  }
+  if (typeof document === 'undefined') return null;
+  return document.querySelector('#app');
+}
+
+async function createMicroApp(props: MicroProps): Promise<MicroAppHandle | null> {
+  const target = resolveMountTarget(props);
+  if (!target) {
+    console.warn('[micro] 找不到挂载容器，跳过渲染');
+    return null;
+  }
+
+  const router = createMicroRouter(props.routerBase || '/');
+  const app = createApp(RootApp).use(createPinia()).use(router);
+  app.provide(MicroPropsKey, props);
+  app.mount(target);
+  await router.isReady();
+
+  return {
+    dispose() {
+      app.unmount();
+    },
+  };
+}
+
+async function mountApp(rawProps: MicroProps): Promise<void> {
+  const current = ++generation;
+  teardown();
+
+  const props = resolveMicroProps(rawProps);
+  configureRuntime(props);
+
+  const mounted = await createMicroApp(props);
+  if (current !== generation) {
+    mounted?.dispose();
+    return;
+  }
+  handle = mounted;
+}
+
+renderWithQiankun({
+  bootstrap() {},
+  mount(props) {
+    return mountApp(props as MicroProps);
+  },
+  unmount() {
+    generation += 1;
+    teardown();
+  },
+  update() {},
+});
+
+if (!qiankunWindow.__POWERED_BY_QIANKUN__) {
+  void mountApp({});
+}

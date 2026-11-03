@@ -1,17 +1,18 @@
-import { computed, defineComponent, onMounted } from 'vue';
+import { computed, defineComponent, onMounted, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { ENV_KEYS, ENV_LABELS as ENV_LABEL, ENV_SHORT_LABELS as ENV_SHORT } from '@free-code/types';
 import { Card, Page } from '@free-code/ui';
+import DetailSectionNav from '@/components/DetailSectionNav';
 import { cn } from '@/utils/cn';
 import ModuleHeader from './components/ModuleHeader';
 import SectionFooter from './components/SectionFooter';
-import SectionNav from './components/SectionNav';
 import BasicPanel from './components/panels/BasicPanel';
 import ComponentsPanel from './components/panels/ComponentsPanel';
 import DataSourcesPanel from './components/panels/DataSourcesPanel';
 import DictsPanel from './components/panels/DictsPanel';
 import EnvPanel from './components/panels/EnvPanel';
 import InterceptorsPanel from './components/panels/InterceptorsPanel';
+import PagesPanel from './components/panels/PagesPanel';
 import StyleSetsPanel from './components/panels/StyleSetsPanel';
 import VariablesPanel from './components/panels/VariablesPanel';
 import { useModuleDetail } from './composables/useModuleDetail';
@@ -51,6 +52,7 @@ export default defineComponent({
 
     const sections = computed<SectionDef[]>(() => {
       const counts: Partial<Record<SectionKey, number>> = {
+        pages: moduleDetail.pages.value.length,
         dicts: moduleDetail.dictList.value.length,
         stylesets: moduleDetail.styleSetIds.value.length,
         datasources: moduleDetail.dataSources.value.length,
@@ -64,6 +66,15 @@ export default defineComponent({
       switch (moduleDetail.activeTab.value) {
         case 'basic':
           return <BasicPanel detail={moduleDetail.detail.value} form={moduleDetail.basicForm} />;
+        case 'pages':
+          return (
+            <PagesPanel
+              list={moduleDetail.pages.value}
+              loading={moduleDetail.pageLoading.value}
+              envPointers={moduleDetail.pageEnvPointers.value}
+              envPointersLoading={moduleDetail.pageEnvPointersLoading.value}
+            />
+          );
         case 'env':
           return <EnvPanel envForm={moduleDetail.envForm} activeEnv={moduleDetail.activeEnv.value} />;
         case 'interceptors':
@@ -109,11 +120,21 @@ export default defineComponent({
     onMounted(() => {
       moduleDetail.load();
       moduleDetail.loadDicts();
+      moduleDetail.loadPages();
       moduleDetail.loadStyleSets();
       moduleDetail.loadDataSources();
       moduleDetail.loadComponents();
       moduleDetail.loadVariables();
     });
+
+    // 发布信息只在「页面」分区可见：等页面列表就位、且用户真的切到该分区再拉版本记录
+    watch(
+      [() => moduleDetail.activeTab.value, () => moduleDetail.pages.value.length],
+      ([activeTab, pageCount]) => {
+        if (activeTab === 'pages' && pageCount > 0) void moduleDetail.loadPageEnvPointers();
+      },
+      { immediate: true },
+    );
 
     return () => {
       const activeSection =
@@ -130,11 +151,11 @@ export default defineComponent({
             ),
             default: () => (
               <div class={layoutClass}>
-                <SectionNav
+                <DetailSectionNav
                   sections={sections.value}
                   activeTab={moduleDetail.activeTab.value}
                   onSelect={(key) => {
-                    moduleDetail.activeTab.value = key;
+                    moduleDetail.activeTab.value = key as SectionKey;
                   }}
                 />
 

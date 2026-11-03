@@ -1,6 +1,15 @@
-import type { ComponentConfigItem, PageConfig, PageMeta, PageSchema, StyleSet, SystemSettings } from '@free-code/types';
+import type {
+  ComponentConfigItem,
+  PageEnv,
+  PageMeta,
+  PagePublishResult,
+  PageSchema,
+  PageVersionRecord,
+  StyleSet,
+  SystemSettings,
+} from '@free-code/types';
 import type { ModuleContext } from '@free-code/store';
-import { createDefaultPageConfig, resolveMicroAppConfig } from '@free-code/types';
+import { isPageEnv, resolvePageConfig } from '@free-code/types';
 import { requestClient } from '@/api/request';
 import { toStyleSetItem } from './styleSet';
 import type { StyleSetApi } from './styleSet';
@@ -34,34 +43,28 @@ export namespace PageApi {
     componentConfigs?: ComponentConfigItem[] | null;
     settings?: SystemApi.SysSettings | null;
   }
+
+  /** 后端 publish 返回发布后的聚合快照（与 `/pages/published` 同形），页面元信息只保证 `page.version` */
+  export interface PublishVO {
+    page?: { version?: number | string | null } | null;
+  }
+
+  /** 后端 PageVersionVO：`envs` 是当前指向该版本的环境，未部署为 [] */
+  export interface PageVersionVO {
+    id: string;
+    pageId: string;
+    version: number;
+    operator: string | null;
+    remark: string | null;
+    createdAt: string;
+    envs?: string[] | null;
+  }
 }
 
 /** 线上 schema → 域类型：补齐 `config`；不补则读 `config.props.*` 的地方（如页面设置面板）会白屏。 */
 function toPageSchema(schema: PageApi.PageSchemaWire | null): PageSchema | null {
   if (!schema) return null;
-  return { ...schema, config: toPageConfig(schema.config) };
-}
-
-function toPageConfig(raw: unknown): PageConfig {
-  const defaults = createDefaultPageConfig();
-  const source = (raw ?? {}) as Partial<PageConfig>;
-  const api = source.api ?? defaults.api;
-  return {
-    props: source.props ?? defaults.props,
-    style: source.style ?? defaults.style,
-    scopeCss: source.scopeCss ?? defaults.scopeCss,
-    scopeStyle: source.scopeStyle ?? defaults.scopeStyle,
-    events: Array.isArray(source.events) ? source.events : defaults.events,
-    // 页面级子应用配置随 schema 落库；resolve 同时剥掉旧版本遗留的 appName / delivery / allowedOrigins
-    microApp: resolveMicroAppConfig(source),
-    // sourceType 在线上是裸 string（不是枚举），收窄成联合类型
-    api: {
-      sourceType: api.sourceType === 'api' ? 'api' : 'json',
-      id: api.id ?? '',
-      source: api.source ?? {},
-      sourceField: api.sourceField ?? '',
-    },
-  };
+  return { ...schema, config: resolvePageConfig(schema.config) };
 }
 
 /** `status` 收窄成三态（未知值落 draft）；只用于显示，不写回后端。 */
@@ -91,15 +94,33 @@ export async function savePageSchemaApi(params: {
   return meta ? toPageMeta(meta) : null;
 }
 
-/** 发布：版本 +1 + 快照；返回 `null` 含义同 `savePageSchemaApi` */
-export async function publishPageApi(pageId: string, operator?: string): Promise<PageMeta | null> {
-  const meta = await requestClient.post<PageApi.PageMetaVO | null>('/pages/publish', { id: pageId, operator });
-  return meta ? toPageMeta(meta) : null;
+/** 发布：版本 +1 + 快照；env 缺省 `prod`（后端默认）。响应是聚合快照，只收敛出新版本号 */
+export async function publishPageApi(pageId: string, env?: PageEnv): Promise<PagePublishResult> {
+  const data = await requestClient.post<PageApi.PublishVO | null>('/pages/publish', { id: pageId, env });
+  const raw = data?.page?.version;
+  const version = typeof raw === 'number' ? raw : typeof raw === 'string' && raw !== '' ? Number(raw) : null;
+  return { version: version !== null && Number.isFinite(version) ? version : null };
 }
 
 export async function getDemoPageApi(): Promise<PageSchema | null> {
   const schema = await requestClient.get<PageApi.PageSchemaWire | null>('/demo');
   return toPageSchema(schema);
+}
+
+/** `envs` 归一成小写白名单，历史 / 异常值直接丢弃；顺序沿用后端 test → pre → prod */
+function toPageVersionRecord(version: PageApi.PageVersionVO): PageVersionRecord {
+  return {
+    ...version,
+    operator: version.operator ?? null,
+    remark: version.remark ?? null,
+    envs: Array.isArray(version.envs) ? version.envs.filter(isPageEnv) : [],
+  };
+}
+
+/** 预览可用环境只能由版本记录反推（未发布的页面没有任何指针）；响应无命名 schema，加空值守卫 */
+export async function getPageVersionsApi(pageId: string): Promise<PageVersionRecord[]> {
+  const versions = await requestClient.post<PageApi.PageVersionVO[]>('/pages/versions', { id: pageId });
+  return Array.isArray(versions) ? versions.map(toPageVersionRecord) : [];
 }
 
 /** 启动聚合数据；`module` 与 `ModuleVO` 同源，只消费 name / envs / interceptors / styleSetIds。 */

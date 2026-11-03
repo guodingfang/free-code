@@ -6,6 +6,7 @@ import { formatAccessToken, getAccessToken, installAuthRefresh } from './authRef
 /**
  * 平台请求客户端：各 app 的 `src/api/*` 与 store 的平台接口共用这一份拦截器栈（带平台登录态）：
  * 兜底注入 authorization、1002 换牌重放、按 `code === 0` 解包、失败弹提示；`pageApiClient` 不碰登录态。
+ * `anonymous: true` 时跳过前两项，只保留解包与提示（公开接口用）。
  *
  * ⚠️ 拦截器顺序是承重的：`installAuthRefresh` 读**原始信封**的 `code === 1002`，必须排在解包拦截器**之前**，
  * 否则 response 已是 data 节点、`.code` 恒为 undefined，换牌静默失效。
@@ -17,6 +18,17 @@ export interface PlatformRequestClientOptions extends RequestClientOptions {
    * 传输层中文文案由 `errorMessageResponseInterceptor` 按状态码给出，取值顺序照 admin，别另造文案。
    */
   notifyError?: (message: string, error?: unknown) => void;
+  /**
+   * 匿名客户端：不注入 authorization、不装 1002 换牌。
+   * 用于 `GET /pages/published` 这类 `security: []` 的公开接口 —— 带过期令牌只会触发一次
+   * 无意义的换牌，子应用里换牌还归父应用管。
+   */
+  anonymous?: boolean;
+  /**
+   * 只注入令牌、不装 1002 换牌：接口自己把无 / 无效令牌按匿名处理（返回 1003 而不是 1002），
+   * 永远不会命中换牌逻辑，装上也只会多一条无意义的重放路径。
+   */
+  tokenOnly?: boolean;
 }
 
 function resolveBaseURL(): string {
@@ -42,26 +54,28 @@ export function configurePlatformBaseURL(baseURL?: string | null): void {
 }
 
 export function createPlatformRequestClient(options: PlatformRequestClientOptions = {}): RequestClient {
-  const { notifyError, ...clientOptions } = options;
+  const { notifyError, anonymous = false, tokenOnly = false, ...clientOptions } = options;
   const hasExplicitBaseURL = Boolean(clientOptions.baseURL);
   const client = new RequestClient({ timeout: 60_000, baseURL: runtimeBaseURL || resolveBaseURL(), ...clientOptions });
   // 显式指定 baseURL 的客户端（外部系统）不参与运行时覆盖
   if (!hasExplicitBaseURL) platformClients.add(client);
 
-  // 平台令牌兜底注入：调用方显式指定的 authorization 优先（外部系统凭证不能被覆盖）。
-  // 用 AxiosHeaders.has() 而不是读 config.headers.authorization —— has 是大小写不敏感的
-  //（首字母大写的 `Authorization` 也认得出），读属性会漏判。
-  client.addRequestInterceptor({
-    fulfilled: (config) => {
-      const token = getAccessToken();
-      if (token && !config.headers.has('authorization')) {
-        config.headers.set('authorization', formatAccessToken(token));
-      }
-      return config;
-    },
-  });
+  if (!anonymous) {
+    // 平台令牌兜底注入：调用方显式指定的 authorization 优先（外部系统凭证不能被覆盖）。
+    // 用 AxiosHeaders.has() 而不是读 config.headers.authorization —— has 是大小写不敏感的
+    //（首字母大写的 `Authorization` 也认得出），读属性会漏判。
+    client.addRequestInterceptor({
+      fulfilled: (config) => {
+        const token = getAccessToken();
+        if (token && !config.headers.has('authorization')) {
+          config.headers.set('authorization', formatAccessToken(token));
+        }
+        return config;
+      },
+    });
 
-  installAuthRefresh(client);
+    if (!tokenOnly) installAuthRefresh(client);
+  }
 
   client.addResponseInterceptor(defaultResponseInterceptor({ codeField: 'code', dataField: 'data', successCode: 0 }));
 

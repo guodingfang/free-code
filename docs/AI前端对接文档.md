@@ -2,6 +2,7 @@
 
 > 面向编辑器前端（Vue3 + TS）。后端服务：`free-ai`，统一经网关访问。
 > 接口实现在 `free-ai/src/main/java/com/free/ai/controller/`，后端设计见 `docs/AI大模型服务设计文档.md`。
+> 最后更新：2026-11-02，已按当前 `free-ai` 代码核对事件字段、错误文案与配额行为。
 >
 > **一句话概括**：`POST /api/ai/chat/stream` 用 `fetch` 发请求，后端以 SSE 逐段返回
 > 「思考过程 + JSON 文本」，最后一帧 `done` 带上解析好的结果：
@@ -140,18 +141,25 @@ GET {baseURL}/api/ai/config
     "scenes": [
       { "code": "page_generate", "name": "页面生成", "model": "deepseek-flash", "jsonMode": true },
       { "code": "page_modify", "name": "页面修改", "model": "deepseek-flash", "jsonMode": true },
-      { "code": "api_generate", "name": "接口配置生成", "model": "deepseek-flash", "jsonMode": true },
+      { "code": "api_generate", "name": "接口/数据源生成", "model": "deepseek-flash", "jsonMode": true },
       { "code": "structure_generate", "name": "组件结构生成", "model": "deepseek-flash", "jsonMode": true },
       { "code": "mock_generate", "name": "Mock 数据生成", "model": "deepseek-flash", "jsonMode": true },
       { "code": "contract_generate", "name": "接口契约补全", "model": "deepseek-flash", "jsonMode": true },
       { "code": "copy_generate", "name": "页面文案生成", "model": "deepseek-flash", "jsonMode": true },
       { "code": "action_generate", "name": "事件动作生成", "model": "deepseek-flash", "jsonMode": true },
-      { "code": "variable_generate", "name": "页面变量生成", "model": "deepseek-flash", "jsonMode": true },
-      { "code": "dict_generate", "name": "页面字典生成", "model": "deepseek-flash", "jsonMode": true },
+      { "code": "variable_generate", "name": "变量生成", "model": "deepseek-flash", "jsonMode": true },
+      { "code": "dict_generate", "name": "字典生成", "model": "deepseek-flash", "jsonMode": true },
       { "code": "page_diagnose", "name": "页面诊断", "model": "deepseek-flash", "jsonMode": true },
       { "code": "style_generate", "name": "样式集生成", "model": "deepseek-flash", "jsonMode": true }
     ],
-    "stream": { "heartbeatSeconds": 15, "timeoutSeconds": 180 },
+    "stream": {
+      "heartbeatSeconds": 15,
+      "timeoutSeconds": 180,
+      "throttleEnabled": true,
+      "chunkChars": 3,
+      "intervalMs": 20,
+      "maxExtraDelayMs": 15000
+    },
     "limits": {
       "maxInputChars": 60000,
       "maxContextBytes": 131072,
@@ -173,8 +181,15 @@ if (!config.enabled) {
 ```
 
 - 该接口不返回密钥。
-- `enabled=false` 时，流接口会返回 JSON `1200`。
+- `enabled=false` 时，流接口会返回 JSON `1200`。`reason` 只有两种取值：
+  `"AI 功能已禁用"`（`ai.enabled=false`）或 `"未配置 DEEPSEEK_API_KEY"`（缺少密钥）；
+  `enabled=true` 时 `reason` 为 `null`。
+- `scenes` 始终返回已注册的 12 个场景（即使 `enabled=false`），前端可直接用它渲染场景清单。
+- `models` 是服务端允许的模型清单；**请求体不接受 `model`**，每个场景实际用哪个模型看 `scenes[].model`，
+  生成完成后可用 `done.model` 展示。
 - `limits` 是服务端当前配置，前端只用于提示，不要自己据此拦截。
+- 日配额按自然日计数（每发起一次通过校验的请求记 1 次，流结束时累加 token），
+  Redis key 在**次日 02:00 左右**过期重置；额度耗尽时流前返回 `1200`。
 
 ---
 
@@ -211,11 +226,18 @@ Authorization: Bearer <accessToken>
 | `pageId` | 否 | 页面 ID；页面场景缺省从 `context.pageSchema.pageId` 取 |
 | `context` | 是 | JSON 对象；页面场景必须含 `pageSchema`，结构化场景见 §4.3 |
 
-限制：
+限制与流前校验（全部返回普通 JSON `R`，不会建立 SSE 流）：
 
-- `context` 序列化后 ≤ 128KB（`limits.maxContextBytes`）；超限返回 JSON `1001`。
-- 会话归属/场景在配额之前校验；越权返回 `1100`，scene 不一致返回 `1200`。
-- 同一用户同时只能有一条流；第二条返回 `1200 上一条 AI 请求仍在生成…`。
+- `message` 超过 `limits.maxInputChars`（默认 60000）→ `1001 message 超过长度上限`。
+- `context` 序列化后超过 `limits.maxContextBytes`（默认 128KB）→ `1001 上下文超过 {N} 字节上限`。
+- 页面场景缺 `context.pageSchema` 或它不是 JSON 对象 → `1001 context.pageSchema 必须是 JSON 对象`。
+- `scene` 未注册 → `1001 不支持的 AI 场景: {code}`。
+- 会话归属校验在配额之前：会话不存在/非本人 → `1100 会话不存在`；
+  `scene` 与会话创建时不一致 → `1200 会话场景与请求场景不一致`。
+- 同一用户同时只能有一条流：第二条 → `1200 上一条 AI 请求仍在生成，请稍后再试`。
+- 单实例并发流达到上限（默认 50）→ `1200 AI 服务繁忙，请稍后再试`。
+- 当日请求/Token 额度用完 → `1200 今日 AI 额度已用完，请明天再试或联系管理员`。
+- AI 未启用 → `1200 AI 功能已禁用`；未配置密钥 → `1200 AI 服务未配置密钥`。
 - `context` 里除页面场景固定字段外的任意顶层字段都会被保留并原样发给模型，
   所以可以在 `context` 里放 `apiDraftSchema`、`mockSchema`、`targets` 等场景字段。
 
@@ -263,16 +285,21 @@ Authorization: Bearer <accessToken>
 
 | `scene` | context 关键字段 | `result.schema` |
 | --- | --- | --- |
-| `api_generate` | `apiDraftSchema`、`currentApi`、`pageVariables` | `{ api, explanation }` |
+| `api_generate` | `apiDraftSchema`、`currentApi`、`pageVariables`；管理端数据源：`dataSourceSchema`、`existingDataSources`、`modules`、`currentDataSource` | 页面接口：`{ api, explanation }`；数据源：单个 `{ code, name, sourceType, ... }` |
 | `structure_generate` | `structureSchema`（`target=table/chart`）、`current`、`sample`、`responseContract` | `{ columns }` 或 `{ grids }` |
 | `mock_generate` | `mockSchema`、`api`、`requestArgs`、`responseContract`、`pagination`、`currentMock`、`sample` | 对象或数组（数据本体） |
 | `contract_generate` | `contractSchema`、`pageName`、`api`、`responseIsArray`、`paths`、`sample` | `{ notes, pagination?, explanation }` |
 | `copy_generate` | `copySchema`、`pageName`、`targets[{targetId,...}]` | `{ items, explanation }` |
 | `action_generate` | `actionSchema`、`element`、`event`、`currentActions`、`apis`、`variables` | `{ actions, explanation }` |
-| `variable_generate` | `variableSchema`、`pageName`、`existingVariables`、`fields` | `{ variables, explanation }` |
-| `dict_generate` | `dictSchema`、`pageName`、`existingDicts`、`fields` | `{ dicts, explanation }` |
+| `variable_generate` | 页面：`variableSchema`、`pageName`、`existingVariables`、`fields`；管理端：`existingVariables[{code,name,valueType,...}]`、`modules`、`currentVariable` | 页面：`{ variables, explanation }`；管理端：单个 `{ code, name, valueType, value, ... }` |
+| `dict_generate` | 页面：`dictSchema`、`pageName`、`existingDicts`、`fields`；管理端：`existingDicts[{dictType,dictTypeName,remark,...}]`、`modules`、`currentDict` | 页面：`{ dicts, explanation }`；管理端：单个 `{ dictType, dictTypeName, remark?, items, ... }` |
 | `page_diagnose` | `diagnoseSchema`、`page`、`issueTotal`/`issueTruncated`、`issues`、`runtime` | `{ summary, findings }` |
 | `style_generate` | `styleSetSchema`、`currentStyleSet` | `{ name, description, code?, mode, tokens }` |
+
+> **复用同一 code 的管理端场景**：`api_generate`（数据源管理）、`variable_generate`（变量管理）、
+> `dict_generate`（数据字典）与页面侧共用 code，但结果形状不同。后端按 context 判断模式
+> （出现 `dataSourceSchema` / `currentVariable` / `currentDict` / `modules` 等即管理端），
+> 前端按入口自行归一即可。
 
 示例（文案生成）：
 
@@ -346,12 +373,12 @@ Connection: keep-alive
 ### 5.2 事件顺序
 
 ```text
-meta → (reasoning | delta)* → ping* → done
-                                 ↘ error（失败时）
+meta → (reasoning | delta | ping)* → done
+                                   ↘ error（失败时）
 ```
 
 - `meta` 一定是第一个事件。
-- `ping` 每 15s 一次，只是保活，**忽略即可**。
+- `ping` 每 15s 一次，只是保活，**可能插在任意两个 `delta` 之间**，忽略即可。
 - `done` / `error` 是终止事件，只会出现一个。
 - 客户端主动断开时，服务端不发终止事件（本地按“已停止”处理）。
 
@@ -393,6 +420,10 @@ meta → (reasoning | delta)* → ping* → done
 ```
 
 - 最终答案增量；页面场景里是一段段 JSON 文本。
+- 后端默认会把上游快速到达的内容重新切片，按 `chunkChars / intervalMs`（默认约 150 字符/秒）
+  匀速下发，前端直接追加即可获得逐字效果；`/api/ai/config` 的 `stream.throttleEnabled` 可探测是否开启。
+- 为了让总耗时可控，单个流累计额外延迟超过 `maxExtraDelayMs` 或积压过多时会一次性下发剩余内容，
+  因此大结果（例如整页 PageSchema）后期仍可能是成块到达，前端不要假设每帧只有几个字符。
 - 前端**先累积原始文本**，不要在每帧尝试 `JSON.parse`。
 - 可以在 UI 上实时显示，但最终以 `done.result` 为准。
 
@@ -444,14 +475,14 @@ meta → (reasoning | delta)* → ping* → done
 | `content` | 模型原始输出文本（可能含代码围栏），仅用于调试/展示原文 |
 | `result.type` | `full` 表示解析出了 JSON（页面场景是 PageSchema，结构化场景是场景结果）；`raw` 解析失败，此时用 `result.content` 展示原文 |
 | `result.schema` | **应用结果用这个**；页面场景是 PageSchema 对象，`mock_generate` 可能是数组；`type=raw` 时不存在 |
-| `result.explanation` | 给用户看的修改说明（结构化场景可能为 `null`） |
-| `result.warnings` | 字符串数组，非空时应提示用户 |
+| `result.explanation` | 给用户看的修改说明；**始终是字符串**，模型没给时为 `""`（不是 `null`） |
+| `result.warnings` | 字符串数组，非空时应提示用户。常见来源：模型直接返回 PageSchema（已自动包装）、结果超过 256KB、模型输出被截断、会话记录保存失败 |
 | `result.parseOk` | 是否成功解析出 JSON |
 | `result.validated` | 恒 `false`；前端必须自己校验 |
 | `result.schemaBytes` / `schemaHash` | 结果大小、结果哈希，可用于展示/去重 |
 | `usage` | 本次 token 用量；`estimated=true` 表示上游未返回、按字符估算 |
-| `truncated` | 结果可能不完整：仅当上游 `finish_reason=length` 时为 `true` |
-| `finishReason` | `stop` / `length` / `null` 等；**总超时不会走到 `done`**，而是发 `error`（`retryable=true`） |
+| `truncated` | 结果可能不完整：上游 `finish_reason=length`，**或解析出的结果超过 256KB（`max-schema-bytes`）时为 `true`**；两种情况都不要自动应用 |
+| `finishReason` | `stop` / `length` 等，缺省为 `stop`（不会为 `null`）；**总超时不会走到 `done`**，而是发 `error`（`retryable=true`） |
 | `model` | 请求的模型 |
 | `upstreamModel` | 上游实际返回的模型，可能为 `null` |
 
@@ -481,12 +512,17 @@ meta → (reasoning | delta)* → ping* → done
 常见文案：
 
 - `AI 服务鉴权失败，请联系管理员`（上游 401/403，不可重试）
-- `AI 服务额度不足，请联系管理员`（上游 402）
-- `AI 服务繁忙，请稍后重试`（上游 429/5xx，可重试）
+- `AI 服务额度不足，请联系管理员`（上游 402，不可重试）
+- `AI 服务繁忙，请稍后重试`（上游 429，可重试）
+- `AI 服务暂不可用，请稍后重试`（上游 5xx，可重试）
+- `AI 服务无法处理本次请求，请调整内容后重试`（上游 400，不可重试）
+- `AI 服务调用失败，请稍后重试`（上游其它状态码，不可重试）
 - `AI 服务响应超时，请稍后重试`（可重试）
 - `AI 服务连接失败，请稍后重试`（可重试）
 - `AI 生成超时（超过 180 秒），请重试`（`code=1200`、`retryable=true`；**总超时按错误处理**，不会再发 `done`）
-- `模型输出达到长度上限，未能返回可用内容…`（`code=1200`，可缩小需求后重试）
+- `模型输出达到长度上限（max_tokens=…），未能返回可用内容；请缩小需求范围…`（`code=1200`，可缩小需求后重试）
+- `模型未返回内容，请稍后重试`（上游正常结束但正文为空）
+- `AI 服务异常`（`code=5000`，不可重试，属服务端未预期错误）
 
 > SSE 阶段的错误不会再变成 JSON；收到 `error` 后应按终止事件处理，不要继续等 `done`。
 
@@ -548,7 +584,8 @@ export interface AiDoneResult {
   type: 'full' | 'raw'
   /** 页面场景：PageSchema 对象；结构化场景：场景结果对象；mock_generate 可能是数组 */
   schema?: Record<string, unknown> | unknown[]
-  explanation?: string | null
+  /** 始终是字符串；模型没给时为 "" */
+  explanation: string
   warnings: string[]
   parseOk: boolean
   validated: false
@@ -824,8 +861,8 @@ await streamAiChat(
 
 ### 6.2 性能建议
 
-- `delta` 可能非常密集（实测一次生成有 100–220 个 delta 帧）。
-  不要每帧触发整页重渲染；用 `requestAnimationFrame` / 50ms 节流批量更新文本。
+- `delta` 默认已被后端限速（约 150 字符/秒），但大结果在延迟预算用完后会成块下发。
+  仍建议用 `requestAnimationFrame` / 50ms 节流批量更新文本，不要每帧触发整页重渲染。
 - `reasoning` 可能比正文还长，UI 应限制高度并折叠。
 - **只解析一次 JSON**：在 `done` 里拿 `result.schema`，不要每帧 `JSON.parse(answer)`。
 
@@ -956,6 +993,8 @@ function validateComponentTypes(
 4. **词表约束**：`style_generate` 的 `tokens` key 必须属于样式集已有 Token 词表，只应用非默认值；
    颜色必须是 `#rrggbb`。
 5. `mock_generate` 的结果是**数据本体**，可能是数组；不要期望 `{ items: ... }` 包装。
+6. `api_generate` / `variable_generate` / `dict_generate` 在管理端（数据源 / 变量 / 字典）返回
+   **单个对象**，不是页面侧的 `{ api }` / `{ variables }` / `{ dicts }` 包装；按入口区分校验。
 
 各场景最低校验：
 
@@ -964,7 +1003,17 @@ type SceneValidator = (result: unknown, context: Record<string, unknown>) => str
 
 const validators: Record<string, SceneValidator> = {
   api_generate(result, ctx) {
-    const r = result as { api?: any }
+    const r = result as any
+    // 管理端数据源模式：单个对象（context 含 dataSourceSchema / currentDataSource 等）
+    if (!r?.api && (r?.code || r?.sourceType || (ctx as any).dataSourceSchema)) {
+      const errors: string[] = []
+      if (!r?.code) errors.push('数据源缺少 code')
+      if (!r?.name) errors.push('数据源缺少 name')
+      if (!r?.sourceType) errors.push('数据源缺少 sourceType')
+      if (r?.method && !['GET', 'POST'].includes(r.method)) errors.push('method 只允许 GET/POST')
+      return errors
+    }
+    // 页面接口模式
     const errors: string[] = []
     if (!r?.api || typeof r.api !== 'object') errors.push('缺少 api')
     if (r?.api?.method && !['GET', 'POST'].includes(r.api.method)) errors.push('method 只允许 GET/POST')
@@ -981,7 +1030,8 @@ const validators: Record<string, SceneValidator> = {
   },
   contract_generate(result, ctx) {
     const notes = (result as { notes?: Array<{ path?: string; value?: unknown }> })?.notes ?? []
-    const knownPaths = new Set((ctx as { paths?: string[] }).paths ?? [])
+    const rawPaths = ((ctx as any).paths ?? []) as Array<string | { path: string }>
+    const knownPaths = new Set(rawPaths.map(p => (typeof p === 'string' ? p : p.path)))
     return notes
       .filter(n => !n.path || (knownPaths.size > 0 && !knownPaths.has(n.path)))
       .map(n => `未命中的路径：${n.path}`)
@@ -997,11 +1047,30 @@ const validators: Record<string, SceneValidator> = {
     const r = result as { actions?: unknown[] }
     return Array.isArray(r?.actions) ? [] : ['缺少 actions 数组']
   },
-  variable_generate(result) {
-    return Array.isArray((result as { variables?: unknown[] })?.variables) ? [] : ['缺少 variables 数组']
+  variable_generate(result, ctx) {
+    const r = result as any
+    // 管理端模块变量：单个对象，字段是 code / valueType
+    if (!Array.isArray(r?.variables) && ((ctx as any).currentVariable || (ctx as any).modules)) {
+      const errors: string[] = []
+      if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(r?.code ?? '')) errors.push('code 不是合法标识符')
+      if (!['string', 'number', 'boolean', 'object'].includes(r?.valueType)) errors.push('valueType 非法')
+      if (r && 'value' in r && !valueTypeMatches(r.valueType, r.value)) errors.push('value 与 valueType 不匹配')
+      return errors
+    }
+    return Array.isArray(r?.variables) ? [] : ['缺少 variables 数组']
   },
-  dict_generate(result) {
-    return Array.isArray((result as { dicts?: unknown[] })?.dicts) ? [] : ['缺少 dicts 数组']
+  dict_generate(result, ctx) {
+    const r = result as any
+    // 管理端数据字典：单个对象，字段是 dictType / dictTypeName
+    if (!Array.isArray(r?.dicts) && ((ctx as any).currentDict || (ctx as any).modules)) {
+      const errors: string[] = []
+      if (!r?.dictType) errors.push('缺少 dictType')
+      if (!r?.dictTypeName) errors.push('缺少 dictTypeName')
+      const codes = (r?.items ?? []).map((i: any) => i?.code)
+      if (new Set(codes).size !== codes.length) errors.push('items.code 重复')
+      return errors
+    }
+    return Array.isArray(r?.dicts) ? [] : ['缺少 dicts 数组']
   },
   page_diagnose(result) {
     const r = result as { summary?: string; findings?: unknown[] }
@@ -1011,6 +1080,21 @@ const validators: Record<string, SceneValidator> = {
     const r = result as { tokens?: Record<string, unknown> }
     return r?.tokens && typeof r.tokens === 'object' ? [] : ['缺少 tokens']
   },
+}
+
+function valueTypeMatches(type: string, value: unknown): boolean {
+  switch (type) {
+    case 'string':
+      return typeof value === 'string'
+    case 'number':
+      return typeof value === 'number'
+    case 'boolean':
+      return typeof value === 'boolean'
+    case 'object':
+      return value !== null && typeof value === 'object'
+    default:
+      return false
+  }
 }
 ```
 
@@ -1068,6 +1152,7 @@ POST {baseURL}/api/ai/conversations/list
 
 - 只返回当前登录用户的会话，按 `lastMessageAt` 倒序。
 - `pageSize` 最大 100，默认 20。
+- 新建会话的标题自动取首条 `message` 压缩空白后的前 30 个字符（为空则为 `新会话`），之后可通过改名接口覆盖。
 
 ### 8.2 会话详情
 
@@ -1168,7 +1253,7 @@ POST {baseURL}/api/ai/conversations/delete
 { "id": "6adf..." }
 ```
 
-- 标题最长 100 字。
+- 标题不能为空，最长 100 字符（超长返回 `1001`）；服务端会去掉首尾空白。
 - 删除是软删；消息保留但不再可访问（详情返回 `1100`）。
 - 两个接口成功时 `data` 为 `null`，只判断 `code === 0`。
 
@@ -1180,24 +1265,27 @@ POST {baseURL}/api/ai/conversations/delete
 
 | 阶段 | 表现 | 处理 |
 | --- | --- | --- |
-| 发出 `meta` 之前 | `Content-Type: application/json`，body 是 `R` | 按 `code` 处理；**请求未产生用户消息**，可安全重试 |
+| 发出 `meta` 之前 | `Content-Type: application/json`，body 是 `R` | 按 `code` 处理；校验/配额类错误发生在保存用户消息之前，可直接重试 |
 | 发出 `meta` 之后 | SSE `error` 事件 | 展示 `message`；用户消息已保存，重试会产生一条新的用户消息 |
 
 ### 9.2 错误分类
 
 | `code` | 场景 | 前端动作 |
 | --- | --- | --- |
-| `1001` | 参数/上下文超限 | 提示 `message`，修正输入 |
+| `1001` | 参数/上下文超限、scene 未注册 | 提示 `message`，修正输入 |
 | `1002` | 未认证/token 过期 | 刷新 token 后重试一次；失败则登出 |
 | `1100` | 会话不存在/非本人 | 清空当前 `conversationId`，按新会话重试 |
-| `1200` | AI 未启用/配额/单流锁/上游繁忙 | 展示 `message`；`retryable` 为 true 时可重试 |
+| `1200` | AI 未启用/未配置密钥/配额/单流锁/场景不一致/上游繁忙 | 展示 `message`；`retryable` 为 true 时可重试 |
 | `5000` | 服务端内部异常 | 提示稍后重试 |
+
+流开始前的 `1200` 是**业务限制**，不是偶发故障，具体文案见 §4.1；不要自动无限重试，
+按提示让用户等待（单流锁/额度）或联系管理员（未启用/未配置密钥）。
 
 > 1002 的刷新逻辑：AI 接口没有 `/api/auth/exchange` 那种双语义，直接按“token 过期”处理即可。
 
 ### 9.3 重试注意
 
-- **流开始前失败**：`meta` 没到，后端未保存用户消息，可以直接用同一请求体重试。
+- **流开始前失败**：校验/配额错误在保存用户消息之前发生，可以直接用同一请求体重试。
 - **流开始后失败**（收到 `meta` 或部分 `delta` 后）：
   - 用户消息已经写入 Mongo；
   - 用同样的 `message` 重试，会在历史里多出一条用户消息；
@@ -1426,7 +1514,14 @@ export interface AiConfig {
   defaultModel: string
   models: string[]
   scenes: AiConfigScene[]
-  stream: { heartbeatSeconds: number; timeoutSeconds: number }
+  stream: {
+    heartbeatSeconds: number
+    timeoutSeconds: number
+    throttleEnabled: boolean
+    chunkChars: number
+    intervalMs: number
+    maxExtraDelayMs: number
+  }
   limits: {
     maxInputChars: number
     maxContextBytes: number

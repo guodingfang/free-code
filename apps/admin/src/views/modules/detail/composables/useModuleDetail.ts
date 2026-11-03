@@ -6,19 +6,23 @@ import type {
   EnvKey,
   ModuleItem,
   ModuleVariable,
+  PageMeta,
   RequestInterceptors,
   StyleSet,
 } from '@free-code/types';
-import { ENV_KEYS } from '@free-code/types';
+import { ENV_KEYS, readModuleEnv } from '@free-code/types';
 import {
   getComponentListApi,
   getDataSourceListApi,
   getDictListApi,
   getModuleDetailApi,
+  getPageListApi,
   getStyleSetListApi,
   getVariableListApi,
 } from '@/api';
 import { confirmDelete } from '@/utils/confirm';
+import { fetchPageEnvPointers } from '@/views/pages/envPointers';
+import type { PageEnvPointerRow } from '@/views/pages/envPointers';
 import type { BasicForm, EnvForm, SectionKey } from '../types';
 import { clone, emptyEnv } from '../utils';
 
@@ -39,7 +43,7 @@ export function useModuleDetail(moduleId: string) {
   const activeEnv = ref<EnvKey>('dev');
   const envForm = reactive<Record<EnvKey, EnvForm>>({
     dev: emptyEnv(),
-    stg: emptyEnv(),
+    test: emptyEnv(),
     pre: emptyEnv(),
     prd: emptyEnv(),
   });
@@ -49,6 +53,12 @@ export function useModuleDetail(moduleId: string) {
 
   const dictList = ref<DictItem[]>([]);
   const dictLoading = ref(false);
+
+  const pages = ref<PageMeta[]>([]);
+  const pageLoading = ref(false);
+  /** 页面分区的「发布信息」列：PageMeta 没有环境字段，按页面逐条查版本记录 */
+  const pageEnvPointers = ref<Record<string, PageEnvPointerRow[]>>({});
+  const pageEnvPointersLoading = ref(false);
 
   const styleSets = ref<StyleSet[]>([]);
   const styleSetLoading = ref(false);
@@ -78,7 +88,7 @@ export function useModuleDetail(moduleId: string) {
       basicForm.icon = module.icon || '';
       styleSetIds.value = [...(module.styleSetIds || [])];
       ENV_KEYS.forEach((envKey) => {
-        const env = module.envs?.[envKey];
+        const env = readModuleEnv(module.envs, envKey);
         envForm[envKey].apiPrefix = env?.apiPrefix || '';
         envForm[envKey].baseUrl = env?.baseUrl || '';
         envForm[envKey].timeout = env?.timeout;
@@ -102,6 +112,32 @@ export function useModuleDetail(moduleId: string) {
       /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
     } finally {
       dictLoading.value = false;
+    }
+  };
+
+  /** 发布信息要逐页查版本记录，按需加载：打开模块详情时不该先打出一串请求 */
+  let pageEnvPointersRequested = false;
+  const loadPageEnvPointers = async () => {
+    if (pageEnvPointersRequested) return;
+    pageEnvPointersRequested = true;
+    pageEnvPointersLoading.value = true;
+    try {
+      pageEnvPointers.value = await fetchPageEnvPointers(pages.value.map((page) => String(page.id)));
+    } finally {
+      pageEnvPointersLoading.value = false;
+    }
+  };
+
+  const loadPages = async () => {
+    pageLoading.value = true;
+    try {
+      const { list } = await getPageListApi({ moduleId, page: 1, pageSize: 100 });
+      // 后端 PageListDTO 支持 moduleId 前会忽略该参数并返回全量，这里按模块兜底过滤，避免串入其它模块页面
+      pages.value = list.filter((page) => String(page.moduleId) === moduleId);
+    } catch {
+      /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
+    } finally {
+      pageLoading.value = false;
     }
   };
 
@@ -186,6 +222,10 @@ export function useModuleDetail(moduleId: string) {
     interceptorDraft,
     dictList,
     dictLoading,
+    pages,
+    pageLoading,
+    pageEnvPointers,
+    pageEnvPointersLoading,
     styleSets,
     styleSetLoading,
     styleSetIds,
@@ -200,6 +240,8 @@ export function useModuleDetail(moduleId: string) {
     availableStyleSets,
     load,
     loadDicts,
+    loadPages,
+    loadPageEnvPointers,
     loadStyleSets,
     loadDataSources,
     loadComponents,

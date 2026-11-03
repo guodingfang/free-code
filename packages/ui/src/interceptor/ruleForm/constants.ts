@@ -8,7 +8,7 @@ export interface WhenPreset {
 export const WHEN_PRESETS: WhenPreset[] = [
   { value: '', label: '始终生效（默认）' },
   { value: "{{env === 'dev'}}", label: '仅开发环境 (env=dev)' },
-  { value: "{{env === 'stg'}}", label: '仅测试环境 (env=stg)' },
+  { value: "{{env === 'test'}}", label: '仅测试环境 (env=test)' },
   { value: "{{env === 'pre'}}", label: '仅预发布环境 (env=pre)' },
   { value: "{{env === 'prd'}}", label: '仅生产环境 (env=prd)' },
   { value: "{{env !== 'prd'}}", label: '非生产环境 (env≠prd)' },

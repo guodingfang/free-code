@@ -5,9 +5,8 @@ import { updateComponentApi } from '@/api';
 import { Button, Dialog } from '@free-code/ui';
 
 const VISIBILITY_OPTIONS: { label: string; value: ComponentVisibility }[] = [
-  { label: '平台内置', value: 'platform' },
-  { label: '团队共享', value: 'shared' },
-  { label: '模块私有', value: 'module' },
+  { label: '公开', value: 'public' },
+  { label: '私有', value: 'private' },
 ];
 
 /** 组合组件元数据编辑弹窗（content 由编辑器「存为组合组件」构建，管理端只改元数据） */
@@ -24,7 +23,7 @@ export default defineComponent({
       code: '',
       name: '',
       moduleId: '',
-      visibility: 'module' as ComponentVisibility,
+      visibility: 'private' as ComponentVisibility,
       description: '',
     });
     const submitting = ref(false);
@@ -38,7 +37,7 @@ export default defineComponent({
         form.code = component?.code || '';
         form.name = component?.name || '';
         form.moduleId = component?.moduleId || '';
-        form.visibility = component?.visibility || 'module';
+        form.visibility = component?.visibility || 'private';
         form.description = component?.description || '';
       },
     );

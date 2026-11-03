@@ -1,4 +1,11 @@
-import { DEFAULT_ENV, isEnvKey, type ApiDefinition, type EnvKey, type ModuleEnvConfig } from '@free-code/types';
+import {
+  DEFAULT_ENV,
+  isEnvKey,
+  readModuleEnv,
+  type ApiDefinition,
+  type EnvKey,
+  type ModuleEnvConfig,
+} from '@free-code/types';
 
 /**
  * 环境与地址解析（纯函数）。负责三层里的两层：页面 env → 选多环境 url；
@@ -24,7 +31,7 @@ export function resolveModuleEnv(
 ): ModuleEnvConfig | undefined {
   if (!envs) return undefined;
   const activeEnv = resolveActiveEnv(explicit);
-  return envs[isEnvKey(activeEnv) ? activeEnv : DEFAULT_ENV];
+  return readModuleEnv(envs, isEnvKey(activeEnv) ? activeEnv : DEFAULT_ENV);
 }
 
 /**
@@ -50,11 +57,16 @@ export function resolveRequestModuleId(
   return pageModuleId;
 }
 
-/** 依据当前环境在多环境 url 中选取（stg/pre/prd），未匹配回退 url（dev 与未知值都走基础地址） */
+/** 历史页面把测试环境 URL 存在 `stgApi`，读时兼容；重新保存后收敛为 `testApi` */
+function legacyTestApi(definition: ApiDefinition): string | undefined {
+  return (definition as ApiDefinition & { stgApi?: string }).stgApi;
+}
+
+/** 依据当前环境在多环境 url 中选取（test/pre/prd），未匹配回退 url（dev 与未知值都走基础地址） */
 export function resolveEnvUrl(definition: ApiDefinition, env?: string): string {
   const activeEnv = resolveActiveEnv(env);
   const map: Record<string, string | undefined> = {
-    stg: definition.stgApi,
+    test: definition.testApi ?? legacyTestApi(definition),
     pre: definition.preApi,
     prd: definition.prdApi,
   };

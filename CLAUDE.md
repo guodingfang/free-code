@@ -29,7 +29,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 pnpm dev             # 所有应用 (turbo run dev)
 pnpm dev:editor      # 编辑器，端口 9538
 pnpm dev:renderer    # 渲染器 demo，端口 9540
-pnpm dev:renderer-micro # 乾坤子应用开发 harness，端口 9542
+pnpm dev:renderer-micro # 乾坤子应用，端口 9542（父应用 entry 指向 http://<host>:9542，页面走 /<pageId>/ 路由）
 pnpm dev:admin       # 管理端
 pnpm dev:handbook    # 组件说明手册
 pnpm build           # 构建所有应用（含 renderer-micro）
@@ -50,12 +50,12 @@ apps/
 ├── admin                 # PC 管理端：登录/页面与回收站/组件/模块/模板/资产(字典·样式集·数据源·变量)/系统(用户·角色·菜单·日志·设置)
 ├── editor                # 编辑器（设计时，核心应用）
 ├── renderer              # 渲染器站点（运行时跑已保存的页面）
-├── renderer-micro        # 页面作为乾坤子应用的入口（ESM lib + classic loader）
+├── renderer-micro        # 页面作为乾坤子应用（vite-plugin-qiankun；router 按路由参数 /<pageId>/ 取页面）
 └── handbook              # 组件说明手册（所有组件的说明 + 实时示例）
 
 packages/
 ├── components            # 组件库 + 递归渲染引擎 FreeRender + 事件分发 + Effects + 组件注册表
-├── renderer              # RendererRoot（桶入口）+ runtime 子入口：页面/模块/样式集取数 + 平台请求客户端
+├── renderer              # RendererRoot（桶入口）+ runtime 子入口：发布快照/页面/模块/样式集取数 + 平台请求客户端
 ├── store                 # Pinia：page / editor / data / variable / dict / component / user / counter
 ├── types                 # 全部 TS 类型定义（含页面 Schema、ApiDefinition、RuntimeSelfCheckProbe 等）
 ├── ui                    # 通用 UI：Tabs / Panel / Dialog / Form / Card / Themes / CodeEditor / ContractEditor / JsonViewer / 拦截器面板
@@ -283,6 +283,8 @@ RendererRoot (packages/renderer)
 - `@free-code/*` → workspace 包
 - 各 app 的 API client 放各自 `src/api/*`（非共享包）：admin / editor / renderer 各一套 `request.ts` + 领域模块
 - 渲染器的页面 / 模块 / 样式集取数在 `@free-code/renderer/runtime`：独立站点与乾坤子应用共用；`@free-code/renderer` 桶入口只导出 `RendererRoot`，不要往桶里加请求客户端（handbook 只做静态渲染）
+  - 渲染器（renderer / renderer-micro）页面取数只有 `GET /pages/published`：不带 env = 生产（匿名，`publicRendererRequestClient`）；`env=dev|test|pre` 需登录态（`authorizedPublicRendererRequestClient`，只注入令牌不换牌）
+  - `env=dev` 返回当前工作副本（未发布也能预览），其余环境返回对应发布快照；编辑器 / 管理端预览按版本指针给出可选环境，开发环境始终可选
 - 编辑器 vite.config 额外把 `@free-code/ui/src` 别名指向源码，实现 monaco 按需加载
 
 ## 关键工具模块
@@ -380,4 +382,6 @@ RendererRoot (packages/renderer)
 | `editor-bootstrap-backend.md` | 编辑器启动与后端引导 |
 | `style-set-new-energy-shaanxi.md` | 新能源陕西样式集 |
 | `component-splitting-refactor-plan.md` | 组件拆分重构计划 |
-| `qiankun-child-app-design.md` | 页面作为乾坤子应用：页面级开关、MicroProps、独立子应用 `apps/renderer-micro`、ESM + classic loader 构建、父应用接入 |
+| `qiankun-child-app-design.md` | 页面作为乾坤子应用：页面级开关、MicroProps、独立子应用 `apps/renderer-micro`、vite-plugin-qiankun 构建、父应用接入 |
+| `page-template-module-binding-design.md` | 页面模板与模块归属：模板记录归属模块、跨模块实例化的资源策略、模板预览 / 编辑、发布快照约束 |
+| `页面多环境部署-前端对接.md` | 页面环境（test / pre / prod）：publish / deploy / offline / versions 契约、各环境发布快照鉴权、管理端与渲染器前端适配 |

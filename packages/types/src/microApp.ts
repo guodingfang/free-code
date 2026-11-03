@@ -2,8 +2,8 @@
  * 页面作为乾坤子应用对外提供服务时的页面级配置。
  *
  * 这里只保留运行时真正消费的两项；入口地址、应用名与允许来源都属于部署层：
- * - 共享入口：固定 `free-code-renderer`，父应用通过 props.pageId 选页；
- * - 每页入口：部署层按页生成入口 HTML，把 appName / pageId 注入 `__FREE_CODE_MICRO_*` 全局变量。
+ * - 共享入口：部署根的一份 index.html（vite-plugin-qiankun），应用名固定 `free-code-renderer`；
+ * - 选页：地址里的 `/<pageId>` 由子应用 router 解析（也兼容 props.pageId）。
  */
 export type MicroAppThemeMode = 'inherit' | 'light' | 'dark';
 
@@ -33,7 +33,7 @@ export function isMicroAppEnabled(source?: MicroAppConfigSource | null): boolean
   return source?.microApp?.enabled === true;
 }
 
-/** 每页入口的应用名约定；共享入口不走这个函数（固定 DEFAULT_MICRO_APP_NAME）。 */
+/** 按页部署多个应用时的应用名约定；共享入口固定 `DEFAULT_MICRO_APP_NAME`，不走这个函数。 */
 export function resolveMicroAppPageName(pageId: string): string {
   return pageId ? `free-code-page-${pageId}` : DEFAULT_MICRO_APP_NAME;
 }

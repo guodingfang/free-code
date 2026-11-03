@@ -1,8 +1,11 @@
 import { defineComponent } from 'vue';
-import { ElTooltip } from 'element-plus';
-import { Eye, Palette, Rocket, Save, Sparkles } from '@free-code/icons';
+import type { PropType } from 'vue';
+import { ElDropdown, ElDropdownItem, ElDropdownMenu, ElTooltip } from 'element-plus';
+import { ChevronDown, Eye, Palette, Rocket, Save, Sparkles } from '@free-code/icons';
 import { Button, IconButton } from '@free-code/ui';
 import { ThemesPopover } from '@free-code/ui/src/Themes';
+import { PREVIEW_ENV_LABELS, PREVIEW_ENVS } from '@free-code/types';
+import type { PreviewEnv } from '@free-code/types';
 import UserChip from './UserChip';
 import { dividerClass } from '../styles';
 
@@ -28,6 +31,11 @@ export default defineComponent({
       type: Boolean,
       default: false,
     },
+    /** 可预览环境；开发环境始终在内，其余由版本指针决定 */
+    previewEnvs: {
+      type: Array as PropType<PreviewEnv[]>,
+      default: () => ['dev'],
+    },
   },
   emits: ['preview', 'save', 'publish', 'openAssistant'],
   setup(props, { emit }) {
@@ -35,11 +43,26 @@ export default defineComponent({
       <div class={actionsClass}>
         {props.pageId ? (
           <>
-            <ElTooltip content="在新窗口预览页面" placement="bottom" show-after={300}>
-              <Button icon={Eye} onClick={() => emit('preview')}>
-                预览
-              </Button>
-            </ElTooltip>
+            {/* 预览按环境分：dev 读当前工作副本，test / pre / prod 读各自发布快照 */}
+            <ElDropdown trigger="click" onCommand={(env: string) => emit('preview', env as PreviewEnv)}>
+              {{
+                default: () => (
+                  <Button icon={Eye}>
+                    预览
+                    <ChevronDown size={14} />
+                  </Button>
+                ),
+                dropdown: () => (
+                  <ElDropdownMenu>
+                    {PREVIEW_ENVS.map((env) => (
+                      <ElDropdownItem key={env} command={env} disabled={!props.previewEnvs.includes(env)}>
+                        {PREVIEW_ENV_LABELS[env]}环境
+                      </ElDropdownItem>
+                    ))}
+                  </ElDropdownMenu>
+                ),
+              }}
+            </ElDropdown>
             <ElTooltip content="保存页面（Ctrl / Cmd + S）" placement="bottom" show-after={300}>
               <Button icon={Save} loading={props.saving} disabled={props.publishing} onClick={() => emit('save')}>
                 保存

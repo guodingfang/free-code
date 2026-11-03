@@ -1,0 +1,9 @@
+.el-message.el-message.is-center {
+  left: 50%;
+  right: auto;
+  margin: 0;
+}
+
+.el-message.el-message.is-center:not(.el-message-fade-enter-from) {
+  transform: translateX(-50%);
+}

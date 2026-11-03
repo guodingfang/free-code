@@ -1,9 +1,11 @@
-import { ref, toRaw } from 'vue';
+import { onMounted, ref, toRaw } from 'vue';
 import { useRoute } from 'vue-router';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { openWithTicket } from '@free-code/utils/authTicket';
+import { resolvePreviewEnvs } from '@free-code/types';
+import type { PreviewEnv } from '@free-code/types';
 import { usePageStore, useUserStore } from '@free-code/store';
-import { publishPageApi, savePageSchemaApi } from '@/api';
+import { getPageVersionsApi, publishPageApi, savePageSchemaApi } from '@/api';
 
 /** 预览跳转 renderer（管理端同源路径经 vite proxy；独立启动走环境变量配置的绝对地址） */
 const rendererBase = (import.meta.env.VITE_RENDERER_URL as string) || 'http://192.168.9.123:9540';
@@ -20,6 +22,26 @@ export const usePageActions = () => {
 
   const saving = ref(false);
   const publishing = ref(false);
+  /** 可预览环境：开发环境始终可用，其余看版本记录里是否有环境指针 */
+  const previewEnvs = ref<PreviewEnv[]>(['dev']);
+
+  /**
+   * 未发布的页面没有任何环境指针，此时只留开发环境。
+   * 版本记录取不到也按「只有开发」处理：宁可少给选项，也不打开一个没部署过的环境。
+   */
+  const loadPreviewEnvs = async () => {
+    if (!pageId) return;
+    try {
+      const versions = await getPageVersionsApi(pageId);
+      previewEnvs.value = resolvePreviewEnvs(versions.flatMap((version) => version.envs));
+    } catch {
+      previewEnvs.value = ['dev'];
+    }
+  };
+
+  onMounted(() => {
+    void loadPreviewEnvs();
+  });
 
   /** 保存：序列化画布真值写回工作副本 */
   const handleSave = async () => {
@@ -56,9 +78,10 @@ export const usePageActions = () => {
     }
     publishing.value = true;
     try {
-      const meta = await publishPageApi(pageId, userStore.name);
-      if (meta) ElMessage.success(`已发布 v${meta.version}`);
-      else ElMessage.error('发布失败');
+      const published = await publishPageApi(pageId);
+      ElMessage.success(published.version === null ? '已发布' : `已发布 v${published.version}`);
+      // 发布默认落生产环境指针，预览选项要随即放开
+      void loadPreviewEnvs();
     } catch {
       // 传输层错误已由 errorMessageResponseInterceptor 提示
     } finally {
@@ -67,14 +90,18 @@ export const usePageActions = () => {
   };
 
   /**
-   * 预览：带票据打开 renderer。
+   * 预览：带票据打开 renderer。`env=dev` 是当前工作副本（没发布也能看），
+   * 其余环境走发布快照，只有被版本指针指向时才在菜单里可选。
    * editor 此刻自己已持 token，具备申领资格，所以直接用自己的 store 申领、不绕 admin；
-   * 申领失败会降级为不带票据打开（渲染器两条轨道都能跑）。
+   * 申领失败会降级为不带票据打开（dev 需要登录态，其余环境按匿名读）。
    */
-  const handlePreview = () => {
+  const handlePreview = (env: PreviewEnv = 'dev') => {
     if (!pageId) return;
-    void openWithTicket(`${rendererBase}/renderer?pageId=${pageId}`, () => userStore.requestTicket('renderer'));
+    const envQuery = env === 'prod' ? '' : `&env=${env}`;
+    void openWithTicket(`${rendererBase}/renderer?pageId=${pageId}${envQuery}`, () =>
+      userStore.requestTicket('renderer'),
+    );
   };
 
-  return { pageId, saving, publishing, handleSave, handlePublish, handlePreview };
+  return { pageId, saving, publishing, previewEnvs, handleSave, handlePublish, handlePreview };
 };

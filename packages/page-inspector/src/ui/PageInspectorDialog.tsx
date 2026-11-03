@@ -84,7 +84,7 @@ export default defineComponent({
       type: Array as PropType<PageInspectorStyleSet[]>,
       default: undefined,
     },
-    /** 当前生效的请求环境（dev / stg / prd），运行时自检的预检卡展示用 */
+    /** 当前生效的请求环境（dev / test / prd），运行时自检的预检卡展示用 */
     runtimeEnv: {
       type: String,
       default: '',

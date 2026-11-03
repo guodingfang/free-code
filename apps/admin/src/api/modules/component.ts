@@ -1,12 +1,19 @@
 import type { ComponentAsset, ComponentListResult, ComponentStatus } from '@free-code/types';
 import { requestClient } from '@/api/request';
 import type { WirePage } from '../normalize';
-import { toNumber, toStringId, withTotal } from '../normalize';
+import {
+  toComponentVisibility,
+  toEnabledStatus,
+  toEnabledStatusCode,
+  toNumber,
+  toStringId,
+  withTotal,
+} from '../normalize';
 
 export namespace ComponentApi {
   /**
-   * 后端 PgComponent：status / visibility 与域枚举的对应关系规格未给（不猜），version 是 string；
-   * 没有 content，只有 contentRef 且无接口取回子树。
+   * 后端 PgComponent：status 是 integer（1 启用 / 0 停用，见 /v3/api-docs）、visibility 是 public/private，
+   * version 是 string；没有 content，只有 contentRef 且无接口取回子树。
    */
   export interface PgComponent {
     id: number | string;
@@ -23,7 +30,7 @@ export namespace ComponentApi {
     updatedAt: string;
   }
 
-  /** status / visibility / includeContent 后端不认（GenericListDTO 只有 page/pageSize/keyword/moduleId），且 status 映射未知无法入口补筛。 */
+  /** status / visibility / includeContent 后端不认（GenericListDTO 只有 page/pageSize/keyword/moduleId），无法入口补筛。 */
   export interface ListQuery {
     keyword?: string;
     page: number;
@@ -43,15 +50,15 @@ export namespace ComponentApi {
   }
 }
 
-/** 入口收敛：version string → number（否则数值比较变字符串拼接）、id/moduleId → string（比较需同型）；status/visibility 映射未知，原样透传。 */
+/** 入口收敛：version string → number（否则数值比较变字符串拼接）、id/moduleId → string（比较需同型）、status/visibility → 域枚举。 */
 function toComponentItem(component: ComponentApi.PgComponent): ComponentAsset {
   return {
     ...component,
     id: toStringId(component.id),
     moduleId: toStringId(component.moduleId),
     version: toNumber(component.version),
-    visibility: component.visibility as unknown as ComponentAsset['visibility'],
-    status: component.status as unknown as ComponentStatus,
+    visibility: toComponentVisibility(component.visibility),
+    status: toEnabledStatus(component.status),
   };
 }
 
@@ -76,9 +83,9 @@ export async function updateComponentApi(id: string, partial: Partial<ComponentA
   return toComponentItem(await requestClient.post<ComponentApi.PgComponent>('/components/update', body));
 }
 
-/** 状态机动作走 update，publish 时 version+1；送前端枚举字符串而 PG status 是 integer，后端如何处理未实测。 */
+/** 启用 / 停用走 update；后端 status 是 integer，写方向要转回 1 / 0。 */
 export async function updateComponentStatusApi(id: string, status: ComponentStatus): Promise<ComponentAsset> {
-  const body: ComponentApi.WriteBody = { id, status };
+  const body: ComponentApi.WriteBody = { id, status: toEnabledStatusCode(status) };
   return toComponentItem(await requestClient.post<ComponentApi.PgComponent>('/components/update', body));
 }
 

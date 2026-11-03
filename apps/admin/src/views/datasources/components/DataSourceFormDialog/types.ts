@@ -15,7 +15,7 @@ export interface DataSourceForm {
   method: ApiMethod;
   timeout: number | undefined;
   baseApi: string;
-  stgApi: string;
+  testApi: string;
   preApi: string;
   prdApi: string;
   headerRows: HeaderRow[];

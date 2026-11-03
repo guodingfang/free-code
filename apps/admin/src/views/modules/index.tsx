@@ -1,15 +1,39 @@
 import { defineComponent, reactive, ref, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { ElMessage, ElMessageBox, ElSpace, ElTag } from 'element-plus';
+import { Icon } from '@iconify/vue';
 import Plus from '~icons/lucide/plus';
-import type { ModuleItem, ModuleStatus } from '@free-code/types';
+import Settings2 from '~icons/lucide/settings-2';
+import Trash2 from '~icons/lucide/trash-2';
+import { ENV_KEYS, ENV_LABELS, ENV_SHORT_LABELS, readModuleEnv } from '@free-code/types';
+import type { EnvKey, ModuleEnvConfig, ModuleItem, ModuleStatus } from '@free-code/types';
 import { getModuleListApi, deleteModuleApi } from '@/api';
 import { VxeGridWrap, TableGrid, type ITableColumn } from '@free-code/plugins/vxe-grid';
 import { Button, Card, Page, Pagination, SearchForm, type FormSchemaItem } from '@free-code/ui';
+import { cn } from '@/utils/cn';
 import ModuleFormDialog from './components/ModuleFormDialog';
 
 const STATUS_LABEL: Record<string, string> = { enabled: '启用', disabled: '停用' };
 const STATUS_TAG: Record<ModuleStatus, 'success' | 'info'> = { enabled: 'success', disabled: 'info' };
+
+/** 环境只标出「有没有配过」，不在列表里摊开 apiPrefix / headers */
+const hasEnvConfig = (env?: ModuleEnvConfig): boolean =>
+  Boolean(env && (env.apiPrefix || env.baseUrl || env.timeout || (env.headers && Object.keys(env.headers).length)));
+
+/** 模块图标：支持 "ep:box" 这类 iconify 名称，否则退回首字 */
+function renderModuleIcon(row: any) {
+  const iconName = String(row.icon || '')
+    .trim()
+    .replace('/', ':');
+  if (/^[a-z0-9-]+:[a-z0-9-]+$/i.test(iconName)) return <Icon icon={iconName} />;
+  return (
+    <span>
+      {String(row.name || '模')
+        .trim()
+        .slice(0, 1)}
+    </span>
+  );
+}
 
 export default defineComponent({
   name: 'ModuleManage',
@@ -104,14 +128,19 @@ export default defineComponent({
       },
     ]);
 
+    // 固定列收窄，名称 / 描述用 minWidth 吸收宽屏剩余空间；总宽约 1150，1440 屏不会把时间列挤出可视区
     const columns: ITableColumn[] = [
-      { field: 'code', title: '模块编码', width: 200 },
-      { field: 'name', title: '模块名称', width: 200 },
-      { field: 'status', title: '状态', width: 90, slots: { default: 'status' } },
+      { field: 'code', title: '模块编码', width: 180 },
+      { field: 'name', title: '模块名称', minWidth: 150, align: 'left', slots: { default: 'name' } },
+      { field: 'status', title: '状态', width: 76, slots: { default: 'status' } },
       { field: 'leader', title: '负责人', width: 120, slots: { default: 'leader' } },
-      { field: 'description', title: '描述', minWidth: 200, align: 'left', slots: { default: 'description' } },
-      { field: 'updatedAt', title: '更新时间', width: 175 },
-      { field: 'action', title: '操作', width: 160, fixed: 'right', slots: { default: 'action' } },
+      { field: 'description', title: '描述', minWidth: 160, align: 'left', slots: { default: 'description' } },
+      { field: 'envs', title: '环境', width: 92, align: 'center', slots: { default: 'envs' } },
+      // TableGrid 按 column.field 匹配插槽名，插槽必须与 field 同名
+      { field: 'styleSetIds', title: '样式集', width: 68, align: 'center', slots: { default: 'styleSetIds' } },
+      { field: 'createdAt', title: '创建时间', width: 148 },
+      { field: 'updatedAt', title: '更新时间', width: 148 },
+      { field: 'action', title: '操作', width: 128, fixed: 'right', slots: { default: 'action' } },
     ];
 
     onMounted(load);
@@ -152,19 +181,67 @@ export default defineComponent({
               default: ({ dynamicColumns, dynamicData, dynamicOptions }: any) => (
                 <TableGrid columns={dynamicColumns} tableData={dynamicData} gridOptions={dynamicOptions}>
                   {{
+                    name: ({ row }: any) => (
+                      <div class="flex min-w-0 items-center gap-2">
+                        <span class="flex size-6 shrink-0 items-center justify-center rounded bg-background-emphasis text-[12px] font-medium text-foreground-secondary">
+                          {renderModuleIcon(row)}
+                        </span>
+                        <span class="truncate text-[13px] font-medium text-foreground-emphasis" title={row.name}>
+                          {row.name}
+                        </span>
+                      </div>
+                    ),
                     status: ({ row }: any) => (
                       <ElTag size="small" type={STATUS_TAG[row.status] || 'info'}>
                         {STATUS_LABEL[row.status] || row.status}
                       </ElTag>
                     ),
                     leader: ({ row }: any) => row.leader || '—',
-                    description: ({ row }: any) => <span class="text-left">{row.description || '—'}</span>,
+                    description: ({ row }: any) => (
+                      <span class="block truncate text-left" title={row.description}>
+                        {row.description || '—'}
+                      </span>
+                    ),
+                    envs: ({ row }: any) => {
+                      const envs = (row.envs || {}) as Partial<Record<EnvKey, ModuleEnvConfig>>;
+                      return (
+                        <div class="flex items-center justify-center gap-1">
+                          {ENV_KEYS.map((envKey) => {
+                            const configured = hasEnvConfig(readModuleEnv(envs, envKey));
+                            return (
+                              <span
+                                key={envKey}
+                                title={`${ENV_LABELS[envKey]}：${configured ? '已配置' : '未配置'}`}
+                                class={cn(
+                                  'inline-flex size-5 items-center justify-center rounded text-[10px] leading-none',
+                                  configured
+                                    ? 'bg-primary/15 font-medium text-primary'
+                                    : 'bg-background-emphasis text-foreground-secondary',
+                                )}
+                              >
+                                {ENV_SHORT_LABELS[envKey].slice(0, 1)}
+                              </span>
+                            );
+                          })}
+                        </div>
+                      );
+                    },
+                    styleSetIds: ({ row }: any) =>
+                      row.styleSetIds?.length ? (
+                        <ElTag size="small" type="info">
+                          {row.styleSetIds.length} 个
+                        </ElTag>
+                      ) : (
+                        <span class="text-foreground-secondary">—</span>
+                      ),
                     action: ({ row }: any) => (
                       <ElSpace>
                         <Button size="small" link type="primary" onClick={() => openDetail(row)}>
+                          <Settings2 />
                           配置
                         </Button>
                         <Button size="small" link type="danger" onClick={() => handleDelete(row)}>
+                          <Trash2 />
                           删除
                         </Button>
                       </ElSpace>

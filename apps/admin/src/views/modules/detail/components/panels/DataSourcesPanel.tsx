@@ -2,7 +2,7 @@ import { defineComponent } from 'vue';
 import type { PropType } from 'vue';
 import { ElTag } from 'element-plus';
 import type { DataSource } from '@free-code/types';
-import GridPanel from './GridPanel';
+import GridPanel from '@/components/DetailGridPanel';
 import { DATA_SOURCE_EMPTY_HINT, dataSourceColumns, sourceTypeLabel } from '../../constants';
 
 /** 模块级数据源分区 */

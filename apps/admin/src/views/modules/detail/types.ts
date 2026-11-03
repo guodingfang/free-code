@@ -17,7 +17,7 @@ export interface BasicForm {
 }
 
 export type SectionKey =
-  'basic' | 'env' | 'interceptors' | 'dicts' | 'stylesets' | 'datasources' | 'variables' | 'components';
+  'basic' | 'pages' | 'env' | 'interceptors' | 'dicts' | 'stylesets' | 'datasources' | 'variables' | 'components';
 
 export interface SectionDef {
   key: SectionKey;

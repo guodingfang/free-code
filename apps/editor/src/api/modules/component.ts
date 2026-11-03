@@ -1,10 +1,17 @@
 import type { ComponentAsset, ComponentAssetContent, ComponentListResult } from '@free-code/types';
 import { requestClient } from '@/api/request';
 import type { WirePage } from '../normalize';
-import { toNumber, toStringId, withTotal } from '../normalize';
+import {
+  toComponentVisibility,
+  toEnabledStatus,
+  toEnabledStatusCode,
+  toNumber,
+  toStringId,
+  withTotal,
+} from '../normalize';
 
 export namespace ComponentApi {
-  /** 后端 PgComponent：`version` 是 string，`id`/`moduleId` 是 integer；**没有 `content`**，只有 `contentRef`。 */
+  /** 后端 PgComponent：`version` 是 string，`id`/`moduleId` 是 integer，`status` 1 启用 / 0 停用；**没有 `content`**，只有 `contentRef`。 */
   export interface PgComponent {
     id: number | string;
     code: string;
@@ -32,7 +39,7 @@ export namespace ComponentApi {
 }
 
 /**
- * 入口收敛：`version` string→number（否则 `+1`/排序变成字符串拼接）；id/moduleId integer→string；`status` 映射未知，原样透传。
+ * 入口收敛：`version` string→number（否则 `+1`/排序变成字符串拼接）；id/moduleId integer→string；status/visibility → 域枚举。
  */
 function toComponentItem(component: ComponentApi.PgComponent): ComponentAsset {
   return {
@@ -40,17 +47,17 @@ function toComponentItem(component: ComponentApi.PgComponent): ComponentAsset {
     id: toStringId(component.id),
     moduleId: toStringId(component.moduleId),
     version: toNumber(component.version),
-    status: component.status as unknown as ComponentAsset['status'],
-    visibility: component.visibility as unknown as ComponentAsset['visibility'],
+    status: toEnabledStatus(component.status),
+    visibility: toComponentVisibility(component.visibility),
   };
 }
 
 /**
- * ⚠️ 已知缺口：后端忽略 `status` / `includeContent`（body 仅 page/pageSize/keyword/moduleId），会列出全部组合组件且拿不到 content 快照；前端无法补筛（status 映射未知）。
+ * ⚠️ 已知缺口：后端忽略 `status` / `includeContent`（body 仅 page/pageSize/keyword/moduleId），会列出全部组合组件且拿不到 content 快照。
  */
 export async function getPublishedComponentsApi(): Promise<ComponentListResult> {
   const page = await requestClient.post<WirePage<ComponentApi.PgComponent> | null>('/components/list', {
-    status: 'published',
+    status: toEnabledStatusCode('enabled'),
     includeContent: 1,
     page: 1,
     pageSize: 100,

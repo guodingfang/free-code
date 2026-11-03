@@ -1,4 +1,4 @@
-import type { TicketTarget } from '@free-code/types';
+import type { PreviewEnv, TicketTarget } from '@free-code/types';
 // 走子路径而不是 barrel：authTicket 零依赖，barrel 会把 pageApiClient / emotion 一起拖进 admin 的这个工具模块
 import { openWithTicket } from '@free-code/utils/authTicket';
 import { requestTicketApi } from '@/api';
@@ -28,12 +28,18 @@ export function openEditor(pageId: string) {
   void openWithTicket(`${editorUrl}/editor?pageId=${pageId}`, () => ticketFor('editor'));
 }
 
-/** **对外分享轨：返回值不含票据，也不得加**——票据 60s 一次性，复制出去必然失效。 */
-export function getPreviewUrl(pageId: string) {
-  return `${rendererUrl}/renderer?pageId=${pageId}`;
+/**
+ * **对外分享轨：返回值不含票据，也不得加**——票据 60s 一次性，复制出去必然失效。
+ * prod 是后端默认值，URL 省略 env：存量分享链接的匿名读取行为保持不变。
+ * dev 是当前工作副本，渲染器同样只走 `/pages/published`。
+ */
+export function getPreviewUrl(pageId: string, env: PreviewEnv = 'dev') {
+  return env === 'prod'
+    ? `${rendererUrl}/renderer?pageId=${pageId}`
+    : `${rendererUrl}/renderer?pageId=${pageId}&env=${env}`;
 }
 
-/** 内部预览：当场开窗，带票据（与上面的「复制分享」是两回事） */
-export function openPreview(pageId: string) {
-  void openWithTicket(getPreviewUrl(pageId), () => ticketFor('renderer'));
+/** 内部预览：当场开窗，带票据（与上面的「复制分享」是两回事）；dev / test / pre 需要登录态 */
+export function openPreview(pageId: string, env: PreviewEnv = 'dev') {
+  void openWithTicket(getPreviewUrl(pageId, env), () => ticketFor('renderer'));
 }

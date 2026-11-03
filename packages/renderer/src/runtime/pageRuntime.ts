@@ -1,18 +1,17 @@
-import type { ModuleItem, PageSchema, StyleSet } from '@free-code/types';
+import type { ModuleItem, PageSchema, PreviewEnv, StyleSet } from '@free-code/types';
 import { collectElementStyleSetIds, resolvePageStyleSetIds, uniqueStyleSetIds } from '@free-code/types';
-import { getDemoPageApi, getModuleApi, getPageApi, getStyleSetsApi, trackVisitApi } from './api';
+import { getAccessToken } from '@free-code/utils';
+import { toModuleEnvs } from './api/normalize';
+import { getDemoPageApi, getModuleApi, getPublishedPageApi, getStyleSetsApi, trackVisitApi } from './api';
 
 export interface LoadPageRuntimeOptions {
-  /** 按 id 取页面；与 page 同时传时 page 优先 */
   pageId?: string;
-  /** 只覆盖主题归属模块（对应演示页的 query.moduleId）；请求上下文仍用页面归属模块 */
+  pageEnv?: PreviewEnv;
   themeModuleId?: string;
   page?: PageSchema | null;
   module?: ModuleItem | null;
   styleSets?: StyleSet[];
-  /** 覆盖页面级样式集 id；不传则用 page.styleSetIds，再退回模块样式集 */
   pageStyleSetIds?: string[];
-  /** 页面取不到时回落到演示页；子应用模式传 false */
   fallbackToDemo?: boolean;
   trackVisit?: boolean;
 }
@@ -21,27 +20,38 @@ export interface PageRuntime {
   page: PageSchema | null;
   module: ModuleItem | null;
   styleSets: StyleSet[];
-  /** 页面级有效样式集 id（未按模式过滤）；元素级样式集只进 catalog */
   pageStyleSetIds: string[];
+  publishedErrorCode?: number;
 }
 
-/**
- * 页面运行时数据的唯一加载入口：页面 → 模块（必须在渲染前拿到）→ 样式集。
- * 演示站点与乾坤子应用共用，避免两套顺序各写一遍。
- */
+function readBusinessCode(error: unknown): number | undefined {
+  const raw = (error as { response?: { data?: { code?: unknown } } } | null | undefined)?.response?.data?.code;
+  const code = typeof raw === 'number' ? raw : Number(raw);
+  return Number.isFinite(code) ? code : undefined;
+}
+
 export async function loadPageRuntime(options: LoadPageRuntimeOptions = {}): Promise<PageRuntime> {
   let page = options.page ?? null;
+  let loadedFromPublished = false;
+  let publishedModule: ModuleItem | null = null;
+  let publishedStyleSets: StyleSet[] | null = null;
+  let publishedErrorCode: number | undefined;
 
   if (!page && options.pageId) {
-    // 外部集成时请求失败不能让子应用白屏：这里只兜住，提示由请求拦截器负责
     try {
-      page = await getPageApi(options.pageId);
-      if (page && options.trackVisit) trackVisitApi().catch(() => undefined);
-    } catch {
-      // 走回落分支
+      const published = await getPublishedPageApi(options.pageId, options.pageEnv);
+      if (published) {
+        page = published.page;
+        loadedFromPublished = true;
+        publishedModule = published.module;
+        publishedStyleSets = published.styleSets;
+      }
+    } catch (error) {
+      publishedErrorCode = readBusinessCode(error);
     }
+    if (page && options.trackVisit) trackVisitApi().catch(() => undefined);
   }
-  if (!page && options.fallbackToDemo) {
+  if (!page && options.fallbackToDemo && !options.pageEnv) {
     try {
       page = await getDemoPageApi();
     } catch {
@@ -49,21 +59,27 @@ export async function loadPageRuntime(options: LoadPageRuntimeOptions = {}): Pro
     }
   }
 
-  // 模块详情必须早于渲染：自动加载队列发首屏请求时读的就是这里写进 store 的 envs / L1
+  const aggregateCoversModule = loadedFromPublished && !options.themeModuleId;
+
   const contextModuleId = page?.moduleId ? String(page.moduleId) : options.themeModuleId;
-  let module = options.module ?? null;
-  if (!module && contextModuleId) {
+  let module = options.module ?? publishedModule;
+  if (!module && contextModuleId && (!aggregateCoversModule || getAccessToken())) {
     try {
       module = await getModuleApi(contextModuleId);
     } catch {
       module = null;
     }
   }
+  if (module) module = { ...module, envs: toModuleEnvs(module.envs) };
 
   const themeModuleId = options.themeModuleId || (page?.moduleId ? String(page.moduleId) : undefined);
   let themeModule = module;
   if (themeModuleId && String(module?.id ?? '') !== String(themeModuleId)) {
-    themeModule = await getModuleApi(String(themeModuleId)).catch(() => null);
+    themeModule =
+      aggregateCoversModule && !getAccessToken() ? null : await getModuleApi(String(themeModuleId)).catch(() => null);
+  }
+  if (publishedStyleSets && String(themeModule?.id ?? '') !== String(publishedModule?.id ?? '')) {
+    publishedStyleSets = null;
   }
 
   const pageStyleSetIds = resolvePageStyleSetIds(
@@ -71,7 +87,7 @@ export async function loadPageRuntime(options: LoadPageRuntimeOptions = {}): Pro
     themeModule?.styleSetIds || module?.styleSetIds || [],
   );
 
-  let styleSets = options.styleSets;
+  let styleSets = options.styleSets ?? publishedStyleSets ?? undefined;
   if (!styleSets) {
     styleSets = [];
     if (themeModule) {
@@ -87,5 +103,5 @@ export async function loadPageRuntime(options: LoadPageRuntimeOptions = {}): Pro
     }
   }
 
-  return { page, module, styleSets, pageStyleSetIds };
+  return { page, module, styleSets, pageStyleSetIds, publishedErrorCode };
 }

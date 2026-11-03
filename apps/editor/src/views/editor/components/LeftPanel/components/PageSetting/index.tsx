@@ -17,7 +17,6 @@ import {
   ENV_LABELS,
   isEnvKey,
   resolveMicroAppConfig,
-  resolveMicroAppPageName,
   type MicroAppThemeMode,
   type PageMicroAppConfig,
   type RequestInterceptors,
@@ -52,23 +51,26 @@ export default defineComponent({
 
     // 页面开关只决定「允许 / 拒绝挂载」；入口地址、应用名与允许来源都属于部署层。
     const microApp = computed(() => resolveMicroAppConfig(pageStore.config));
-    const microAppName = computed(() => resolveMicroAppPageName(pageStore.pageId));
-    const microBase = computed(() => {
+    /** 子应用部署根：乾坤 entry 指向它，页面由 <前缀>/<pageId> 路由决定 */
+    const microOrigin = computed(() => {
       const configured = (import.meta.env.VITE_MICRO_URL as string | undefined)?.trim();
-      const rendererBase = (import.meta.env.VITE_RENDERER_URL as string | undefined)?.trim() || 'http://localhost:9540';
-      const base = configured || `${rendererBase.replace(/\/+$/, '')}/micro/`;
-      return base.endsWith('/') ? base : `${base}/`;
+      const origin =
+        configured || (import.meta.env.VITE_RENDERER_URL as string | undefined)?.trim() || 'http://localhost:9542';
+      return origin.replace(/\/+$/, '');
     });
-    const sharedMicroEntry = computed(() => microBase.value);
-    const pageMicroEntry = computed(() => `${microBase.value}${pageStore.pageId || '{页面ID}'}/`);
+    const microEntry = computed(() => `${microOrigin.value}/`);
+    const pageMicroEntry = computed(() => `${microOrigin.value}/${pageStore.pageId || '{页面ID}'}/`);
     const registrationSnippet = computed(() =>
       [
-        'loadMicroApp({',
+        '// 父应用注册；父应用路由需接受 <activeRule>/<pageId> 并渲染容器',
+        '{',
         `  name: '${DEFAULT_MICRO_APP_NAME}',`,
-        `  entry: '${sharedMicroEntry.value}',`,
-        "  container: '#subapp',",
-        `  props: { pageId: '${pageStore.pageId}' },`,
-        '});',
+        `  entry: '${microEntry.value}',`,
+        "  container: '#subApp',",
+        "  activeRule: '/free-code-renderer',",
+        '  props: {},',
+        '}',
+        `// 访问：<父应用地址>/free-code-renderer/${pageStore.pageId || '{页面ID}'}/`,
       ].join('\n'),
     );
     const updateMicroApp = (partial: Partial<PageMicroAppConfig>) => {
@@ -192,22 +194,19 @@ export default defineComponent({
                     <span class={hintClass}>「跟随父应用」读父应用传入的 mode；父应用没传时按浅色。</span>
                   </div>
                   <ElDescriptions column={1} border size="small">
-                    <ElDescriptionsItem label="共享入口">
-                      <span class={monoClass}>{sharedMicroEntry.value}</span>
+                    <ElDescriptionsItem label="入口地址">
+                      <span class={monoClass}>{microEntry.value}</span>
                     </ElDescriptionsItem>
-                    <ElDescriptionsItem label="共享应用名">
+                    <ElDescriptionsItem label="应用名">
                       <span class={monoClass}>{DEFAULT_MICRO_APP_NAME}</span>
                     </ElDescriptionsItem>
-                    <ElDescriptionsItem label="每页入口">
+                    <ElDescriptionsItem label="页面地址">
                       <span class={monoClass}>{pageMicroEntry.value}</span>
-                    </ElDescriptionsItem>
-                    <ElDescriptionsItem label="每页应用名">
-                      <span class={monoClass}>{microAppName.value}</span>
                     </ElDescriptionsItem>
                   </ElDescriptions>
                   <div class={hintClass}>
-                    应用名与入口地址由部署层决定；每页入口通过 __FREE_CODE_MICRO_APP_NAME__ /
-                    __FREE_CODE_MICRO_PAGE_ID__ 注入。页面数据可传 props.page，也可只传 pageId。
+                    子应用按路由里的 pageId 取页面，应用名由构建固定；入口地址随构建时的 VITE_MICRO_ORIGIN
+                    变化。页面数据也可整页走 props.page。
                   </div>
                   <ElButton size="small" onClick={() => void copyRegistration()}>
                     复制接入代码

@@ -3,8 +3,8 @@
   "version": "0.0.0",
   "private": true,
   "scripts": {
-    "dev": "vite --port 9542 --open /micro/dev.html",
-    "build": "vue-tsc --noEmit && vite build && node scripts/copy-entry.mjs",
+    "dev": "vite --port 9542",
+    "build": "vue-tsc --noEmit && vite build",
     "preview": "vite preview --port 9543",
     "typecheck": "vue-tsc --noEmit",
     "clean": "rm -rf dist"
@@ -16,7 +16,9 @@
     "@free-code/utils": "workspace:*",
     "element-plus": "catalog:",
     "pinia": "catalog:",
-    "vue": "catalog:"
+    "vite-plugin-qiankun": "1.0.15",
+    "vue": "catalog:",
+    "vue-router": "catalog:"
   },
   "devDependencies": {
     "@internal/vite-config": "workspace:*",

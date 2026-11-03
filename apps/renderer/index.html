@@ -6,9 +6,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Free Code</title>
     <style>
-      /* 首屏加载层：样式必须内联（外链 CSS 要等主包之后再取，救不了首屏）。
-         渲染端固定深色（main.ts 会注入暗色 token 并给 <html> 加 dark 类），
-         所以这里没有浅色分支，色值取 tokenCatalog 的暗色一列。 */
       #app-loading {
         --loading-surface: #09090b;
         --loading-foreground: #fafafa;
@@ -35,7 +32,6 @@
           opacity 220ms ease,
           visibility 220ms ease;
       }
-      /* 收尾类由 @free-code/utils 的 dismissAppLoading() 添加，时长与那边常量保持一致 */
       #app-loading.is-dismissed {
         opacity: 0;
         visibility: hidden;

@@ -2,7 +2,7 @@ import { defineComponent } from 'vue';
 import type { PropType } from 'vue';
 import { ElTag } from 'element-plus';
 import type { ModuleVariable } from '@free-code/types';
-import GridPanel from './GridPanel';
+import GridPanel from '@/components/DetailGridPanel';
 import { VARIABLE_EMPTY_HINT, variableColumns, variableStatusLabel, variableValueTypeLabel } from '../../constants';
 
 /** 模块级变量分区 */

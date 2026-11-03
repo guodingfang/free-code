@@ -1,30 +1,9 @@
-import type { ComponentConfigSource, ComponentStatus, ComponentVisibility } from '@free-code/types';
+import type { ComponentConfigSource } from '@free-code/types';
 
-export const STATUS_LABEL: Record<string, string> = {
-  draft: '草稿',
-  published: '已发布',
-  offline: '已下线',
-  deprecated: '已废弃',
-};
-
-export const STATUS_TAG: Record<ComponentStatus, 'warning' | 'success' | 'info' | 'danger'> = {
-  draft: 'warning',
-  published: 'success',
-  offline: 'info',
-  deprecated: 'danger',
-};
-
-export const VISIBILITY_LABEL: Record<ComponentVisibility, string> = {
-  platform: '平台内置',
-  shared: '团队共享',
-  module: '模块私有',
-};
-
-export const VISIBILITY_TAG: Record<ComponentVisibility, 'danger' | 'warning' | 'primary'> = {
-  platform: 'danger',
-  shared: 'warning',
-  module: 'primary',
-};
+export { COMPONENT_STATUS_LABEL as STATUS_LABEL } from '@/constants/component';
+export { COMPONENT_STATUS_TAG as STATUS_TAG } from '@/constants/component';
+export { COMPONENT_VISIBILITY_LABEL as VISIBILITY_LABEL } from '@/constants/component';
+export { COMPONENT_VISIBILITY_TAG as VISIBILITY_TAG } from '@/constants/component';
 
 export const SOURCE_LABEL: Record<ComponentConfigSource, string> = { system: '系统组件', custom: '自定义' };
 

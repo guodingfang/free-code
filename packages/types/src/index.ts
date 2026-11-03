@@ -1,13 +1,15 @@
 import type { VNode, CSSProperties } from 'vue';
 import type { EffectConfig } from './effect';
 import type { EnvKey } from './env';
-import type { PageMicroAppConfig } from './microApp';
+import type { PageEnv } from './pageEnv';
+import { resolveMicroAppConfig, type PageMicroAppConfig } from './microApp';
 
 export * from './styleSet';
 export * from './effect';
 export * from './theme';
 export * from './env';
 export * from './microApp';
+export * from './pageEnv';
 export interface IDragTarget {
   icon?: string;
   name: string;
@@ -214,7 +216,7 @@ export interface ApiType {
   id: string;
   name: string;
   url: string;
-  stgApi: string;
+  testApi: string;
   preApi: string;
   prdApi: string;
   method: 'GET' | 'POST' | 'PUT' | 'DELETE';
@@ -334,7 +336,7 @@ export interface ApiDefinition {
   /** 超时（ms） */
   timeout?: number;
   baseApi?: string;
-  stgApi?: string;
+  testApi?: string;
   preApi?: string;
   prdApi?: string;
   sendOn?: string; // 触发时机（预留）
@@ -675,6 +677,15 @@ export interface MenuItem {
 }
 
 /** 管理字段，与 PageSchema 分离 */
+/**
+ * `POST /pages/publish` 的规范化结果。后端现在返回发布后的聚合快照（与 `/pages/published` 同形），
+ * 前端只取新版本号；status / updatedAt 等元信息由调用方自己刷新，不从快照里推断。
+ */
+export interface PagePublishResult {
+  /** 新版本号；响应里没有 page 时为 null */
+  version: number | null;
+}
+
 export interface PageMeta {
   id: string;
   name: string;
@@ -726,6 +737,31 @@ export function createDefaultPageConfig(): PageConfig {
   };
 }
 
+/**
+ * 线上 schema 的 config 补齐：后端把 schema 当不透明 JSON，`config` 可能缺失或缺字段，
+ * 直接读 `config.props.*` 的调用方会崩。所有从后端拿整页 schema 的 api 边界都过这一份。
+ */
+export function resolvePageConfig(raw: unknown): PageConfig {
+  const defaults = createDefaultPageConfig();
+  const source = (raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {}) as Partial<PageConfig>;
+  const api = source.api ?? defaults.api;
+  return {
+    props: source.props ?? defaults.props,
+    style: source.style ?? defaults.style,
+    scopeCss: source.scopeCss ?? defaults.scopeCss,
+    scopeStyle: source.scopeStyle ?? defaults.scopeStyle,
+    events: Array.isArray(source.events) ? source.events : defaults.events,
+    // resolve 同时剥掉旧版本遗留的 appName / delivery / allowedOrigins
+    microApp: resolveMicroAppConfig(source),
+    api: {
+      sourceType: api.sourceType === 'api' ? 'api' : 'json',
+      id: api.id ?? '',
+      source: api.source ?? {},
+      sourceField: api.sourceField ?? '',
+    },
+  };
+}
+
 /** @deprecated 页面详情不再承载模块数据，一律从 `GET /modules/detail` 取；仅为兼容存量响应保留。 */
 export interface PageModuleInfo {
   name?: string;
@@ -755,14 +791,31 @@ export interface PageSchema {
   elementsMap: Record<string, ComponentEntryType>;
 }
 
-/** 没有 schema：后端 PageVersionVO 只返回六个字段，历史内容不在此接口。 */
+/** 没有 schema：后端 PageVersionVO 只返回快照元信息，历史内容不在此接口。 */
 export interface PageVersionRecord {
   id: string;
   pageId: string;
   version: number;
-  operator: string;
-  remark: string;
+  operator: string | null;
+  remark: string | null;
   createdAt: string;
+  /** 当前指向该版本的环境，顺序 test → pre → prod；未部署为 []（不是 null） */
+  envs: PageEnv[];
+}
+
+/** `/pages/deploy` 的返回：某个环境当前指向的版本 */
+export interface PageEnvPointer {
+  pageId: string;
+  env: PageEnv;
+  version: number;
+  operator: string | null;
+  deployedAt: string;
+}
+
+export interface PageDeployParams {
+  id: string | number;
+  version: number;
+  env: PageEnv;
 }
 
 export interface TemplateItem {
@@ -792,6 +845,8 @@ export interface LogItem {
 
 export interface PageListQuery {
   keyword?: string;
+  /** 归属模块过滤；后端 PageListDTO 需同步支持，未支持时模块详情在本地按 moduleId 兜底过滤 */
+  moduleId?: string;
   status?: PageStatus | '';
   page: number;
   pageSize: number;
@@ -888,7 +943,7 @@ export interface ModuleItem {
   status: ModuleStatus;
   leader?: string;
   icon?: string;
-  /** dev/stg/pre/prd；页面级可继承并覆盖 */
+  /** dev/test/pre/prd；页面级可继承并覆盖 */
   envs: Partial<Record<EnvKey, ModuleEnvConfig>>;
   /** 模块级 L1 拦截器；单个对象不分环境，规则内用 valueByEnv */
   interceptors?: RequestInterceptors;
@@ -945,9 +1000,10 @@ export interface DataSourceListResult {
   total: number;
 }
 
-export type ComponentStatus = 'draft' | 'published' | 'offline' | 'deprecated'; // deprecated 为终态
-/** 平台内置 / 团队共享 / 模块私有 */
-export type ComponentVisibility = 'platform' | 'shared' | 'module';
+/** 后端 PgComponent.status 是 integer：1 启用 / 0 停用，入口处收敛成语义枚举 */
+export type ComponentStatus = 'enabled' | 'disabled';
+/** 后端 PgComponent.visibility：public / private */
+export type ComponentVisibility = 'public' | 'private';
 
 /** 可自包含渲染的子树；拖入页面时整体快照并重映射 ID */
 export interface ComponentAssetContent {

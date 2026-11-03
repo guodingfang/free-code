@@ -1,6 +1,8 @@
 import { defineComponent, reactive, ref, onMounted } from 'vue';
 import { ElMessage, ElMessageBox, ElSpace, ElTag, ElTooltip } from 'element-plus';
 import Plus from '~icons/lucide/plus';
+import Pencil from '~icons/lucide/pencil';
+import Trash2 from '~icons/lucide/trash-2';
 import { RenderIcon } from '@free-code/icons';
 import type { StyleSet, StyleSetStatus } from '@free-code/types';
 import { readStyleSetMode, sanitizeStyleSetTokens, STYLE_SET_MODE_LABELS } from '@free-code/types';
@@ -199,9 +201,11 @@ export default defineComponent({
                     action: ({ row }: any) => (
                       <ElSpace>
                         <Button size="small" link type="primary" onClick={() => openEdit(row)}>
+                          <Pencil />
                           编辑
                         </Button>
                         <Button size="small" link type="danger" onClick={() => handleDelete(row)}>
+                          <Trash2 />
                           删除
                         </Button>
                       </ElSpace>

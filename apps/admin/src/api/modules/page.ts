@@ -1,11 +1,16 @@
 import type {
+  PageDeployParams,
+  PageEnv,
+  PageEnvPointer,
   PageListQuery,
   PageListResult,
   PageMeta,
+  PagePublishResult,
   PageSchema,
   PageVersionRecord,
   TemplateItem,
 } from '@free-code/types';
+import { isPageEnv } from '@free-code/types';
 import { requestClient } from '@/api/request';
 import type { WirePage } from '../normalize';
 import { withTotal } from '../normalize';
@@ -27,8 +32,24 @@ export namespace PageApi {
     updatedAt: string;
   }
 
-  /** 请求体即 PageListQuery，字段与快照 PageListDTO 完全一致；回收站 = deleted: true */
+  /** 请求体即 PageListQuery，字段与快照 PageListDTO 完全一致（含 moduleId）；回收站 = deleted: true */
   export interface ListQuery extends PageListQuery {}
+
+  /** 后端 publish 返回发布后的聚合快照（与 `/pages/published` 同形），页面元信息只保证 `page.version` */
+  export interface PublishVO {
+    page?: { version?: number | string | null } | null;
+  }
+
+  /** 后端 PageVersionVO：`envs` 是当前指向该版本的环境，未部署为 [] */
+  export interface PageVersionVO {
+    id: string;
+    pageId: string;
+    version: number;
+    operator: string | null;
+    remark: string | null;
+    createdAt: string;
+    envs?: string[] | null;
+  }
 }
 
 /** status 裸 string → 三态兜底 draft；该值只用于显示，从不写回 */
@@ -73,13 +94,25 @@ export async function setPageModuleApi(pageId: string, moduleId: string | null):
   return toPageMeta(await requestClient.post<PageApi.PageMetaVO>('/pages/module', { id: pageId, moduleId }));
 }
 
-/** 发布：状态 published、版本 +1、写版本快照 */
-export async function publishPageApi(pageId: string, operator?: string): Promise<PageMeta> {
-  return toPageMeta(await requestClient.post<PageApi.PageMetaVO>('/pages/publish', { id: pageId }));
+/**
+ * 发布：env 缺省 `prod`（后端默认）；只会把该环境指针指向新版本，其它环境不动。
+ * 响应不再是 PageMeta，而是发布后的聚合快照，只收敛出新版本号。
+ */
+export async function publishPageApi(pageId: string, env?: PageEnv): Promise<PagePublishResult> {
+  const data = await requestClient.post<PageApi.PublishVO | null>('/pages/publish', { id: pageId, env });
+  const raw = data?.page?.version;
+  const version = typeof raw === 'number' ? raw : typeof raw === 'string' && raw !== '' ? Number(raw) : null;
+  return { version: version !== null && Number.isFinite(version) ? version : null };
 }
 
-export async function offlinePageApi(pageId: string, operator?: string): Promise<PageMeta> {
-  return toPageMeta(await requestClient.post<PageApi.PageMetaVO>('/pages/offline', { id: pageId }));
+/** 下线：传 env 只摘该环境指针；不传 = 下线全部环境（旧行为） */
+export async function offlinePageApi(pageId: string, operator?: string, env?: PageEnv): Promise<PageMeta> {
+  return toPageMeta(await requestClient.post<PageApi.PageMetaVO>('/pages/offline', { id: pageId, env }));
+}
+
+/** 部署已有版本到环境：不产生新版本、不改工作副本、不改页面 status / version */
+export async function deployPageVersionApi(params: PageDeployParams): Promise<PageEnvPointer> {
+  return requestClient.post<PageEnvPointer>('/pages/deploy', params);
 }
 
 export async function copyPageApi(pageId: string, operator?: string): Promise<PageMeta> {
@@ -99,10 +132,20 @@ export async function hardDeletePageApi(pageId: string, operator?: string): Prom
   await requestClient.post('/pages/delete', { id: pageId, force: true });
 }
 
+/** `envs` 归一成小写白名单，历史 / 异常值直接丢弃；顺序沿用后端 test → pre → prod */
+function toPageVersionRecord(version: PageApi.PageVersionVO): PageVersionRecord {
+  return {
+    ...version,
+    operator: version.operator ?? null,
+    remark: version.remark ?? null,
+    envs: Array.isArray(version.envs) ? version.envs.filter(isPageEnv) : [],
+  };
+}
+
 /** 响应无命名 schema（裸数组），加空值守卫 */
 export async function getPageVersionsApi(pageId: string): Promise<PageVersionRecord[]> {
-  const versions = await requestClient.post<PageVersionRecord[]>('/pages/versions', { id: pageId });
-  return Array.isArray(versions) ? versions : [];
+  const versions = await requestClient.post<PageApi.PageVersionVO[]>('/pages/versions', { id: pageId });
+  return Array.isArray(versions) ? versions.map(toPageVersionRecord) : [];
 }
 
 /** 响应是 untyped Map（形状未核实），沿用 PageMeta，视图只判成功 */
@@ -110,7 +153,17 @@ export async function rollbackPageApi(pageId: string, version: number, operator?
   return requestClient.post<PageMeta>('/pages/rollback', { id: pageId, version });
 }
 
-/** ⚠️ 规格要求 TemplateCreatePageDTO 的 id 与 name 都必填，这里只发 id + author，后端会回 1001（契约缺口，只记录在案）。 */
-export async function saveAsTemplateApi(pageId: string, operator?: string): Promise<TemplateItem> {
-  return requestClient.post<TemplateItem>('/pages/template', { id: pageId, author: operator });
+/** 后端 TemplateCreatePageDTO 的 id 与 name 都必填，name 缺失会回 1001（模板名不能为空） */
+export async function saveAsTemplateApi(params: {
+  pageId: string;
+  name: string;
+  description?: string;
+  author?: string;
+}): Promise<TemplateItem> {
+  return requestClient.post<TemplateItem>('/pages/template', {
+    id: params.pageId,
+    name: params.name,
+    description: params.description,
+    author: params.author,
+  });
 }

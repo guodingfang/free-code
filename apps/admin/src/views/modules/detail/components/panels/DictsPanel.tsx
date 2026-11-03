@@ -1,7 +1,7 @@
 import { defineComponent } from 'vue';
 import type { PropType } from 'vue';
 import type { DictItem } from '@free-code/types';
-import GridPanel from './GridPanel';
+import GridPanel from '@/components/DetailGridPanel';
 import { DICT_EMPTY_HINT, dictColumns } from '../../constants';
 
 /** 关联字典分区 */
