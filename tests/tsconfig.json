@@ -1,7 +1,12 @@
 {
   "extends": "../tsconfig.base.json",
   "compilerOptions": {
-    "types": ["node"]
+    "types": ["node"],
+    "baseUrl": ".",
+    "paths": {
+      "pinia": ["../packages/store/node_modules/pinia/dist/pinia.d.ts"],
+      "axios": ["../packages/utils/node_modules/axios/index.d.ts"]
+    }
   },
   "include": ["**/*.ts"]
 }

@@ -11,6 +11,7 @@ import { configureUserAuthApi } from '@free-code/store';
 import { getAccessToken } from '@free-code/utils';
 import { useTheme } from '@free-code/ui/src/Themes/themeState';
 import { currentUserApi, exchangeTicketApi, getAiConfigApi, loginApi, logoutApi, requestTicketApi } from '@/api';
+import { registerAdminAuthExpiryHandler } from '@/utils/authExpiry';
 
 // 语义 token 由 themeState 在模块加载时内联到 <html>。显式引入一次，
 // 保证首屏（不经过 @free-code/ui 组件的页面，如登录页）也拿到完整的浅/深色变量。
@@ -73,6 +74,8 @@ app.use(VueTippy);
 
 getPlatformConfig(app).then((config) => {
   setupStore(app);
+  // 过期收尾必须早于首次导航：守卫里的 fetchUserInfo 就可能触发换牌失败
+  registerAdminAuthExpiryHandler();
   app.use(router);
   // 静态路由菜单接线：constantMenus → wholeMenus/flatteningRoutes（无 initRouter，
   // 登录后与路由守卫 fetchUserInfo 分支会按最新 permissions 重新调用）

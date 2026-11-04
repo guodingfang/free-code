@@ -5,14 +5,12 @@ import Download from '~icons/lucide/download';
 import type { TemplateItem } from '@free-code/types';
 import { getTemplateListApi, deleteTemplateApi, createPageFromTemplateApi } from '@/api';
 import { VxeGridWrap, TableGrid, type ITableColumn } from '@free-code/plugins/vxe-grid';
-import { useUserStore } from '@free-code/store';
 import { openEditor } from '@/utils/open';
 import { Button, Card, Page, Pagination, SearchForm, type FormSchemaItem } from '@free-code/ui';
 
 export default defineComponent({
   name: 'TemplateManage',
   setup() {
-    const userStore = useUserStore();
     const loading = ref(false);
     const list = ref<TemplateItem[]>([]);
 
@@ -63,7 +61,7 @@ export default defineComponent({
 
     const handleCreatePage = async (row: TemplateItem) => {
       try {
-        const createdPage = await createPageFromTemplateApi(row.id, userStore.name);
+        const createdPage = await createPageFromTemplateApi(row.id, row.name);
         ElMessage.success(`已基于模板创建「${createdPage.name}」`);
         openEditor(createdPage.id);
       } catch {
@@ -78,7 +76,7 @@ export default defineComponent({
         return;
       }
       try {
-        await deleteTemplateApi(row.id, userStore.name);
+        await deleteTemplateApi(row.id);
         ElMessage.success('已删除');
         load();
       } catch {

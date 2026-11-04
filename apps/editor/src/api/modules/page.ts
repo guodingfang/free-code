@@ -55,6 +55,7 @@ export namespace PageApi {
     pageId: string;
     version: number;
     operator: string | null;
+    operatorId?: string | null;
     remark: string | null;
     createdAt: string;
     envs?: string[] | null;
@@ -80,16 +81,11 @@ export async function getPageApi(pageId: string): Promise<PageSchema | null> {
   return toPageSchema(schema);
 }
 
-/** 返回 `null` = 后端没给实体（业务失败时解包为空 data），调用方据此走失败分支。 */
-export async function savePageSchemaApi(params: {
-  pageId: string;
-  schema: PageSchema;
-  operator?: string;
-}): Promise<PageMeta | null> {
+/** 返回 `null` = 后端没给实体（业务失败时解包为空 data），调用方据此走失败分支；操作人由后端从登录态取。 */
+export async function savePageSchemaApi(params: { pageId: string; schema: PageSchema }): Promise<PageMeta | null> {
   const meta = await requestClient.post<PageApi.PageMetaVO | null>('/pages/update', {
     id: params.pageId,
     schema: params.schema,
-    operator: params.operator,
   });
   return meta ? toPageMeta(meta) : null;
 }
@@ -112,6 +108,7 @@ function toPageVersionRecord(version: PageApi.PageVersionVO): PageVersionRecord 
   return {
     ...version,
     operator: version.operator ?? null,
+    operatorId: version.operatorId ?? null,
     remark: version.remark ?? null,
     envs: Array.isArray(version.envs) ? version.envs.filter(isPageEnv) : [],
   };

@@ -56,7 +56,7 @@ export interface AuthenticateInterceptorOptions {
   /**
    * 用 refresh token 换新 access token；拿不到就返回空值或抛错（两者等价，这里都收敛成「没换到」）。
    *
-   * 失败语义（清凭据、广播、`onExpired` 通知）属于实现方，这里不重复触发 —— 断网、5xx
+   * 失败语义（清凭据、广播、过期通知）属于实现方，这里不重复触发 —— 断网、5xx
    * 这类「不是凭据的错」不该被同一条路径踢下线。本仓的接法见 `@free-code/utils` 的
    * `authRefresh.ts`（`refreshOnce` 单飞 + `doRefresh` 的失败判定）。
    */
@@ -77,6 +77,20 @@ export interface AuthenticateInterceptorOptions {
   expiredCode?: number | false;
   /** 这些 URL 自己处理失效语义（如 `/auth/login`），既不触发刷新也不兜底重认证 */
   isRefreshExcluded?: (url?: string) => boolean;
+  /**
+   * 读本地当前 access token。请求携带的是旧令牌（发出后别的请求 / 标签页已换牌）时，
+   * 直接用新令牌重放、不再发起换牌 —— 拿已轮换的 refresh token 再换会被判复用并吊销。
+   * 不传则不启用该捷径。
+   */
+  getCurrentToken?: () => string;
+  /**
+   * 重放原请求的传输函数，**必须返回原始 AxiosResponse**（不能先过一遍本客户端的响应拦截器）。
+   *
+   * 缺省走 `client.instance.request`：它会跑完整条响应链，把重放结果（已解包的数据）交回原请求的
+   * 链上，后面的解包拦截器再按响应对象解构就抛 TypeError —— 换牌明明成功，调用方却收到一条
+   * 「内部服务器错误」。生产接法见 `@free-code/utils` 的 `installAuthRefresh`（传无拦截器实例）。
+   */
+  replayRequest?: (config: InternalAxiosRequestConfig) => Promise<AxiosResponse>;
 }
 
 /**
@@ -100,6 +114,8 @@ export const authenticateResponseInterceptor = ({
   formatToken = (token: string) => `Bearer ${token}`,
   expiredCode = 1002,
   isRefreshExcluded = () => false,
+  getCurrentToken,
+  replayRequest,
 }: AuthenticateInterceptorOptions): ResponseInterceptorConfig => {
   /** 原始信封是否表示登录失效。number / string 都认，避免后端换个序列化方式就静默失效 */
   const isExpired = (body: unknown): boolean => {
@@ -111,13 +127,27 @@ export const authenticateResponseInterceptor = ({
   const isReplayed = (config?: ReplayableConfig): boolean => !!config?.[REPLAY_FLAG];
 
   /**
-   * 打标后原样重放：只替换 Authorization，method / params / data / responseReturn 全部沿用，
-   * 重放结果仍然要再过一遍后面的拦截器（解包与错误提示）。
+   * 打标后原样重放：只替换 Authorization，method / params / data / responseReturn 全部沿用。
+   * 返回原始响应，由原请求链上**本拦截器之后**的解包与错误提示各处理一次。
    */
   const replay = (config: ReplayableConfig, token: string): Promise<AxiosResponse> => {
     const headers = AxiosHeaders.from(config.headers);
     headers.set('authorization', formatToken(token));
-    return client.instance.request({ ...config, headers, [REPLAY_FLAG]: true } as ReplayableConfig);
+    const replayConfig = { ...config, headers, [REPLAY_FLAG]: true } as ReplayableConfig;
+    return replayRequest ? replayRequest(replayConfig) : client.instance.request(replayConfig);
+  };
+
+  /**
+   * 请求带着旧令牌失效时，本地可能已经换过牌：返回应重放的当前令牌，
+   * null = 不适用（未启用 / 无 authorization 头 / 新旧一致），照常走换牌。
+   */
+  const replacementToken = (config: ReplayableConfig): string | null => {
+    if (!getCurrentToken) return null;
+    const sent = AxiosHeaders.from(config.headers).get('authorization');
+    if (!sent) return null;
+    const current = getCurrentToken();
+    if (!current) return null;
+    return sent === formatToken(current) ? null : current;
   };
 
   /**
@@ -160,6 +190,15 @@ export const authenticateResponseInterceptor = ({
       }
       // 登录 / 登出 / 兑换接口自己的 1002 有各自语义（如「兑换失败照常启动」），不碰
       if (isRefreshExcluded(config.url)) return response;
+      // 本地令牌已换过：旧令牌的 1002 是过期信息，直接换新令牌重放，不发起换牌
+      const replacement = replacementToken(config);
+      if (replacement) {
+        try {
+          return await replay(config, replacement);
+        } catch {
+          return response;
+        }
+      }
 
       const token = await acquireToken();
       // 没换到：交回原始响应，各端照旧走自己的未登录分支（如守卫跳登录）
@@ -182,6 +221,15 @@ export const authenticateResponseInterceptor = ({
         throw error;
       }
       if (isRefreshExcluded(config.url)) throw error;
+      // 与 fulfilled 分支同义：带旧令牌的 401 直接重放当前令牌
+      const replacement = replacementToken(config);
+      if (replacement) {
+        try {
+          return await replay(config, replacement);
+        } catch {
+          throw error;
+        }
+      }
 
       const token = await acquireToken();
       if (!token) throw error;

@@ -36,7 +36,7 @@ export async function getRoleListApi(): Promise<RoleItem[]> {
 }
 
 export async function createRoleApi(data: RoleApi.CreateDTO): Promise<RoleItem> {
-  return requestClient.post<RoleApi.RoleVO>('/roles', data);
+  return requestClient.post<RoleApi.RoleVO>('/roles/create', data);
 }
 
 export async function updateRoleApi(id: string, partial: Omit<RoleApi.UpdateDTO, 'id'>): Promise<RoleItem> {

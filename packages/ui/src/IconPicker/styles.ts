@@ -63,9 +63,7 @@ export const emptyHintClass = css({ fontSize: '12px', lineHeight: 1.6, color: 'v
 export const footerClass = css({
   display: 'flex',
   alignItems: 'center',
-  justifyContent: 'space-between',
-  gap: '8px',
-  paddingTop: '6px',
+  justifyContent: 'center',
+  paddingTop: '8px',
   borderTop: '1px solid var(--border-color-light)',
 });
-export const countClass = css({ fontSize: '12px', color: 'var(--foreground-color-secondary)' });

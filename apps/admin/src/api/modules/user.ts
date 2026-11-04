@@ -68,7 +68,7 @@ export async function createUserApi(data: {
   status: 1 | 0;
 }): Promise<UserItem> {
   const body: UserApi.CreateDTO = data;
-  return toUserItem(await requestClient.post<UserApi.UserVO>('/users', body));
+  return toUserItem(await requestClient.post<UserApi.UserVO>('/users/create', body));
 }
 
 export async function updateUserApi(

@@ -52,7 +52,7 @@ export const usePageActions = () => {
       // moduleName 来自 modules/detail 的只读展示字段，不写回页面 JSON：
       // 落库只会有模块改名后留下的旧名字。
       delete schema.moduleName;
-      const meta = await savePageSchemaApi({ pageId, schema, operator: userStore.name });
+      const meta = await savePageSchemaApi({ pageId, schema });
       if (meta) ElMessage.success('已保存');
       // 后端原文要靠 preset-interceptors 的失败判定修好后由 errorMessageResponseInterceptor 弹出，
       // 这里只是兜底文案

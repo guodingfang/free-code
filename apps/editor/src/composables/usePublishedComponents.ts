@@ -1,46 +1,65 @@
 import { ref, shallowRef } from 'vue';
-import type { ComponentAsset } from '@free-code/types';
+import type { Ref, ShallowRef } from 'vue';
+import type { ComponentCategory, ComponentVO } from '@free-code/types';
 import { getPublishedComponentsApi } from '@/api';
 
+interface PublishedComponentState {
+  list: ShallowRef<ComponentVO[]>;
+  loading: Ref<boolean>;
+  loaded: Ref<boolean>;
+  request: Promise<void> | null;
+}
+
+/** 按类别各存一份：组合组件要 content，业务组件只按 code 拖入，请求参数不同不能共用 */
+const stateMap = new Map<ComponentCategory, PublishedComponentState>();
+
+function stateOf(category: ComponentCategory): PublishedComponentState {
+  let state = stateMap.get(category);
+  if (!state) {
+    state = { list: shallowRef<ComponentVO[]>([]), loading: ref(false), loaded: ref(false), request: null };
+    stateMap.set(category, state);
+  }
+  return state;
+}
+
 /**
- * 已发布组件列表（左栏「组合组件」「业务组件」两个页签共用）。
+ * 已发布组件列表（左栏「组合组件」「业务组件」两个页签）。
  *
- * 模块级共享状态：两个页签挂载时机不同（页签已懒加载），但数据源与交互完全一致，
- * 共享一份列表 + 在途去重，切换页签不会重复请求。
- *
+ * 模块级共享状态：两个页签挂载时机不同（页签已懒加载），同一类别共享列表 + 在途去重。
  * 失败不缓存：只在途去重，结算后清空标记；下次挂载 / 显式 `load()` 可以重试。
  */
-const list = shallowRef<ComponentAsset[]>([]);
-const loading = ref(false);
-const loaded = ref(false);
-let listRequest: Promise<void> | null = null;
+export function usePublishedComponents(category: ComponentCategory) {
+  const state = stateOf(category);
 
-export function usePublishedComponents() {
   const load = (force = false): Promise<void> => {
-    if (force) listRequest = null;
-    if (!force && (loaded.value || listRequest)) return listRequest ?? Promise.resolve();
-    loading.value = true;
+    if (force) state.request = null;
+    if (!force && (state.loaded.value || state.request)) return state.request ?? Promise.resolve();
+    state.loading.value = true;
     const request = (async () => {
       try {
-        const result = await getPublishedComponentsApi();
-        list.value = result.list;
-        loaded.value = true;
+        const result = await getPublishedComponentsApi({
+          page: 1,
+          pageSize: 100,
+          type: category,
+          status: 1,
+          includeContent: category === 'composite' ? 1 : 0,
+        });
+        state.list.value = result.list;
+        state.loaded.value = true;
       } finally {
-        loading.value = false;
-        listRequest = null;
+        state.loading.value = false;
+        state.request = null;
       }
     })();
-    listRequest = request;
+    state.request = request;
     return request;
   };
 
-  /**
-   * 「存为组件」成功后调用：标记过期，下次挂载页签重新取。
-   */
+  /** 「存为组件」成功后调用：标记过期，下次挂载页签重新取 */
   const invalidate = () => {
-    listRequest = null;
-    loaded.value = false;
+    state.request = null;
+    state.loaded.value = false;
   };
 
-  return { list, loading, loaded, load, invalidate };
+  return { list: state.list, loading: state.loading, loaded: state.loaded, load, invalidate };
 }

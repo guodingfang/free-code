@@ -1,6 +1,5 @@
 import { computed, defineComponent, reactive, ref, watch } from 'vue';
 import { ElMessage } from 'element-plus';
-import { useUserStore } from '@free-code/store';
 import { saveAsTemplateApi } from '@/api';
 import { Button, Dialog, FormList } from '@free-code/ui';
 import type { FormSchema } from '@free-code/ui';
@@ -16,7 +15,6 @@ export default defineComponent({
   },
   emits: ['update:modelValue', 'saved'],
   setup(props, { emit }) {
-    const userStore = useUserStore();
     const form = reactive({ name: '', description: '' });
     const submitting = ref(false);
 
@@ -59,7 +57,6 @@ export default defineComponent({
           pageId: props.pageId,
           name,
           description: form.description.trim() || undefined,
-          author: userStore.name,
         });
         ElMessage.success(`已另存为模板「${template.name || name}」`);
         emit('update:modelValue', false);

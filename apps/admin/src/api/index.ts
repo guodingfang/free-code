@@ -2,7 +2,6 @@
 export * from './modules/auth';
 export * from './modules/ai';
 export * from './modules/component';
-export * from './modules/componentConfig';
 export * from './modules/dashboard';
 export * from './modules/dataSource';
 export * from './modules/dict';

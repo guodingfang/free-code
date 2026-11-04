@@ -1,6 +1,7 @@
 import { defineStore, type Pinia } from 'pinia';
 import {
   ACCESS_TOKEN_KEY,
+  AUTH_EXPIRED_EVENT,
   AUTH_REFRESHED_EVENT,
   REFRESH_TOKEN_KEY,
   clearTokens,
@@ -142,6 +143,14 @@ export const useUserStore = defineStore('user', {
       return response.data;
     },
 
+    /** 只清本端登录态，不发登出请求：token 已失效时再发一次只会又吃一个 401 */
+    clearSession() {
+      this.token = '';
+      this.userInfo = null;
+      this.permissions = [];
+      clearTokens();
+    },
+
     logout() {
       // **先读** refresh token 再清空：access token 往往已经过期（这正是用户点"退出登录"的常见时机），
       // 服务端靠 refresh token 才能定位用户、发出"用户级广播"（F-3 §二）。
@@ -153,10 +162,7 @@ export const useUserStore = defineStore('user', {
         // 未注册实现（理论上不该发生）时静默跳过，本地凭据照常清。
         void userAuthApi?.logout({ token, refreshToken }).catch(() => undefined);
       }
-      this.token = '';
-      this.userInfo = null;
-      this.permissions = [];
-      clearTokens();
+      this.clearSession();
     },
 
     /** 权限判定：无 code → true；支持 '*' 与点分前缀（pages 覆盖 pages.trash） */
@@ -189,7 +195,23 @@ export async function bootstrapFromTicket(pinia?: Pinia): Promise<void> {
 if (typeof window !== 'undefined') {
   window.addEventListener(AUTH_REFRESHED_EVENT, () => {
     try {
-      useUserStore().token = getAccessToken();
+      const userStore = useUserStore();
+      const token = getAccessToken();
+      userStore.token = token;
+      // 别的标签页登出 / 过期清空了令牌：本页顶栏也不能继续挂着旧用户
+      if (!token) {
+        userStore.userInfo = null;
+        userStore.permissions = [];
+      }
+    } catch {
+      // 无活跃 pinia，忽略
+    }
+  });
+
+  // 登录已彻底失效（凭据已清）：三端共用同一份清理，各端 UI 处理器各自决定跳转
+  window.addEventListener(AUTH_EXPIRED_EVENT, () => {
+    try {
+      useUserStore().clearSession();
     } catch {
       // 无活跃 pinia，忽略
     }

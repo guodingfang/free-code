@@ -5,7 +5,6 @@ import { RenderIcon } from '@free-code/icons';
 import {
   cellActiveClass,
   cellClass,
-  countClass,
   emptyHintClass,
   emptyWrapClass,
   footerClass,
@@ -61,23 +60,19 @@ export default defineComponent({
             <span class={emptyHintClass}>也可以直接在输入框里填写图标名</span>
           </div>
         )}
-        {props.totalCount ? (
+        {/* 只要分页：数量文案在窄弹层里会折行，且对选图标没有帮助 */}
+        {props.totalCount > props.pageSize ? (
           <div class={footerClass}>
-            <span class={countClass}>
-              共 {props.totalCount} 个{props.loading ? '（加载中…）' : ''}
-            </span>
-            {props.totalCount > props.pageSize ? (
-              <ElPagination
-                small
-                background
-                layout="prev, pager, next"
-                total={props.totalCount}
-                pageSize={props.pageSize}
-                currentPage={props.currentPage}
-                // Element Plus 的 emit 名是 update:current-page，JSX 属性只能按 kebab 写
-                {...{ 'onUpdate:current-page': (page: number) => props.onPage(page) }}
-              />
-            ) : null}
+            <ElPagination
+              small
+              background
+              layout="prev, pager, next"
+              total={props.totalCount}
+              pageSize={props.pageSize}
+              currentPage={props.currentPage}
+              // Element Plus 的 emit 名是 update:current-page，JSX 属性只能按 kebab 写
+              {...{ 'onUpdate:current-page': (page: number) => props.onPage(page) }}
+            />
           </div>
         ) : null}
       </div>

@@ -101,7 +101,7 @@ export async function createDictApi(data: {
     moduleIds: toStringIds(moduleIds),
     items: toWireItems(data.items),
   };
-  return toDictItem(await requestClient.post<DictApi.PgDict>('/dicts', body));
+  return toDictItem(await requestClient.post<DictApi.PgDict>('/dicts/create', body));
 }
 
 export async function updateDictApi(

@@ -44,9 +44,8 @@ async function loadPageBootstrap(pageId: string): Promise<EditorBootstrap | null
   }
 }
 
-/** 演示兜底：组件配置/设置只预热不等待，模块上下文与样式集并行取。 */
+/** 演示兜底：设置只预热不等待，模块上下文与样式集并行取。 */
 async function loadDemoBootstrap(): Promise<EditorBootstrap | null> {
-  void useComponentStore().fetchConfigs();
   void getSettingsApi().catch(() => undefined);
 
   let demo: PageSchema | null = null;

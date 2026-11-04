@@ -292,8 +292,11 @@ export function useAiAssistant() {
     if (!apiError || apiError.stage === 'aborted') return;
     if (apiError.conversationId) conversationId.value = apiError.conversationId;
     if (apiError.code === 1002) {
-      ElMessage.warning('登录已过期，请重新发送。');
-      void getAiConfigApi().catch(() => undefined);
+      // 1002 说明这条流请求的令牌已过期：借普通接口走一遍换牌。
+      // 刷新成功才提示重发；刷新彻底失败由全局过期处理器（确认框 / 跳登录）收尾，这里不重复提示。
+      void getAiConfigApi()
+        .then(() => ElMessage.warning('登录已过期，请重新发送。'))
+        .catch(() => undefined);
       return;
     }
     if (apiError.code === 1100) {

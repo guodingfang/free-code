@@ -34,7 +34,9 @@ export default defineComponent({
       <VxeGridWrap columns={variableColumns} data={props.rows} loading={props.loading} autoHeight>
         {{
           'grid-header': () => (
-            <div class="flex items-center gap-2">
+            <div class="flex w-full items-center gap-2">
+              <div class="text-[12px] text-foreground-secondary">共 {props.pagination.total} 个模块变量</div>
+              <div class="flex-1" />
               <Button type="primary" onClick={() => props.actions.create()}>
                 <Plus />
                 新建变量

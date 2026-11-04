@@ -1,64 +1,72 @@
-import type { ComponentAsset, ComponentListResult, ComponentStatus } from '@free-code/types';
+import type {
+  ComponentAssetContent,
+  ComponentCategory,
+  ComponentCreateParams,
+  ComponentImportItem,
+  ComponentImportResult,
+  ComponentListResult,
+  ComponentStatus,
+  ComponentUpdateParams,
+  ComponentVO,
+} from '@free-code/types';
 import { requestClient } from '@/api/request';
 import type { WirePage } from '../normalize';
-import {
-  toComponentVisibility,
-  toEnabledStatus,
-  toEnabledStatusCode,
-  toNumber,
-  toStringId,
-  withTotal,
-} from '../normalize';
+import { toStringArray, toStringId, withTotal } from '../normalize';
 
 export namespace ComponentApi {
-  /**
-   * 后端 PgComponent：status 是 integer（1 启用 / 0 停用，见 /v3/api-docs）、visibility 是 public/private，
-   * version 是 string；没有 content，只有 contentRef 且无接口取回子树。
-   */
+  /** 后端 PgComponent：`type` 是类别，`status` integer，`version` string；`schema` / `content` 仅详情或列表 includeContent=1 返回 */
   export interface PgComponent {
-    id: number | string;
+    id: string | number;
     code: string;
+    type: string;
     name: string;
-    moduleId: number | string;
-    description: string;
-    status: number;
-    version: string;
-    visibility: string;
-    contentRef: string;
-    author: string;
+    groupName: string | null;
+    icon?: string | null;
+    description: string | null;
+    status: number | string;
+    sort: number | string | null;
+    version: string | null;
+    author: string | null;
+    authorId: string | null;
+    childTypes: string[] | null;
+    schemaRef: string | null;
+    contentRef: string | null;
+    schema?: Record<string, unknown> | null;
+    content?: ComponentAssetContent | null;
+    deleted: number | string;
     createdAt: string;
     updatedAt: string;
   }
 
-  /** status / visibility / includeContent 后端不认（GenericListDTO 只有 page/pageSize/keyword/moduleId），无法入口补筛。 */
   export interface ListQuery {
-    keyword?: string;
     page: number;
     pageSize: number;
-    moduleId?: string;
-    status?: string;
-    visibility?: string;
+    keyword?: string;
+    type?: ComponentCategory;
+    status?: ComponentStatus;
+    groupName?: string;
     includeContent?: number;
-  }
-
-  /** 写方向：/components 与 /update 都收整个实体（无 *UpdateDTO），域独有字段原样送（后端严格校验会回 1001），用索引签名兜住。 */
-  export interface WriteBody extends Partial<Omit<PgComponent, 'status' | 'version'>> {
-    id?: string;
-    status?: number | string;
-    version?: string | number;
-    [extraDomainField: string]: unknown;
   }
 }
 
-/** 入口收敛：version string → number（否则数值比较变字符串拼接）、id/moduleId → string（比较需同型）、status/visibility → 域枚举。 */
-function toComponentItem(component: ComponentApi.PgComponent): ComponentAsset {
+/** status 只认 0/1/2/3，其余按启用兜底（1） */
+function toComponentStatus(raw: unknown): ComponentStatus {
+  const status = Number(raw);
+  return status === 0 || status === 2 || status === 3 ? status : 1;
+}
+
+function toComponentItem(component: ComponentApi.PgComponent): ComponentVO {
   return {
     ...component,
     id: toStringId(component.id),
-    moduleId: toStringId(component.moduleId),
-    version: toNumber(component.version),
-    visibility: toComponentVisibility(component.visibility),
-    status: toEnabledStatus(component.status),
+    type: component.type === 'system' || component.type === 'business' ? component.type : 'composite',
+    icon: component.icon ?? null,
+    status: toComponentStatus(component.status),
+    sort: component.sort === null || component.sort === '' ? null : Number(component.sort),
+    deleted: Number(component.deleted) || 0,
+    childTypes: Array.isArray(component.childTypes) ? toStringArray(component.childTypes) : null,
+    schema: component.schema ?? null,
+    content: component.content ?? null,
   };
 }
 
@@ -68,29 +76,40 @@ export async function getComponentListApi(params: ComponentApi.ListQuery): Promi
   return { list: list.map(toComponentItem), total };
 }
 
-export async function getComponentDetailApi(id: string): Promise<ComponentAsset | null> {
+export async function getComponentDetailApi(id: string): Promise<ComponentVO | null> {
   const component = await requestClient.get<ComponentApi.PgComponent | null>('/components/detail', { params: { id } });
   return component ? toComponentItem(component) : null;
 }
 
-export async function createComponentApi(data: Partial<ComponentAsset>): Promise<ComponentAsset> {
-  const body: ComponentApi.WriteBody = data;
-  return toComponentItem(await requestClient.post<ComponentApi.PgComponent>('/components', body));
+export async function createComponentApi(data: ComponentCreateParams): Promise<ComponentVO> {
+  return toComponentItem(await requestClient.post<ComponentApi.PgComponent>('/components/create', data));
 }
 
-export async function updateComponentApi(id: string, partial: Partial<ComponentAsset>): Promise<ComponentAsset> {
-  const body: ComponentApi.WriteBody = { ...partial, id };
-  return toComponentItem(await requestClient.post<ComponentApi.PgComponent>('/components/update', body));
+export async function updateComponentApi(data: ComponentUpdateParams): Promise<ComponentVO> {
+  return toComponentItem(await requestClient.post<ComponentApi.PgComponent>('/components/update', data));
 }
 
-/** 启用 / 停用走 update；后端 status 是 integer，写方向要转回 1 / 0。 */
-export async function updateComponentStatusApi(id: string, status: ComponentStatus): Promise<ComponentAsset> {
-  const body: ComponentApi.WriteBody = { id, status: toEnabledStatusCode(status) };
-  return toComponentItem(await requestClient.post<ComponentApi.PgComponent>('/components/update', body));
+/** 启停 / 下线 / 废弃都走 update；请求体与新建同形，`code` 必须原样回传（后端会比对，不同值 1200） */
+export async function updateComponentStatusApi(
+  component: Pick<ComponentVO, 'id' | 'code' | 'name' | 'type'>,
+  status: ComponentStatus,
+): Promise<ComponentVO> {
+  return toComponentItem(
+    await requestClient.post<ComponentApi.PgComponent>('/components/update', {
+      id: component.id,
+      code: component.code,
+      name: component.name,
+      type: component.type,
+      status,
+    }),
+  );
+}
+
+/** 按 code upsert；整批一个事务，任一项失败整批回滚 */
+export async function importComponentsApi(params: { items: ComponentImportItem[] }): Promise<ComponentImportResult> {
+  return requestClient.post<ComponentImportResult>('/components/import', params);
 }
 
 export async function deleteComponentApi(id: string): Promise<void> {
   await requestClient.post('/components/delete', { id });
 }
-
-export type { ComponentStatus };

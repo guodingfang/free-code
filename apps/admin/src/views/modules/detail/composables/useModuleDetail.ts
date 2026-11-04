@@ -1,6 +1,5 @@
 import { computed, reactive, ref } from 'vue';
 import type {
-  ComponentAsset,
   DataSource,
   DictItem,
   EnvKey,
@@ -12,7 +11,6 @@ import type {
 } from '@free-code/types';
 import { ENV_KEYS, readModuleEnv } from '@free-code/types';
 import {
-  getComponentListApi,
   getDataSourceListApi,
   getDictListApi,
   getModuleDetailApi,
@@ -21,8 +19,6 @@ import {
   getVariableListApi,
 } from '@/api';
 import { confirmDelete } from '@/utils/confirm';
-import { fetchPageEnvPointers } from '@/views/pages/envPointers';
-import type { PageEnvPointerRow } from '@/views/pages/envPointers';
 import type { BasicForm, EnvForm, SectionKey } from '../types';
 import { clone, emptyEnv } from '../utils';
 
@@ -56,9 +52,6 @@ export function useModuleDetail(moduleId: string) {
 
   const pages = ref<PageMeta[]>([]);
   const pageLoading = ref(false);
-  /** 页面分区的「发布信息」列：PageMeta 没有环境字段，按页面逐条查版本记录 */
-  const pageEnvPointers = ref<Record<string, PageEnvPointerRow[]>>({});
-  const pageEnvPointersLoading = ref(false);
 
   const styleSets = ref<StyleSet[]>([]);
   const styleSetLoading = ref(false);
@@ -68,9 +61,6 @@ export function useModuleDetail(moduleId: string) {
 
   const dataSources = ref<DataSource[]>([]);
   const dataSourceLoading = ref(false);
-
-  const components = ref<ComponentAsset[]>([]);
-  const componentLoading = ref(false);
 
   const variables = ref<ModuleVariable[]>([]);
   const variableLoading = ref(false);
@@ -115,19 +105,6 @@ export function useModuleDetail(moduleId: string) {
     }
   };
 
-  /** 发布信息要逐页查版本记录，按需加载：打开模块详情时不该先打出一串请求 */
-  let pageEnvPointersRequested = false;
-  const loadPageEnvPointers = async () => {
-    if (pageEnvPointersRequested) return;
-    pageEnvPointersRequested = true;
-    pageEnvPointersLoading.value = true;
-    try {
-      pageEnvPointers.value = await fetchPageEnvPointers(pages.value.map((page) => String(page.id)));
-    } finally {
-      pageEnvPointersLoading.value = false;
-    }
-  };
-
   const loadPages = async () => {
     pageLoading.value = true;
     try {
@@ -160,17 +137,6 @@ export function useModuleDetail(moduleId: string) {
       /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
     } finally {
       dataSourceLoading.value = false;
-    }
-  };
-
-  const loadComponents = async () => {
-    componentLoading.value = true;
-    try {
-      components.value = (await getComponentListApi({ moduleId, page: 1, pageSize: 100 })).list;
-    } catch {
-      /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
-    } finally {
-      componentLoading.value = false;
     }
   };
 
@@ -224,16 +190,12 @@ export function useModuleDetail(moduleId: string) {
     dictLoading,
     pages,
     pageLoading,
-    pageEnvPointers,
-    pageEnvPointersLoading,
     styleSets,
     styleSetLoading,
     styleSetIds,
     pendingStyleSetId,
     dataSources,
     dataSourceLoading,
-    components,
-    componentLoading,
     variables,
     variableLoading,
     linkedStyleSets,
@@ -241,10 +203,8 @@ export function useModuleDetail(moduleId: string) {
     load,
     loadDicts,
     loadPages,
-    loadPageEnvPointers,
     loadStyleSets,
     loadDataSources,
-    loadComponents,
     loadVariables,
     addStyleSet,
     removeStyleSet,

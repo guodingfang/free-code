@@ -33,7 +33,9 @@ export default defineComponent({
       <VxeGridWrap columns={dataSourceColumns} data={props.rows} loading={props.loading} autoHeight>
         {{
           'grid-header': () => (
-            <div class="flex items-center gap-2">
+            <div class="flex w-full items-center gap-2">
+              <div class="text-[12px] text-foreground-secondary">共 {props.pagination.total} 个数据源</div>
+              <div class="flex-1" />
               <Button type="primary" onClick={() => props.actions.create()}>
                 <Plus />
                 新建数据源

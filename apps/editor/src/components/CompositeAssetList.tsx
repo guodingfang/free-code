@@ -2,12 +2,12 @@ import { defineComponent, onMounted, ref } from 'vue';
 import type { PropType } from 'vue';
 import { ElScrollbar } from 'element-plus';
 import { useDrag } from 'vue3-dnd';
-import { useEditorStore } from '@free-code/store';
+import { useEditorStore, useComponentStore } from '@free-code/store';
 import { createId } from '@free-code/utils';
-import { AssetCard, PanelEmpty } from '@free-code/ui';
+import { AssetCard, MessageWarning, PanelEmpty } from '@free-code/ui';
 import { materializeComposite } from '@/utils/composite';
 import { usePublishedComponents } from '@/composables/usePublishedComponents';
-import type { ComponentAsset } from '@free-code/types';
+import type { ComponentVO } from '@free-code/types';
 
 const metaRowClass =
   'flex items-center justify-between gap-2 px-3 pt-2.5 text-[12px] leading-4 text-foreground-secondary';
@@ -20,10 +20,11 @@ const wrapClass = 'block w-full';
 const AssetItem = defineComponent({
   name: 'CompositeAssetItem',
   props: {
-    asset: { type: Object as PropType<ComponentAsset>, required: true },
+    asset: { type: Object as PropType<ComponentVO>, required: true },
   },
   setup(props) {
     const editorStore = useEditorStore();
+    const componentStore = useComponentStore();
     const elId = ref(createId('Composite'));
     const disabled = !props.asset.content;
 
@@ -32,6 +33,8 @@ const AssetItem = defineComponent({
       item: () => ({
         id: elId.value,
         name: props.asset.name,
+        // 子组件限制按资产 code 判定：type 统一是 'Composite'，拿它比对会把所有组合组件当成同一个
+        code: props.asset.code,
         type: 'Composite',
         definition: props.asset.content,
       }),
@@ -47,6 +50,12 @@ const AssetItem = defineComponent({
     const handleClick = () => {
       const content = props.asset.content;
       if (!content) return;
+      const selected = editorStore.selectedElement;
+      // 点击添加与拖拽共用同一套 childTypes 限制，按资产 code 判定
+      if (selected?.type && !componentStore.isChildAllowed(selected.type, props.asset.code)) {
+        MessageWarning(`「${props.asset.name}」不允许添加到「${selected.type}」中`);
+        return;
+      }
       const { tree, component } = materializeComposite(content, props.asset.name);
       editorStore.addSubTree({
         parentId: editorStore.selectedElement?.id,
@@ -59,7 +68,7 @@ const AssetItem = defineComponent({
     return () => (
       <div ref={drag} role="Box" class={wrapClass}>
         <AssetCard
-          icon="lucide:component"
+          icon={props.asset.icon || 'lucide:component'}
           name={props.asset.name}
           hint={disabled ? '内容快照缺失' : '拖入画布或点击添加'}
           disabled={disabled}
@@ -71,8 +80,8 @@ const AssetItem = defineComponent({
 });
 
 /**
- * 已发布组件列表（组件仓库的「组合组件」「业务组件」两个页签共用）。
- * 两个页签的数据源与交互完全一致，只有空状态文案不同，因此收敛成一份实现。
+ * 已发布的组合组件列表（content 快照 → 拖入时整体重映射 ID）。
+ * 业务组件走 schema、按 code 拖入，见 BusinessElement。
  */
 export default defineComponent({
   name: 'CompositeAssetList',
@@ -83,7 +92,7 @@ export default defineComponent({
   },
   setup(props) {
     // 两个页签共享同一份列表与在途请求（见 composables/usePublishedComponents）
-    const { list, loading, load } = usePublishedComponents();
+    const { list, loading, load } = usePublishedComponents('composite');
 
     onMounted(() => {
       // 传输层错误已由 errorMessageResponseInterceptor 提示，面板退回空状态

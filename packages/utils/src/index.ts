@@ -8,6 +8,7 @@ export {
   ACCESS_TOKEN_KEY,
   REFRESH_TOKEN_KEY,
   AUTH_REFRESHED_EVENT,
+  AUTH_EXPIRED_EVENT,
   clearTokens,
   configureAccessTokenProvider,
   configureAuthRefreshEnabled,
@@ -16,7 +17,9 @@ export {
   getRefreshToken,
   installAuthRefresh,
   onAuthExpired,
+  shouldSilenceAuthExpiredError,
 } from './authRefresh';
+export type { AuthExpiredDetail, AuthExpiredHandler, AuthExpiredReason } from './authRefresh';
 export { readTicketFromHash, takeTicketFromHash, clearTicketFromHash, openWithTicket } from './authTicket';
 export { hexToRgb, rgbToHex, getDarkColor, getLightColor, mixColor } from './color';
 export { createId } from './createId';

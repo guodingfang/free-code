@@ -109,7 +109,6 @@ export const useDataSourceList = () => {
         filterable: true,
         placeholder: '全部',
       },
-      change: onSearch,
     },
     {
       label: '状态',
@@ -122,7 +121,6 @@ export const useDataSourceList = () => {
         clearable: true,
         placeholder: '全部状态',
       },
-      change: onSearch,
     },
   ]);
 

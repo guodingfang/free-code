@@ -106,7 +106,6 @@ export const useVariableList = () => {
         filterable: true,
         placeholder: '全部',
       },
-      change: onSearch,
     },
     {
       label: '值类型',
@@ -119,7 +118,6 @@ export const useVariableList = () => {
         clearable: true,
         placeholder: '全部类型',
       },
-      change: onSearch,
     },
   ]);
 

@@ -1,73 +1,94 @@
-import type { ComponentAsset, ComponentAssetContent, ComponentListResult } from '@free-code/types';
+import type {
+  ComponentAssetContent,
+  ComponentCategory,
+  ComponentCreateParams,
+  ComponentListResult,
+  ComponentStatus,
+  ComponentVO,
+} from '@free-code/types';
 import { requestClient } from '@/api/request';
 import type { WirePage } from '../normalize';
-import {
-  toComponentVisibility,
-  toEnabledStatus,
-  toEnabledStatusCode,
-  toNumber,
-  toStringId,
-  withTotal,
-} from '../normalize';
+import { toStringArray, toStringId, withTotal } from '../normalize';
 
 export namespace ComponentApi {
-  /** 后端 PgComponent：`version` 是 string，`id`/`moduleId` 是 integer，`status` 1 启用 / 0 停用；**没有 `content`**，只有 `contentRef`。 */
+  /** 后端 PgComponent：`type` 是**类别**，`schema`（system/business）与 `content`（composite）互斥 */
   export interface PgComponent {
     id: number | string;
     code: string;
+    type?: string;
     name: string;
-    moduleId: number | string;
-    description: string;
-    status: number;
-    version: string;
-    visibility: string;
-    contentRef: string;
-    author: string;
-    createdAt: string;
-    updatedAt: string;
+    groupName?: string | null;
+    icon?: string | null;
+    description?: string | null;
+    status?: number;
+    sort?: number | null;
+    version?: string | null;
+    author?: string | null;
+    authorId?: string | null;
+    childTypes?: string[] | null;
+    schemaRef?: string | null;
+    contentRef?: string | null;
+    schema?: Record<string, unknown> | null;
+    content?: ComponentAssetContent | null;
+    deleted?: number;
+    createdAt?: string;
+    updatedAt?: string;
   }
 
-  /** 写方向 body：后端收整个实体（无 *CreateDTO），域类型独有字段由索引签名兜住、原样送。 */
-  export interface CreateDTO extends Partial<PgComponent> {
-    code: string;
-    name: string;
-    moduleId: string;
-    content: ComponentAssetContent;
-    operator?: string;
-    [extraDomainField: string]: unknown;
+  export interface ListQuery {
+    page: number;
+    pageSize: number;
+    keyword?: string;
+    /** 组件类别；不传返回全部三类 */
+    type?: ComponentCategory;
+    /** 1 启用 / 0 停用 / 2 下线 / 3 废弃 */
+    status?: ComponentStatus;
+    /** 1 时列表额外返回 composite 的 content */
+    includeContent?: number;
   }
 }
 
-/**
- * 入口收敛：`version` string→number（否则 `+1`/排序变成字符串拼接）；id/moduleId integer→string；status/visibility → 域枚举。
- */
-function toComponentItem(component: ComponentApi.PgComponent): ComponentAsset {
+function toCategory(raw: unknown): ComponentCategory {
+  return raw === 'system' || raw === 'business' ? raw : 'composite';
+}
+
+function toStatus(raw: unknown): ComponentStatus {
+  return raw === 0 || raw === 2 || raw === 3 ? raw : 1;
+}
+
+function toComponentItem(component: ComponentApi.PgComponent): ComponentVO {
   return {
     ...component,
     id: toStringId(component.id),
-    moduleId: toStringId(component.moduleId),
-    version: toNumber(component.version),
-    status: toEnabledStatus(component.status),
-    visibility: toComponentVisibility(component.visibility),
+    type: toCategory(component.type),
+    groupName: component.groupName ?? null,
+    icon: component.icon ?? null,
+    description: component.description ?? null,
+    status: toStatus(component.status),
+    sort: typeof component.sort === 'number' ? component.sort : null,
+    version: component.version ?? null,
+    author: component.author ?? null,
+    authorId: component.authorId ?? null,
+    childTypes: Array.isArray(component.childTypes) ? toStringArray(component.childTypes) : null,
+    schemaRef: component.schemaRef ?? null,
+    contentRef: component.contentRef ?? null,
+    schema: component.schema ?? null,
+    content: component.content ?? null,
+    deleted: typeof component.deleted === 'number' ? component.deleted : 0,
+    createdAt: component.createdAt ?? '',
+    updatedAt: component.updatedAt ?? '',
   };
 }
 
-/**
- * ⚠️ 已知缺口：后端忽略 `status` / `includeContent`（body 仅 page/pageSize/keyword/moduleId），会列出全部组合组件且拿不到 content 快照。
- */
-export async function getPublishedComponentsApi(): Promise<ComponentListResult> {
-  const page = await requestClient.post<WirePage<ComponentApi.PgComponent> | null>('/components/list', {
-    status: toEnabledStatusCode('enabled'),
-    includeContent: 1,
-    page: 1,
-    pageSize: 100,
-  });
+/** 编辑器左栏的组件面板：只取启用组件，composite 需要附带的 content 快照 */
+export async function getPublishedComponentsApi(query: ComponentApi.ListQuery): Promise<ComponentListResult> {
+  const page = await requestClient.post<WirePage<ComponentApi.PgComponent> | null>('/components/list', query);
   const { list, total } = withTotal(page);
   return { list: list.map(toComponentItem), total };
 }
 
-/** 存为组合组件；`null` = 后端没给实体（见 api/request.ts） */
-export async function createComponentApi(payload: ComponentApi.CreateDTO): Promise<ComponentAsset | null> {
-  const component = await requestClient.post<ComponentApi.PgComponent | null>('/components', payload);
+/** 存为组件；`null` = 后端没给实体（见 api/request.ts） */
+export async function createComponentApi(payload: ComponentCreateParams): Promise<ComponentVO | null> {
+  const component = await requestClient.post<ComponentApi.PgComponent | null>('/components/create', payload);
   return component ? toComponentItem(component) : null;
 }

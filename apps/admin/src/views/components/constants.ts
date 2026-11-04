@@ -1,16 +1,17 @@
-import type { ComponentConfigSource } from '@free-code/types';
+import type { ComponentCategory } from '@free-code/types';
 
-export { COMPONENT_STATUS_LABEL as STATUS_LABEL } from '@/constants/component';
-export { COMPONENT_STATUS_TAG as STATUS_TAG } from '@/constants/component';
-export { COMPONENT_VISIBILITY_LABEL as VISIBILITY_LABEL } from '@/constants/component';
-export { COMPONENT_VISIBILITY_TAG as VISIBILITY_TAG } from '@/constants/component';
+export {
+  COMPONENT_CATEGORY_LABEL as CATEGORY_LABEL,
+  COMPONENT_CATEGORY_TAG as CATEGORY_TAG,
+  COMPONENT_STATUS_LABEL as STATUS_LABEL,
+  COMPONENT_STATUS_TAG as STATUS_TAG,
+} from '@/constants/component';
 
-export const SOURCE_LABEL: Record<ComponentConfigSource, string> = { system: '系统组件', custom: '自定义' };
-
-export const SOURCE_TAG: Record<ComponentConfigSource, 'success' | 'warning'> = {
-  system: 'success',
-  custom: 'warning',
-};
+export const CATEGORY_OPTIONS: { label: string; value: ComponentCategory }[] = [
+  { label: '系统组件', value: 'system' },
+  { label: '组合组件', value: 'composite' },
+  { label: '业务组件', value: 'business' },
+];
 
 export const GROUP_OPTIONS = [
   { label: '场景组件', value: 'Scene' },
@@ -20,4 +21,5 @@ export const GROUP_OPTIONS = [
   { label: '图表组件', value: 'Charts' },
   { label: '功能组件', value: 'Functional' },
   { label: '基础组件', value: 'BasicComp' },
+  { label: '自定义', value: 'Custom' },
 ];

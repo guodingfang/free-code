@@ -14,7 +14,6 @@ import type {
   StyleSet,
 } from '@free-code/types';
 import { createDefaultPageConfig, PAGE_ENVS, PAGE_ENV_LABELS } from '@free-code/types';
-import { useUserStore } from '@free-code/store';
 import {
   copyPageApi,
   deployPageVersionApi,
@@ -72,7 +71,6 @@ function cloneInterceptors(value?: RequestInterceptors | null): RequestIntercept
 /** 页面详情页的读取态与操作：schema / 元信息 / 版本 / 样式集，以及发布、回滚、删除等行级操作 */
 export function usePageDetail(pageId: string) {
   const router = useRouter();
-  const userStore = useUserStore();
 
   const meta = ref<PageMeta | null>(recallPageMeta(pageId));
   const schema = ref<PageSchema | null>(null);
@@ -322,7 +320,7 @@ export function usePageDetail(pageId: string) {
     }
     publishing.value = true;
     try {
-      const updated = await offlinePageApi(pageId, userStore.name, env);
+      const updated = await offlinePageApi(pageId, env);
       setMeta(updated);
       ElMessage.success(env ? `已下线「${envLabel}」环境` : '已下线全部环境');
       await loadVersions();
@@ -371,7 +369,7 @@ export function usePageDetail(pageId: string) {
 
   const copy = async () => {
     try {
-      const copied = await copyPageApi(pageId, userStore.name);
+      const copied = await copyPageApi(pageId);
       ElMessage.success(`已复制为「${copied.name}」`);
     } catch {
       /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
@@ -391,7 +389,7 @@ export function usePageDetail(pageId: string) {
       return;
     }
     try {
-      await softDeletePageApi(pageId, userStore.name);
+      await softDeletePageApi(pageId);
     } catch {
       return;
     }
@@ -436,7 +434,7 @@ export function usePageDetail(pageId: string) {
       }
       config.props = props;
       schema.value.config = config;
-      const updated = await savePageSchemaApi({ pageId, schema: schema.value, operator: userStore.name });
+      const updated = await savePageSchemaApi({ pageId, schema: schema.value });
       setMeta(updated);
       interceptorBaseline.value = JSON.stringify(interceptorDraft.value ?? null);
       ElMessage.success('请求拦截器已保存');
@@ -456,7 +454,7 @@ export function usePageDetail(pageId: string) {
       return;
     }
     try {
-      await rollbackPageApi(pageId, record.version, userStore.name);
+      await rollbackPageApi(pageId, record.version);
       // 回滚响应形状未核实，不拿它覆盖 meta；但状态必然回到草稿
       if (meta.value) setMeta({ ...meta.value, status: 'draft' });
       ElMessage.success('已回滚到 v' + record.version);

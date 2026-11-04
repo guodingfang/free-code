@@ -1,7 +1,6 @@
 import { computed, defineComponent, reactive, ref, watch } from 'vue';
 import { ElMessage } from 'element-plus';
 import { createPageApi, setPageModuleApi } from '@/api';
-import { useUserStore } from '@free-code/store';
 import { Button, Dialog, FormList } from '@free-code/ui';
 import type { FormSchema } from '@free-code/ui';
 import type { ModuleItem } from '@free-code/types';
@@ -15,7 +14,6 @@ export default defineComponent({
   },
   emits: ['update:modelValue', 'created'],
   setup(props, { emit }) {
-    const userStore = useUserStore();
     const form = reactive({ name: '', moduleId: '', description: '' });
     const submitting = ref(false);
 
@@ -67,7 +65,6 @@ export default defineComponent({
         const createdPage = await createPageApi({
           name: form.name.trim(),
           description: form.description.trim() || undefined,
-          author: userStore.name,
         });
         // 归属模块是创建后的独立动作：/pages 的入参没有 moduleId 契约，
         // 走已验证的 /pages/module 设置，失败也只影响关联、不影响已创建的页面

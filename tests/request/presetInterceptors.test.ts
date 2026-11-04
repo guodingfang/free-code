@@ -107,6 +107,62 @@ describe('authenticateResponseInterceptor', () => {
     expect(client.instance.request.mock.calls[0][0].headers.get('authorization')).toBe('Bearer shared-token');
   });
 
+  it('replays with the current token instead of refreshing when the request carried a stale one', async () => {
+    const client = createFakeClient();
+    client.instance.request.mockResolvedValue({ data: { code: 0, data: 'ok' }, status: 200, config: {} });
+    const doRefreshToken = vi.fn(async () => 'new-token');
+    const interceptor = build(client, { doRefreshToken, getCurrentToken: () => 'fresh-token' });
+
+    const result = await interceptor.fulfilled(
+      response({ code: 1002, data: null }, { headers: { authorization: 'Bearer stale-token' } }),
+    );
+
+    expect(doRefreshToken).not.toHaveBeenCalled();
+    expect(client.instance.request).toHaveBeenCalledTimes(1);
+    expect(client.instance.request.mock.calls[0][0].headers.get('authorization')).toBe('Bearer fresh-token');
+    expect(result).toMatchObject({ data: { code: 0, data: 'ok' } });
+  });
+
+  it('refreshes when the request already carried the current token', async () => {
+    const client = createFakeClient();
+    client.instance.request.mockResolvedValue({ data: { code: 0, data: 'ok' }, status: 200, config: {} });
+    const doRefreshToken = vi.fn(async () => 'new-token');
+    const interceptor = build(client, { doRefreshToken, getCurrentToken: () => 'same-token' });
+
+    await interceptor.fulfilled(
+      response({ code: 1002, data: null }, { headers: { authorization: 'Bearer same-token' } }),
+    );
+
+    expect(doRefreshToken).toHaveBeenCalledTimes(1);
+  });
+
+  it('refreshes when the request has no authorization header', async () => {
+    const client = createFakeClient();
+    client.instance.request.mockResolvedValue({ data: { code: 0, data: 'ok' }, status: 200, config: {} });
+    const doRefreshToken = vi.fn(async () => 'new-token');
+    const interceptor = build(client, { doRefreshToken, getCurrentToken: () => 'fresh-token' });
+
+    await interceptor.fulfilled(response({ code: 1002, data: null }));
+
+    expect(doRefreshToken).toHaveBeenCalledTimes(1);
+  });
+
+  it('replays a stale-token 401 with the current token', async () => {
+    const client = createFakeClient();
+    client.instance.request.mockResolvedValue({ data: { code: 0, data: 'ok' }, status: 200, config: {} });
+    const doRefreshToken = vi.fn(async () => 'new-token');
+    const interceptor = build(client, { doRefreshToken, getCurrentToken: () => 'fresh-token' });
+
+    const error = {
+      config: { url: '/orders', headers: { authorization: 'Bearer stale-token' } },
+      response: { status: 401 },
+    };
+
+    await expect(interceptor.rejected(error)).resolves.toMatchObject({ data: { code: 0, data: 'ok' } });
+    expect(doRefreshToken).not.toHaveBeenCalled();
+    expect(client.instance.request.mock.calls[0][0].headers.get('authorization')).toBe('Bearer fresh-token');
+  });
+
   it('falls back to re-authentication when the replay is still expired', async () => {
     const client = createFakeClient();
     const doReAuthenticate = vi.fn();

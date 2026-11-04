@@ -17,10 +17,18 @@ export const REFRESH_TOKEN_KEY = 'refresh_token';
 /** 同标签页广播：storage 事件不触发在写入者自己身上，store 靠它同步 state.token */
 export const AUTH_REFRESHED_EVENT = 'auth:refreshed';
 
+/** 登录已彻底失效（凭据已清）：store 清登录态，admin / editor 各自跳登录或弹确认 */
+export const AUTH_EXPIRED_EVENT = 'auth:expired';
+
 const REFRESH_URL = '/auth/refresh';
 
 /** 这些 URL 自己处理失效语义，永不触发刷新 */
 const REFRESH_EXCLUDED_URLS = ['/auth/login', '/auth/logout', '/auth/exchange', REFRESH_URL];
+
+/** 换牌排除与错误静默共用同一份名单，避免两处判断漂移 */
+function isRefreshExcludedUrl(url?: string): boolean {
+  return !!url && REFRESH_EXCLUDED_URLS.some((excluded) => url.includes(excluded));
+}
 
 /** 刷新请求必须带超时：单飞的 Promise 若永不 settle，所有并发请求会一起挂住 */
 const REFRESH_TIMEOUT = 10_000;
@@ -81,15 +89,41 @@ function writeTokens(token: string, refreshToken?: string): void {
   if (refreshToken && store.getItem(REFRESH_TOKEN_KEY) !== refreshToken) store.setItem(REFRESH_TOKEN_KEY, refreshToken);
 }
 
-/** 刷新彻底失败、凭据已被清空时调用。默认 no-op —— 未登录后去哪由各端自己决定 */
-type AuthExpiredHandler = () => void;
-let onExpired: AuthExpiredHandler = () => undefined;
+/** 登录已彻底失效（凭据已清）的原因，供各端区分提示文案 */
+export type AuthExpiredReason = 'refresh-rejected' | 'refresh-unusable' | 'replay-expired';
+
+export interface AuthExpiredDetail {
+  reason: AuthExpiredReason;
+  /** true = 由其它标签页的广播触发：本页只同步 UI，不再广播，防回环 */
+  crossTab: boolean;
+}
+
+export type AuthExpiredHandler = (detail: AuthExpiredDetail) => void;
+
+const expiredHandlers = new Set<AuthExpiredHandler>();
 
 /**
- * 注册「登录已彻底失效」回调（默认 no-op）。目前无消费方，且渲染器不能跳登录，否则会带坏分享页。
+ * 注册「登录已彻底失效」回调，返回注销函数。多端共用一份实现：
+ * admin 跳登录页、editor 弹确认；渲染器不注册，保留公开页语义。
  */
-export function onAuthExpired(handler: AuthExpiredHandler): void {
-  onExpired = handler;
+export function onAuthExpired(handler: AuthExpiredHandler): () => void {
+  expiredHandlers.add(handler);
+  return () => {
+    expiredHandlers.delete(handler);
+  };
+}
+
+/** 只通知本页（不转发）：换牌成功与登录失效各有自己的事件 */
+function notifyExpiredLocal(detail: AuthExpiredDetail): void {
+  expiredHandlers.forEach((handler) => {
+    try {
+      handler(detail);
+    } catch {
+      // UI 回调异常不能打断换牌失败链路
+    }
+  });
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new CustomEvent(AUTH_EXPIRED_EVENT, { detail }));
 }
 
 let channel: BroadcastChannel | null = null;
@@ -115,6 +149,50 @@ function notifyRefreshed(): void {
   }
 }
 
+/** 本地是否还有凭据：过期通知的去重闩 —— 已经清空过就不再重复打扰 */
+function hasCredentials(): boolean {
+  return !!getAccessToken() || !!getRefreshToken();
+}
+
+/**
+ * 登录彻底失效：先判断是否还有凭据（并发失败、用户关掉提示后的再次失败都不再通知），
+ * 再清空并通知本页与其它标签页。失败分类由调用方决定，这里不碰网络错误。
+ */
+function expireSession(reason: AuthExpiredReason): void {
+  const hadCredentials = hasCredentials();
+  clearTokens();
+  if (!hadCredentials) return;
+  notifyExpiredLocal({ reason, crossTab: false });
+  try {
+    channel?.postMessage({ type: 'expired', reason });
+  } catch {
+    // 广播失败不影响本页，storage 事件仍会把清空结果带到其它标签页
+  }
+}
+
+/**
+ * 错误提示层用：凭据已清 + 1002/401 的报错不再逐条弹「登录已过期」，
+ * 由全局过期处理器统一收尾。没有注册处理器（renderer / 子应用）时一律返回 false。
+ */
+export function shouldSilenceAuthExpiredError(error: unknown): boolean {
+  if (expiredHandlers.size === 0) return false;
+  if (hasCredentials()) return false;
+
+  const failure = error as
+    | {
+        config?: { url?: string };
+        data?: unknown;
+        response?: { status?: number; data?: unknown; config?: { url?: string } };
+      }
+    | undefined;
+  const url = failure?.response?.config?.url ?? failure?.config?.url;
+  if (isRefreshExcludedUrl(url)) return false;
+  if (failure?.response?.status === 401) return true;
+
+  const code = ((failure?.response?.data ?? failure?.data) as { code?: unknown } | null | undefined)?.code;
+  return code === AUTH_EXPIRED_CODE || code === String(AUTH_EXPIRED_CODE);
+}
+
 if (typeof window !== 'undefined') {
   // storage 事件是跨标签页的主力：别的标签页写入 token/refresh_token 时本页收到
   window.addEventListener('storage', (event) => {
@@ -122,7 +200,13 @@ if (typeof window !== 'undefined') {
   });
   if (channel) {
     channel.onmessage = (event) => {
-      if ((event.data as { type?: string } | null)?.type === 'refreshed') notifyLocal();
+      const data = event.data as { type?: string; reason?: AuthExpiredReason } | null;
+      if (data?.type === 'refreshed') notifyLocal();
+      if (data?.type !== 'expired') return;
+      // localStorage 同源共享：发送页已清空，本页多半也已无凭据。
+      // 还有凭据只可能是这条广播过时（别的标签页刚重新登录），忽略。
+      if (hasCredentials()) return;
+      notifyExpiredLocal({ reason: data.reason ?? 'refresh-unusable', crossTab: true });
     };
   }
 }
@@ -135,8 +219,7 @@ async function doRefresh(bare: AxiosInstance, depth = 0): Promise<string> {
 
   // 没有 refresh token（存量用户 / 手工删过）：不发请求，直接按未登录处理，避免废 token 留在本地。
   if (!refreshTokenSeen) {
-    clearTokens();
-    onExpired();
+    expireSession('refresh-unusable');
     throw new Error('未登录');
   }
 
@@ -149,8 +232,7 @@ async function doRefresh(bare: AxiosInstance, depth = 0): Promise<string> {
     // 只有 4xx（429 除外）是服务端明确否定，清凭据；网络错误与 5xx 不清，否则一次断网就登出。
     const rejected = status !== undefined && status >= 400 && status < 500 && status !== 429;
     if (!rejected) throw error;
-    clearTokens();
-    onExpired();
+    expireSession('refresh-rejected');
     throw new Error('登录已失效');
   }
 
@@ -161,8 +243,7 @@ async function doRefresh(bare: AxiosInstance, depth = 0): Promise<string> {
     const refreshTokenNow = getRefreshToken();
     if (depth === 0 && refreshTokenNow && refreshTokenNow !== refreshTokenSeen) return doRefresh(bare, depth + 1);
     // 不存在 / 已过期 / 已复用 / 已被登出广播 → 服务端一句话"登录已失效"，本地清干净
-    clearTokens();
-    onExpired();
+    expireSession('refresh-unusable');
     throw new Error(body?.message || '登录已失效');
   }
 
@@ -198,19 +279,23 @@ export function installAuthRefresh(client: RequestClient): void {
 
   // 刷新走裸实例，避免嵌套触发本文件的拦截器；baseURL 取被包装实例的，保证只有一处真相。
   const bare = axios.create({ baseURL: axiosInstance.defaults.baseURL, timeout: REFRESH_TIMEOUT });
-
-  const shouldRefresh = (url?: string): boolean =>
-    !!url && !REFRESH_EXCLUDED_URLS.some((excluded) => url.includes(excluded));
+  // 重放也必须走无拦截器实例：client.instance 会跑完整条响应链，把已解包的数据当成响应对象
+  // 交回原请求链，解包拦截器解构 config 时抛 TypeError —— 换牌成功反而弹一条「内部服务器错误」。
+  const replayClient = axios.create({ baseURL: axiosInstance.defaults.baseURL });
 
   const { fulfilled, rejected } = authenticateResponseInterceptor({
     client,
     // 单飞是进程级的（模块级 refreshPromise）：一个页面有多个客户端，各自换牌会被判成令牌复用；
     // 拦截器只负责同一客户端内的排队。
     doRefreshToken: () => refreshOnce(bare),
-    doReAuthenticate: () => onExpired(),
+    doReAuthenticate: () => expireSession('replay-expired'),
     formatToken: formatAccessToken,
     expiredCode: AUTH_EXPIRED_CODE,
-    isRefreshExcluded: (url) => !shouldRefresh(url),
+    isRefreshExcluded: isRefreshExcludedUrl,
+    // 请求带的是旧令牌（发出后别的请求 / 标签页已换牌）时直接重放，别再拿已轮换的 RT 去换
+    getCurrentToken: getAccessToken,
+    // 重放只取原始响应，交给本链路后面的解包与错误提示处理一次
+    replayRequest: (config) => replayClient.request(config),
   });
 
   // 直接在实例上 use：这里依赖「先于 defaultResponseInterceptor」，由调用点保证顺序。

@@ -16,11 +16,6 @@ export function toEnabledStatusCode(status: unknown): number {
   return status === 'disabled' ? 0 : 1;
 }
 
-/** 组件可见性：后端只有 public / private，缺失或未知按私有（最小暴露） */
-export function toComponentVisibility(raw: unknown): 'public' | 'private' {
-  return raw === 'public' ? 'public' : 'private';
-}
-
 export function toStringId(raw: unknown): string {
   return raw === null || raw === undefined ? '' : String(raw);
 }

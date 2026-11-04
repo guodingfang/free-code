@@ -6,6 +6,7 @@ import { dismissAppLoading, getAccessToken } from '@free-code/utils';
 import { currentUserApi, exchangeTicketApi, getAiConfigApi, loginApi, logoutApi, requestTicketApi } from '@/api';
 import App from '@/App';
 import router from '@/router';
+import { registerEditorAuthExpiryHandler } from '@/utils/authExpiry';
 // Tailwind v4 入口（theme + utilities + normalize 进 base 层），见 src/style/tailwind.css
 import './style/tailwind.css';
 // Element Plus 内部节点的皮肤层（普通 CSS，不进 @layer：需要压过 EP 自身的未分层样式）
@@ -31,7 +32,7 @@ configureAiRuntime({
 });
 
 /**
- * 票据兑换必须早于首个业务请求（views/editor 在 onMounted 就发 getPage / fetchConfigs），
+ * 票据兑换必须早于首个业务请求（views/editor 在 onMounted 就发页面取数与 bootstrap），
  * 所以 mount 放在最后一行，别提前。无票据与兑换失败都不阻塞启动。
  * 用 IIFE 而非 top-level await：TLA 会隐式约束构建目标。
  */
@@ -39,6 +40,8 @@ configureAiRuntime({
   const pinia = createPinia();
   const app = createApp(App);
   app.use(pinia).use(router);
+  // 必须早于 bootstrapFromTicket：票据兑换就要发请求，换牌失败时得有全局收尾
+  registerEditorAuthExpiryHandler(pinia);
   await bootstrapFromTicket(pinia);
   /**
    * 刷新 / 直连时没有票据：token 在，但 userInfo 只有兑换路径才写，顶栏与 operator 会退化。

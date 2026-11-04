@@ -1,17 +1,15 @@
 import { defineComponent, ref } from 'vue';
 import { Page, PageTabs, type PageTabsItem } from '@free-code/ui';
-import CustomTab from './components/CustomTab';
-import SystemTab from './components/SystemTab';
-
-/* ======================== 主页面：双 Tab ======================== */
+import componentTabs from './components/ComponentCategoryTab';
 
 export default defineComponent({
   name: 'ComponentManage',
   setup() {
     const activeTab = ref('system');
     const tabList: PageTabsItem[] = [
-      { label: '系统组件', value: 'system', component: SystemTab },
-      { label: '自定义组件', value: 'custom', component: CustomTab },
+      { label: '系统组件', value: 'system', component: componentTabs.system },
+      { label: '组合组件', value: 'composite', component: componentTabs.composite },
+      { label: '业务组件', value: 'business', component: componentTabs.business },
     ];
 
     return () => (

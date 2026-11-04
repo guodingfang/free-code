@@ -20,16 +20,29 @@ export namespace PageApi {
   export interface PageMetaVO {
     id: string;
     name: string;
-    description: string;
+    description: string | null;
     moduleId: string | null;
     moduleName?: string | null;
     status: string;
     version: number;
-    author: string;
-    previewImg: string;
+    author: string | null;
+    authorId?: string | null;
+    /** 仅列表接口返回；单页操作为 null，未部署为 [] */
+    envs?: PageEnvVO[] | null;
+    previewImg: string | null;
     deleted: number;
     createdAt: string;
     updatedAt: string;
+  }
+
+  /** 后端 PageEnvVO */
+  export interface PageEnvVO {
+    pageId: string;
+    env: string;
+    version: number;
+    operator: string | null;
+    operatorId?: string | null;
+    deployedAt: string;
   }
 
   /** 请求体即 PageListQuery，字段与快照 PageListDTO 完全一致（含 moduleId）；回收站 = deleted: true */
@@ -46,17 +59,35 @@ export namespace PageApi {
     pageId: string;
     version: number;
     operator: string | null;
+    operatorId?: string | null;
     remark: string | null;
     createdAt: string;
     envs?: string[] | null;
   }
 }
 
+function toEnvPointer(raw: PageApi.PageEnvVO): PageEnvPointer | null {
+  if (!isPageEnv(raw.env)) return null;
+  return {
+    pageId: String(raw.pageId),
+    env: raw.env,
+    version: Number(raw.version),
+    operator: raw.operator ?? null,
+    operatorId: raw.operatorId ?? null,
+    deployedAt: raw.deployedAt,
+  };
+}
+
 /** status 裸 string → 三态兜底 draft；该值只用于显示，从不写回 */
 function toPageMeta(meta: PageApi.PageMetaVO): PageMeta {
   return {
     ...meta,
+    author: meta.author ?? null,
+    authorId: meta.authorId ?? null,
     status: meta.status === 'published' ? 'published' : meta.status === 'offline' ? 'offline' : 'draft',
+    envs: Array.isArray(meta.envs)
+      ? meta.envs.map(toEnvPointer).filter((pointer): pointer is PageEnvPointer => pointer !== null)
+      : null,
   };
 }
 
@@ -71,20 +102,17 @@ export async function getPageApi(pageId: string): Promise<PageSchema | null> {
   return requestClient.get<PageSchema | null>('/pages/detail', { params: { id: pageId } });
 }
 
-export async function createPageApi(params: { name: string; description?: string; author: string }): Promise<PageMeta> {
-  return toPageMeta(await requestClient.post<PageApi.PageMetaVO>('/pages', params));
+/** 作者由后端从登录态取，请求体不再带 author */
+export async function createPageApi(params: { name: string; description?: string }): Promise<PageMeta> {
+  return toPageMeta(await requestClient.post<PageApi.PageMetaVO>('/pages/create', params));
 }
 
-export async function savePageSchemaApi(params: {
-  pageId: string;
-  schema: PageSchema;
-  operator?: string;
-}): Promise<PageMeta> {
+/** 操作人由后端从登录态取，请求体不再带 operator */
+export async function savePageSchemaApi(params: { pageId: string; schema: PageSchema }): Promise<PageMeta> {
   return toPageMeta(
     await requestClient.post<PageApi.PageMetaVO>('/pages/update', {
       id: params.pageId,
       schema: params.schema,
-      operator: params.operator,
     }),
   );
 }
@@ -106,7 +134,7 @@ export async function publishPageApi(pageId: string, env?: PageEnv): Promise<Pag
 }
 
 /** 下线：传 env 只摘该环境指针；不传 = 下线全部环境（旧行为） */
-export async function offlinePageApi(pageId: string, operator?: string, env?: PageEnv): Promise<PageMeta> {
+export async function offlinePageApi(pageId: string, env?: PageEnv): Promise<PageMeta> {
   return toPageMeta(await requestClient.post<PageApi.PageMetaVO>('/pages/offline', { id: pageId, env }));
 }
 
@@ -115,20 +143,20 @@ export async function deployPageVersionApi(params: PageDeployParams): Promise<Pa
   return requestClient.post<PageEnvPointer>('/pages/deploy', params);
 }
 
-export async function copyPageApi(pageId: string, operator?: string): Promise<PageMeta> {
-  return toPageMeta(await requestClient.post<PageApi.PageMetaVO>('/pages/copy', { id: pageId, author: operator }));
+export async function copyPageApi(pageId: string): Promise<PageMeta> {
+  return toPageMeta(await requestClient.post<PageApi.PageMetaVO>('/pages/copy', { id: pageId }));
 }
 
-export async function softDeletePageApi(pageId: string, operator?: string): Promise<void> {
+export async function softDeletePageApi(pageId: string): Promise<void> {
   await requestClient.post('/pages/delete', { id: pageId });
 }
 
 /** 快照里返回 PageMetaVO */
-export async function restorePageApi(pageId: string, operator?: string): Promise<PageMeta> {
+export async function restorePageApi(pageId: string): Promise<PageMeta> {
   return toPageMeta(await requestClient.post<PageApi.PageMetaVO>('/pages/restore', { id: pageId }));
 }
 
-export async function hardDeletePageApi(pageId: string, operator?: string): Promise<void> {
+export async function hardDeletePageApi(pageId: string): Promise<void> {
   await requestClient.post('/pages/delete', { id: pageId, force: true });
 }
 
@@ -137,6 +165,7 @@ function toPageVersionRecord(version: PageApi.PageVersionVO): PageVersionRecord 
   return {
     ...version,
     operator: version.operator ?? null,
+    operatorId: version.operatorId ?? null,
     remark: version.remark ?? null,
     envs: Array.isArray(version.envs) ? version.envs.filter(isPageEnv) : [],
   };
@@ -149,7 +178,7 @@ export async function getPageVersionsApi(pageId: string): Promise<PageVersionRec
 }
 
 /** 响应是 untyped Map（形状未核实），沿用 PageMeta，视图只判成功 */
-export async function rollbackPageApi(pageId: string, version: number, operator?: string): Promise<PageMeta> {
+export async function rollbackPageApi(pageId: string, version: number): Promise<PageMeta> {
   return requestClient.post<PageMeta>('/pages/rollback', { id: pageId, version });
 }
 
@@ -158,12 +187,10 @@ export async function saveAsTemplateApi(params: {
   pageId: string;
   name: string;
   description?: string;
-  author?: string;
 }): Promise<TemplateItem> {
   return requestClient.post<TemplateItem>('/pages/template', {
     id: params.pageId,
     name: params.name,
     description: params.description,
-    author: params.author,
   });
 }

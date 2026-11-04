@@ -82,7 +82,7 @@ export async function createMenuApi(data: Omit<MenuItem, 'id' | 'createdAt' | 'u
     label: data.label,
     ...toWriteBody({ visible, parentId }),
   };
-  return toMenuItem(await requestClient.post<MenuApi.MenuVO>('/menus', body));
+  return toMenuItem(await requestClient.post<MenuApi.MenuVO>('/menus/create', body));
 }
 
 export async function updateMenuApi(id: string, partial: Partial<MenuItem>): Promise<MenuItem> {

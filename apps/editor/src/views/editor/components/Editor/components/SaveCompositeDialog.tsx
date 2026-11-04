@@ -1,16 +1,14 @@
 import { defineComponent, reactive, ref, watch } from 'vue';
 import type { PropType } from 'vue';
-import { ElForm, ElFormItem, ElInput, ElMessage, ElOption, ElSelect } from 'element-plus';
+import { ElForm, ElFormItem, ElInput, ElMessage } from 'element-plus';
 import { Button, Dialog } from '@free-code/ui';
-import { usePageStore, useUserStore } from '@free-code/store';
-import { createComponentApi, getModulesApi } from '@/api';
+import { createComponentApi } from '@/api';
 import { usePublishedComponents } from '@/composables/usePublishedComponents';
 import { serializeSelection } from '@/utils/composite';
-import type { ModuleItem } from '@free-code/types';
 
 /**
- * 存为组合组件：画布选中子树 → 序列化为资产 content → POST 到模块组件库。
- * 编码/名称/归属模块必填；归属模块默认取页面关联模块（pageStore.moduleId）。
+ * 存为组合组件：画布选中子树 → 序列化为资产 content → POST /components（type=composite）。
+ * 编码是 element.type，创建后不可修改；归属模块与操作人已由后端移除。
  */
 export default defineComponent({
   name: 'SaveCompositeDialog',
@@ -20,31 +18,17 @@ export default defineComponent({
   },
   emits: ['update:modelValue'],
   setup(props, { emit }) {
-    const pageStore = usePageStore();
-    const userStore = useUserStore();
-    const { invalidate: invalidatePublishedComponents } = usePublishedComponents();
-    const modules = ref<ModuleItem[]>([]);
+    const { invalidate: invalidatePublishedComponents } = usePublishedComponents('composite');
     const saving = ref(false);
-    const form = reactive({ code: '', name: '', moduleId: '', description: '' });
+    const form = reactive({ code: '', name: '', description: '' });
 
-    // 打开时初始化：重置表单；归属模块默认页面关联模块（缺失时取第一个可用模块）
     watch(
       () => props.modelValue,
-      async (visible) => {
+      (visible) => {
         if (!visible) return;
         form.code = '';
         form.name = '';
         form.description = '';
-        form.moduleId = pageStore.moduleId || '';
-        if (!modules.value.length) {
-          try {
-            const moduleList = await getModulesApi();
-            modules.value = moduleList.list;
-          } catch {
-            // 传输层错误已由 errorMessageResponseInterceptor 提示，这里退回「无可选模块」
-          }
-        }
-        if (!form.moduleId) form.moduleId = modules.value[0]?.id || '';
       },
     );
 
@@ -52,8 +36,8 @@ export default defineComponent({
 
     const handleSave = async () => {
       if (!props.selected) return;
-      if (!form.code.trim() || !form.name.trim() || !form.moduleId) {
-        ElMessage.warning('请填写编码、名称并选择归属模块');
+      if (!form.code.trim() || !form.name.trim()) {
+        ElMessage.warning('请填写编码与名称');
         return;
       }
       const content = serializeSelection(props.selected.id);
@@ -66,13 +50,12 @@ export default defineComponent({
         const component = await createComponentApi({
           code: form.code.trim(),
           name: form.name.trim(),
-          moduleId: form.moduleId,
+          type: 'composite',
           description: form.description.trim() || undefined,
           content,
-          operator: userStore.userInfo?.username || 'admin',
         });
         if (component) {
-          // 已发布列表在另一个面板里缓存着，标记过期：下次打开组合/业务页签重新取
+          // 已发布列表在另一个面板里缓存着，标记过期：下次打开组合页签重新取
           invalidatePublishedComponents();
           ElMessage.success(`已保存为组合组件「${component.name}」`);
           handleClose();
@@ -107,17 +90,10 @@ export default defineComponent({
       >
         <ElForm label-position="top" model={form}>
           <ElFormItem label="编码">
-            <ElInput v-model={form.code} placeholder="唯一编码，如 device_status_card" />
+            <ElInput v-model={form.code} placeholder="唯一编码，即组件在页面里的 element.type" />
           </ElFormItem>
           <ElFormItem label="名称">
             <ElInput v-model={form.name} placeholder="组合组件名称" />
-          </ElFormItem>
-          <ElFormItem label="归属模块">
-            <ElSelect v-model={form.moduleId} placeholder="选择模块" style={{ width: '100%' }}>
-              {modules.value.map((module) => (
-                <ElOption key={module.id} value={module.id} label={`${module.name}（${module.code}）`} />
-              ))}
-            </ElSelect>
           </ElFormItem>
           <ElFormItem label="描述">
             <ElInput v-model={form.description} type="textarea" rows={2} placeholder="用途说明（可选）" />

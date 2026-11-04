@@ -84,7 +84,7 @@ export async function createStyleSetApi(data: {
   tokens?: Record<string, string>;
 }): Promise<StyleSet> {
   const body: StyleSetApi.CreateDTO = { ...data, status: toEnabledStatusCode(data.status ?? 'enabled') };
-  return toStyleSetItem(await requestClient.post<StyleSetApi.PgStyleSet>('/styleSets', body));
+  return toStyleSetItem(await requestClient.post<StyleSetApi.PgStyleSet>('/styleSets/create', body));
 }
 
 export async function updateStyleSetApi(

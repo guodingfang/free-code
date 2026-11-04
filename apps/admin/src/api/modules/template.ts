@@ -11,9 +11,10 @@ export namespace TemplateApi {
   export interface TemplateVO {
     id: string;
     name: string;
-    description: string;
-    previewImg: string;
-    author: string;
+    description: string | null;
+    previewImg: string | null;
+    author: string | null;
+    authorId: string | null;
     schema: PageSchema;
     createdAt: string;
     updatedAt: string;
@@ -26,12 +27,11 @@ export namespace TemplateApi {
     keyword?: string;
   }
 
-  /** 后端 TemplateCreateDTO（required: name） */
+  /** 后端 TemplateCreateDTO（required: name）；author 由后端从登录态取 */
   export interface CreateDTO {
     name: string;
     description?: string;
     previewImg?: string;
-    author?: string;
     schema?: PageSchema;
   }
 
@@ -40,13 +40,10 @@ export namespace TemplateApi {
     id: string;
   }
 
-  /**
-   * 后端 TemplateCreatePageDTO：`id` 与 `name` 都是必填。⚠️ 当前只发 `id` + `author`（漏了 `name`），后端会回 1001。
-   * 既有契约 bug，只记录不改；改法是让调用方把模板名带上。
-   */
+  /** 后端 TemplateCreatePageDTO：`id` 与 `name` 都是必填 */
   export interface CreatePageDTO {
     id: string;
-    author?: string;
+    name: string;
   }
 }
 
@@ -55,7 +52,7 @@ export async function getTemplateListApi(params: TemplateApi.ListQuery): Promise
 }
 
 export async function createTemplateApi(data: TemplateApi.CreateDTO): Promise<TemplateItem> {
-  return requestClient.post<TemplateApi.TemplateVO>('/templates', data);
+  return requestClient.post<TemplateApi.TemplateVO>('/templates/create', data);
 }
 
 export async function updateTemplateApi(
@@ -65,13 +62,13 @@ export async function updateTemplateApi(
   return requestClient.post<TemplateApi.TemplateVO>('/templates/update', { id, ...partial });
 }
 
-/** 删除模板。`operator` 与兄弟模块一样保留在签名里但**不发送**（HEAD 的既有行为，未改） */
-export async function deleteTemplateApi(id: string, operator?: string): Promise<void> {
+/** 删除模板 */
+export async function deleteTemplateApi(id: string): Promise<void> {
   await requestClient.post('/templates/delete', { id });
 }
 
 /** 用模板创建页面（克隆 schema 为新草稿）；返回 PageMetaVO，与域类型 PageMeta 同形。 */
-export async function createPageFromTemplateApi(templateId: string, author: string): Promise<PageMeta> {
-  const body: TemplateApi.CreatePageDTO = { id: templateId, author };
+export async function createPageFromTemplateApi(templateId: string, name: string): Promise<PageMeta> {
+  const body: TemplateApi.CreatePageDTO = { id: templateId, name };
   return requestClient.post<PageMeta>('/templates/create-page', body);
 }

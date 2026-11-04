@@ -1,4 +1,3 @@
-import Box from '~icons/lucide/package';
 import Brush from '~icons/lucide/palette';
 import Coin from '~icons/lucide/coins';
 import Collection from '~icons/lucide/book-open';
@@ -50,12 +49,6 @@ export const SECTION_META: SectionDef[] = [
     description: '模块级变量，可在页面表达式与事件中引用。',
   },
   {
-    key: 'components',
-    label: '组件',
-    icon: Box,
-    description: '模块私有的组合组件，仅在本模块的编辑器中可用。',
-  },
-  {
     key: 'pages',
     label: '页面',
     icon: FileText,
@@ -74,7 +67,7 @@ export const modulePageColumns: ITableColumn[] = [
     align: 'center',
     formatter: ({ cellValue }: { cellValue?: number }) => (cellValue ? `v${cellValue}` : '—'),
   },
-  // PageMeta 没有环境字段，由 useModuleDetail 按页面查 /pages/versions 后回填
+  // PageMeta.envs 已在列表接口返回，直接展示各环境指针
   { field: 'publishInfo', title: '发布信息', minWidth: 200, align: 'left', slots: { default: 'publishInfo' } },
   {
     field: 'author',
@@ -110,15 +103,6 @@ export const dataSourceColumns: ITableColumn[] = [
   { field: 'updatedAt', title: '更新时间', width: 175 },
 ];
 
-export const componentColumns: ITableColumn[] = [
-  { field: 'code', title: '编码', width: 150 },
-  { field: 'name', title: '名称', width: 160 },
-  { field: 'visibility', title: '可见性', width: 100, slots: { default: 'visibility' } },
-  { field: 'status', title: '状态', width: 90, slots: { default: 'status' } },
-  { field: 'version', title: '版本', width: 70, align: 'center' },
-  { field: 'updatedAt', title: '更新时间', width: 175 },
-];
-
 export const variableValueTypeLabel: Record<string, string> = {
   string: '字符串',
   number: '数字',
@@ -140,4 +124,3 @@ export const PAGE_EMPTY_HINT = '暂无归属页面，请在「页面管理」中
 export const DICT_EMPTY_HINT = '暂无关联字典，请先在「字典管理」中创建并绑定本模块';
 export const DATA_SOURCE_EMPTY_HINT = '暂无数据源，请先在「数据源管理」中创建';
 export const VARIABLE_EMPTY_HINT = '暂无模块变量，请先在「变量管理」中创建';
-export const COMPONENT_EMPTY_HINT = '暂无组合组件，请在编辑器中选中元素后「存为组合组件」';

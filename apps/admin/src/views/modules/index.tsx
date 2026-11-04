@@ -124,7 +124,6 @@ export default defineComponent({
           clearable: true,
           placeholder: '全部状态',
         },
-        change: onSearch,
       },
     ]);
 
@@ -161,10 +160,14 @@ export default defineComponent({
           <VxeGridWrap columns={columns} data={list.value} loading={loading.value} autoHeight>
             {{
               'grid-header': () => (
-                <Button type="primary" onClick={openCreate}>
-                  <Plus />
-                  新建模块
-                </Button>
+                <div class="flex w-full items-center gap-2">
+                  <div class="text-[12px] text-foreground-secondary">共 {pagination.total} 个模块</div>
+                  <div class="flex-1" />
+                  <Button type="primary" onClick={openCreate}>
+                    <Plus />
+                    新建模块
+                  </Button>
+                </div>
               ),
               'grid-footer': () => (
                 <Pagination

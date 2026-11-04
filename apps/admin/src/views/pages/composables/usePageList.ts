@@ -3,18 +3,15 @@ import { useRouter } from 'vue-router';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import type { ModuleItem, PageEnv, PageMeta, PageStatus } from '@free-code/types';
 import { PAGE_ENV_LABELS } from '@free-code/types';
-import { useUserStore } from '@free-code/store';
 import type { FormSchemaItem } from '@free-code/ui';
-import { getModuleListApi, getPageListApi, getPageVersionsApi, publishPageApi, softDeletePageApi } from '@/api';
+import { getModuleListApi, getPageListApi, publishPageApi, softDeletePageApi } from '@/api';
 import { rememberPageMeta } from '../pageMetaCache';
-import { fetchPageEnvPointers, resolveEnvPointers } from '../envPointers';
 import type { PageEnvPointerRow } from '../envPointers';
 import { STATUS_OPTIONS } from '../constants';
 
 /** 页面管理：列表分页、搜索、模块选项；行内保留「配置 / 发布 / 删除」，其余操作进详情页 */
 export const usePageList = () => {
   const router = useRouter();
-  const userStore = useUserStore();
 
   const loading = ref(false);
   const list = ref<PageMeta[]>([]);
@@ -23,36 +20,17 @@ export const usePageList = () => {
   // 新建页面弹窗（页面详情已独立成路由，不再需要详情 / 版本弹窗）
   const newDialogVisible = ref(false);
 
-  // 发布弹窗：列表行没有环境指针，打开时按行拉一次版本记录
+  // 发布弹窗：环境指针直接来自列表行的 envs，不再逐页查版本记录
   const publishDialogVisible = ref(false);
   const publishTarget = ref<PageMeta | null>(null);
   const publishPointers = ref<PageEnvPointerRow[]>([]);
-  const preparingPublish = ref<string | null>(null);
   const publishing = ref(false);
-
-  // 列表「发布信息」列：PageMeta 不带环境指针，只能按行查版本记录
-  const envPointers = ref<Record<string, PageEnvPointerRow[]>>({});
-  const envPointersLoading = ref(false);
-  let envRequestId = 0;
 
   // 分页数据（Pagination 组件模型，唯一数据源）
   const pagination = reactive({ page: 1, total: 0, pageSize: 10 });
 
   // 搜索表单（SearchForm 封装，schema 驱动，只存查询字段）
   const searchForm = reactive({ keyword: '', status: '' as PageStatus | '' });
-
-  /**
-   * 列表行没有环境字段，按当前页的行逐个取版本记录；
-   * 请求序号用来丢弃过期结果：翻页 / 搜索 / 可见性刷新可能同时在跑。
-   */
-  const loadEnvPointers = async (rows: PageMeta[]) => {
-    const requestId = ++envRequestId;
-    envPointersLoading.value = true;
-    const next = await fetchPageEnvPointers(rows.map((row) => String(row.id)));
-    if (requestId !== envRequestId) return;
-    envPointers.value = next;
-    envPointersLoading.value = false;
-  };
 
   const load = async () => {
     loading.value = true;
@@ -64,7 +42,6 @@ export const usePageList = () => {
       });
       list.value = pageList;
       pagination.total = total;
-      void loadEnvPointers(pageList);
     } catch {
       /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
     } finally {
@@ -92,23 +69,9 @@ export const usePageList = () => {
     router.push(`/admin/pages/${row.id}`);
   };
 
-  /**
-   * 打开发布弹窗：先拉该页面的版本记录，把各环境当前指向的版本展示出来。
-   * 版本列表拉取失败不影响发布本身（弹窗按「未部署」展示，发布后仍会回归服务端结果）。
-   */
-  const openPublish = async (row: PageMeta) => {
-    if (preparingPublish.value) return;
-    preparingPublish.value = String(row.id);
-    try {
-      const pointers = resolveEnvPointers(await getPageVersionsApi(String(row.id)));
-      publishPointers.value = pointers;
-      // 顺手回填列表列，避免关闭弹窗后再拉一遍
-      envPointers.value = { ...envPointers.value, [row.id]: pointers };
-    } catch {
-      publishPointers.value = [];
-    } finally {
-      preparingPublish.value = null;
-    }
+  /** 打开发布弹窗：环境指针取列表行的 envs（单页操作返回 null 时按未部署展示） */
+  const openPublish = (row: PageMeta) => {
+    publishPointers.value = row.envs ?? [];
     publishTarget.value = row;
     publishDialogVisible.value = true;
   };
@@ -143,7 +106,7 @@ export const usePageList = () => {
       return;
     }
     try {
-      await softDeletePageApi(row.id, userStore.name);
+      await softDeletePageApi(row.id);
     } catch {
       return;
     }
@@ -177,7 +140,6 @@ export const usePageList = () => {
         clearable: true,
         placeholder: '全部状态',
       },
-      change: onSearch,
     },
   ]);
 
@@ -214,10 +176,7 @@ export const usePageList = () => {
     publishDialogVisible,
     publishTarget,
     publishPointers,
-    preparingPublish,
     publishing,
-    envPointers,
-    envPointersLoading,
     pagination,
     searchForm,
     searchProps,

@@ -8,6 +8,7 @@ export namespace LogApi {
   export interface LogVO {
     id: string;
     operator: string;
+    operatorId: string | null;
     action: string;
     actionLabel: string;
     targetType: string;

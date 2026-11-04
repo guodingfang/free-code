@@ -76,7 +76,7 @@ export async function createDataSourceApi(data: Partial<DataSource>): Promise<Da
     ...(moduleIds === undefined ? {} : { moduleIds: toStringIds(moduleIds) }),
     ...(status === undefined ? {} : { status: toEnabledStatusCode(status) }),
   };
-  return toDataSourceItem(await requestClient.post<DataSourceApi.PgDataSource>('/dataSources', body));
+  return toDataSourceItem(await requestClient.post<DataSourceApi.PgDataSource>('/dataSources/create', body));
 }
 
 export async function updateDataSourceApi(

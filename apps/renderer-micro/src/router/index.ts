@@ -1,9 +1,55 @@
-import { createRouter, createWebHistory, type Router } from 'vue-router';
+import { createRouter, createWebHistory, type RouteLocationNormalized, type Router } from 'vue-router';
+import { qiankunWindow } from 'vite-plugin-qiankun/dist/helper';
 import routes from './modules';
 
+function describeRoute(to: RouteLocationNormalized): Record<string, unknown> {
+  return {
+    fullPath: to.fullPath,
+    path: to.path,
+    params: to.params,
+    matched: to.matched.map((record) => record.path),
+  };
+}
+
+function installRouteDebug(router: Router, base: string): void {
+  router.beforeEach((to, from) => {
+    console.info('[micro-router] 导航开始', {
+      base,
+      from: from.fullPath,
+      to: describeRoute(to),
+      href: window.location.href,
+      poweredByQiankun: Boolean(qiankunWindow.__POWERED_BY_QIANKUN__),
+      injectedPath: qiankunWindow.__INJECTED_PUBLIC_PATH_BY_QIANKUN__,
+    });
+  });
+
+  router.afterEach((to, from, failure) => {
+    if (failure) {
+      console.warn('[micro-router] 导航失败', {
+        from: from.fullPath,
+        to: describeRoute(to),
+        type: failure.type,
+        message: failure.message,
+      });
+      return;
+    }
+    console.info('[micro-router] 导航完成', {
+      to: describeRoute(to),
+      catchAll: to.matched.every((record) => record.path.includes('pathMatch')),
+    });
+  });
+
+  router.onError((error) => {
+    console.error('[micro-router] 导航异常', error);
+  });
+}
+
 export function createMicroRouter(base = '/'): Router {
-  return createRouter({
+  const router = createRouter({
     history: createWebHistory(base),
     routes,
   });
+  // if (import.meta.env.DEV)
+  installRouteDebug(router, base);
+  return router;
 }

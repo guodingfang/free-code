@@ -20,6 +20,8 @@ export interface IDragTargetItem {
   id: string;
   type: string;
   name: string;
+  /** 组合组件 / 业务组件的编码：childTypes 按 code 判定，不能用泛化的 type 代替 */
+  code?: string;
   /** 组合组件（type === 'Composite'）拖入时的定义快照 */
   definition?: ComponentAssetContent;
 }
@@ -695,8 +697,12 @@ export interface PageMeta {
   /** 后端按 moduleId 派生，只读；未归属为 null */
   moduleName?: string | null;
   status: PageStatus;
+  /** 工作副本当前版本号，不是线上版本 */
   version: number;
-  author: string;
+  author: string | null;
+  authorId?: string | null;
+  /** 各环境实际部署指针；仅 `/pages/list` 返回，单页操作为 null，未部署为 [] */
+  envs?: PageEnvPointer[] | null;
   /** 后端 PageMetaVO 用 `previewImg`（camelCase），不是 snake_case */
   previewImg?: string;
   createdAt: string;
@@ -797,6 +803,7 @@ export interface PageVersionRecord {
   pageId: string;
   version: number;
   operator: string | null;
+  operatorId: string | null;
   remark: string | null;
   createdAt: string;
   /** 当前指向该版本的环境，顺序 test → pre → prod；未部署为 []（不是 null） */
@@ -809,6 +816,7 @@ export interface PageEnvPointer {
   env: PageEnv;
   version: number;
   operator: string | null;
+  operatorId: string | null;
   deployedAt: string;
 }
 
@@ -826,7 +834,8 @@ export interface TemplateItem {
   moduleId?: string | null;
   /** 后端 TemplateVO 用 `previewImg`（camelCase） */
   previewImg?: string;
-  author: string;
+  author: string | null;
+  authorId?: string | null;
   createdAt: string;
   updatedAt: string;
   schema: PageSchema;
@@ -835,6 +844,7 @@ export interface TemplateItem {
 export interface LogItem {
   id: string;
   operator: string;
+  operatorId?: string | null;
   action: string;
   actionLabel: string;
   targetType: string;
@@ -1000,10 +1010,11 @@ export interface DataSourceListResult {
   total: number;
 }
 
-/** 后端 PgComponent.status 是 integer：1 启用 / 0 停用，入口处收敛成语义枚举 */
-export type ComponentStatus = 'enabled' | 'disabled';
-/** 后端 PgComponent.visibility：public / private */
-export type ComponentVisibility = 'public' | 'private';
+/** 组件类别：系统基础组件 / 组合组件 / 业务组件 */
+export type ComponentCategory = 'system' | 'composite' | 'business';
+
+/** 后端 status integer：0 停用 / 1 启用 / 2 下线 / 3 废弃 */
+export type ComponentStatus = 0 | 1 | 2 | 3;
 
 /** 可自包含渲染的子树；拖入页面时整体快照并重映射 ID */
 export interface ComponentAssetContent {
@@ -1011,26 +1022,87 @@ export interface ComponentAssetContent {
   elementsMap: Record<string, ComponentEntryType>;
 }
 
-/** editor 选中子树存为资产；admin 管理元数据与状态机 */
-export interface ComponentAsset {
+/**
+ * `childTypes` 的哨兵值：表示**禁止**任何子组件（含组合组件）。
+ * 空数组 / null 的产品语义是「不限制」，两者无法表达「一个都不允许」，故用哨兵；
+ * 后端按普通字符串存储，前端 `isChildAllowed` 见到它一律拒绝。
+ */
+export const NO_CHILD_COMPONENT_TYPE = '__none__';
+
+/**
+ * 组件管理列表 / 详情项（`/api/components/*`）。
+ * `type` 是**类别**；`schema`（system/business）与 `content`（composite）互斥。
+ */
+export interface ComponentVO {
   id: string;
+  /** 组件编码 = PageSchema element.type；创建后不可修改 */
   code: string;
+  type: ComponentCategory;
   name: string;
-  moduleId: string;
-  description?: string;
+  groupName: string | null;
+  /** Iconify 图标名（如 `lucide:table`）；默认取编辑器组件库的 `componentIconMap` */
+  icon: string | null;
+  description: string | null;
   status: ComponentStatus;
-  visibility: ComponentVisibility;
-  /** publish 时 +1 */
-  version: number;
-  /** 列表默认不含（includeContent=1 或详情返回） */
-  content?: ComponentAssetContent;
-  author: string;
+  sort: number | null;
+  version: string | null;
+  author: string | null;
+  authorId: string | null;
+  childTypes: string[] | null;
+  schemaRef: string | null;
+  contentRef: string | null;
+  /** 仅详情返回；system / business */
+  schema?: Record<string, unknown> | null;
+  /** 仅详情或 includeContent=1；composite */
+  content?: ComponentAssetContent | null;
+  deleted: number;
   createdAt: string;
   updatedAt: string;
 }
 
+/** 新建 / 更新组件的请求体；`author` 由后端从登录态取 */
+export interface ComponentCreateParams {
+  code: string;
+  name: string;
+  type?: ComponentCategory;
+  groupName?: string;
+  /** Iconify 图标名（如 `lucide:table`） */
+  icon?: string;
+  description?: string;
+  status?: ComponentStatus;
+  sort?: number;
+  version?: string;
+  childTypes?: string[];
+  /** system / business 新建时必填 */
+  schema?: Record<string, unknown>;
+  /** 仅 composite */
+  content?: ComponentAssetContent;
+}
+
+export interface ComponentUpdateParams extends ComponentCreateParams {
+  id: string;
+}
+
+/** 批量导入：按 code upsert，整批一个事务 */
+export interface ComponentImportItem extends Omit<ComponentCreateParams, 'status'> {
+  status?: ComponentStatus;
+  /** 兼容旧注册表导出：1 → 停用；status 优先 */
+  disabled?: number;
+}
+
+export interface ComponentImportResult {
+  total: number;
+  created: number;
+  updated: number;
+  items: Array<{
+    id: string;
+    code: string;
+    action: 'created' | 'updated';
+  }>;
+}
+
 export interface ComponentListResult {
-  list: ComponentAsset[];
+  list: ComponentVO[];
   total: number;
 }
 
@@ -1062,31 +1134,28 @@ export interface ModuleVariableListResult {
 /** 系统组件（代码定义）/ 自定义组件（DB 或远程） */
 export type ComponentConfigSource = 'system' | 'custom';
 
-/** 组件运行时配置（入库）：Schema 定义能力，此配置定义使用规则。 */
+/** 组件运行时配置（bootstrap 的 `componentConfigs`，数据来自 pg_component） */
 export interface ComponentConfigItem {
   id: string;
+  /** **组件编码**（element.type），不是类别 */
   type: string;
+  /** 组件类别；`source` 把 business/composite 都算 custom，区分三类用它 */
+  category: ComponentCategory;
   source: ComponentConfigSource;
   /** 覆盖 Schema 中的 name */
-  name?: string;
+  name: string;
   /** 所属分组（Scene / Form / Charts ...） */
-  groupName?: string;
-  sort: number;
+  groupName: string | null;
+  sort: number | null;
   /** 是否禁用（不出现在组件仓库）；后端 integer 0/1，入口必须转布尔 —— ElSwitch 拿到非布尔会在挂载时 emit change */
   disabled: boolean;
   /** 扁平类型列表，null / 空 = 不限制；后端没有按插槽限制这一维，别还原成 { 插槽: [...] } */
   childTypes: string[] | null;
-  remoteUrl?: string;
-  remoteCssUrl?: string;
-  /** 系统组件的 config.props 局部覆盖 */
-  override?: Record<string, any>;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface ComponentConfigListResult {
-  list: ComponentConfigItem[];
-  total: number;
+  /** Mongo 描述符的 schema.config；composite 无描述符时为 null */
+  defaultConfig?: unknown;
+  /** 旧接口字段，bootstrap 已不再返回 */
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 /** 文案批量改写的单条目标：props 顶层字段、两级字段（formItem.label）或表格列 title */

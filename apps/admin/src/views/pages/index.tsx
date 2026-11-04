@@ -48,7 +48,11 @@ export default defineComponent({
           >
             {{
               'grid-header': () => (
-                <div class="flex items-center gap-2">
+                <div class="flex w-full items-center gap-2">
+                  <div class="text-[12px] text-foreground-secondary">
+                    共 {pageList.pagination.total} 个页面 · 版本号为工作副本版本
+                  </div>
+                  <div class="flex-1" />
                   <Button
                     type="primary"
                     onClick={() => {
@@ -106,14 +110,7 @@ export default defineComponent({
                       <span class="tabular-nums text-foreground-secondary">v{row.version}</span>
                     ),
                     publishInfo: ({ row }: any) => {
-                      const pointers = pageList.envPointers.value[String(row.id)];
-                      if (!pointers) {
-                        return (
-                          <span class="text-foreground-secondary">
-                            {pageList.envPointersLoading.value ? '加载中…' : '—'}
-                          </span>
-                        );
-                      }
+                      const pointers = row.envs ?? [];
                       if (!pointers.length) return <span class="text-foreground-secondary">未发布</span>;
                       return (
                         <span class="flex items-center gap-1 whitespace-nowrap">
@@ -131,13 +128,7 @@ export default defineComponent({
                           <Settings2 />
                           配置
                         </Button>
-                        <Button
-                          size="small"
-                          link
-                          type="success"
-                          loading={pageList.preparingPublish.value === String(row.id)}
-                          onClick={() => pageList.openPublish(row)}
-                        >
+                        <Button size="small" link type="success" onClick={() => pageList.openPublish(row)}>
                           <Rocket />
                           发布
                         </Button>

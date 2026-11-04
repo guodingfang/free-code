@@ -15,8 +15,10 @@ export function useDropTargets(options: { element: () => ComItemType; slots: () 
   const canDrop = (item: IDragTargetItem) => {
     if (editorStore.isPreview) return false;
     if (!item?.type) return true;
-    // childTypes 后端是扁平列表，限制对所有插槽统一生效，故不传插槽名
-    return componentStore.isChildAllowed(options.element().type, item.type);
+    // childTypes 后端是扁平列表，限制对所有插槽统一生效，故不传插槽名；
+    // 组合组件统一拖成 type=Composite，按资产 code 判定才能区分具体是哪个组合组件
+    const childType = item.type === 'Composite' && item.code ? item.code : item.type;
+    return componentStore.isChildAllowed(options.element().type, childType);
   };
 
   const handleDrop = (targetSlot: string) => (item: IDragTargetItem, monitor: any) => {

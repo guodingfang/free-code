@@ -7,7 +7,6 @@ import RefreshLeft from '~icons/lucide/rotate-ccw';
 import type { PageMeta } from '@free-code/types';
 import { getPageListApi, restorePageApi, hardDeletePageApi } from '@/api';
 import { VxeGridWrap, TableGrid, type ITableColumn } from '@free-code/plugins/vxe-grid';
-import { useUserStore } from '@free-code/store';
 import { Button, Card, Page, Pagination, SearchForm, type FormSchemaItem } from '@free-code/ui';
 
 const STATUS_LABEL: Record<string, string> = { draft: '草稿', published: '已发布', offline: '已下线' };
@@ -16,7 +15,6 @@ export default defineComponent({
   name: 'PageTrash',
   setup() {
     const router = useRouter();
-    const userStore = useUserStore();
 
     const loading = ref(false);
     const list = ref<PageMeta[]>([]);
@@ -69,7 +67,7 @@ export default defineComponent({
 
     const handleRestore = async (row: PageMeta) => {
       try {
-        await restorePageApi(row.id, userStore.name);
+        await restorePageApi(row.id);
         ElMessage.success('已恢复');
         load();
       } catch {
@@ -87,7 +85,7 @@ export default defineComponent({
         return;
       }
       try {
-        await hardDeletePageApi(row.id, userStore.name);
+        await hardDeletePageApi(row.id);
         ElMessage.success('已彻底删除');
         load();
       } catch {
@@ -122,10 +120,14 @@ export default defineComponent({
           <VxeGridWrap columns={columns} data={list.value} loading={loading.value} autoHeight>
             {{
               'grid-header': () => (
-                <Button link onClick={() => router.push('/admin/pages')}>
-                  <Back />
-                  返回页面管理
-                </Button>
+                <div class="flex w-full items-center gap-2">
+                  <div class="text-[12px] text-foreground-secondary">共 {pagination.total} 个已删除页面</div>
+                  <div class="flex-1" />
+                  <Button link onClick={() => router.push('/admin/pages')}>
+                    <Back />
+                    返回页面管理
+                  </Button>
+                </div>
               ),
               'grid-footer': () => (
                 <Pagination

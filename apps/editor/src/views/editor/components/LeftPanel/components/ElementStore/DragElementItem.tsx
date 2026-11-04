@@ -70,6 +70,12 @@ export default defineComponent({
         MessageWarning(`${props.name}组件不支持添加到${editorStore.selectedElement?.type || '页面'}中`);
         return;
       }
+      // 点击添加与拖拽共用同一套 childTypes 限制，否则绕过画布上的禁用态
+      const parentType = editorStore.selectedElement?.type;
+      if (parentType && !componentStore.isChildAllowed(parentType, props.type)) {
+        MessageWarning(`${props.name}组件不允许添加到${parentType}中`);
+        return;
+      }
       const childElement =
         elements.map((child: any) => {
           const { config, events, methods = [], api }: any = configRegistry[child.type] || {};

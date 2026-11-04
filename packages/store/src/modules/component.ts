@@ -1,12 +1,10 @@
 import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
+import { NO_CHILD_COMPONENT_TYPE } from '@free-code/types';
 import type { ComponentConfigItem } from '@free-code/types';
-import { storeRequestClient } from '../request';
 
 export const useComponentStore = defineStore('component', () => {
   const configs = ref<ComponentConfigItem[]>([]);
-  const loaded = ref(false);
-  const loading = ref(false);
 
   const configMap = computed<Record<string, ComponentConfigItem>>(() => {
     const map: Record<string, ComponentConfigItem> = {};
@@ -20,7 +18,7 @@ export const useComponentStore = defineStore('component', () => {
 
   /**
    * childTypes 后端是扁平允许列表，null / 空 = 不限制。**不做**按插槽还原：
-   * PgComponentConfig 没有插槽维度，凭空造就是编数据。
+   * bootstrap 的面板视图没有插槽维度，凭空造就是编数据。
    */
   function getChildTypes(type: string): string[] | null {
     return configMap.value[type]?.childTypes ?? null;
@@ -34,89 +32,39 @@ export const useComponentStore = defineStore('component', () => {
   function isChildAllowed(type: string, childType: string): boolean {
     const allowed = getChildTypes(type);
     if (!allowed || allowed.length === 0) return true;
+    if (allowed.includes(NO_CHILD_COMPONENT_TYPE)) return false;
     return allowed.includes(childType);
   }
 
-  /**
-   * 后端整数字段 → 前端类型：`id` 必须转 string —— `updateConfig` 用 `configItem.id === id`
-   * 找行，两侧不同型会静默不更新。
-   */
+  /** 后端整数字段 → 前端类型：`id` 必须转 string，否则按 id 查表两侧不同型会静默查不到 */
   function normalizeConfig(configItem: ComponentConfigItem): ComponentConfigItem {
-    const raw: { id?: unknown; disabled?: unknown; childTypes?: unknown } = configItem;
+    const raw: { id?: unknown; disabled?: unknown; childTypes?: unknown; category?: unknown } = configItem;
     return {
       ...configItem,
       id: String(raw.id),
+      // category 缺失时按 composite 兜底：business 与 composite 的 source 都是 custom，无法反推
+      category: raw.category === 'system' || raw.category === 'business' ? raw.category : 'composite',
       disabled: raw.disabled === 1 || raw.disabled === '1' || raw.disabled === true,
       childTypes: Array.isArray(raw.childTypes) ? raw.childTypes.map((type) => String(type)) : null,
     };
   }
 
   /**
-   * 在途请求：启动预热与画布挂载会同时调用，只发一次。
-   * 只在途去重、不缓存失败 —— 失败后清空，下次挂载还能重试。
-   */
-  let configRequest: Promise<void> | null = null;
-
-  /**
-   * 从后端拉取全量组件配置。
-   * 已加载（含空列表）直接返回；`force` 强制重取（管理端改完配置后需要时用）。
-   */
-  function fetchConfigs(force = false): Promise<void> {
-    if (force) configRequest = null;
-    if (!force && (loaded.value || configRequest)) return configRequest ?? Promise.resolve();
-    loading.value = true;
-    const request = (async () => {
-      try {
-        // storeRequestClient 已解信封：成功时直接拿到 data 节点（数组）
-        const list = await storeRequestClient.post<ComponentConfigItem[]>('/component-configs/list', {});
-        if (Array.isArray(list)) {
-          configs.value = list.map(normalizeConfig);
-          loaded.value = true;
-        }
-      } catch (error) {
-        configRequest = null;
-        console.warn('[ComponentConfigStore] fetchConfigs failed:', error);
-      } finally {
-        loading.value = false;
-      }
-    })();
-    configRequest = request;
-    return request;
-  }
-
-  /**
-   * 用聚合接口（`pages/bootstrap`）带回的配置播种。
-   *
-   * 归一与 `fetchConfigs` 同一套（id → string、disabled → boolean、childTypes → string[]）；
-   * 播种后 `loaded = true`，组件仓库挂载时不会再为同一份数据发一次 `/component-configs/list`。
+   * 归一 `pages/bootstrap` 带回的面板配置（id → string、disabled → boolean、childTypes → string[]）。
+   * `/api/component-configs/*` 已整体下线，bootstrap 是编辑器面板的唯一数据源。
    */
   function setConfigs(list: ComponentConfigItem[]) {
     if (!Array.isArray(list)) return;
     configs.value = list.map(normalizeConfig);
-    loaded.value = true;
-  }
-
-  async function updateConfig(id: string, patch: Partial<ComponentConfigItem>) {
-    const updated = await storeRequestClient.post<ComponentConfigItem>('/component-configs/update', { id, ...patch });
-    if (updated) {
-      const index = configs.value.findIndex((configItem) => configItem.id === id);
-      // 后端返回的 id 是整数、disabled 是 0/1，入 store 前统一归一
-      if (index !== -1) configs.value[index] = normalizeConfig(updated);
-    }
-    return updated;
   }
 
   return {
     configs,
-    loaded,
-    loading,
     configMap,
     getConfig,
     getChildTypes,
     isDisabled,
     isChildAllowed,
-    fetchConfigs,
     setConfigs,
-    updateConfig,
   };
 });

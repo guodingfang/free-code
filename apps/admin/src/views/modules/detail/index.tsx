@@ -1,4 +1,4 @@
-import { computed, defineComponent, onMounted, watch } from 'vue';
+import { computed, defineComponent, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { ENV_KEYS, ENV_LABELS as ENV_LABEL, ENV_SHORT_LABELS as ENV_SHORT } from '@free-code/types';
 import { Card, Page } from '@free-code/ui';
@@ -7,7 +7,6 @@ import { cn } from '@/utils/cn';
 import ModuleHeader from './components/ModuleHeader';
 import SectionFooter from './components/SectionFooter';
 import BasicPanel from './components/panels/BasicPanel';
-import ComponentsPanel from './components/panels/ComponentsPanel';
 import DataSourcesPanel from './components/panels/DataSourcesPanel';
 import DictsPanel from './components/panels/DictsPanel';
 import EnvPanel from './components/panels/EnvPanel';
@@ -57,7 +56,6 @@ export default defineComponent({
         stylesets: moduleDetail.styleSetIds.value.length,
         datasources: moduleDetail.dataSources.value.length,
         variables: moduleDetail.variables.value.length,
-        components: moduleDetail.components.value.length,
       };
       return SECTION_META.map((section) => ({ ...section, count: counts[section.key] }));
     });
@@ -67,14 +65,7 @@ export default defineComponent({
         case 'basic':
           return <BasicPanel detail={moduleDetail.detail.value} form={moduleDetail.basicForm} />;
         case 'pages':
-          return (
-            <PagesPanel
-              list={moduleDetail.pages.value}
-              loading={moduleDetail.pageLoading.value}
-              envPointers={moduleDetail.pageEnvPointers.value}
-              envPointersLoading={moduleDetail.pageEnvPointersLoading.value}
-            />
-          );
+          return <PagesPanel list={moduleDetail.pages.value} loading={moduleDetail.pageLoading.value} />;
         case 'env':
           return <EnvPanel envForm={moduleDetail.envForm} activeEnv={moduleDetail.activeEnv.value} />;
         case 'interceptors':
@@ -110,8 +101,6 @@ export default defineComponent({
           );
         case 'variables':
           return <VariablesPanel list={moduleDetail.variables.value} loading={moduleDetail.variableLoading.value} />;
-        case 'components':
-          return <ComponentsPanel list={moduleDetail.components.value} loading={moduleDetail.componentLoading.value} />;
         default:
           return null;
       }
@@ -123,18 +112,8 @@ export default defineComponent({
       moduleDetail.loadPages();
       moduleDetail.loadStyleSets();
       moduleDetail.loadDataSources();
-      moduleDetail.loadComponents();
       moduleDetail.loadVariables();
     });
-
-    // 发布信息只在「页面」分区可见：等页面列表就位、且用户真的切到该分区再拉版本记录
-    watch(
-      [() => moduleDetail.activeTab.value, () => moduleDetail.pages.value.length],
-      ([activeTab, pageCount]) => {
-        if (activeTab === 'pages' && pageCount > 0) void moduleDetail.loadPageEnvPointers();
-      },
-      { immediate: true },
-    );
 
     return () => {
       const activeSection =

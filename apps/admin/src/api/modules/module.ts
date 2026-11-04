@@ -101,7 +101,7 @@ export async function createModuleApi(data: {
   icon?: string;
 }): Promise<ModuleItem> {
   const body: ModuleApi.CreateDTO = { ...data, status: toEnabledStatusCode(data.status ?? 'enabled') };
-  return toModuleItem(await requestClient.post<ModuleApi.ModuleVO>('/modules', body));
+  return toModuleItem(await requestClient.post<ModuleApi.ModuleVO>('/modules/create', body));
 }
 
 export async function updateModuleApi(

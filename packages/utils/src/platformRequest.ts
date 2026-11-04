@@ -1,7 +1,7 @@
 import type { RequestClientOptions } from '@free-code/request';
 import { RequestClient, defaultResponseInterceptor, errorMessageResponseInterceptor } from '@free-code/request';
 import { ElMessage } from 'element-plus';
-import { formatAccessToken, getAccessToken, installAuthRefresh } from './authRefresh';
+import { formatAccessToken, getAccessToken, installAuthRefresh, shouldSilenceAuthExpiredError } from './authRefresh';
 
 /**
  * 平台请求客户端：各 app 的 `src/api/*` 与 store 的平台接口共用这一份拦截器栈（带平台登录态）：
@@ -81,6 +81,9 @@ export function createPlatformRequestClient(options: PlatformRequestClientOption
 
   client.addResponseInterceptor(
     errorMessageResponseInterceptor((fallbackMessage: string, error) => {
+      // 已确认登录失效且凭据已清：交给全局过期处理器（跳登录 / 弹确认）收尾，
+      // 并发请求不再逐条弹「登录已过期」
+      if (shouldSilenceAuthExpiredError(error)) return;
       const responseData = error?.response?.data ?? {};
       const text = responseData?.message ?? responseData?.error ?? fallbackMessage;
       if (notifyError) notifyError(text, error);

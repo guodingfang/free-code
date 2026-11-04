@@ -86,7 +86,7 @@ export async function createVariableApi(data: Partial<ModuleVariable>): Promise<
     // 写方向把前端枚举收成 integer；没给就不送，让后端用默认值（与既有行为一致）
     ...(status === undefined ? {} : { status: toEnabledStatusCode(status) }),
   };
-  return toVariableItem(await requestClient.post<VariableApi.PgVariable>('/variables', body));
+  return toVariableItem(await requestClient.post<VariableApi.PgVariable>('/variables/create', body));
 }
 
 export async function updateVariableApi(id: string, partial: Partial<ModuleVariable>): Promise<ModuleVariable> {

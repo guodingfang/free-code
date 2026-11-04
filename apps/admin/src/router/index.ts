@@ -124,7 +124,7 @@ router.beforeEach(async (to: ToRouteType, _from, next) => {
         await userStore.fetchUserInfo();
         usePermissionStoreHook().handleWholeMenus([]);
       } catch {
-        next({ path: "/login" });
+        next({ path: "/login", query: { redirect: to.fullPath } });
         return;
       }
     }

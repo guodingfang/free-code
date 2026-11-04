@@ -49,16 +49,7 @@ export default {
       configField: '',
       gridsScript: '',
       gridsScriptEnabled: true,
-      grids: [
-        {
-          title: '销售额与增长率',
-          unit: ['万元', '%'],
-          series: [
-            { name: '销售额', type: 'bar', data: [120, 200, 150, 80, 70], yAxis: 'left', stack: '', field: '' },
-            { name: '增长率', type: 'line', data: [12, 18, 15, 9, 7], yAxis: 'right', stack: '', field: '' },
-          ],
-        },
-      ],
+      grids: [],
     },
     style: { height: '400px', padding: '20px', backgroundColor: 'var(--background-color)', borderRadius: '4px' },
   },

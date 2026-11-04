@@ -5,7 +5,6 @@ import type { PageMeta } from '@free-code/types';
 import { PAGE_ENV_LABELS } from '@free-code/types';
 import { Button } from '@free-code/ui';
 import { PAGE_ENV_TAG, STATUS_LABEL, STATUS_TAG } from '@/views/pages/constants';
-import type { PageEnvPointerRow } from '@/views/pages/envPointers';
 import { openEditor, openPreview } from '@/utils/open';
 import { PAGE_EMPTY_HINT, modulePageColumns } from '../../constants';
 import GridPanel from '@/components/DetailGridPanel';
@@ -16,8 +15,6 @@ export default defineComponent({
   props: {
     list: { type: Array as PropType<PageMeta[]>, required: true },
     loading: { type: Boolean, default: false },
-    envPointers: { type: Object as PropType<Record<string, PageEnvPointerRow[]>>, default: () => ({}) },
-    envPointersLoading: { type: Boolean, default: false },
   },
   setup(props) {
     return () => (
@@ -38,10 +35,7 @@ export default defineComponent({
             </ElTag>
           ),
           publishInfo: ({ row }: any) => {
-            const pointers = props.envPointers[String(row.id)];
-            if (!pointers) {
-              return <span class="text-foreground-secondary">{props.envPointersLoading ? '加载中…' : '—'}</span>;
-            }
+            const pointers = row.envs ?? [];
             if (!pointers.length) return <span class="text-foreground-secondary">未发布</span>;
             return (
               <span class="flex items-center gap-1 whitespace-nowrap">
