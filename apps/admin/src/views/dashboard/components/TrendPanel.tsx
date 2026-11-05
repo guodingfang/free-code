@@ -2,6 +2,7 @@ import { computed, defineComponent } from 'vue';
 import type { PropType } from 'vue';
 import type { DashboardApi } from '@/api';
 import { useECharts } from '@free-code/plugins/echarts';
+import TrendingUp from '~icons/lucide/trending-up';
 import { cn } from '@/utils/cn';
 import EmptyState from '@/components/EmptyState';
 import PanelCard from './PanelCard';
@@ -37,9 +38,9 @@ export default defineComponent({
     const summary = computed(() => summarizeTrend(props.points, props.days));
 
     const summaryItems = computed(() => [
-      { label: '区间合计', value: summary.value.total },
-      { label: '日均', value: summary.value.average },
-      { label: '单日峰值', value: summary.value.peak },
+      { label: '区间合计', value: summary.value.total, unit: '次' },
+      { label: '日均', value: summary.value.average, unit: '次 / 天' },
+      { label: '单日峰值', value: summary.value.peak, unit: '次' },
     ]);
 
     const { containerRef } = useECharts(() => ({
@@ -83,7 +84,7 @@ export default defineComponent({
     }));
 
     return () => (
-      <PanelCard title="访问趋势" desc={`最近 ${props.days} 天的页面访问量`}>
+      <PanelCard title="访问趋势" desc={`最近 ${props.days} 天的页面访问量`} icon={TrendingUp}>
         {{
           action: () => (
             <div class={rangeSwitchClass}>
@@ -113,7 +114,10 @@ export default defineComponent({
                 {summaryItems.value.map((item) => (
                   <div key={item.label} class={summaryCellClass}>
                     <span class={summaryLabelClass}>{item.label}</span>
-                    <span class={summaryValueClass}>{formatNumber(item.value)}</span>
+                    <span class={summaryValueClass}>
+                      {formatNumber(item.value)}
+                      <span class="ml-1 text-[11px] font-normal text-foreground-secondary">{item.unit}</span>
+                    </span>
                   </div>
                 ))}
               </div>

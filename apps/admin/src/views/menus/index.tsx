@@ -1,45 +1,72 @@
-import { defineComponent, ref, computed, onMounted } from 'vue';
-import { ElMessage, ElMessageBox, ElSpace, ElSwitch, ElTable, ElTableColumn, ElTag } from 'element-plus';
+import { defineComponent, h, nextTick, onMounted, ref } from 'vue';
+import { ElMessage, ElMessageBox, ElSwitch, ElTag } from 'element-plus';
+import ChevronsDown from '~icons/lucide/chevrons-down';
+import ChevronsUp from '~icons/lucide/chevrons-up';
+import ListTree from '~icons/lucide/list-tree';
+import Pencil from '~icons/lucide/pencil';
 import Plus from '~icons/lucide/plus';
-import Edit from '~icons/lucide/pencil';
-import Delete from '~icons/lucide/trash-2';
-import { IconifyIconOffline, IconifyIconOnline } from '@/components/ReIcon';
-import type { MenuItem } from '@free-code/types';
+import Trash2 from '~icons/lucide/trash-2';
+import { useRenderIcon } from '@/components/ReIcon/src/hooks';
+import type { MenuItem, MenuType } from '@free-code/types';
 import { getMenuListApi, deleteMenuApi, updateMenuApi } from '@/api';
-import { Button, Card, Page } from '@free-code/ui';
+import { usePermissionStoreHook } from '@/store/modules/permission';
+import type { ITableColumn } from '@free-code/plugins/vxe-grid';
+import { Button, Page } from '@free-code/ui';
+import {
+  ListPanel,
+  ListTable,
+  cellActionClass,
+  countChipClass,
+  countChipValueClass,
+  mutedClass,
+  rowMainClass,
+} from '@/components/list';
 import MenuFormDialog from './components/MenuFormDialog';
 
-/** 将扁平列表转为树结构 */
-function buildTree(list: MenuItem[]): MenuItem[] {
-  const map = new Map<string, MenuItem & { children?: MenuItem[] }>();
-  const roots: (MenuItem & { children?: MenuItem[] })[] = [];
-  list.forEach((menu) => map.set(menu.id, { ...menu, children: [] }));
-  list.forEach((menu) => {
-    const node = map.get(menu.id)!;
-    if (menu.parentId && map.has(menu.parentId)) {
-      map.get(menu.parentId)!.children!.push(node);
-    } else {
-      roots.push(node);
-    }
-  });
-  return roots;
-}
+const TYPE_LABEL: Record<MenuType, string> = {
+  catalog: '目录',
+  menu: '菜单',
+  button: '按钮',
+};
+
+const TYPE_TAG: Record<MenuType, 'warning' | 'primary' | 'info'> = {
+  catalog: 'warning',
+  menu: 'primary',
+  button: 'info',
+};
+
+const renderMenuIcon = (icon?: string) => {
+  if (!icon) return <span class="text-foreground-secondary">—</span>;
+  return h(useRenderIcon(icon), { class: 'inline-block align-middle text-[15px]' });
+};
+
+/** vxe treeConfig.transform 下 getFullData 返回的是嵌套树，行对象仍是列表里的同引用 */
+type MenuTreeNode = MenuItem & { children?: MenuTreeNode[] };
 
 export default defineComponent({
   name: 'MenuManage',
   setup() {
     const loading = ref(false);
-    const flatList = ref<MenuItem[]>([]);
+    const list = ref<MenuItem[]>([]);
+    const tableRef = ref<any>();
 
     const formVisible = ref(false);
     const editingMenu = ref<MenuItem | null>(null);
+    const creatingParentId = ref<string | null>(null);
 
-    const treeData = computed(() => buildTree(flatList.value));
+    const setAllTreeExpand = (expanded: boolean) => {
+      tableRef.value?.getTableRef?.()?.setAllTreeExpand(expanded);
+    };
 
     const load = async () => {
       loading.value = true;
       try {
-        flatList.value = await getMenuListApi();
+        list.value = await getMenuListApi();
+        // 侧边栏跟着菜单配置走：菜单页拿到的最新列表直接复用，不重复请求
+        usePermissionStoreHook().setMenuRecords(list.value);
+        await nextTick();
+        await nextTick();
+        setAllTreeExpand(true);
       } catch {
         /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
       } finally {
@@ -49,11 +76,13 @@ export default defineComponent({
 
     const openCreate = (parentId: string | null = null) => {
       editingMenu.value = null;
+      creatingParentId.value = parentId;
       formVisible.value = true;
     };
 
     const openEdit = (row: MenuItem) => {
       editingMenu.value = row;
+      creatingParentId.value = null;
       formVisible.value = true;
     };
 
@@ -88,89 +117,197 @@ export default defineComponent({
       load();
     };
 
+    /**
+     * 拖拽排序：vxe 在 treeConfig.transform 下已经把行（含 parentId）移动到新位置，
+     * 这里按新树把受影响的两个父级下的同级 sort 重新编号 1..n 再落库。
+     */
+    const handleRowDragend = async ({ dragRow }: { dragRow: MenuTreeNode }) => {
+      const tree: MenuTreeNode[] = tableRef.value?.getFullData?.() ?? [];
+      if (!tree.length) {
+        load();
+        return;
+      }
+      const previousById = new Map(list.value.map((item) => [item.id, item]));
+      const groups = new Map<string, MenuTreeNode[]>();
+      const collect = (nodes: MenuTreeNode[], parentId: string | null) => {
+        const key = parentId ?? '';
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key)!.push(...nodes);
+        for (const node of nodes) {
+          if (node.children?.length) collect(node.children, node.id);
+        }
+      };
+      collect(tree, null);
+
+      const draggedPrevious = previousById.get(dragRow.id);
+      const affectedParents = new Set<string>([dragRow.parentId ?? '', draggedPrevious?.parentId ?? '']);
+      const updates: Array<{ id: string; sort: number; parentId?: string | null }> = [];
+      for (const key of affectedParents) {
+        (groups.get(key) ?? []).forEach((row, index) => {
+          const before = previousById.get(row.id);
+          const sort = index + 1;
+          const parentId = row.id === dragRow.id ? (dragRow.parentId ?? null) : undefined;
+          const parentChanged = parentId !== undefined && (before?.parentId ?? null) !== parentId;
+          if (!before || before.sort !== sort || parentChanged) {
+            updates.push({ id: row.id, sort, parentId });
+          }
+        });
+      }
+      if (!updates.length) return;
+
+      try {
+        await Promise.all(
+          updates.map(({ id, sort, parentId }) =>
+            updateMenuApi(id, parentId === undefined ? { sort } : { sort, parentId }),
+          ),
+        );
+      } catch {
+        /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
+        return;
+      }
+      ElMessage.success('排序已保存');
+      load();
+    };
+
+    const columns: ITableColumn[] = [
+      {
+        field: 'label',
+        title: '菜单名称',
+        treeNode: true,
+        dragSort: true,
+        minWidth: 220,
+        align: 'left',
+        slots: { default: 'label' },
+      },
+      { field: 'type', title: '类型', width: 90, slots: { default: 'type' } },
+      { field: 'code', title: '权限标识', width: 170, slots: { default: 'code' } },
+      { field: 'path', title: '路由地址', minWidth: 180, align: 'left', slots: { default: 'path' } },
+      { field: 'icon', title: '图标', width: 170, align: 'left', slots: { default: 'icon' } },
+      { field: 'visible', title: '状态', width: 100, slots: { default: 'visible' } },
+      { field: 'action', title: '操作', width: 230, fixed: 'right', showOverflow: false, slots: { default: 'action' } },
+    ];
+
+    // treeConfig.transform + rowConfig.drag：vxe 只在 transform 模式下给树表挂行拖拽事件
+    const gridOptions = {
+      rowConfig: { drag: true, isHover: true, keyField: 'id' },
+      rowDragConfig: {
+        showIcon: true,
+        isCrossDrag: true,
+        isToChildDrag: true,
+        isSelfToChildDrag: true,
+        animation: false,
+      },
+      treeConfig: {
+        transform: true,
+        rowField: 'id',
+        parentField: 'parentId',
+        expandAll: true,
+        indent: 20,
+      },
+    };
+
+    const gridEvents = { onRowDragend: handleRowDragend };
+
     onMounted(load);
 
-    // Page 自带 gap:10px，用 important 覆盖为 12px；高度 / flex 列布局由 Page 自身提供
     return () => (
-      <Page class="gap-3!">
-        <Card class="flex-1 min-h-0" padding="16px">
-          <div class="mb-3 flex items-center gap-2">
-            <span class="text-[15px] font-semibold text-foreground-emphasis">菜单管理</span>
-            <span class="text-xs text-foreground-secondary">共 {flatList.value.length} 个菜单项</span>
-            <div class="flex-1" />
-            <Button type="primary" onClick={() => openCreate()}>
-              <Plus />
-              新增菜单
-            </Button>
-          </div>
-
-          <ElTable data={treeData.value} rowKey="id" defaultExpandAll border size="default">
-            <ElTableColumn prop="label" label="显示名称" minWidth={180} />
-            <ElTableColumn prop="code" label="权限编码" width={160}>
-              {{
-                default: ({ row }: any) => (
-                  <ElTag size="small" type="info">
-                    {row.code}
-                  </ElTag>
-                ),
-              }}
-            </ElTableColumn>
-            <ElTableColumn prop="icon" label="图标" width={160}>
-              {{
-                default: ({ row }: any) => {
-                  const icon = String(row.icon || '');
-                  if (!icon) return <span class="text-[var(--el-text-color-placeholder)]">—</span>;
-                  // 与 useRenderIcon 同一判定：含冒号走在线 iconify，斜杠名走本地离线集
-                  return (
-                    <span class="inline-flex items-center gap-1.5">
-                      {icon.includes(':') ? <IconifyIconOnline icon={icon} /> : <IconifyIconOffline icon={icon} />}
-                      <span class="font-mono text-[12px]">{icon}</span>
+      <Page>
+        <ListPanel title="菜单管理" description="拖拽行可调整菜单层级与排序；权限标识供按钮级鉴权使用" icon={ListTree}>
+          {{
+            badge: () => (
+              <span class={countChipClass}>
+                共 <span class={countChipValueClass}>{list.value.length}</span> 个菜单项
+              </span>
+            ),
+            actions: () => (
+              <>
+                <Button plain onClick={() => setAllTreeExpand(true)}>
+                  <ChevronsDown />
+                  展开全部
+                </Button>
+                <Button plain onClick={() => setAllTreeExpand(false)}>
+                  <ChevronsUp />
+                  折叠全部
+                </Button>
+                <Button type="primary" onClick={() => openCreate()}>
+                  <Plus />
+                  新增菜单
+                </Button>
+              </>
+            ),
+            default: () => (
+              <ListTable
+                ref={tableRef}
+                columns={columns}
+                data={list.value}
+                loading={loading.value}
+                options={gridOptions}
+                gridEvents={gridEvents}
+                cellSlots={{
+                  label: ({ row }: any) => (
+                    <span class={rowMainClass}>
+                      <span class="inline-flex shrink-0 items-center text-[15px] text-foreground-secondary">
+                        {row.type === 'button' ? h(useRenderIcon('key-round')) : renderMenuIcon(row.icon)}
+                      </span>
+                      <span class="truncate text-[13px] font-medium text-foreground-emphasis" title={row.label}>
+                        {row.label}
+                      </span>
                     </span>
-                  );
-                },
-              }}
-            </ElTableColumn>
-            <ElTableColumn prop="path" label="路由路径" minWidth={180}>
-              {{
-                default: ({ row }: any) =>
-                  row.path ? (
-                    <span class="font-mono text-[12px]">{row.path}</span>
-                  ) : (
-                    <span class="text-[var(--el-text-color-placeholder)]">分组</span>
                   ),
-              }}
-            </ElTableColumn>
-            <ElTableColumn prop="sort" label="排序" width={80} align="center" />
-            <ElTableColumn prop="visible" label="可见" width={80} align="center">
-              {{
-                default: ({ row }: any) => (
-                  <ElSwitch modelValue={row.visible} size="small" onChange={() => toggleVisible(row)} />
-                ),
-              }}
-            </ElTableColumn>
-            <ElTableColumn label="操作" width={180} fixed="right">
-              {{
-                default: ({ row }: any) => (
-                  <ElSpace>
-                    <Button size="small" link type="primary" onClick={() => openEdit(row)}>
-                      <Edit />
-                      编辑
-                    </Button>
-                    <Button size="small" link type="danger" onClick={() => handleDelete(row)}>
-                      <Delete />
-                      删除
-                    </Button>
-                  </ElSpace>
-                ),
-              }}
-            </ElTableColumn>
-          </ElTable>
-        </Card>
+                  type: ({ row }: any) => (
+                    <ElTag size="small" type={TYPE_TAG[row.type as MenuType] || 'info'}>
+                      {TYPE_LABEL[row.type as MenuType] || row.type}
+                    </ElTag>
+                  ),
+                  code: ({ row }: any) =>
+                    row.code ? (
+                      <span class="font-mono text-[11px] text-foreground-secondary">{row.code}</span>
+                    ) : (
+                      <span class={mutedClass}>—</span>
+                    ),
+                  path: ({ row }: any) =>
+                    row.path ? (
+                      <span class="font-mono text-[12px] text-foreground">{row.path}</span>
+                    ) : (
+                      <span class={mutedClass}>{row.type === 'button' ? '—' : '分组'}</span>
+                    ),
+                  icon: ({ row }: any) => (
+                    <span class="flex items-center gap-2">
+                      {renderMenuIcon(row.icon)}
+                      {row.icon ? (
+                        <span class="truncate font-mono text-[11px] text-foreground-secondary">{row.icon}</span>
+                      ) : null}
+                    </span>
+                  ),
+                  visible: ({ row }: any) => (
+                    <ElSwitch modelValue={row.visible} size="small" onChange={() => toggleVisible(row)} />
+                  ),
+                  action: ({ row }: any) => (
+                    <span class={cellActionClass}>
+                      <Button size="small" link type="primary" onClick={() => openCreate(row.id)}>
+                        新增下级
+                      </Button>
+                      <Button size="small" link type="primary" onClick={() => openEdit(row)}>
+                        <Pencil />
+                        编辑
+                      </Button>
+                      <Button size="small" link type="danger" onClick={() => handleDelete(row)}>
+                        <Trash2 />
+                        删除
+                      </Button>
+                    </span>
+                  ),
+                }}
+              />
+            ),
+          }}
+        </ListPanel>
 
         <MenuFormDialog
           v-model={formVisible.value}
           menu={editingMenu.value}
-          parentOptions={flatList.value}
+          parentId={creatingParentId.value}
+          parentOptions={list.value}
           onSaved={load}
         />
       </Page>

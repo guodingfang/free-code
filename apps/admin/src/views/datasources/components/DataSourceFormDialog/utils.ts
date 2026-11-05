@@ -35,6 +35,7 @@ export const createEmptyForm = (): DataSourceForm => {
     resultCodeValue: result.codeValue,
     resultData: result.data,
     resultMsg: result.msg,
+    contract: null,
     dataText: '',
     expressionText: '',
     connection: '',
@@ -70,6 +71,7 @@ export const formFromDataSource = (dataSource: DataSource | null): DataSourceFor
   form.resultCodeValue = result.codeValue;
   form.resultData = result.data;
   form.resultMsg = result.msg;
+  form.contract = dataSource.contract ?? null;
   form.dataText = stringifyJson(dataSource.data);
   form.expressionText = dataSource.expression || '';
   form.connection = dataSource.connection || '';
@@ -142,6 +144,8 @@ export const buildPayloadFromForm = (
     );
     // 拦截器：仅携带非空草稿（清空 → 不落键，避免编辑残留旧规则）
     if (interceptorsDraft) payload.interceptors = interceptorsDraft;
+    // 契约：null 不送键（后端 update 对 null 视为不改），清空契约需要后端支持
+    if (form.contract) payload.contract = form.contract;
   } else if (form.sourceType === 'static') {
     payload.data = parseJsonLoose(form.dataText);
   } else if (form.sourceType === 'expression') {

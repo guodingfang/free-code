@@ -1,13 +1,18 @@
 import { computed, defineComponent } from 'vue';
 import type { PropType } from 'vue';
+import { useRouter } from 'vue-router';
 import { cn } from '@/utils/cn';
+import ChevronRight from '~icons/lucide/chevron-right';
 import TrendingUp from '~icons/lucide/trending-up';
 import TrendingDown from '~icons/lucide/trending-down';
-import { STAT_CARDS, type StatKey } from '../constants';
+import { STAT_CARDS, type StatCardDef, type StatKey } from '../constants';
 import { formatNumber, percentageOf } from '../utils';
 import {
   statCardClass,
+  statCardInteractiveClass,
   statChipClass,
+  statChipMotionClass,
+  statGoClass,
   statHintClass,
   statHintMutedClass,
   statLabelClass,
@@ -19,6 +24,7 @@ import {
  *
  * 副标题只在**确实有数据**时出现（草稿/下线拆分、发布率、昨日环比），
  * 没数据时留空但不塌陷 —— 六张卡的数字基线保持一致。
+ * 有对应页面的指标（页面 / 模板 / 用户）整卡可点，跳过去继续操作；访问量没有落点，保持只读。
  */
 export default defineComponent({
   name: 'DashboardStatCards',
@@ -32,6 +38,7 @@ export default defineComponent({
     todayDelta: { type: Number as PropType<number | null>, default: null },
   },
   setup(props) {
+    const router = useRouter();
     const publishedRate = computed(() => percentageOf(props.values.publishedCount, props.values.pageCount));
 
     const renderHint = (key: StatKey) => {
@@ -61,28 +68,51 @@ export default defineComponent({
       return <span class={statHintClass} />;
     };
 
+    const renderBody = (card: StatCardDef) => {
+      const Icon = card.icon;
+      return (
+        <>
+          <div class="flex items-center gap-2.5">
+            <span
+              class={cn(
+                statChipClass,
+                card.to && statChipMotionClass,
+                card.tone === 'success' ? 'bg-success/12 text-success' : 'bg-primary/12 text-primary',
+              )}
+            >
+              <Icon />
+            </span>
+            <span class={statLabelClass}>{card.label}</span>
+            {card.to ? (
+              <span class={statGoClass}>
+                <ChevronRight class="size-3.5" />
+              </span>
+            ) : null}
+          </div>
+          <div class={statValueClass}>{formatNumber(props.values[card.key])}</div>
+          {renderHint(card.key)}
+        </>
+      );
+    };
+
     return () => (
       <div class="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
-        {STAT_CARDS.map((card) => {
-          const Icon = card.icon;
-          return (
+        {STAT_CARDS.map((card) =>
+          card.to ? (
+            <button
+              key={card.key}
+              type="button"
+              class={cn(statCardClass, statCardInteractiveClass)}
+              onClick={() => router.push(card.to!)}
+            >
+              {renderBody(card)}
+            </button>
+          ) : (
             <div key={card.key} class={statCardClass}>
-              <div class="flex items-center gap-2.5">
-                <span
-                  class={cn(
-                    statChipClass,
-                    card.tone === 'success' ? 'bg-success/12 text-success' : 'bg-primary/12 text-primary',
-                  )}
-                >
-                  <Icon />
-                </span>
-                <span class={statLabelClass}>{card.label}</span>
-              </div>
-              <div class={statValueClass}>{formatNumber(props.values[card.key])}</div>
-              {renderHint(card.key)}
+              {renderBody(card)}
             </div>
-          );
-        })}
+          ),
+        )}
       </div>
     );
   },

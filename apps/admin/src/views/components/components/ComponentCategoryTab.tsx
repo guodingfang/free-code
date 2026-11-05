@@ -1,6 +1,6 @@
 import { defineComponent, h } from 'vue';
 import type { Component } from 'vue';
-import { ElSpace, ElTag } from 'element-plus';
+import Boxes from '~icons/lucide/boxes';
 import Pencil from '~icons/lucide/pencil';
 import Power from '~icons/lucide/power';
 import PowerOff from '~icons/lucide/power-off';
@@ -8,13 +8,23 @@ import RefreshCw from '~icons/lucide/refresh-cw';
 import Trash2 from '~icons/lucide/trash-2';
 import type { ComponentCategory } from '@free-code/types';
 import { RenderIcon } from '@free-code/icons';
-import { TableGrid, VxeGridWrap } from '@free-code/plugins/vxe-grid';
-import { Button, Card, Pagination, SearchForm, TabPanelPage } from '@free-code/ui';
+import { Button, TabPanelPage } from '@free-code/ui';
 import EmptyState from '@/components/EmptyState';
+import {
+  ChipText,
+  DateTimeText,
+  ListFilters,
+  ListPanel,
+  ListTable,
+  RowTitle,
+  StatusTag,
+  cellActionClass,
+  countChipClass,
+  countChipValueClass,
+} from '@/components/list';
 import { useComponents } from '../composables/useComponents';
-import { CATEGORY_LABEL, CATEGORY_TAG, STATUS_LABEL, STATUS_TAG } from '../constants';
-import { gridCardClass, panelBodyClass } from '../styles';
-import { componentColumns } from '../tableColumns';
+import { CATEGORY_LABEL, CATEGORY_TAG, GROUP_OPTIONS, STATUS_LABEL, STATUS_TAG } from '../constants';
+import { componentColumns, componentStatusOptions } from '../tableColumns';
 import { childTypesSummary, resolveComponentIcon } from '../utils';
 import ComponentFormDialog from './ComponentFormDialog';
 import ChildTypesDialog from './ChildTypesDialog';
@@ -41,137 +51,112 @@ function createComponentCategoryTab(category: ComponentCategory) {
       return () => (
         <TabPanelPage>
           {{
-            header: () => (
-              <Card borderRadius="0 0 10px 10px" padding="16px">
-                <div class="flex items-end gap-3">
-                  <div class="min-w-0 flex-1">
-                    <SearchForm
-                      title={categoryLabel}
-                      modelValue={components.searchForm}
-                      schema={components.searchProps.value}
-                      onSearch={components.onSearch}
-                    />
-                  </div>
-                </div>
-              </Card>
-            ),
             default: () => (
-              <div class={panelBodyClass}>
-                <Card class={gridCardClass} padding="16px">
-                  <VxeGridWrap
-                    columns={componentColumns}
-                    data={components.list.value}
-                    loading={components.loading.value}
-                    autoHeight
-                  >
-                    {{
-                      'grid-header': () => (
-                        <div class="flex w-full items-center gap-2">
-                          <div class="text-[12px] text-foreground-secondary">
-                            共 {components.pagination.total} 个{categoryLabel} · 启用后可在编辑器组件仓库中使用
-                          </div>
-                          <div class="flex-1" />
-                          {category === 'system' && (
-                            <Button
-                              type="primary"
-                              loading={components.syncing.value}
-                              onClick={components.syncSystemComponents}
-                            >
-                              <RefreshCw />
-                              同步系统组件
-                            </Button>
-                          )}
-                        </div>
-                      ),
-                      'grid-footer': () => (
-                        <Pagination
-                          modelValue={components.pagination}
-                          pageSizes={[10, 20, 50]}
-                          layout="total, sizes, prev, pager, next, jumper"
-                          onChange={(page: number, pageSize: number) => {
-                            components.pagination.page = page;
-                            components.pagination.pageSize = pageSize;
-                            components.load();
-                          }}
-                        />
-                      ),
-                      default: ({ dynamicColumns, dynamicData, dynamicOptions }: any) => (
-                        <TableGrid columns={dynamicColumns} tableData={dynamicData} gridOptions={dynamicOptions}>
-                          {{
-                            name: ({ row }: any) => (
-                              <span class="flex min-w-0 items-center gap-2">
-                                <RenderIcon
-                                  icon={resolveComponentIcon(row)}
-                                  size={14}
-                                  class="shrink-0 text-foreground-secondary"
-                                />
-                                <span
-                                  class="truncate text-[13px] font-medium text-foreground-emphasis"
-                                  title={row.name || row.code}
-                                >
-                                  {row.name || row.code}
-                                </span>
+              <>
+                <ListPanel title={categoryLabel} description="启用后可在编辑器组件仓库中拖入使用" icon={Boxes}>
+                  {{
+                    badge: () => (
+                      <span class={countChipClass}>
+                        共 <span class={countChipValueClass}>{components.pagination.total}</span> 个{categoryLabel}
+                      </span>
+                    ),
+                    actions: () =>
+                      category === 'system' ? (
+                        <Button
+                          type="primary"
+                          loading={components.syncing.value}
+                          onClick={components.syncSystemComponents}
+                        >
+                          <RefreshCw />
+                          同步系统组件
+                        </Button>
+                      ) : null,
+                    toolbar: () => (
+                      <ListFilters
+                        model={components.query}
+                        fields={[
+                          { key: 'keyword', placeholder: '搜索组件名称', width: 224 },
+                          {
+                            key: 'groupName',
+                            type: 'select',
+                            placeholder: '全部分组',
+                            width: 144,
+                            options: GROUP_OPTIONS,
+                          },
+                          {
+                            key: 'status',
+                            type: 'select',
+                            placeholder: '全部状态',
+                            width: 128,
+                            options: componentStatusOptions,
+                          },
+                        ]}
+                        loading={components.loading.value}
+                        onSearch={components.search}
+                        onReset={components.reset}
+                      />
+                    ),
+                    default: () => (
+                      <ListTable
+                        columns={componentColumns}
+                        data={components.list.value}
+                        loading={components.loading.value}
+                        pagination={components.pagination}
+                        onPageChange={components.changePage}
+                        cellSlots={{
+                          name: ({ row }: any) => (
+                            <RowTitle title={row.name || row.code} subtitle={row.code}>
+                              {{ icon: () => <RenderIcon icon={resolveComponentIcon(row)} size={14} /> }}
+                            </RowTitle>
+                          ),
+                          type: ({ row }: any) => (
+                            <StatusTag value={row.type} labels={CATEGORY_LABEL} types={CATEGORY_TAG} />
+                          ),
+                          groupName: ({ row }: any) => <ChipText value={row.groupName} />,
+                          status: ({ row }: any) => (
+                            <StatusTag value={row.status} labels={STATUS_LABEL} types={STATUS_TAG} />
+                          ),
+                          version: ({ row }: any) => <ChipText value={row.version ? `v${row.version}` : ''} mono />,
+                          childTypes: ({ row }: any) => (
+                            <span class="inline-flex items-center gap-2">
+                              <span
+                                class={[
+                                  'text-[12px]',
+                                  row.childTypes?.length ? 'text-warning' : 'text-foreground-secondary',
+                                ]}
+                              >
+                                {childTypesSummary(row.childTypes)}
                               </span>
-                            ),
-                            type: ({ row }: any) => (
-                              <ElTag size="small" type={CATEGORY_TAG[row.type as ComponentCategory] || 'info'}>
-                                {CATEGORY_LABEL[row.type as ComponentCategory] || row.type}
-                              </ElTag>
-                            ),
-                            groupName: ({ row }: any) =>
-                              row.groupName ? (
-                                <ElTag size="small" type="info">
-                                  {row.groupName}
-                                </ElTag>
-                              ) : (
-                                <span class="text-foreground-secondary">—</span>
-                              ),
-                            status: ({ row }: any) => (
-                              <ElTag size="small" type={STATUS_TAG[row.status] || 'info'}>
-                                {STATUS_LABEL[row.status] || row.status}
-                              </ElTag>
-                            ),
-                            version: ({ row }: any) =>
-                              row.version ? (
-                                <span class="tabular-nums text-foreground-secondary">{row.version}</span>
-                              ) : (
-                                <span class="text-foreground-secondary">—</span>
-                              ),
-                            childTypes: ({ row }: any) => (
-                              <ElSpace>
-                                <ElTag size="small" type={row.childTypes?.length ? 'warning' : 'info'}>
-                                  {childTypesSummary(row.childTypes)}
-                                </ElTag>
-                                <Button size="small" link type="primary" onClick={() => components.openChildTypes(row)}>
-                                  查看
+                              <Button size="small" link type="primary" onClick={() => components.openChildTypes(row)}>
+                                查看
+                              </Button>
+                            </span>
+                          ),
+                          updatedAt: ({ row }: any) => <DateTimeText value={row.updatedAt} />,
+                          action: ({ row }: any) => (
+                            <span class={cellActionClass}>
+                              <Button size="small" link type="primary" onClick={() => components.openEdit(row)}>
+                                <Pencil />
+                                编辑
+                              </Button>
+                              {components.statusActions(row).map((item) => (
+                                <Button size="small" link type={item.type} onClick={item.action}>
+                                  {h(STATUS_ACTION_ICONS[item.key] ?? Pencil)}
+                                  {item.label}
                                 </Button>
-                              </ElSpace>
-                            ),
-                            action: ({ row }: any) => (
-                              <ElSpace>
-                                <Button size="small" link type="primary" onClick={() => components.openEdit(row)}>
-                                  <Pencil />
-                                  编辑
-                                </Button>
-                                {components.statusActions(row).map((item) => (
-                                  <Button size="small" link type={item.type} onClick={item.action}>
-                                    {h(STATUS_ACTION_ICONS[item.key] ?? Pencil)}
-                                    {item.label}
-                                  </Button>
-                                ))}
-                                <Button size="small" link type="danger" onClick={() => components.handleDelete(row)}>
-                                  <Trash2 />
-                                  删除
-                                </Button>
-                              </ElSpace>
-                            ),
-                            empty: () => <EmptyState description={`暂无${categoryLabel}`} hint={emptyHint} />,
-                          }}
-                        </TableGrid>
-                      ),
-                    }}
-                  </VxeGridWrap>
-                </Card>
+                              ))}
+                              <Button size="small" link type="danger" onClick={() => components.handleDelete(row)}>
+                                <Trash2 />
+                                删除
+                              </Button>
+                            </span>
+                          ),
+                          empty: () => <EmptyState description={`暂无${categoryLabel}`} hint={emptyHint} />,
+                        }}
+                      />
+                    ),
+                  }}
+                </ListPanel>
                 <ComponentFormDialog
                   v-model={components.dialogVisible.value}
                   category={category}
@@ -182,7 +167,7 @@ function createComponentCategoryTab(category: ComponentCategory) {
                   v-model={components.childTypesVisible.value}
                   item={components.editingChildTypes.value}
                 />
-              </div>
+              </>
             ),
           }}
         </TabPanelPage>

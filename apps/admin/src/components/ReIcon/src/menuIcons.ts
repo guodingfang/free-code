@@ -146,6 +146,7 @@ export const legacyMenuIcons: Record<string, string> = {
   monitor: 'layout-dashboard',
   dashboard: 'layout-dashboard',
   document: 'file-text',
+  file: 'file-text',
   pages: 'file-text',
   delete: 'trash-2',
   cpu: 'blocks',
@@ -157,16 +158,19 @@ export const legacyMenuIcons: Record<string, string> = {
   briefcase: 'folder-open',
   assets: 'folder-open',
   collection: 'book-open',
+  book: 'book-open',
   dicts: 'book-open',
   brush: 'palette',
   stylesets: 'palette',
   connection: 'database',
   datasources: 'database',
   operation: 'variable',
+  coin: 'variable',
   variables: 'variable',
   setting: 'settings-2',
   system: 'settings-2',
   'user-filled': 'shield-check',
+  usergroup: 'shield-check',
   roles: 'shield-check',
   tools: 'sliders-horizontal',
   'user-cog': 'shield-check',
@@ -200,10 +204,11 @@ export function resolveMenuIcon(icon?: unknown): Component | undefined {
   const raw = icon.trim();
   if (!raw) return undefined;
 
-  const direct = raw.replace(/^lucide[:/-]/i, '');
+  // 后端存量图标是 EP 组件名（Dashboard / File / UserGroup），大小写不可控，统一按小写查表
+  const direct = raw.replace(/^lucide[:/-]/i, '').toLowerCase();
   if (menuIcons[direct]) return menuIcons[direct];
 
-  const legacyName = raw.replace(/^(?:ep|ri)[:/-]/i, '');
-  const alias = legacyMenuIcons[legacyName] ?? legacyMenuIcons[raw];
+  const legacyName = raw.replace(/^(?:ep|ri)[:/-]/i, '').toLowerCase();
+  const alias = legacyMenuIcons[legacyName] ?? legacyMenuIcons[raw.toLowerCase()];
   return alias ? menuIcons[alias] : undefined;
 }

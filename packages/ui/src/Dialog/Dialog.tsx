@@ -162,14 +162,25 @@ export const Dialog = defineComponent({
       return (root?.querySelector('.el-scrollbar__wrap') as HTMLElement | null) ?? null;
     };
 
+    /** 高度是否被 max-height 顶住：此时尺寸由约束而非内容决定，固定它才不会随内容回缩 */
+    const isClampedByMaxHeight = (element: HTMLElement | null): boolean => {
+      if (!element) return false;
+      const maxHeight = Number.parseFloat(getComputedStyle(element).maxHeight);
+      if (!Number.isFinite(maxHeight)) return false;
+      return element.getBoundingClientRect().height >= maxHeight - 1;
+    };
+
     const measure = () => {
       if (lockedHeight.value || !props.stableHeight || !props.scrollable) return;
       const wrap = resolveWrap();
       // 关闭状态下（display:none）高度是 0，量了会把高度钉成 0
       if (!wrap || wrap.clientHeight <= 0) return;
-      if (wrap.scrollHeight - wrap.clientHeight > 1) {
-        lockedHeight.value = `${wrap.clientHeight}px`;
-      }
+      if (wrap.scrollHeight - wrap.clientHeight <= 1) return;
+      // 异步内容加载前的空占位也会「溢出」（只有几像素高），此时钉住会让正文被永久压扁；
+      // 高度还在随内容增长时不锁，等弹窗或滚动区真的顶到 max-height 再固定。
+      const dialog = wrap.closest('.el-dialog') as HTMLElement | null;
+      if (!isClampedByMaxHeight(wrap) && !isClampedByMaxHeight(dialog)) return;
+      lockedHeight.value = `${wrap.clientHeight}px`;
     };
 
     const observeView = () => {

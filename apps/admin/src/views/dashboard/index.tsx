@@ -2,7 +2,11 @@ import { computed, defineComponent, onMounted, ref } from 'vue';
 import type { LogItem, PageMeta } from '@free-code/types';
 import { getDashboardStatsApi, getLogListApi, getPageListApi, getVisitTrendApi, type DashboardApi } from '@/api';
 import { Page } from '@free-code/ui';
+import { useRouter } from 'vue-router';
 import RefreshCw from '~icons/lucide/refresh-cw';
+import LayoutDashboard from '~icons/lucide/layout-dashboard';
+import Clock from '~icons/lucide/clock';
+import Plus from '~icons/lucide/plus';
 import { cn } from '@/utils/cn';
 import { formatClockTime } from '@/utils/time';
 import StatCards from './components/StatCards';
@@ -12,7 +16,20 @@ import RecentPages from './components/RecentPages';
 import RecentLogs from './components/RecentLogs';
 import type { StatKey } from './constants';
 import { todayDeltaPercent } from './utils';
-import { contentClass, pageDescClass, pageHeaderClass, pageTitleClass, refreshButtonClass } from './styles';
+import {
+  contentClass,
+  heroActionsClass,
+  heroClass,
+  heroContentClass,
+  heroDescClass,
+  heroIconClass,
+  heroMainClass,
+  heroMetaClass,
+  heroTitleClass,
+  heroTitleRowClass,
+  primaryButtonClass,
+  refreshButtonClass,
+} from './styles';
 
 /** 底部两块列表各取多少行：凑成一屏即可，多了要滚动，看板反而变糊 */
 const RECENT_PAGE_SIZE = 6;
@@ -21,6 +38,7 @@ const RECENT_LOG_SIZE = 6;
 export default defineComponent({
   name: 'Dashboard',
   setup() {
+    const router = useRouter();
     const stats = ref<DashboardApi.DashboardStats>({
       pageCount: 0,
       publishedCount: 0,
@@ -98,6 +116,13 @@ export default defineComponent({
     // 今日访问较昨日的环比：日期对不上（或没有昨日数据）时返回 null，卡片上就不显示这一行
     const todayDelta = computed(() => todayDeltaPercent(trend.value, stats.value.todayVisits));
     const updatedLabel = computed(() => (updatedAt.value ? formatClockTime(updatedAt.value) : ''));
+    /** 页头副标题里的当天日期，setup 时取一次即可（页面切走再回来会重新挂载） */
+    const todayLabel = new Date().toLocaleDateString('zh-CN', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+      weekday: 'long',
+    });
 
     // 指标卡的六个数：页面三态来自列表，其余来自 stats
     const statValues = computed<Record<StatKey, number>>(() => ({
@@ -115,19 +140,35 @@ export default defineComponent({
       <Page v-loading={loading.value} element-loading-text="加载中…">
         {/* `.page-content` 是 flex 列但没有 gap：行与行的节奏由这一层统一给（16px） */}
         <div class={contentClass}>
-          <div class={pageHeaderClass}>
-            <div class="min-w-0">
-              <h2 class={pageTitleClass}>数据看板</h2>
-              <p class={pageDescClass}>
-                页面、模板与访问的整体概览
-                {updatedLabel.value ? ` · 更新于 ${updatedLabel.value}` : ''}
-              </p>
+          <header class={heroClass}>
+            <div class={heroContentClass}>
+              <div class={heroMainClass}>
+                <span class={heroIconClass}>
+                  <LayoutDashboard class="size-5.5" />
+                </span>
+                <div class="min-w-0">
+                  <div class={heroTitleRowClass}>
+                    <h2 class={heroTitleClass}>数据看板</h2>
+                    <span class={heroMetaClass}>
+                      <Clock class="size-3" />
+                      {loading.value ? '正在同步' : updatedLabel.value ? `更新于 ${updatedLabel.value}` : '尚未同步'}
+                    </span>
+                  </div>
+                  <p class={heroDescClass}>{todayLabel} · 页面、模板与访问的整体概览</p>
+                </div>
+              </div>
+              <div class={heroActionsClass}>
+                <button type="button" class={refreshButtonClass} disabled={loading.value} onClick={load}>
+                  <RefreshCw class={cn('size-3.5', loading.value && 'animate-spin')} />
+                  刷新
+                </button>
+                <button type="button" class={primaryButtonClass} onClick={() => router.push('/admin/pages')}>
+                  <Plus class="size-3.5" />
+                  新建页面
+                </button>
+              </div>
             </div>
-            <button type="button" class={refreshButtonClass} disabled={loading.value} onClick={load}>
-              <RefreshCw class={cn('size-3.5', loading.value && 'animate-spin')} />
-              刷新
-            </button>
-          </div>
+          </header>
 
           <StatCards
             values={statValues.value}

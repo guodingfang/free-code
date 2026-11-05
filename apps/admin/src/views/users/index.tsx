@@ -1,72 +1,41 @@
-import { defineComponent, reactive, ref, onMounted } from 'vue';
-import { ElMessage, ElMessageBox, ElSpace, ElTag } from 'element-plus';
+import { defineComponent, onMounted, ref } from 'vue';
+import { ElMessage, ElMessageBox, ElTag } from 'element-plus';
 import Plus from '~icons/lucide/plus';
-import type { UserItem, RoleItem } from '@free-code/types';
+import Users from '~icons/lucide/users';
+import type { RoleItem, UserItem } from '@free-code/types';
 import { deleteUserApi, getRoleListApi, getUserListApi } from '@/api';
-import { VxeGridWrap, TableGrid, type ITableColumn } from '@free-code/plugins/vxe-grid';
-import { Button, Card, Page, Pagination, SearchForm, type FormSchemaItem } from '@free-code/ui';
+import type { ITableColumn } from '@free-code/plugins/vxe-grid';
+import { Button } from '@free-code/ui';
+import { DateTimeText, ListPage, MutedText, RowTitle, useListQuery } from '@/components/list';
+import EmptyState from '@/components/EmptyState';
 import UserFormDialog from './components/UserFormDialog';
 import ResetPasswordDialog from './components/ResetPasswordDialog';
+
+const columns: ITableColumn[] = [
+  { field: 'username', title: '用户', minWidth: 200, align: 'left', slots: { default: 'username' } },
+  { field: 'roles', title: '角色', minWidth: 200, align: 'left', slots: { default: 'roles' } },
+  { field: 'status', title: '状态', width: 90, slots: { default: 'status' } },
+  { field: 'createdAt', title: '创建时间', width: 140, slots: { default: 'createdAt' } },
+  { field: 'action', title: '操作', width: 220, fixed: 'right', slots: { default: 'action' } },
+];
 
 export default defineComponent({
   name: 'UserManage',
   setup() {
-    const loading = ref(false);
-    const list = ref<UserItem[]>([]);
     const roles = ref<RoleItem[]>([]);
 
-    // 分页数据（Pagination 组件模型，唯一数据源）
-    const pagination = reactive({ page: 1, total: 0, pageSize: 10 });
+    const userList = useListQuery<UserItem, { keyword: string }>({
+      fetcher: (params) => getUserListApi(params),
+      initialQuery: () => ({ keyword: '' }),
+    });
 
-    // 搜索表单（SearchForm 封装，schema 驱动，只存查询字段）
-    const searchForm = reactive({ keyword: '' });
-
-    // 弹窗状态（内容封装在独立组件中）
     const userFormVisible = ref(false);
     const userFormUser = ref<UserItem | null>(null);
     const resetVisible = ref(false);
     const resetUser = ref<{ id: string; name: string } | null>(null);
 
-    const roleName = (roleIds: string[]): string =>
-      roleIds
-        .map((id) => roles.value.find((role) => role.id === id)?.name)
-        .filter(Boolean)
-        .join(', ');
-
-    const load = async () => {
-      loading.value = true;
-      try {
-        const response = await getUserListApi({ ...searchForm, page: pagination.page, pageSize: pagination.pageSize });
-        list.value = response.list;
-        pagination.total = response.total;
-      } catch {
-        // 传输层错误已由 errorMessageResponseInterceptor 提示
-      } finally {
-        loading.value = false;
-      }
-    };
-
-    const onSearch = () => {
-      pagination.page = 1;
-      load();
-    };
-
-    const searchProps = reactive<FormSchemaItem[]>([
-      {
-        label: '用户名/昵称',
-        value: 'keyword',
-        default: searchForm.keyword,
-        type: 'input',
-        width: '220px',
-        props: {
-          clearable: true,
-          placeholder: '搜索用户名/昵称',
-          onKeydown: (event: KeyboardEvent) => {
-            if (event.key === 'Enter') onSearch();
-          },
-        },
-      },
-    ]);
+    const roleNames = (roleIds: string[]): string[] =>
+      roleIds.map((id) => roles.value.find((role) => role.id === id)?.name).filter(Boolean) as string[];
 
     const openCreate = () => {
       userFormUser.value = null;
@@ -94,23 +63,13 @@ export default defineComponent({
       try {
         await deleteUserApi(row.id);
         ElMessage.success('已删除');
-        load();
+        userList.load();
       } catch {
         // 传输层错误已由 errorMessageResponseInterceptor 提示
       }
     };
 
-    const columns: ITableColumn[] = [
-      { field: 'username', title: '用户名', width: 140 },
-      { field: 'nickname', title: '昵称', width: 160 },
-      { field: 'roles', title: '角色', minWidth: 180, align: 'left', slots: { default: 'roles' } },
-      { field: 'status', title: '状态', width: 90, slots: { default: 'status' } },
-      { field: 'createdAt', title: '创建时间', width: 175 },
-      { field: 'action', title: '操作', width: 200, fixed: 'right', slots: { default: 'action' } },
-    ];
-
     onMounted(async () => {
-      load();
       try {
         roles.value = await getRoleListApi();
       } catch {
@@ -118,80 +77,85 @@ export default defineComponent({
       }
     });
 
-    // Page 自带 gap:10px，用 important 覆盖为 12px；高度 / flex 列布局由 Page 自身提供
     return () => (
-      <Page
-        class="gap-3!"
-        v-slots={{
-          header: () => (
-            <Card padding="16px">
-              <SearchForm title="用户管理" modelValue={searchForm} schema={searchProps} onSearch={onSearch} />
-            </Card>
+      <ListPage
+        title="用户管理"
+        description="系统账号与角色分配，禁用后无法登录"
+        icon={Users}
+        count={userList.pagination.total}
+        countLabel="个用户"
+        loading={userList.loading.value}
+        query={userList.query}
+        filters={[{ key: 'keyword', placeholder: '搜索用户名/昵称' }]}
+        search={userList.search}
+        reset={userList.reset}
+        columns={columns}
+        data={userList.list.value}
+        pagination={userList.pagination}
+        onPageChange={userList.changePage}
+        cellSlots={{
+          username: ({ row }: any) => <RowTitle icon={Users} title={row.username} subtitle={row.nickname} />,
+          roles: ({ row }: any) => {
+            const names = roleNames(row.roleIds ?? []);
+            return names.length ? (
+              <span class="flex flex-wrap items-center gap-1">
+                {names.map((name) => (
+                  <ElTag key={name} size="small" type="primary">
+                    {name}
+                  </ElTag>
+                ))}
+              </span>
+            ) : (
+              <MutedText value="未分配" />
+            );
+          },
+          status: ({ row }: any) =>
+            row.status === 1 ? (
+              <ElTag type="success" size="small">
+                启用
+              </ElTag>
+            ) : (
+              <ElTag type="danger" size="small">
+                禁用
+              </ElTag>
+            ),
+          createdAt: ({ row }: any) => <DateTimeText value={row.createdAt} />,
+          action: ({ row }: any) => (
+            <span class="inline-flex items-center gap-3">
+              <Button size="small" link type="primary" onClick={() => openEdit(row)}>
+                编辑
+              </Button>
+              <Button size="small" link type="warning" onClick={() => openReset(row)}>
+                重置密码
+              </Button>
+              <Button size="small" link type="danger" onClick={() => handleDelete(row)}>
+                删除
+              </Button>
+            </span>
           ),
+          empty: () => <EmptyState description="暂无用户" hint="点击「新建用户」创建系统账号" />,
         }}
       >
-        <Card class="flex-1 min-h-0" padding="16px">
-          <VxeGridWrap columns={columns} data={list.value} loading={loading.value} autoHeight>
-            {{
-              'grid-header': () => (
-                <div class="flex w-full items-center gap-2">
-                  <div class="text-[12px] text-foreground-secondary">共 {pagination.total} 个用户</div>
-                  <div class="flex-1" />
-                  <Button type="primary" onClick={openCreate}>
-                    <Plus />
-                    新建用户
-                  </Button>
-                </div>
-              ),
-              'grid-footer': () => (
-                <Pagination
-                  modelValue={pagination}
-                  pageSizes={[10, 20, 50]}
-                  layout="total, sizes, prev, pager, next, jumper"
-                  onChange={(page: number, pageSize: number) => {
-                    pagination.page = page;
-                    pagination.pageSize = pageSize;
-                    load();
-                  }}
-                />
-              ),
-              default: ({ dynamicColumns, dynamicData, dynamicOptions }: any) => (
-                <TableGrid columns={dynamicColumns} tableData={dynamicData} gridOptions={dynamicOptions}>
-                  {{
-                    roles: ({ row }: any) => <span class="text-left">{roleName(row.roleIds) || '—'}</span>,
-                    status: ({ row }: any) =>
-                      row.status === 1 ? (
-                        <ElTag type="success" size="small">
-                          启用
-                        </ElTag>
-                      ) : (
-                        <ElTag type="danger" size="small">
-                          禁用
-                        </ElTag>
-                      ),
-                    action: ({ row }: any) => (
-                      <ElSpace>
-                        <Button size="small" link type="primary" onClick={() => openEdit(row)}>
-                          编辑
-                        </Button>
-                        <Button size="small" link type="warning" onClick={() => openReset(row)}>
-                          重置密码
-                        </Button>
-                        <Button size="small" link type="danger" onClick={() => handleDelete(row)}>
-                          删除
-                        </Button>
-                      </ElSpace>
-                    ),
-                  }}
-                </TableGrid>
-              ),
-            }}
-          </VxeGridWrap>
-        </Card>
-
-        <UserFormDialog v-model={userFormVisible.value} user={userFormUser.value} roles={roles.value} onSaved={load} />
-        <ResetPasswordDialog v-model={resetVisible.value} user={resetUser.value} onSaved={load} />
-      </Page>
+        {{
+          actions: () => (
+            <Button type="primary" onClick={openCreate}>
+              <Plus />
+              新建用户
+            </Button>
+          ),
+          default: () => (
+            <>
+              <UserFormDialog
+                v-model={userFormVisible.value}
+                user={userFormUser.value}
+                roles={roles.value}
+                onSaved={userList.load}
+              />
+              <ResetPasswordDialog v-model={resetVisible.value} user={resetUser.value} onSaved={userList.load} />
+            </>
+          ),
+        }}
+      </ListPage>
     );
   },
 });

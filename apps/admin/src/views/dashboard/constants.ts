@@ -19,13 +19,15 @@ export interface StatCardDef {
   label: string;
   icon: FunctionalComponent;
   tone: 'primary' | 'success';
+  /** 点击后去哪个页面；没有对应页面的指标（访问量）不传，卡片保持只读 */
+  to?: string;
 }
 
 export const STAT_CARDS: StatCardDef[] = [
-  { key: 'pageCount', label: '页面总数', icon: FileText, tone: 'primary' },
-  { key: 'publishedCount', label: '已发布', icon: CircleCheck, tone: 'success' },
-  { key: 'templateCount', label: '模板数', icon: LayoutTemplate, tone: 'primary' },
-  { key: 'userCount', label: '用户数', icon: Users, tone: 'primary' },
+  { key: 'pageCount', label: '页面总数', icon: FileText, tone: 'primary', to: '/admin/pages' },
+  { key: 'publishedCount', label: '已发布', icon: CircleCheck, tone: 'success', to: '/admin/pages' },
+  { key: 'templateCount', label: '模板数', icon: LayoutTemplate, tone: 'primary', to: '/admin/templates' },
+  { key: 'userCount', label: '用户数', icon: Users, tone: 'primary', to: '/admin/system/users' },
   { key: 'todayVisits', label: '今日访问', icon: Eye, tone: 'primary' },
   { key: 'totalVisits', label: '总访问', icon: Activity, tone: 'primary' },
 ];

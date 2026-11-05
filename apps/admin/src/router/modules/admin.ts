@@ -109,13 +109,86 @@ export default [
     },
   },
   {
+    path: '/admin/knowledge',
+    name: 'KnowledgeManage',
+    redirect: '/admin/knowledge/documents',
+    // 暂不写 menuCode：后端菜单表还没有 knowledge 权限码，写上会让整组菜单被过滤掉。
+    meta: {
+      icon: 'lucide:book-marked',
+      title: '资料库',
+      rank: 5,
+    },
+    children: [
+      {
+        path: '/admin/knowledge/documents',
+        name: 'KnowledgeDocuments',
+        component: () => import('@/views/knowledge/documents'),
+        meta: {
+          title: '文档管理',
+          icon: 'lucide:file-text',
+          keepAlive: true,
+        },
+      },
+      {
+        path: '/admin/knowledge/metrics',
+        name: 'KnowledgeMetrics',
+        component: () => import('@/views/knowledge/metrics'),
+        meta: {
+          title: '指标管理',
+          icon: 'lucide:gauge',
+          keepAlive: true,
+        },
+      },
+      {
+        path: '/admin/knowledge/search',
+        name: 'KnowledgeSearch',
+        component: () => import('@/views/knowledge/search'),
+        meta: {
+          title: '知识检索',
+          icon: 'lucide:search',
+          keepAlive: true,
+        },
+      },
+      {
+        path: '/admin/knowledge/page-index',
+        name: 'KnowledgePageIndex',
+        component: () => import('@/views/knowledge/page-index'),
+        meta: {
+          title: '页面索引',
+          icon: 'lucide:layout-list',
+          keepAlive: true,
+        },
+      },
+      {
+        path: '/admin/knowledge/components',
+        name: 'KnowledgeComponents',
+        component: () => import('@/views/knowledge/components'),
+        meta: {
+          title: '组件能力',
+          icon: 'lucide:blocks',
+          keepAlive: true,
+        },
+      },
+      {
+        path: '/admin/knowledge/jobs',
+        name: 'KnowledgeJobs',
+        component: () => import('@/views/knowledge/jobs'),
+        meta: {
+          title: '任务记录',
+          icon: 'lucide:history',
+          keepAlive: true,
+        },
+      },
+    ],
+  },
+  {
     path: '/admin/assets',
     name: 'AssetManage',
     redirect: '/admin/assets/dicts',
     meta: {
       icon: 'lucide:folder-open',
       title: '资产管理',
-      rank: 5,
+      rank: 6,
     },
     children: [
       {
@@ -173,7 +246,7 @@ export default [
     meta: {
       icon: 'lucide:settings-2',
       title: '系统管理',
-      rank: 6,
+      rank: 7,
     },
     children: [
       // 子路由同样用绝对路径，原因见「资产管理」分组

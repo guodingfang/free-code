@@ -5,6 +5,7 @@ export * from './modules/component';
 export * from './modules/dashboard';
 export * from './modules/dataSource';
 export * from './modules/dict';
+export * from './modules/knowledge';
 export * from './modules/log';
 export * from './modules/menu';
 export * from './modules/module';

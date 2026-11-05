@@ -1,40 +1,44 @@
-import { defineComponent, reactive, ref, onMounted } from 'vue';
-import { ElMessage, ElMessageBox, ElSpace, ElTag } from 'element-plus';
-import Plus from '~icons/lucide/plus';
-import Edit from '~icons/lucide/pencil';
-import Delete from '~icons/lucide/trash-2';
+import { defineComponent, ref } from 'vue';
+import { ElMessage, ElMessageBox, ElTag } from 'element-plus';
+import Pencil from '~icons/lucide/pencil';
 import Lock from '~icons/lucide/lock';
+import Plus from '~icons/lucide/plus';
+import ShieldCheck from '~icons/lucide/shield-check';
+import Trash2 from '~icons/lucide/trash-2';
 import type { RoleItem } from '@free-code/types';
 import { getRoleListApi, deleteRoleApi } from '@/api';
-import { VxeGridWrap, TableGrid, type ITableColumn } from '@free-code/plugins/vxe-grid';
-import { Button, Card, Page } from '@free-code/ui';
+import type { ITableColumn } from '@free-code/plugins/vxe-grid';
+import { Button } from '@free-code/ui';
+import { ClampText, CountText, DateTimeText, ListPage, RowTitle, useListQuery } from '@/components/list';
+import EmptyState from '@/components/EmptyState';
 import RoleFormDialog from './components/RoleFormDialog';
 import MenuPermissionDialog from './components/MenuPermissionDialog';
+
+const columns: ITableColumn[] = [
+  { field: 'name', title: '角色', minWidth: 220, align: 'left', slots: { default: 'name' } },
+  { field: 'description', title: '描述', minWidth: 240, align: 'left', slots: { default: 'description' } },
+  { field: 'permCount', title: '权限', width: 110, slots: { default: 'permCount' } },
+  { field: 'createdAt', title: '创建时间', width: 140, slots: { default: 'createdAt' } },
+  { field: 'action', title: '操作', width: 220, fixed: 'right', slots: { default: 'action' } },
+];
 
 export default defineComponent({
   name: 'RoleManage',
   setup() {
-    const loading = ref(false);
-    const list = ref<RoleItem[]>([]);
+    // 角色接口不分页，整表返回后由 useListQuery 统一维护 loading / 重载
+    const roleList = useListQuery<RoleItem, Record<string, never>>({
+      fetcher: async () => {
+        const rows = await getRoleListApi();
+        return { list: rows, total: rows.length };
+      },
+      initialQuery: () => ({}),
+    });
 
-    // 新建/编辑弹窗（内容封装在 RoleFormDialog 中）
     const roleFormVisible = ref(false);
     const roleFormRole = ref<RoleItem | null>(null);
 
-    // 权限弹窗
     const permVisible = ref(false);
     const permRole = ref<RoleItem | null>(null);
-
-    const load = async () => {
-      loading.value = true;
-      try {
-        list.value = await getRoleListApi();
-      } catch {
-        // 传输层错误已由 errorMessageResponseInterceptor 提示
-      } finally {
-        loading.value = false;
-      }
-    };
 
     const openCreate = () => {
       roleFormRole.value = null;
@@ -60,77 +64,68 @@ export default defineComponent({
       try {
         await deleteRoleApi(row.id);
         ElMessage.success('已删除');
-        load();
+        roleList.load();
       } catch {
         // 传输层错误已由 errorMessageResponseInterceptor 提示
       }
     };
 
-    const columns: ITableColumn[] = [
-      { field: 'code', title: '角色编码', width: 120 },
-      { field: 'name', title: '角色名称', width: 160 },
-      { field: 'description', title: '描述', minWidth: 200, align: 'left' },
-      { field: 'permCount', title: '权限', width: 100, slots: { default: 'permCount' } },
-      { field: 'createdAt', title: '创建时间', width: 175 },
-      { field: 'action', title: '操作', width: 200, fixed: 'right', slots: { default: 'action' } },
-    ];
-
-    onMounted(load);
-
-    // Page 自带 gap:10px，用 important 覆盖为 12px；高度 / flex 列布局由 Page 自身提供
     return () => (
-      <Page class="gap-3!">
-        <Card class="flex-1 min-h-0" padding="16px">
-          <VxeGridWrap columns={columns} data={list.value} loading={loading.value} autoHeight>
-            {{
-              'grid-header': () => (
-                <div class="flex w-full items-center gap-2">
-                  <span class="text-[15px] font-semibold text-foreground-emphasis">角色管理</span>
-                  <span class="text-xs text-foreground-secondary">共 {list.value.length} 个</span>
-                  <div class="flex-1" />
-                  <Button type="primary" onClick={openCreate}>
-                    <Plus />
-                    新建角色
-                  </Button>
-                </div>
-              ),
-              default: ({ dynamicColumns, dynamicData, dynamicOptions }: any) => (
-                <TableGrid columns={dynamicColumns} tableData={dynamicData} gridOptions={dynamicOptions}>
-                  {{
-                    permCount: ({ row }: any) =>
-                      row.menuCodes.includes('*') ? (
-                        <ElTag type="danger" size="small">
-                          全部权限
-                        </ElTag>
-                      ) : (
-                        <span>{row.menuCodes.length} 项</span>
-                      ),
-                    action: ({ row }: any) => (
-                      <ElSpace>
-                        <Button size="small" link type="primary" onClick={() => openPerm(row)}>
-                          <Lock />
-                          权限
-                        </Button>
-                        <Button size="small" link onClick={() => openEdit(row)}>
-                          <Edit />
-                          编辑
-                        </Button>
-                        <Button size="small" link type="danger" onClick={() => handleDelete(row)}>
-                          <Delete />
-                          删除
-                        </Button>
-                      </ElSpace>
-                    ),
-                  }}
-                </TableGrid>
-              ),
-            }}
-          </VxeGridWrap>
-        </Card>
-
-        <RoleFormDialog v-model={roleFormVisible.value} role={roleFormRole.value} onSaved={load} />
-        <MenuPermissionDialog v-model={permVisible.value} role={permRole.value} onSaved={load} />
-      </Page>
+      <ListPage
+        title="角色管理"
+        description="角色决定账号可见的菜单与操作权限"
+        icon={ShieldCheck}
+        count={roleList.list.value.length}
+        countLabel="个角色"
+        loading={roleList.loading.value}
+        columns={columns}
+        data={roleList.list.value}
+        cellSlots={{
+          name: ({ row }: any) => <RowTitle icon={ShieldCheck} title={row.name} subtitle={row.code} />,
+          description: ({ row }: any) => <ClampText value={row.description} />,
+          permCount: ({ row }: any) =>
+            row.menuCodes.includes('*') ? (
+              <ElTag type="danger" size="small">
+                全部权限
+              </ElTag>
+            ) : (
+              <CountText value={row.menuCodes.length} unit="项" />
+            ),
+          createdAt: ({ row }: any) => <DateTimeText value={row.createdAt} />,
+          action: ({ row }: any) => (
+            <span class="inline-flex items-center gap-3">
+              <Button size="small" link type="primary" onClick={() => openPerm(row)}>
+                <Lock />
+                权限
+              </Button>
+              <Button size="small" link onClick={() => openEdit(row)}>
+                <Pencil />
+                编辑
+              </Button>
+              <Button size="small" link type="danger" onClick={() => handleDelete(row)}>
+                <Trash2 />
+                删除
+              </Button>
+            </span>
+          ),
+          empty: () => <EmptyState description="暂无角色" hint="点击「新建角色」创建并分配菜单权限" />,
+        }}
+      >
+        {{
+          actions: () => (
+            <Button type="primary" onClick={openCreate}>
+              <Plus />
+              新建角色
+            </Button>
+          ),
+          default: () => (
+            <>
+              <RoleFormDialog v-model={roleFormVisible.value} role={roleFormRole.value} onSaved={roleList.load} />
+              <MenuPermissionDialog v-model={permVisible.value} role={permRole.value} onSaved={roleList.load} />
+            </>
+          ),
+        }}
+      </ListPage>
     );
   },
 });

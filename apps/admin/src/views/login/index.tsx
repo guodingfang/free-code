@@ -25,8 +25,8 @@ export default defineComponent({
       loading.value = true;
       try {
         await userStore.login(form.value.username, form.value.password);
-        // 登录后按最新 permissions 重建静态菜单（wholeMenus/flatteningRoutes）
-        usePermissionStoreHook().handleWholeMenus([]);
+        // 登录后按最新 permissions 重建菜单（静态路由 + 菜单管理记录）
+        await usePermissionStoreHook().refreshMenus();
         const redirect = (route.query.redirect as string) || '/admin/dashboard';
         router.push(redirect);
       } catch (error: any) {

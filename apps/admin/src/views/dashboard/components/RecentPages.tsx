@@ -4,9 +4,11 @@ import { useRouter } from 'vue-router';
 import { ElTag, ElTooltip } from 'element-plus';
 import type { PageMeta } from '@free-code/types';
 import SquarePen from '~icons/lucide/square-pen';
+import FileText from '~icons/lucide/file-text';
+import Folder from '~icons/lucide/folder';
 import EmptyState from '@/components/EmptyState';
 import { openEditor } from '@/utils/open';
-import { formatRelativeTime } from '@/utils/time';
+import { formatRelativeTime, splitDateTime } from '@/utils/time';
 import { cn } from '@/utils/cn';
 import { STATUS_LABEL, STATUS_TAG } from '@/views/pages/constants';
 import PanelCard from './PanelCard';
@@ -26,11 +28,17 @@ export default defineComponent({
   },
   setup(props) {
     const router = useRouter();
+    // 相对时间只给「多久之前」，精确时间压在 tooltip 里
+    const exactTimeOf = (value?: string | null) => {
+      const { date, time } = splitDateTime(value);
+      return time ? `${date} ${time}` : date;
+    };
 
     return () => (
       <PanelCard
         title="最近更新的页面"
         desc="按更新时间倒序，点右侧图标可直接进入编辑器"
+        icon={FileText}
         actionText="全部页面"
         onAction={() => router.push('/admin/pages')}
       >
@@ -44,8 +52,18 @@ export default defineComponent({
                 <ElTag class="shrink-0" size="small" type={STATUS_TAG[page.status] as any}>
                   {STATUS_LABEL[page.status] || page.status}
                 </ElTag>
-                <span class={cn(listMetaClass, 'hidden w-20 truncate md:block')}>{page.moduleName || '未归属'}</span>
-                <span class={cn(listTimeClass, 'w-18')}>{formatRelativeTime(page.updatedAt)}</span>
+                <span
+                  class={cn(
+                    listMetaClass,
+                    'hidden max-w-24 items-center gap-1 rounded-base bg-background-subtle px-1.5 py-0.5 md:inline-flex',
+                  )}
+                >
+                  <Folder class="size-3 shrink-0" />
+                  <span class="truncate">{page.moduleName || '未归属'}</span>
+                </span>
+                <ElTooltip content={exactTimeOf(page.updatedAt)} placement="top" showAfter={300}>
+                  <span class={cn(listTimeClass, 'w-18')}>{formatRelativeTime(page.updatedAt)}</span>
+                </ElTooltip>
                 <ElTooltip content="在编辑器中打开" placement="top">
                   <button type="button" class={rowActionClass} onClick={() => openEditor(page.id)}>
                     <SquarePen class="size-3.5" />

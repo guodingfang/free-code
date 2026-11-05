@@ -25,12 +25,11 @@ export const STATUS_OPTIONS = [
 ];
 
 export const dataSourceColumns: ITableColumn[] = [
-  { field: 'code', title: '数据源编码', width: 150 },
-  { field: 'name', title: '数据源名称', width: 160 },
+  { field: 'name', title: '数据源', minWidth: 200, align: 'left', slots: { default: 'name' } },
   { field: 'sourceType', title: '类型', width: 120, slots: { default: 'sourceType' } },
-  { field: 'moduleIds', title: '所属模块', width: 160, slots: { default: 'moduleIds' } },
+  { field: 'moduleIds', title: '所属模块', minWidth: 160, slots: { default: 'moduleIds' } },
   { field: 'status', title: '状态', width: 90, slots: { default: 'status' } },
-  { field: 'description', title: '描述', minWidth: 180, align: 'left', slots: { default: 'description' } },
-  { field: 'updatedAt', title: '更新时间', width: 175 },
-  { field: 'action', title: '操作', width: 160, fixed: 'right', slots: { default: 'action' } },
+  { field: 'description', title: '描述', minWidth: 200, align: 'left', slots: { default: 'description' } },
+  { field: 'updatedAt', title: '更新时间', width: 140, slots: { default: 'updatedAt' } },
+  { field: 'action', title: '操作', width: 140, fixed: 'right', slots: { default: 'action' } },
 ];

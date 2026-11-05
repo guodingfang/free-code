@@ -25,6 +25,13 @@ export function formatClockTime(date = new Date()): string {
   return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
+/** `2026-11-04 16:08:35` → 日期与时间分开，列表里两行展示更易扫读 */
+export function splitDateTime(value?: string | null): { date: string; time: string } {
+  if (!value) return { date: '—', time: '' };
+  const [date, time] = value.split(' ');
+  return { date, time: time ?? '' };
+}
+
 /**
  * 相对时间：刚刚 / n 分钟前 / n 小时前 / n 天前；
  * 超过一周给日期（同年 `MM-DD`，跨年 `YYYY-MM-DD`）。空值与非法值分别给 `—` 和原串。

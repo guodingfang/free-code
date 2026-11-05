@@ -1,4 +1,4 @@
-import type { ApiSourceType, DataSourceStatus } from '@free-code/types';
+import type { ApiContract, ApiSourceType, DataSourceStatus } from '@free-code/types';
 import type { ApiMethod, HeaderRow } from '@free-code/utils';
 
 /** 数据源类型切换后的动态表单草稿（全部以字符串编辑，保存时再解析 JSON / 转数字） */
@@ -26,6 +26,8 @@ export interface DataSourceForm {
   resultCodeValue: string;
   resultData: string;
   resultMsg: string;
+  /** 出入参契约：后端不透明 JSON；update 传 null 不会清空服务端旧值，故 null 时整体不送键 */
+  contract: ApiContract | null;
   // sourceType === 'static'
   dataText: string;
   // sourceType === 'expression'

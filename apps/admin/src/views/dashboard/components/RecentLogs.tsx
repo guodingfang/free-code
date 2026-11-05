@@ -3,12 +3,21 @@ import type { PropType } from 'vue';
 import { useRouter } from 'vue-router';
 import { ElTag, ElTooltip } from 'element-plus';
 import type { LogItem } from '@free-code/types';
+import ScrollText from '~icons/lucide/scroll-text';
 import EmptyState from '@/components/EmptyState';
-import { formatRelativeTime } from '@/utils/time';
+import { formatRelativeTime, splitDateTime } from '@/utils/time';
 import { cn } from '@/utils/cn';
 import { TARGET_LABEL } from '@/views/logs/constants';
 import PanelCard from './PanelCard';
-import { listClass, listRowClass, listTimeClass, listTitleClass, listMetaClass, panelCenterClass } from '../styles';
+import {
+  listAvatarClass,
+  listClass,
+  listRowClass,
+  listTimeClass,
+  listTitleClass,
+  listMetaClass,
+  panelCenterClass,
+} from '../styles';
 
 /**
  * 操作动态。
@@ -24,11 +33,17 @@ export default defineComponent({
   },
   setup(props) {
     const router = useRouter();
+    const initialOf = (operator?: string | null) => (operator || '?').trim().charAt(0) || '?';
+    const exactTimeOf = (value?: string | null) => {
+      const { date, time } = splitDateTime(value);
+      return time ? `${date} ${time}` : date;
+    };
 
     return () => (
       <PanelCard
         title="操作动态"
         desc="最近的页面、模块与系统操作"
+        icon={ScrollText}
         actionText="全部日志"
         onAction={() => router.push('/admin/system/logs')}
       >
@@ -43,12 +58,17 @@ export default defineComponent({
                 disabled={!log.detail}
               >
                 <div class={listRowClass}>
-                  <span class={cn(listMetaClass, 'w-16 truncate')}>{log.operator || '—'}</span>
+                  <span class={cn(listMetaClass, 'flex w-24 items-center gap-1.5')}>
+                    <span class={listAvatarClass}>{initialOf(log.operator)}</span>
+                    <span class="truncate">{log.operator || '—'}</span>
+                  </span>
                   <span class={listTitleClass}>{log.actionLabel || log.action}</span>
                   <ElTag class="shrink-0" size="small" type="info">
                     {TARGET_LABEL[log.targetType] || log.targetType || '—'}
                   </ElTag>
-                  <span class={cn(listTimeClass, 'w-18')}>{formatRelativeTime(log.createdAt)}</span>
+                  <span class={cn(listTimeClass, 'w-18')} title={exactTimeOf(log.createdAt)}>
+                    {formatRelativeTime(log.createdAt)}
+                  </span>
                 </div>
               </ElTooltip>
             ))}

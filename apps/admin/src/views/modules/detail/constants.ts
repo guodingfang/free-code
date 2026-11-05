@@ -57,26 +57,26 @@ export const SECTION_META: SectionDef[] = [
 ];
 
 export const modulePageColumns: ITableColumn[] = [
-  { field: 'name', title: '页面名称', minWidth: 190, align: 'left' },
-  { field: 'description', title: '描述', minWidth: 190, align: 'left', slots: { default: 'description' } },
-  { field: 'status', title: '状态', width: 90, slots: { default: 'status' } },
+  { field: 'name', title: '页面名称', minWidth: 150, align: 'left' },
+  { field: 'description', title: '描述', minWidth: 140, align: 'left', slots: { default: 'description' } },
+  { field: 'status', title: '状态', width: 84, slots: { default: 'status' } },
   {
     field: 'version',
     title: '版本',
-    width: 80,
+    width: 70,
     align: 'center',
     formatter: ({ cellValue }: { cellValue?: number }) => (cellValue ? `v${cellValue}` : '—'),
   },
   // PageMeta.envs 已在列表接口返回，直接展示各环境指针
-  { field: 'publishInfo', title: '发布信息', minWidth: 200, align: 'left', slots: { default: 'publishInfo' } },
+  { field: 'publishInfo', title: '发布信息', minWidth: 150, align: 'left', slots: { default: 'publishInfo' } },
   {
     field: 'author',
     title: '作者',
-    width: 110,
+    width: 84,
     formatter: ({ cellValue }: { cellValue?: string }) => cellValue || '—',
   },
-  { field: 'updatedAt', title: '更新时间', width: 175 },
-  { field: 'action', title: '操作', width: 140, fixed: 'right', slots: { default: 'action' } },
+  { field: 'updatedAt', title: '更新时间', width: 160 },
+  { field: 'action', title: '操作', width: 120, fixed: 'right', slots: { default: 'action' } },
 ];
 
 export const dictColumns: ITableColumn[] = [

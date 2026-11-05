@@ -559,3 +559,75 @@ body[layout='horizontal'] {
   font-weight: 500;
   color: var(--el-text-color-secondary);
 }
+
+/* 列表页表格（ListTable）：贴边嵌在面板卡里，去掉外框与竖线，只用行分隔线表达结构 */
+.admin-list-table,
+.admin-detail-table {
+  /* vxe 在 border:false 下仍会渲染这层 1px 外框，竖线会插在卡片内缘、和上方筛选区对不齐 */
+  .vxe-table--border-line {
+    display: none;
+  }
+
+  .vxe-body--row > .vxe-body--column {
+    box-shadow: inset 0 -1px 0 var(--el-border-color-lighter);
+  }
+}
+
+.admin-list-table {
+  /* 右侧这条 1px 竖线在没有纵向滚动时也常驻，看起来像表格外框；滚动条自带轨道足够分辨 */
+  .vxe-table--scroll-y-handle-appearance {
+    border-left: 0 !important;
+  }
+
+  .vxe-table--render-default .vxe-header--row > .vxe-header--column {
+    background-color: var(--el-fill-color-lighter);
+  }
+
+  .vxe-header--row .vxe-cell {
+    min-height: 40px !important;
+  }
+
+  /* vxe 的 .vxe-cell 自带 8px 内边距（含 is--padding 变体），这里抬到与面板 px-5 相同的 20px 才能和筛选区对齐 */
+  .vxe-header--column:first-child .vxe-cell,
+  .vxe-body--column:first-child .vxe-cell {
+    padding-left: 20px !important;
+  }
+
+  .vxe-header--column:last-child .vxe-cell,
+  .vxe-body--column:last-child .vxe-cell {
+    padding-right: 20px !important;
+  }
+
+  /*
+   * 树形 + 行拖拽（菜单管理）：vxe 把拖拽手柄渲染成行内 span，
+   * 而单元格插槽里的标题是块级 flex，手柄被挤到标题上一行。
+   * 树节点容器改成同一行 flex，手柄 / 展开箭头 / 标题回到同一条中轴线。
+   * 多带一层 .vxe-body--column：vxe 自己那条 display:block 权重相同、排在后面。
+   */
+  .vxe-body--column .vxe-tree-cell {
+    display: flex;
+    align-items: center;
+  }
+
+  .vxe-cell--drag-handle {
+    display: inline-flex;
+    align-items: center;
+    cursor: grab;
+  }
+}
+
+/* 详情页 / 弹框内的表格：与外层列表同一套扁平样式，首尾不再额外缩进 */
+.admin-detail-table {
+  .vxe-table--render-default .vxe-header--row > .vxe-header--column {
+    background-color: transparent;
+  }
+
+  .vxe-header--row .vxe-cell {
+    min-height: 36px !important;
+  }
+
+  .vxe-header--column:first-child .vxe-cell,
+  .vxe-body--column:first-child .vxe-cell {
+    padding-left: 0;
+  }
+}

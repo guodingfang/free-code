@@ -15,26 +15,21 @@ export const STATUS_OPTIONS = [
 ];
 
 export const pageColumns: ITableColumn[] = [
-  { field: 'name', title: '页面名称', minWidth: 190, align: 'left', slots: { default: 'name' } },
+  { field: 'name', title: '页面名称', minWidth: 170, align: 'left', slots: { default: 'name' } },
   // 归属模块名称由后端随列表行一并返回（moduleName），直接按列渲染，不用再查模块表
   { field: 'moduleName', title: '归属模块', width: 116, slots: { default: 'moduleName' } },
-  { field: 'description', title: '描述', minWidth: 200, align: 'left', slots: { default: 'description' } },
+  { field: 'description', title: '描述', minWidth: 150, align: 'left', slots: { default: 'description' } },
   { field: 'status', title: '状态', width: 82, slots: { default: 'status' } },
   { field: 'version', title: '版本', width: 60, slots: { default: 'version' } },
   // PageMeta 没有环境字段，由 usePageList 按行查 /pages/versions 后回填
-  { field: 'publishInfo', title: '发布信息', minWidth: 200, align: 'left', slots: { default: 'publishInfo' } },
+  { field: 'publishInfo', title: '发布信息', minWidth: 160, align: 'left', slots: { default: 'publishInfo' } },
   {
     field: 'author',
     title: '作者',
     width: 90,
     formatter: ({ cellValue }: { cellValue?: string }) => cellValue || '—',
   },
-  {
-    field: 'createdAt',
-    title: '创建时间',
-    width: 155,
-    formatter: ({ cellValue }: { cellValue?: string }) => cellValue || '—',
-  },
-  { field: 'updatedAt', title: '更新时间', width: 155 },
-  { field: 'action', title: '操作', width: 200, fixed: 'right', slots: { default: 'action' } },
+  { field: 'createdAt', title: '创建时间', width: 130, slots: { default: 'createdAt' } },
+  { field: 'updatedAt', title: '更新时间', width: 130, slots: { default: 'updatedAt' } },
+  { field: 'action', title: '操作', width: 190, fixed: 'right', slots: { default: 'action' } },
 ];

@@ -45,6 +45,21 @@ const bodyClass = css({
   flexWrap: 'wrap',
 });
 
+// 等宽四列：字段多时 flex 换行会留下「5 + 1」的孤行，grid 固定列数后每行都排满。
+// 开启后每列等宽，item.width 不再生效。
+const gridBodyClass = css({
+  display: 'grid',
+  gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
+  columnGap: '32px',
+  rowGap: '20px',
+  '.el-form-item': {
+    minWidth: 0,
+  },
+  '@media (max-width: 1100px)': {
+    gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+  },
+});
+
 const itemClass = css({
   marginBottom: '0 !important',
   '.el-form-item__label': {
@@ -71,6 +86,11 @@ export const SearchForm = defineComponent({
     itemWidth: {
       type: String,
       default: '252px',
+    },
+    /** 等宽四列布局：字段多时比 flex 换行整齐；开启后忽略各项 width */
+    grid: {
+      type: Boolean,
+      default: false,
     },
     loading: {
       type: Boolean,
@@ -133,7 +153,7 @@ export const SearchForm = defineComponent({
           ) : null}
           {slots['header-after'] ? <div class={headerAfterClass}>{slots['header-after']!()}</div> : null}
         </div>
-        <div class={bodyClass}>
+        <div class={props.grid ? gridBodyClass : bodyClass}>
           {props.schema.map((item) =>
             item.hidden ? null : (
               <ElFormItem key={item.value} label={item.label} prop={item.value} class={itemClass}>
@@ -144,7 +164,7 @@ export const SearchForm = defineComponent({
                     class={itemContentClass}
                     form={props.modelValue}
                     props={{ ...omit(item, ['width', 'hidden']) }}
-                    style={{ width: item.width || props.itemWidth }}
+                    style={{ width: props.grid ? '100%' : item.width || props.itemWidth }}
                   />
                 )}
                 {slots[`${item.value}-after`] ? slots[`${item.value}-after`]!() : null}

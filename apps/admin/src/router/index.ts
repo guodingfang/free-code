@@ -118,11 +118,11 @@ router.beforeEach(async (to: ToRouteType, _from, next) => {
 
   if (userStore.isLogin) {
     // 刷新后 token 存在但 userInfo 为空 → 反查用户信息（permissions 供菜单/按钮权限过滤），
-    // 并重建静态菜单（wholeMenus/flatteningRoutes），否则权限过滤结果停留在空权限的旧值
+    // 并重建菜单（静态路由 + 菜单管理记录），否则权限过滤结果停留在空权限的旧值
     if (!userStore.userInfo) {
       try {
         await userStore.fetchUserInfo();
-        usePermissionStoreHook().handleWholeMenus([]);
+        await usePermissionStoreHook().refreshMenus();
       } catch {
         next({ path: "/login", query: { redirect: to.fullPath } });
         return;

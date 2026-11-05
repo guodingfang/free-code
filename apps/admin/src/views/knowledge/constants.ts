@@ -1,0 +1,250 @@
+import type { ITableColumn } from '@free-code/plugins/vxe-grid';
+import type {
+  KnowledgeCalcMode,
+  KnowledgeChunkType,
+  KnowledgeDocType,
+  KnowledgeGranularity,
+  KnowledgeSensitivity,
+  KnowledgeStatus,
+  MetricEnv,
+  MetricLinkType,
+  PageLinkType,
+} from '@/api';
+
+type TagType = 'primary' | 'success' | 'warning' | 'info' | 'danger';
+
+export const DOC_TYPE_LABEL: Record<KnowledgeDocType, string> = {
+  requirement: '需求',
+  design: '设计',
+  metric: '指标',
+  other: '其他',
+};
+
+export const DOC_TYPE_TAG: Record<KnowledgeDocType, TagType> = {
+  requirement: 'primary',
+  design: 'success',
+  metric: 'warning',
+  other: 'info',
+};
+
+export const DOC_TYPE_OPTIONS = Object.entries(DOC_TYPE_LABEL).map(([value, label]) => ({ value, label }));
+
+export const STATUS_LABEL: Record<KnowledgeStatus, string> = {
+  draft: '草稿',
+  active: '生效',
+  archived: '归档',
+};
+
+export const STATUS_TAG: Record<KnowledgeStatus, TagType> = {
+  draft: 'info',
+  active: 'success',
+  archived: 'warning',
+};
+
+export const STATUS_OPTIONS = Object.entries(STATUS_LABEL).map(([value, label]) => ({ value, label }));
+
+export const SENSITIVITY_LABEL: Record<KnowledgeSensitivity, string> = {
+  public: '公开',
+  internal: '内部',
+  confidential: '机密',
+};
+
+export const SENSITIVITY_TAG: Record<KnowledgeSensitivity, TagType> = {
+  public: 'success',
+  internal: 'primary',
+  confidential: 'danger',
+};
+
+/** 普通检索界面不提供 confidential（P0 未接 ACL，后端默认排除） */
+export const SEARCH_SENSITIVITY_OPTIONS = [
+  { value: 'public', label: '公开' },
+  { value: 'internal', label: '内部' },
+];
+
+export const SENSITIVITY_OPTIONS = Object.entries(SENSITIVITY_LABEL).map(([value, label]) => ({ value, label }));
+
+export const INGEST_STATUS_LABEL: Record<string, string> = {
+  pending: '待处理',
+  chunked: '已切块',
+  failed: '失败',
+};
+
+export const INGEST_STATUS_TAG: Record<string, TagType> = {
+  pending: 'info',
+  chunked: 'success',
+  failed: 'danger',
+};
+
+export const CHUNK_TYPE_LABEL: Record<KnowledgeChunkType, string> = {
+  requirement: '需求',
+  metric_def: '指标定义',
+  acceptance: '验收',
+  table: '表格',
+  narrative: '叙述',
+};
+
+export const CHUNK_TYPE_TAG: Record<KnowledgeChunkType, TagType> = {
+  requirement: 'primary',
+  metric_def: 'warning',
+  acceptance: 'success',
+  table: 'info',
+  narrative: 'info',
+};
+
+export const CHUNK_TYPE_OPTIONS = Object.entries(CHUNK_TYPE_LABEL).map(([value, label]) => ({ value, label }));
+
+export const CALC_MODE_LABEL: Record<KnowledgeCalcMode, string> = {
+  remote: '远程',
+  local: '本地',
+  metric_service: '指标服务',
+};
+
+export const CALC_MODE_OPTIONS = Object.entries(CALC_MODE_LABEL).map(([value, label]) => ({ value, label }));
+
+export const GRANULARITY_LABEL: Record<KnowledgeGranularity, string> = {
+  day: '日',
+  month: '月',
+  year: '年',
+};
+
+export const GRANULARITY_OPTIONS = Object.entries(GRANULARITY_LABEL).map(([value, label]) => ({ value, label }));
+
+export const ENV_LABEL: Record<MetricEnv, string> = {
+  test: '测试',
+  pre: '预发',
+  prod: '生产',
+};
+
+/** 环境用标签色区分：生产最醒目，预发次之 */
+export const ENV_TAG: Record<MetricEnv, TagType> = {
+  test: 'info',
+  pre: 'warning',
+  prod: 'success',
+};
+
+export const ENV_OPTIONS = Object.entries(ENV_LABEL).map(([value, label]) => ({ value, label }));
+
+export const PAGE_LINK_TYPE_LABEL: Record<PageLinkType, string> = {
+  implements: '实现',
+  mentions: '提及',
+  affects: '影响',
+};
+
+export const PAGE_LINK_TYPE_OPTIONS = Object.entries(PAGE_LINK_TYPE_LABEL).map(([value, label]) => ({ value, label }));
+
+export const METRIC_LINK_TYPE_LABEL: Record<MetricLinkType, string> = {
+  defines: '定义',
+  uses: '使用',
+  acceptance: '验收',
+};
+
+export const METRIC_LINK_TYPE_OPTIONS = Object.entries(METRIC_LINK_TYPE_LABEL).map(([value, label]) => ({
+  value,
+  label,
+}));
+
+export const LINK_TYPE_LABEL: Record<string, string> = {
+  ...PAGE_LINK_TYPE_LABEL,
+  ...METRIC_LINK_TYPE_LABEL,
+  uses: '使用',
+};
+
+export const documentColumns: ITableColumn[] = [
+  { field: 'title', title: '文档', minWidth: 240, align: 'left', slots: { default: 'title' } },
+  { field: 'docType', title: '类型', width: 80, slots: { default: 'docType' } },
+  { field: 'moduleId', title: '模块', width: 108, slots: { default: 'moduleId' } },
+  { field: 'tags', title: '标签', minWidth: 124, align: 'left', slots: { default: 'tags' } },
+  { field: 'status', title: '状态', width: 72, slots: { default: 'status' } },
+  { field: 'sensitivity', title: '密级', width: 72, slots: { default: 'sensitivity' } },
+  { field: 'currentVersion', title: '版本', width: 56 },
+  { field: 'chunkCount', title: '切块', width: 56 },
+  { field: 'ingestStatus', title: '切块状态', width: 92, slots: { default: 'ingestStatus' } },
+  { field: 'updatedAt', title: '更新时间', width: 140, slots: { default: 'updatedAt' } },
+  { field: 'action', title: '操作', width: 120, fixed: 'right', slots: { default: 'action' } },
+];
+
+export const metricColumns: ITableColumn[] = [
+  { field: 'name', title: '指标', minWidth: 220, align: 'left', slots: { default: 'name' } },
+  { field: 'moduleId', title: '模块', width: 130, slots: { default: 'moduleId' } },
+  { field: 'calcMode', title: '计算方式', width: 100, slots: { default: 'calcMode' } },
+  { field: 'unit', title: '单位', width: 80 },
+  { field: 'granularity', title: '粒度', width: 70, slots: { default: 'granularity' } },
+  { field: 'dimensions', title: '维度', minWidth: 160, slots: { default: 'dimensions' } },
+  { field: 'status', title: '状态', width: 80, slots: { default: 'status' } },
+  { field: 'updatedAt', title: '更新时间', width: 140, slots: { default: 'updatedAt' } },
+  { field: 'action', title: '操作', width: 200, fixed: 'right', slots: { default: 'action' } },
+];
+
+export const JOB_STATUS_LABEL: Record<string, string> = {
+  running: '运行中',
+  succeeded: '成功',
+  failed: '失败',
+  queued: '排队中',
+  waiting_confirm: '待确认',
+};
+
+export const JOB_STATUS_TAG: Record<string, TagType> = {
+  running: 'primary',
+  succeeded: 'success',
+  failed: 'danger',
+  queued: 'info',
+  waiting_confirm: 'warning',
+};
+
+export const JOB_TYPE_LABEL: Record<string, string> = {
+  ingest: '文档导入',
+  reindex: '重建切块',
+  page_index: '页面索引',
+  embed: '向量化',
+  plan: '生成计划',
+  generate: '生成页面',
+  repair: '修复',
+};
+
+export const COMPONENT_SOURCE_LABEL: Record<string, string> = {
+  system: '系统',
+  business: '业务',
+  composite: '组合',
+};
+
+export const COMPONENT_SOURCE_TAG: Record<string, TagType> = {
+  system: 'info',
+  business: 'primary',
+  composite: 'warning',
+};
+
+export const SCHEMA_SOURCE_LABEL: Record<string, string> = {
+  derived: '自动派生',
+  registry: '注册表',
+  manual: '人工维护',
+};
+
+export const pageIndexColumns: ITableColumn[] = [
+  { field: 'pageName', title: '页面', minWidth: 260, align: 'left', slots: { default: 'pageName' } },
+  { field: 'moduleId', title: '模块', width: 110, slots: { default: 'moduleId' } },
+  { field: 'publishedVersion', title: '发布版本', width: 96, slots: { default: 'publishedVersion' } },
+  { field: 'componentCount', title: '组件', width: 76, align: 'right', slots: { default: 'componentCount' } },
+  { field: 'summary', title: '索引摘要', minWidth: 320, align: 'left', slots: { default: 'summary' } },
+  { field: 'lastIndexedAt', title: '最后索引', width: 140, slots: { default: 'lastIndexedAt' } },
+  { field: 'action', title: '操作', width: 128, fixed: 'right', slots: { default: 'action' } },
+];
+
+export const componentColumns: ITableColumn[] = [
+  { field: 'type', title: '组件', minWidth: 250, align: 'left', slots: { default: 'type' } },
+  { field: 'groupName', title: '分组 / 来源', width: 140, slots: { default: 'groupName' } },
+  { field: 'semanticDesc', title: '语义描述', minWidth: 300, align: 'left', slots: { default: 'semanticDesc' } },
+  { field: 'schemaVersion', title: '契约', width: 170, slots: { default: 'schemaVersion' } },
+  { field: 'syncedAt', title: '同步时间', width: 140, slots: { default: 'syncedAt' } },
+  { field: 'action', title: '操作', width: 80, fixed: 'right', slots: { default: 'action' } },
+];
+
+export const jobColumns: ITableColumn[] = [
+  { field: 'jobType', title: '任务', minWidth: 240, align: 'left', slots: { default: 'jobType' } },
+  { field: 'status', title: '状态', width: 96, slots: { default: 'status' } },
+  { field: 'stage', title: '阶段', width: 110, slots: { default: 'stage' } },
+  { field: 'username', title: '操作人', width: 100, slots: { default: 'username' } },
+  { field: 'latencyMs', title: '耗时', width: 100, align: 'right', slots: { default: 'latencyMs' } },
+  { field: 'startedAt', title: '开始时间', minWidth: 130, slots: { default: 'startedAt' } },
+  { field: 'finishedAt', title: '结束时间', minWidth: 130, slots: { default: 'finishedAt' } },
+  { field: 'action', title: '操作', width: 80, fixed: 'right', slots: { default: 'action' } },
+];

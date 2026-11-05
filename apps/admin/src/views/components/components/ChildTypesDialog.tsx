@@ -3,7 +3,7 @@ import { ElSpace, ElTag, ElDivider, ElAlert } from 'element-plus';
 import { NO_CHILD_COMPONENT_TYPE } from '@free-code/types';
 import type { ComponentVO } from '@free-code/types';
 import { configRegistry } from '@free-code/components';
-import { Button, Dialog } from '@free-code/ui';
+import { Dialog } from '@free-code/ui';
 import EmptyState from '@/components/EmptyState';
 import { EXTRA_CHILD_TYPE_LABELS } from '../utils';
 
@@ -96,11 +96,6 @@ export default defineComponent({
                 </>
               )}
             </div>
-          ),
-          footer: () => (
-            <ElSpace>
-              <Button onClick={() => emit('update:modelValue', false)}>关闭</Button>
-            </ElSpace>
           ),
         }}
       </Dialog>

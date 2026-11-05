@@ -1,50 +1,31 @@
-import { computed, onMounted, reactive, ref } from 'vue';
+import { ref } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import type { ComponentCategory, ComponentStatus, ComponentVO } from '@free-code/types';
-import type { FormSchemaItem } from '@free-code/ui';
 import { deleteComponentApi, getComponentListApi, importComponentsApi, updateComponentStatusApi } from '@/api';
-import { GROUP_OPTIONS } from '../constants';
-import { componentStatusOptions } from '../tableColumns';
+import { useListQuery } from '@/components/list';
 import { buildSystemComponentImportItems } from '../utils';
 
 /** 组件管理页签：按类别分页加载，元数据编辑、状态流转与删除 */
 export const useComponents = (category: ComponentCategory) => {
-  const loading = ref(false);
   const syncing = ref(false);
-  const list = ref<ComponentVO[]>([]);
-  const pagination = reactive({ page: 1, total: 0, pageSize: 10 });
-  const searchForm = reactive({ keyword: '', status: '' as ComponentStatus | '', groupName: '' });
 
   const dialogVisible = ref(false);
   const editing = ref<ComponentVO | null>(null);
   const childTypesVisible = ref(false);
   const editingChildTypes = ref<ComponentVO | null>(null);
 
-  const load = async () => {
-    loading.value = true;
-    try {
-      const response = await getComponentListApi({
-        page: pagination.page,
-        pageSize: pagination.pageSize,
-        keyword: searchForm.keyword.trim() || undefined,
-        type: category,
-        status: searchForm.status === '' ? undefined : searchForm.status,
-        groupName: searchForm.groupName || undefined,
-        includeContent: category === 'composite' ? 1 : 0,
-      });
-      list.value = response.list;
-      pagination.total = response.total;
-    } catch {
-      /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
-    } finally {
-      loading.value = false;
-    }
-  };
-
-  const onSearch = () => {
-    pagination.page = 1;
-    load();
-  };
+  const componentList = useListQuery<ComponentVO, { keyword: string; groupName: string; status: ComponentStatus | '' }>(
+    {
+      fetcher: (params) =>
+        getComponentListApi({
+          ...params,
+          status: params.status || undefined,
+          type: category,
+          includeContent: category === 'composite' ? 1 : 0,
+        }),
+      initialQuery: () => ({ keyword: '', groupName: '', status: '' }),
+    },
+  );
 
   const openEdit = (row: ComponentVO) => {
     editing.value = row;
@@ -77,7 +58,7 @@ export const useComponents = (category: ComponentCategory) => {
     try {
       const result = await importComponentsApi({ items });
       ElMessage.success(`同步完成：新建 ${result.created} 个，更新 ${result.updated} 个`);
-      load();
+      componentList.load();
     } catch {
       /* 传输层 / 业务错误已由 errorMessageResponseInterceptor 提示 */
     } finally {
@@ -120,7 +101,7 @@ export const useComponents = (category: ComponentCategory) => {
     try {
       await updateComponentStatusApi(row, status);
       ElMessage.success('操作成功');
-      load();
+      componentList.load();
     } catch {
       /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
     }
@@ -139,63 +120,19 @@ export const useComponents = (category: ComponentCategory) => {
     try {
       await deleteComponentApi(row.id);
       ElMessage.success('已删除');
-      load();
+      componentList.load();
     } catch {
       /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
     }
   };
 
-  // default 写死字面量而不是读 searchForm 当前值：computed 重新求值后会把当前值当默认值，SearchForm 的「重置」就失效了
-  const searchProps = computed<FormSchemaItem[]>(() => [
-    {
-      label: '组件名称',
-      value: 'keyword',
-      default: '',
-      type: 'input',
-      width: '220px',
-      props: {
-        clearable: true,
-        placeholder: '搜索组件名称',
-        onKeydown: (event: KeyboardEvent) => {
-          if (event.key === 'Enter') onSearch();
-        },
-      },
-    },
-    {
-      label: '所属分组',
-      value: 'groupName',
-      default: '',
-      type: 'select',
-      width: '150px',
-      options: GROUP_OPTIONS,
-      props: { clearable: true, placeholder: '全部分组' },
-    },
-    {
-      label: '状态',
-      value: 'status',
-      default: '',
-      type: 'select',
-      width: '130px',
-      options: componentStatusOptions,
-      props: { clearable: true, placeholder: '全部状态' },
-    },
-  ]);
-
-  onMounted(load);
-
   return {
-    loading,
+    ...componentList,
     syncing,
-    list,
-    pagination,
-    searchForm,
-    searchProps,
     dialogVisible,
     editing,
     childTypesVisible,
     editingChildTypes,
-    load,
-    onSearch,
     openEdit,
     openChildTypes,
     syncSystemComponents,

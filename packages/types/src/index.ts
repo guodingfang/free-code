@@ -663,6 +663,9 @@ export interface RoleItem {
   updatedAt: string;
 }
 
+/** 目录只做分组；菜单对应一个路由；按钮只是权限点，不参与侧边栏 */
+export type MenuType = 'catalog' | 'menu' | 'button';
+
 export interface MenuItem {
   id: string;
   /** null = 顶级 */
@@ -674,6 +677,7 @@ export interface MenuItem {
   path?: string;
   sort: number;
   visible: boolean;
+  type: MenuType;
   createdAt: string;
   updatedAt: string;
 }

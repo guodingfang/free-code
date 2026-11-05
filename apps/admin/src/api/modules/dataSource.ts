@@ -1,4 +1,4 @@
-import type { DataSource, DataSourceListResult } from '@free-code/types';
+import type { ApiContract, DataSource, DataSourceListResult } from '@free-code/types';
 import { requestClient } from '@/api/request';
 import type { WirePage } from '../normalize';
 import { toEnabledStatus, toEnabledStatusCode, toStringArray, toStringId, toStringIds, withTotal } from '../normalize';
@@ -16,6 +16,8 @@ export namespace DataSourceApi {
     description: string;
     sourceType: string;
     status: number;
+    /** 后端不透明 JSON；仅 detail 返回，list 不返回 */
+    contract?: ApiContract | null;
     createdAt: string;
     updatedAt: string;
   }

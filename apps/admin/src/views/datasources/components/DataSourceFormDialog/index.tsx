@@ -7,6 +7,7 @@ import { Button, Dialog } from '@free-code/ui';
 import { SOURCE_TYPE_OPTIONS } from './constants';
 import { useDataSourceForm } from './composables/useDataSourceForm';
 import { basicGridClass, switchRowClass, switchTextClass } from './styles';
+import ContractSection from './components/ContractSection';
 import EnvSection from './components/EnvSection';
 import FieldRow from './components/FieldRow';
 import HeaderRowsEditor from './components/HeaderRowsEditor';
@@ -126,6 +127,13 @@ export default defineComponent({
                     }}
                   />
                   <ResultMappingSection form={form} />
+                  <ContractSection
+                    contract={form.contract}
+                    showBody={dataSourceForm.isBodyMethod.value}
+                    onUpdateContract={(value) => {
+                      form.contract = value;
+                    }}
+                  />
                   <InterceptorSection
                     draft={dataSourceForm.interceptorsDraft.value}
                     onUpdateDraft={(value) => {

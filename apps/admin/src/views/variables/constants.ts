@@ -23,13 +23,12 @@ export const VALUE_TYPE_OPTIONS = [
 ];
 
 export const variableColumns: ITableColumn[] = [
-  { field: 'code', title: '变量编码', width: 150 },
-  { field: 'name', title: '变量名称', width: 140 },
-  { field: 'moduleIds', title: '所属模块', width: 150, slots: { default: 'moduleIds' } },
+  { field: 'name', title: '变量', minWidth: 200, align: 'left', slots: { default: 'name' } },
+  { field: 'moduleIds', title: '所属模块', minWidth: 150, slots: { default: 'moduleIds' } },
   { field: 'valueType', title: '值类型', width: 90, slots: { default: 'valueType' } },
   { field: 'value', title: '默认值', minWidth: 160, align: 'left', slots: { default: 'value' } },
   { field: 'status', title: '状态', width: 90, slots: { default: 'status' } },
-  { field: 'description', title: '描述', minWidth: 140, align: 'left', slots: { default: 'description' } },
-  { field: 'updatedAt', title: '更新时间', width: 175 },
+  { field: 'description', title: '描述', minWidth: 160, align: 'left', slots: { default: 'description' } },
+  { field: 'updatedAt', title: '更新时间', width: 140, slots: { default: 'updatedAt' } },
   { field: 'action', title: '操作', width: 140, fixed: 'right', slots: { default: 'action' } },
 ];
