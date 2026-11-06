@@ -1,5 +1,5 @@
 import { defineComponent, ref } from 'vue';
-import { ElMessage, ElMessageBox, ElTag } from 'element-plus';
+import { ElTag } from 'element-plus';
 import Pencil from '~icons/lucide/pencil';
 import Lock from '~icons/lucide/lock';
 import Plus from '~icons/lucide/plus';
@@ -9,8 +9,9 @@ import type { RoleItem } from '@free-code/types';
 import { getRoleListApi, deleteRoleApi } from '@/api';
 import type { ITableColumn } from '@free-code/plugins/vxe-grid';
 import { Button } from '@free-code/ui';
-import { ClampText, CountText, DateTimeText, ListPage, RowTitle, useListQuery } from '@/components/list';
+import { ClampText, CountText, DateTimeText, ListPage, RowActions, RowTitle, useListQuery } from '@/components/list';
 import EmptyState from '@/components/EmptyState';
+import { confirmAndRemove } from '@/utils/confirm';
 import RoleFormDialog from './components/RoleFormDialog';
 import MenuPermissionDialog from './components/MenuPermissionDialog';
 
@@ -55,20 +56,12 @@ export default defineComponent({
       permVisible.value = true;
     };
 
-    const handleDelete = async (row: RoleItem) => {
-      try {
-        await ElMessageBox.confirm(`确定删除角色「${row.name}」吗？`, '删除确认', { type: 'warning' });
-      } catch {
-        return;
-      }
-      try {
-        await deleteRoleApi(row.id);
-        ElMessage.success('已删除');
-        roleList.load();
-      } catch {
-        // 传输层错误已由 errorMessageResponseInterceptor 提示
-      }
-    };
+    const handleDelete = (row: RoleItem) =>
+      confirmAndRemove({
+        message: `确定删除角色「${row.name}」吗？`,
+        remove: () => deleteRoleApi(row.id),
+        onSuccess: roleList.load,
+      });
 
     return () => (
       <ListPage
@@ -93,20 +86,13 @@ export default defineComponent({
             ),
           createdAt: ({ row }: any) => <DateTimeText value={row.createdAt} />,
           action: ({ row }: any) => (
-            <span class="inline-flex items-center gap-3">
-              <Button size="small" link type="primary" onClick={() => openPerm(row)}>
-                <Lock />
-                权限
-              </Button>
-              <Button size="small" link onClick={() => openEdit(row)}>
-                <Pencil />
-                编辑
-              </Button>
-              <Button size="small" link type="danger" onClick={() => handleDelete(row)}>
-                <Trash2 />
-                删除
-              </Button>
-            </span>
+            <RowActions
+              actions={[
+                { key: 'perm', label: '权限', icon: Lock, onClick: () => openPerm(row) },
+                { key: 'edit', label: '编辑', icon: Pencil, type: 'default', onClick: () => openEdit(row) },
+                { key: 'remove', label: '删除', icon: Trash2, type: 'danger', onClick: () => handleDelete(row) },
+              ]}
+            />
           ),
           empty: () => <EmptyState description="暂无角色" hint="点击「新建角色」创建并分配菜单权限" />,
         }}

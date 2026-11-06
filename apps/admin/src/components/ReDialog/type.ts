@@ -1,23 +1,12 @@
-import type { CSSProperties, VNode, Component } from "vue";
+import type { CSSProperties, VNode, Component } from 'vue';
 
 type DoneFn = (cancel?: boolean) => void;
-type EventType =
-  | "open"
-  | "close"
-  | "openAutoFocus"
-  | "closeAutoFocus"
-  | "fullscreenCallBack";
+type EventType = 'open' | 'close' | 'openAutoFocus' | 'closeAutoFocus' | 'fullscreenCallBack';
 type ArgsType = {
   /** cancel=取消、sure=确定、close=关闭按钮/遮罩/ESC */
-  command: "cancel" | "sure" | "close";
+  command: 'cancel' | 'sure' | 'close';
 };
-type ButtonType =
-  | "primary"
-  | "success"
-  | "warning"
-  | "danger"
-  | "info"
-  | "text";
+type ButtonType = 'primary' | 'success' | 'warning' | 'danger' | 'info' | 'text';
 
 type DialogProps = {
   visible?: boolean;
@@ -71,8 +60,8 @@ type BtnClickButton = {
 };
 type ButtonProps = {
   label: string;
-  size?: "large" | "default" | "small";
-  type?: "primary" | "success" | "warning" | "danger" | "info";
+  size?: 'large' | 'default' | 'small';
+  type?: 'primary' | 'success' | 'warning' | 'danger' | 'info';
   plain?: boolean;
   text?: boolean;
   bg?: boolean;
@@ -85,18 +74,12 @@ type ButtonProps = {
   disabled?: boolean;
   icon?: string | Component;
   autofocus?: boolean;
-  nativeType?: "button" | "submit" | "reset";
+  nativeType?: 'button' | 'submit' | 'reset';
   autoInsertSpace?: boolean;
   color?: string;
   dark?: boolean;
   tag?: string | Component;
-  btnClick?: ({
-    dialog,
-    button
-  }: {
-    dialog: BtnClickDialog;
-    button: BtnClickButton;
-  }) => void;
+  btnClick?: ({ dialog, button }: { dialog: BtnClickDialog; button: BtnClickButton }) => void;
 };
 
 interface DialogOptions extends DialogProps {
@@ -107,96 +90,46 @@ interface DialogOptions extends DialogProps {
   headerRenderer?: ({
     close,
     titleId,
-    titleClass
+    titleClass,
   }: {
-    close: Function;
+    close: (...args: any[]) => any;
     titleId: string;
     titleClass: string;
   }) => VNode | Component;
-  contentRenderer?: ({
-    options,
-    index
-  }: {
-    options: DialogOptions;
-    index: number;
-  }) => VNode | Component;
+  contentRenderer?: ({ options, index }: { options: DialogOptions; index: number }) => VNode | Component;
   /** 会覆盖 footerButtons 及默认的取消/确定按钮 */
-  footerRenderer?: ({
-    options,
-    index
-  }: {
-    options: DialogOptions;
-    index: number;
-  }) => VNode | Component;
+  footerRenderer?: ({ options, index }: { options: DialogOptions; index: number }) => VNode | Component;
   footerButtons?: Array<ButtonProps>;
-  open?: ({
-    options,
-    index
-  }: {
-    options: DialogOptions;
-    index: number;
-  }) => void;
+  open?: ({ options, index }: { options: DialogOptions; index: number }) => void;
   /** 仅点击关闭按钮/遮罩/ESC 时触发 */
-  close?: ({
-    options,
-    index
-  }: {
-    options: DialogOptions;
-    index: number;
-  }) => void;
-  closeCallBack?: ({
-    options,
-    index,
-    args
-  }: {
-    options: DialogOptions;
-    index: number;
-    args: any;
-  }) => void;
-  fullscreenCallBack?: ({
-    options,
-    index
-  }: {
-    options: DialogOptions;
-    index: number;
-  }) => void;
-  openAutoFocus?: ({
-    options,
-    index
-  }: {
-    options: DialogOptions;
-    index: number;
-  }) => void;
-  closeAutoFocus?: ({
-    options,
-    index
-  }: {
-    options: DialogOptions;
-    index: number;
-  }) => void;
+  close?: ({ options, index }: { options: DialogOptions; index: number }) => void;
+  closeCallBack?: ({ options, index, args }: { options: DialogOptions; index: number; args: any }) => void;
+  fullscreenCallBack?: ({ options, index }: { options: DialogOptions; index: number }) => void;
+  openAutoFocus?: ({ options, index }: { options: DialogOptions; index: number }) => void;
+  closeAutoFocus?: ({ options, index }: { options: DialogOptions; index: number }) => void;
   /** 需调用 done 才真正关闭 */
   beforeCancel?: (
-    done: Function,
-    {
-      options,
-      index
-    }: {
-      options: DialogOptions;
-      index: number;
-    }
-  ) => void;
-  /** 需调用 done 才真正关闭 */
-  beforeSure?: (
-    done: Function,
+    done: (...args: any[]) => any,
     {
       options,
       index,
-      closeLoading
     }: {
       options: DialogOptions;
       index: number;
-      closeLoading: Function;
-    }
+    },
+  ) => void;
+  /** 需调用 done 才真正关闭 */
+  beforeSure?: (
+    done: (...args: any[]) => any,
+    {
+      options,
+      index,
+      closeLoading,
+    }: {
+      options: DialogOptions;
+      index: number;
+      closeLoading: (...args: any[]) => any;
+    },
   ) => void;
 }
 

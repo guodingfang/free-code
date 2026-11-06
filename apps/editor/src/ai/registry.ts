@@ -1,10 +1,12 @@
 /**
  * AI 组件白名单与默认配置。
  *
- * 白名单来自左侧面板的组件清单（`config/components.ts`），但只保留真正能渲染的类型：
- * - 清单里 `disabled` 的条目（弹框、上传等未完成组件）不提供给模型；
- * - `configRegistry` 里没有默认配置的类型同样剔除（拖进画布也没法渲染）；
- * - AI 回填时若用到清单之外的组件，按校验错误处理，错误文案里给出可用类型。
+ * 静态部分来自左侧面板的组件清单（`config/components.ts`），只保留真正能渲染的类型：
+ * - 清单里 `disabled` 的条目（弹框、上传等未完成组件）不计入；
+ * - `configRegistry` 里没有默认配置的类型同样剔除（拖进画布也没法渲染）。
+ *
+ * 组合 / 业务组件是 `/components/list` 动态拉的，由 `registerAiComponentTypes` 在
+ * 发起规划前补进白名单；AI 回填时用到白名单之外的组件，按校验错误处理。
  */
 import { configRegistry } from '@free-code/components';
 import type { ConfigType } from '@free-code/types';
@@ -29,7 +31,7 @@ function isRenderable(type: string): boolean {
 }
 
 /** 供请求体 context.componentCatalog 使用：只给 type / name */
-export const aiComponentCatalog: AiComponentCatalogItem[] = (() => {
+const aiComponentCatalog: AiComponentCatalogItem[] = (() => {
   const seen = new Set<string>();
   const catalog: AiComponentCatalogItem[] = [];
   for (const group of groups) {
@@ -45,13 +47,22 @@ export const aiComponentCatalog: AiComponentCatalogItem[] = (() => {
 const nameByType = new Map(aiComponentCatalog.map((item) => [item.type, item.name]));
 
 /** 允许 AI 使用的组件类型（包含拖拽清单里的 Composite 等内部类型） */
-export const aiAllowedComponentTypes: string[] = (() => {
-  const allowed = new Set(aiComponentCatalog.map((item) => item.type));
-  Object.keys(configRegistry).forEach((type) => allowed.add(type));
-  return [...allowed];
-})();
+const allowedTypeSet = new Set<string>(aiComponentCatalog.map((item) => item.type));
+Object.keys(configRegistry).forEach((type) => allowedTypeSet.add(type));
 
-const allowedTypeSet = new Set(aiAllowedComponentTypes);
+/**
+ * 注册动态加载的组合 / 业务组件。
+ *
+ * 请求已不再附带 componentCatalog（交给后端自动补全），但本地校验必须知道这些类型，
+ * 否则模型生成的业务组件会被判成 unknown_type 而无法应用。
+ */
+export function registerAiComponentTypes(items: Array<{ code?: string; name?: string }>): void {
+  for (const item of items) {
+    if (!item?.code) continue;
+    allowedTypeSet.add(item.code);
+    if (item.name) nameByType.set(item.code, item.name);
+  }
+}
 
 export function isAiComponentType(type: string): boolean {
   return allowedTypeSet.has(type);

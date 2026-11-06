@@ -72,7 +72,8 @@ export function flowToEvent(nodes: FlowNode[], edges: FlowEdge[], originalEvent:
     const nextNode = nodes.find((node) => node.id === outEdge.target);
     if (!nextNode || nextNode.data?.nodeType !== 'action') break;
     if (nextNode.data?.config) {
-      actions.push({ type: nextNode.data.config.type, params: nextNode.data.config.params } as Action);
+      // config 存的就是整份 action：只挑 type/params 会把 continueOnError 这类字段悄悄丢掉
+      actions.push({ ...nextNode.data.config } as Action);
     }
     currentId = nextNode.id;
   }

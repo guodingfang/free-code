@@ -656,7 +656,7 @@ function schemaSource(cnName, exposed, isForm) {
       "        placeholder: '请输入文本标题',",
       '      },',
       '    },',
-      '    formItemNameAttr(),'
+      '    formItemNameAttr(),',
     );
   }
   lines.push('    {', "      type: 'Title',", "      label: '基础配置',", "      key: 'basic',", '    },');
@@ -666,7 +666,7 @@ function schemaSource(cnName, exposed, isForm) {
       '    {',
       `      type: '${prop.control}',`,
       `      label: '${prop.label.replace(/'/g, "\\'")}',`,
-      `      name: ${path},`
+      `      name: ${path},`,
     );
     if (prop.control === 'Select' && prop.options) {
       lines.push('      props: {', '        options: [');
@@ -827,7 +827,7 @@ function planWiring(typescript, snaps, spec) {
       snaps.registry.text,
       snaps.componentRegistry,
       groupAnchor(typescript, snaps.componentRegistry, snaps.typesByDir.get(groupDir) || new Set()),
-      `${type}: () => import('../${groupDir}/${type}').then((m) => m.${type}),`
+      `${type}: () => import('../${groupDir}/${type}').then((m) => m.${type}),`,
     ),
   });
 
@@ -837,7 +837,7 @@ function planWiring(typescript, snaps, spec) {
       snaps.registry.text,
       snaps.configRegistry,
       groupAnchor(typescript, snaps.configRegistry, snaps.typesByDir.get(groupDir) || new Set()),
-      `${type}: ${type}Config,`
+      `${type}: ${type}Config,`,
     ),
   });
 
@@ -866,7 +866,7 @@ function planWiring(typescript, snaps, spec) {
           typescript.isPropertyAssignment(property) &&
           property.name.getText(snapshot.sourceFile) === name &&
           typescript.isStringLiteral(property.initializer) &&
-          property.initializer.text === value
+          property.initializer.text === value,
       );
     const walk = (node) => {
       // 分组对象长这样：{ type: 'Form', title: '表单组件', data: [...] }
@@ -904,7 +904,7 @@ function planWiring(typescript, snaps, spec) {
         snapshot.text,
         iconMapNode,
         iconBandAnchor(typescript, iconMapNode, snapshot.text, GROUPS[group].band),
-        `${type}: '${icon}',`
+        `${type}: '${icon}',`,
       ),
     });
   }
@@ -1032,7 +1032,7 @@ async function main() {
     newFiles.push(
       { path: join(componentDir, `${spec.type}.tsx`), content: tsxSource(spec.epSymbol, spec.form, hasDefaultSlot) },
       { path: join(componentDir, 'Schema.ts'), content: schemaSource(spec.cnName, exposed, spec.form) },
-      { path: join(componentDir, 'index.ts'), content: indexSource(spec.type) }
+      { path: join(componentDir, 'index.ts'), content: indexSource(spec.type) },
     );
     for (const prop of exposed) {
       if (!prop.translated) {
@@ -1075,7 +1075,7 @@ async function main() {
       nextText,
       typescript.ScriptTarget.Latest,
       true,
-      absolutePath.endsWith('.tsx') ? typescript.ScriptKind.TSX : typescript.ScriptKind.TS
+      absolutePath.endsWith('.tsx') ? typescript.ScriptKind.TSX : typescript.ScriptKind.TS,
     );
     if (parsedCheck.parseDiagnostics && parsedCheck.parseDiagnostics.length) {
       console.error(`\n✗ ${file} 应用接线后语法错误，已跳过：${parsedCheck.parseDiagnostics[0].messageText}`);
@@ -1104,7 +1104,8 @@ function printReport(report, full) {
     const head = report.skippedExisting.slice(0, full ? 99 : 8);
     console.log(`\n已存在、跳过（${report.skippedExisting.length} 个）：`);
     for (const item of head) console.log(`  · ${item}`);
-    if (report.skippedExisting.length > head.length) console.log(`  … 另有 ${report.skippedExisting.length - head.length} 个`);
+    if (report.skippedExisting.length > head.length)
+      console.log(`  … 另有 ${report.skippedExisting.length - head.length} 个`);
   }
   if (report.skippedChild?.length) {
     console.log(`\n子组件、不单独生成（${report.skippedChild.length} 个）：`);

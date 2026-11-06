@@ -12,7 +12,7 @@ const headerErrorStyle: Record<string, string> = {
   color: 'var(--danger-color)',
 };
 
-export default defineComponent<ComponentType & { componentRef: any; onChange?: Function }>({
+export default defineComponent<ComponentType & { componentRef: any; onChange?: (...args: any[]) => any }>({
   props: { ...BaseComponent.props, onChange: Function },
   setup(props) {
     const model = useFieldValue(() => props.config);

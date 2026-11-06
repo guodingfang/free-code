@@ -1,24 +1,32 @@
 import { AiStreamApiError, type AiStreamApiErrorOptions } from './errors';
 import { SseBlockParser, type SseBlock } from './sseParser';
-import type { AiStreamDone, AiStreamErrorPayload, AiStreamEvent, AiStreamMeta, AiStreamSceneRequest } from './types';
+import type { AiStreamBody, AiStreamDone, AiStreamErrorPayload, AiStreamEvent, AiStreamMeta } from './types';
 
 export { AiStreamApiError } from './errors';
 export type { AiStreamErrorStage, AiStreamApiErrorOptions } from './errors';
 export type * from './types';
 
 /**
- * 拼接流式接口地址。
+ * 拼接 AI 接口地址。
  *
  * 仓库的 apiBaseURL 默认就是 `/api`（见 apps/editor/src/api/request.ts），
  * 而文档里的示例是 `${baseURL}/api/ai/chat/stream` —— 直接照抄会出现两个 `/api`。
  * 这里统一保证 `/api` 只出现一次，同时兼容传 origin 的场景。
  */
-export function resolveAiStreamUrl(apiBaseURL = '/api'): string {
+function resolveAiApiBase(apiBaseURL = '/api'): string {
   const raw = String(apiBaseURL || '')
     .trim()
     .replace(/\/+$/, '');
-  const base = !raw ? '/api' : /\/api$/.test(raw) ? raw : `${raw}/api`;
-  return `${base}/ai/chat/stream`;
+  return !raw ? '/api' : /\/api$/.test(raw) ? raw : `${raw}/api`;
+}
+
+export function resolveAiStreamUrl(apiBaseURL = '/api'): string {
+  return `${resolveAiApiBase(apiBaseURL)}/ai/chat/stream`;
+}
+
+/** P1：先规划后生成的流式接口 */
+export function resolveAiPageGenerateUrl(apiBaseURL = '/api'): string {
+  return `${resolveAiApiBase(apiBaseURL)}/ai/page/generate`;
 }
 
 export interface AiStreamOptions {
@@ -44,7 +52,7 @@ export interface AiStreamOptions {
  * - 用户停止：stage = 'aborted'（不是错误，调用方不要提示「请求失败」）
  */
 export async function* streamAiChatEvents(
-  request: AiStreamSceneRequest,
+  request: AiStreamBody,
   options: AiStreamOptions,
 ): AsyncGenerator<AiStreamEvent, void, void> {
   const token = options.accessToken?.trim();
@@ -294,7 +302,7 @@ export interface AiStreamHandlers {
 
 /** 回调风格的薄包装，方便不想写 for await 的调用方 */
 export async function streamAiChat(
-  request: AiStreamSceneRequest,
+  request: AiStreamBody,
   handlers: AiStreamHandlers,
   options: AiStreamOptions,
 ): Promise<void> {

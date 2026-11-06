@@ -103,9 +103,7 @@ export default defineComponent({
               {slots?.default?.() || (
                 <>
                   <span class={referenceLabelClass}>主题色</span>
-                  <span class={referenceIconClass}>
-                    {theme.isDark.value ? <Moon size={16} /> : <Sun size={16} />}
-                  </span>
+                  <span class={referenceIconClass}>{theme.isDark.value ? <Moon size={16} /> : <Sun size={16} />}</span>
                 </>
               )}
             </div>

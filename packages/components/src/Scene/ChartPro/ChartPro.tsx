@@ -4,7 +4,8 @@ import { BaseComponent } from '../../Abstract';
 import { useECharts, useOptions } from '@free-code/plugins/echarts';
 import type { ChartOptions } from '@free-code/plugins/echarts';
 import { extractListLoose } from '../shared/apiData';
-import { fillSeriesFromRows, parseAxis } from '../../Charts/utils';
+import { fillSeriesFromRows, parseAxis, resolveApiOverlay } from '../../Charts/utils';
+import ChartApiOverlay from '../../Charts/ChartApiOverlay';
 
 /** 只保留对象项：结构脚本产出的数组来自用户代码，null / 标量项不该让渲染链抛错 */
 const safeArray = (value: unknown): any[] =>
@@ -82,48 +83,19 @@ export default defineComponent<ComponentType & { componentRef: any }>({
     const { containerRef: chartRef } = useECharts(buildOptions);
 
     // 绑定 API 时的加载 / 错误态（未绑定数据源返回 null）
-    const apiState = computed(() => {
-      if (!props.config?.api?.apiId) return null;
-      return {
-        loading: !!props.config?.props?.loading,
-        error: props.config?.props?.error as any,
-      };
-    });
+    const apiState = computed(() => resolveApiOverlay(props.config));
 
     return () => {
       const { id, type, componentRef, config } = props;
-      const state = apiState.value;
 
       return (
         <div ref={componentRef} style={config?.style} data-id={id} data-type={type}>
           <div style={{ position: 'relative', height: '100%' }}>
             <div ref={chartRef} style={{ height: '100%' }} />
-            {state?.loading ? (
-              <div style={overlayStyle}>
-                <span>图表数据加载中…</span>
-              </div>
-            ) : null}
-            {state?.error ? (
-              <div style={overlayStyle}>
-                <span style={{ color: 'var(--danger-color)' }}>
-                  数据加载失败：{state.error?.message || String(state.error)}
-                </span>
-              </div>
-            ) : null}
+            <ChartApiOverlay state={apiState.value} />
           </div>
         </div>
       );
     };
   },
 });
-
-const overlayStyle: Record<string, string> = {
-  position: 'absolute',
-  inset: '0',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  fontSize: '13px',
-  color: 'var(--foreground-color-secondary)',
-  background: 'color-mix(in srgb, var(--background-color) 60%, transparent)',
-};

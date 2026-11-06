@@ -15,6 +15,8 @@ export type KnowledgeLinkTargetType = 'document' | 'page' | 'metric' | 'dataSour
 export type PageLinkType = 'implements' | 'mentions' | 'affects';
 export type MetricLinkType = 'defines' | 'uses' | 'acceptance';
 export type MetricEnv = 'test' | 'pre' | 'prod';
+/** keyword：纯关键词；hybrid：向量 + 关键词融合，向量不可用时后端自动退回 keyword */
+export type KnowledgeSearchMode = 'keyword' | 'hybrid';
 
 export interface DocumentItem {
   id: string;
@@ -223,7 +225,10 @@ export interface SearchHit {
 
 export interface SearchResult {
   query: string;
-  mode: string;
+  mode: KnowledgeSearchMode;
+  /** 本次是否真的用了向量召回；false 时不要展示「语义检索」 */
+  vectorUsed: boolean;
+  /** keyword 模式是全量命中数；hybrid 模式是融合候选数（后端上限 100） */
   total: number;
   list: SearchHit[];
   citations: Array<{
@@ -235,11 +240,14 @@ export interface SearchResult {
     snippet: string;
     score: number;
   }>;
+  /** 降级或无命中：hybrid + vectorUsed=false = 已退回关键词 */
   fallback: boolean;
 }
 
 export interface SearchPayload {
   query: string;
+  /** 缺省 keyword；只接受 keyword / hybrid，其它值后端返回 1001 */
+  mode?: KnowledgeSearchMode;
   filters?: {
     moduleId?: string;
     pageId?: string;
@@ -490,6 +498,64 @@ export function getDocumentChunksApi(payload: {
 
 export function searchKnowledgeApi(payload: SearchPayload) {
   return requestClient.post<SearchResult>('/knowledge/search', payload);
+}
+
+/** embedding 总览：管理端只展示进度与失败数，后端不会返回 base-url / 密钥 */
+export interface EmbeddingStatus {
+  /** 总开关 */
+  enabled: boolean;
+  /** 开关打开且配置了 base-url；false 时混合检索会退回关键词 */
+  configured: boolean;
+  model: string;
+  dimension: number;
+  chunkTotal: number;
+  embedded: number;
+  pending: number;
+  failed: number;
+  none: number;
+}
+
+export interface EmbeddingProbeResult {
+  enabled: boolean;
+  configured: boolean;
+  available: boolean;
+  model: string;
+  dimension: number;
+  latencyMs: number;
+  message: string | null;
+}
+
+export interface EmbeddingRebuildPayload {
+  /** 只处理指定文档/版本；version 不传表示当前版本 */
+  documentId?: string | number;
+  version?: number;
+  moduleId?: string | number;
+  /** true 时已 embedded 的也重嵌 */
+  force?: boolean;
+}
+
+export interface EmbeddingRebuildResult {
+  jobId: string;
+  scanned: number;
+  embedded: number;
+  failed: number;
+  dimension: number;
+  latencyMs: number;
+  message: string | null;
+}
+
+export function getEmbeddingStatusApi() {
+  return requestClient.get<EmbeddingStatus>('/knowledge/embedding/status');
+}
+
+/** 会真实调用一次上游、消耗额度：调用方必须自己做防抖与 loading */
+export function probeEmbeddingApi() {
+  return requestClient.post<EmbeddingProbeResult>('/knowledge/embedding/probe');
+}
+
+/** 重建是同步有界接口，可能跑几十秒；超时按文档建议放宽到 120s 以上 */
+export function rebuildEmbeddingApi(payload: EmbeddingRebuildPayload = {}) {
+  return requestClient.post<EmbeddingRebuildResult>('/knowledge/embedding/rebuild', payload, { timeout: 180_000 });
 }
 
 export async function getMetricListApi(query: MetricListQuery) {

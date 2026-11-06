@@ -1,37 +1,22 @@
 <script setup lang="ts">
-import {
-  ref,
-  unref,
-  watch,
-  reactive,
-  computed,
-  nextTick,
-  onUnmounted,
-  onBeforeMount
-} from "vue";
-import { emitter } from "@/utils/mitt";
-import LayPanel from "../lay-panel/index.vue";
-import { useNav } from "@/layout/hooks/useNav";
-import { useAppStoreHook } from "@/store/modules/app";
-import { useMultiTagsStoreHook } from "@/store/modules/multiTags";
-import Segmented, { type OptionsType } from "@/components/ReSegmented";
-import { useDataThemeChange } from "@/layout/hooks/useDataThemeChange";
-import { useDark, useGlobal, debounce, isNumber } from "@pureadmin/utils";
-import {
-  PRESET_COLORS,
-  darkTokens,
-  lightTokens,
-  normalizeHex,
-  useTheme
-} from "@free-code/ui/src/Themes";
+import { ref, unref, watch, reactive, computed, nextTick, onUnmounted, onBeforeMount } from 'vue';
+import { emitter } from '@/utils/mitt';
+import LayPanel from '../lay-panel/index.vue';
+import { useNav } from '@/layout/hooks/useNav';
+import { useAppStoreHook } from '@/store/modules/app';
+import { useMultiTagsStoreHook } from '@/store/modules/multiTags';
+import Segmented, { type OptionsType } from '@/components/ReSegmented';
+import { useDataThemeChange } from '@/layout/hooks/useDataThemeChange';
+import { useDark, useGlobal, debounce, isNumber } from '@pureadmin/utils';
+import { PRESET_COLORS, darkTokens, lightTokens, normalizeHex, useTheme } from '@free-code/ui/src/Themes';
 
-import LeftArrow from "~icons/lucide/chevron-left?width=20&height=20";
-import RightArrow from "~icons/lucide/chevron-right?width=20&height=20";
-import CheckIcon from "~icons/lucide/check";
-import ResetIcon from "~icons/lucide/rotate-ccw";
-import DayIcon from "@/assets/svg/day.svg?component";
-import DarkIcon from "@/assets/svg/dark.svg?component";
-import SystemIcon from "@/assets/svg/system.svg?component";
+import LeftArrow from '~icons/lucide/chevron-left?width=20&height=20';
+import RightArrow from '~icons/lucide/chevron-right?width=20&height=20';
+import CheckIcon from '~icons/lucide/check';
+import ResetIcon from '~icons/lucide/rotate-ccw';
+import DayIcon from '@/assets/svg/day.svg?component';
+import DarkIcon from '@/assets/svg/dark.svg?component';
+import SystemIcon from '@/assets/svg/system.svg?component';
 
 const { device } = useNav();
 const { isDark } = useDark();
@@ -47,25 +32,17 @@ const {
   light: lightTheme,
   dark: darkTheme,
   setToken: setThemeToken,
-  reset: resetThemeTokens
+  reset: resetThemeTokens,
 } = useTheme();
 
-const currentPrimary = computed(
-  () =>
-    (themeDark.value ? darkTheme : lightTheme)["--primary-color"] || "#409eff"
-);
+const currentPrimary = computed(() => (themeDark.value ? darkTheme : lightTheme)['--primary-color'] || '#409eff');
 const normalizedPrimary = computed(() => normalizeHex(currentPrimary.value));
-const customColorValue = computed(() => normalizedPrimary.value || "#409eff");
-const defaultPrimary = computed(
-  () => (themeDark.value ? darkTokens : lightTokens)["--primary-color"]
-);
-const themeColorOptions = computed(() => [
-  defaultPrimary.value,
-  ...PRESET_COLORS
-]);
+const customColorValue = computed(() => normalizedPrimary.value || '#409eff');
+const defaultPrimary = computed(() => (themeDark.value ? darkTokens : lightTokens)['--primary-color']);
+const themeColorOptions = computed(() => [defaultPrimary.value, ...PRESET_COLORS]);
 
 function setPrimaryColor(color: string) {
-  setThemeToken("--primary-color", color);
+  setThemeToken('--primary-color', color);
 }
 
 function onCustomColorInput(event: Event) {
@@ -82,24 +59,18 @@ const mixRef = ref();
 const verticalRef = ref();
 const horizontalRef = ref();
 
-const {
-  dataTheme,
-  overallStyle,
-  layoutTheme,
-  toggleClass,
-  dataThemeChange
-} = useDataThemeChange();
+const { dataTheme, overallStyle, layoutTheme, toggleClass, dataThemeChange } = useDataThemeChange();
 
 /* body添加layout属性，作用于src/style/sidebar.scss */
 if (unref(layoutTheme)) {
   const layout = unref(layoutTheme).layout;
   const theme = unref(layoutTheme).theme;
-  document.documentElement.setAttribute("data-theme", theme);
+  document.documentElement.setAttribute('data-theme', theme);
   setLayoutModel(layout);
 }
 
 /** 默认灵动模式 */
-const markValue = ref($storage.configure?.showModel ?? "smart");
+const markValue = ref($storage.configure?.showModel ?? 'smart');
 
 const logoVal = ref($storage.configure?.showLogo ?? true);
 
@@ -111,7 +82,7 @@ const settings = reactive({
   showModel: $storage.configure.showModel,
   hideFooter: $storage.configure.hideFooter,
   multiTagsCache: $storage.configure.multiTagsCache,
-  stretch: $storage.configure.stretch
+  stretch: $storage.configure.stretch,
 });
 
 function storageConfigureChange<T>(key: string, val: T): void {
@@ -122,56 +93,54 @@ function storageConfigureChange<T>(key: string, val: T): void {
 
 /** 灰色模式设置 */
 const greyChange = (value): void => {
-  const htmlEl = document.querySelector("html");
-  toggleClass(settings.greyVal, "html-grey", htmlEl);
-  storageConfigureChange("grey", value);
+  const htmlEl = document.querySelector('html');
+  toggleClass(settings.greyVal, 'html-grey', htmlEl);
+  storageConfigureChange('grey', value);
 };
 
 /** 色弱模式设置 */
 const weekChange = (value): void => {
-  const htmlEl = document.querySelector("html");
-  toggleClass(settings.weakVal, "html-weakness", htmlEl);
-  storageConfigureChange("weak", value);
+  const htmlEl = document.querySelector('html');
+  toggleClass(settings.weakVal, 'html-weakness', htmlEl);
+  storageConfigureChange('weak', value);
 };
 
 /** 隐藏标签页设置 */
 const tagsChange = () => {
   const showVal = settings.tabsVal;
-  storageConfigureChange("hideTabs", showVal);
-  emitter.emit("tagViewsChange", showVal as unknown as string);
+  storageConfigureChange('hideTabs', showVal);
+  emitter.emit('tagViewsChange', showVal as unknown as string);
 };
 
 /** 隐藏页脚设置 */
 const hideFooterChange = () => {
   const hideFooter = settings.hideFooter;
-  storageConfigureChange("hideFooter", hideFooter);
+  storageConfigureChange('hideFooter', hideFooter);
 };
 
 /** 标签页持久化设置 */
 const multiTagsCacheChange = () => {
   const multiTagsCache = settings.multiTagsCache;
-  storageConfigureChange("multiTagsCache", multiTagsCache);
+  storageConfigureChange('multiTagsCache', multiTagsCache);
   useMultiTagsStoreHook().multiTagsCacheChange(multiTagsCache);
 };
 
 function onChange({ option }) {
   const { value } = option;
   markValue.value = value;
-  storageConfigureChange("showModel", value);
-  emitter.emit("tagViewsShowModel", value);
+  storageConfigureChange('showModel', value);
+  emitter.emit('tagViewsShowModel', value);
 }
 
 /** 侧边栏Logo */
 function logoChange() {
-  unref(logoVal)
-    ? storageConfigureChange("showLogo", true)
-    : storageConfigureChange("showLogo", false);
-  emitter.emit("logoChange", unref(logoVal));
+  unref(logoVal) ? storageConfigureChange('showLogo', true) : storageConfigureChange('showLogo', false);
+  emitter.emit('logoChange', unref(logoVal));
 }
 
 function setFalse(Doms): any {
-  Doms.forEach(v => {
-    toggleClass(false, "is-select", unref(v));
+  Doms.forEach((v) => {
+    toggleClass(false, 'is-select', unref(v));
   });
 }
 
@@ -179,78 +148,78 @@ function setFalse(Doms): any {
 const stretchTypeOptions = computed<Array<OptionsType>>(() => {
   return [
     {
-      label: "固定",
-      tip: "紧凑页面，轻松找到所需信息",
-      value: "fixed"
+      label: '固定',
+      tip: '紧凑页面，轻松找到所需信息',
+      value: 'fixed',
     },
     {
-      label: "自定义",
-      tip: "最小1280、最大1600",
-      value: "custom"
-    }
+      label: '自定义',
+      tip: '最小1280、最大1600',
+      value: 'custom',
+    },
   ];
 });
 
-const setStretch = value => {
+const setStretch = (value) => {
   settings.stretch = value;
-  storageConfigureChange("stretch", value);
+  storageConfigureChange('stretch', value);
 };
 
 const stretchTypeChange = ({ option }) => {
   const { value } = option;
-  value === "custom" ? setStretch(1440) : setStretch(false);
+  value === 'custom' ? setStretch(1440) : setStretch(false);
 };
 
 const themeOptions = computed<Array<OptionsType>>(() => {
   return [
     {
-      label: "浅色",
+      label: '浅色',
       icon: DayIcon,
-      theme: "light",
-      tip: "清新启航，点亮舒适的工作界面",
-      iconAttrs: { fill: isDark.value ? "#fff" : "#000" }
+      theme: 'light',
+      tip: '清新启航，点亮舒适的工作界面',
+      iconAttrs: { fill: isDark.value ? '#fff' : '#000' },
     },
     {
-      label: "深色",
+      label: '深色',
       icon: DarkIcon,
-      theme: "dark",
-      tip: "月光序曲，沉醉于夜的静谧雅致",
-      iconAttrs: { fill: isDark.value ? "#fff" : "#000" }
+      theme: 'dark',
+      tip: '月光序曲，沉醉于夜的静谧雅致',
+      iconAttrs: { fill: isDark.value ? '#fff' : '#000' },
     },
     {
-      label: "自动",
+      label: '自动',
       icon: SystemIcon,
-      theme: "system",
-      tip: "同步时光，界面随晨昏自然呼应",
-      iconAttrs: { fill: isDark.value ? "#fff" : "#000" }
-    }
+      theme: 'system',
+      tip: '同步时光，界面随晨昏自然呼应',
+      iconAttrs: { fill: isDark.value ? '#fff' : '#000' },
+    },
   ];
 });
 
 const markOptions = computed<Array<OptionsType>>(() => {
   return [
     {
-      label: "灵动",
-      tip: "灵动标签，添趣生辉",
-      value: "smart"
+      label: '灵动',
+      tip: '灵动标签，添趣生辉',
+      value: 'smart',
     },
     {
-      label: "卡片",
-      tip: "卡片标签，高效浏览",
-      value: "card"
+      label: '卡片',
+      tip: '卡片标签，高效浏览',
+      value: 'card',
     },
     {
-      label: "谷歌",
-      tip: "谷歌风格，经典美观",
-      value: "chrome"
-    }
+      label: '谷歌',
+      tip: '谷歌风格，经典美观',
+      value: 'chrome',
+    },
   ];
 });
 
 /** 设置导航模式 */
 function setLayoutModel(layout: string) {
   layoutTheme.value.layout = layout;
-  window.document.body.setAttribute("layout", layout);
+  window.document.body.setAttribute('layout', layout);
   $storage.layout = {
     layout,
     theme: layoutTheme.value.theme,
@@ -258,36 +227,36 @@ function setLayoutModel(layout: string) {
     sidebarStatus: $storage.layout?.sidebarStatus,
     epThemeColor: $storage.layout?.epThemeColor,
     themeColor: $storage.layout?.themeColor,
-    overallStyle: $storage.layout?.overallStyle
+    overallStyle: $storage.layout?.overallStyle,
   };
   useAppStoreHook().setLayout(layout);
 }
 
 watch($storage, ({ layout }) => {
-  switch (layout["layout"]) {
-    case "vertical":
-      toggleClass(true, "is-select", unref(verticalRef));
+  switch (layout['layout']) {
+    case 'vertical':
+      toggleClass(true, 'is-select', unref(verticalRef));
       debounce(setFalse([horizontalRef]), 50);
       debounce(setFalse([mixRef]), 50);
       break;
-    case "horizontal":
-      toggleClass(true, "is-select", unref(horizontalRef));
+    case 'horizontal':
+      toggleClass(true, 'is-select', unref(horizontalRef));
       debounce(setFalse([verticalRef]), 50);
       debounce(setFalse([mixRef]), 50);
       break;
-    case "mix":
-      toggleClass(true, "is-select", unref(mixRef));
+    case 'mix':
+      toggleClass(true, 'is-select', unref(mixRef));
       debounce(setFalse([verticalRef]), 50);
       debounce(setFalse([horizontalRef]), 50);
       break;
   }
 });
 
-const mediaQueryList = window.matchMedia("(prefers-color-scheme: dark)");
+const mediaQueryList = window.matchMedia('(prefers-color-scheme: dark)');
 
 /** 根据操作系统主题设置平台整体风格 */
 function updateTheme() {
-  if (overallStyle.value !== "system") return;
+  if (overallStyle.value !== 'system') return;
   if (mediaQueryList.matches) {
     dataTheme.value = true;
   } else {
@@ -297,24 +266,22 @@ function updateTheme() {
 }
 
 function removeMatchMedia() {
-  mediaQueryList.removeEventListener("change", updateTheme);
+  mediaQueryList.removeEventListener('change', updateTheme);
 }
 
 /** 监听操作系统主题改变 */
 function watchSystemThemeChange() {
   updateTheme();
   removeMatchMedia();
-  mediaQueryList.addEventListener("change", updateTheme);
+  mediaQueryList.addEventListener('change', updateTheme);
 }
 
 onBeforeMount(() => {
   /* 初始化系统配置 */
   nextTick(() => {
     watchSystemThemeChange();
-    settings.greyVal &&
-      document.querySelector("html")?.classList.add("html-grey");
-    settings.weakVal &&
-      document.querySelector("html")?.classList.add("html-weakness");
+    settings.greyVal && document.querySelector('html')?.classList.add('html-grey');
+    settings.weakVal && document.querySelector('html')?.classList.add('html-weakness');
     settings.tabsVal && tagsChange();
     settings.hideFooter && hideFooterChange();
   });
@@ -333,10 +300,8 @@ onUnmounted(() => removeMatchMedia);
         :modelValue="overallStyle === 'system' ? 2 : dataTheme ? 1 : 0"
         :options="themeOptions"
         @change="
-          theme => {
-            theme.index === 1 && theme.index !== 2
-              ? (dataTheme = true)
-              : (dataTheme = false);
+          (theme) => {
+            theme.index === 1 && theme.index !== 2 ? (dataTheme = true) : (dataTheme = false);
             overallStyle = theme.option.theme;
             dataThemeChange(theme.option.theme);
             theme.index === 2 && watchSystemThemeChange();
@@ -355,41 +320,22 @@ onUnmounted(() => removeMatchMedia);
           type="button"
           class="theme-swatch"
           :class="{
-            'is-active': normalizeHex(color) === normalizedPrimary
+            'is-active': normalizeHex(color) === normalizedPrimary,
           }"
           :style="{ background: color, '--swatch-color': color }"
-          :title="
-            index === 0
-              ? `默认主题色 ${color.toUpperCase()}`
-              : color.toUpperCase()
-          "
-          :aria-label="
-            index === 0
-              ? `使用默认主题色 ${color.toUpperCase()}`
-              : `使用主题色 ${color.toUpperCase()}`
-          "
+          :title="index === 0 ? `默认主题色 ${color.toUpperCase()}` : color.toUpperCase()"
+          :aria-label="index === 0 ? `使用默认主题色 ${color.toUpperCase()}` : `使用主题色 ${color.toUpperCase()}`"
           :aria-pressed="normalizeHex(color) === normalizedPrimary"
           @click="setPrimaryColor(color)"
         >
-          <CheckIcon
-            v-if="normalizeHex(color) === normalizedPrimary"
-            class="theme-swatch-check"
-          />
+          <CheckIcon v-if="normalizeHex(color) === normalizedPrimary" class="theme-swatch-check" />
         </button>
       </div>
       <div class="theme-footer">
         <label class="theme-custom" title="自定义主题色">
-          <span
-            class="theme-custom-dot"
-            :style="{ background: currentPrimary }"
-          />
+          <span class="theme-custom-dot" :style="{ background: currentPrimary }" />
           <span>自定义颜色</span>
-          <input
-            type="color"
-            :value="customColorValue"
-            aria-label="自定义主题色"
-            @input="onCustomColorInput"
-          />
+          <input type="color" :value="customColorValue" aria-label="自定义主题色" @input="onCustomColorInput" />
         </label>
         <button type="button" class="theme-reset" @click="resetPrimaryColor">
           <ResetIcon class="theme-reset-icon" />
@@ -403,7 +349,7 @@ onUnmounted(() => removeMatchMedia);
           ref="verticalRef"
           v-tippy="{
             content: '左侧菜单，亲切熟悉',
-            zIndex: 41000
+            zIndex: 41000,
           }"
           :class="layoutTheme.layout === 'vertical' ? 'is-select' : ''"
           @click="setLayoutModel('vertical')"
@@ -416,7 +362,7 @@ onUnmounted(() => removeMatchMedia);
           ref="horizontalRef"
           v-tippy="{
             content: '顶部菜单，简洁概览',
-            zIndex: 41000
+            zIndex: 41000,
           }"
           :class="layoutTheme.layout === 'horizontal' ? 'is-select' : ''"
           @click="setLayoutModel('horizontal')"
@@ -429,7 +375,7 @@ onUnmounted(() => removeMatchMedia);
           ref="mixRef"
           v-tippy="{
             content: '混合菜单，灵活多变',
-            zIndex: 41000
+            zIndex: 41000,
           }"
           :class="layoutTheme.layout === 'mix' ? 'is-select' : ''"
           @click="setLayoutModel('mix')"
@@ -455,20 +401,13 @@ onUnmounted(() => removeMatchMedia);
           :min="1280"
           :max="1600"
           controls-position="right"
-          @change="value => setStretch(value)"
+          @change="(value) => setStretch(value)"
         />
         <button v-else type="button" class="stretch-preview" @click="setStretch(!settings.stretch)">
-          <div
-            class="stretch-preview-inner"
-            :style="{ width: settings.stretch ? '48%' : '80%' }"
-          >
-            <IconifyIconOffline
-              :icon="settings.stretch ? RightArrow : LeftArrow"
-            />
+          <div class="stretch-preview-inner" :style="{ width: settings.stretch ? '48%' : '80%' }">
+            <IconifyIconOffline :icon="settings.stretch ? RightArrow : LeftArrow" />
             <span class="stretch-line" />
-            <IconifyIconOffline
-              :icon="settings.stretch ? LeftArrow : RightArrow"
-            />
+            <IconifyIconOffline :icon="settings.stretch ? LeftArrow : RightArrow" />
           </div>
         </button>
       </template>
@@ -592,8 +531,7 @@ onUnmounted(() => removeMatchMedia);
 
     &.is-select {
       border-color: var(--el-color-primary);
-      box-shadow: 0 0 0 2px
-        color-mix(in srgb, var(--el-color-primary) 20%, transparent);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--el-color-primary) 20%, transparent);
     }
 
     &:nth-child(1) {
@@ -772,7 +710,7 @@ onUnmounted(() => removeMatchMedia);
   }
 
   /* 原生取色器铺满整行，点文字也能唤起 */
-  input[type="color"] {
+  input[type='color'] {
     position: absolute;
     inset: 0;
     width: 100%;

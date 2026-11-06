@@ -262,6 +262,9 @@ export default defineComponent({
       }
     };
 
+    /** 详情请求的序号：弹窗关掉再换成别的组件打开时，早先的响应不能盖掉新的 */
+    let detailSeq = 0;
+
     watch(
       () => props.modelValue,
       async (visible) => {
@@ -272,14 +275,16 @@ export default defineComponent({
         void loadAssetChildTypeGroups();
         // 列表不返回 schema，编辑 system/business 时按 id 取完整描述符（只读展示）
         if (!props.component || !isSystemLike.value) return;
+        const seq = ++detailSeq;
         detailLoading.value = true;
         try {
           const detail = await getComponentDetailApi(props.component.id);
+          if (seq !== detailSeq) return;
           schemaData.value = (detail?.schema as Record<string, unknown> | null | undefined) ?? null;
         } catch {
           /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
         } finally {
-          detailLoading.value = false;
+          if (seq === detailSeq) detailLoading.value = false;
         }
       },
     );

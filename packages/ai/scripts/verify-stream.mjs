@@ -18,9 +18,8 @@ const server = await createServer({
   logLevel: 'error',
 });
 
-const { streamAiChatEvents, resolveAiStreamUrl, AiStreamApiError } = await server.ssrLoadModule(
-  '/src/stream/chatStream.ts',
-);
+const { streamAiChatEvents, resolveAiStreamUrl, AiStreamApiError } =
+  await server.ssrLoadModule('/src/stream/chatStream.ts');
 const { SseBlockParser } = await server.ssrLoadModule('/src/stream/sseParser.ts');
 
 const encoder = new TextEncoder();

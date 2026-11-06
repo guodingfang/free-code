@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { isEqual } from "@pureadmin/utils";
-import { useRoute, useRouter } from "vue-router";
-import { ref, watch, onMounted, toRaw } from "vue";
-import { getParentPaths, findRouteByPath } from "@/router/utils";
-import { useMultiTagsStoreHook } from "@/store/modules/multiTags";
+import { isEqual } from '@pureadmin/utils';
+import { useRoute, useRouter } from 'vue-router';
+import { ref, watch, onMounted, toRaw } from 'vue';
+import { getParentPaths, findRouteByPath } from '@/router/utils';
+import { useMultiTagsStoreHook } from '@/store/modules/multiTags';
 
 const route = useRoute();
 const levelList = ref([]);
@@ -16,13 +16,13 @@ const getBreadcrumb = (): void => {
   let currentRoute;
 
   if (Object.keys(route.query).length > 0) {
-    multiTags.forEach(item => {
+    multiTags.forEach((item) => {
       if (isEqual(route.query, item?.query)) {
         currentRoute = toRaw(item);
       }
     });
   } else if (Object.keys(route.params).length > 0) {
-    multiTags.forEach(item => {
+    multiTags.forEach((item) => {
       if (isEqual(route.params, item?.params)) {
         currentRoute = toRaw(item);
       }
@@ -32,17 +32,13 @@ const getBreadcrumb = (): void => {
   }
 
   // 当前路由的父级路径组成的数组
-  const parentRoutes = getParentPaths(
-    router.currentRoute.value.name as string,
-    routes,
-    "name"
-  );
+  const parentRoutes = getParentPaths(router.currentRoute.value.name as string, routes, 'name');
   // 存放组成面包屑的数组
   const matched = [];
 
   // 获取每个父级路径对应的路由信息
-  parentRoutes.forEach(path => {
-    if (path !== "/") matched.push(findRouteByPath(path, routes));
+  parentRoutes.forEach((path) => {
+    if (path !== '/') matched.push(findRouteByPath(path, routes));
   });
 
   matched.push(currentRoute);
@@ -50,7 +46,7 @@ const getBreadcrumb = (): void => {
   matched.forEach((item, index) => {
     if (currentRoute?.query || currentRoute?.params) return;
     if (item?.children) {
-      item.children.forEach(v => {
+      item.children.forEach((v) => {
         if (v?.meta?.title === item?.meta?.title) {
           matched.splice(index, 1);
         }
@@ -58,12 +54,10 @@ const getBreadcrumb = (): void => {
     }
   });
 
-  levelList.value = matched.filter(
-    item => item?.meta && item?.meta.title !== false
-  );
+  levelList.value = matched.filter((item) => item?.meta && item?.meta.title !== false);
 };
 
-const handleLink = item => {
+const handleLink = (item) => {
   const { redirect, name, path } = item;
   if (redirect) {
     router.push(redirect as any);
@@ -72,12 +66,12 @@ const handleLink = item => {
       if (item.query) {
         router.push({
           name,
-          query: item.query
+          query: item.query,
         });
       } else if (item.params) {
         router.push({
           name,
-          params: item.params
+          params: item.params,
         });
       } else {
         router.push({ name });
@@ -98,19 +92,15 @@ watch(
     getBreadcrumb();
   },
   {
-    deep: true
-  }
+    deep: true,
+  },
 );
 </script>
 
 <template>
   <el-breadcrumb class="leading-[50px]! select-none" separator="/">
     <transition-group name="breadcrumb">
-      <el-breadcrumb-item
-        v-for="item in levelList"
-        :key="item.path"
-        class="inline! items-stretch!"
-      >
+      <el-breadcrumb-item v-for="item in levelList" :key="item.path" class="inline! items-stretch!">
         <a @click.prevent="handleLink(item)">
           {{ item.meta.title }}
         </a>

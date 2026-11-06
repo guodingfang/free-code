@@ -10,8 +10,8 @@ import {
   DateTimeText,
   ListPage,
   MutedText,
+  RowActions,
   RowTitle,
-  cellActionClass,
   mutedClass,
   meterFillClass,
   meterRowClass,
@@ -101,8 +101,7 @@ export default defineComponent({
         pagination={componentList.pagination}
         pageSizes={[20, 50, 100]}
         onPageChange={componentList.changePage}
-        rowClassName={() => 'cursor-pointer'}
-        gridEvents={{ onCellClick: ({ row }: { row: ComponentCapabilityItem }) => openDetail(row) }}
+        onRowClick={openDetail}
         cellSlots={{
           type: ({ row }: any) => (
             <RowTitle
@@ -167,19 +166,7 @@ export default defineComponent({
           },
           syncedAt: ({ row }: any) => <DateTimeText value={row.syncedAt} />,
           action: ({ row }: any) => (
-            <span class={cellActionClass}>
-              <Button
-                size="small"
-                link
-                type="primary"
-                onClick={(event: MouseEvent) => {
-                  event.stopPropagation();
-                  openDetail(row);
-                }}
-              >
-                详情
-              </Button>
-            </span>
+            <RowActions actions={[{ key: 'detail', label: '详情', onClick: () => openDetail(row) }]} />
           ),
         }}
       >

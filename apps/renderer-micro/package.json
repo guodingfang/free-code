@@ -16,7 +16,7 @@
     "@free-code/utils": "workspace:*",
     "element-plus": "catalog:",
     "pinia": "catalog:",
-    "vite-plugin-qiankun": "1.0.15",
+    "vite-plugin-qiankun": "catalog:",
     "vue": "catalog:",
     "vue-router": "catalog:"
   },

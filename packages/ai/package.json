@@ -7,6 +7,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./stream": "./src/stream/chatStream.ts",
+    "./plan": "./src/plan/index.ts",
     "./json": "./src/json.ts",
     "./scenes": "./src/scenes.ts",
     "./drafts": "./src/drafts/index.ts",

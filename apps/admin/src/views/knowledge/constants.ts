@@ -93,6 +93,21 @@ export const CHUNK_TYPE_TAG: Record<KnowledgeChunkType, TagType> = {
 
 export const CHUNK_TYPE_OPTIONS = Object.entries(CHUNK_TYPE_LABEL).map(([value, label]) => ({ value, label }));
 
+/** 切块向量化状态：done 是常态，界面上只给异常态加标记 */
+export const EMBEDDING_CHUNK_STATUS_LABEL: Record<string, string> = {
+  pending: '未向量化',
+  done: '已向量化',
+  failed: '向量化失败',
+  skipped: '未启用向量化',
+};
+
+export const EMBEDDING_CHUNK_STATUS_TAG: Record<string, TagType> = {
+  pending: 'warning',
+  done: 'success',
+  failed: 'danger',
+  skipped: 'info',
+};
+
 export const CALC_MODE_LABEL: Record<KnowledgeCalcMode, string> = {
   remote: '远程',
   local: '本地',

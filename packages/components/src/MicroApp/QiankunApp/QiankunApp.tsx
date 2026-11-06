@@ -48,7 +48,9 @@ const loadingStyle: Record<string, any> = {
  * 乾坤子应用：用 loadMicroApp 直接把子应用挂到组件容器里，不走 registerMicroApps 的路由匹配。
  * 每次入口 / 沙箱配置变化都完整卸载再挂载，避免沙箱与样式隔离残留。
  */
-export default defineComponent<ComponentType & { componentRef: any; onReady?: Function; onError?: Function }>({
+export default defineComponent<
+  ComponentType & { componentRef: any; onReady?: (...args: any[]) => any; onError?: (...args: any[]) => any }
+>({
   props: { ...BaseComponent.props, onReady: Function, onError: Function },
   setup(props) {
     const stageRef = ref<HTMLElement | null>(null);

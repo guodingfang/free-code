@@ -1,18 +1,28 @@
 import { defineComponent, ref } from 'vue';
-import { ElMessage, ElMessageBox, ElTag, ElTooltip } from 'element-plus';
 import BookMarked from '~icons/lucide/book-marked';
 import Pencil from '~icons/lucide/pencil';
 import Plus from '~icons/lucide/plus';
 import Trash2 from '~icons/lucide/trash-2';
 import type { DictItem } from '@free-code/types';
 import type { ModuleDictDraft } from '@free-code/ai/drafts';
-import { RenderIcon } from '@free-code/icons';
 import { deleteDictApi, getDictListApi } from '@/api';
 import type { ITableColumn } from '@free-code/plugins/vxe-grid';
 import { Button } from '@free-code/ui';
-import { ClampText, CountText, DateTimeText, ListPage, RowTitle, useListQuery } from '@/components/list';
+import {
+  AiAssistButton,
+  ClampText,
+  CountText,
+  DateTimeText,
+  ListPage,
+  RowActions,
+  RowTitle,
+  TagList,
+  useListQuery,
+} from '@/components/list';
 import EmptyState from '@/components/EmptyState';
 import { useModuleOptions } from '@/composables/useModuleOptions';
+import { useAiDraftEntry } from '@/composables/useAiDraftEntry';
+import { confirmAndRemove } from '@/utils/confirm';
 import AiModuleDictAssistant from './components/AiModuleDictAssistant';
 import DictFormDialog from './components/DictFormDialog';
 
@@ -39,43 +49,31 @@ export default defineComponent({
     const dictEdit = ref<DictItem | null>(null);
 
     // AI 生成：先出草稿，再带着草稿打开新建表单（保存仍由用户确认）
-    const aiVisible = ref(false);
-    const aiAnchor = ref<HTMLElement | null>(null);
-    const aiDraft = ref<ModuleDictDraft | null>(null);
+    const ai = useAiDraftEntry<ModuleDictDraft>();
 
     const openCreate = () => {
       dictEdit.value = null;
-      aiDraft.value = null;
+      ai.clearDraft();
       dictVisible.value = true;
     };
 
     const openEdit = (row: DictItem) => {
       dictEdit.value = row;
-      aiDraft.value = null;
+      ai.clearDraft();
       dictVisible.value = true;
     };
 
     const handleAiApply = (draft: ModuleDictDraft) => {
       dictEdit.value = null;
-      aiDraft.value = draft;
-      aiVisible.value = false;
-      dictVisible.value = true;
+      ai.apply(draft, () => (dictVisible.value = true));
     };
 
-    const handleDelete = async (row: DictItem) => {
-      try {
-        await ElMessageBox.confirm(`确定删除字典「${row.dictTypeName}」吗？`, '删除确认', { type: 'warning' });
-      } catch {
-        return;
-      }
-      try {
-        await deleteDictApi(row.id);
-        ElMessage.success('已删除');
-        dictList.load();
-      } catch {
-        /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
-      }
-    };
+    const handleDelete = (row: DictItem) =>
+      confirmAndRemove({
+        message: `确定删除字典「${row.dictTypeName}」吗？`,
+        remove: () => deleteDictApi(row.id),
+        onSuccess: dictList.load,
+      });
 
     return () => (
       <ListPage
@@ -109,34 +107,19 @@ export default defineComponent({
           dictTypeName: ({ row }: any) => (
             <RowTitle icon={BookMarked} title={row.dictTypeName} subtitle={row.dictType} />
           ),
-          moduleIds: ({ row }: any) =>
-            row.moduleIds?.length ? (
-              <span class="flex flex-wrap items-center gap-1">
-                {row.moduleIds.map((id: string) => (
-                  <ElTag key={id} size="small" type="primary">
-                    {moduleName(id)}
-                  </ElTag>
-                ))}
-              </span>
-            ) : (
-              <ElTag size="small" type="info">
-                全局
-              </ElTag>
-            ),
+          moduleIds: ({ row }: any) => (
+            <TagList values={(row.moduleIds ?? []).map((id: string) => moduleName(id))} emptyTag="全局" />
+          ),
           items: ({ row }: any) => <CountText value={row.items?.length ?? 0} unit="项" />,
           remark: ({ row }: any) => <ClampText value={row.remark} />,
           updatedAt: ({ row }: any) => <DateTimeText value={row.updatedAt} />,
           action: ({ row }: any) => (
-            <span class="inline-flex items-center gap-3">
-              <Button size="small" link type="primary" onClick={() => openEdit(row)}>
-                <Pencil />
-                编辑
-              </Button>
-              <Button size="small" link type="danger" onClick={() => handleDelete(row)}>
-                <Trash2 />
-                删除
-              </Button>
-            </span>
+            <RowActions
+              actions={[
+                { key: 'edit', label: '编辑', icon: Pencil, onClick: () => openEdit(row) },
+                { key: 'remove', label: '删除', icon: Trash2, type: 'danger', onClick: () => handleDelete(row) },
+              ]}
+            />
           ),
           empty: () => <EmptyState description="暂无数据字典" hint="点击「新建字典」创建，或用 AI 生成草稿" />,
         }}
@@ -148,16 +131,7 @@ export default defineComponent({
                 <Plus />
                 新建字典
               </Button>
-              <ElTooltip content="AI 生成字典" placement="top">
-                <Button
-                  onClick={(event: MouseEvent) => {
-                    aiAnchor.value = event.currentTarget as HTMLElement;
-                    aiVisible.value = true;
-                  }}
-                >
-                  <RenderIcon icon="lucide:sparkles" size={13} />
-                </Button>
-              </ElTooltip>
+              <AiAssistButton label="AI 生成字典" onOpen={ai.open} />
             </>
           ),
           default: () => (
@@ -166,13 +140,13 @@ export default defineComponent({
                 v-model={dictVisible.value}
                 dict={dictEdit.value}
                 modules={modules.value}
-                draft={aiDraft.value}
+                draft={ai.draft.value}
                 onSaved={dictList.load}
               />
               <AiModuleDictAssistant
-                modelValue={aiVisible.value}
-                onUpdate:modelValue={(visible: boolean) => (aiVisible.value = visible)}
-                anchor={aiAnchor.value}
+                modelValue={ai.visible.value}
+                onUpdate:modelValue={ai.setVisible}
+                anchor={ai.anchor.value}
                 existing={dictList.list.value}
                 modules={modules.value}
                 onApply={handleAiApply}

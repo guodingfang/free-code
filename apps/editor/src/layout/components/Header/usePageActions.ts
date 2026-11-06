@@ -1,14 +1,20 @@
-import { onMounted, ref, toRaw } from 'vue';
+import { computed, onMounted, ref, toRaw } from 'vue';
 import { useRoute } from 'vue-router';
-import { ElMessage, ElMessageBox } from 'element-plus';
+import { ElMessage } from 'element-plus';
 import { openWithTicket } from '@free-code/utils/authTicket';
-import { resolvePreviewEnvs } from '@free-code/types';
-import type { PreviewEnv } from '@free-code/types';
+import { PAGE_ENV_LABELS, PAGE_ENVS, resolvePreviewEnvs } from '@free-code/types';
+import type { PageEnv, PageVersionRecord, PreviewEnv } from '@free-code/types';
 import { usePageStore, useUserStore } from '@free-code/store';
 import { getPageVersionsApi, publishPageApi, savePageSchemaApi } from '@/api';
 
 /** 预览跳转 renderer（管理端同源路径经 vite proxy；独立启动走环境变量配置的绝对地址） */
 const rendererBase = (import.meta.env.VITE_RENDERER_URL as string) || 'http://192.168.9.123:9540';
+
+/** 发布弹窗展示的「环境 → 当前版本」，由 versions[].envs 反推 */
+export interface PublishEnvPointer {
+  env: PageEnv;
+  version: number;
+}
 
 /**
  * 顶栏的页面级动作：保存 / 发布 / 预览。
@@ -22,25 +28,47 @@ export const usePageActions = () => {
 
   const saving = ref(false);
   const publishing = ref(false);
+  /** 发布弹窗：发布 = 生成新版本并把**一个**环境指针指过去，必须先选目标环境 */
+  const publishDialogVisible = ref(false);
+
+  const versions = ref<PageVersionRecord[]>([]);
+
   /** 可预览环境：开发环境始终可用，其余看版本记录里是否有环境指针 */
-  const previewEnvs = ref<PreviewEnv[]>(['dev']);
+  const previewEnvs = computed<PreviewEnv[]>(() =>
+    resolvePreviewEnvs(versions.value.flatMap((version) => version.envs)),
+  );
+
+  /** 环境指针只能从 versions[].envs 反推，不能拿「最新版本」代替某个环境的版本 */
+  const envPointers = computed<PublishEnvPointer[]>(() =>
+    PAGE_ENVS.flatMap((env) => {
+      const record = versions.value.find((version) => version.envs.includes(env));
+      return record ? [{ env, version: record.version }] : [];
+    }),
+  );
+
+  /** 工作副本版本号（弹窗里的「下一版」提示用）；没发布过就是 null */
+  const latestVersion = computed<number | null>(() =>
+    versions.value.reduce<number | null>(
+      (max, version) => (max === null || version.version > max ? version.version : max),
+      null,
+    ),
+  );
 
   /**
-   * 未发布的页面没有任何环境指针，此时只留开发环境。
-   * 版本记录取不到也按「只有开发」处理：宁可少给选项，也不打开一个没部署过的环境。
+   * 版本记录取不到时保留上一次结果：宁可少给选项，也不打开一个没部署过的环境。
+   * 首次加载失败时 versions 为空，预览只留开发环境、发布弹窗显示「未部署」。
    */
-  const loadPreviewEnvs = async () => {
+  const loadVersions = async () => {
     if (!pageId) return;
     try {
-      const versions = await getPageVersionsApi(pageId);
-      previewEnvs.value = resolvePreviewEnvs(versions.flatMap((version) => version.envs));
+      versions.value = await getPageVersionsApi(pageId);
     } catch {
-      previewEnvs.value = ['dev'];
+      // 传输层错误已由 errorMessageResponseInterceptor 提示
     }
   };
 
   onMounted(() => {
-    void loadPreviewEnvs();
+    void loadVersions();
   });
 
   /** 保存：序列化画布真值写回工作副本 */
@@ -64,26 +92,28 @@ export const usePageActions = () => {
     }
   };
 
-  /** 发布：版本 +1 + 快照（会生成对外版本，先确认再发） */
-  const handlePublish = async () => {
+  /** 打开发布弹窗：目标环境在弹窗里选，打开时刷新一次指针（别处可能刚发过） */
+  const openPublishDialog = () => {
     if (!pageId || publishing.value) return;
-    try {
-      await ElMessageBox.confirm('发布后将生成新版本快照，访客会看到当前画布内容。确定发布吗？', '发布页面', {
-        confirmButtonText: '发布',
-        cancelButtonText: '取消',
-        type: 'warning',
-      });
-    } catch {
-      return; // 用户取消
-    }
+    publishDialogVisible.value = true;
+    void loadVersions();
+  };
+
+  /** 发布：版本 +1 + 快照，只挪目标环境指针，其它环境不动 */
+  const handlePublish = async (env: PageEnv) => {
+    if (!pageId || publishing.value) return;
     publishing.value = true;
     try {
-      const published = await publishPageApi(pageId);
-      ElMessage.success(published.version === null ? '已发布' : `已发布 v${published.version}`);
-      // 发布默认落生产环境指针，预览选项要随即放开
-      void loadPreviewEnvs();
+      const published = await publishPageApi(pageId, env);
+      const envLabel = PAGE_ENV_LABELS[env];
+      ElMessage.success(
+        published.version === null ? `已发布到${envLabel}环境` : `已发布 v${published.version} 到${envLabel}环境`,
+      );
+      publishDialogVisible.value = false;
+      // 新指针可能解锁该环境的预览菜单
+      await loadVersions();
     } catch {
-      // 传输层错误已由 errorMessageResponseInterceptor 提示
+      // 传输层错误已由 errorMessageResponseInterceptor 提示；弹窗保持打开便于重试
     } finally {
       publishing.value = false;
     }
@@ -103,5 +133,17 @@ export const usePageActions = () => {
     );
   };
 
-  return { pageId, saving, publishing, previewEnvs, handleSave, handlePublish, handlePreview };
+  return {
+    pageId,
+    saving,
+    publishing,
+    publishDialogVisible,
+    previewEnvs,
+    envPointers,
+    latestVersion,
+    handleSave,
+    openPublishDialog,
+    handlePublish,
+    handlePreview,
+  };
 };

@@ -1,4 +1,4 @@
-import { defineComponent, ref, watch } from 'vue';
+import { computed, defineComponent, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { RendererRoot } from '@free-code/renderer';
 import { loadPageRuntime, type PageRuntime } from '@free-code/renderer/runtime';
@@ -40,20 +40,22 @@ export default defineComponent({
     const state = ref<ViewState>({ status: 'loading' });
     let loadId = 0;
 
+    // 与 loadPageRuntime 同一口径：父应用传的 env 优先，其次路由查询
+    const pageEnv = computed(() => {
+      if (isPreviewEnv(micro.env)) return micro.env;
+      if (isPreviewEnv(route.query.env)) return route.query.env;
+      return undefined;
+    });
+
     async function load(pageId: string | undefined): Promise<void> {
       const currentLoad = ++loadId;
       state.value = { status: 'loading' };
       let runtime: PageRuntime | null = null;
       try {
-        const pageEnv = isPreviewEnv(micro.env)
-          ? micro.env
-          : isPreviewEnv(route.query.env)
-            ? route.query.env
-            : undefined;
         runtime = await loadPageRuntime({
           page: micro.page,
           pageId,
-          pageEnv,
+          pageEnv: pageEnv.value,
           module: micro.module,
           styleSets: micro.styleSets,
           pageStyleSetIds: micro.styleSetIds,
@@ -116,6 +118,8 @@ export default defineComponent({
           baseTokens={baseTokens}
           applyThemeToRoot={false}
           effectsEnabled={micro.effectsEnabled !== false}
+          pageId={page.pageId || readRoutePageId(route.params.pageId) || micro.pageId}
+          pageEnv={pageEnv.value ?? 'prod'}
         />
       );
     };

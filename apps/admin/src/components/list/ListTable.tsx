@@ -1,4 +1,4 @@
-import { defineComponent, ref } from 'vue';
+import { computed, defineComponent, ref } from 'vue';
 import type { PropType } from 'vue';
 import type { ITableColumn } from '@free-code/plugins/vxe-grid';
 import { TableGrid, VxeGridWrap } from '@free-code/plugins/vxe-grid';
@@ -10,6 +10,28 @@ export interface ListPagination {
   total: number;
   pageSize: number;
 }
+
+// 行点击只服务于「点空白处打开详情」：按钮 / 链接 / 开关这类控件有自己的意图。
+// 即使某个按钮忘了 stopPropagation，也不能顺带触发整行行为（否则会同时打开详情弹框）。
+const ROW_CLICK_IGNORE_SELECTOR = [
+  '[data-row-action]',
+  'button',
+  'a',
+  'input',
+  'textarea',
+  'select',
+  '[role="switch"]',
+  '.el-switch',
+  '.el-checkbox',
+  '.el-radio',
+  '.el-select',
+  '.el-dropdown',
+].join(', ');
+
+const isInteractiveTarget = (event?: Event): boolean => {
+  const target = event?.target;
+  return target instanceof Element && Boolean(target.closest(ROW_CLICK_IGNORE_SELECTOR));
+};
 
 /**
  * 列表页表格：统一无竖线、56px 行高、悬停高亮与分页脚，
@@ -26,11 +48,30 @@ export default defineComponent({
     options: { type: Object as PropType<Record<string, any>>, default: () => ({}) },
     gridEvents: { type: Object as PropType<Record<string, any>>, default: () => ({}) },
     rowClassName: { type: [String, Function] as PropType<any>, default: undefined },
+    /** 整行点击（打开详情）：自动补 cursor-pointer 并合并到 gridEvents.onCellClick */
+    onRowClick: { type: Function as PropType<(row: any) => void>, default: undefined },
     cellSlots: { type: Object as PropType<Record<string, (params: any) => any>>, default: () => ({}) },
     onPageChange: { type: Function as PropType<(page: number, pageSize: number) => void>, default: undefined },
   },
   setup(props, { expose }) {
     const tableRef = ref<any>();
+
+    const resolvedRowClassName = (params: any): string | undefined => {
+      const base = typeof props.rowClassName === 'function' ? props.rowClassName(params) : props.rowClassName;
+      return props.onRowClick ? [base, 'cursor-pointer'].filter(Boolean).join(' ') : base;
+    };
+
+    const resolvedGridEvents = computed(() => {
+      if (!props.onRowClick) return props.gridEvents;
+      return {
+        ...props.gridEvents,
+        onCellClick: (params: any) => {
+          props.gridEvents?.onCellClick?.(params);
+          if (isInteractiveTarget(params?.$event)) return;
+          props.onRowClick?.(params.row);
+        },
+      };
+    });
 
     expose({
       getTableRef: () => tableRef.value?.getTableRef?.(),
@@ -74,9 +115,9 @@ export default defineComponent({
               gridOptions={{
                 ...dynamicOptions,
                 rowConfig: { ...(dynamicOptions?.rowConfig ?? {}), isHover: true },
-                rowClassName: props.rowClassName,
+                rowClassName: resolvedRowClassName,
               }}
-              gridEvents={props.gridEvents}
+              gridEvents={resolvedGridEvents.value}
             >
               {{ ...props.cellSlots }}
             </TableGrid>

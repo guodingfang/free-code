@@ -1,10 +1,4 @@
-export type {
-  ApiContract,
-  ApiDefinition,
-  ContractField,
-  ContractParam,
-  FieldOrigin,
-} from '@free-code/types';
+export type { ApiContract, ApiDefinition, ContractField, ContractParam, FieldOrigin } from '@free-code/types';
 
 /**
  * 组件字段级消费点（契约「消费反推」通道的扫描产物）。

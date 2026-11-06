@@ -158,12 +158,15 @@ export function buildAiPageContextSchema(
     elementsMap,
   };
 
-  let bytes = 0;
-  try {
-    bytes = new TextEncoder().encode(JSON.stringify(schema)).length;
-  } catch {
-    bytes = 0;
-  }
+  // 循环引用等序列化失败按 0 计，不能因为量体积把整个上下文构造弄崩
+  const measureBytes = (value: unknown): number => {
+    try {
+      return new TextEncoder().encode(JSON.stringify(value)).length;
+    } catch {
+      return 0;
+    }
+  };
+  const bytes = measureBytes(schema);
   return { schema, bytes, exceedsLimit: bytes > maxContextBytes };
 }
 

@@ -1,27 +1,27 @@
 <script setup lang="ts">
-import type { optionsItem } from "../types";
-import { useRenderIcon } from "@/components/ReIcon/src/hooks";
-import StarIcon from "~icons/lucide/star";
-import CloseIcon from "~icons/lucide/x";
+import type { optionsItem } from '../types';
+import { useRenderIcon } from '@/components/ReIcon/src/hooks';
+import StarIcon from '~icons/lucide/star';
+import CloseIcon from '~icons/lucide/x';
 
 interface Props {
   item: optionsItem;
 }
 
 interface Emits {
-  (e: "collectItem", val: optionsItem): void;
-  (e: "deleteItem", val: optionsItem): void;
+  (e: 'collectItem', val: optionsItem): void;
+  (e: 'deleteItem', val: optionsItem): void;
 }
 
 const emit = defineEmits<Emits>();
 withDefaults(defineProps<Props>(), {});
 
 function handleCollect(item) {
-  emit("collectItem", item);
+  emit('collectItem', item);
 }
 
 function handleDelete(item) {
-  emit("deleteItem", item);
+  emit('deleteItem', item);
 }
 </script>
 

@@ -21,7 +21,7 @@ export default {
     },
   ],
   config: {
-    props: { percentage: 60, color: '', strokeWidth: 6, width: 120, showText: true, status: '' },
+    props: { color: '', strokeWidth: 6, width: 120, showText: true, status: '' },
     style: { backgroundColor: 'var(--background-color)' },
   },
 };

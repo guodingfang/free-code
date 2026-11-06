@@ -2,9 +2,11 @@ import { computed, defineComponent, PropType } from 'vue';
 import { Bubble, Thinking } from 'vue-element-plus-x';
 import type { ThinkingStatus } from 'vue-element-plus-x/types/Thinking';
 import AiResultCard from './AiResultCard';
+import AiPlanCard from './AiPlanCard';
 import AiMarkdown, { looksLikeMarkdown } from './AiMarkdown';
 import SparklesIcon from './SparklesIcon';
-import type { AiChatMessage } from '../../types';
+import type { AiChatMessage, AiChatReplanPayload } from '../../types';
+import type { PagePlan } from '../../plan/types';
 import {
   assistantAvatarCss,
   assistantBodyCss,
@@ -30,13 +32,16 @@ export default defineComponent({
     applyLabel: { type: String, default: '应用到画布' },
     /** 结果卡片默认展开结构代码（预览页用） */
     defaultStructureOpen: { type: Boolean, default: false },
+    /** 宿主提供再规划请求时才显示入口 */
+    replanEnabled: { type: Boolean, default: false },
   },
-  emits: ['apply', 'retry'],
+  emits: ['apply', 'retry', 'planConfirm', 'planReject', 'planReplan'],
   setup(props, { emit }) {
     const isUser = computed(() => props.message.role === 'user');
 
     const thinkingStatus = computed<ThinkingStatus>(() => {
       switch (props.message.status) {
+        case 'planning':
         case 'streaming':
         case 'pending':
           return 'thinking';
@@ -61,7 +66,9 @@ export default defineComponent({
     const showThinking = computed(() => !isUser.value && !props.message.rawMode && hasReasoning.value);
     const showLoading = computed(
       () =>
-        (props.message.status === 'streaming' || props.message.status === 'pending') &&
+        (props.message.status === 'streaming' ||
+          props.message.status === 'pending' ||
+          props.message.status === 'planning') &&
         !props.message.content &&
         !props.message.reasoning,
     );
@@ -143,6 +150,18 @@ export default defineComponent({
                   ),
               }}
             </Bubble>
+
+            {message.plan ? (
+              <AiPlanCard
+                plan={message.plan}
+                state={message.planState || 'awaiting'}
+                disabled={Boolean(message.historical)}
+                replanEnabled={props.replanEnabled}
+                onConfirm={(plan: PagePlan) => emit('planConfirm', message, plan)}
+                onReject={() => emit('planReject', message)}
+                onReplan={(payload: AiChatReplanPayload) => emit('planReplan', message, payload)}
+              />
+            ) : null}
 
             {showResultCard.value ? (
               <AiResultCard

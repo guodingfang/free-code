@@ -18,10 +18,10 @@
     "@free-code/icons": "workspace:*",
     "@free-code/types": "workspace:*",
     "@free-code/ui": "workspace:*",
-    "@vue-flow/core": "^1.48.2",
-    "@vue-flow/background": "^1.3.2",
-    "@vue-flow/controls": "^1.1.3",
-    "@vue-flow/minimap": "^1.5.4",
+    "@vue-flow/core": "catalog:",
+    "@vue-flow/background": "catalog:",
+    "@vue-flow/controls": "catalog:",
+    "@vue-flow/minimap": "catalog:",
     "@vueuse/core": "catalog:"
   },
   "peerDependencies": {

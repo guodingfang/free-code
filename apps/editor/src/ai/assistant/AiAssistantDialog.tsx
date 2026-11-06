@@ -227,7 +227,8 @@ export default defineComponent({
               default: () => (
                 <AiChat
                   ref={chatRef}
-                  streamRequest={ai.streamRequest}
+                  planRequest={ai.planRequest}
+                  replanRequest={ai.replanRequest}
                   validateResult={ai.validateResult}
                   applyHandler={ai.applyHandler}
                   disabled={ai.disabled.value}

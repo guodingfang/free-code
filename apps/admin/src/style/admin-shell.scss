@@ -560,6 +560,78 @@ body[layout='horizontal'] {
   color: var(--el-text-color-secondary);
 }
 
+/*
+ * 应用内原生滚动容器的统一滚动条：轨道透明、滑块取边框强调色，深浅色跟随 token。
+ * 表格的滚动槽位由 vxe 固定为 16px，滑块靠 4px 透明边框内缩成 8px 视觉宽度。
+ */
+@mixin admin-scrollbar {
+  &::-webkit-scrollbar {
+    width: 16px;
+    height: 16px;
+  }
+
+  &::-webkit-scrollbar-track,
+  &::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background-color: var(--border-color-strong);
+    border: 4px solid transparent;
+    border-radius: 8px;
+    background-clip: padding-box;
+  }
+
+  &::-webkit-scrollbar-thumb:hover {
+    background-color: var(--foreground-color-disabled);
+  }
+
+  &::-webkit-scrollbar-thumb:active {
+    background-color: var(--foreground-color-secondary);
+  }
+
+  /* 隐藏上下 / 左右箭头按钮，滚动条退化成一条滑块 */
+  &::-webkit-scrollbar-button {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+
+  /* Firefox 走标准属性；Chromium 一旦识别 scrollbar-width 就会忽略上面那套伪元素，故按能力隔离 */
+  @supports not selector(::-webkit-scrollbar) {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-color-strong) transparent;
+  }
+}
+
+/*
+ * 全站原生滚动条统一：表单 textarea、JSON 预览、弹框内容区等都走同一套，不用逐个容器加类。
+ * vxe 的滚动容器另有一层选择器，取值与这里一致，不会互相打架。
+ */
+* {
+  @include admin-scrollbar;
+}
+
+/*
+ * el-scrollbar（主内容区 / 详情弹框正文）是 EP 自绘的滚动条，不读上面那套伪元素。
+ * 变量声明在 .el-scrollbar__bar 上：比 EP 声明在 .el-scrollbar 上的更近，不受加载顺序影响；
+ * 宽高多带一层选择器，压过 EP 后加载的 `.el-scrollbar__bar.is-vertical`。
+ */
+.el-scrollbar .el-scrollbar__bar {
+  --el-scrollbar-bg-color: var(--border-color-strong);
+  --el-scrollbar-hover-bg-color: var(--foreground-color-disabled);
+  --el-scrollbar-opacity: 1;
+  --el-scrollbar-hover-opacity: 1;
+
+  &.is-vertical {
+    width: 8px;
+  }
+
+  &.is-horizontal {
+    height: 8px;
+  }
+}
+
 /* 列表页表格（ListTable）：贴边嵌在面板卡里，去掉外框与竖线，只用行分隔线表达结构 */
 .admin-list-table,
 .admin-detail-table {
@@ -571,12 +643,30 @@ body[layout='horizontal'] {
   .vxe-body--row > .vxe-body--column {
     box-shadow: inset 0 -1px 0 var(--el-border-color-lighter);
   }
+
+  /*
+   * 滚动条：vxe 的滚动容器就是 overflow:scroll 的 div，默认走系统原生样式（Windows 下带箭头按钮）。
+   * 轨道透明 + 透明边框把滑块内缩成 8px，槽位仍保持 vxe 计算的 16px，表头和列宽不受影响。
+   */
+  .vxe-table--scroll-y-handle,
+  .vxe-table--scroll-x-handle {
+    @include admin-scrollbar;
+  }
 }
 
 .admin-list-table {
   /* 右侧这条 1px 竖线在没有纵向滚动时也常驻，看起来像表格外框；滚动条自带轨道足够分辨 */
   .vxe-table--scroll-y-handle-appearance {
     border-left: 0 !important;
+  }
+
+  /*
+   * 滚动条顶部的补角：vxe 默认涂 --vxe-ui-table-header-background-color（次级面），
+   * 而表头单元格取 --el-fill-color-lighter（表面色），滚动条上方会多出一块灰。
+   * 多带一层 .vxe-table 压过 vxe 自己的同名规则。
+   */
+  .vxe-table .vxe-table--scroll-y-top-corner {
+    background-color: var(--el-fill-color-lighter);
   }
 
   .vxe-table--render-default .vxe-header--row > .vxe-header--column {
@@ -618,6 +708,11 @@ body[layout='horizontal'] {
 
 /* 详情页 / 弹框内的表格：与外层列表同一套扁平样式，首尾不再额外缩进 */
 .admin-detail-table {
+  /* 表头是透明的（露出面板底色），补角跟着透明，别又冒出一块次级面 */
+  .vxe-table .vxe-table--scroll-y-top-corner {
+    background-color: transparent;
+  }
+
   .vxe-table--render-default .vxe-header--row > .vxe-header--column {
     background-color: transparent;
   }

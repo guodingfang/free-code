@@ -1,12 +1,12 @@
-import { ref } from "vue";
-import { getConfig } from "@/config";
-import { useLayout } from "./useLayout";
-import { removeToken } from "@/utils/auth";
-import { routerArrays } from "@/layout/types";
-import { router, resetRouter } from "@/router";
-import { useAppStoreHook } from "@/store/modules/app";
-import { useMultiTagsStoreHook } from "@/store/modules/multiTags";
-import { useGlobal, storageLocal } from "@pureadmin/utils";
+import { ref } from 'vue';
+import { getConfig } from '@/config';
+import { useLayout } from './useLayout';
+import { removeToken } from '@/utils/auth';
+import { routerArrays } from '@/layout/types';
+import { router, resetRouter } from '@/router';
+import { useAppStoreHook } from '@/store/modules/app';
+import { useMultiTagsStoreHook } from '@/store/modules/multiTags';
+import { useGlobal, storageLocal } from '@pureadmin/utils';
 
 export function useDataThemeChange() {
   const { layoutTheme, layout } = useLayout();
@@ -18,7 +18,7 @@ export function useDataThemeChange() {
   function toggleClass(flag: boolean, clsName: string, target?: HTMLElement) {
     const targetEl = target || document.body;
     let { className } = targetEl;
-    className = className.replace(clsName, "").trim();
+    className = className.replace(clsName, '').trim();
     targetEl.className = flag ? `${className} ${clsName}` : className;
   }
 
@@ -31,16 +31,16 @@ export function useDataThemeChange() {
    * `--foreground-color-*` 自动适配明暗。
    */
   function setLayoutThemeColor(_isClick = true) {
-    layoutTheme.value.theme = "light";
-    document.documentElement.setAttribute("data-theme", "light");
+    layoutTheme.value.theme = 'light';
+    document.documentElement.setAttribute('data-theme', 'light');
     $storage.layout = {
       layout: layout.value,
-      theme: "light",
+      theme: 'light',
       darkMode: dataTheme.value,
       sidebarStatus: $storage.layout?.sidebarStatus,
       epThemeColor: $storage.layout?.epThemeColor,
-      themeColor: "light",
-      overallStyle: overallStyle.value
+      themeColor: 'light',
+      overallStyle: overallStyle.value,
     };
   }
 
@@ -48,7 +48,7 @@ export function useDataThemeChange() {
   function dataThemeChange(overall?: string) {
     overallStyle.value = overall;
     setLayoutThemeColor(false);
-    document.documentElement.classList.toggle("dark", dataTheme.value);
+    document.documentElement.classList.toggle('dark', dataTheme.value);
   }
 
   /** 清空缓存并返回登录页 */
@@ -58,11 +58,11 @@ export function useDataThemeChange() {
     const { Grey, Weak, MultiTagsCache, Layout } = getConfig();
     useAppStoreHook().setLayout(Layout);
     useMultiTagsStoreHook().multiTagsCacheChange(MultiTagsCache);
-    toggleClass(Grey, "html-grey", document.querySelector("html"));
-    toggleClass(Weak, "html-weakness", document.querySelector("html"));
-    document.documentElement.setAttribute("data-theme", "light");
-    router.push("/login");
-    useMultiTagsStoreHook().handleTags("equal", [...routerArrays]);
+    toggleClass(Grey, 'html-grey', document.querySelector('html'));
+    toggleClass(Weak, 'html-weakness', document.querySelector('html'));
+    document.documentElement.setAttribute('data-theme', 'light');
+    router.push('/login');
+    useMultiTagsStoreHook().handleTags('equal', [...routerArrays]);
     resetRouter();
   }
 
@@ -74,6 +74,6 @@ export function useDataThemeChange() {
     onReset,
     toggleClass,
     dataThemeChange,
-    setLayoutThemeColor
+    setLayoutThemeColor,
   };
 }

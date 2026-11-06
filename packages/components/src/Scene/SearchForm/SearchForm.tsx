@@ -4,7 +4,9 @@ import { BaseComponent } from '../../Abstract';
 import { ElButton, ElForm, ElFormItem } from 'element-plus';
 import { css } from '@emotion/css';
 
-export default defineComponent<ComponentType & { componentRef: any; onSearch?: Function; onReset?: Function }>({
+export default defineComponent<
+  ComponentType & { componentRef: any; onSearch?: (...args: any[]) => any; onReset?: (...args: any[]) => any }
+>({
   props: { ...BaseComponent.props, onSearch: Function, onReset: Function },
   setup(props, { slots }) {
     const loading = ref(false);

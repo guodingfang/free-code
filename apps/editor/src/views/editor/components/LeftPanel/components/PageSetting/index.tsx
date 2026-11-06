@@ -6,6 +6,8 @@ import {
   ElMessage,
   ElMessageBox,
   ElOption,
+  ElRadioButton,
+  ElRadioGroup,
   ElScrollbar,
   ElSelect,
   ElSwitch,
@@ -17,9 +19,12 @@ import {
   ENV_LABELS,
   isEnvKey,
   resolveMicroAppConfig,
+  resolveRuntimeSortConfig,
   type MicroAppThemeMode,
   type PageMicroAppConfig,
+  type PageRuntimeSortConfig,
   type RequestInterceptors,
+  type RuntimeSortScope,
 } from '@free-code/types';
 import { InterceptorConfigEntry, SectionTitle, copyText } from '@free-code/ui';
 import PageStyleSetConfig from '@/components/PageStyleSetConfig';
@@ -75,6 +80,12 @@ export default defineComponent({
     );
     const updateMicroApp = (partial: Partial<PageMicroAppConfig>) => {
       pageStore.setMicroAppConfig(partial);
+    };
+
+    /** 访客排序开关；缺省视为关闭，存量页面不需要迁移 */
+    const runtimeSort = computed(() => resolveRuntimeSortConfig(config.value));
+    const updateRuntimeSort = (partial: Partial<PageRuntimeSortConfig>) => {
+      updateConfig('runtimeSort', { ...runtimeSort.value, ...partial });
     };
 
     const copyRegistration = async () => {
@@ -211,6 +222,43 @@ export default defineComponent({
                   <ElButton size="small" onClick={() => void copyRegistration()}>
                     复制接入代码
                   </ElButton>
+                </div>
+              ) : null}
+            </div>
+
+            {/* 渲染端操作：开启后访客才能改布局；结果只落访客浏览器，不进页面数据 */}
+            <div class={sectionClass}>
+              <SectionTitle>渲染端操作</SectionTitle>
+              <div class="flex items-center justify-between gap-2">
+                <span class={fieldLabelClass}>允许访客调整布局</span>
+                <ElSwitch
+                  modelValue={runtimeSort.value.enabled}
+                  onChange={(value: string | number | boolean) => updateRuntimeSort({ enabled: value === true })}
+                  size="small"
+                />
+              </div>
+              <div class={hintClass}>
+                开启后渲染端右下角出现「调整布局」入口。调整结果只保存在访客自己的浏览器，不影响页面内容和其他访客，也不随发布下发。
+              </div>
+              {runtimeSort.value.enabled ? (
+                <div class={fieldClass}>
+                  <span class={fieldLabelClass}>调整范围</span>
+                  <ElRadioGroup
+                    modelValue={runtimeSort.value.scope}
+                    onChange={(value: string | number | boolean | undefined) =>
+                      updateRuntimeSort({ scope: value as RuntimeSortScope })
+                    }
+                    size="small"
+                  >
+                    <ElRadioButton value="sibling">同层级</ElRadioButton>
+                    <ElRadioButton value="flexible">自由调整</ElRadioButton>
+                  </ElRadioGroup>
+                  <span class={hintClass}>
+                    {runtimeSort.value.scope === 'flexible'
+                      ? '可把组件拖到其他容器或插槽，与编辑器画布一致；跨容器移动会让组件重新挂载。'
+                      : '只在同一容器或插槽内换顺序，不改变组件归属，最安全。'}
+                  </span>
+                  <span class={hintClass}>在预览或发布后的渲染端生效；切换范围会让访客此前的本地调整失效。</span>
                 </div>
               ) : null}
             </div>

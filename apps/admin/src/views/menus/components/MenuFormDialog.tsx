@@ -4,24 +4,17 @@ import { ElMessage } from 'element-plus';
 import { Button, Dialog, FormList } from '@free-code/ui';
 import type { FormSchema } from '@free-code/ui';
 import { createMenuApi, updateMenuApi } from '@/api';
-import { OFFLINE_ICON_NAMES } from '@/components/ReIcon/src/offlineIcon';
+import { MENU_ICON_NAMES, canonicalMenuIconName } from '@/components/ReIcon/src/menuIcons';
 import type { MenuItem, MenuType } from '@free-code/types';
 
 /**
- * 菜单图标在后端存 `ep/document`（斜杠）：`useRenderIcon` 据此走**本地离线**图标集，
- * 冒号写法则走在线 iconify。IconPicker 统一用标准名 `ep:document`，所以只在这层读写时
- * 做转换，`MenuItem.icon` 的契约不变。
+ * 表单里统一用「侧边栏实际渲染的名字」：历史 `ep/document`、裸 `File` 先收敛到 lucide，
+ * 否则选择器预览的是 EP 字形、侧边栏渲染的是 lucide 别名，所见非所得。
+ * 收敛不了的自定义图标（IF-、私有集）保持冒号写法交给 iconify。
  */
-const toPickerIcon = (icon?: string) => (icon || '').replace('/', ':');
-const offlineIconNames = new Set(OFFLINE_ICON_NAMES);
-/**
- * 只有本地注册过的图标才转回斜杠（离线可渲染）；其余的保持冒号走在线。
- * 全部转斜杠会让 27 个以外的图标在侧边栏渲染不出来 —— 它们不在本地集里。
- */
-const toServerIcon = (icon: string) => {
-  const name = icon.trim();
-  return offlineIconNames.has(name) ? name.replace(':', '/') : name;
-};
+const toPickerIcon = (icon?: string) => canonicalMenuIconName(icon) ?? (icon || '').replace('/', ':');
+/** 存库前再收敛一次：手填的 EP 名字也会落成实际渲染的 lucide 名，其余保留冒号写法走在线 iconify */
+const toServerIcon = (icon: string) => canonicalMenuIconName(icon) ?? icon.trim().replace('/', ':');
 
 interface MenuForm {
   type: MenuType;
@@ -185,7 +178,18 @@ export default defineComponent({
           required: form.type === 'menu',
           props: { placeholder: form.type === 'catalog' ? '分组路径，可留空' : '如 /admin/pages' },
         });
-        items.push({ value: 'icon', label: '图标', type: 'icon', props: { prefix: 'ep', icons: OFFLINE_ICON_NAMES } });
+        items.push({
+          value: 'icon',
+          label: '图标',
+          type: 'icon',
+          // 只给本地 lucide 表：这些名字侧边栏用打包进来的组件渲染，选什么就渲染什么，且不依赖联网
+          props: {
+            prefix: 'lucide',
+            icons: MENU_ICON_NAMES,
+            autoFetch: false,
+            placeholder: '选择或输入图标名，如 lucide:file-text',
+          },
+        });
       }
       items.push({ value: 'visible', label: '显示状态', type: 'switch' });
       return items;

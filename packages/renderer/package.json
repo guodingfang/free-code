@@ -13,7 +13,9 @@
     "clean": "rm -rf dist"
   },
   "dependencies": {
+    "@emotion/css": "catalog:",
     "@free-code/components": "workspace:*",
+    "@free-code/icons": "workspace:*",
     "@free-code/store": "workspace:*",
     "@free-code/plugins": "workspace:*",
     "@free-code/types": "workspace:*",

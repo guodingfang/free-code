@@ -1,25 +1,25 @@
 <script setup lang="ts">
-import { emitter } from "@/utils/mitt";
-import { onClickOutside } from "@vueuse/core";
-import { ref, computed, onMounted, onBeforeUnmount } from "vue";
-import { useDataThemeChange } from "@/layout/hooks/useDataThemeChange";
-import CloseIcon from "~icons/lucide/x";
+import { emitter } from '@/utils/mitt';
+import { onClickOutside } from '@vueuse/core';
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
+import { useDataThemeChange } from '@/layout/hooks/useDataThemeChange';
+import CloseIcon from '~icons/lucide/x';
 
 const target = ref(null);
-const show = ref<Boolean>(false);
+const show = ref<boolean>(false);
 
 const iconClass = computed(() => {
   return [
-    "w-[28px]",
-    "h-[28px]",
-    "flex",
-    "justify-center",
-    "items-center",
-    "outline-hidden",
-    "rounded-[6px]",
-    "cursor-pointer",
-    "transition-colors",
-    "hover:bg-background-hover"
+    'w-[28px]',
+    'h-[28px]',
+    'flex',
+    'justify-center',
+    'items-center',
+    'outline-hidden',
+    'rounded-[6px]',
+    'cursor-pointer',
+    'transition-colors',
+    'hover:bg-background-hover',
   ];
 });
 
@@ -31,14 +31,14 @@ onClickOutside(target, (event: any) => {
 });
 
 onMounted(() => {
-  emitter.on("openPanel", () => {
+  emitter.on('openPanel', () => {
     show.value = true;
   });
 });
 
 onBeforeUnmount(() => {
   // 解绑`openPanel`公共事件，防止多次触发
-  emitter.off("openPanel");
+  emitter.off('openPanel');
 });
 </script>
 
@@ -52,7 +52,7 @@ onBeforeUnmount(() => {
           v-tippy="{
             content: '关闭配置',
             placement: 'bottom-start',
-            zIndex: 41000
+            zIndex: 41000,
           }"
           :class="iconClass"
         >
@@ -74,7 +74,7 @@ onBeforeUnmount(() => {
           v-tippy="{
             content: '清空缓存并返回登录页',
             placement: 'left-start',
-            zIndex: 41000
+            zIndex: 41000,
           }"
           type="danger"
           text

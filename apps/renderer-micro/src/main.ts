@@ -46,6 +46,9 @@ async function createMicroApp(props: MicroProps): Promise<MicroAppHandle | null>
   return {
     dispose() {
       app.unmount();
+      // history 的 popstate 监听挂在 window 上，app.unmount() 不会摘；不销毁就会随每次
+      // 重挂载叠一层，用户点一次后退触发多次导航
+      router.options.history.destroy();
     },
   };
 }
@@ -74,7 +77,11 @@ renderWithQiankun({
     generation += 1;
     teardown();
   },
-  update() {},
+  // 宿主换页 / 续期令牌时通过 update 下发新 props：重新挂一次，路由基址与运行时配置
+  // （apiBaseURL / accessToken）都按新值重建，否则微应用会一直用首次 mount 的上下文
+  update(props) {
+    return mountApp(props as MicroProps);
+  },
 });
 
 if (!qiankunWindow.__POWERED_BY_QIANKUN__) {

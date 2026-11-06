@@ -1,25 +1,17 @@
 <script setup lang="ts">
-import { useNav } from "@/layout/hooks/useNav";
-import LaySearch from "../lay-search/index.vue";
-import LayNotice from "../lay-notice/index.vue";
-import LayNavMix from "../lay-sidebar/NavMix.vue";
-import LaySidebarFullScreen from "../lay-sidebar/components/SidebarFullScreen.vue";
-import LaySidebarBreadCrumb from "../lay-sidebar/components/SidebarBreadCrumb.vue";
-import LaySidebarTopCollapse from "../lay-sidebar/components/SidebarTopCollapse.vue";
+import { useNav } from '@/layout/hooks/useNav';
+import LaySearch from '../lay-search/index.vue';
+import LayNotice from '../lay-notice/index.vue';
+import LayNavMix from '../lay-sidebar/NavMix.vue';
+import LaySidebarFullScreen from '../lay-sidebar/components/SidebarFullScreen.vue';
+import LaySidebarBreadCrumb from '../lay-sidebar/components/SidebarBreadCrumb.vue';
+import LaySidebarTopCollapse from '../lay-sidebar/components/SidebarTopCollapse.vue';
 
-import LogOut from "~icons/lucide/log-out";
-import ChevronDown from "~icons/lucide/chevron-down";
-import Settings from "~icons/lucide/settings";
+import LogOut from '~icons/lucide/log-out';
+import ChevronDown from '~icons/lucide/chevron-down';
+import Settings from '~icons/lucide/settings';
 
-const {
-  layout,
-  device,
-  logout,
-  onPanel,
-  pureApp,
-  username,
-  toggleSideBar
-} = useNav();
+const { layout, device, logout, onPanel, pureApp, username, toggleSideBar } = useNav();
 </script>
 
 <template>
@@ -31,10 +23,7 @@ const {
       @toggleClick="toggleSideBar"
     />
 
-    <LaySidebarBreadCrumb
-      v-if="layout !== 'mix' && device !== 'mobile'"
-      class="breadcrumb-container"
-    />
+    <LaySidebarBreadCrumb v-if="layout !== 'mix' && device !== 'mobile'" class="breadcrumb-container" />
 
     <LayNavMix v-if="layout === 'mix'" />
 
@@ -61,11 +50,7 @@ const {
           </el-dropdown-menu>
         </template>
       </el-dropdown>
-      <span
-        class="set-icon navbar-bg-hover"
-        title="打开系统配置"
-        @click="onPanel"
-      >
+      <span class="set-icon navbar-bg-hover" title="打开系统配置" @click="onPanel">
         <Settings />
       </span>
     </div>

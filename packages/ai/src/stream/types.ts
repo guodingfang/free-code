@@ -3,6 +3,7 @@
  *
  * 只描述传输层，不包含任何编辑器业务概念（组件树、页面 store 等）。
  */
+import type { PageValidationResult } from '../plan/types';
 
 export type AiScene = 'page_generate' | 'page_modify';
 
@@ -18,6 +19,17 @@ export interface AiStreamSceneRequest {
   /** 用户指令，1–60000 字符 */
   message: string;
   context?: Record<string, unknown>;
+}
+
+/**
+ * 流式接口的请求体：`/ai/chat/stream` 带 `scene`，`/ai/page/generate` 由后端固定场景，
+ * 只带 `planId / plan / pageSchema` 等字段，所以传输层只约束公共部分。
+ */
+export interface AiStreamBody {
+  conversationId?: string;
+  scene?: string;
+  message?: string;
+  [key: string]: unknown;
 }
 
 export interface AiStreamRequest extends AiStreamSceneRequest {
@@ -50,8 +62,12 @@ export interface AiStreamDoneResult {
   explanation?: string;
   warnings?: string[];
   parseOk: boolean;
-  /** 后端恒为 false：校验必须由前端完成 */
+  /** 页面场景由后端给出真实校验结果；未覆盖的场景仍为 false，前端本地校验不能省 */
   validated: boolean;
+  /** P1：`/ai/page/generate` 的「结构 + 引用」校验结果 */
+  validation?: PageValidationResult;
+  /** P1：自动修复轮数（0 / 1），后端已修复完成，前端不重试 */
+  repairRounds?: number;
   schemaBytes?: number;
   schemaHash?: string;
   /** type = raw 时的模型原始输出 */
@@ -76,6 +92,8 @@ export interface AiStreamDone {
   durationMs?: number;
   /** 注意：在 done 顶层，不在 result 内 */
   truncated: boolean;
+  /** 截断说明，可直接展示（后端给出，可能缺省） */
+  truncatedMessage?: string;
   reasoningChars?: number;
   model?: string;
   upstreamModel?: string | null;

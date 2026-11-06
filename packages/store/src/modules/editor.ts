@@ -195,10 +195,12 @@ export const useEditorStore = defineStore('editor', {
         ...removed,
         ...this._historyFuture,
       ];
+      // 目标快照要留在 _historyPast 里，不能把它的对象直接交给画布：
+      // 画布后续都是就地改，会把这条历史记录一起改掉
       const snapshot = this._historyPast[this._historyPast.length - 1];
-      pageStore.elements = snapshot.elements;
-      pageStore.elementsMap = snapshot.elementsMap;
-      pageStore.apis = snapshot.apis;
+      pageStore.elements = cloneDeep(snapshot.elements);
+      pageStore.elementsMap = cloneDeep(snapshot.elementsMap);
+      pageStore.apis = cloneDeep(snapshot.apis);
       useDataStore().syncApis(pageStore.apis);
       this._undoing = false;
       this.schemaRevision += 1;

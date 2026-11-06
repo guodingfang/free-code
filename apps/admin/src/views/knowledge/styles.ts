@@ -17,7 +17,7 @@ export const codeTextareaClass = '[&_textarea]:font-mono! [&_textarea]:text-xs! 
 export const descriptionTextClass =
   'block overflow-hidden text-ellipsis whitespace-nowrap text-[12px] text-foreground-secondary';
 
-export const tagListClass = 'flex flex-wrap items-center gap-1';
+export { tagListClass } from '@/components/list/styles';
 
 export const monoTextClass = 'font-mono text-[11px] leading-4 text-foreground-secondary';
 

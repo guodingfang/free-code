@@ -11,7 +11,7 @@ const resolveHeight = (height: unknown): number => {
 };
 
 /** IFrame：内嵌外部页面；地址留空时给出占位，避免画布上出现一块空白 */
-export default defineComponent<ComponentType & { componentRef: any; onLoad?: Function }>({
+export default defineComponent<ComponentType & { componentRef: any; onLoad?: (...args: any[]) => any }>({
   props: { ...BaseComponent.props, onLoad: Function },
   setup(props) {
     return () => {

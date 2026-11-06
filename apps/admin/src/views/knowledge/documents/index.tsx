@@ -1,5 +1,5 @@
 import { computed, defineComponent, ref } from 'vue';
-import { ElMessage, ElMessageBox, ElTag, ElTooltip } from 'element-plus';
+import { ElTag, ElTooltip } from 'element-plus';
 import FileText from '~icons/lucide/file-text';
 import Plus from '~icons/lucide/plus';
 import Trash2 from '~icons/lucide/trash-2';
@@ -12,9 +12,19 @@ import {
   type KnowledgeStatus,
 } from '@/api';
 import { Button } from '@free-code/ui';
-import { DateTimeText, ListPage, MutedText, PlainText, RowTitle, StatusTag, useListQuery } from '@/components/list';
+import {
+  DateTimeText,
+  ListPage,
+  MutedText,
+  PlainText,
+  RowActions,
+  RowTitle,
+  StatusTag,
+  useListQuery,
+} from '@/components/list';
 import EmptyState from '@/components/EmptyState';
 import { useModuleOptions } from '@/composables/useModuleOptions';
+import { confirmAndRemove } from '@/utils/confirm';
 import {
   DOC_TYPE_LABEL,
   DOC_TYPE_OPTIONS,
@@ -77,22 +87,12 @@ export default defineComponent({
       detailVisible.value = true;
     };
 
-    const handleDelete = async (row: DocumentItem) => {
-      try {
-        await ElMessageBox.confirm(`确定删除文档「${row.title}」吗？关联记录会保留但标记失效。`, '删除确认', {
-          type: 'warning',
-        });
-      } catch {
-        return;
-      }
-      try {
-        await deleteDocumentApi(row.id);
-        ElMessage.success('已删除');
-        documentList.load();
-      } catch {
-        /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
-      }
-    };
+    const handleDelete = (row: DocumentItem) =>
+      confirmAndRemove({
+        message: `确定删除文档「${row.title}」吗？关联记录会保留但标记失效。`,
+        remove: () => deleteDocumentApi(row.id),
+        onSuccess: documentList.load,
+      });
 
     return () => (
       <ListPage
@@ -131,8 +131,7 @@ export default defineComponent({
         data={documentList.list.value}
         pagination={documentList.pagination}
         onPageChange={documentList.changePage}
-        rowClassName={() => 'cursor-pointer'}
-        gridEvents={{ onCellClick: ({ row }: { row: DocumentItem }) => openDetail(row) }}
+        onRowClick={openDetail}
         cellSlots={{
           title: ({ row }: any) => (
             <RowTitle
@@ -204,15 +203,12 @@ export default defineComponent({
           },
           updatedAt: ({ row }: any) => <DateTimeText value={row.updatedAt} />,
           action: ({ row }: any) => (
-            <span class="inline-flex items-center gap-3">
-              <Button size="small" link type="primary" onClick={() => openDetail(row)}>
-                详情
-              </Button>
-              <Button size="small" link type="danger" onClick={() => handleDelete(row)}>
-                <Trash2 />
-                删除
-              </Button>
-            </span>
+            <RowActions
+              actions={[
+                { key: 'detail', label: '详情', onClick: () => openDetail(row) },
+                { key: 'remove', label: '删除', icon: Trash2, type: 'danger', onClick: () => handleDelete(row) },
+              ]}
+            />
           ),
           empty: () => <EmptyState description="暂无文档" hint="点击「新建文档」录入需求、设计或指标口径" />,
         }}

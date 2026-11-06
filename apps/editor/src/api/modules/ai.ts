@@ -1,6 +1,12 @@
+import type { PagePlan, PagePlanDecisionResult, PagePlanRequest, PagePlanVO } from '@free-code/ai';
 import { requestClient } from '@/api/request';
 import type { WirePage } from '../normalize';
 import { withTotal } from '../normalize';
+
+/** Plan 是同步接口，可能跑几十秒；文档建议 ≥120s（生成流另由 idleTimeoutMs 控制） */
+const AI_PLAN_TIMEOUT = 120_000;
+
+export type { PagePlan, PagePlanDecisionResult, PagePlanRequest, PagePlanVO };
 
 /**
  * AI 助手非流接口（能力探测 / 会话 CRUD）。流式对话不在这里：它走 `@free-code/ai` 的
@@ -131,4 +137,32 @@ export async function renameAiConversationApi(conversationId: string, title: str
 export async function deleteAiConversationApi(conversationId: string): Promise<boolean> {
   await requestClient.post('/ai/conversations/delete', { id: conversationId });
   return true;
+}
+
+/**
+ * P1 先规划后生成：同步拿结构化 Plan。
+ * `signal` 用于聊天面板停止生成时中断这次请求。
+ */
+export function createPagePlanApi(payload: PagePlanRequest, signal?: AbortSignal): Promise<PagePlanVO> {
+  return requestClient.post<PagePlanVO>('/ai/page/plan', payload, {
+    timeout: AI_PLAN_TIMEOUT,
+    ...(signal ? { signal } : {}),
+  });
+}
+
+/** 确认是整份覆盖：`plan` 必须是完整的 Plan，不是 patch */
+export function confirmPagePlanApi(
+  planId: string,
+  plan: PagePlan,
+  signal?: AbortSignal,
+): Promise<PagePlanDecisionResult> {
+  return requestClient.post<PagePlanDecisionResult>(
+    '/ai/page/plan/confirm',
+    { planId, plan },
+    { timeout: AI_PLAN_TIMEOUT, ...(signal ? { signal } : {}) },
+  );
+}
+
+export function rejectPagePlanApi(planId: string): Promise<PagePlanDecisionResult> {
+  return requestClient.post<PagePlanDecisionResult>('/ai/page/plan/reject', { planId }, { timeout: AI_PLAN_TIMEOUT });
 }

@@ -34,6 +34,17 @@ export default {
       label: '显示头部插槽',
       name: 'showSlotHeader',
     },
+    {
+      type: FormType.InputNumber,
+      label: '内容区间隙',
+      name: 'contentGap',
+      help: '内容区内组件之间的纵向间距，单位 px；0 表示贴在一起',
+      props: {
+        min: 0,
+        step: 4,
+        placeholder: '单位 px',
+      },
+    },
   ],
   config: {
     // 组件默认属性值
@@ -42,6 +53,7 @@ export default {
       showHeader: true,
       autoContentHeight: true,
       showSlotHeader: true,
+      contentGap: 0,
     },
     style: { backgroundColor: 'var(--background-color)' },
     events: [],

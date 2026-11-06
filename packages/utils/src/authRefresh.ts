@@ -233,7 +233,10 @@ async function doRefresh(bare: AxiosInstance, depth = 0): Promise<string> {
     const rejected = status !== undefined && status >= 400 && status < 500 && status !== 429;
     if (!rejected) throw error;
     expireSession('refresh-rejected');
-    throw new Error('登录已失效');
+    // lib 停在 ES2020，ErrorOptions 不可用：手动挂 cause，保留原始失败现场
+    const expiredError = new Error('登录已失效') as Error & { cause?: unknown };
+    expiredError.cause = error;
+    throw expiredError;
   }
 
   // body 可能是非 JSON 的 200（代理配错返回 HTML），整条链路不能假设它有值

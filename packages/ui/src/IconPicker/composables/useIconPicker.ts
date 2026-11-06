@@ -42,9 +42,7 @@ export function useIconPicker(options: IconPickerOptions, emit: IconPickerEmit):
   const normalize = (icon: string) => (icon || '').trim().replace('/', ':');
   const selectedName = computed(() => normalize(options.modelValue()));
   /** 冒号两侧都要有名字才渲染预览：打字过程中的 `ep:` 不该去请求一个空图标 */
-  const hasPreview = computed(
-    () => isIconifyName(selectedName.value) && /^[^:]+:[^:]+$/.test(selectedName.value),
-  );
+  const hasPreview = computed(() => isIconifyName(selectedName.value) && /^[^:]+:[^:]+$/.test(selectedName.value));
 
   const candidates = computed(() => Array.from(new Set([...options.icons(), ...remoteIcons.value])));
   const filtered = computed(() => {

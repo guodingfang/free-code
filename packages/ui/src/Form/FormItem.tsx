@@ -170,6 +170,10 @@ export const FormItem = defineComponent({
     return () =>
       props.props.hidden
         ? null
-        : renderItem(props.form || {}, props.props as FormSchemaItem, props.props.fullPlaceholder ?? props.fullPlaceholder);
+        : renderItem(
+            props.form || {},
+            props.props as FormSchemaItem,
+            props.props.fullPlaceholder ?? props.fullPlaceholder,
+          );
   },
 });

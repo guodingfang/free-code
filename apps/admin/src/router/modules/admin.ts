@@ -179,6 +179,16 @@ export default [
           keepAlive: true,
         },
       },
+      {
+        path: '/admin/knowledge/embedding',
+        name: 'KnowledgeEmbedding',
+        component: () => import('@/views/knowledge/embedding'),
+        meta: {
+          title: '向量运维',
+          icon: 'lucide:database-zap',
+          keepAlive: true,
+        },
+      },
     ],
   },
   {

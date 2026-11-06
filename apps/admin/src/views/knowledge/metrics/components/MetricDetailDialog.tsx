@@ -1,10 +1,11 @@
 import { computed, defineComponent, ref, watch } from 'vue';
 import type { PropType } from 'vue';
-import { ElDescriptions, ElDescriptionsItem, ElEmpty, ElMessage, ElMessageBox, ElSpace, ElTag } from 'element-plus';
+import { ElDescriptions, ElDescriptionsItem, ElEmpty, ElMessage, ElSpace, ElTag } from 'element-plus';
 import type { ModuleItem } from '@free-code/types';
 import type { ITableColumn } from '@free-code/plugins/vxe-grid';
 import { Button, Dialog } from '@free-code/ui';
 import DetailGridPanel from '@/components/DetailGridPanel';
+import { RowActions } from '@/components/list';
 import {
   deleteLinkApi,
   getLinksApi,
@@ -13,6 +14,7 @@ import {
   type MetricDetail,
   type MetricItem,
 } from '@/api';
+import { confirmAction } from '@/utils/confirm';
 import {
   CALC_MODE_LABEL,
   ENV_LABEL,
@@ -102,13 +104,11 @@ export default defineComponent({
     );
 
     const handleUnbind = async (link: LinkItem) => {
-      try {
-        await ElMessageBox.confirm(`确定解除与「${link.targetName || link.targetId}」的关联吗？`, '解除关联', {
-          type: 'warning',
-        });
-      } catch {
-        return;
-      }
+      const confirmed = await confirmAction(`确定解除与「${link.targetName || link.targetId}」的关联吗？`, {
+        title: '解除关联',
+        confirmText: '解除',
+      });
+      if (!confirmed) return;
       try {
         await deleteLinkApi(link.id);
         ElMessage.success('已解除');
@@ -257,9 +257,11 @@ export default defineComponent({
                           <StaleTag stale={row.stale} staleReason={row.staleReason} />
                         ),
                         action: ({ row }: { row: LinkItem }) => (
-                          <Button size="small" link type="danger" onClick={() => handleUnbind(row)}>
-                            解除
-                          </Button>
+                          <RowActions
+                            actions={[
+                              { key: 'unbind', label: '解除', type: 'danger', onClick: () => handleUnbind(row) },
+                            ]}
+                          />
                         ),
                       }}
                     </DetailGridPanel>
@@ -291,9 +293,11 @@ export default defineComponent({
                           <StaleTag stale={row.stale} staleReason={row.staleReason} />
                         ),
                         action: ({ row }: { row: LinkItem }) => (
-                          <Button size="small" link type="danger" onClick={() => handleUnbind(row)}>
-                            解除
-                          </Button>
+                          <RowActions
+                            actions={[
+                              { key: 'unbind', label: '解除', type: 'danger', onClick: () => handleUnbind(row) },
+                            ]}
+                          />
                         ),
                       }}
                     </DetailGridPanel>

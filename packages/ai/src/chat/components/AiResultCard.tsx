@@ -1,7 +1,7 @@
 import { computed, defineComponent, PropType, ref } from 'vue';
 import { css } from '@emotion/css';
 import { Button } from '@free-code/ui';
-import type { AiChatMessage } from '../../types';
+import type { AiChatIssue, AiChatMessage } from '../../types';
 import { aiTokens } from '../styles';
 import AiMarkdown, { toCodeFence } from './AiMarkdown';
 
@@ -64,6 +64,37 @@ const ignoredCss = css({
 
 const errorItemCss = css({
   color: aiTokens.danger,
+});
+
+const errorGroupCss = css({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 3,
+});
+
+const issueCodeCss = css({
+  display: 'inline-block',
+  marginRight: 6,
+  padding: '0 5px',
+  borderRadius: 4,
+  fontSize: 10,
+  lineHeight: '15px',
+  fontFamily: 'var(--font-family-mono, Consolas, Menlo, monospace)',
+  color: aiTokens.textSecondary,
+  background: aiTokens.subtle,
+  border: `1px solid ${aiTokens.border}`,
+});
+
+const coverageCss = css({
+  display: 'flex',
+  alignItems: 'center',
+  gap: 6,
+  color: aiTokens.textSecondary,
+});
+
+const blockedCss = css({
+  color: aiTokens.danger,
+  fontWeight: 500,
 });
 
 const warnItemCss = css({
@@ -135,6 +166,8 @@ const structureLabelCss = css({
 /** 结构 JSON 一次性塞进 shiki 会明显拖慢渲染，超出后只展示前一段 */
 const MAX_STRUCTURE_CHARS = 120_000;
 
+const COVERAGE_LABEL: Record<string, string> = { high: '高', medium: '中', low: '低' };
+
 function stringifySchema(schema?: Record<string, unknown>): string {
   if (!schema) return '';
   try {
@@ -158,6 +191,18 @@ export default defineComponent({
     const validation = computed(() => props.message.validation);
     const diff = computed(() => validation.value?.diff);
     const truncated = computed(() => props.message.done?.truncated === true);
+    const coverageLabel = computed(() => COVERAGE_LABEL[validation.value?.catalogCoverage || ''] || '');
+
+    /** 后端校验按 code 分组：同一类问题（多个 MISSING_RESOURCE）集中展示，便于逐个补资源 */
+    const errorGroups = computed(() => {
+      const groups = new Map<string, AiChatIssue[]>();
+      for (const issue of validation.value?.errors || []) {
+        const list = groups.get(issue.code) || [];
+        list.push(issue);
+        groups.set(issue.code, list);
+      }
+      return [...groups.entries()].map(([code, issues]) => ({ code, issues }));
+    });
 
     const structureOpen = ref(props.defaultStructureOpen);
     const structureMode = ref<'raw' | 'applied'>('raw');
@@ -237,25 +282,47 @@ export default defineComponent({
             </div>
           ) : null}
 
-          {errors.map((issue, index) => (
-            <div key={`e${index}`} class={errorItemCss}>
-              {issue.message}
+          {errors.length ? <div class={blockedCss}>校验未通过，已禁止应用；请先处理下列问题或重新生成。</div> : null}
+
+          {errorGroups.value.map((group) => (
+            <div key={group.code} class={errorGroupCss}>
+              {group.issues.map((issue, index) => (
+                <div key={`e${index}`} class={errorItemCss}>
+                  <code class={issueCodeCss}>{group.code}</code>
+                  {issue.message}
+                </div>
+              ))}
             </div>
           ))}
 
           {warnings.map((issue, index) => (
             <div key={`w${index}`} class={warnItemCss}>
+              {issue.code ? <code class={issueCodeCss}>{issue.code}</code> : null}
               {issue.message}
             </div>
           ))}
 
-          {(message.done?.result.warnings || []).map((warning, index) => (
-            <div key={`r${index}`} class={warnItemCss}>
-              {warning}
+          {coverageLabel.value ? (
+            <div class={coverageCss}>
+              <span class={issueCodeCss}>catalogCoverage</span>
+              组件契约覆盖：{coverageLabel.value}（仅表示有契约的组件类型占比，不代表校验强度）
             </div>
-          ))}
+          ) : null}
 
-          {truncated.value ? <div class={warnItemCss}>结果可能不完整（模型输出被截断），已禁止一键应用。</div> : null}
+          {/* 截断提示后端会同时塞进 result.warnings，这里按文案去重，避免同一句展示两次 */}
+          {(message.done?.result.warnings || [])
+            .filter((warning) => warning !== message.done?.truncatedMessage)
+            .map((warning, index) => (
+              <div key={`r${index}`} class={warnItemCss}>
+                {warning}
+              </div>
+            ))}
+
+          {truncated.value ? (
+            <div class={warnItemCss}>
+              {props.message.done?.truncatedMessage || '结果可能不完整（模型输出被截断），已禁止一键应用。'}
+            </div>
+          ) : null}
 
           {message.applied ? <div class={appliedCss}>已应用到画布，请按 Ctrl+S 保存。</div> : null}
           {message.applyError ? <div class={errorItemCss}>{message.applyError}</div> : null}

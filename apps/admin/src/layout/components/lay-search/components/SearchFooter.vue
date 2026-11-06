@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { useNav } from "@/layout/hooks/useNav";
-import MdiKeyboardEsc from "@/assets/svg/keyboard_esc.svg?component";
-import EnterOutlined from "@/assets/svg/enter_outlined.svg?component";
-import ArrowUpLine from "~icons/lucide/chevron-up";
-import ArrowDownLine from "~icons/lucide/chevron-down";
+import { useNav } from '@/layout/hooks/useNav';
+import MdiKeyboardEsc from '@/assets/svg/keyboard_esc.svg?component';
+import EnterOutlined from '@/assets/svg/enter_outlined.svg?component';
+import ArrowUpLine from '~icons/lucide/chevron-up';
+import ArrowDownLine from '~icons/lucide/chevron-down';
 
 withDefaults(defineProps<{ total?: number }>(), {
-  total: 0
+  total: 0,
 });
 
 const { device } = useNav();

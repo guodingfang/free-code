@@ -1,9 +1,10 @@
-import type { DataSourceStatus } from '@free-code/types';
 import type { ITableColumn } from '@free-code/plugins/vxe-grid';
 
-export const STATUS_LABEL: Record<string, string> = { enabled: '启用', disabled: '停用' };
-
-export const STATUS_TAG: Record<DataSourceStatus, 'success' | 'info'> = { enabled: 'success', disabled: 'info' };
+export {
+  ENABLED_STATUS_LABEL as STATUS_LABEL,
+  ENABLED_STATUS_OPTIONS as STATUS_OPTIONS,
+  ENABLED_STATUS_TAG as STATUS_TAG,
+} from '@/constants/status';
 
 export const SOURCE_TYPE_LABEL: Record<string, string> = {
   api: 'HTTP 接口',
@@ -18,11 +19,6 @@ export const SOURCE_TYPE_TAG: Record<string, 'primary' | 'success' | 'warning' |
   expression: 'warning',
   database: 'success',
 };
-
-export const STATUS_OPTIONS = [
-  { label: '启用', value: 'enabled' },
-  { label: '停用', value: 'disabled' },
-];
 
 export const dataSourceColumns: ITableColumn[] = [
   { field: 'name', title: '数据源', minWidth: 200, align: 'left', slots: { default: 'name' } },

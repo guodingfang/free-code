@@ -63,3 +63,24 @@ export function mapPieRows(rows: unknown, nameField: string, valueField: string)
     return { name: name ?? '', value: toNumber(rawValue) };
   });
 }
+
+/**
+ * 迷你图表数值映射：行 → number[]。行本身是数字时直接取值（接口直接返回 [1,2,3]）；
+ * 是对象时按 valueField 取，留空回退行的 value 字段。
+ */
+export function mapTinyValues(rows: unknown, valueField: string): number[] | undefined {
+  if (!Array.isArray(rows)) return undefined;
+  return rows.map((row: any) => {
+    if (row && typeof row === 'object') return toNumber(valueField ? row[valueField] : row.value);
+    return toNumber(row);
+  });
+}
+
+/**
+ * 绑定数据源时的加载 / 错误态；未绑定返回 null。
+ * 图表覆盖层与 ChartPro 共用同一口径，避免各处自己读 config.props.loading。
+ */
+export function resolveApiOverlay(config: any): { loading: boolean; error: any } | null {
+  if (!config?.api?.apiId) return null;
+  return { loading: !!config?.props?.loading, error: config?.props?.error ?? null };
+}

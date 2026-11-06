@@ -3,7 +3,7 @@ import type { ComponentType } from '@free-code/types';
 import { BaseComponent, containerFillStyle } from '../../Abstract';
 import { ElButton } from 'element-plus';
 
-export default defineComponent<ComponentType & { componentRef: any; onClick?: Function }>({
+export default defineComponent<ComponentType & { componentRef: any; onClick?: (...args: any[]) => any }>({
   props: { ...BaseComponent.props, onClick: Function },
   setup(props, { slots }) {
     return () => {

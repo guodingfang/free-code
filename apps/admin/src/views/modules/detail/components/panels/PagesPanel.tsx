@@ -1,9 +1,9 @@
 import { defineComponent } from 'vue';
 import type { PropType } from 'vue';
-import { ElSpace, ElTag } from 'element-plus';
+import { ElTag } from 'element-plus';
 import type { PageMeta } from '@free-code/types';
 import { PAGE_ENV_LABELS } from '@free-code/types';
-import { Button } from '@free-code/ui';
+import { RowActions } from '@/components/list';
 import { PAGE_ENV_TAG, STATUS_LABEL, STATUS_TAG } from '@/views/pages/constants';
 import { openEditor, openPreview } from '@/utils/open';
 import { PAGE_EMPTY_HINT, modulePageColumns } from '../../constants';
@@ -48,14 +48,12 @@ export default defineComponent({
             );
           },
           action: ({ row }: any) => (
-            <ElSpace size={4}>
-              <Button size="small" link type="primary" onClick={() => openEditor(row.id)}>
-                编辑
-              </Button>
-              <Button size="small" link onClick={() => openPreview(row.id)}>
-                预览
-              </Button>
-            </ElSpace>
+            <RowActions
+              actions={[
+                { key: 'edit', label: '编辑', onClick: () => openEditor(row.id) },
+                { key: 'preview', label: '预览', type: 'default', onClick: () => openPreview(row.id) },
+              ]}
+            />
           ),
         }}
       />

@@ -1,3 +1,6 @@
+// 必须是第一条 import：早于 vue-router 的 createWebHistory 撕掉 URL 里的 #ticket=，
+// 否则首跳会把这条 fullPath 写回地址栏，刷新时拿同一张一次性票据再兑换一次（1002）
+import { bootTicket } from '@free-code/utils/bootTicket';
 import { createApp } from 'vue';
 import { createPinia } from 'pinia';
 import { configureAiRuntime } from '@free-code/ai/assistant';
@@ -42,7 +45,7 @@ configureAiRuntime({
   app.use(pinia).use(router);
   // 必须早于 bootstrapFromTicket：票据兑换就要发请求，换牌失败时得有全局收尾
   registerEditorAuthExpiryHandler(pinia);
-  await bootstrapFromTicket(pinia);
+  await bootstrapFromTicket(pinia, bootTicket);
   /**
    * 刷新 / 直连时没有票据：token 在，但 userInfo 只有兑换路径才写，顶栏与 operator 会退化。
    * 用 fetchUserInfo 补一次；不 await（只影响顶栏），业务失败由 store 登出。

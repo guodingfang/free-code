@@ -1,4 +1,4 @@
-import { defineComponent, PropType, watchEffect } from 'vue';
+import { defineAsyncComponent, defineComponent, PropType, watchEffect } from 'vue';
 import type {
   ComItemType,
   ComponentEntryType,
@@ -14,6 +14,10 @@ import { FreeRender } from '@free-code/components';
 import type { ComponentLoader, ComponentConfig } from '@free-code/components';
 import { ThemeProvider } from '@free-code/ui/src/Themes/ThemeProvider';
 import { usePageStore, useDictStore } from '@free-code/store';
+import { useRuntimeSort } from './runtime-sort/useRuntimeSort';
+
+// 关闭的页面不加载抽屉：入口只有开启排序的页面才需要
+const RuntimeSortDock = defineAsyncComponent(() => import('./runtime-sort/RuntimeSortDock'));
 
 export default defineComponent({
   props: {
@@ -39,9 +43,32 @@ export default defineComponent({
     baseTokens: { type: Object as PropType<Partial<Record<string, string>>>, default: undefined },
     applyThemeToRoot: { type: Boolean, default: true },
     effectsEnabled: { type: Boolean, default: true },
+    /** 页面身份 + 环境拼成本地覆盖的存储 key；缺 pageId 时只做内存调整 */
+    pageId: { type: String, default: undefined },
+    pageEnv: { type: String, default: undefined },
   },
   setup(props) {
     const pageStore = usePageStore();
+    const runtimeSort = useRuntimeSort({
+      get elements() {
+        return props.elements;
+      },
+      get elementsMap() {
+        return props.elementsMap;
+      },
+      get config() {
+        return props.config;
+      },
+      get pageId() {
+        return props.pageId;
+      },
+      get pageEnv() {
+        return props.pageEnv;
+      },
+      get registry() {
+        return props.registry;
+      },
+    });
     if (props.module?.id) pageStore.setModuleContext(String(props.module.id), props.module);
     pageStore.setConfigProps(props.config?.props || {});
     if (props.variables.length) pageStore.setVariables(props.variables);
@@ -50,7 +77,7 @@ export default defineComponent({
       void useDictStore().resolveReferences(props.dicts);
     }
     watchEffect(() => {
-      pageStore.setElements(props.elements, props.elementsMap);
+      pageStore.setElements(runtimeSort.layoutElements.value, runtimeSort.layoutElementsMap.value);
     });
 
     return () => (
@@ -62,8 +89,8 @@ export default defineComponent({
         applyToRoot={props.applyThemeToRoot}
       >
         <FreeRender
-          elements={props.elements}
-          elementsMap={props.elementsMap}
+          elements={runtimeSort.layoutElements.value}
+          elementsMap={runtimeSort.layoutElementsMap.value}
           registry={props.registry}
           effectsEnabled={props.effectsEnabled}
           renderThemeScope={(styleSetId, content, key) => (
@@ -72,6 +99,20 @@ export default defineComponent({
             </ThemeProvider>
           )}
         />
+        {runtimeSort.enabled.value && runtimeSort.outline.value.hasSortableList ? (
+          <RuntimeSortDock
+            key={`${props.pageId ?? ''}:${props.pageEnv ?? ''}`}
+            scope={runtimeSort.scope.value}
+            outline={runtimeSort.outline.value}
+            status={runtimeSort.status.value}
+            canUndo={runtimeSort.canUndo.value}
+            hasOverride={runtimeSort.hasOverride.value}
+            moveElement={runtimeSort.moveElement}
+            moveByOffset={runtimeSort.moveByOffset}
+            undo={runtimeSort.undo}
+            reset={runtimeSort.reset}
+          />
+        ) : null}
       </ThemeProvider>
     );
   },

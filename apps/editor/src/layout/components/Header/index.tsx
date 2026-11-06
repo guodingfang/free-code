@@ -5,6 +5,7 @@ import { useEditorStore, usePageStore } from '@free-code/store';
 import BrandSection from './components/BrandSection';
 import PageStats from './components/PageStats';
 import HeaderActions from './components/HeaderActions';
+import PublishDialog from './components/PublishDialog';
 import AiAssistantDialog from '@/ai/assistant/AiAssistantDialog';
 import AiDiagnoseAssistant from '@/ai/diagnose/AiDiagnoseAssistant';
 import type { DiagnoseTarget } from '@/ai/diagnose/AiDiagnoseAssistant';
@@ -20,7 +21,19 @@ import { headerClass } from './styles';
 export default defineComponent({
   name: 'EditorHeader',
   setup() {
-    const { pageId, saving, publishing, previewEnvs, handleSave, handlePublish, handlePreview } = usePageActions();
+    const {
+      pageId,
+      saving,
+      publishing,
+      publishDialogVisible,
+      previewEnvs,
+      envPointers,
+      latestVersion,
+      handleSave,
+      openPublishDialog,
+      handlePublish,
+      handlePreview,
+    } = usePageActions();
     const pageStore = usePageStore();
     const editorStore = useEditorStore();
     // 样式集目录与画布 / 左栏共用同一个请求缓存，不会额外打接口
@@ -87,10 +100,18 @@ export default defineComponent({
             previewEnvs={previewEnvs.value}
             onPreview={handlePreview}
             onSave={handleSave}
-            onPublish={handlePublish}
+            onPublish={openPublishDialog}
             onOpenAssistant={() => (assistantVisible.value = true)}
           />
         </header>
+        <PublishDialog
+          modelValue={publishDialogVisible.value}
+          onUpdate:modelValue={(value: boolean) => (publishDialogVisible.value = value)}
+          version={latestVersion.value}
+          envPointers={envPointers.value}
+          loading={publishing.value}
+          onConfirm={handlePublish}
+        />
         <AiAssistantDialog
           modelValue={assistantVisible.value}
           onUpdate:modelValue={(value: boolean) => (assistantVisible.value = value)}

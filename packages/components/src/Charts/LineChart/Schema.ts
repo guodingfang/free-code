@@ -24,7 +24,7 @@ export default {
       key: 'dataField',
       rendererName: 'ResponseFieldSelect',
       props: { field: 'dataField' },
-      help: '接口返回中承载数据数组的字段名：X 轴与系列数值都取自这个数组。示例：返回 { "list": [...] } 时选 list。',
+      help: '先在「数据」页签绑定接口。接口返回中承载数据数组的字段名：X 轴与系列数值都取自这个数组，如返回 { "list": [...] } 时选 list。',
     },
     {
       type: 'function',
@@ -52,11 +52,8 @@ export default {
       legendPosition: 'top',
       dataField: '',
       xField: '',
-      xAxis: 'Mon, Tue, Wed, Thu, Fri',
-      series: [
-        { name: '销量', data: [120, 200, 150, 80, 70] },
-        { name: '利润', data: [30, 60, 20, 40, 25], color: 'var(--success-color)' },
-      ],
+      xAxis: '',
+      series: [],
     },
     style: { height: '300px', backgroundColor: 'var(--background-color)' },
   },

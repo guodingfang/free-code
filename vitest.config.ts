@@ -9,6 +9,11 @@ export default defineConfig({
       axios: fileURLToPath(new URL('./packages/utils/node_modules/axios/index.js', import.meta.url)),
       // 同理：测试与 @free-code/store 必须命中同一个 pinia 实例，activePinia 才互通
       pinia: fileURLToPath(new URL('./packages/store/node_modules/pinia/dist/pinia.js', import.meta.url)),
+      // 测试里直接 import 'vue' 时根目录解析不到；与源码共用同一份实现，
+      // reactive / effect 才和被测模块共享同一个响应式系统
+      vue: fileURLToPath(
+        new URL('./packages/components/node_modules/vue/dist/vue.runtime.esm-bundler.js', import.meta.url),
+      ),
     },
   },
   test: {

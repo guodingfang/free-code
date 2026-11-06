@@ -7,7 +7,7 @@ import type { AiChatPromptItem, AiChatWelcome } from '@free-code/ai';
 
 export const aiAssistantWelcome: AiChatWelcome = {
   title: '你好，我是 AI 页面助手',
-  description: '描述你想搭建或调整的内容，我会生成页面结构；确认变更摘要后再应用到画布。',
+  description: '描述你想搭建或调整的内容，我会先给出实施规划；确认后生成页面，校验通过再应用到画布。',
 };
 
 export const aiAssistantPrompts: AiChatPromptItem[] = [

@@ -1,13 +1,14 @@
 import { defineComponent, onMounted, ref } from 'vue';
-import { ElMessage, ElMessageBox, ElTag } from 'element-plus';
+import { ElTag } from 'element-plus';
 import Plus from '~icons/lucide/plus';
 import Users from '~icons/lucide/users';
 import type { RoleItem, UserItem } from '@free-code/types';
 import { deleteUserApi, getRoleListApi, getUserListApi } from '@/api';
 import type { ITableColumn } from '@free-code/plugins/vxe-grid';
 import { Button } from '@free-code/ui';
-import { DateTimeText, ListPage, MutedText, RowTitle, useListQuery } from '@/components/list';
+import { DateTimeText, ListPage, RowActions, RowTitle, TagList, useListQuery } from '@/components/list';
 import EmptyState from '@/components/EmptyState';
+import { confirmAndRemove } from '@/utils/confirm';
 import UserFormDialog from './components/UserFormDialog';
 import ResetPasswordDialog from './components/ResetPasswordDialog';
 
@@ -52,22 +53,12 @@ export default defineComponent({
       resetVisible.value = true;
     };
 
-    const handleDelete = async (row: UserItem) => {
-      try {
-        await ElMessageBox.confirm(`确定删除用户「${row.nickname || row.username}」吗？`, '删除确认', {
-          type: 'warning',
-        });
-      } catch {
-        return;
-      }
-      try {
-        await deleteUserApi(row.id);
-        ElMessage.success('已删除');
-        userList.load();
-      } catch {
-        // 传输层错误已由 errorMessageResponseInterceptor 提示
-      }
-    };
+    const handleDelete = (row: UserItem) =>
+      confirmAndRemove({
+        message: `确定删除用户「${row.nickname || row.username}」吗？`,
+        remove: () => deleteUserApi(row.id),
+        onSuccess: userList.load,
+      });
 
     onMounted(async () => {
       try {
@@ -95,20 +86,7 @@ export default defineComponent({
         onPageChange={userList.changePage}
         cellSlots={{
           username: ({ row }: any) => <RowTitle icon={Users} title={row.username} subtitle={row.nickname} />,
-          roles: ({ row }: any) => {
-            const names = roleNames(row.roleIds ?? []);
-            return names.length ? (
-              <span class="flex flex-wrap items-center gap-1">
-                {names.map((name) => (
-                  <ElTag key={name} size="small" type="primary">
-                    {name}
-                  </ElTag>
-                ))}
-              </span>
-            ) : (
-              <MutedText value="未分配" />
-            );
-          },
+          roles: ({ row }: any) => <TagList values={roleNames(row.roleIds ?? [])} emptyText="未分配" />,
           status: ({ row }: any) =>
             row.status === 1 ? (
               <ElTag type="success" size="small">
@@ -121,17 +99,13 @@ export default defineComponent({
             ),
           createdAt: ({ row }: any) => <DateTimeText value={row.createdAt} />,
           action: ({ row }: any) => (
-            <span class="inline-flex items-center gap-3">
-              <Button size="small" link type="primary" onClick={() => openEdit(row)}>
-                编辑
-              </Button>
-              <Button size="small" link type="warning" onClick={() => openReset(row)}>
-                重置密码
-              </Button>
-              <Button size="small" link type="danger" onClick={() => handleDelete(row)}>
-                删除
-              </Button>
-            </span>
+            <RowActions
+              actions={[
+                { key: 'edit', label: '编辑', onClick: () => openEdit(row) },
+                { key: 'reset', label: '重置密码', type: 'warning', onClick: () => openReset(row) },
+                { key: 'remove', label: '删除', type: 'danger', onClick: () => handleDelete(row) },
+              ]}
+            />
           ),
           empty: () => <EmptyState description="暂无用户" hint="点击「新建用户」创建系统账号" />,
         }}

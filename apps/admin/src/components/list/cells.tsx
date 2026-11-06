@@ -13,6 +13,7 @@ import {
   mutedClass,
   rowIconClass,
   rowMainClass,
+  tagListClass,
 } from './styles';
 
 /** 行首标题：图标块 + 主信息 + 次要标识（编码 / ID），长列表里先看图标再认名字 */
@@ -156,6 +157,48 @@ export const ChipText = defineComponent({
       ) : (
         <span class={mutedClass}>—</span>
       );
+  },
+});
+
+/**
+ * 多值标签组（模块归属、角色、维度）：空值可按页渲染成 info 标签或弱化文本；
+ * `max` 用于窄列，超出部分折成「+N」，完整内容交给行详情。
+ */
+export const TagList = defineComponent({
+  name: 'AdminTagList',
+  props: {
+    values: { type: Array as PropType<string[]>, default: () => [] },
+    type: { type: String as PropType<'primary' | 'info' | 'success' | 'warning' | 'danger'>, default: 'primary' },
+    max: { type: Number, default: 0 },
+    /** 空值时渲染的 info 标签文案，如「全局」 */
+    emptyTag: { type: String, default: '' },
+    /** 空值时渲染的弱化文本，如「未分配」 */
+    emptyText: { type: String, default: '' },
+  },
+  setup(props) {
+    return () => {
+      if (!props.values.length) {
+        return props.emptyTag ? (
+          <ElTag size="small" type="info">
+            {props.emptyTag}
+          </ElTag>
+        ) : (
+          <MutedText value={props.emptyText} />
+        );
+      }
+      const visible = props.max > 0 ? props.values.slice(0, props.max) : props.values;
+      const rest = props.values.length - visible.length;
+      return (
+        <span class={tagListClass}>
+          {visible.map((value) => (
+            <ElTag key={value} size="small" type={props.type}>
+              {value}
+            </ElTag>
+          ))}
+          {rest > 0 ? <span class="text-[11px] text-foreground-secondary">+{rest}</span> : null}
+        </span>
+      );
+    };
   },
 });
 

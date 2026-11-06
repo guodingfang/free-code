@@ -12,7 +12,9 @@ function describeRoute(to: RouteLocationNormalized): Record<string, unknown> {
 }
 
 function installRouteDebug(router: Router, base: string): void {
+  // 导航明细只在 dev 打；失败 / 异常保留在 warn / error，生产也能排查
   router.beforeEach((to, from) => {
+    if (!import.meta.env.DEV) return;
     console.info('[micro-router] 导航开始', {
       base,
       from: from.fullPath,
@@ -33,6 +35,7 @@ function installRouteDebug(router: Router, base: string): void {
       });
       return;
     }
+    if (!import.meta.env.DEV) return;
     console.info('[micro-router] 导航完成', {
       to: describeRoute(to),
       catchAll: to.matched.every((record) => record.path.includes('pathMatch')),
@@ -49,7 +52,6 @@ export function createMicroRouter(base = '/'): Router {
     history: createWebHistory(base),
     routes,
   });
-  // if (import.meta.env.DEV)
   installRouteDebug(router, base);
   return router;
 }

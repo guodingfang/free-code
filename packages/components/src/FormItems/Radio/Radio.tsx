@@ -4,7 +4,7 @@ import { BaseComponent } from '../../Abstract';
 import { ElRadio, ElRadioButton, ElRadioGroup, ElFormItem } from 'element-plus';
 import { useFieldValue } from '../useFieldValue';
 
-export default defineComponent<ComponentType & { componentRef: any; onChange?: Function }>({
+export default defineComponent<ComponentType & { componentRef: any; onChange?: (...args: any[]) => any }>({
   props: { ...BaseComponent.props, onChange: Function },
   setup(props) {
     const model = useFieldValue(() => props.config);

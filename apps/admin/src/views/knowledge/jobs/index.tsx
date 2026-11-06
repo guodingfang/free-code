@@ -9,7 +9,16 @@ import RefreshCw from '~icons/lucide/refresh-cw';
 import TriangleAlert from '~icons/lucide/triangle-alert';
 import { getJobListApi, type JobItem } from '@/api';
 import { Button } from '@free-code/ui';
-import { DateTimeText, ListPage, MutedText, PlainText, RowTitle, StatusTag, useListQuery } from '@/components/list';
+import {
+  DateTimeText,
+  ListPage,
+  MutedText,
+  PlainText,
+  RowActions,
+  RowTitle,
+  StatusTag,
+  useListQuery,
+} from '@/components/list';
 import { useModuleOptions } from '@/composables/useModuleOptions';
 import { JOB_STATUS_LABEL, JOB_STATUS_TAG, JOB_TYPE_LABEL, jobColumns } from '../constants';
 import { formatDuration } from './utils';
@@ -95,8 +104,7 @@ export default defineComponent({
         pagination={jobList.pagination}
         pageSizes={[20, 50, 100]}
         onPageChange={jobList.changePage}
-        rowClassName={() => 'cursor-pointer'}
-        gridEvents={{ onCellClick: ({ row }: { row: JobItem }) => openDetail(row) }}
+        onRowClick={openDetail}
         cellSlots={{
           jobType: ({ row }: any) => {
             const statusChip = STATUS_CHIP[row.status];
@@ -132,19 +140,7 @@ export default defineComponent({
           startedAt: ({ row }: any) => <DateTimeText value={row.startedAt} />,
           finishedAt: ({ row }: any) => <DateTimeText value={row.finishedAt} />,
           action: ({ row }: any) => (
-            <span class="inline-flex items-center gap-3">
-              <Button
-                size="small"
-                link
-                type="primary"
-                onClick={(event: MouseEvent) => {
-                  event.stopPropagation();
-                  openDetail(row);
-                }}
-              >
-                详情
-              </Button>
-            </span>
+            <RowActions actions={[{ key: 'detail', label: '详情', onClick: () => openDetail(row) }]} />
           ),
         }}
       >

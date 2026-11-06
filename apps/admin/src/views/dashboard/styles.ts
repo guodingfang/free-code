@@ -126,3 +126,30 @@ export const statusPercentClass = 'w-10 shrink-0 text-right text-[11px] tabular-
 /** 操作动态的行首头像：取操作人首字，替掉一整列纯文本 */
 export const listAvatarClass =
   'flex size-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[10px] font-semibold uppercase text-primary';
+
+/**
+ * 组件资产 / 知识库面板：顶部是分类摘要，下方是最近维护的条目。
+ * 与页面状态分布共用「数字 → 比例条 → 明细」的阅读顺序，但排得更紧凑，避免看板继续变长。
+ */
+export const panelStackClass = 'flex flex-col gap-4';
+export const assetTotalClass = 'flex items-baseline gap-1.5';
+export const assetTotalValueClass = 'text-[28px] font-semibold leading-8 tabular-nums text-foreground-emphasis';
+export const assetTotalLabelClass = 'text-xs text-foreground-secondary';
+export const categoryBarClass = 'mt-2 flex h-1.5 overflow-hidden rounded-full bg-background-active';
+export const categoryBarSegmentClass = 'h-full';
+export const miniStatGridClass = 'grid grid-cols-3 gap-2';
+export const miniStatClass =
+  'flex min-w-0 flex-col rounded-lg border border-border-light bg-background-subtle px-2.5 py-2 text-left';
+export const miniStatInteractiveClass =
+  'cursor-pointer transition-colors hover:border-primary/30 hover:bg-background-hover focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary';
+export const miniStatLabelClass =
+  'flex min-w-0 items-center gap-1.5 truncate text-[11px] leading-4 text-foreground-secondary';
+export const miniStatDotClass = 'size-1.5 shrink-0 rounded-full';
+export const miniStatValueRowClass = 'mt-0.5 flex items-baseline gap-1';
+export const miniStatValueClass = 'text-[18px] font-semibold leading-6 tabular-nums text-foreground-emphasis';
+export const miniStatUnitClass = 'text-[11px] leading-4 text-foreground-secondary';
+export const miniStatPercentClass = 'ml-auto text-[11px] leading-4 tabular-nums text-foreground-secondary';
+export const listSectionClass = 'flex flex-col gap-1.5';
+export const listSectionTitleClass = 'text-[11px] font-medium leading-4 text-foreground-secondary';
+export const listIconClass =
+  'flex size-6 shrink-0 items-center justify-center rounded-base bg-background-subtle text-foreground-secondary';

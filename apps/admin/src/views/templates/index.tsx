@@ -1,14 +1,14 @@
 import { defineComponent } from 'vue';
-import { ElMessage, ElMessageBox } from 'element-plus';
+import { ElMessage } from 'element-plus';
 import Download from '~icons/lucide/download';
 import LayoutTemplate from '~icons/lucide/layout-template';
 import Trash2 from '~icons/lucide/trash-2';
 import type { TemplateItem } from '@free-code/types';
 import { getTemplateListApi, deleteTemplateApi, createPageFromTemplateApi } from '@/api';
 import type { ITableColumn } from '@free-code/plugins/vxe-grid';
-import { Button } from '@free-code/ui';
-import { ClampText, DateTimeText, ListPage, MutedText, RowTitle, useListQuery } from '@/components/list';
+import { ClampText, DateTimeText, ListPage, MutedText, RowActions, RowTitle, useListQuery } from '@/components/list';
 import EmptyState from '@/components/EmptyState';
+import { confirmAndRemove } from '@/utils/confirm';
 import { openEditor } from '@/utils/open';
 
 const columns: ITableColumn[] = [
@@ -37,20 +37,12 @@ export default defineComponent({
       }
     };
 
-    const handleDelete = async (row: TemplateItem) => {
-      try {
-        await ElMessageBox.confirm(`确定删除模板「${row.name}」吗？`, '删除确认', { type: 'warning' });
-      } catch {
-        return;
-      }
-      try {
-        await deleteTemplateApi(row.id);
-        ElMessage.success('已删除');
-        templateList.load();
-      } catch {
-        /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
-      }
-    };
+    const handleDelete = (row: TemplateItem) =>
+      confirmAndRemove({
+        message: `确定删除模板「${row.name}」吗？`,
+        remove: () => deleteTemplateApi(row.id),
+        onSuccess: templateList.load,
+      });
 
     return () => (
       <ListPage
@@ -75,16 +67,12 @@ export default defineComponent({
             row.author ? <span class="text-[12px] text-foreground">{row.author}</span> : <MutedText />,
           createdAt: ({ row }: any) => <DateTimeText value={row.createdAt} />,
           action: ({ row }: any) => (
-            <span class="inline-flex items-center gap-3">
-              <Button size="small" link type="primary" onClick={() => handleCreatePage(row)}>
-                <Download />
-                用模板建页面
-              </Button>
-              <Button size="small" link type="danger" onClick={() => handleDelete(row)}>
-                <Trash2 />
-                删除
-              </Button>
-            </span>
+            <RowActions
+              actions={[
+                { key: 'create', label: '用模板建页面', icon: Download, onClick: () => handleCreatePage(row) },
+                { key: 'remove', label: '删除', icon: Trash2, type: 'danger', onClick: () => handleDelete(row) },
+              ]}
+            />
           ),
           empty: () => (
             <EmptyState description="暂无页面模板" hint="在页面管理中对「已发布」页面存模板后，这里会出现" />

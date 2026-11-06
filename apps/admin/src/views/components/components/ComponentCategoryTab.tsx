@@ -1,4 +1,4 @@
-import { defineComponent, h } from 'vue';
+import { defineComponent } from 'vue';
 import type { Component } from 'vue';
 import Boxes from '~icons/lucide/boxes';
 import Pencil from '~icons/lucide/pencil';
@@ -16,9 +16,9 @@ import {
   ListFilters,
   ListPanel,
   ListTable,
+  RowActions,
   RowTitle,
   StatusTag,
-  cellActionClass,
   countChipClass,
   countChipValueClass,
 } from '@/components/list';
@@ -134,22 +134,25 @@ function createComponentCategoryTab(category: ComponentCategory) {
                           ),
                           updatedAt: ({ row }: any) => <DateTimeText value={row.updatedAt} />,
                           action: ({ row }: any) => (
-                            <span class={cellActionClass}>
-                              <Button size="small" link type="primary" onClick={() => components.openEdit(row)}>
-                                <Pencil />
-                                编辑
-                              </Button>
-                              {components.statusActions(row).map((item) => (
-                                <Button size="small" link type={item.type} onClick={item.action}>
-                                  {h(STATUS_ACTION_ICONS[item.key] ?? Pencil)}
-                                  {item.label}
-                                </Button>
-                              ))}
-                              <Button size="small" link type="danger" onClick={() => components.handleDelete(row)}>
-                                <Trash2 />
-                                删除
-                              </Button>
-                            </span>
+                            <RowActions
+                              actions={[
+                                { key: 'edit', label: '编辑', icon: Pencil, onClick: () => components.openEdit(row) },
+                                ...components.statusActions(row).map((item) => ({
+                                  key: item.key,
+                                  label: item.label,
+                                  icon: STATUS_ACTION_ICONS[item.key] ?? Pencil,
+                                  type: item.type,
+                                  onClick: item.action,
+                                })),
+                                {
+                                  key: 'remove',
+                                  label: '删除',
+                                  icon: Trash2,
+                                  type: 'danger' as const,
+                                  onClick: () => components.handleDelete(row),
+                                },
+                              ]}
+                            />
                           ),
                           empty: () => <EmptyState description={`暂无${categoryLabel}`} hint={emptyHint} />,
                         }}

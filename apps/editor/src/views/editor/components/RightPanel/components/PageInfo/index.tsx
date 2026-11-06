@@ -28,7 +28,9 @@ export default defineComponent({
     onMounted(async () => {
       try {
         systemSettings.value = await getSettingsApi();
-      } catch {}
+      } catch {
+        // 设置接口失败不影响页面信息展示，保留默认值
+      }
     });
 
     return () => (

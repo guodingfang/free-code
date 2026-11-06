@@ -3,13 +3,14 @@ import { useRouter } from 'vue-router';
 import { ElTag } from 'element-plus';
 import FileStack from '~icons/lucide/file-stack';
 import FileText from '~icons/lucide/file-text';
+import Pencil from '~icons/lucide/pencil';
 import Plus from '~icons/lucide/plus';
 import Rocket from '~icons/lucide/rocket';
 import Settings2 from '~icons/lucide/settings-2';
 import Trash2 from '~icons/lucide/trash-2';
 import { PAGE_ENV_LABELS } from '@free-code/types';
 import { Button } from '@free-code/ui';
-import { ListPage, DateTimeText, MutedText, RowTitle, StatusTag } from '@/components/list';
+import { ListPage, DateTimeText, MutedText, RowActions, RowTitle, StatusTag } from '@/components/list';
 import EmptyState from '@/components/EmptyState';
 import { openEditor } from '@/utils/open';
 import NewPageDialog from './components/NewPageDialog';
@@ -78,20 +79,27 @@ export default defineComponent({
             );
           },
           action: ({ row }: any) => (
-            <span class="inline-flex items-center gap-3">
-              <Button size="small" link type="primary" onClick={() => pageList.openDetail(row)}>
-                <Settings2 />
-                配置
-              </Button>
-              <Button size="small" link type="success" onClick={() => pageList.openPublish(row)}>
-                <Rocket />
-                发布
-              </Button>
-              <Button size="small" link type="danger" v-auth="'pages.delete'" onClick={() => pageList.remove(row)}>
-                <Trash2 />
-                删除
-              </Button>
-            </span>
+            <RowActions
+              actions={[
+                { key: 'edit', label: '编辑', icon: Pencil, onClick: () => openEditor(row.id) },
+                { key: 'config', label: '配置', icon: Settings2, onClick: () => pageList.openDetail(row) },
+                {
+                  key: 'publish',
+                  label: '发布',
+                  icon: Rocket,
+                  type: 'success',
+                  onClick: () => pageList.openPublish(row),
+                },
+                {
+                  key: 'remove',
+                  label: '删除',
+                  icon: Trash2,
+                  type: 'danger',
+                  auth: 'pages.delete',
+                  onClick: () => pageList.remove(row),
+                },
+              ]}
+            />
           ),
           createdAt: ({ row }: any) => <DateTimeText value={row.createdAt} />,
           updatedAt: ({ row }: any) => <DateTimeText value={row.updatedAt} />,

@@ -209,7 +209,11 @@ export default defineComponent({
       };
     };
 
-    onBeforeUnmount(stopListeningOutside);
+    onBeforeUnmount(() => {
+      stopListeningOutside();
+      // 父级卸载时流可能还在跑：不中断会继续消耗生成配额，结果也只会写进已销毁的 ref
+      ai.stop();
+    });
 
     /** 键盘：Esc 收起；Ctrl / ⌘ + Enter 直接生成（输入法组合中不拦截） */
     const handleKeydown = (event: Event | KeyboardEvent) => {

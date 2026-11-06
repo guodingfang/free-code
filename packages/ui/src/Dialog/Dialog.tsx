@@ -260,6 +260,8 @@ export const Dialog = defineComponent({
       </ElDialog>
     );
   },
+  // DefineComponent 的占位泛型只能用 {}，这里是有意为之
+  // eslint-disable-next-line @typescript-eslint/no-empty-object-type
 }) as DefineComponent<DialogProps, {}, any, {}, {}, {}, {}, { 'update:modelValue': (value: boolean) => void }>;
 
 export default Dialog;

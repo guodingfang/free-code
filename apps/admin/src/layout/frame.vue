@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { useRoute } from "vue-router";
-import { ref, unref, watch, onMounted, nextTick } from "vue";
+import { useRoute } from 'vue-router';
+import { ref, unref, watch, onMounted, nextTick } from 'vue';
 
 defineOptions({
-  name: "LayFrame"
+  name: 'LayFrame',
 });
 
 const props = defineProps<{
@@ -15,7 +15,7 @@ const props = defineProps<{
 
 const loading = ref(true);
 const currentRoute = useRoute();
-const frameSrc = ref<string>("");
+const frameSrc = ref<string>('');
 const frameRef = ref<HTMLElement | null>(null);
 const fallbackTimer = ref<number | null>(null);
 
@@ -41,7 +41,7 @@ function init() {
     if (!iframe) return;
     const _frame = iframe as any;
     if (_frame.attachEvent) {
-      _frame.attachEvent("onload", hideLoading);
+      _frame.attachEvent('onload', hideLoading);
     } else {
       iframe.onload = hideLoading;
     }
@@ -52,12 +52,8 @@ let isRedirect = false;
 
 watch(
   () => currentRoute.fullPath,
-  path => {
-    if (
-      currentRoute.name === "Redirect" &&
-      props.frameInfo?.fullPath &&
-      path.includes(props.frameInfo.fullPath)
-    ) {
+  (path) => {
+    if (currentRoute.name === 'Redirect' && props.frameInfo?.fullPath && path.includes(props.frameInfo.fullPath)) {
       isRedirect = true;
       loading.value = true;
       return;
@@ -66,7 +62,7 @@ watch(
       loading.value = true;
       clearFallbackTimer();
       const url = new URL(props.frameInfo.frameSrc, window.location.origin);
-      const joinChar = url.search ? "&" : "?";
+      const joinChar = url.search ? '&' : '?';
       frameSrc.value = `${props.frameInfo.frameSrc}${joinChar}t=${Date.now()}`;
       fallbackTimer.value = window.setTimeout(() => {
         if (loading.value) {
@@ -76,7 +72,7 @@ watch(
       isRedirect = false;
     }
   },
-  { immediate: true }
+  { immediate: true },
 );
 
 onMounted(() => {

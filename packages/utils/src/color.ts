@@ -1,5 +1,4 @@
 export const hexToRgb = (text: any): number[] | null => {
-  let hexs: any = '';
   const pattern = /^#?[0-9A-Fa-f]{6}$/;
   if (!pattern.test(text)) {
     console.warn(`Invalid hex color: ${text}`);
@@ -7,7 +6,7 @@ export const hexToRgb = (text: any): number[] | null => {
   }
   text = text.replace('#', '');
 
-  hexs = text.match(/../g);
+  const hexs: any = text.match(/../g) ?? [];
 
   for (let index = 0; index < 3; index++) hexs[index] = parseInt(hexs[index], 16);
   return hexs;
@@ -59,7 +58,11 @@ const parseColorToRgb = (color: string): number[] | null => {
   const hexMatch = value.match(/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/);
   if (hexMatch) {
     let hex = hexMatch[1];
-    if (hex.length === 3) hex = hex.split('').map((char) => char + char).join('');
+    if (hex.length === 3)
+      hex = hex
+        .split('')
+        .map((char) => char + char)
+        .join('');
     return [parseInt(hex.slice(0, 2), 16), parseInt(hex.slice(2, 4), 16), parseInt(hex.slice(4, 6), 16)];
   }
 

@@ -11,7 +11,7 @@ export default {
       key: 'dataField',
       rendererName: 'ResponseFieldSelect',
       props: { field: 'dataField' },
-      help: '接口返回中承载数据数组的字段名：表格的行、图表系列的数值与 X 轴都取自这个数组。示例：返回 { "list": [...] } 时选 list。',
+      help: '先在「数据」页签绑定接口。接口返回中承载数据数组的字段名：图表系列的数值与 X 轴都取自这个数组，如返回 { "list": [...] } 时选 list。',
     },
     {
       type: 'function',
@@ -43,7 +43,7 @@ export default {
       showZoom: true,
       showTooltip: true,
       showMark: false,
-      xAxis: '1月, 2月, 3月, 4月, 5月',
+      xAxis: '',
       xField: '',
       dataField: '',
       configField: '',

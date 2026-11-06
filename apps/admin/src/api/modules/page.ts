@@ -46,7 +46,7 @@ export namespace PageApi {
   }
 
   /** 请求体即 PageListQuery，字段与快照 PageListDTO 完全一致（含 moduleId）；回收站 = deleted: true */
-  export interface ListQuery extends PageListQuery {}
+  export type ListQuery = PageListQuery;
 
   /** 后端 publish 返回发布后的聚合快照（与 `/pages/published` 同形），页面元信息只保证 `page.version` */
   export interface PublishVO {

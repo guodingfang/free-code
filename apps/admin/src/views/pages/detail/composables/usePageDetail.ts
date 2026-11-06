@@ -1,6 +1,6 @@
 import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { ElMessage, ElMessageBox } from 'element-plus';
+import { ElMessage } from 'element-plus';
 import type {
   ComItemType,
   ModuleItem,
@@ -30,6 +30,7 @@ import {
   softDeletePageApi,
 } from '@/api';
 import { openEditor, openPreview } from '@/utils/open';
+import { confirmAction, confirmDanger } from '@/utils/confirm';
 import { recallPageMeta, rememberPageMeta } from '../../pageMetaCache';
 import { resolveEnvPointers } from '../../envPointers';
 import { STYLE_SET_FOLLOW_MODULE_HINT, STYLE_SET_NONE_HINT } from '../constants';
@@ -307,17 +308,13 @@ export function usePageDetail(pageId: string) {
   /** env 缺省 = 下线全部环境（影响面最大，由调用方做更重的二次确认） */
   const offline = async (env?: PageEnv) => {
     const envLabel = env ? PAGE_ENV_LABELS[env] : '';
-    try {
-      await ElMessageBox.confirm(
-        env
-          ? `确定将页面从「${envLabel}」环境下线吗？其它环境不受影响。`
-          : '确定下线全部环境吗？页面将变为「已下线」，所有访客都无法访问。',
-        '下线确认',
-        { confirmButtonText: '下线', cancelButtonText: '取消', type: 'warning' },
-      );
-    } catch {
-      return; // 用户取消
-    }
+    const confirmed = await confirmDanger(
+      env
+        ? `确定将页面从「${envLabel}」环境下线吗？其它环境不受影响。`
+        : '确定下线全部环境吗？页面将变为「已下线」，所有访客都无法访问。',
+      { title: '下线确认', confirmText: '下线' },
+    );
+    if (!confirmed) return; // 用户取消
     publishing.value = true;
     try {
       const updated = await offlinePageApi(pageId, env);
@@ -381,13 +378,8 @@ export function usePageDetail(pageId: string) {
   };
 
   const remove = async () => {
-    try {
-      await ElMessageBox.confirm(`确定删除页面「${pageName.value}」吗？删除后可在回收站恢复。`, '删除确认', {
-        type: 'warning',
-      });
-    } catch {
-      return;
-    }
+    const confirmed = await confirmDanger(`确定删除页面「${pageName.value}」吗？删除后可在回收站恢复。`);
+    if (!confirmed) return;
     try {
       await softDeletePageApi(pageId);
     } catch {
@@ -446,13 +438,11 @@ export function usePageDetail(pageId: string) {
   };
 
   const rollback = async (record: PageVersionRecord) => {
-    try {
-      await ElMessageBox.confirm(`确定回滚到 v${record.version} 吗？将覆盖当前工作副本并置为草稿。`, '版本回滚', {
-        type: 'warning',
-      });
-    } catch {
-      return;
-    }
+    const confirmed = await confirmAction(`确定回滚到 v${record.version} 吗？将覆盖当前工作副本并置为草稿。`, {
+      title: '版本回滚',
+      confirmText: '回滚',
+    });
+    if (!confirmed) return;
     try {
       await rollbackPageApi(pageId, record.version);
       // 回滚响应形状未核实，不拿它覆盖 meta；但状态必然回到草稿

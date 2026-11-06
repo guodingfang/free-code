@@ -1,9 +1,9 @@
 import { ref } from 'vue';
-import { ElMessage, ElMessageBox } from 'element-plus';
 import type { ModuleVariable, ModuleVariableType } from '@free-code/types';
 import { deleteVariableApi, getVariableListApi } from '@/api';
 import { useListQuery } from '@/components/list';
 import { useModuleOptions } from '@/composables/useModuleOptions';
+import { confirmAndRemove } from '@/utils/confirm';
 import type { VariableRowActions } from '../types';
 
 /** 模块变量列表：分页、搜索、模块选项与增删改入口 */
@@ -31,20 +31,12 @@ export const useVariableList = () => {
     dialogVisible.value = true;
   };
 
-  const handleDelete = async (row: ModuleVariable) => {
-    try {
-      await ElMessageBox.confirm(`确定删除模块变量「${row.name}」吗？`, '删除确认', { type: 'warning' });
-    } catch {
-      return;
-    }
-    try {
-      await deleteVariableApi(row.id);
-      ElMessage.success('已删除');
-      variableQuery.load();
-    } catch {
-      /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
-    }
-  };
+  const handleDelete = (row: ModuleVariable) =>
+    confirmAndRemove({
+      message: `确定删除模块变量「${row.name}」吗？`,
+      remove: () => deleteVariableApi(row.id),
+      onSuccess: variableQuery.load,
+    });
 
   const actions: VariableRowActions = {
     create: openCreate,

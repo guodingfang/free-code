@@ -2,9 +2,7 @@ import type { ModuleVariableType } from '@free-code/types';
 import type { ITableColumn } from '@free-code/plugins/vxe-grid';
 import { VARIABLE_TYPE_LABEL } from '@free-code/utils';
 
-export const STATUS_LABEL: Record<string, string> = { enabled: '启用', disabled: '停用' };
-
-export const STATUS_TAG: Record<string, 'success' | 'info'> = { enabled: 'success', disabled: 'info' };
+export { ENABLED_STATUS_LABEL as STATUS_LABEL, ENABLED_STATUS_TAG as STATUS_TAG } from '@/constants/status';
 
 export const VALUE_TYPE_LABEL = VARIABLE_TYPE_LABEL;
 

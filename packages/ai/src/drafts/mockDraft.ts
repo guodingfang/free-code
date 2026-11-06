@@ -99,7 +99,7 @@ export function normalizeMockDraft(raw: unknown): AiDraftParseResult {
   if (value === undefined) {
     return { value: null, error: 'AI 结果里没有可用的 Mock 数据（需要 JSON 对象或数组）' };
   }
-  let size = 0;
+  let size: number;
   try {
     size = JSON.stringify(value)?.length || 0;
   } catch {

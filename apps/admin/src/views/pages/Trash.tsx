@@ -1,6 +1,6 @@
 import { defineComponent } from 'vue';
 import { useRouter } from 'vue-router';
-import { ElMessage, ElMessageBox } from 'element-plus';
+import { ElMessage } from 'element-plus';
 import Back from '~icons/lucide/arrow-left';
 import Trash2 from '~icons/lucide/trash-2';
 import RefreshLeft from '~icons/lucide/rotate-ccw';
@@ -8,9 +8,9 @@ import type { PageMeta } from '@free-code/types';
 import { getPageListApi, restorePageApi, hardDeletePageApi } from '@/api';
 import type { ITableColumn } from '@free-code/plugins/vxe-grid';
 import { Button } from '@free-code/ui';
-import { DateTimeText, ListPage, StatusTag, useListQuery } from '@/components/list';
-
-const STATUS_LABEL: Record<string, string> = { draft: '草稿', published: '已发布', offline: '已下线' };
+import { DateTimeText, ListPage, RowActions, StatusTag, useListQuery } from '@/components/list';
+import { confirmAndRemove } from '@/utils/confirm';
+import { STATUS_LABEL } from './constants';
 
 const columns: ITableColumn[] = [
   { field: 'name', title: '页面名称', minWidth: 180, align: 'left' },
@@ -41,23 +41,16 @@ export default defineComponent({
       }
     };
 
-    const handleHardDelete = async (row: PageMeta) => {
-      try {
-        await ElMessageBox.confirm(`彻底删除「${row.name}」后不可恢复，确定继续吗？`, '彻底删除', {
-          type: 'error',
-          confirmButtonText: '彻底删除',
-        });
-      } catch {
-        return;
-      }
-      try {
-        await hardDeletePageApi(row.id);
-        ElMessage.success('已彻底删除');
-        trashList.load();
-      } catch {
-        /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
-      }
-    };
+    const handleHardDelete = (row: PageMeta) =>
+      confirmAndRemove({
+        message: `彻底删除「${row.name}」后不可恢复，确定继续吗？`,
+        title: '彻底删除',
+        type: 'error',
+        confirmText: '彻底删除',
+        successMessage: '已彻底删除',
+        remove: () => hardDeletePageApi(row.id),
+        onSuccess: trashList.load,
+      });
 
     return () => (
       <ListPage
@@ -79,16 +72,24 @@ export default defineComponent({
           status: ({ row }: any) => <StatusTag value={row.status} labels={STATUS_LABEL} />,
           updatedAt: ({ row }: any) => <DateTimeText value={row.updatedAt} />,
           action: ({ row }: any) => (
-            <span class="inline-flex items-center gap-3">
-              <Button size="small" link type="success" onClick={() => handleRestore(row)}>
-                <RefreshLeft />
-                恢复
-              </Button>
-              <Button size="small" link type="danger" onClick={() => handleHardDelete(row)}>
-                <Trash2 />
-                彻底删除
-              </Button>
-            </span>
+            <RowActions
+              actions={[
+                {
+                  key: 'restore',
+                  label: '恢复',
+                  icon: RefreshLeft,
+                  type: 'success',
+                  onClick: () => handleRestore(row),
+                },
+                {
+                  key: 'remove',
+                  label: '彻底删除',
+                  icon: Trash2,
+                  type: 'danger',
+                  onClick: () => handleHardDelete(row),
+                },
+              ]}
+            />
           ),
         }}
       >

@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { fillSeriesFromRows, mapPieRows, pickAxisFromRows } from '../../packages/components/src/Charts/utils';
+import {
+  fillSeriesFromRows,
+  mapPieRows,
+  mapTinyValues,
+  pickAxisFromRows,
+  resolveApiOverlay,
+} from '../../packages/components/src/Charts/utils';
 
 describe('fillSeriesFromRows (Line/Column/Bar)', () => {
   it('maps rows for series with a field and keeps static series untouched', () => {
@@ -57,5 +63,43 @@ describe('mapPieRows', () => {
   it('returns undefined when data is not an array', () => {
     expect(mapPieRows(undefined, 'label', 'total')).toBeUndefined();
     expect(mapPieRows({ list: [] }, 'label', 'total')).toBeUndefined();
+  });
+});
+
+describe('mapTinyValues', () => {
+  it('reads the configured row field and coerces non-numbers to 0', () => {
+    expect(mapTinyValues([{ total: '12' }, { total: 8 }, { total: 'abc' }, {}], 'total')).toEqual([12, 8, 0, 0]);
+  });
+
+  it('uses numeric rows directly when the payload is already a number array', () => {
+    expect(mapTinyValues([1, '2', null], 'total')).toEqual([1, 2, 0]);
+  });
+
+  it('falls back to row.value when valueField is empty', () => {
+    expect(mapTinyValues([{ value: 5 }, { value: '6' }], '')).toEqual([5, 6]);
+  });
+
+  it('returns undefined when data is not an array', () => {
+    expect(mapTinyValues(undefined, 'total')).toBeUndefined();
+    expect(mapTinyValues({ list: [1] }, 'total')).toBeUndefined();
+  });
+});
+
+describe('resolveApiOverlay', () => {
+  it('returns null until a data source is bound', () => {
+    expect(resolveApiOverlay(undefined)).toBeNull();
+    expect(resolveApiOverlay({ props: { loading: true } })).toBeNull();
+  });
+
+  it('mirrors the injected loading / error props once bound', () => {
+    expect(resolveApiOverlay({ api: { apiId: 'a1' }, props: { loading: true } })).toEqual({
+      loading: true,
+      error: null,
+    });
+    const error = { message: 'boom' };
+    expect(resolveApiOverlay({ api: { apiId: 'a1' }, props: { loading: false, error } })).toEqual({
+      loading: false,
+      error,
+    });
   });
 });

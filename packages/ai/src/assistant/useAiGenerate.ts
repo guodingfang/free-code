@@ -1,6 +1,6 @@
 import { computed, ref, shallowRef } from 'vue';
 import { AiStreamApiError, streamAiChatEvents } from '../stream/chatStream';
-import type { AiStreamDone, AiStreamSceneRequest } from '../stream/types';
+import type { AiStreamBody, AiStreamDone } from '../stream/types';
 import { describeAvailableScenes, findAiScene, type AiSceneRule } from '../scenes';
 import type { AiDraftParser } from '../drafts/types';
 import { getAiRuntime, type AiRuntimeConfig } from './runtime';
@@ -28,6 +28,7 @@ export function useAiGenerate(options: AiGenerateOptions) {
   let controller: AbortController | null = null;
   let deltaBuffer = '';
   let deltaTimer: ReturnType<typeof setTimeout> | null = null;
+  let pendingConfig: Promise<void> | null = null;
 
   const scene = computed(() => findAiScene(config.value?.scenes, options.sceneRule()));
 
@@ -48,17 +49,27 @@ export function useAiGenerate(options: AiGenerateOptions) {
     () => turn.value?.status === 'done' && turn.value.value !== null && !turn.value.truncated && !turn.value.error,
   );
 
-  const loadConfig = async (force = false) => {
+  /**
+   * 失败不置 configLoaded：否则一次网络抖动就把「AI 不可用」缓存到页面刷新为止，
+   * 之后每次打开面板都直接跳过重试，用户只能看到同一句错误。
+   */
+  const loadConfig = async (force = false): Promise<void> => {
     if (configLoaded.value && !force) return;
-    configLoaded.value = false;
+    if (pendingConfig) return pendingConfig;
     configError.value = '';
-    try {
-      config.value = await getAiRuntime().fetchConfig();
-    } catch {
-      configError.value = 'AI 配置加载失败，请稍后重试';
-    } finally {
-      configLoaded.value = true;
-    }
+    pendingConfig = getAiRuntime()
+      .fetchConfig()
+      .then((next) => {
+        config.value = next;
+        configLoaded.value = true;
+      })
+      .catch(() => {
+        configError.value = 'AI 配置加载失败，请稍后重试';
+      })
+      .finally(() => {
+        pendingConfig = null;
+      });
+    return pendingConfig;
   };
 
   const flushDelta = () => {
@@ -119,15 +130,16 @@ export function useAiGenerate(options: AiGenerateOptions) {
     loading.value = true;
     controller = new AbortController();
 
-    const runtime = getAiRuntime();
-    const request: AiStreamSceneRequest = {
-      ...(conversationId.value ? { conversationId: conversationId.value } : {}),
-      scene: scene.value.code || '',
-      message,
-      context: options.buildContext(),
-    };
-
+    // 组装请求也放进 try：buildContext 抛错时若不兜住，loading 会永远停在 true，面板再也发不出请求
     try {
+      const runtime = getAiRuntime();
+      const request: AiStreamBody = {
+        ...(conversationId.value ? { conversationId: conversationId.value } : {}),
+        scene: scene.value.code || '',
+        message,
+        context: options.buildContext(),
+      };
+
       for await (const event of streamAiChatEvents(request, {
         accessToken: runtime.accessToken(),
         apiBaseURL: runtime.apiBaseURL || '/api',

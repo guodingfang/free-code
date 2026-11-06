@@ -3,8 +3,8 @@ import type { PropType } from 'vue';
 import { ElTag } from 'element-plus';
 import type { PageEnv, PageVersionRecord } from '@free-code/types';
 import { PAGE_ENVS, PAGE_ENV_LABELS } from '@free-code/types';
-import { Button } from '@free-code/ui';
 import DetailGridPanel from '@/components/DetailGridPanel';
+import { RowActions } from '@/components/list';
 import { PAGE_ENV_TAG } from '@/views/pages/constants';
 import { VERSION_EMPTY_HINT, versionColumns } from '../../constants';
 
@@ -46,21 +46,18 @@ export default defineComponent({
           action: ({ row }: any) => {
             const deployedEverywhere = PAGE_ENVS.every((env) => Array.isArray(row.envs) && row.envs.includes(env));
             return (
-              <div class="flex items-center gap-1">
-                <Button size="small" link type="warning" onClick={() => props.onRollback(row)}>
-                  回滚
-                </Button>
-                <Button
-                  size="small"
-                  link
-                  type="primary"
-                  disabled={deployedEverywhere}
-                  title={deployedEverywhere ? '该版本已部署到全部环境' : '部署到指定环境'}
-                  onClick={() => props.onDeploy(row)}
-                >
-                  部署
-                </Button>
-              </div>
+              <RowActions
+                actions={[
+                  { key: 'rollback', label: '回滚', type: 'warning', onClick: () => props.onRollback(row) },
+                  {
+                    key: 'deploy',
+                    label: '部署',
+                    disabled: deployedEverywhere,
+                    title: deployedEverywhere ? '该版本已部署到全部环境' : '部署到指定环境',
+                    onClick: () => props.onDeploy(row),
+                  },
+                ]}
+              />
             );
           },
         }}

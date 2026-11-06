@@ -3,6 +3,7 @@ import type { EffectConfig } from './effect';
 import type { EnvKey } from './env';
 import type { PageEnv } from './pageEnv';
 import { resolveMicroAppConfig, type PageMicroAppConfig } from './microApp';
+import type { PageRuntimeSortConfig } from './runtimeSort';
 
 export * from './styleSet';
 export * from './effect';
@@ -10,6 +11,7 @@ export * from './theme';
 export * from './env';
 export * from './microApp';
 export * from './pageEnv';
+export * from './runtimeSort';
 export interface IDragTarget {
   icon?: string;
   name: string;
@@ -561,6 +563,8 @@ export interface PageConfigProps {
   timeout?: number;
   /** 页面级全局拦截器（L2，对本页全部 api 型数据源生效） */
   interceptors?: RequestInterceptors;
+  /** 渲染端访客布局调整；缺省 = 关闭。随 schema 存 Mongo，不需要后端加列 */
+  runtimeSort?: PageRuntimeSortConfig;
   /** 透传的任意 props（如 showSlotHeader），向后兼容 */
   [key: string]: any;
 }

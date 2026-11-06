@@ -19,13 +19,13 @@
 
 以「陕西中长期持仓总览」（`/new-energy-shaanxi/long-term-trade/Positon-overview`）为准：
 
-| 参照页交互 | 现象 | 本方案落地方式 |
-| --- | --- | --- |
-| 图表指标下拉（电量 / 功率） | 图例系列名与单位变化；表格的电量类列换成电力类列；**不换页、不重新请求** | 页面变量 + 列 / 系列逐项 `visibleWhen`（两套配置各挂一个条件） |
-| 交易单元多选 | 图表每个单元一条线；表格每个单元一组列 | 表格 `columnsMode: 'group'`；图表 per-grid pivot 或 `auto` + `seriesFilter` |
-| 数据展现形式（多日 24 点 / 多日峰平谷 / 单日峰平谷 / 多日 / 多月） | X 轴粒度、行数、列集合变化 | 接口参数驱动返回数据；`auto` 跟随字段，条件列兜底 |
-| 持仓分析 / 持仓对比 页签 | 整套图表 + 表格切换 | `Tabs`（已有），两个面板各自 TablePro / ChartPro |
-| 子图切换按钮（价格偏差 / 持仓偏差等） | 同一图表换数据集 | 系列级 `visibleWhen` / `seriesFilter` |
+| 参照页交互                                                         | 现象                                                                     | 本方案落地方式                                                              |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
+| 图表指标下拉（电量 / 功率）                                        | 图例系列名与单位变化；表格的电量类列换成电力类列；**不换页、不重新请求** | 页面变量 + 列 / 系列逐项 `visibleWhen`（两套配置各挂一个条件）              |
+| 交易单元多选                                                       | 图表每个单元一条线；表格每个单元一组列                                   | 表格 `columnsMode: 'group'`；图表 per-grid pivot 或 `auto` + `seriesFilter` |
+| 数据展现形式（多日 24 点 / 多日峰平谷 / 单日峰平谷 / 多日 / 多月） | X 轴粒度、行数、列集合变化                                               | 接口参数驱动返回数据；`auto` 跟随字段，条件列兜底                           |
+| 持仓分析 / 持仓对比 页签                                           | 整套图表 + 表格切换                                                      | `Tabs`（已有），两个面板各自 TablePro / ChartPro                            |
+| 子图切换按钮（价格偏差 / 持仓偏差等）                              | 同一图表换数据集                                                         | 系列级 `visibleWhen` / `seriesFilter`                                       |
 
 ### 1.3 目标
 
@@ -77,10 +77,10 @@ resolveExpressions(value, context, options?: { skipKeys?: string[] })
 
 放进**引擎默认作用域**（不能只挂 `buildExpressionContext`：`events/dispatcher.ts` 解构 `{ apis, vars }` 会丢 helper，编辑器用空 context 校验会误报）。
 
-| helper | 语义 |
-| --- | --- |
+| helper                        | 语义                                                                                     |
+| ----------------------------- | ---------------------------------------------------------------------------------------- |
 | `contains(list, value, key?)` | 非数组返回 `false`；对象数组按第三参取字段比较（`contains(vars.units, field)` 直接可用） |
-| `isEmpty(value)` | `null / undefined / '' / 空数组 / 空对象` → `true`；`0`、`false` 不算空 |
+| `isEmpty(value)`              | `null / undefined / '' / 空数组 / 空对象` → `true`；`0`、`false` 不算空                  |
 
 导出 `EXPRESSION_HELPERS` 供编辑器提示。
 
@@ -99,11 +99,11 @@ config.props = resolveExpressions(config.props, baseContext, { skipKeys: CONDITI
 
 ### 4.1 工具（`Scene/shared/visibility.ts`，纯函数）
 
-| 函数 | 语义 |
-| --- | --- |
-| `buildItemContext(base, item, extra)` | 合并基础 context 与逐项字段 |
-| `isItemVisible(when, context)` | 空 / 非字符串 → 显示；布尔直接返回；`evaluateCondition` 结果 `undefined / null / '' / 0 / false` → 隐藏 |
-| `passesFilter(filter, context)` | 同上，用于整组过滤 |
+| 函数                                  | 语义                                                                                                    |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `buildItemContext(base, item, extra)` | 合并基础 context 与逐项字段                                                                             |
+| `isItemVisible(when, context)`        | 空 / 非字符串 → 显示；布尔直接返回；`evaluateCondition` 结果 `undefined / null / '' / 0 / false` → 隐藏 |
+| `passesFilter(filter, context)`       | 同上，用于整组过滤                                                                                      |
 
 **fail-open**：只有**解析异常 / 调用非函数**才判为显示，并 `console.warn`（同一表达式只警告一次，口径同 `interceptors.ts` 的 `passWhen`）。语法写错不该让组件整块消失，编辑器负责提示。
 
@@ -111,12 +111,12 @@ config.props = resolveExpressions(config.props, baseContext, { skipKeys: CONDITI
 
 `index` 用**过滤前**的序号，避免隐藏一项后后续条件抖动。
 
-| 场景 | context |
-| --- | --- |
-| 表格列 | `{ item, field, title, name: title, index, isSeq }` |
-| 表格分组 | `{ item, name, index }`（`name` = 交易单元名） |
-| 图表系列 | `{ item, field: field \|\| name, name, title: name, index, gridIndex, gridTitle, grid }` |
-| pivot 生成系列 | 同上，`field` = 分组值，另加 `isPivot / seriesField / valueField` |
+| 场景           | context                                                                                  |
+| -------------- | ---------------------------------------------------------------------------------------- |
+| 表格列         | `{ item, field, title, name: title, index, isSeq }`                                      |
+| 表格分组       | `{ item, name, index }`（`name` = 交易单元名）                                           |
+| 图表系列       | `{ item, field: field \|\| name, name, title: name, index, gridIndex, gridTitle, grid }` |
+| pivot 生成系列 | 同上，`field` = 分组值，另加 `isPivot / seriesField / valueField`                        |
 
 > context 里**不放** `value`（数据值），避免条件依赖具体数值导致的抖动与性能问题。
 
@@ -142,12 +142,12 @@ config.props = resolveExpressions(config.props, baseContext, { skipKeys: CONDITI
 
 ### 5.2 `auto`（平铺动态列）
 
-| 配置状态 | 行为 |
-| --- | --- |
-| 数据非空、`columns: []` | 按数据字段全动态生成 `{ field, title: field }` |
+| 配置状态                 | 行为                                                        |
+| ------------------------ | ----------------------------------------------------------- |
+| 数据非空、`columns: []`  | 按数据字段全动态生成 `{ field, title: field }`              |
 | 数据非空、`columns` 非空 | 按映射：顺序 + 覆盖样式；缺字段跳过；`type: 'seq'` 始终保留 |
-| 数据为空、映射非空 | 展示映射本身（加载中表头不闪没） |
-| 数据为空、映射为空 | 沿用上一次非空字段快照；没有快照则空表 |
+| 数据为空、映射非空       | 展示映射本身（加载中表头不闪没）                            |
+| 数据为空、映射为空       | 沿用上一次非空字段快照；没有快照则空表                      |
 
 「空 = 全动态、非空 = 按映射」是刻意的双档设计：想让字段集变化时自动跟随就清空映射，想固定展示某几列就把它们配进映射。
 
@@ -298,23 +298,23 @@ Array.isArray(grids/series) 防御 → 生成（pivot / auto）或白名单
 
 ## 8. 编辑器控件
 
-| 控件 | 文件 | 说明 |
-| --- | --- | --- |
-| `ConditionInput` | 新增 `CustomRenderers/ConditionInput.tsx` | 受控字符串输入，不做 `{{ }}` 归一化；「插入变量」浮层（变量树，**按光标位置插入**）；逐项 key 快捷片段（`field / name / index / gridIndex`）与 `contains(...)` / `isEmpty(...)`；校验：`evaluateCondition(text, { vars: {}, apis: {} })` try/catch 判「能否解析」，含 `{{` 但不匹配整串 `^\s*\{\{[\s\S]+?\}\}\s*$` 时提示「必须整串是表达式」（混写文本会被拼成字符串，恒为真） |
-| `SceneFieldSelect` | 新增 `CustomRenderers/SceneFieldSelect.tsx` | 字段下拉，候选 + 手填（`filterable allowCreate`），当前值始终在选项里 |
-| `useSceneApiFields` | 新增 `composables/useSceneApiFields.ts` | apiId 取自 `useEditorStore().selectElementMap?.config?.api?.apiId`；候选 = 契约出参 → live / mock 样例兜底；`sampleRows` 供「从数据推断」 |
-| `TableGroupsEditor` | 新增 `CustomRenderers/TableGroupsEditor.tsx` | `groupSource` / `groupNameField` 字段下拉；`groupMetrics` 增删拖拽（字段下拉 + 标题）；「从接口数据推断分组与指标」；`groupFilter`；生成表头的只读预览 |
-| `TableColumns` | 改 `CustomRenderers/TableColumns.tsx` | 接收整个 `formData`（需感知 `columnsMode`）；每列「显示条件」；`columns` 为表达式时显示多行输入 +「改为静态列表」；auto 横幅 +「同步接口字段 / 清空映射」 |
-| `SeriesEditor` | 改 | `defineComponent`；新增可选 `showFieldTools` / `showCondition`，**默认关闭**（旧版 `Charts/BarChart`、`ColumnChart`、`LineChart` 也注册了它，不能被污染）；`data` 含 `{{` 时原样保存为字符串 |
-| `ChartGridEditor` | 改 | `defineComponent`；`grids` 非数组兜底；每 grid 增加 `seriesField` / `valueField`；透传上述两个开关 |
-| `CustomRenderers/index.tsx` | 改 | 注册 `ConditionInput` / `TableGroupsEditor` / `SceneFieldSelect`；`TableColumns` 传 `formData` |
+| 控件                        | 文件                                         | 说明                                                                                                                                                                                                                                                                                                                                                                            |
+| --------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ConditionInput`            | 新增 `CustomRenderers/ConditionInput.tsx`    | 受控字符串输入，不做 `{{ }}` 归一化；「插入变量」浮层（变量树，**按光标位置插入**）；逐项 key 快捷片段（`field / name / index / gridIndex`）与 `contains(...)` / `isEmpty(...)`；校验：`evaluateCondition(text, { vars: {}, apis: {} })` try/catch 判「能否解析」，含 `{{` 但不匹配整串 `^\s*\{\{[\s\S]+?\}\}\s*$` 时提示「必须整串是表达式」（混写文本会被拼成字符串，恒为真） |
+| `SceneFieldSelect`          | 新增 `CustomRenderers/SceneFieldSelect.tsx`  | 字段下拉，候选 + 手填（`filterable allowCreate`），当前值始终在选项里                                                                                                                                                                                                                                                                                                           |
+| `useSceneApiFields`         | 新增 `composables/useSceneApiFields.ts`      | apiId 取自 `useEditorStore().selectElementMap?.config?.api?.apiId`；候选 = 契约出参 → live / mock 样例兜底；`sampleRows` 供「从数据推断」                                                                                                                                                                                                                                       |
+| `TableGroupsEditor`         | 新增 `CustomRenderers/TableGroupsEditor.tsx` | `groupSource` / `groupNameField` 字段下拉；`groupMetrics` 增删拖拽（字段下拉 + 标题）；「从接口数据推断分组与指标」；`groupFilter`；生成表头的只读预览                                                                                                                                                                                                                          |
+| `TableColumns`              | 改 `CustomRenderers/TableColumns.tsx`        | 接收整个 `formData`（需感知 `columnsMode`）；每列「显示条件」；`columns` 为表达式时显示多行输入 +「改为静态列表」；auto 横幅 +「同步接口字段 / 清空映射」                                                                                                                                                                                                                       |
+| `SeriesEditor`              | 改                                           | `defineComponent`；新增可选 `showFieldTools` / `showCondition`，**默认关闭**（旧版 `Charts/BarChart`、`ColumnChart`、`LineChart` 也注册了它，不能被污染）；`data` 含 `{{` 时原样保存为字符串                                                                                                                                                                                    |
+| `ChartGridEditor`           | 改                                           | `defineComponent`；`grids` 非数组兜底；每 grid 增加 `seriesField` / `valueField`；透传上述两个开关                                                                                                                                                                                                                                                                              |
+| `CustomRenderers/index.tsx` | 改                                           | 注册 `ConditionInput` / `TableGroupsEditor` / `SceneFieldSelect`；`TableColumns` 传 `formData`                                                                                                                                                                                                                                                                                  |
 
 变量树插入复用 `CustomRenderers/FieldNameSelect/model/*`（`variableExpression` / `buildVariableNode`），**不另建** `variableTree.ts`。
 
 ## 9. 边界与不变项
 
 - `configField` 语义不变，只控 `visible`；与 `visibleWhen` / 过滤表达式取**交集**。
-- 普通图表（`Charts/LineChart` 等）只做字段级取数（`dataField` / `xField` / `yField` / `nameField` / `valueField` + 系列 `field`），与 `ChartPro` 共用 `packages/components/src/Charts/utils.ts` 的映射函数；多轴 / 分组 / 显隐等结构能力仍以 `ChartPro` 为准。
+- 普通图表（`Charts/LineChart` 等）与迷你图表（`Charts/TinyLine` / `TinyColumn`）只做字段级取数（`dataField` / `xField` / `yField` / `nameField` / `valueField` + 系列 `field`），与 `ChartPro` 共用 `packages/components/src/Charts/utils.ts` 的映射函数；多轴 / 分组 / 显隐等结构能力仍以 `ChartPro` 为准。绑定数据源后的加载 / 错误覆盖层也共用 `Charts/ChartApiOverlay`。
 - 不新增 / 不修改 `ApiDefinition` 字段，不改数据加载链路，不改 `requestArgs`。
 - 自动生成的结构**不写回**配置；页面 JSON 不被运行时结构污染。
 - 分组模式只支持「行上分组源」：宽表（每个单元一组字段）请用 `auto` + 条件列，不做自动识别。
@@ -324,21 +324,21 @@ Array.isArray(grids/series) 防御 → 生成（pivot / auto）或白名单
 
 ## 10. 改动清单
 
-| 文件 | 改动 |
-| --- | --- |
-| `packages/utils/src/expression.ts` | `EXPRESSION_HELPERS`（`contains` / `isEmpty`）进默认作用域；`resolveExpressions` 支持 `skipKeys` |
-| `packages/utils/src/index.ts` | 导出 `EXPRESSION_HELPERS` / `ResolveExpressionsOptions` |
-| `packages/components/src/FreeRender/resolveConfig.ts` | 导出 `CONDITION_KEYS`，解析时传 `skipKeys` |
-| 新增 `packages/components/src/Scene/shared/visibility.ts` | 逐项 context / `isItemVisible` / `passesFilter`（fail-open，只 warn 一次） |
-| 新增 `packages/components/src/Scene/shared/structure.ts` | 字段采集 / 数值判断 / `buildAutoColumns` / 分组快照 / `flattenGroupRows` / `buildPivotSeries`（纯函数，无 vxe / echarts 依赖） |
-| `packages/components/src/index.ts` | 导出上述纯函数与类型（editor 复用同一套判定） |
-| `packages/components/src/Scene/TablePro/TablePro.tsx` | `columnsMode`（static / auto / group）、字段快照、统一流水线 |
-| `packages/components/src/Scene/TablePro/Schema.ts` | `columnsMode`、`columnsFilter`、`groupSettings`（分组编辑）及默认值 |
-| `packages/components/src/Scene/ChartPro/ChartPro.tsx` | `hasData` 门控、`seriesMode`、per-grid pivot、X 轴容错、逐系列条件、非数组防御 |
-| `packages/components/src/Scene/ChartPro/Schema.ts` | `seriesMode`、`seriesFilter`、`xField` 改字段下拉 |
-| 新增 `apps/editor/src/composables/useSceneApiFields.ts` | 候选字段（契约 → live / mock） |
-| 新增 `apps/editor/src/components/CustomRenderers/{ConditionInput,SceneFieldSelect,TableGroupsEditor}.tsx` | 条件输入 / 字段下拉 / 分组编辑 |
-| `apps/editor/src/components/CustomRenderers/{TableColumns,SeriesEditor,ChartGridEditor,index}.tsx` | 见第 8 节 |
+| 文件                                                                                                      | 改动                                                                                                                           |
+| --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `packages/utils/src/expression.ts`                                                                        | `EXPRESSION_HELPERS`（`contains` / `isEmpty`）进默认作用域；`resolveExpressions` 支持 `skipKeys`                               |
+| `packages/utils/src/index.ts`                                                                             | 导出 `EXPRESSION_HELPERS` / `ResolveExpressionsOptions`                                                                        |
+| `packages/components/src/FreeRender/resolveConfig.ts`                                                     | 导出 `CONDITION_KEYS`，解析时传 `skipKeys`                                                                                     |
+| 新增 `packages/components/src/Scene/shared/visibility.ts`                                                 | 逐项 context / `isItemVisible` / `passesFilter`（fail-open，只 warn 一次）                                                     |
+| 新增 `packages/components/src/Scene/shared/structure.ts`                                                  | 字段采集 / 数值判断 / `buildAutoColumns` / 分组快照 / `flattenGroupRows` / `buildPivotSeries`（纯函数，无 vxe / echarts 依赖） |
+| `packages/components/src/index.ts`                                                                        | 导出上述纯函数与类型（editor 复用同一套判定）                                                                                  |
+| `packages/components/src/Scene/TablePro/TablePro.tsx`                                                     | `columnsMode`（static / auto / group）、字段快照、统一流水线                                                                   |
+| `packages/components/src/Scene/TablePro/Schema.ts`                                                        | `columnsMode`、`columnsFilter`、`groupSettings`（分组编辑）及默认值                                                            |
+| `packages/components/src/Scene/ChartPro/ChartPro.tsx`                                                     | `hasData` 门控、`seriesMode`、per-grid pivot、X 轴容错、逐系列条件、非数组防御                                                 |
+| `packages/components/src/Scene/ChartPro/Schema.ts`                                                        | `seriesMode`、`seriesFilter`、`xField` 改字段下拉                                                                              |
+| 新增 `apps/editor/src/composables/useSceneApiFields.ts`                                                   | 候选字段（契约 → live / mock）                                                                                                 |
+| 新增 `apps/editor/src/components/CustomRenderers/{ConditionInput,SceneFieldSelect,TableGroupsEditor}.tsx` | 条件输入 / 字段下拉 / 分组编辑                                                                                                 |
+| `apps/editor/src/components/CustomRenderers/{TableColumns,SeriesEditor,ChartGridEditor,index}.tsx`        | 见第 8 节                                                                                                                      |
 
 ## 11. 交付顺序
 

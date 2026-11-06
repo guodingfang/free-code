@@ -1,20 +1,13 @@
-import { ref } from "vue";
-import reDialog from "./index.vue";
-import { useTimeoutFn } from "@vueuse/core";
-import { withInstall } from "@pureadmin/utils";
-import type {
-  EventType,
-  ArgsType,
-  DialogProps,
-  ButtonProps,
-  DialogOptions
-} from "./type";
+import { ref } from 'vue';
+import reDialog from './index.vue';
+import { useTimeoutFn } from '@vueuse/core';
+import { withInstall } from '@pureadmin/utils';
+import type { EventType, ArgsType, DialogProps, ButtonProps, DialogOptions } from './type';
 
 const dialogStore = ref<Array<DialogOptions>>([]);
 
 const addDialog = (options: DialogOptions) => {
-  const open = () =>
-    dialogStore.value.push(Object.assign(options, { visible: true }));
+  const open = () => dialogStore.value.push(Object.assign(options, { visible: true }));
   if (options?.openDelay) {
     useTimeoutFn(() => {
       open();
@@ -35,7 +28,7 @@ const closeDialog = (options: DialogOptions, index: number, args?: any) => {
 };
 
 /** 更改弹框自身属性值；index 默认 0，嵌套弹框时指定要改哪个 */
-const updateDialog = (value: any, key = "title", index = 0) => {
+const updateDialog = (value: any, key = 'title', index = 0) => {
   dialogStore.value[index][key] = value;
 };
 
@@ -47,11 +40,4 @@ const closeAllDialog = () => {
 const ReDialog = withInstall(reDialog);
 
 export type { EventType, ArgsType, DialogProps, ButtonProps, DialogOptions };
-export {
-  ReDialog,
-  dialogStore,
-  addDialog,
-  closeDialog,
-  updateDialog,
-  closeAllDialog
-};
+export { ReDialog, dialogStore, addDialog, closeDialog, updateDialog, closeAllDialog };

@@ -3,7 +3,7 @@ import type { ComponentType } from '@free-code/types';
 import { BaseComponent } from '../../Abstract';
 import { ElScrollbar } from 'element-plus';
 import { useContentHeight } from './composables/useContentHeight';
-import { headerCss, tabPanelPageCss } from './styles';
+import { contentCss, headerCss, tabPanelPageCss } from './styles';
 
 export default defineComponent<ComponentType & { componentRef: any }>({
   props: {
@@ -14,6 +14,13 @@ export default defineComponent<ComponentType & { componentRef: any }>({
     const view = useContentHeight({
       pageProps: () => pageProps.value,
       hasHeaderSlot: () => !!slots.header,
+    });
+
+    // 面板写数字，存量数据可能是带单位的字符串；都落成合法 CSS，缺省 0
+    const contentGap = computed(() => {
+      const gap = pageProps.value.contentGap;
+      if (typeof gap === 'number') return Number.isFinite(gap) ? `${Math.max(gap, 0)}px` : '0px';
+      return typeof gap === 'string' && gap.trim() ? gap : '0px';
     });
 
     expose({
@@ -32,7 +39,9 @@ export default defineComponent<ComponentType & { componentRef: any }>({
             </div>
           )}
           <ElScrollbar style={view.contentStyle.value}>
-            <div style={{ height: view.contentHeight.value }}>{slots?.default?.()}</div>
+            <div class={contentCss} style={{ height: view.contentHeight.value, gap: contentGap.value }}>
+              {slots?.default?.()}
+            </div>
           </ElScrollbar>
         </div>
       );

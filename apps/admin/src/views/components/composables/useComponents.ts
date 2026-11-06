@@ -1,8 +1,9 @@
 import { ref } from 'vue';
-import { ElMessage, ElMessageBox } from 'element-plus';
+import { ElMessage } from 'element-plus';
 import type { ComponentCategory, ComponentStatus, ComponentVO } from '@free-code/types';
 import { deleteComponentApi, getComponentListApi, importComponentsApi, updateComponentStatusApi } from '@/api';
 import { useListQuery } from '@/components/list';
+import { confirmAction, confirmAndRemove } from '@/utils/confirm';
 import { buildSystemComponentImportItems } from '../utils';
 
 /** 组件管理页签：按类别分页加载，元数据编辑、状态流转与删除 */
@@ -45,15 +46,11 @@ export const useComponents = (category: ComponentCategory) => {
       ElMessage.warning('没有可同步的系统组件');
       return;
     }
-    try {
-      await ElMessageBox.confirm(
-        `将以 packages/components 中的 Schema 覆盖 ${items.length} 个系统组件的描述符，确定同步吗？`,
-        '同步系统组件',
-        { type: 'info', confirmButtonText: '同步', cancelButtonText: '取消' },
-      );
-    } catch {
-      return;
-    }
+    const confirmed = await confirmAction(
+      `将以 packages/components 中的 Schema 覆盖 ${items.length} 个系统组件的描述符，确定同步吗？`,
+      { title: '同步系统组件', confirmText: '同步', type: 'info' },
+    );
+    if (!confirmed) return;
     syncing.value = true;
     try {
       const result = await importComponentsApi({ items });
@@ -93,11 +90,11 @@ export const useComponents = (category: ComponentCategory) => {
   };
 
   const onStatus = async (row: ComponentVO, status: ComponentStatus, confirmText: string) => {
-    try {
-      await ElMessageBox.confirm(confirmText, '状态变更确认', { type: 'warning' });
-    } catch {
-      return;
-    }
+    const confirmed = await confirmAction(confirmText, {
+      title: '状态变更确认',
+      confirmText: status === 1 ? '启用' : '停用',
+    });
+    if (!confirmed) return;
     try {
       await updateComponentStatusApi(row, status);
       ElMessage.success('操作成功');
@@ -107,24 +104,12 @@ export const useComponents = (category: ComponentCategory) => {
     }
   };
 
-  const handleDelete = async (row: ComponentVO) => {
-    try {
-      await ElMessageBox.confirm(
-        `确定删除组件「${row.name}」吗？描述符 / 组合结构会一并清理，删除后无法恢复。`,
-        '删除确认',
-        { type: 'warning' },
-      );
-    } catch {
-      return;
-    }
-    try {
-      await deleteComponentApi(row.id);
-      ElMessage.success('已删除');
-      componentList.load();
-    } catch {
-      /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
-    }
-  };
+  const handleDelete = (row: ComponentVO) =>
+    confirmAndRemove({
+      message: `确定删除组件「${row.name}」吗？描述符 / 组合结构会一并清理，删除后无法恢复。`,
+      remove: () => deleteComponentApi(row.id),
+      onSuccess: componentList.load,
+    });
 
   return {
     ...componentList,

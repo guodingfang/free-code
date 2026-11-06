@@ -5,7 +5,7 @@ import { readPopperClass, useThemePopperClass } from '../../Abstract/useThemePop
 import { ElFormItem, ElSelect } from 'element-plus';
 import { useFieldValue } from '../useFieldValue';
 
-export default defineComponent<ComponentType & { componentRef: any; onChange?: Function }>({
+export default defineComponent<ComponentType & { componentRef: any; onChange?: (...args: any[]) => any }>({
   props: {
     ...BaseComponent.props,
     onChange: Function,

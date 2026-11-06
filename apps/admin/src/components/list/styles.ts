@@ -12,6 +12,9 @@ export const cellNumberClass = 'text-[13px] font-semibold tabular-nums text-fore
 export const cellNumberUnitClass = 'ml-1 text-[11px] font-normal text-foreground-secondary';
 export const cellActionClass = 'inline-flex items-center gap-3';
 
+/** 多值标签组（模块归属、角色、维度）：换行不断列，间距由 gap 统一 */
+export const tagListClass = 'flex flex-wrap items-center gap-1';
+
 /** 列表头部统计胶囊 */
 export const countChipClass =
   'inline-flex items-center gap-1 rounded-full border border-border-light bg-background-white px-2.5 py-1 text-[11px] leading-4 text-foreground-secondary';

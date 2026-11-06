@@ -1,15 +1,24 @@
-import { defineComponent, ref } from 'vue';
-import { ElTag, ElTooltip } from 'element-plus';
+import { defineComponent } from 'vue';
+import { ElTag } from 'element-plus';
 import Database from '~icons/lucide/database';
 import Pencil from '~icons/lucide/pencil';
 import Plus from '~icons/lucide/plus';
 import Trash2 from '~icons/lucide/trash-2';
 import type { DataSource } from '@free-code/types';
 import type { ModuleDataSourceDraft } from '@free-code/ai/drafts';
-import { RenderIcon } from '@free-code/icons';
 import { Button } from '@free-code/ui';
-import { ClampText, DateTimeText, ListPage, MutedText, RowTitle, StatusTag } from '@/components/list';
+import {
+  AiAssistButton,
+  ClampText,
+  DateTimeText,
+  ListPage,
+  RowActions,
+  RowTitle,
+  StatusTag,
+  TagList,
+} from '@/components/list';
 import EmptyState from '@/components/EmptyState';
+import { useAiDraftEntry } from '@/composables/useAiDraftEntry';
 import AiDataSourceAssistant from './components/AiDataSourceAssistant';
 import DataSourceFormDialog from './components/DataSourceFormDialog';
 import { useDataSourceList } from './composables/useDataSourceList';
@@ -21,7 +30,6 @@ import {
   STATUS_TAG,
   dataSourceColumns,
 } from './constants';
-import { moduleTagListClass } from './styles';
 import type { DataSourceRowActions } from './types';
 
 export default defineComponent({
@@ -30,18 +38,16 @@ export default defineComponent({
     const dataSourceList = useDataSourceList();
 
     // AI 生成：先出草稿，再带着草稿打开新建表单（保存仍由用户确认）
-    const aiVisible = ref(false);
-    const aiAnchor = ref<HTMLElement | null>(null);
-    const aiDraft = ref<ModuleDataSourceDraft | null>(null);
+    const ai = useAiDraftEntry<ModuleDataSourceDraft>();
 
     /** 手动新建 / 编辑要清掉 AI 草稿，否则上一次的草稿会再次预填 */
     const actions: DataSourceRowActions = {
       create: () => {
-        aiDraft.value = null;
+        ai.clearDraft();
         dataSourceList.actions.create();
       },
       edit: (row: DataSource) => {
-        aiDraft.value = null;
+        ai.clearDraft();
         dataSourceList.actions.edit(row);
       },
       remove: (row: DataSource) => dataSourceList.actions.remove(row),
@@ -49,9 +55,7 @@ export default defineComponent({
 
     const handleAiApply = (draft: ModuleDataSourceDraft) => {
       dataSourceList.editing.value = null;
-      aiDraft.value = draft;
-      aiVisible.value = false;
-      dataSourceList.dialogVisible.value = true;
+      ai.apply(draft, () => (dataSourceList.dialogVisible.value = true));
     };
 
     return () => (
@@ -90,32 +94,19 @@ export default defineComponent({
               {SOURCE_TYPE_LABEL[row.sourceType] || row.sourceType}
             </ElTag>
           ),
-          moduleIds: ({ row }: any) =>
-            row.moduleIds?.length ? (
-              <span class={moduleTagListClass}>
-                {row.moduleIds.map((id: string) => (
-                  <ElTag key={id} size="small" type="primary">
-                    {dataSourceList.moduleName(id)}
-                  </ElTag>
-                ))}
-              </span>
-            ) : (
-              <MutedText />
-            ),
+          moduleIds: ({ row }: any) => (
+            <TagList values={(row.moduleIds ?? []).map((id: string) => dataSourceList.moduleName(id))} />
+          ),
           status: ({ row }: any) => <StatusTag value={row.status} labels={STATUS_LABEL} types={STATUS_TAG} />,
           description: ({ row }: any) => <ClampText value={row.description} />,
           updatedAt: ({ row }: any) => <DateTimeText value={row.updatedAt} />,
           action: ({ row }: any) => (
-            <span class="inline-flex items-center gap-3">
-              <Button size="small" link type="primary" onClick={() => actions.edit(row)}>
-                <Pencil />
-                编辑
-              </Button>
-              <Button size="small" link type="danger" onClick={() => actions.remove(row)}>
-                <Trash2 />
-                删除
-              </Button>
-            </span>
+            <RowActions
+              actions={[
+                { key: 'edit', label: '编辑', icon: Pencil, onClick: () => actions.edit(row) },
+                { key: 'remove', label: '删除', icon: Trash2, type: 'danger', onClick: () => actions.remove(row) },
+              ]}
+            />
           ),
           empty: () => <EmptyState description="暂无数据源" hint="点击「新建数据源」创建，或用 AI 生成草稿" />,
         }}
@@ -127,16 +118,7 @@ export default defineComponent({
                 <Plus />
                 新建数据源
               </Button>
-              <ElTooltip content="AI 生成数据源" placement="top">
-                <Button
-                  onClick={(event: MouseEvent) => {
-                    aiAnchor.value = event.currentTarget as HTMLElement;
-                    aiVisible.value = true;
-                  }}
-                >
-                  <RenderIcon icon="lucide:sparkles" size={13} />
-                </Button>
-              </ElTooltip>
+              <AiAssistButton label="AI 生成数据源" onOpen={ai.open} />
             </>
           ),
           default: () => (
@@ -145,13 +127,13 @@ export default defineComponent({
                 v-model={dataSourceList.dialogVisible.value}
                 dataSource={dataSourceList.editing.value}
                 modules={dataSourceList.modules.value}
-                draft={aiDraft.value}
+                draft={ai.draft.value}
                 onSaved={dataSourceList.load}
               />
               <AiDataSourceAssistant
-                modelValue={aiVisible.value}
-                onUpdate:modelValue={(visible: boolean) => (aiVisible.value = visible)}
-                anchor={aiAnchor.value}
+                modelValue={ai.visible.value}
+                onUpdate:modelValue={ai.setVisible}
+                anchor={ai.anchor.value}
                 existing={dataSourceList.list.value}
                 modules={dataSourceList.modules.value}
                 onApply={handleAiApply}

@@ -1,17 +1,17 @@
-import type { FunctionalComponent } from "vue";
+import type { FunctionalComponent } from 'vue';
 const { VITE_HIDE_HOME } = import.meta.env;
 
 export const routerArrays: Array<RouteConfigs> =
-  VITE_HIDE_HOME === "false"
+  VITE_HIDE_HOME === 'false'
     ? [
         {
-          path: "/admin/dashboard",
-          name: "Dashboard",
+          path: '/admin/dashboard',
+          name: 'Dashboard',
           meta: {
-            title: "数据看板",
-            icon: "ep/data-board"
-          }
-        }
+            title: '数据看板',
+            icon: 'ep/data-board',
+          },
+        },
       ]
     : [];
 

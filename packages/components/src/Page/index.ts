@@ -3,4 +3,3 @@ import PageConfigData from './Schema';
 
 export const Page = PageComponent;
 export const PageConfig = PageConfigData;
-

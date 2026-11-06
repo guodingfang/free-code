@@ -1,9 +1,10 @@
-import { defineComponent, PropType, computed, watchEffect, withDirectives } from 'vue';
+import { defineComponent, PropType, watch, watchEffect, withDirectives } from 'vue';
 import type { VNode } from 'vue';
 import type { ComItemType, ComponentEntryType, ComponentSlotDef } from '@free-code/types';
 import { omit } from 'lodash-es';
 import { useDataStore, useDictStore } from '@free-code/store';
 import { resolveConfig, collectApiIds, collectDictTypes } from './resolveConfig';
+import { createConfigCache } from './configCache';
 import { buildEventHandlers } from '../events/dispatcher';
 import { vEffect } from '../Effects';
 import {
@@ -52,13 +53,26 @@ export default defineComponent({
       collectDictTypes(props.elements, props.elementsMap).forEach((dictType) => dictStore.ensureLoaded(dictType));
     });
 
-    const resolvedConfigs = computed(() => {
-      const result: Record<string, any> = {};
-      Object.values(props.elementsMap).forEach((item) => {
-        if (item) result[item.id] = resolveConfig(item, dataStore);
-      });
-      return result;
-    });
+    // 每元素一个 config computed：见 configCache.ts 的说明。读取发生在 renderElement 内，
+    // 依赖因此落在当前渲染它的 effect 上，而不是整棵树的公共 computed。
+    const configCache = createConfigCache((elementId) => resolveConfig(props.elementsMap[elementId], dataStore));
+
+    // 结构变化后清掉已删除元素的缓存；未删除的保留，避免无谓重算
+    watch(
+      () => props.elements,
+      (elements) => {
+        const ids = new Set<string>();
+        const walk = (list: ComItemType[]) => {
+          list.forEach((item) => {
+            ids.add(item.id);
+            if (item.elements?.length) walk(item.elements);
+            item.slots?.forEach((slot) => slot.elements?.length && walk(slot.elements));
+          });
+        };
+        walk(elements || []);
+        configCache.prune(ids);
+      },
+    );
 
     const renderElement = (element: ComItemType): VNode | null => {
       // JSX 需要 call signature，Vue Component 联合类型在 TSX 下需放宽
@@ -90,7 +104,7 @@ export default defineComponent({
         return slotVNodes;
       };
 
-      const config = resolvedConfigs.value[element.id];
+      const config = configCache.get(element.id);
       // 挂载型自动加载：用 vnode 钩子而非指令，Fragment/异步组件也生效且不透传 attrs/DOM
       const content = (
         <Component

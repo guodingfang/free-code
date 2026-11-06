@@ -48,17 +48,27 @@ export default defineComponent({
      */
     let syncedCss = '';
 
+    /** 自动补的模板（不是用户内容）：写回 formData 时不要把它一并落库 */
+    let autoScopeCss = '';
+
+    // 面板是就地改 formData 的：必须复制一份再回填，否则用户改样式会直接写 store 对象，
+    // 既不进撤销历史，也让人分不清「本地未保存」和「已落库」
+    const cloneFormData = (source?: CSSProperties): CSSProperties => ({ ...(source || {}) });
+
     watch(
       () => editorStore.selectedElement,
       () => {
+        const placeholder = `/* 请在此处添加样式*/\n.${editorStore.selectedElement?.id} {\n\n}`;
         if (editorStore.selectedElement?.id) {
-          componentStyle.scopeCss =
-            editorStore.selectElementMap?.config.scopeCss ||
-            `/* 请在此处添加样式*/\n.${editorStore.selectedElement?.id} {\n\n}`;
-          componentStyle.formData = editorStore.selectElementMap?.config.scopeStyle || {};
+          const storedCss = editorStore.selectElementMap?.config.scopeCss || '';
+          componentStyle.scopeCss = storedCss || placeholder;
+          autoScopeCss = storedCss ? '' : placeholder;
+          componentStyle.formData = cloneFormData(editorStore.selectElementMap?.config.scopeStyle);
         } else {
-          componentStyle.scopeCss = pageStore.config.scopeCss || '/* 请在此处添加样式*/\n.freeCode {\n\n}';
-          componentStyle.formData = pageStore.config.scopeStyle || {};
+          const storedCss = pageStore.config.scopeCss || '';
+          componentStyle.scopeCss = storedCss || '/* 请在此处添加样式*/\n.freeCode {\n\n}';
+          autoScopeCss = storedCss ? '' : componentStyle.scopeCss;
+          componentStyle.formData = cloneFormData(pageStore.config.scopeStyle);
         }
         syncedCss = componentStyle.scopeCss;
       },
@@ -70,7 +80,16 @@ export default defineComponent({
     // 样式面板改动的即时写回（每个控件改动都同步到画布）
     watch(
       () => componentStyle.formData,
-      () => syncStyle(editorStore, pageStore, componentStyle.scopeCss, componentStyle.formData),
+      () => {
+        const targetId = editorStore.selectedElement?.id || '';
+        const storedStyle =
+          (targetId ? editorStore.selectElementMap?.config.scopeStyle : pageStore.config.scopeStyle) || {};
+        // 选中回填也会触发一次深 watcher：与已存值一致说明不是用户编辑，
+        // 不拦下来会让「单纯点一下组件」也产生一条历史记录
+        if (JSON.stringify(storedStyle) === JSON.stringify(componentStyle.formData)) return;
+        const cssToPersist = componentStyle.scopeCss === autoScopeCss ? '' : componentStyle.scopeCss;
+        syncStyle(editorStore, pageStore, cssToPersist, componentStyle.formData);
+      },
       { deep: true },
     );
 

@@ -1,6 +1,18 @@
 import { computed, defineComponent, onMounted, ref } from 'vue';
-import type { LogItem, PageMeta } from '@free-code/types';
-import { getDashboardStatsApi, getLogListApi, getPageListApi, getVisitTrendApi, type DashboardApi } from '@/api';
+import type { ComponentCategory, ComponentVO, LogItem, PageMeta } from '@free-code/types';
+import {
+  getComponentListApi,
+  getDashboardStatsApi,
+  getDocumentListApi,
+  getLogListApi,
+  getMetricListApi,
+  getPageIndexListApi,
+  getPageListApi,
+  getVisitTrendApi,
+  type DashboardApi,
+  type DocumentItem,
+  type MetricItem,
+} from '@/api';
 import { Page } from '@free-code/ui';
 import { useRouter } from 'vue-router';
 import RefreshCw from '~icons/lucide/refresh-cw';
@@ -12,6 +24,8 @@ import { formatClockTime } from '@/utils/time';
 import StatCards from './components/StatCards';
 import TrendPanel from './components/TrendPanel';
 import PublishPanel from './components/PublishPanel';
+import ComponentAssetPanel from './components/ComponentAssetPanel';
+import KnowledgePanel from './components/KnowledgePanel';
 import RecentPages from './components/RecentPages';
 import RecentLogs from './components/RecentLogs';
 import type { StatKey } from './constants';
@@ -34,6 +48,10 @@ import {
 /** 底部两块列表各取多少行：凑成一屏即可，多了要滚动，看板反而变糊 */
 const RECENT_PAGE_SIZE = 6;
 const RECENT_LOG_SIZE = 6;
+/** 组件 / 知识库面板只给「最近维护」的几条，完整清单交给各自的列表页 */
+const RECENT_COMPONENT_SIZE = 4;
+const RECENT_DOCUMENT_SIZE = 4;
+const RECENT_METRIC_SIZE = 3;
 
 export default defineComponent({
   name: 'Dashboard',
@@ -59,6 +77,18 @@ export default defineComponent({
     /** 最近一次成功拉数的时间，页头显示「更新于 HH:mm」 */
     const updatedAt = ref<Date | null>(null);
 
+    // 组件 / 知识库是第二批请求：与核心指标分隔加载状态，任一模块不可用都不影响整页
+    const componentCounts = ref<Record<ComponentCategory, number>>({ system: 0, composite: 0, business: 0 });
+    const recentComponents = ref<ComponentVO[]>([]);
+    const componentLoading = ref(false);
+    const knowledgeCounts = ref({ documents: 0, metrics: 0, pageIndex: 0 });
+    const recentDocuments = ref<DocumentItem[]>([]);
+    const recentMetrics = ref<MetricItem[]>([]);
+    const knowledgeLoading = ref(false);
+    const refreshing = computed(
+      () => loading.value || trendLoading.value || componentLoading.value || knowledgeLoading.value,
+    );
+
     // 连点区间按钮时只认最后一次请求的返回值，避免慢请求回来把新数据盖掉
     let trendRequestId = 0;
 
@@ -74,7 +104,7 @@ export default defineComponent({
       }
     };
 
-    const load = async () => {
+    const loadOverview = async () => {
       loading.value = true;
       try {
         // 六件事互不依赖，一次并发发完；任一失败都不阻塞其余卡片
@@ -105,6 +135,55 @@ export default defineComponent({
       } finally {
         loading.value = false;
       }
+    };
+
+    const loadComponentAssets = async () => {
+      componentLoading.value = true;
+      try {
+        // 三个类别各取 total；最近维护直接复用列表接口的默认排序（updatedAt 倒序）
+        const [systemResult, compositeResult, businessResult, recentResult] = await Promise.all([
+          getComponentListApi({ page: 1, pageSize: 1, type: 'system' }),
+          getComponentListApi({ page: 1, pageSize: 1, type: 'composite' }),
+          getComponentListApi({ page: 1, pageSize: 1, type: 'business' }),
+          getComponentListApi({ page: 1, pageSize: RECENT_COMPONENT_SIZE }),
+        ]);
+        componentCounts.value = {
+          system: systemResult.total,
+          composite: compositeResult.total,
+          business: businessResult.total,
+        };
+        recentComponents.value = recentResult.list.slice(0, RECENT_COMPONENT_SIZE);
+      } finally {
+        componentLoading.value = false;
+      }
+    };
+
+    const loadKnowledgeAssets = async () => {
+      knowledgeLoading.value = true;
+      try {
+        const [documentResult, metricResult, pageIndexResult] = await Promise.all([
+          getDocumentListApi({ page: 1, pageSize: RECENT_DOCUMENT_SIZE }),
+          getMetricListApi({ page: 1, pageSize: RECENT_METRIC_SIZE }),
+          getPageIndexListApi({ page: 1, pageSize: 1 }),
+        ]);
+        knowledgeCounts.value = {
+          documents: documentResult.total,
+          metrics: metricResult.total,
+          pageIndex: pageIndexResult.total,
+        };
+        // 后端时间串是 `YYYY-MM-DD HH:mm:ss`，字典序即时间序；只保留最新几条，避免把整页搬上看板
+        recentDocuments.value = [...documentResult.list]
+          .sort((left, right) => String(right.updatedAt ?? '').localeCompare(String(left.updatedAt ?? '')))
+          .slice(0, RECENT_DOCUMENT_SIZE);
+        recentMetrics.value = metricResult.list.slice(0, RECENT_METRIC_SIZE);
+      } finally {
+        knowledgeLoading.value = false;
+      }
+    };
+
+    const load = async () => {
+      // 三批请求互不依赖：资产 / 知识库接口失败不能让核心指标整页空着
+      await Promise.allSettled([loadOverview(), loadComponentAssets(), loadKnowledgeAssets()]);
     };
 
     const switchTrendDays = (days: number) => {
@@ -151,15 +230,15 @@ export default defineComponent({
                     <h2 class={heroTitleClass}>数据看板</h2>
                     <span class={heroMetaClass}>
                       <Clock class="size-3" />
-                      {loading.value ? '正在同步' : updatedLabel.value ? `更新于 ${updatedLabel.value}` : '尚未同步'}
+                      {refreshing.value ? '正在同步' : updatedLabel.value ? `更新于 ${updatedLabel.value}` : '尚未同步'}
                     </span>
                   </div>
-                  <p class={heroDescClass}>{todayLabel} · 页面、模板与访问的整体概览</p>
+                  <p class={heroDescClass}>{todayLabel} · 页面、组件、知识库与访问的整体概览</p>
                 </div>
               </div>
               <div class={heroActionsClass}>
-                <button type="button" class={refreshButtonClass} disabled={loading.value} onClick={load}>
-                  <RefreshCw class={cn('size-3.5', loading.value && 'animate-spin')} />
+                <button type="button" class={refreshButtonClass} disabled={refreshing.value} onClick={load}>
+                  <RefreshCw class={cn('size-3.5', refreshing.value && 'animate-spin')} />
                   刷新
                 </button>
                 <button type="button" class={primaryButtonClass} onClick={() => router.push('/admin/pages')}>
@@ -189,6 +268,20 @@ export default defineComponent({
               draft={statusCounts.value.draft}
               offline={statusCounts.value.offline}
               loading={loading.value}
+            />
+          </div>
+
+          <div class="grid grid-cols-1 gap-4 xl:grid-cols-2">
+            <ComponentAssetPanel
+              counts={componentCounts.value}
+              components={recentComponents.value}
+              loading={componentLoading.value}
+            />
+            <KnowledgePanel
+              counts={knowledgeCounts.value}
+              documents={recentDocuments.value}
+              metrics={recentMetrics.value}
+              loading={knowledgeLoading.value}
             />
           </div>
 

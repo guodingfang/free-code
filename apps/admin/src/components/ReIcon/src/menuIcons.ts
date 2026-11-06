@@ -196,19 +196,32 @@ export const legacyMenuIcons: Record<string, string> = {
 };
 
 /**
- * 把菜单图标描述解析成可渲染组件。
- * 支持 `lucide:layout-dashboard`、`lucide/layout-dashboard`、`layout-dashboard` 及历史写法 `ep/monitor`、`ri/search-line`。
+ * 菜单可用图标（`lucide:<key>`）：IconPicker 的候选必须与 `resolveMenuIcon` 渲染同一套图标，
+ * 否则选了 EP 图标、侧边栏却换成 lucide 别名，所见非所得。
  */
-export function resolveMenuIcon(icon?: unknown): Component | undefined {
+export const MENU_ICON_NAMES: string[] = Object.keys(menuIcons).map((name) => `lucide:${name}`);
+
+/**
+ * 把任意历史写法收敛成实际渲染的 `lucide:<key>`：
+ * `ep/monitor`、`ep:monitor`、`Monitor`、`lucide/monitor` 都返回 `lucide:layout-dashboard`。
+ * 解析不到本地表时返回 undefined，交给 useRenderIcon 走 iconify。
+ */
+export function canonicalMenuIconName(icon?: unknown): string | undefined {
   if (typeof icon !== 'string') return undefined;
   const raw = icon.trim();
   if (!raw) return undefined;
 
   // 后端存量图标是 EP 组件名（Dashboard / File / UserGroup），大小写不可控，统一按小写查表
   const direct = raw.replace(/^lucide[:/-]/i, '').toLowerCase();
-  if (menuIcons[direct]) return menuIcons[direct];
+  if (menuIcons[direct]) return `lucide:${direct}`;
 
   const legacyName = raw.replace(/^(?:ep|ri)[:/-]/i, '').toLowerCase();
   const alias = legacyMenuIcons[legacyName] ?? legacyMenuIcons[raw.toLowerCase()];
-  return alias ? menuIcons[alias] : undefined;
+  return alias && menuIcons[alias] ? `lucide:${alias}` : undefined;
+}
+
+/** 把菜单图标描述解析成可渲染组件。 */
+export function resolveMenuIcon(icon?: unknown): Component | undefined {
+  const name = canonicalMenuIconName(icon);
+  return name ? menuIcons[name.slice('lucide:'.length)] : undefined;
 }

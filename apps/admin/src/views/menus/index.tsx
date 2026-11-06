@@ -1,5 +1,5 @@
 import { defineComponent, h, nextTick, onMounted, ref } from 'vue';
-import { ElMessage, ElMessageBox, ElSwitch, ElTag } from 'element-plus';
+import { ElMessage, ElSwitch, ElTag } from 'element-plus';
 import ChevronsDown from '~icons/lucide/chevrons-down';
 import ChevronsUp from '~icons/lucide/chevrons-up';
 import ListTree from '~icons/lucide/list-tree';
@@ -15,12 +15,13 @@ import { Button, Page } from '@free-code/ui';
 import {
   ListPanel,
   ListTable,
-  cellActionClass,
+  RowActions,
   countChipClass,
   countChipValueClass,
   mutedClass,
   rowMainClass,
 } from '@/components/list';
+import { confirmAndRemove } from '@/utils/confirm';
 import MenuFormDialog from './components/MenuFormDialog';
 
 const TYPE_LABEL: Record<MenuType, string> = {
@@ -86,21 +87,12 @@ export default defineComponent({
       formVisible.value = true;
     };
 
-    const handleDelete = async (row: MenuItem) => {
-      try {
-        await ElMessageBox.confirm(`确定删除菜单「${row.label}」吗？`, '删除确认', { type: 'warning' });
-      } catch {
-        return;
-      }
-      try {
-        await deleteMenuApi(row.id);
-      } catch {
-        /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
-        return;
-      }
-      ElMessage.success('已删除');
-      load();
-    };
+    const handleDelete = (row: MenuItem) =>
+      confirmAndRemove({
+        message: `确定删除菜单「${row.label}」吗？`,
+        remove: () => deleteMenuApi(row.id),
+        onSuccess: load,
+      });
 
     /**
      * 开关保存。注意：ElSwitch 的 change 不是"只有点击才发"——modelValue 不是严格布尔时，
@@ -283,19 +275,19 @@ export default defineComponent({
                     <ElSwitch modelValue={row.visible} size="small" onChange={() => toggleVisible(row)} />
                   ),
                   action: ({ row }: any) => (
-                    <span class={cellActionClass}>
-                      <Button size="small" link type="primary" onClick={() => openCreate(row.id)}>
-                        新增下级
-                      </Button>
-                      <Button size="small" link type="primary" onClick={() => openEdit(row)}>
-                        <Pencil />
-                        编辑
-                      </Button>
-                      <Button size="small" link type="danger" onClick={() => handleDelete(row)}>
-                        <Trash2 />
-                        删除
-                      </Button>
-                    </span>
+                    <RowActions
+                      actions={[
+                        { key: 'child', label: '新增下级', onClick: () => openCreate(row.id) },
+                        { key: 'edit', label: '编辑', icon: Pencil, onClick: () => openEdit(row) },
+                        {
+                          key: 'remove',
+                          label: '删除',
+                          icon: Trash2,
+                          type: 'danger',
+                          onClick: () => handleDelete(row),
+                        },
+                      ]}
+                    />
                   ),
                 }}
               />

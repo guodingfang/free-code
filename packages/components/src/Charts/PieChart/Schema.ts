@@ -26,7 +26,7 @@ export default {
       key: 'dataField',
       rendererName: 'ResponseFieldSelect',
       props: { field: 'dataField' },
-      help: '接口返回中承载数据数组的字段名：每个扇区取自这个数组。示例：返回 { "list": [...] } 时选 list。',
+      help: '先在「数据」页签绑定接口。接口返回中承载数据数组的字段名：每个扇区取自这个数组，如返回 { "list": [...] } 时选 list。',
     },
     {
       type: 'function',
@@ -55,11 +55,7 @@ export default {
       dataField: '',
       nameField: '',
       valueField: '',
-      data: [
-        { name: 'A', value: 40 },
-        { name: 'B', value: 35 },
-        { name: 'C', value: 25 },
-      ],
+      data: [],
     },
     style: { height: '300px', backgroundColor: 'var(--background-color)' },
   },

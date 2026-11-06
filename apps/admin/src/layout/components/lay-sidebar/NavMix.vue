@@ -1,31 +1,23 @@
 <script setup lang="ts">
-import { isAllEmpty } from "@pureadmin/utils";
-import { useNav } from "@/layout/hooks/useNav";
-import LaySearch from "../lay-search/index.vue";
-import LayNotice from "../lay-notice/index.vue";
-import { ref, toRaw, watch, onMounted, nextTick } from "vue";
-import { useRenderIcon } from "@/components/ReIcon/src/hooks";
-import { getParentPaths, findRouteByPath } from "@/router/utils";
-import { usePermissionStoreHook } from "@/store/modules/permission";
-import LaySidebarExtraIcon from "../lay-sidebar/components/SidebarExtraIcon.vue";
-import LaySidebarFullScreen from "../lay-sidebar/components/SidebarFullScreen.vue";
+import { isAllEmpty } from '@pureadmin/utils';
+import { useNav } from '@/layout/hooks/useNav';
+import LaySearch from '../lay-search/index.vue';
+import LayNotice from '../lay-notice/index.vue';
+import { ref, toRaw, watch, onMounted, nextTick } from 'vue';
+import { useRenderIcon } from '@/components/ReIcon/src/hooks';
+import { getParentPaths, findRouteByPath } from '@/router/utils';
+import { usePermissionStoreHook } from '@/store/modules/permission';
+import LaySidebarExtraIcon from '../lay-sidebar/components/SidebarExtraIcon.vue';
+import LaySidebarFullScreen from '../lay-sidebar/components/SidebarFullScreen.vue';
 
-import LogOut from "~icons/lucide/log-out";
-import ChevronDown from "~icons/lucide/chevron-down";
-import Settings from "~icons/lucide/settings";
+import LogOut from '~icons/lucide/log-out';
+import ChevronDown from '~icons/lucide/chevron-down';
+import Settings from '~icons/lucide/settings';
 
 const menuRef = ref();
 const defaultActive = ref(null);
 
-const {
-  route,
-  device,
-  logout,
-  onPanel,
-  resolvePath,
-  username,
-  getDivStyle
-} = useNav();
+const { route, device, logout, onPanel, resolvePath, username, getDivStyle } = useNav();
 
 function getDefaultActive(routePath) {
   const wholeMenus = usePermissionStoreHook().wholeMenus;
@@ -48,7 +40,7 @@ watch(
   () => [route.path, usePermissionStoreHook().wholeMenus],
   () => {
     getDefaultActive(route.path);
-  }
+  },
 );
 </script>
 
@@ -73,9 +65,7 @@ watch(
       >
         <template #title>
           <div v-if="toRaw(route.meta.icon)" class="sub-menu-icon">
-            <component
-              :is="useRenderIcon(route.meta && toRaw(route.meta.icon))"
-            />
+            <component :is="useRenderIcon(route.meta && toRaw(route.meta.icon))" />
           </div>
           <div :style="getDivStyle">
             <span class="select-none">
@@ -109,11 +99,7 @@ watch(
           </el-dropdown-menu>
         </template>
       </el-dropdown>
-      <span
-        class="set-icon navbar-bg-hover"
-        title="打开系统配置"
-        @click="onPanel"
-      >
+      <span class="set-icon navbar-bg-hover" title="打开系统配置" @click="onPanel">
         <Settings />
       </span>
     </div>

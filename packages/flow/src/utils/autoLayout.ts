@@ -1,7 +1,11 @@
 import type { FlowNode, FlowEdge } from '../types';
 
 /** 从根节点（无入边）出发按拓扑排序逐层排列的水平自动布局 */
-export function autoLayout(nodes: FlowNode[], edges: FlowEdge[], options?: { gapX?: number; gapY?: number; startX?: number; startY?: number }) {
+export function autoLayout(
+  nodes: FlowNode[],
+  edges: FlowEdge[],
+  options?: { gapX?: number; gapY?: number; startX?: number; startY?: number },
+) {
   const gapX = options?.gapX ?? 220;
   const gapY = options?.gapY ?? 120;
   const startX = options?.startX ?? 50;

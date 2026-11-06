@@ -10,18 +10,18 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 技术栈
 
-| 类别 | 选型 |
-| --- | --- |
-| 框架 | Vue 3.5（Composition API + JSX/TSX，业务代码用 `.tsx`，不用 SFC） |
-| 语言 / 构建 | TypeScript 5.9、Vite 8、pnpm 10 + turborepo |
-| 状态 / 路由 | Pinia 4（options store）、Vue Router 5 |
-| UI | Element Plus 2.14 + 自研 `@free-code/ui` |
-| 样式 | Tailwind CSS v4（仅 editor / admin 的界面层）+ SCSS + Emotion（`@emotion/css`，仅共享包与画布组件） |
-| 拖拽 / 分栏 | vue3-dnd + react-dnd-html5-backend、splitpanes |
-| 代码编辑 | Monaco Editor（按需异步） |
-| 图表 / 表格 | ECharts 5（`@free-code/plugins`）、vxe-table 4 + vxe-pc-ui |
-| 流程编排 | @vue-flow/*（`@free-code/flow`） |
-| 测试 | vitest 5 |
+| 类别        | 选型                                                                                                |
+| ----------- | --------------------------------------------------------------------------------------------------- |
+| 框架        | Vue 3.5（Composition API + JSX/TSX，业务代码用 `.tsx`，不用 SFC）                                   |
+| 语言 / 构建 | TypeScript 5.9、Vite 8、pnpm 10 + turborepo                                                         |
+| 状态 / 路由 | Pinia 4（options store）、Vue Router 5                                                              |
+| UI          | Element Plus 2.14 + 自研 `@free-code/ui`                                                            |
+| 样式        | Tailwind CSS v4（仅 editor / admin 的界面层）+ SCSS + Emotion（`@emotion/css`，仅共享包与画布组件） |
+| 拖拽 / 分栏 | vue3-dnd + react-dnd-html5-backend、splitpanes                                                      |
+| 代码编辑    | Monaco Editor（按需异步）                                                                           |
+| 图表 / 表格 | ECharts 5（`@free-code/plugins`）、vxe-table 4 + vxe-pc-ui                                          |
+| 流程编排    | @vue-flow/*（`@free-code/flow`）                                                                    |
+| 测试        | vitest 5                                                                                            |
 
 ## 常用命令
 
@@ -33,7 +33,7 @@ pnpm dev:renderer-micro # 乾坤子应用，端口 9542（父应用 entry 指向
 pnpm dev:admin       # 管理端
 pnpm dev:handbook    # 组件说明手册
 pnpm build           # 构建所有应用（含 renderer-micro）
-pnpm lint            # ESLint（当前不可用，见「质量门禁」）
+pnpm lint            # ESLint flat config，全仓 --fix
 pnpm typecheck       # 各包/应用 vue-tsc --noEmit
 pnpm typecheck:tests # tests/ 目录类型检查
 pnpm test            # vitest run
@@ -78,12 +78,12 @@ packages/internal/
 - 编辑器主体 `views/editor/index.tsx` 内部才包 `Splitpanes` + `DndProvider`（HTML5Backend）
 - 路由由 `import.meta.glob('./modules/*.ts')` 自动收集，数组展开、单对象直推（`apps/editor/src/router/modules/index.ts`）
 
-| 编辑器路由 | 说明 |
-| --- | --- |
-| `/editor` | 编辑器布局，重定向 `/editor/index` |
-| `/editor/index` | 编辑器主体（`views/editor`） |
-| `/ai` | AI 对话页 |
-| `/ai/preview` | AI 结果预览 |
+| 编辑器路由      | 说明                               |
+| --------------- | ---------------------------------- |
+| `/editor`       | 编辑器布局，重定向 `/editor/index` |
+| `/editor/index` | 编辑器主体（`views/editor`）       |
+| `/ai`           | AI 对话页                          |
+| `/ai/preview`   | AI 结果预览                        |
 
 管理端路由在 `apps/admin/src/router/modules/admin.ts`：`/admin/dashboard`、`/admin/pages`（+ `/trash`）、`/admin/components`、`/admin/modules`（+ `/:id`）、`/admin/templates`、`/admin/assets/{dicts,stylesets,datasources,variables}`、`/admin/system/{users,roles,menus,logs,settings}`；`remaining.ts` 放 `/login`、`/403`、`/404`、`/redirect`、兜底 404。admin 的布局外壳仍是 `.vue`，视图层是 TSX。
 
@@ -264,16 +264,16 @@ RendererRoot (packages/renderer)
 
 ## Store 模块（packages/store/）
 
-| Store | 文件 | 职责 |
-| --- | --- | --- |
-| `usePageStore` | `modules/page.ts` | 页面数据（elements 树、elementsMap、config、apis、events、styleSets） |
-| `useEditorStore` | `modules/editor.ts` | 编辑器状态（选中、元素 CRUD、复制、撤销重做、运行自检挂载版本） |
-| `useDataStore` | `modules/data.ts` | 接口运行态、自动加载队列、请求管线、拦截器、环境 |
-| `useVariableStore` | `modules/variable.ts` | 页面变量值 |
-| `useDictStore` | `modules/dict.ts` | 字典数据 |
-| `useComponentStore` | `modules/component.ts` | 组件库 / 自定义组件 |
-| `useUserStore` | `modules/user.ts` | 用户、登录态（`bootstrapFromTicket` / `configureUserAuthApi`） |
-| `useCounterStore` | `modules/counter.ts` | 示例 |
+| Store               | 文件                   | 职责                                                                  |
+| ------------------- | ---------------------- | --------------------------------------------------------------------- |
+| `usePageStore`      | `modules/page.ts`      | 页面数据（elements 树、elementsMap、config、apis、events、styleSets） |
+| `useEditorStore`    | `modules/editor.ts`    | 编辑器状态（选中、元素 CRUD、复制、撤销重做、运行自检挂载版本）       |
+| `useDataStore`      | `modules/data.ts`      | 接口运行态、自动加载队列、请求管线、拦截器、环境                      |
+| `useVariableStore`  | `modules/variable.ts`  | 页面变量值                                                            |
+| `useDictStore`      | `modules/dict.ts`      | 字典数据                                                              |
+| `useComponentStore` | `modules/component.ts` | 组件库 / 自定义组件                                                   |
+| `useUserStore`      | `modules/user.ts`      | 用户、登录态（`bootstrapFromTicket` / `configureUserAuthApi`）        |
+| `useCounterStore`   | `modules/counter.ts`   | 示例                                                                  |
 
 树操作工具：`modules/editor/treeUtils.ts`（findNodeById / removeNodeFromTree / insertAfter / swapSibling / collectDescendantIds / move 相关）；子树克隆 + ID 重映射：`modules/editor/cloneUtils.ts`。
 
@@ -324,7 +324,7 @@ RendererRoot (packages/renderer)
 
 - 组件用 **JSX/TSX**：`defineComponent` + `setup()` 返回 render 函数
 - Prettier：120 字符宽、单引号、2 空格缩进、trailing commas
-- ESLint：vue3-recommended + TS recommended + Prettier，允许 `any` 和非空断言
+- ESLint：flat config（`eslint.config.mjs`），vue3-recommended + TS recommended + Prettier，允许 `any` 和非空断言
 - Commitlint：conventional commits（`feat:` / `fix:` / 等）
 - 标识符写完整名字，不用 `a / s / L / p` 这类单字母简写
 - 注释只写「为什么 / 不变量 / 平台陷阱 / 后端怪癖」，不写「做了什么」；装饰性横幅、历史叙述、注释掉的代码一律删；重要注释压缩到 1–2 行。详见 `docs/quality-and-testing.md` §5
@@ -361,27 +361,28 @@ RendererRoot (packages/renderer)
 
 - 静态：`pnpm typecheck` + `pnpm typecheck:tests`；改动包的 `pnpm --filter <pkg> typecheck`
 - 单测：`pnpm test`（vitest，`tests/` 目录）
-- 格式：`pnpm exec prettier --check <改动文件>`（**ESLint 10 在本仓库不可用**，用 prettier 替代；`pnpm lint` 会挂）
+- 静态检查：`pnpm lint`（ESLint 10 flat config，全仓 0 error）；格式 `pnpm exec prettier --check <改动文件>`
 - 生产验证：editor / renderer / renderer-micro 走 `npx vite build` + `npx vite preview`，确认首屏没有 echarts / vxe / monaco
 - 已知历史问题见 `docs/quality-and-testing.md` §7（旧 `.vue` 页面、无渲染/拖拽测试等）
 
 ## 文档索引（docs/）
 
-| 文件 | 内容 |
-| --- | --- |
-| `quality-and-testing.md` | 质量门禁、测试布局、注释与死代码规范、pre-commit 清单 |
-| `AI前端对接文档.md` | AI 流式接口契约、场景、上下文、错误码 |
-| `AI后端需求与场景开通清单.md` | 后端待办与场景开通 |
-| `structure-script.md` | 结构脚本语法与执行上下文 |
-| `dynamic-table-chart-structure.md` | 表格 / 图表的动态数据加工 |
-| `datasource-autoload-params.md` | 数据源自动加载与请求参数 |
-| `api-variable-writes.md` | 接口结果写变量的规则 |
-| `component-registry-db.md` | 组件注册表落库 |
-| `style-sets-and-design-tokens.md` | 样式集与设计 token |
-| `editor-ui-revamp-playbook.md` | 编辑器 UI 改造约定 |
-| `editor-bootstrap-backend.md` | 编辑器启动与后端引导 |
-| `style-set-new-energy-shaanxi.md` | 新能源陕西样式集 |
-| `component-splitting-refactor-plan.md` | 组件拆分重构计划 |
-| `qiankun-child-app-design.md` | 页面作为乾坤子应用：页面级开关、MicroProps、独立子应用 `apps/renderer-micro`、vite-plugin-qiankun 构建、父应用接入 |
-| `page-template-module-binding-design.md` | 页面模板与模块归属：模板记录归属模块、跨模块实例化的资源策略、模板预览 / 编辑、发布快照约束 |
-| `页面多环境部署-前端对接.md` | 页面环境（test / pre / prod）：publish / deploy / offline / versions 契约、各环境发布快照鉴权、管理端与渲染器前端适配 |
+| 文件                                     | 内容                                                                                                                  |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `quality-and-testing.md`                 | 质量门禁、测试布局、注释与死代码规范、pre-commit 清单                                                                 |
+| `AI前端对接文档.md`                      | AI 流式接口契约、场景、上下文、错误码                                                                                 |
+| `AI后端需求与场景开通清单.md`            | 后端待办与场景开通                                                                                                    |
+| `structure-script.md`                    | 结构脚本语法与执行上下文                                                                                              |
+| `dynamic-table-chart-structure.md`       | 表格 / 图表的动态数据加工                                                                                             |
+| `datasource-autoload-params.md`          | 数据源自动加载与请求参数                                                                                              |
+| `api-variable-writes.md`                 | 接口结果写变量的规则                                                                                                  |
+| `component-registry-db.md`               | 组件注册表落库                                                                                                        |
+| `style-sets-and-design-tokens.md`        | 样式集与设计 token                                                                                                    |
+| `editor-ui-revamp-playbook.md`           | 编辑器 UI 改造约定                                                                                                    |
+| `editor-bootstrap-backend.md`            | 编辑器启动与后端引导                                                                                                  |
+| `style-set-new-energy-shaanxi.md`        | 新能源陕西样式集                                                                                                      |
+| `component-splitting-refactor-plan.md`   | 组件拆分重构计划                                                                                                      |
+| `freerender-performance-refactor.md`     | FreeRender 渲染性能重构：依赖收敛（表达式上下文懒读）+ 单元素 config 缓存，含正确性不变量、验证清单与回滚策略         |
+| `qiankun-child-app-design.md`            | 页面作为乾坤子应用：页面级开关、MicroProps、独立子应用 `apps/renderer-micro`、vite-plugin-qiankun 构建、父应用接入    |
+| `page-template-module-binding-design.md` | 页面模板与模块归属：模板记录归属模块、跨模块实例化的资源策略、模板预览 / 编辑、发布快照约束                           |
+| `页面多环境部署-前端对接.md`             | 页面环境（test / pre / prod）：publish / deploy / offline / versions 契约、各环境发布快照鉴权、管理端与渲染器前端适配 |

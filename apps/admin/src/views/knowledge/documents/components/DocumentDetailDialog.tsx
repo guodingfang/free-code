@@ -1,6 +1,6 @@
 import { computed, defineComponent, h, reactive, ref, watch } from 'vue';
 import type { PropType } from 'vue';
-import { ElEmpty, ElMessage, ElMessageBox, ElOption, ElPagination, ElSelect, ElTag, ElTooltip } from 'element-plus';
+import { ElEmpty, ElMessage, ElOption, ElPagination, ElSelect, ElTag, ElTooltip } from 'element-plus';
 import History from '~icons/lucide/history';
 import Info from '~icons/lucide/info';
 import Layers from '~icons/lucide/layers';
@@ -8,6 +8,7 @@ import LinkIcon from '~icons/lucide/link';
 import Pencil from '~icons/lucide/pencil';
 import Plus from '~icons/lucide/plus';
 import RefreshCw from '~icons/lucide/refresh-cw';
+import Sparkles from '~icons/lucide/sparkles';
 import Trash2 from '~icons/lucide/trash-2';
 import type { ModuleItem } from '@free-code/types';
 import type { ITableColumn } from '@free-code/plugins/vxe-grid';
@@ -21,6 +22,7 @@ import {
   getDocumentDetailApi,
   getDocumentVersionsApi,
   getLinksApi,
+  rebuildEmbeddingApi,
   reindexDocumentApi,
   type DocumentChunk,
   type DocumentDetail,
@@ -39,11 +41,14 @@ import {
   sectionNavItemIdleClass,
 } from '@/style/detail-layout';
 import { cn } from '@/utils/cn';
+import { confirmAction, confirmAndRemove, confirmDanger } from '@/utils/confirm';
 import {
   CHUNK_TYPE_LABEL,
   CHUNK_TYPE_TAG,
   DOC_TYPE_LABEL,
   DOC_TYPE_TAG,
+  EMBEDDING_CHUNK_STATUS_LABEL,
+  EMBEDDING_CHUNK_STATUS_TAG,
   INGEST_STATUS_LABEL,
   INGEST_STATUS_TAG,
   LINK_TYPE_LABEL,
@@ -124,6 +129,7 @@ export default defineComponent({
     const linkChunks = ref<DocumentChunk[]>([]);
     /** 切块正文默认折叠，长文本按需展开 */
     const expandedChunkIds = ref<Set<string>>(new Set());
+    const embeddingRebuilding = ref(false);
 
     const versionState = reactive({
       list: [] as DocumentVersion[],
@@ -293,13 +299,11 @@ export default defineComponent({
 
     const handleReindex = async () => {
       if (!detail.value) return;
-      try {
-        await ElMessageBox.confirm('重建会删除该版本现有切块并按原文重新切块，版本号不变。继续？', '重建索引', {
-          type: 'warning',
-        });
-      } catch {
-        return;
-      }
+      const confirmed = await confirmAction('重建会删除该版本现有切块并按原文重新切块，版本号不变。继续？', {
+        title: '重建索引',
+        confirmText: '重建',
+      });
+      if (!confirmed) return;
       try {
         const result = await reindexDocumentApi(detail.value.id, detail.value.currentVersion?.version);
         ElMessage.success(`重建完成：${result.chunkCount} 个切块`);
@@ -310,33 +314,48 @@ export default defineComponent({
       }
     };
 
-    const handleDelete = async () => {
-      if (!detail.value) return;
+    /** 重建切块会先删掉旧切块，已有向量随之作废，必须按强制重建处理 */
+    const handleRebuildEmbedding = async () => {
+      if (!detail.value || embeddingRebuilding.value) return;
+      const version = chunkState.version ?? detail.value.currentVersion?.version;
+      if (!version) return;
+      const confirmed = await confirmDanger(
+        `将为版本 v${version} 的切块重建向量：已向量化的切块会被覆盖并重新调用上游，可能消耗额度。`,
+        { title: '重建向量', confirmText: '重建', type: 'warning' },
+      );
+      if (!confirmed) return;
+      embeddingRebuilding.value = true;
       try {
-        await ElMessageBox.confirm(`确定删除文档「${detail.value.title}」吗？关联记录会保留但标记失效。`, '删除确认', {
-          type: 'warning',
-        });
-      } catch {
-        return;
-      }
-      try {
-        await deleteDocumentApi(detail.value.id);
-        ElMessage.success('已删除');
-        emit('changed');
-        emit('update:modelValue', false);
+        const result = await rebuildEmbeddingApi({ documentId: detail.value.id, version, force: true });
+        if (result.failed > 0) ElMessage.warning(`向量重建完成，但 ${result.failed} 个切块失败`);
+        else ElMessage.success(`向量重建完成：${result.embedded} 个切块`);
+        loadChunks();
       } catch {
         /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
+      } finally {
+        embeddingRebuilding.value = false;
       }
     };
 
+    const handleDelete = () => {
+      const current = detail.value;
+      if (!current) return;
+      return confirmAndRemove({
+        message: `确定删除文档「${current.title}」吗？关联记录会保留但标记失效。`,
+        remove: () => deleteDocumentApi(current.id),
+        onSuccess: () => {
+          emit('changed');
+          emit('update:modelValue', false);
+        },
+      });
+    };
+
     const handleDeleteLink = async (link: LinkItem) => {
-      try {
-        await ElMessageBox.confirm(`确定解除与「${link.targetName || link.targetId}」的关联吗？`, '解除关联', {
-          type: 'warning',
-        });
-      } catch {
-        return;
-      }
+      const confirmed = await confirmAction(`确定解除与「${link.targetName || link.targetId}」的关联吗？`, {
+        title: '解除关联',
+        confirmText: '解除',
+      });
+      if (!confirmed) return;
       try {
         await deleteLinkApi(link.id);
         ElMessage.success('已解除');
@@ -384,6 +403,10 @@ export default defineComponent({
               <Button onClick={handleReindex}>
                 <RefreshCw />
                 重建索引
+              </Button>
+              <Button loading={embeddingRebuilding.value} onClick={handleRebuildEmbedding}>
+                <Sparkles />
+                重建向量
               </Button>
             </>
           );
@@ -574,6 +597,11 @@ export default defineComponent({
                   <ElTag size="small" type={CHUNK_TYPE_TAG[chunk.chunkType] || 'info'}>
                     {CHUNK_TYPE_LABEL[chunk.chunkType] || chunk.chunkType}
                   </ElTag>
+                  {chunk.embeddingStatus && chunk.embeddingStatus !== 'done' ? (
+                    <ElTag size="small" type={EMBEDDING_CHUNK_STATUS_TAG[chunk.embeddingStatus] || 'info'}>
+                      {EMBEDDING_CHUNK_STATUS_LABEL[chunk.embeddingStatus] || chunk.embeddingStatus}
+                    </ElTag>
+                  ) : null}
                   <span class={monoTextClass}>{chunk.headingPath || '—'}</span>
                   <span class={mutedClass}>{chunk.textLen} 字符</span>
                   {chunk.truncated ? (

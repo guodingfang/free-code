@@ -1,11 +1,12 @@
-import { onActivated, onUnmounted, ref } from 'vue';
+import { onActivated, onDeactivated, onMounted, onUnmounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { ElMessage, ElMessageBox } from 'element-plus';
+import { ElMessage } from 'element-plus';
 import type { PageEnv, PageMeta, PageStatus } from '@free-code/types';
 import { PAGE_ENV_LABELS } from '@free-code/types';
 import { getPageListApi, publishPageApi, softDeletePageApi } from '@/api';
 import { useListQuery } from '@/components/list';
 import { useModuleOptions } from '@/composables/useModuleOptions';
+import { confirmAndRemove } from '@/utils/confirm';
 import { rememberPageMeta } from '../pageMetaCache';
 import type { PageEnvPointerRow } from '../envPointers';
 
@@ -62,22 +63,13 @@ export const usePageList = () => {
     }
   };
 
-  const remove = async (row: PageMeta) => {
-    try {
-      await ElMessageBox.confirm(`确定删除页面「${row.name}」吗？删除后可在回收站恢复。`, '删除确认', {
-        type: 'warning',
-      });
-    } catch {
-      return;
-    }
-    try {
-      await softDeletePageApi(row.id);
-    } catch {
-      return;
-    }
-    ElMessage.success('已移入回收站');
-    pageQuery.load();
-  };
+  const remove = async (row: PageMeta) =>
+    confirmAndRemove({
+      message: `确定删除页面「${row.name}」吗？删除后可在回收站恢复。`,
+      remove: () => softDeletePageApi(row.id),
+      successMessage: '已移入回收站',
+      onSuccess: pageQuery.load,
+    });
 
   // 列表页被 keep-alive 缓存时 onMounted 不会再跑：从详情页返回后要重拉，否则删除 / 发布过的行还是旧状态。
   // 首次挂载时 activated 也会触发，用标记跳过，避免和 onMounted 各发一次请求。
@@ -96,8 +88,14 @@ export const usePageList = () => {
   const onVisibilityChange = () => {
     if (document.visibilityState === 'visible') pageQuery.load();
   };
-  document.addEventListener('visibilitychange', onVisibilityChange);
-  onUnmounted(() => document.removeEventListener('visibilitychange', onVisibilityChange));
+  // keep-alive 下组件不会卸载：停在别的页面时它仍在监听，切回来就等于替看不见的列表白拉一次。
+  // 按 activated / deactivated 挂摘（首次挂载两者都会触发，重复注册同一函数是空操作）。
+  const startWatchingVisibility = () => document.addEventListener('visibilitychange', onVisibilityChange);
+  const stopWatchingVisibility = () => document.removeEventListener('visibilitychange', onVisibilityChange);
+  onMounted(startWatchingVisibility);
+  onActivated(startWatchingVisibility);
+  onDeactivated(stopWatchingVisibility);
+  onUnmounted(stopWatchingVisibility);
 
   return {
     ...pageQuery,

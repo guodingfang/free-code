@@ -1,4 +1,4 @@
-import { computed, defineComponent, markRaw, PropType, reactive, ref, watch } from 'vue';
+import { computed, defineComponent, markRaw, onBeforeUnmount, PropType, reactive, ref, watch } from 'vue';
 import { BubbleList, ConfigProvider, XSender } from 'vue-element-plus-x';
 import AiMessageItem from './components/AiMessageItem';
 import AiEmptyState from './components/AiEmptyState';
@@ -17,13 +17,17 @@ import type {
   AiChatApplyHandler,
   AiChatApplyPayload,
   AiChatMessage,
+  AiChatPlanRequest,
   AiChatPromptItem,
+  AiChatReplanPayload,
+  AiChatReplanRequest,
   AiChatRequest,
   AiChatStreamRequest,
   AiChatValidateResult,
   AiChatWelcome,
 } from '../types';
-import type { AiStreamDone, AiStreamMeta } from '../stream/types';
+import type { AiStreamDone, AiStreamEvent, AiStreamMeta } from '../stream/types';
+import type { PagePlan, PagePlanVO } from '../plan/types';
 import { AiStreamApiError } from '../stream/errors';
 import { mockRequest } from '../mock';
 
@@ -37,6 +41,22 @@ function nextId(prefix: string): string {
 /** 读状态时避开 TS 对已赋值属性的窄化（stop() 会在异步里改状态） */
 function statusOf(message: AiChatMessage) {
   return message.status;
+}
+
+/**
+ * 再规划时插进对话的「用户补充」摘要。问题与答案必须取自同一份 Plan，
+ * 否则用户看到的问题和输入框会错位。
+ */
+function buildReplanSummary(payload: AiChatReplanPayload, plan?: PagePlanVO): string {
+  const source = plan?.plan || plan;
+  const questions = source?.openQuestions || [];
+  const lines: string[] = [];
+  payload.answers.forEach((answer, index) => {
+    const text = answer.trim();
+    if (text) lines.push(`${index + 1}. ${questions[index] || '补充'}：${text}`);
+  });
+  if (payload.feedback.trim()) lines.push(`其他要求：${payload.feedback.trim()}`);
+  return lines.length ? `补充说明：\n${lines.join('\n')}` : '';
 }
 
 async function consumeStream(
@@ -75,6 +95,10 @@ export default defineComponent({
     request: { type: Function as PropType<AiChatRequest>, default: undefined },
     /** 真实后端流式事件源，优先于 request */
     streamRequest: { type: Function as PropType<AiChatStreamRequest>, default: undefined },
+    /** P1 规划请求：提供后先出规划卡片，确认后才走流式生成 */
+    planRequest: { type: Function as PropType<AiChatPlanRequest>, default: undefined },
+    /** 补充信息后重新规划；不传则卡片不显示「补充后重新规划」 */
+    replanRequest: { type: Function as PropType<AiChatReplanRequest>, default: undefined },
     validateResult: { type: Function as PropType<AiChatValidateResult>, default: undefined },
     applyHandler: { type: Function as PropType<AiChatApplyHandler>, default: undefined },
 
@@ -91,7 +115,19 @@ export default defineComponent({
     welcome: { type: Object as PropType<AiChatWelcome>, default: () => DEFAULT_WELCOME },
     prompts: { type: Array as PropType<AiChatPromptItem[]>, default: () => [] },
   },
-  emits: ['submit', 'finish', 'meta', 'done', 'error', 'aborted', 'apply'],
+  emits: [
+    'submit',
+    'finish',
+    'meta',
+    'done',
+    'error',
+    'aborted',
+    'apply',
+    'plan',
+    'planReplan',
+    'planConfirm',
+    'planReject',
+  ],
   setup(props, { emit, expose }) {
     const messages = ref<AiChatMessage[]>([]);
     const senderRef = ref<InstanceType<typeof XSender>>();
@@ -176,6 +212,7 @@ export default defineComponent({
       message.done = markRaw(done);
       message.status = 'done';
       message.loading = false;
+      if (message.plan) message.planState = 'generated';
       message.conversationId = done.conversationId || message.conversationId;
       message.assistantMessageId = done.messageId || message.assistantMessageId;
       if (done.reasoningChars) message.reasoningChars = done.reasoningChars;
@@ -217,6 +254,8 @@ export default defineComponent({
     const handleStreamError = (message: AiChatMessage, error: unknown) => {
       flushBuffer();
       const apiError = error instanceof AiStreamApiError ? error : null;
+      // 生成失败退回规划态，用户可以调整规划后重试，不用重新规划
+      if (message.planState === 'generating') message.planState = 'awaiting';
       if (apiError?.stage === 'aborted' || message.status === 'cancelled') {
         message.status = 'cancelled';
         message.loading = false;
@@ -234,17 +273,17 @@ export default defineComponent({
       emit('error', error);
     };
 
-    const runStream = async (content: string, assistant: AiChatMessage) => {
-      const request = props.streamRequest;
-      if (!request) return;
+    /** 统一的流处理：普通页面流与「确认规划后的生成」共用同一套事件处理 */
+    const runIterator = async (
+      create: (signal: AbortSignal) => AsyncIterable<AiStreamEvent>,
+      assistant: AiChatMessage,
+    ) => {
       const controller = new AbortController();
       abortController = controller;
+      activeMessage = assistant;
       assistant.status = 'streaming';
       try {
-        for await (const event of request(content, {
-          signal: controller.signal,
-          assistantMessageId: String(assistant.id),
-        })) {
+        for await (const event of create(controller.signal)) {
           if (statusOf(assistant) === 'cancelled') break;
           switch (event.type) {
             case 'meta': {
@@ -284,6 +323,157 @@ export default defineComponent({
         if (assistant.loading && statusOf(assistant) !== 'error' && statusOf(assistant) !== 'cancelled') {
           assistant.loading = false;
         }
+        loading.value = false;
+        abortController = null;
+        activeMessage = null;
+        emit('finish', assistant.content);
+      }
+    };
+
+    const runStream = async (content: string, assistant: AiChatMessage) => {
+      const request = props.streamRequest;
+      if (!request) return;
+      await runIterator((signal) => request(content, { signal, assistantMessageId: String(assistant.id) }), assistant);
+    };
+
+    /** P1：先拿规划，用户确认后才开始生成 */
+    const runPlan = async (content: string, assistant: AiChatMessage) => {
+      const request = props.planRequest;
+      if (!request) return;
+      const controller = new AbortController();
+      abortController = controller;
+      assistant.status = 'planning';
+      try {
+        const session = await request(content, {
+          signal: controller.signal,
+          assistantMessageId: String(assistant.id),
+        });
+        if (controller.signal.aborted || statusOf(assistant) === 'cancelled') return;
+        if (!session) throw new Error('AI 未返回规划结果，请重试');
+        assistant.plan = markRaw(session.plan);
+        assistant.planSession = markRaw(session);
+        assistant.planState = 'awaiting';
+        assistant.status = 'done';
+        assistant.loading = false;
+        assistant.content = session.plan.summary || '已完成规划，请确认后再生成页面。';
+        emit('plan', session.plan);
+      } catch (error) {
+        if (controller.signal.aborted) {
+          assistant.status = 'cancelled';
+          assistant.loading = false;
+          emit('aborted');
+          return;
+        }
+        handleStreamError(assistant, error);
+      } finally {
+        loading.value = false;
+        abortController = null;
+        activeMessage = null;
+        emit('finish', assistant.content);
+      }
+    };
+
+    const confirmPlan = (message: AiChatMessage, plan: PagePlan) => {
+      const session = message.planSession;
+      if (!session || message.planState !== 'awaiting' || loading.value) return;
+      message.planState = 'generating';
+      message.content = '';
+      message.error = '';
+      message.done = undefined;
+      message.validation = undefined;
+      message.schema = undefined;
+      message.rawSchema = undefined;
+      message.applied = false;
+      message.applyError = '';
+      loading.value = true;
+      emit('planConfirm', message, plan);
+      void runIterator((signal) => session.generate(plan, { signal }), message);
+    };
+
+    const rejectPlan = (message: AiChatMessage) => {
+      if (message.planState !== 'awaiting') return;
+      message.planState = 'rejected';
+      message.content = '已放弃本次规划，可以补充需求后重新发送。';
+      emit('planReject', message);
+      try {
+        void Promise.resolve(message.planSession?.reject?.()).catch(() => {
+          // 接口失败提示由调用方 requestClient 的拦截器给出
+        });
+      } catch {
+        // 同步抛错同样只影响驳回标记，不影响聊天
+      }
+    };
+
+    /**
+     * 补充信息后重新规划：旧卡片停在 replanning，新 Plan 作为一条新消息出现。
+     * 失败 / 中断后旧卡片必须回到 awaiting——否则会永远停在「正在重新规划」。
+     */
+    const runReplan = async (oldMessage: AiChatMessage, payload: AiChatReplanPayload, retryOf?: AiChatMessage) => {
+      const request = props.replanRequest;
+      if (!request) return;
+      if (oldMessage.planState !== 'awaiting' || loading.value) return;
+
+      const controller = new AbortController();
+      abortController = controller;
+      oldMessage.planState = 'replanning';
+      buffer.content = '';
+      buffer.reasoning = '';
+
+      let assistant = retryOf;
+      if (assistant) {
+        // 重试复用原来那条失败消息，不再插一条重复的「用户补充」
+        assistant.status = 'planning';
+        assistant.loading = true;
+        assistant.error = '';
+        assistant.errorRetryable = false;
+        assistant.content = '';
+      } else {
+        const summary = buildReplanSummary(payload, oldMessage.plan);
+        if (summary) {
+          messages.value.push({
+            id: nextId('u'),
+            role: 'user',
+            content: summary,
+            avatar: props.userAvatar || undefined,
+            status: 'done',
+          });
+        }
+        assistant = createAssistantMessage();
+        assistant.status = 'planning';
+        assistant.replan = { source: oldMessage, payload };
+        messages.value.push(assistant);
+      }
+      activeMessage = assistant;
+      loading.value = true;
+
+      try {
+        const session = await request(payload, {
+          signal: controller.signal,
+          assistantMessageId: String(assistant.id),
+        });
+        if (controller.signal.aborted || statusOf(assistant) === 'cancelled') return;
+        if (!session) throw new Error('AI 未返回规划结果，请重试');
+
+        oldMessage.planState = 'superseded';
+        assistant.plan = markRaw(session.plan);
+        assistant.planSession = markRaw(session);
+        assistant.planState = 'awaiting';
+        assistant.status = 'done';
+        assistant.loading = false;
+        delete assistant.replan;
+        assistant.content = session.plan.summary || '已根据补充信息更新规划，请确认。';
+        emit('plan', session.plan);
+        emit('planReplan', oldMessage, session.plan);
+      } catch (error) {
+        if (controller.signal.aborted) {
+          assistant.status = 'cancelled';
+          assistant.loading = false;
+          emit('aborted');
+          return;
+        }
+        handleStreamError(assistant, error);
+      } finally {
+        if (oldMessage.planState === 'replanning') oldMessage.planState = 'awaiting';
         loading.value = false;
         abortController = null;
         activeMessage = null;
@@ -354,7 +544,8 @@ export default defineComponent({
       buffer.reasoning = '';
       loading.value = true;
 
-      if (props.streamRequest) void runStream(content, assistant);
+      if (props.planRequest) void runPlan(content, assistant);
+      else if (props.streamRequest) void runStream(content, assistant);
       else void runLegacy(content, assistant);
     };
 
@@ -388,6 +579,15 @@ export default defineComponent({
       buffer.reasoning = '';
     };
 
+    onBeforeUnmount(() => {
+      // 宿主卸载（关弹框 / 切页面）后流仍会继续：既烧生成配额，又往已销毁的消息上写内容
+      stop();
+      if (flushTimer) {
+        clearTimeout(flushTimer);
+        flushTimer = null;
+      }
+    });
+
     /** 历史会话回填：调用方负责把后端消息映射成 AiChatMessage */
     const replaceMessages = (next: AiChatMessage[]) => {
       stop();
@@ -414,6 +614,11 @@ export default defineComponent({
     /** 重试：后端流接口没有幂等键，重试按新的一轮对话处理（会产生一条新的用户消息） */
     const retryMessage = (message: AiChatMessage) => {
       if (loading.value || props.disabled) return;
+      // 再规划失败的重试要复放再规划请求；走 send() 会把补充摘要当成一次全新规划
+      if (message.replan) {
+        void runReplan(message.replan.source, message.replan.payload, message);
+        return;
+      }
       const index = messages.value.indexOf(message);
       for (let cursor = index - 1; cursor >= 0; cursor -= 1) {
         const candidate = messages.value[cursor];
@@ -479,8 +684,14 @@ export default defineComponent({
                         assistantAvatar={props.assistantAvatar}
                         showApply={Boolean(props.applyHandler)}
                         applyLabel={props.applyLabel}
+                        replanEnabled={Boolean(props.replanRequest)}
                         onApply={() => void handleApply(message)}
                         onRetry={() => retryMessage(message)}
+                        onPlanConfirm={(target: AiChatMessage, plan: PagePlan) => confirmPlan(target, plan)}
+                        onPlanReject={(target: AiChatMessage) => rejectPlan(target)}
+                        onPlanReplan={(target: AiChatMessage, payload: AiChatReplanPayload) =>
+                          void runReplan(target, payload)
+                        }
                       />
                     );
                   },

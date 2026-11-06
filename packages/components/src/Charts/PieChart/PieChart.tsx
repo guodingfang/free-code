@@ -1,9 +1,10 @@
-import { defineComponent } from 'vue';
+import { computed, defineComponent } from 'vue';
 import type { ComponentType } from '@free-code/types';
 import { BaseComponent } from '../../Abstract';
 import { useECharts } from '@free-code/plugins/echarts';
 import { extractListLoose } from '../../Scene/shared/apiData';
-import { mapPieRows, parseData } from '../utils';
+import { mapPieRows, parseData, resolveApiOverlay } from '../utils';
+import ChartApiOverlay from '../ChartApiOverlay';
 
 export default defineComponent<ComponentType & { componentRef: any }>({
   props: { ...BaseComponent.props },
@@ -36,11 +37,16 @@ export default defineComponent<ComponentType & { componentRef: any }>({
         ],
       };
     });
+    const apiOverlay = computed(() => resolveApiOverlay(props.config));
+
     return () => {
       const { id, type, componentRef, config } = props;
       return (
         <div ref={componentRef} style={config?.style} data-id={id} data-type={type}>
-          <div ref={chartRef} style={{ height: '100%' }} />
+          <div style={{ position: 'relative', height: '100%' }}>
+            <div ref={chartRef} style={{ height: '100%' }} />
+            <ChartApiOverlay state={apiOverlay.value} />
+          </div>
         </div>
       );
     };

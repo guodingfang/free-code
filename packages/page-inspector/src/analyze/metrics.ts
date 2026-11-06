@@ -80,7 +80,7 @@ export function buildMetrics(snapshot: PageInspectorSnapshot, scan: PageScanResu
 
   eventActionCount += countEventActions(snapshot.config?.events);
 
-  let schemaBytes = 0;
+  let schemaBytes: number;
   try {
     schemaBytes = utf8ByteLength(JSON.stringify(buildSchemaPayload(snapshot)) || '');
   } catch {

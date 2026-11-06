@@ -1,6 +1,6 @@
 import { defineComponent, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { ElMessage, ElMessageBox, ElTag } from 'element-plus';
+import { ElTag } from 'element-plus';
 import { Icon } from '@iconify/vue';
 import Boxes from '~icons/lucide/boxes';
 import Plus from '~icons/lucide/plus';
@@ -17,21 +17,16 @@ import {
   DateTimeText,
   ListPage,
   MutedText,
+  RowActions,
   RowTitle,
   StatusTag,
   useListQuery,
 } from '@/components/list';
 import EmptyState from '@/components/EmptyState';
+import { ENABLED_STATUS_LABEL, ENABLED_STATUS_OPTIONS, ENABLED_STATUS_TAG } from '@/constants/status';
+import { confirmAndRemove } from '@/utils/confirm';
 import { cn } from '@/utils/cn';
 import ModuleFormDialog from './components/ModuleFormDialog';
-
-const STATUS_LABEL: Record<string, string> = { enabled: '启用', disabled: '停用' };
-const STATUS_TAG: Record<ModuleStatus, 'success' | 'info'> = { enabled: 'success', disabled: 'info' };
-
-const STATUS_OPTIONS = [
-  { label: '启用', value: 'enabled' },
-  { label: '停用', value: 'disabled' },
-];
 
 const columns: ITableColumn[] = [
   { field: 'name', title: '模块', minWidth: 200, align: 'left', slots: { default: 'name' } },
@@ -75,20 +70,12 @@ export default defineComponent({
       initialQuery: () => ({ keyword: '', status: '' }),
     });
 
-    const handleDelete = async (row: ModuleItem) => {
-      try {
-        await ElMessageBox.confirm(`确定删除模块「${row.name}」吗？`, '删除确认', { type: 'warning' });
-      } catch {
-        return;
-      }
-      try {
-        await deleteModuleApi(row.id);
-        ElMessage.success('已删除');
-        moduleList.load();
-      } catch {
-        /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
-      }
-    };
+    const handleDelete = (row: ModuleItem) =>
+      confirmAndRemove({
+        message: `确定删除模块「${row.name}」吗？`,
+        remove: () => deleteModuleApi(row.id),
+        onSuccess: moduleList.load,
+      });
 
     return () => (
       <ListPage
@@ -101,7 +88,7 @@ export default defineComponent({
         query={moduleList.query}
         filters={[
           { key: 'keyword', placeholder: '搜索模块编码/名称' },
-          { key: 'status', type: 'select', placeholder: '全部状态', width: 144, options: STATUS_OPTIONS },
+          { key: 'status', type: 'select', placeholder: '全部状态', width: 144, options: ENABLED_STATUS_OPTIONS },
         ]}
         search={moduleList.search}
         reset={moduleList.reset}
@@ -115,7 +102,9 @@ export default defineComponent({
               {{ icon: () => renderModuleIcon(row) }}
             </RowTitle>
           ),
-          status: ({ row }: any) => <StatusTag value={row.status} labels={STATUS_LABEL} types={STATUS_TAG} />,
+          status: ({ row }: any) => (
+            <StatusTag value={row.status} labels={ENABLED_STATUS_LABEL} types={ENABLED_STATUS_TAG} />
+          ),
           leader: ({ row }: any) =>
             row.leader ? <span class="text-[12px] text-foreground">{row.leader}</span> : <MutedText />,
           description: ({ row }: any) => <ClampText value={row.description} />,
@@ -148,16 +137,17 @@ export default defineComponent({
           createdAt: ({ row }: any) => <DateTimeText value={row.createdAt} />,
           updatedAt: ({ row }: any) => <DateTimeText value={row.updatedAt} />,
           action: ({ row }: any) => (
-            <span class="inline-flex items-center gap-3">
-              <Button size="small" link type="primary" onClick={() => router.push(`/admin/modules/${row.id}`)}>
-                <Settings2 />
-                配置
-              </Button>
-              <Button size="small" link type="danger" onClick={() => handleDelete(row)}>
-                <Trash2 />
-                删除
-              </Button>
-            </span>
+            <RowActions
+              actions={[
+                {
+                  key: 'config',
+                  label: '配置',
+                  icon: Settings2,
+                  onClick: () => router.push(`/admin/modules/${row.id}`),
+                },
+                { key: 'remove', label: '删除', icon: Trash2, type: 'danger', onClick: () => handleDelete(row) },
+              ]}
+            />
           ),
           empty: () => <EmptyState description="暂无模块" hint="点击「新建模块」创建第一个模块" />,
         }}

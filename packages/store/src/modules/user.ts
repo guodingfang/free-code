@@ -175,17 +175,41 @@ export const useUserStore = defineStore('user', {
 });
 
 /**
+ * 票据只能兑换一次：记下本标签页已兑换的票据，重进（刷新 / 父应用重载 iframe）时 URL 里可能
+ * 还带着同一张票，这时沿用现有登录态即可，不必再打一次必然 1002 的兑换。
+ */
+const CONSUMED_TICKET_KEY = 'free-code:consumed-ticket:v1';
+
+function readConsumedTicket(): string {
+  try {
+    return typeof sessionStorage !== 'undefined' ? sessionStorage.getItem(CONSUMED_TICKET_KEY) || '' : '';
+  } catch {
+    return '';
+  }
+}
+
+function rememberConsumedTicket(ticket: string): void {
+  try {
+    if (typeof sessionStorage !== 'undefined') sessionStorage.setItem(CONSUMED_TICKET_KEY, ticket);
+  } catch {
+    // 隐私模式 / 存储被禁用：只失去「刷新不重兑」这层优化，本次登录照常
+  }
+}
+
+/**
  * F-1 启动引导：读 URL fragment 票据 → 兑换 → 抹掉 hash。
  * 必须在 app.mount() 之前 await（首屏请求需要凭证）；永不抛错，无票据即空操作。
- * pinia 供尚未 mount 的引导场景使用。
+ * `ticket` 由应用入口第一条 import 的 `bootTicket` 提前捕获（必须早于 vue-router 创建 history）。
  */
-export async function bootstrapFromTicket(pinia?: Pinia): Promise<void> {
-  // 读+抹是一个同步动作，且必须在这里（第一个 await 之前）完成：晚一步，
-  // vue-router 的首次导航就已经把 fragment 换成干净地址了，见 takeTicketFromHash 的注释。
-  const ticket = takeTicketFromHash();
-  if (!ticket) return;
-  // exchangeTicket 自身永不抛错（失败即 false）；这里不接它的返回值，两种结果都照常启动
-  await useUserStore(pinia).exchangeTicket(ticket);
+export async function bootstrapFromTicket(pinia?: Pinia, ticket?: string): Promise<void> {
+  // 兜底：调用方没提前捕获时仍按旧路径读+抹（同步动作，必须发生在第一个 await 之前）
+  const bootTicket = ticket ?? takeTicketFromHash();
+  if (!bootTicket) return;
+  const userStore = useUserStore(pinia);
+  if (userStore.isLogin && readConsumedTicket() === bootTicket) return;
+  // exchangeTicket 自身永不抛错（失败即 false）；两种结果都照常启动
+  const exchanged = await userStore.exchangeTicket(bootTicket);
+  if (exchanged) rememberConsumedTicket(bootTicket);
 }
 
 /**

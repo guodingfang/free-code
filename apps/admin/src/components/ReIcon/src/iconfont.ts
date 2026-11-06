@@ -1,48 +1,45 @@
-import { h, defineComponent } from "vue";
+import { h, defineComponent } from 'vue';
 
 // iconfont 封装：默认 font-class；传 uni / iconType="uni" 走 unicode，传 svg / iconType="svg" 走 symbol
 // 文档 https://www.iconfont.cn/help/detail?spm=a313x.7781069.1998910419.20&helptype=code
 export default defineComponent({
-  name: "FontIcon",
+  name: 'FontIcon',
   props: {
     icon: {
       type: String,
-      default: ""
-    }
+      default: '',
+    },
   },
   render() {
     const attrs = this.$attrs;
-    if (Object.keys(attrs).includes("uni") || attrs?.iconType === "uni") {
+    if (Object.keys(attrs).includes('uni') || attrs?.iconType === 'uni') {
       return h(
-        "i",
+        'i',
         {
-          class: "iconfont",
-          ...attrs
+          class: 'iconfont',
+          ...attrs,
         },
-        this.icon
+        this.icon,
       );
-    } else if (
-      Object.keys(attrs).includes("svg") ||
-      attrs?.iconType === "svg"
-    ) {
+    } else if (Object.keys(attrs).includes('svg') || attrs?.iconType === 'svg') {
       return h(
-        "svg",
+        'svg',
         {
-          class: "icon-svg"
+          class: 'icon-svg',
         },
         {
           default: () => [
-            h("use", {
-              "xlink:href": `#${this.icon}`
-            })
-          ]
-        }
+            h('use', {
+              'xlink:href': `#${this.icon}`,
+            }),
+          ],
+        },
       );
     } else {
-      return h("i", {
+      return h('i', {
         class: `iconfont ${this.icon}`,
-        ...attrs
+        ...attrs,
       });
     }
-  }
+  },
 });

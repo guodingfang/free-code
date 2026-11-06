@@ -1,0 +1,276 @@
+{
+  "plain": {
+    "props": {
+      "text": "静态文本",
+      "nested": {
+        "label": "嵌套值",
+        "list": [1, 2, 3]
+      }
+    },
+    "style": {
+      "color": "#333",
+      "fontSize": "14px"
+    }
+  },
+  "apiFull": {
+    "api": {
+      "apiId": "list"
+    },
+    "props": {
+      "title": "共 2 条",
+      "subtitle": "关键词：电费",
+      "mixed": "静态前缀 3 静态后缀",
+      "brokenText": "保留原文：{{ vars.count + }}",
+      "series": [
+        {
+          "name": "价格",
+          "field": "price"
+        }
+      ],
+      "options": {
+        "label": "电费",
+        "value": 2
+      },
+      "data": {
+        "list": [
+          {
+            "id": 1,
+            "name": "甲单位",
+            "price": 10,
+            "children": [
+              {
+                "id": 11,
+                "name": "甲-子"
+              }
+            ]
+          },
+          {
+            "id": 2,
+            "name": "乙单位",
+            "price": 20,
+            "children": []
+          }
+        ],
+        "total": 2
+      },
+      "loading": false,
+      "error": null
+    },
+    "style": {
+      "height": "320px"
+    }
+  },
+  "apiTransformed": {
+    "api": {
+      "apiId": "list",
+      "sourceField": "list",
+      "transforms": [
+        {
+          "type": "rename",
+          "from": "price",
+          "to": "amount"
+        },
+        {
+          "type": "setValue",
+          "field": "label",
+          "value": "单位-{{ item.id }}"
+        }
+      ]
+    },
+    "props": {
+      "dataField": "",
+      "columns": [
+        {
+          "field": "id",
+          "title": "ID"
+        },
+        {
+          "field": "amount",
+          "title": "金额"
+        }
+      ],
+      "data": [
+        {
+          "id": 1,
+          "name": "甲单位",
+          "children": [
+            {
+              "id": 11,
+              "name": "甲-子",
+              "label": "单位-11"
+            }
+          ],
+          "amount": 10,
+          "label": "单位-1"
+        },
+        {
+          "id": 2,
+          "name": "乙单位",
+          "children": [],
+          "amount": 20,
+          "label": "单位-2"
+        }
+      ],
+      "loading": false,
+      "error": null
+    }
+  },
+  "apiToDict": {
+    "api": {
+      "apiId": "list",
+      "sourceField": "list",
+      "transforms": [
+        {
+          "type": "toDict",
+          "keyField": "id",
+          "valueField": "name"
+        }
+      ]
+    },
+    "props": {
+      "columns": [
+        {
+          "field": "id",
+          "title": "ID"
+        }
+      ],
+      "data": {
+        "1": "甲单位",
+        "2": "乙单位"
+      },
+      "loading": false,
+      "error": null
+    }
+  },
+  "apiLoading": {
+    "api": {
+      "apiId": "loading"
+    },
+    "props": {
+      "columns": [
+        {
+          "field": "id",
+          "title": "ID"
+        }
+      ],
+      "loading": true,
+      "error": null
+    }
+  },
+  "apiError": {
+    "api": {
+      "apiId": "broken"
+    },
+    "props": {
+      "columns": [],
+      "loading": false,
+      "error": "network error"
+    }
+  },
+  "dictSource": {
+    "api": {
+      "apiId": null,
+      "dictType": "status"
+    },
+    "props": {
+      "label": "状态",
+      "data": [
+        {
+          "label": "启用",
+          "value": "1"
+        },
+        {
+          "label": "停用",
+          "value": "0"
+        }
+      ],
+      "loading": false
+    }
+  },
+  "bindings": {
+    "props": {
+      "label": "电费",
+      "loading": 2,
+      "options": [
+        {
+          "label": "启用",
+          "value": "1"
+        },
+        {
+          "label": "停用",
+          "value": "0"
+        }
+      ],
+      "dictMap": {
+        "0": "停用",
+        "1": "启用"
+      },
+      "nested": ["甲单位"]
+    }
+  },
+  "structureScript": {
+    "api": {
+      "apiId": "list",
+      "sourceField": "list"
+    },
+    "props": {
+      "dataField": "",
+      "columns": [
+        {
+          "field": "id",
+          "title": "ID",
+          "width": 80
+        },
+        {
+          "field": "name",
+          "title": "名称"
+        }
+      ],
+      "data": [
+        {
+          "id": 1,
+          "name": "甲单位",
+          "price": 10,
+          "children": [
+            {
+              "id": 11,
+              "name": "甲-子"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "name": "乙单位",
+          "price": 20,
+          "children": []
+        }
+      ],
+      "loading": false,
+      "error": null
+    }
+  },
+  "structureScriptDisabled": {
+    "props": {
+      "columns": [
+        {
+          "field": "id",
+          "title": "ID"
+        }
+      ]
+    }
+  },
+  "structureScriptError": {
+    "props": {
+      "columns": [
+        {
+          "field": "id",
+          "title": "ID"
+        }
+      ]
+    }
+  },
+  "emptyConfig": {
+    "props": {}
+  },
+  "noConfig": {}
+}

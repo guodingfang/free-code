@@ -1,21 +1,13 @@
 <script setup lang="ts">
-import { getConfig } from "@/config";
+import { getConfig } from '@/config';
 
-const TITLE = getConfig("Title");
+const TITLE = getConfig('Title');
 </script>
 
 <template>
-  <footer
-    class="layout-footer text-foreground-secondary"
-  >
+  <footer class="layout-footer text-foreground-secondary">
     Copyright © 2020-present
-    <a
-      class="hover:text-primary!"
-      href="https://github.com/pure-admin"
-      target="_blank"
-    >
-      &nbsp;{{ TITLE }}
-    </a>
+    <a class="hover:text-primary!" href="https://github.com/pure-admin" target="_blank"> &nbsp;{{ TITLE }} </a>
   </footer>
 </template>
 

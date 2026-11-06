@@ -40,6 +40,12 @@ interface DataState {
 /** autoLoad 队列封在 data/autoLoadQueue.ts；宿主每次调度现读最新 definitions / states */
 const autoLoadQueue = createAutoLoadQueue(() => useDataStore());
 
+/**
+ * 每个接口的加载序号：autoLoad 与事件触发的 reload 会并发打同一个接口，
+ * 先发后到的旧响应不能覆盖变量 / 自检探针里的新结果。只认最后一次。
+ */
+const loadSeqByApi = new Map<string, number>();
+
 export const useDataStore = defineStore('data', {
   state: (): DataState => ({
     states: {},
@@ -56,6 +62,11 @@ export const useDataStore = defineStore('data', {
      */
     syncApis(apis: Record<string, ApiDefinition> | undefined) {
       this.definitions = apis || {};
+      // definitions 在换页 / 删接口时整体替换：不同步剪掉旧状态，上一页的数据会一直留在
+      // states 里（表达式还能读到，ensureLoaded 也会把同 id 的新接口误判成「已加载」）
+      Object.keys(this.states).forEach((apiId) => {
+        if (!this.definitions[apiId]) delete this.states[apiId];
+      });
       this.scheduleAutoLoad();
     },
 
@@ -160,6 +171,9 @@ export const useDataStore = defineStore('data', {
     ): Promise<void> {
       // 自检探针在加载开始时取一次：自检中途结束也不影响这条记录落点
       const probe = this.runtimeSelfCheck;
+      const seq = (loadSeqByApi.get(apiId) || 0) + 1;
+      loadSeqByApi.set(apiId, seq);
+      const isLatest = () => loadSeqByApi.get(apiId) === seq;
       const definition = this.definitions[apiId];
       if (!definition) {
         this.states[apiId] = { loading: false, data: undefined, rawData: undefined, error: `未找到数据源: ${apiId}` };
@@ -210,15 +224,16 @@ export const useDataStore = defineStore('data', {
         apiState.data = finalData;
         apiState.rawData = finalRaw;
         // 出参写入页面变量；独立 try/catch：写变量失败不能污染 apiState.error。
-        applyVariableWrites({ apiId, definition, data: finalData, probe });
-        if (probe && probe.requests[apiId]) {
+        // 已经被新请求取代的旧响应不再写变量，否则会用过期数据盖掉新值。
+        if (isLatest()) applyVariableWrites({ apiId, definition, data: finalData, probe });
+        if (probe && isLatest() && probe.requests[apiId]) {
           probe.requests[apiId].status = 'ok';
           probe.requests[apiId].finishedAt = Date.now();
         }
         // TODO: 接入 ElMessage 成功提示（store 不依赖 UI，留待面板/动作层）
       } catch (error) {
         apiState.error = error;
-        if (probe && probe.requests[apiId]) {
+        if (probe && isLatest() && probe.requests[apiId]) {
           probe.requests[apiId].status = 'failed';
           probe.requests[apiId].finishedAt = Date.now();
           probe.requests[apiId].message = error instanceof Error ? error.message : String(error);
@@ -344,6 +359,7 @@ export const useDataStore = defineStore('data', {
       this.moduleEnvs = {};
       this.pageModuleId = undefined;
       this.runtimeSelfCheck = null;
+      loadSeqByApi.clear();
       autoLoadQueue.reset();
     },
   },

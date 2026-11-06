@@ -1,9 +1,9 @@
 import { ref } from 'vue';
-import { ElMessage, ElMessageBox } from 'element-plus';
 import type { DataSource, DataSourceStatus } from '@free-code/types';
 import { deleteDataSourceApi, getDataSourceDetailApi, getDataSourceListApi } from '@/api';
 import { useListQuery } from '@/components/list';
 import { useModuleOptions } from '@/composables/useModuleOptions';
+import { confirmAndRemove } from '@/utils/confirm';
 import type { DataSourceRowActions } from '../types';
 
 /** 数据源列表：分页、搜索、模块选项与增删改入口 */
@@ -37,20 +37,12 @@ export const useDataSourceList = () => {
     dialogVisible.value = true;
   };
 
-  const handleDelete = async (row: DataSource) => {
-    try {
-      await ElMessageBox.confirm(`确定删除数据源「${row.name}」吗？`, '删除确认', { type: 'warning' });
-    } catch {
-      return;
-    }
-    try {
-      await deleteDataSourceApi(row.id);
-      ElMessage.success('已删除');
-      dataSourceQuery.load();
-    } catch {
-      /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
-    }
-  };
+  const handleDelete = (row: DataSource) =>
+    confirmAndRemove({
+      message: `确定删除数据源「${row.name}」吗？`,
+      remove: () => deleteDataSourceApi(row.id),
+      onSuccess: dataSourceQuery.load,
+    });
 
   const actions: DataSourceRowActions = {
     create: openCreate,

@@ -1,11 +1,14 @@
-import { computed, defineComponent, reactive, ref } from 'vue';
-import { ElAlert, ElTag } from 'element-plus';
+import { computed, defineComponent, onMounted, reactive, ref, watch } from 'vue';
+import { ElAlert, ElRadioButton, ElRadioGroup, ElTag } from 'element-plus';
 import { Search } from '@element-plus/icons-vue';
 import LucideSearch from '~icons/lucide/search';
 import {
+  getEmbeddingStatusApi,
   searchKnowledgeApi,
+  type EmbeddingStatus,
   type KnowledgeChunkType,
   type KnowledgeDocType,
+  type KnowledgeSearchMode,
   type KnowledgeSensitivity,
   type SearchHit,
   type SearchResult,
@@ -37,11 +40,18 @@ import DocumentDetailDialog from '../documents/components/DocumentDetailDialog';
 
 const createInitialForm = () => ({
   query: '',
+  /** 默认混合；embedding 未配置时会被降级成关键词，见 hybridUnavailable */
+  mode: 'hybrid' as KnowledgeSearchMode,
   moduleId: '',
   docType: '' as KnowledgeDocType | '',
   sensitivity: [] as KnowledgeSensitivity[],
   chunkTypes: [] as KnowledgeChunkType[],
 });
+
+const MODE_LABEL: Record<string, string> = { keyword: '关键词', hybrid: '混合' };
+
+/** 混合检索的 total 是融合后的候选数（后端上限 100），不是全量命中数 */
+const HYBRID_CANDIDATE_LIMIT = 100;
 
 export default defineComponent({
   name: 'KnowledgeSearch',
@@ -57,6 +67,22 @@ export default defineComponent({
 
     const detailVisible = ref(false);
     const detailDocumentId = ref('');
+
+    /** 只用来决定「混合」是否可选与提示文案；取不到时不阻塞检索，交给后端降级 */
+    const embeddingStatus = ref<EmbeddingStatus | null>(null);
+    const hybridUnavailable = computed(() => embeddingStatus.value?.configured === false);
+
+    onMounted(async () => {
+      try {
+        embeddingStatus.value = await getEmbeddingStatusApi();
+      } catch {
+        // 状态接口失败不影响检索；requestClient 已提示错误
+      }
+    });
+
+    watch(hybridUnavailable, (unavailable) => {
+      if (unavailable && searchForm.mode === 'hybrid') searchForm.mode = 'keyword';
+    });
 
     const canSearch = computed(() => searchForm.query.trim().length > 0);
 
@@ -86,6 +112,7 @@ export default defineComponent({
           searchForm.moduleId || searchForm.docType || searchForm.sensitivity.length || searchForm.chunkTypes.length;
         result.value = await searchKnowledgeApi({
           query: searchForm.query.trim(),
+          mode: searchForm.mode,
           ...(hasFilters
             ? {
                 filters: {
@@ -115,6 +142,7 @@ export default defineComponent({
 
     const onReset = () => {
       Object.assign(searchForm, createInitialForm());
+      if (hybridUnavailable.value) searchForm.mode = 'keyword';
       if (searched.value) onSearch();
     };
 
@@ -182,6 +210,11 @@ export default defineComponent({
       </div>
     );
 
+    /** 混合模式下的 total 是候选数，用词必须区分开，否则会被当成全量命中 */
+    const totalLabel = computed(() => (result.value?.mode === 'hybrid' ? '候选' : '命中'));
+    const semanticUsed = computed(() => result.value?.mode === 'hybrid' && result.value?.vectorUsed === true);
+    const hitKeywordsOnly = computed(() => result.value?.mode === 'hybrid' && result.value?.vectorUsed !== true);
+
     const renderContent = () => {
       if (!searched.value) {
         return (
@@ -214,11 +247,15 @@ export default defineComponent({
           {result.value.fallback ? (
             <ElAlert
               class="mb-3"
-              type="warning"
+              type={hitKeywordsOnly.value ? 'info' : 'warning'}
               show-icon
               closable={false}
-              title="未走语义检索"
-              description="后端本次返回 fallback=true，结果来自关键词兜底或为空，排序与相关性可能不准。"
+              title={hitKeywordsOnly.value ? '语义检索不可用，已退回关键词' : '本次结果存在降级'}
+              description={
+                hitKeywordsOnly.value
+                  ? 'embedding 服务未就绪时只按关键词召回，排序与相关性可能偏低；可联系管理员检查向量化配置。'
+                  : '后端返回 fallback=true，结果来自关键词兜底或为空，排序与相关性可能不准。'
+              }
             />
           ) : null}
 
@@ -228,9 +265,16 @@ export default defineComponent({
               <span class="font-medium text-foreground-emphasis">{result.value.query || searchForm.query}</span>」
             </span>
             <span class="text-[12px] text-foreground-secondary">
-              共 <span class="font-medium text-foreground-emphasis">{result.value.total}</span> 条命中
+              {totalLabel.value} <span class="font-medium text-foreground-emphasis">{result.value.total}</span> 条
             </span>
-            <span class={mutedClass}>模式：{result.value.mode || '—'}</span>
+            <ElTag size="small" type="info">
+              模式：{MODE_LABEL[result.value.mode] || result.value.mode || '—'}
+            </ElTag>
+            {result.value.mode === 'hybrid' ? (
+              <ElTag size="small" type={semanticUsed.value ? 'success' : 'info'}>
+                {semanticUsed.value ? '语义召回' : '关键词兜底'}
+              </ElTag>
+            ) : null}
             <span class={mutedClass}>第 {pagination.page} 页</span>
             {activeFilters.value.map((label) => (
               <ElTag key={label} size="small" type="info">
@@ -238,6 +282,12 @@ export default defineComponent({
               </ElTag>
             ))}
           </div>
+
+          {result.value.mode === 'hybrid' && result.value.total >= HYBRID_CANDIDATE_LIMIT ? (
+            <div class="mb-3 text-[12px] leading-5 text-foreground-secondary">
+              混合检索最多返回 {HYBRID_CANDIDATE_LIMIT} 条融合候选，已展示最相关结果；需要全量命中请切换关键词模式。
+            </div>
+          ) : null}
 
           {result.value.list.length ? (
             <div class="flex flex-col gap-3">{result.value.list.map((hit, index) => renderHit(hit, index))}</div>
@@ -290,7 +340,7 @@ export default defineComponent({
             badge: () =>
               searched.value && result.value ? (
                 <span class={countChipClass}>
-                  共 <span class={countChipValueClass}>{result.value.total}</span> 条命中
+                  {totalLabel.value} <span class={countChipValueClass}>{result.value.total}</span> 条
                 </span>
               ) : null,
             toolbar: () => (
@@ -329,6 +379,28 @@ export default defineComponent({
                 loading={loading.value}
                 onSearch={onSearch}
                 onReset={onReset}
+                v-slots={{
+                  extra: () => (
+                    <div class="flex items-center gap-2">
+                      <span class="text-[12px] text-foreground-secondary">检索模式</span>
+                      <ElRadioGroup
+                        modelValue={searchForm.mode}
+                        size="small"
+                        onUpdate:modelValue={(value: string | number | boolean) => {
+                          searchForm.mode = value as KnowledgeSearchMode;
+                        }}
+                      >
+                        <ElRadioButton value="hybrid" disabled={hybridUnavailable.value}>
+                          混合
+                        </ElRadioButton>
+                        <ElRadioButton value="keyword">关键词</ElRadioButton>
+                      </ElRadioGroup>
+                      {hybridUnavailable.value ? (
+                        <span class="text-[11px] text-warning">未配置向量化，混合会退回关键词</span>
+                      ) : null}
+                    </div>
+                  ),
+                }}
               />
             ),
             default: () => (

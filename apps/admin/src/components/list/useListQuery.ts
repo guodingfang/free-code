@@ -62,7 +62,11 @@ export function useListQuery<Row, Query extends Record<string, any>>(
   const initial = options.initialQuery();
   const query = reactive(cloneQuery(initial)) as Query;
 
+  let requestSeq = 0;
+
   const load = async () => {
+    // 连续搜索 / 翻页时，慢的旧请求可能晚于新请求返回：只认最后一次，否则列表被旧结果覆盖
+    const seq = ++requestSeq;
     loading.value = true;
     try {
       const result = await options.fetcher({
@@ -70,12 +74,13 @@ export function useListQuery<Row, Query extends Record<string, any>>(
         page: pagination.page,
         pageSize: pagination.pageSize,
       } as Query & { page: number; pageSize: number });
+      if (seq !== requestSeq) return;
       list.value = result.list ?? [];
       pagination.total = result.total ?? 0;
     } catch {
       /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
     } finally {
-      loading.value = false;
+      if (seq === requestSeq) loading.value = false;
     }
   };
 

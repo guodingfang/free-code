@@ -1,3 +1,6 @@
+// 必须是第一条 import：早于 vue-router 的 createWebHistory 撕掉 URL 里的 #ticket=，
+// 否则首跳会把这条 fullPath 写回地址栏，刷新时拿同一张一次性票据再兑换一次（1002）
+import { bootTicket } from '@free-code/utils/bootTicket';
 import { createApp } from 'vue';
 import { createPinia } from 'pinia';
 import { bootstrapFromTicket, configureUserAuthApi } from '@free-code/store';
@@ -27,7 +30,7 @@ document.documentElement.setAttribute('data-vxe-ui-theme', 'dark');
   const pinia = createPinia();
   const app = createApp(App);
   app.use(pinia).use(router);
-  await bootstrapFromTicket(pinia);
+  await bootstrapFromTicket(pinia, bootTicket);
   app.mount('#app');
   void router
     .isReady()

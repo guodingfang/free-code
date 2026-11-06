@@ -1,33 +1,33 @@
 <script setup lang="ts">
-import { computed } from "vue";
-import { useGlobal } from "@pureadmin/utils";
-import { useNav } from "@/layout/hooks/useNav";
+import { computed } from 'vue';
+import { useGlobal } from '@pureadmin/utils';
+import { useNav } from '@/layout/hooks/useNav';
 
-import ArrowLeft from "~icons/lucide/chevrons-left";
+import ArrowLeft from '~icons/lucide/chevrons-left';
 
 interface Props {
   isActive?: boolean;
 }
 
 withDefaults(defineProps<Props>(), {
-  isActive: false
+  isActive: false,
 });
 
 const { tooltipEffect } = useNav();
 
 const iconClass = computed(() => {
-  return ["w-[16px]", "h-[16px]"];
+  return ['w-[16px]', 'h-[16px]'];
 });
 
 const { $storage } = useGlobal<GlobalPropertiesApi>();
 const themeColor = computed(() => $storage.layout?.themeColor);
 
 const emit = defineEmits<{
-  (e: "toggleClick"): void;
+  (e: 'toggleClick'): void;
 }>();
 
 const toggleClick = () => {
-  emit("toggleClick");
+  emit('toggleClick');
 };
 </script>
 
@@ -37,7 +37,7 @@ const toggleClick = () => {
       content: isActive ? '点击折叠' : '点击展开',
       theme: tooltipEffect,
       hideOnClick: 'toggle',
-      placement: 'right'
+      placement: 'right',
     }"
     class="center-collapse"
     @click="toggleClick"

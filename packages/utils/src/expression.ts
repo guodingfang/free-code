@@ -108,12 +108,22 @@ function tokenize(source: string): Token[] {
   return tokens;
 }
 
-function getMember(target: any, key: any): any {
+// 原型链上的这几个键能把任意对象接到 Function 构造函数上（`[].constructor.constructor('...')()`），
+// 等于在无 eval 的引擎里重开一条执行任意代码的口子；按解析后的键拦截，`obj['con' + 'structor']` 同样命中
+const FORBIDDEN_MEMBER_KEYS = new Set(['constructor', 'prototype', '__proto__']);
+
+function getMember(target: any, key: any, silent = false): any {
   if (target == null) return undefined;
+  if (typeof key === 'string' && FORBIDDEN_MEMBER_KEYS.has(key)) {
+    if (silent) return undefined;
+    throw new Error(`表达式不允许访问属性: ${key}`);
+  }
   return target[key];
 }
 
-function callFunction(receiver: any, callback: any, args: any[]): any {
+function callFunction(receiver: any, callback: any, args: any[], silent = false): any {
+  // 短路掉的分支只吞 token，不该真的执行：既不能报「调用非函数」，也不能触发函数副作用
+  if (silent) return undefined;
   if (typeof callback !== 'function') throw new Error('尝试调用非函数值');
   // 保留接收者：Array/String 原型方法（includes、join、toFixed 等）依赖 this
   return callback.apply(receiver, args);
@@ -140,9 +150,9 @@ function applyBinary(operator: string, left: any, right: any): any {
     case '>=':
       return left >= right;
     case '==':
-      return left == right; // eslint-disable-line eqeqeq
+      return left == right;
     case '!=':
-      return left != right; // eslint-disable-line eqeqeq
+      return left != right;
     case '===':
       return left === right;
     case '!==':
@@ -156,6 +166,8 @@ class Parser {
   private tokens: Token[];
   private position = 0;
   private context: Record<string, any>;
+  /** >0 表示当前处在被短路掉的分支里：照常吞 token，但不产生副作用、不因「调用非函数」报错 */
+  private silent = 0;
 
   constructor(tokens: Token[], context: Record<string, any>) {
     this.tokens = tokens;
@@ -175,6 +187,16 @@ class Parser {
     if (!token || token.type !== 'punct' || token.value !== punct) throw new Error(`期望 "${punct}"`);
   }
 
+  /** 吃掉一段不求值的子表达式：仍然要走完语法，位置才停在正确的 token 上 */
+  private skip<T>(run: () => T): any {
+    this.silent += 1;
+    try {
+      return run();
+    } finally {
+      this.silent -= 1;
+    }
+  }
+
   parse(): any {
     const value = this.parseTernary();
     if (this.position < this.tokens.length) throw new Error('表达式存在多余内容');
@@ -186,9 +208,10 @@ class Parser {
     const token = this.peek();
     if (token && token.type === 'op' && token.value === '?') {
       this.next();
-      const whenTrue = this.parseTernary();
+      // 未选中的分支必须跳过求值：`vars.list ? vars.list.join(',') : ''` 在 list 为空时右侧本就不可执行
+      const whenTrue = condition ? this.parseTernary() : this.skip(() => this.parseTernary());
       this.expectPunct(':');
-      const whenFalse = this.parseTernary();
+      const whenFalse = condition ? this.skip(() => this.parseTernary()) : this.parseTernary();
       return condition ? whenTrue : whenFalse;
     }
     return condition;
@@ -198,8 +221,11 @@ class Parser {
     let left = this.parseAnd();
     while (this.isOperator('||')) {
       this.next();
-      const right = this.parseAnd();
-      left = left || right;
+      if (left) {
+        this.skip(() => this.parseAnd());
+        continue;
+      }
+      left = this.parseAnd();
     }
     return left;
   }
@@ -208,8 +234,11 @@ class Parser {
     let left = this.parseEquality();
     while (this.isOperator('&&')) {
       this.next();
-      const right = this.parseEquality();
-      left = left && right;
+      if (!left) {
+        this.skip(() => this.parseEquality());
+        continue;
+      }
+      left = this.parseEquality();
     }
     return left;
   }
@@ -277,13 +306,13 @@ class Parser {
         const keyToken = this.next();
         if (!keyToken || (keyToken.type !== 'ident' && keyToken.type !== 'num')) throw new Error('期望属性名');
         receiver = node;
-        node = getMember(node, keyToken.value);
+        node = getMember(node, keyToken.value, this.silent > 0);
       } else if (token.type === 'punct' && token.value === '[') {
         this.next();
         const key = this.parseTernary();
         this.expectPunct(']');
         receiver = node;
-        node = getMember(node, key);
+        node = getMember(node, key, this.silent > 0);
       } else if (token.type === 'punct' && token.value === '(') {
         this.next();
         const args: any[] = [];
@@ -295,7 +324,7 @@ class Parser {
           }
         }
         this.expectPunct(')');
-        node = callFunction(receiver, node, args);
+        node = callFunction(receiver, node, args, this.silent > 0);
         receiver = undefined;
       } else {
         break;
@@ -383,8 +412,32 @@ export function evaluateCondition(when: string, context: Record<string, any>): a
 
 const FULL_EXPR_RE = /^\s*\{\{\s*([\s\S]+?)\s*\}\}\s*$/;
 
+const warnedExpressions = new Set<string>();
+
+/** 求值失败只告警一次：表达式在渲染循环里逐帧求值，同一处写错会刷爆控制台 */
+function warnExpressionOnce(expression: string, error: unknown): void {
+  if (warnedExpressions.has(expression)) return;
+  if (warnedExpressions.size >= 200) warnedExpressions.clear();
+  warnedExpressions.add(expression);
+  console.warn(`[expression] 求值失败，已保留原值: ${expression}`, error);
+}
+
+/**
+ * 求值并把失败降级为 undefined（由调用方决定回退成什么）。
+ * 一条表达式写错不能让整块画布崩：配置是用户改出来的，语法错误是常态而非异常。
+ */
+function tryEvaluate(expression: string, context: Record<string, any>): { ok: boolean; value?: any } {
+  try {
+    return { ok: true, value: evaluateExpression(expression, context) };
+  } catch (error) {
+    warnExpressionOnce(expression, error);
+    return { ok: false };
+  }
+}
+
 /**
  * 深遍历解析所有 `{{ expr }}`：整串是表达式时返回原类型，混合文本做字符串拼接。
+ * 求值失败的片段保留原文（整串分支保留整段字符串），不影响同棵树上的其它节点。
  */
 export function resolveExpressions<T>(value: T, context: Record<string, any>): T {
   if (value == null) return value;
@@ -392,10 +445,14 @@ export function resolveExpressions<T>(value: T, context: Record<string, any>): T
     if (!value.includes('{{')) return value;
     const full = value.match(FULL_EXPR_RE);
     // 整串匹配可能吞进 "{{ a }}:{{ b }}"；只有内层不含第二对花括号时才算整串表达式
-    if (full && !full[1].includes('{{') && !full[1].includes('}}')) return evaluateExpression(full[1], context);
-    return value.replace(/\{\{\s*([\s\S]+?)\s*\}\}/g, (_match, expression: string) => {
-      const resolved = evaluateExpression(expression, context);
-      return resolved == null ? '' : String(resolved);
+    if (full && !full[1].includes('{{') && !full[1].includes('}}')) {
+      const outcome = tryEvaluate(full[1], context);
+      return (outcome.ok ? outcome.value : value) as unknown as T;
+    }
+    return value.replace(/\{\{\s*([\s\S]+?)\s*\}\}/g, (match, expression: string) => {
+      const outcome = tryEvaluate(expression, context);
+      if (!outcome.ok) return match;
+      return outcome.value == null ? '' : String(outcome.value);
     }) as unknown as T;
   }
   if (Array.isArray(value)) {

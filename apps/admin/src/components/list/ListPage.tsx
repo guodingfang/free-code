@@ -35,6 +35,8 @@ export default defineComponent({
     options: { type: Object as PropType<Record<string, any>>, default: () => ({}) },
     gridEvents: { type: Object as PropType<Record<string, any>>, default: () => ({}) },
     rowClassName: { type: [String, Function] as PropType<any>, default: undefined },
+    /** 整行点击（打开详情）：自动补 cursor-pointer 并合并到 gridEvents.onCellClick */
+    onRowClick: { type: Function as PropType<(row: any) => void>, default: undefined },
     cellSlots: { type: Object as PropType<Record<string, (params: any) => any>>, default: () => ({}) },
     onPageChange: { type: Function as PropType<(page: number, pageSize: number) => void>, default: undefined },
   },
@@ -74,6 +76,7 @@ export default defineComponent({
                 options={props.options}
                 gridEvents={props.gridEvents}
                 rowClassName={props.rowClassName}
+                onRowClick={props.onRowClick}
                 cellSlots={props.cellSlots}
                 onPageChange={props.onPageChange}
               />

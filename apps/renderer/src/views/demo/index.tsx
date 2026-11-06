@@ -96,6 +96,8 @@ export default defineComponent({
             styleSetIds={effectiveStyleSetIds.value}
             mode={mode.value}
             baseTokens={baseTokens.value}
+            pageId={currentPage.pageId || (route.query.pageId as string | undefined)}
+            pageEnv={requestedEnv.value ?? 'prod'}
           />
         </div>
       );

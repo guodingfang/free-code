@@ -1,5 +1,4 @@
 import { defineComponent, ref } from 'vue';
-import { ElMessage, ElMessageBox, ElTag } from 'element-plus';
 import Gauge from '~icons/lucide/gauge';
 import Pencil from '~icons/lucide/pencil';
 import Plus from '~icons/lucide/plus';
@@ -13,9 +12,20 @@ import {
   type MetricItem,
 } from '@/api';
 import { Button } from '@free-code/ui';
-import { DateTimeText, ListPage, MutedText, PlainText, RowTitle, StatusTag, useListQuery } from '@/components/list';
+import {
+  DateTimeText,
+  ListPage,
+  MutedText,
+  PlainText,
+  RowActions,
+  RowTitle,
+  StatusTag,
+  TagList,
+  useListQuery,
+} from '@/components/list';
 import EmptyState from '@/components/EmptyState';
 import { useModuleOptions } from '@/composables/useModuleOptions';
+import { confirmAndRemove } from '@/utils/confirm';
 import {
   CALC_MODE_LABEL,
   CALC_MODE_OPTIONS,
@@ -25,7 +35,6 @@ import {
   STATUS_TAG,
   metricColumns,
 } from '../constants';
-import { tagListClass } from '../styles';
 import MetricDetailDialog from './components/MetricDetailDialog';
 import MetricFormDialog from './components/MetricFormDialog';
 
@@ -68,22 +77,12 @@ export default defineComponent({
       detailVisible.value = true;
     };
 
-    const handleDelete = async (row: MetricItem) => {
-      try {
-        await ElMessageBox.confirm(`确定删除指标「${row.name}」吗？关联记录会保留但标记失效。`, '删除确认', {
-          type: 'warning',
-        });
-      } catch {
-        return;
-      }
-      try {
-        await deleteMetricApi(row.id);
-        ElMessage.success('已删除');
-        metricList.load();
-      } catch {
-        /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
-      }
-    };
+    const handleDelete = (row: MetricItem) =>
+      confirmAndRemove({
+        message: `确定删除指标「${row.name}」吗？关联记录会保留但标记失效。`,
+        remove: () => deleteMetricApi(row.id),
+        onSuccess: metricList.load,
+      });
 
     return () => (
       <ListPage
@@ -114,8 +113,7 @@ export default defineComponent({
         pagination={metricList.pagination}
         pageSizes={[20, 50, 100]}
         onPageChange={metricList.changePage}
-        rowClassName={() => 'cursor-pointer'}
-        gridEvents={{ onCellClick: ({ row }: { row: MetricItem }) => openDetail(row) }}
+        onRowClick={openDetail}
         cellSlots={{
           name: ({ row }: any) => (
             <RowTitle icon={Gauge} title={row.name} subtitle={row.code} onTitleClick={() => openDetail(row)} />
@@ -128,37 +126,17 @@ export default defineComponent({
             ) : (
               <MutedText />
             ),
-          dimensions: ({ row }: any) =>
-            row.dimensions?.length ? (
-              <div class={tagListClass}>
-                {row.dimensions.slice(0, 3).map((dimension: string) => (
-                  <ElTag key={dimension} size="small" type="info">
-                    {dimension}
-                  </ElTag>
-                ))}
-                {row.dimensions.length > 3 ? (
-                  <span class="text-[11px] text-foreground-secondary">+{row.dimensions.length - 3}</span>
-                ) : null}
-              </div>
-            ) : (
-              <MutedText />
-            ),
+          dimensions: ({ row }: any) => <TagList values={row.dimensions ?? []} type="info" max={3} />,
           status: ({ row }: any) => <StatusTag value={row.status} labels={STATUS_LABEL} types={STATUS_TAG} />,
           updatedAt: ({ row }: any) => <DateTimeText value={row.updatedAt} />,
           action: ({ row }: any) => (
-            <span class="inline-flex items-center gap-3">
-              <Button size="small" link type="primary" onClick={() => openDetail(row)}>
-                详情
-              </Button>
-              <Button size="small" link type="primary" onClick={() => openEdit(row)}>
-                <Pencil />
-                编辑
-              </Button>
-              <Button size="small" link type="danger" onClick={() => handleDelete(row)}>
-                <Trash2 />
-                删除
-              </Button>
-            </span>
+            <RowActions
+              actions={[
+                { key: 'detail', label: '详情', onClick: () => openDetail(row) },
+                { key: 'edit', label: '编辑', icon: Pencil, onClick: () => openEdit(row) },
+                { key: 'remove', label: '删除', icon: Trash2, type: 'danger', onClick: () => handleDelete(row) },
+              ]}
+            />
           ),
           empty: () => <EmptyState description="暂无指标" hint="点击「新建指标」登记指标定义与口径" />,
         }}
