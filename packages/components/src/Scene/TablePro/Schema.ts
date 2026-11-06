@@ -56,6 +56,41 @@ export default {
     },
     {
       type: 'Title',
+      label: '视觉增强',
+      key: 'visualEnhance',
+    },
+    {
+      type: 'Switch',
+      label: '悬浮高亮',
+      name: 'rowHover',
+      help: '开启后鼠标悬停行时高亮整行，并在首列显示主题色光带。默认关闭。',
+    },
+    {
+      type: 'Switch',
+      label: '行入场动画',
+      name: 'rowAnimation',
+      help: '开启后首次拿到数据时错峰淡入；之后改配置或刷新不会再重播。默认关闭。',
+    },
+    {
+      type: 'Switch',
+      label: '加载骨架屏',
+      name: 'loadingSkeleton',
+      help: '开启后首次加载用骨架行替代加载环。默认关闭。',
+    },
+    {
+      type: 'Switch',
+      label: '列宽可拖拽',
+      name: 'columnResizable',
+      help: '开启后可在表头拖动调整列宽；编辑器画布内可能与选中/拖拽操作抢事件。',
+    },
+    {
+      type: 'Switch',
+      label: '自适应高度',
+      name: 'autoHeight',
+      help: '让表格填满外层容器的可用高度，内容超出时在表体内部滚动。',
+    },
+    {
+      type: 'Title',
       label: '字段映射',
       key: 'dataMap',
     },
@@ -206,6 +241,11 @@ export default {
       loading: false,
       emptyText: '暂无数据',
       rowKey: 'id',
+      rowHover: false,
+      rowAnimation: false,
+      loadingSkeleton: false,
+      columnResizable: false,
+      autoHeight: false,
       dataField: '',
       configField: '',
       // 兜底最小列宽：列里没配 minWidth 时套用，空值不生效

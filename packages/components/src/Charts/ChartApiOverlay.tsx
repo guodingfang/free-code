@@ -8,24 +8,32 @@ export default defineComponent({
   name: 'ChartApiOverlay',
   props: {
     state: { type: Object as PropType<{ loading: boolean; error: any } | null>, default: null },
+    empty: { type: Boolean, default: false },
+    emptyText: { type: String, default: '暂无数据' },
   },
   setup(props) {
     return () => {
       const state = props.state;
-      if (!state) return null;
-      if (state.loading) {
+      if (state?.loading) {
         return (
           <div style={overlayStyle}>
             <span>图表数据加载中…</span>
           </div>
         );
       }
-      if (state.error) {
+      if (state?.error) {
         return (
           <div style={overlayStyle}>
             <span style={{ color: 'var(--danger-color)' }}>
               数据加载失败：{state.error?.message || String(state.error)}
             </span>
+          </div>
+        );
+      }
+      if (props.empty) {
+        return (
+          <div style={overlayStyle}>
+            <span>{props.emptyText}</span>
           </div>
         );
       }

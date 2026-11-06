@@ -1,9 +1,7 @@
 import { computed, watch, type ComputedRef } from 'vue';
-import { get } from 'lodash-es';
-import { resolveExpressions } from '@free-code/utils';
-import { applyTransforms } from '@free-code/components';
-import { buildExpressionContext, useDataStore, useDictStore, useEditorStore, usePageStore } from '@free-code/store';
+import { useDataStore, useDictStore, useEditorStore, usePageStore } from '@free-code/store';
 import type { ApiDefinition, ApiRef, ApiTransform, PageDictRef } from '@free-code/types';
+import { resolveApiPayloadData } from '@/utils/resolveApiPayloadData';
 import type { SourceKind, StatusTone } from '../constants';
 
 export interface ApiBindingApi {
@@ -125,15 +123,7 @@ export function useApiBinding(): ApiBindingApi {
 
   const renderedData = computed(() => {
     if (sourceKind.value === 'api' && apiState.value) {
-      const resolved = apiRef.value.sourceField
-        ? get(apiState.value.data, apiRef.value.sourceField)
-        : apiState.value.data;
-      const context = buildExpressionContext(dataStore.states);
-      const transformed =
-        Array.isArray(apiRef.value.transforms) && apiRef.value.transforms.length
-          ? applyTransforms(resolved, apiRef.value.transforms, context)
-          : resolved;
-      return resolveExpressions(transformed, context);
+      return resolveApiPayloadData(apiState.value.data, apiRef.value, dataStore.states);
     }
     if (sourceKind.value === 'dict' && dictState.value) {
       const items = dictState.value.items || [];

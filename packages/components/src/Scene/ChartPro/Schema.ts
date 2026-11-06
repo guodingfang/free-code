@@ -4,6 +4,16 @@ export default {
     { type: 'Switch', label: '缩放', name: 'showZoom' },
     { type: 'Switch', label: '提示框', name: 'showTooltip' },
     { type: 'Switch', label: '标注线', name: 'showMark' },
+    { type: 'Title', label: '动效', key: 'animation' },
+    { type: 'Switch', label: '入场动画', name: 'animation', help: '关闭后数据变化不再有过渡。' },
+    {
+      type: 'InputNumber',
+      label: '动画时长',
+      name: 'animationDuration',
+      props: { min: 0, max: 5000, step: 100, placeholder: '默认 1000' },
+      help: '毫秒，留空沿用 ECharts 默认 1000ms；0 表示立即呈现。',
+    },
+    { type: 'Switch', label: '错峰入场', name: 'stagger', help: '开启后各系列依次延迟 60ms 出现。默认关闭。' },
     { type: 'Title', label: '字段映射', key: 'dataMap' },
     // 先定数据数组，再定 X 轴字段（X 轴的候选来自数据行的字段）
     {
@@ -43,6 +53,8 @@ export default {
       showZoom: true,
       showTooltip: true,
       showMark: false,
+      animation: true,
+      stagger: false,
       xAxis: '',
       xField: '',
       dataField: '',

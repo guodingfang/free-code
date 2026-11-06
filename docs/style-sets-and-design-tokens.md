@@ -30,7 +30,7 @@
 
 ### 2.1 目标
 
-- 一次性建立完整的基础 Token 词表（约 85 个），保留现有语义名（去掉毛玻璃后 13 个），后续可扩展。
+- 一次性建立完整的基础 Token 词表（约 103 个），保留现有语义名（去掉毛玻璃后 13 个），后续可扩展。
 - 提供 `ThemeProvider`：支持嵌套、页面级 + 元素级作用域，行为类似 Element Plus 的 ConfigProvider。
 - 样式集组合模型：**模式标签 + 按模式单选 + 替换**（`light` / `dark` / `both`）。
 - 页面级三态：跟随模块 / 不使用 / 自定义。
@@ -40,7 +40,7 @@
 - 样式集提供 `--effect-*` token，效果外观随样式集与明暗模式变化。
 - 新增 EffectPreset 注册表与 `vEffect` 指令，把效果行为与 token 解耦。
 - 元素通过 `config.effects` 选择效果，并可覆盖少量参数。
-- 首期交付水波纹（ripple）与边框流光（glowBorder）。
+- 已交付水波纹（ripple）、边框流光（glowBorder）、悬浮抬升（hoverLift）、悬浮扫光（sheen）、指针光斑（spotlight）、呼吸光晕（pulseGlow）。
 
 ### 2.2 非目标 / 明确边界
 
@@ -49,7 +49,7 @@
 - **编辑器画布不把变量写到 `<html>`**：避免页面样式集污染编辑器左右面板；只有 renderer 根 Provider 可选 `applyToRoot`。
 - **不解决局部样式作用域污染**：`scopeCss` 的编译/隔离不在本期范围。
 - **样式集不启用、不编排效果**：它只提供 `--effect-*` 外观参数，效果必须由元素配置选择。
-- **首期不做复杂效果**：不含「快乐点击」、粒子、时间轴编辑器。
+- **不做复杂效果**：不含「快乐点击」、粒子、时间轴编辑器。
 - **不做全局 EffectHost / 事件委托方案**：效果按元素挂载，理由见 7.3。
 - **不碰 `packages/request/**`**：业务失败判定仍由既有拦截器负责。
 - **不改后端 DTO、不做数据迁移脚本**。
@@ -98,11 +98,11 @@
 
 ### 3.3 页面级三态
 
-| `page.styleSetIds` | 语义                                                        |
-| ------------------ | ----------------------------------------------------------- |
-| `undefined`        | 跟随模块：使用 `module.styleSetIds`                           |
-| `[]`               | 显式不使用任何样式集                                        |
-| `string[]`         | 自定义：浅色、深色各一条                                    |
+| `page.styleSetIds` | 语义                                |
+| ------------------ | ----------------------------------- |
+| `undefined`        | 跟随模块：使用 `module.styleSetIds` |
+| `[]`               | 显式不使用任何样式集                |
+| `string[]`         | 自定义：浅色、深色各一条            |
 
 页面级自定义只能从「模块已关联且已启用」的样式集里选，避免页面引用到模块范围之外的资源。
 
@@ -152,7 +152,7 @@ Token key 在两层定义，职责不同：
 
 新增 token 时必须同时改这两处；`Record<StyleSetTokenKey, TokenDef>` 会在编译期提示遗漏。这是有意设计的约束：token 词表属于领域模型，不允许业务代码随手写一个未登记的 `--xxx`。
 
-### 4.2 完整词表（85 个）
+### 4.2 完整词表（103 个）
 
 #### 品牌色（5）
 
@@ -274,7 +274,7 @@ Token key 在两层定义，职责不同：
 | `--transition-duration-slow` | 慢过渡   | length | `320ms`                        |
 | `--transition-easing`        | 缓动曲线 | select | `cubic-bezier(0.4, 0, 0.2, 1)` |
 
-#### 交互效果（12）
+#### 交互效果（30）
 
 | Token                           | 中文名         | 类型   | 浅色                           | 深色                           |
 | ------------------------------- | -------------- | ------ | ------------------------------ | ------------------------------ |
@@ -290,6 +290,24 @@ Token key 在两层定义，职责不同：
 | `--effect-glow-opacity`         | 流光不透明度   | number | `0.9`                          | `0.9`                          |
 | `--effect-glow-duration`        | 流光周期       | length | `3s`                           | `3s`                           |
 | `--effect-glow-easing`          | 流光缓动       | select | `linear`                       | `linear`                       |
+| `--effect-lift-distance`        | 抬升距离       | length | `4px`                          | `4px`                          |
+| `--effect-lift-shadow-color`    | 抬升投影颜色   | color  | `#0f172a`                      | `#000000`                      |
+| `--effect-lift-duration`        | 抬升时长       | length | `240ms`                        | `240ms`                        |
+| `--effect-lift-easing`          | 抬升缓动       | select | `cubic-bezier(0.2, 0, 0.2, 1)` | `cubic-bezier(0.2, 0, 0.2, 1)` |
+| `--effect-sheen-color`          | 扫光颜色       | color  | `#ffffff`                      | `#ffffff`                      |
+| `--effect-sheen-opacity`        | 扫光不透明度   | number | `0.35`                         | `0.28`                         |
+| `--effect-sheen-duration`       | 扫光时长       | length | `700ms`                        | `700ms`                        |
+| `--effect-sheen-easing`         | 扫光缓动       | select | `ease-out`                     | `ease-out`                     |
+| `--effect-spotlight-color`      | 光斑颜色       | color  | `#3185dc`                      | `#4a9eff`                      |
+| `--effect-spotlight-opacity`    | 光斑不透明度   | number | `0.18`                         | `0.24`                         |
+| `--effect-spotlight-radius`     | 光斑半径       | length | `180px`                        | `180px`                        |
+| `--effect-spotlight-duration`   | 光斑渐显时长   | length | `180ms`                        | `180ms`                        |
+| `--effect-pulse-color`          | 光晕颜色       | color  | `#3185dc`                      | `#4a9eff`                      |
+| `--effect-pulse-blur`           | 光晕模糊       | length | `18px`                         | `18px`                         |
+| `--effect-pulse-spread`         | 光晕扩散       | length | `2px`                          | `2px`                          |
+| `--effect-pulse-opacity`        | 光晕不透明度   | number | `0.55`                         | `0.7`                          |
+| `--effect-pulse-duration`       | 光晕周期       | length | `2.4s`                         | `2.4s`                         |
+| `--effect-pulse-easing`         | 光晕缓动       | select | `ease-in-out`                  | `ease-in-out`                  |
 
 effect token 与普通 token 使用同一事实来源：定义落在 `packages/types/src/effect.ts` 的 `EFFECT_TOKEN_DEFS`（key/中文名/类型/明暗默认值），`tokenCatalog.ts` 合并生成 `TOKEN_CATALOG`，效果运行时读同一份默认值，避免 `components → ui` 依赖与两处默认值漂移。`TokenDef` 增加可选 `options?: string[]`，供 `select` 类型（如本组的 easing 与现有 `--transition-easing`）在 Admin 表单生成下拉项。
 
@@ -303,7 +321,7 @@ effect token 与普通 token 使用同一事实来源：定义落在 `packages/t
 
 ### 4.3 展示范围
 
-- **Admin 样式集表单**：全部 85 个 token，按分组折叠展示；「交互效果」组与其它组一样可填。
+- **Admin 样式集表单**：全部 103 个 token，按分组折叠展示；「交互效果」组与其它组一样可填。
 - **编辑器样式面板**：默认展示 `color`、`length`、`shadow`、`font` 类型；`motion` / `control` / `effect` 主要服务于组件库内部与效果运行时，不在常规样式面板中出现（需要时可在「自定义样式」里直接写）。
 - **Token 选择器**：按分组显示，标签使用 `分组 · 中文名`，值为 `var(--token)`；通用样式属性（背景色、文字色、边框等）的选择器**排除 `effect` 分组**，避免把 `--effect-ripple-color` 当背景色使用。`--effect-*` 只在「交互效果」区块按预设消费。
 
@@ -698,20 +716,59 @@ export interface EffectInstance {
 - 悬浮触发用 opacity 过渡；常亮触发持续动画，元素多时建议默认悬浮。
 - `prefers-reduced-motion: reduce` 时停止旋转，只保留静态渐变。
 
-### 7.6 样式注入、清理与可访问性
+### 7.6 悬浮抬升（hoverLift）
+
+- 触发：`:hover`（纯 CSS）；配置只有 `hover` 一种触发，不提供常亮。
+- 做法：给宿主加 `fc-hover-lift` 类，悬停时设置独立的 `translate` 属性（不是 `transform`），避免覆盖宿主自己的内联 `transform`；同时叠加一层由 `--effect-lift-distance` 推导的投影。
+- token：`--effect-lift-distance`、`--effect-lift-shadow-color`、`--effect-lift-duration`、`--effect-lift-easing`。元素级覆盖写在宿主内联变量上（CSS 规则读取的是宿主自身的变量）。
+- 宿主内联 `box-shadow` 会压过类里的投影（内联优先），但抬升本身不受影响。
+- 跳过 `display:contents` / `inline`：这两种盒子没有可平移的矩形。
+- 编辑器「播放」加一次性 `fc-hover-lift-play` 动画，700ms 后移除，不改变悬停行为。
+- `prefers-reduced-motion: reduce` 时关闭过渡与试玩动画。
+
+### 7.7 悬浮扫光（sheen）
+
+- 触发：`:hover`；宿主属性 `data-effect-sheen` 驱动 CSS 选择器。
+- DOM：`span.fc-sheen-layer`（绝对定位、`overflow:hidden`、`border-radius:inherit`）内放 `span.fc-sheen-band`（斜向渐变带，`skewX(-18deg)`）。
+- 动画只在 hover 态挂 `animation`：从 `left:-60%` 扫到 `120%`；移出后回到起点，不会反向扫回。
+- token：`--effect-sheen-color`、`--effect-sheen-opacity`、`--effect-sheen-duration`、`--effect-sheen-easing`。
+- 跳过 `display:contents` / `inline`；宿主的定位与层叠上下文按引用计数租用，destroy 时归还。
+- 编辑器「播放」插入一层 `fc-sheen-band--play` 临时层，按时长自动移除。
+- `prefers-reduced-motion: reduce` 时不扫光。
+
+### 7.8 指针光斑（spotlight）
+
+- 触发：`:hover` 显示、`pointermove` 跟随；宿主属性 `data-effect-spotlight`。
+- DOM：`span.fc-spotlight`，`radial-gradient(circle var(--effect-spotlight-radius) at var(--fc-spot-x) var(--fc-spot-y), ...)`。
+- 指针移动只把相对宿主的百分比坐标写进层上的 `--fc-spot-x` / `--fc-spot-y`，不移动 DOM、不读写布局（每次移动一次 `getBoundingClientRect`）。
+- token：`--effect-spotlight-color`、`--effect-spotlight-opacity`、`--effect-spotlight-radius`、`--effect-spotlight-duration`；淡入淡出由 opacity 过渡完成。
+- 跳过 `display:contents` / `inline`；编辑器「播放」用 `fc-spotlight--play` 展示一次静态光斑。
+- `prefers-reduced-motion: reduce` 时去掉过渡，只保留渐显。
+
+### 7.9 呼吸光晕（pulseGlow）
+
+- 触发：常亮（`fc-pulse-glow--always`）或悬浮（`fc-pulse-glow--hover` + 宿主 `data-effect-pulse`）。
+- DOM：`span.fc-pulse-glow`，同时画外发光与 `inset` 内发光；宿主 `overflow:hidden` 裁掉外发光时内发光仍可见。
+- 动画只改层自身 opacity（`fc-pulse-breathe` 在 `--effect-pulse-opacity` 的 30% 与 100% 之间往返），不逐帧重算阴影。
+- token：`--effect-pulse-color`、`--effect-pulse-blur`、`--effect-pulse-spread`、`--effect-pulse-opacity`、`--effect-pulse-duration`、`--effect-pulse-easing`。
+- 跳过 `display:contents` / `inline`；编辑器「播放」临时叠一层常亮层，跑完一个周期移除。
+- `prefers-reduced-motion: reduce` 时停止呼吸，常亮 / 悬浮都保留静态光晕。
+
+### 7.10 样式注入、清理与可访问性
 
 - `packages/components/src/Effects/styles.ts` 导出 `ensureEffectStyles()`，首次挂载时向 `document.head` 注入一个 `<style data-fc-effects>`，全局只注入一次。
 - 指令 `mounted` / `updated` / `unmounted` 负责挂载、差量更新、清理；按配置签名比较，避免每次渲染重复挂载。
-- 元素级 token 覆盖写在**效果层自身**的 `style.setProperty()` 上（层在组件根内部，天然覆盖继承值），不污染宿主内联样式；更新时 diff 并移除过期 key。
+- 元素级 token 覆盖写在**效果层自身**的 `style.setProperty()` 上（层在组件根内部，天然覆盖继承值），不污染宿主内联样式；更新时 diff 并移除过期 key。唯一例外是 `hoverLift`：样式规则由宿主自身读取变量，覆盖直接写在宿主内联变量上。
+- 宿主 `position` / `isolation` 由 `hostStyles.ts` 按引用计数租用（`acquireHostStyles` / `releaseHostStyles`）：同元素多个效果时，先销毁的那个不会还原掉其余效果仍需要的定位与层叠上下文。
 - 清理范围：事件监听、效果层 DOM、class、层上的内联变量、临时 `position`/`isolation`。
 - 可访问性：`prefers-reduced-motion` 降级；水波纹不拦截点击；键盘触发保留。
-- 性能：只动画 `transform` / `opacity` 与注册过的 `--fc-glow-angle`；限制并发；常亮流光默认建议悬浮。
+- 性能：只动画 `translate` / `transform` / `opacity` 与注册过的 `--fc-glow-angle`；限制并发；常亮流光 / 常亮光晕建议在元素多时改用悬浮。
 - 取值优先级：元素 `tokens` > 元素级样式集 > 页面样式集 > 明暗基础默认值 > 预设 `tokenDefaults`。
 
-### 7.7 首期范围与后续
+### 7.11 范围与后续
 
-- 首期：`ripple`、`glowBorder`。
-- 后续：`happyClick`（粒子/多段动画）、事件动作 `playEffect`（复用注册表）、页面级效果总开关、效果时间轴。
+- 已实现：`ripple`、`glowBorder`、`hoverLift`、`sheen`、`spotlight`、`pulseGlow`。
+- 后续：`tilt`（3D 倾斜跟随指针）、`enterReveal`（IntersectionObserver 入场）、`happyClick`（粒子/多段动画）、事件动作 `playEffect`（复用注册表）、页面级效果总开关、效果时间轴。
 
 ---
 
@@ -999,7 +1056,7 @@ return styleSetId ? <ThemeProvider styleSetIds={[styleSetId]}>{withEffects}</The
 
 7. **交互效果**
    - 新增文件 `EffectConfig.tsx`，放在「样式面板」末尾；
-   - 效果列表：添加 / 移除 / 排序，首期可选 `ripple`、`glowBorder`；
+   - 效果列表：添加 / 移除 / 排序，可选 `ripple`、`glowBorder`、`hoverLift`、`sheen`、`spotlight`、`pulseGlow`；
    - 每个效果：启用开关、触发方式（流光：常亮 / 悬浮）、参数覆盖（颜色、宽度、时长等，按预设声明的 token 生成控件）；
    - 写入 `editorStore.setElementEffects`，进入撤销历史；参数在 `change` / blur 时提交，避免逐字符快照整页；
    - 「播放」按钮调用 `playOnce`，不修改 `enabled`；
@@ -1089,24 +1146,24 @@ effectsEnabled?: boolean; // 默认 true；false 时不给任何元素挂载效�
 
 ## 10. 兼容性与迁移
 
-| 场景                                      | 行为                                   |
-| ----------------------------------------- | -------------------------------------- |
-| 存量页面没有 `styleSetIds`                | `undefined` → 跟随模块，与今天一致     |
-| 存量页面有 `styleSetIds: []`              | 显式不使用                             |
-| 存量样式集没有 `__mode`                   | 按 `both` 生效                         |
-| 存量样式集只有旧词表中的 13 个 key        | 其余 token 走基础默认值                |
-| 存量样式集包含 `--background-color-glass` | 应用与保存时忽略，不报错               |
-| 存量元素没有 `config.styleSetId`          | 完全继承父级                           |
-| 存量元素没有 `config.effects`             | 不播放任何效果，其余行为不变           |
-| `config.effects` 含未知 `type`            | 忽略并只告警一次                       |
-| `config.effects` 含未知 token key         | 忽略该覆盖，继续使用样式集/默认值      |
-| 样式集没有 effect token                   | 走基础默认值                           |
+| 场景                                      | 行为                                            |
+| ----------------------------------------- | ----------------------------------------------- |
+| 存量页面没有 `styleSetIds`                | `undefined` → 跟随模块，与今天一致              |
+| 存量页面有 `styleSetIds: []`              | 显式不使用                                      |
+| 存量样式集没有 `__mode`                   | 按 `both` 生效                                  |
+| 存量样式集只有旧词表中的 13 个 key        | 其余 token 走基础默认值                         |
+| 存量样式集包含 `--background-color-glass` | 应用与保存时忽略，不报错                        |
+| 存量元素没有 `config.styleSetId`          | 完全继承父级                                    |
+| 存量元素没有 `config.effects`             | 不播放任何效果，其余行为不变                    |
+| `config.effects` 含未知 `type`            | 忽略并只告警一次                                |
+| `config.effects` 含未知 token key         | 忽略该覆盖，继续使用样式集/默认值               |
+| 样式集没有 effect token                   | 走基础默认值                                    |
 | 编辑器编辑态                              | 立即播放（效果层不拦截指针，不影响选中 / 拖拽） |
-| 组件是多根节点                            | 指令不生效；需包一层或改用 `vnode.el`  |
-| 用户开启 `prefers-reduced-motion`         | 水波纹跳过，流光停止旋转               |
-| 旧样式值是 `var(--x)` 但不在 catalog      | 样式面板显示「自定义变量」，不会被清空 |
-| 旧样式值是 `auto` / `calc(...)`           | `InputUnit` 进入原始值模式，不被改写   |
-| 后端                                      | 不改 DTO、不改接口、不迁移数据         |
+| 组件是多根节点                            | 指令不生效；需包一层或改用 `vnode.el`           |
+| 用户开启 `prefers-reduced-motion`         | 水波纹跳过，流光停止旋转                        |
+| 旧样式值是 `var(--x)` 但不在 catalog      | 样式面板显示「自定义变量」，不会被清空          |
+| 旧样式值是 `auto` / `calc(...)`           | `InputUnit` 进入原始值模式，不被改写            |
+| 后端                                      | 不改 DTO、不改接口、不迁移数据                  |
 
 ---
 
@@ -1269,7 +1326,7 @@ pnpm --filter renderer typecheck
 - 新增 token 需要同时修改 `STYLE_SET_TOKEN_KEYS` 与 `TOKEN_CATALOG`。
 - 页面级自定义只能选模块已关联的样式集。
 - `mixColor` 对极端颜色格式（如 `hsl()`、`lab()`）走 `color-mix()` 兜底，旧浏览器可能不支持。
-- 首期只有水波纹 + 边框流光，没有「快乐点击」/ 粒子。
+- 当前效果只有水波纹 / 边框流光 / 悬浮抬升 / 悬浮扫光 / 指针光斑 / 呼吸光晕，没有「快乐点击」/ 粒子。
 - 样式集不能开启效果，只能提供外观参数。
 - 流光平滑旋转依赖 `@property`，旧浏览器退化为静态渐变；大面积 `blur` 在低端设备上有成本。
 - 水波纹层按 `border-radius: inherit` 裁剪，复杂圆角（非统一值）可能不精确；`display:inline` / `table-*` 根定位不可靠，首期跳过。
@@ -1318,7 +1375,16 @@ pnpm --filter renderer typecheck
       "version": 1,
       "locale": "zh-CN",
       "mode": "both",
-      "tokens": [{ "key": "--primary-color", "label": "主题色", "group": "品牌色", "type": "color", "defaultLight": "#3185dc", "defaultDark": "#4a9eff" }],
+      "tokens": [
+        {
+          "key": "--primary-color",
+          "label": "主题色",
+          "group": "品牌色",
+          "type": "color",
+          "defaultLight": "#3185dc",
+          "defaultDark": "#4a9eff"
+        }
+      ],
       "rules": ["只输出 JSON…", "tokens 的 key 必须取自 tokens 列表…"],
       "outputExample": { "name": "青山绿主题", "mode": "light", "tokens": { "--primary-color": "#2f8f5b" } }
     },
@@ -1340,14 +1406,14 @@ pnpm --filter renderer typecheck
 
 接受的形状：`{ tokens }`、`{ styleSet: { tokens } }`、顶层直接是 token 键。处理规则：
 
-| 规则 | 行为 |
-| --- | --- |
-| key 不在 `STYLE_SET_TOKEN_KEYS` | 丢弃并列入 `ignoredKeys`，弹框里提示「已忽略词表外的键」 |
-| `mode` | 只接受 `light / dark / both`，其它值回退到 `readStyleSetMode(tokens)` |
-| `name / description / code` | `code` 收敛为 `[a-z0-9_-]`、最长 50；都只是表单预填，用户可改 |
-| `done.truncated === true` | 仅预览，不提供「应用到表单」 |
-| 有 JSON 但没有 `tokens` | 报「AI 结果里没有 tokens，无法识别为样式集」 |
-| 流式 `delta` | 只做生成中的即时反馈（原始文本），不参与解析 |
+| 规则                            | 行为                                                                  |
+| ------------------------------- | --------------------------------------------------------------------- |
+| key 不在 `STYLE_SET_TOKEN_KEYS` | 丢弃并列入 `ignoredKeys`，弹框里提示「已忽略词表外的键」              |
+| `mode`                          | 只接受 `light / dark / both`，其它值回退到 `readStyleSetMode(tokens)` |
+| `name / description / code`     | `code` 收敛为 `[a-z0-9_-]`、最长 50；都只是表单预填，用户可改         |
+| `done.truncated === true`       | 仅预览，不提供「应用到表单」                                          |
+| 有 JSON 但没有 `tokens`         | 报「AI 结果里没有 tokens，无法识别为样式集」                          |
+| 流式 `delta`                    | 只做生成中的即时反馈（原始文本），不参与解析                          |
 
 ### 14.4 应用到表单
 
@@ -1363,25 +1429,25 @@ pnpm --filter renderer typecheck
 
 ## 附录 A：关键决策记录
 
-| 决策           | 选择                                 | 理由                                             |
-| -------------- | ------------------------------------ | ------------------------------------------------ |
-| 组合模型       | 模式标签 + 按模式单选 + 替换         | 一套配色完整生效，避免多套拼出来的「缝合」主题   |
-| Provider 层级  | 页面级 + 元素级                      | 页面统一主题，元素局部变化                       |
-| 元素级语义     | 替换页面级                           | 子树不会混着两套配色，未定义的 token 回落到平台默认 |
-| 页面级语义     | 三态（跟随 / 不使用 / 自定义）       | 显式表达「没有配置」与「配置为空」               |
-| token 命名     | 沿用现有语义名 + 扩展                | 降低迁移成本                                     |
-| 词表范围       | 基础层全套                           | 一次建立完整设计语言                             |
-| 模式存储       | `tokens.__mode`                      | 后端零改动                                       |
-| Provider 实现  | provide/inject + `display: contents` | 可嵌套、无布局副作用                             |
-| 元素级接入     | render prop                          | 避免 `packages/components` 依赖 `@free-code/ui`  |
-| teleport       | 根 Provider `applyToRoot`            | 解决 EP 弹层不继承子树变量                       |
-| 效果归属       | Token + EffectPreset 注册表          | 样式集只负责外观，行为与主题解耦                 |
-| 首期效果       | 水波纹 + 边框流光                    | 覆盖 JS 与 CSS 两类实现，快乐点击后置            |
-| 效果接入       | `vEffect` 指令 + `withDirectives`    | 无需 DOM 查询 / 事件委托，生命周期与元素天然对齐 |
-| 效果配置存储   | `config.effects`                     | 页面 JSON 不透明存储，后端零改动                 |
-| 编辑器播放     | 编辑态 + 预览态                      | 配置后立即有反馈；效果层不拦截指针，不影响选中 / 拖拽 |
-| 效果参数优先级 | 元素 `tokens` > 样式集 > 基础默认    | 局部可覆盖，未覆盖继续继承                       |
-| 存量兼容       | 缺省 `both` / 缺省跟随模块           | 不迁移数据、不改变现有行为                       |
+| 决策           | 选择                                 | 理由                                                   |
+| -------------- | ------------------------------------ | ------------------------------------------------------ |
+| 组合模型       | 模式标签 + 按模式单选 + 替换         | 一套配色完整生效，避免多套拼出来的「缝合」主题         |
+| Provider 层级  | 页面级 + 元素级                      | 页面统一主题，元素局部变化                             |
+| 元素级语义     | 替换页面级                           | 子树不会混着两套配色，未定义的 token 回落到平台默认    |
+| 页面级语义     | 三态（跟随 / 不使用 / 自定义）       | 显式表达「没有配置」与「配置为空」                     |
+| token 命名     | 沿用现有语义名 + 扩展                | 降低迁移成本                                           |
+| 词表范围       | 基础层全套                           | 一次建立完整设计语言                                   |
+| 模式存储       | `tokens.__mode`                      | 后端零改动                                             |
+| Provider 实现  | provide/inject + `display: contents` | 可嵌套、无布局副作用                                   |
+| 元素级接入     | render prop                          | 避免 `packages/components` 依赖 `@free-code/ui`        |
+| teleport       | 根 Provider `applyToRoot`            | 解决 EP 弹层不继承子树变量                             |
+| 效果归属       | Token + EffectPreset 注册表          | 样式集只负责外观，行为与主题解耦                       |
+| 首批效果       | 水波纹 + 边框流光                    | 覆盖 JS 与 CSS 两类实现，后续追加四个悬停 / 指针类效果 |
+| 效果接入       | `vEffect` 指令 + `withDirectives`    | 无需 DOM 查询 / 事件委托，生命周期与元素天然对齐       |
+| 效果配置存储   | `config.effects`                     | 页面 JSON 不透明存储，后端零改动                       |
+| 编辑器播放     | 编辑态 + 预览态                      | 配置后立即有反馈；效果层不拦截指针，不影响选中 / 拖拽  |
+| 效果参数优先级 | 元素 `tokens` > 样式集 > 基础默认    | 局部可覆盖，未覆盖继续继承                             |
+| 存量兼容       | 缺省 `both` / 缺省跟随模块           | 不迁移数据、不改变现有行为                             |
 
 ## 附录 B：关键文件清单
 

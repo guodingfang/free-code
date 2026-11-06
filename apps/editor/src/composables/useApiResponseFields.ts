@@ -1,6 +1,8 @@
 import { computed } from 'vue';
 import { isPlainObject, payloadOfApi } from '@free-code/contract';
 import { useDataStore, useEditorStore, usePageStore } from '@free-code/store';
+import type { ApiRef } from '@free-code/types';
+import { resolveApiPayloadData } from '@/utils/resolveApiPayloadData';
 
 /** 行字段候选最多扫几行：够覆盖稀疏字段，又不为一条候选遍历整张表 */
 const ROW_KEY_SCAN_LIMIT = 20;
@@ -20,12 +22,15 @@ export function useApiResponseFields(formData?: Record<string, any>) {
   const dataStore = useDataStore();
 
   const apiId = computed(() => (editorStore.selectElementMap?.config?.api?.apiId as string) || '');
+  const apiRef = computed<Partial<ApiRef>>(() => (editorStore.selectElementMap?.config?.api as Partial<ApiRef>) || {});
   const definition = computed(() =>
     apiId.value ? (pageStore.apis?.[apiId.value] ?? dataStore.definitions?.[apiId.value]) : undefined,
   );
-  const payload = computed<unknown>(() =>
-    definition.value ? payloadOfApi(definition.value, dataStore.states?.[apiId.value]?.data) : undefined,
-  );
+  /** 与组件渲染同口径：先按字段路径切片、再跑转换规则，下拉候选才对得上组件真正拿到的数据 */
+  const payload = computed<unknown>(() => {
+    const raw = definition.value ? payloadOfApi(definition.value, dataStore.states?.[apiId.value]?.data) : undefined;
+    return resolveApiPayloadData(raw, apiRef.value, dataStore.states);
+  });
   const payloadObject = computed<Record<string, unknown> | undefined>(() =>
     isPlainObject(payload.value) ? (payload.value as Record<string, unknown>) : undefined,
   );

@@ -4,6 +4,17 @@ export default {
     { type: 'ColorPicker', label: '线条颜色', name: 'color' },
     { type: 'Switch', label: '平滑曲线', name: 'smooth' },
     { type: 'Switch', label: '面积填充', name: 'areaFill' },
+    { type: 'Title', label: '动效', key: 'animation' },
+    { type: 'Switch', label: '入场动画', name: 'animation', help: '关闭后数据变化不再有过渡。' },
+    {
+      type: 'InputNumber',
+      label: '动画时长',
+      name: 'animationDuration',
+      props: { min: 0, max: 5000, step: 100, placeholder: '默认 1000' },
+      help: '毫秒，留空沿用 ECharts 默认 1000ms；0 表示立即呈现。',
+    },
+    { type: 'Switch', label: '错峰入场', name: 'stagger', help: '开启后数据点依次延迟 60ms 出现。默认关闭。' },
+    { type: 'Switch', label: '空数据提示', name: 'showEmpty', help: '没有数据时显示「暂无数据」。默认关闭。' },
     { type: 'Title', label: '字段映射', key: 'dataMap' },
     {
       type: 'function',
@@ -23,7 +34,17 @@ export default {
     { type: 'function', key: 'dataEditor', rendererName: 'DataArrayEditor' },
   ],
   config: {
-    props: { color: '', smooth: true, areaFill: false, dataField: '', valueField: '', data: [] },
+    props: {
+      color: '',
+      smooth: true,
+      areaFill: false,
+      animation: true,
+      stagger: false,
+      showEmpty: false,
+      dataField: '',
+      valueField: '',
+      data: [],
+    },
     style: { height: '100px', backgroundColor: 'var(--background-color)' },
   },
 };

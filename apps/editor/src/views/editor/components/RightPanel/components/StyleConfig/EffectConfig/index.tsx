@@ -1,6 +1,5 @@
 import { defineComponent } from 'vue';
-import { EFFECT_PRESET_META } from '@free-code/types';
-import type { EffectType } from '@free-code/types';
+import { EFFECT_PRESET_META, EFFECT_TYPES } from '@free-code/types';
 import { Plus } from '@free-code/icons';
 import { Title, addButtonClass } from '../../common';
 import EffectCard from './components/EffectCard';
@@ -19,7 +18,7 @@ export default defineComponent({
       <div class={rootClass}>
         <Title label="交互效果" />
         <div class={toolbarClass}>
-          {(['ripple', 'glowBorder'] as EffectType[]).map((type) => (
+          {EFFECT_TYPES.map((type) => (
             <button
               key={type}
               type="button"
@@ -40,7 +39,7 @@ export default defineComponent({
           <EffectCard key={`${effect.type}-${index}`} api={api} effect={effect} index={index} />
         ))}
 
-        <div class={hintClass}>配置后立即在画布生效；水波纹跟随指针点击，流光可按常亮 / 悬浮显示。配置随页面保存。</div>
+        <div class={hintClass}>配置后立即在画布生效，各效果的触发方式见卡片；配置随页面保存。</div>
       </div>
     );
   },

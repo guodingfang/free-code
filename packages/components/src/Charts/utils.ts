@@ -84,3 +84,96 @@ export function resolveApiOverlay(config: any): { loading: boolean; error: any }
   if (!config?.api?.apiId) return null;
   return { loading: !!config?.props?.loading, error: config?.props?.error ?? null };
 }
+
+/**
+ * 图表动画参数：只在面板显式配置后才覆盖 ECharts 默认值（默认 1000ms / cubicOut），
+ * 未配置的图表保持原生行为，避免存量页面被改时长。
+ */
+export function resolveAnimationProps(configProps: any): {
+  animation?: boolean;
+  animationDuration?: number;
+  animationEasing?: 'cubicOut';
+} {
+  const result: { animation?: boolean; animationDuration?: number; animationEasing?: 'cubicOut' } = {};
+  if (configProps?.animation === false) result.animation = false;
+  // 面板清空时是空串，Number('') === 0 会被误判成「零时长」，这里按未配置处理
+  const rawDuration = configProps?.animationDuration;
+  const duration = rawDuration === '' || rawDuration == null ? NaN : Number(rawDuration);
+  if (Number.isFinite(duration) && duration >= 0) {
+    result.animationDuration = duration;
+    result.animationEasing = 'cubicOut';
+  }
+  return result;
+}
+
+/** 系列颜色是数据不是皮肤：映射到 ECharts 认的 itemStyle / lineStyle，并剥掉 field */
+export function applySeriesColor(item: any): any {
+  if (!item || typeof item !== 'object') return item;
+  const rest = { ...item };
+  const color = rest.color;
+  delete rest.color;
+  delete rest.field;
+  if (!color) return rest;
+  return {
+    ...rest,
+    itemStyle: { ...(rest.itemStyle || {}), color },
+    lineStyle: { ...(rest.lineStyle || {}), color },
+  };
+}
+
+/** 系列/扇区错峰：只有显式开启才按序号递增延迟，默认不改变原生同时入场 */
+export function resolveSeriesDelay(stagger: boolean | undefined): (index: number) => number {
+  return stagger === true ? (index) => index * 60 : () => 0;
+}
+
+/** 数值轴所在的维度：竖向图表（折线 / 柱状）是 y，条形图是 x，“右轴”落在该维度的第二个实例上 */
+export type ValueAxisDimension = 'x' | 'y';
+
+export interface ChartSeriesBuildOptions {
+  /** 系列自己没选类型时用哪种 */
+  defaultType: 'bar' | 'line';
+  /** 数值轴维度，决定右轴写 xAxisIndex 还是 yAxisIndex */
+  valueAxis?: ValueAxisDimension;
+  /** 折线系列专属配置（平滑 / 面积），柱状系列不需要 */
+  lineExtra?: () => Record<string, any>;
+}
+
+/**
+ * 折线 / 柱状 / 条形的系列构建：系列卡片上的类型、Y 轴、堆叠组都要真正生效。
+ * 之前这三个图各自把 type 写死、堆叠只读图表级开关，面板里的选择等于装饰。
+ */
+export function buildChartSeries(series: unknown, configProps: any, options: ChartSeriesBuildOptions): any[] {
+  const secondaryIndexKey = options.valueAxis === 'x' ? 'xAxisIndex' : 'yAxisIndex';
+  const staggerDelay = resolveSeriesDelay(configProps?.stagger);
+  return objectItems(series).map((item: any, index: number) => {
+    const base = applySeriesColor(item);
+    // 面板字段不是 ECharts 选项：yAxis 已经换成轴索引，别再原样传给 series
+    delete base.yAxis;
+    const type = item.type === 'bar' || item.type === 'line' ? item.type : options.defaultType;
+    // 系列填了堆叠组就按组名堆，留空则沿用图表级「堆叠」开关（存量的全量堆叠）
+    const stack = item.stack || (configProps?.stack ? 'total' : '');
+    return {
+      ...base,
+      type,
+      [secondaryIndexKey]: item.yAxis === 'right' ? 1 : 0,
+      ...(stack ? { stack } : {}),
+      ...(type === 'line' && options.lineExtra ? options.lineExtra() : {}),
+      animationDelay: staggerDelay(index),
+    };
+  });
+}
+
+/** 有没有系列用到第二个数值轴：没有就保持单轴，免得白多一条刻度和分隔线 */
+export function usesSecondaryAxis(series: unknown[], valueAxis: ValueAxisDimension = 'y'): boolean {
+  const indexKey = valueAxis === 'x' ? 'xAxisIndex' : 'yAxisIndex';
+  return (Array.isArray(series) ? series : []).some((item: any) => item?.[indexKey] === 1);
+}
+
+export function isDataEmpty(values: unknown): boolean {
+  return !Array.isArray(values) || values.length === 0;
+}
+
+export function isSeriesDataEmpty(series: unknown): boolean {
+  const list = Array.isArray(series) ? series : [];
+  return list.length === 0 || list.every((item: any) => isDataEmpty(item?.data));
+}

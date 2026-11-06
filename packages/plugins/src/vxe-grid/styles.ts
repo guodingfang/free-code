@@ -130,15 +130,107 @@ export const emptyTextCss = css({
   lineHeight: '16px',
 });
 
+const rowEnter = keyframes({
+  from: { opacity: 0, transform: 'translateY(6px)' },
+  to: { opacity: 1, transform: 'translateY(0)' },
+});
+
+/** 行入场只在前 12 行做错峰，更多行共享最后一档延迟，避免长表格等待过久 */
+const rowEnterSelectors = {
+  '&.table-rows--enter .vxe-body--row': {
+    animation: `${rowEnter} 360ms var(--transition-easing) both`,
+  },
+  ...Object.fromEntries(
+    Array.from({ length: 12 }, (_, index) => [
+      `&.table-rows--enter .vxe-body--row:nth-child(${index + 1})`,
+      { animationDelay: `${index * 35}ms` },
+    ]),
+  ),
+};
+
+const skeletonShimmer = keyframes({
+  '0%': { backgroundPosition: '100% 50%' },
+  '100%': { backgroundPosition: '0 50%' },
+});
+
+const skeletonBar = {
+  height: '10px',
+  borderRadius: 'var(--border-radius-sm)',
+  background:
+    'linear-gradient(90deg, var(--background-color-hover) 25%, var(--background-color-subtle) 37%, var(--background-color-hover) 63%)',
+  backgroundSize: '400% 100%',
+  animation: `${skeletonShimmer} 1.4s ease-in-out infinite`,
+  '@media (prefers-reduced-motion: reduce)': {
+    animation: 'none',
+  },
+};
+
+const skeletonRowBase = {
+  display: 'flex',
+  alignItems: 'center',
+  gap: '16px',
+  padding: '0 12px',
+  boxSizing: 'border-box' as const,
+  flexShrink: 0,
+};
+
+/**
+ * 骨架屏只覆盖数据区，表头交给 vxe 的真表头（高度 / 底色 / 标题天然一致）；
+ * 显示期间 vxe 的 loading 遮罩是关闭的，避免遮罩压暗表头。
+ */
+export const skeletonOverlayCss = css({
+  position: 'absolute',
+  inset: 0,
+  zIndex: 2,
+  display: 'flex',
+  flexDirection: 'column',
+  background: 'var(--background-color)',
+  overflow: 'hidden',
+});
+
+export const skeletonBodyCss = css({
+  flex: 1,
+  minHeight: 0,
+  display: 'flex',
+  flexDirection: 'column',
+  overflow: 'hidden',
+});
+
+export const skeletonBodyRowCss = css({
+  ...skeletonRowBase,
+});
+
+export const skeletonCellCss = css(skeletonBar);
+
 export const containerCss = css({
   width: '100%',
   height: '100%',
+  position: 'relative',
+  ...rowEnterSelectors,
+  /** 骨架屏期间表格不是「没有数据」而是「还在加载」：vxe 的空表占位会压在骨架上，必须藏掉 */
+  '&.table-skeleton--active': {
+    '.vxe-table--empty-placeholder, .vxe-table--empty-block': {
+      display: 'none',
+    },
+  },
+  '@media (prefers-reduced-motion: reduce)': {
+    '&.table-rows--enter .vxe-body--row': {
+      animation: 'none',
+    },
+  },
   '.table-grid': {
     height: '100%',
     '.vxe-header--row': {
       '.vxe-cell': {
         minHeight: '36px !important',
       },
+    },
+    /* 悬浮高亮与首列光带都从主题色派生，不写死颜色 */
+    '.vxe-body--row.row--hover > .vxe-body--column': {
+      backgroundColor: 'color-mix(in srgb, var(--primary-color) 6%, transparent)',
+    },
+    '.vxe-body--row.row--hover > .vxe-body--column:first-child': {
+      boxShadow: 'inset 2px 0 0 var(--primary-color)',
     },
     '.vxe-cell--checkbox .vxe-checkbox--icon.vxe-table-icon-checkbox-unchecked': {
       position: 'relative',

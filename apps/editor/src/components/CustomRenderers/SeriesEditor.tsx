@@ -1,25 +1,50 @@
-import { ElColorPicker, ElFormItem, ElInput, ElSelect } from 'element-plus';
-import { SortableRow, DragHandle } from '@/components/SortableRow';
-import { Button } from '@free-code/ui';
+import { ElColorPicker, ElInput, ElSelect, ElTooltip } from 'element-plus';
+import { Plus, Trash2 } from '@free-code/icons';
+import { useEditorStore } from '@free-code/store';
+import { DragHandle, SortableRow } from '@/components/SortableRow';
+import {
+  Field,
+  addButtonClass,
+  dangerIconButtonClass,
+  mutedHintClass,
+} from '@/views/editor/components/RightPanel/components/common';
 import { confirmDelete } from '@/utils/confirm';
 
-const FormItemStyle = 'pl-4 pr-4 mb-2!';
+const listClass = 'flex flex-col gap-2.5 px-4 mb-3';
 
-const seriesCard = 'mb-2 border border-border p-2 rounded';
+const cardClass = 'border border-border-light rounded-lg bg-background-white overflow-hidden';
 
-const seriesHeader = 'flex items-center gap-1 mb-1';
+const cardHeaderClass = 'flex items-center gap-2 h-8 px-2.5 bg-background-subtle border-b border-border-light';
 
-const dragHandleOverride = 'text-[16px] leading-none shrink-0';
+const cardTitleClass =
+  'flex-1 min-w-0 overflow-hidden text-[12.5px] font-semibold leading-4 text-foreground text-ellipsis whitespace-nowrap';
+
+const cardBodyClass = 'flex flex-col gap-2 p-2.5';
+
+const fieldGridClass = 'grid grid-cols-2 gap-2';
+
+/** 接口字段已接管取数时，静态数据只是兜底，弱化到不抢注意力 */
+const staleStaticDataClass = 'opacity-60';
 
 export default ({ formData }: { formData: any }) => {
+  const editorStore = useEditorStore();
   const series = (formData.series as any[]) || [];
+  /** 与各图表运行时的兜底一致：折线图新增系列默认折线，其余图表默认柱状 */
+  const defaultSeriesType = editorStore.selectedElement?.type === 'LineChart' ? 'line' : 'bar';
 
   const handleChange = (index: number, key: string, value: any) => {
     series[index][key] = value;
   };
 
   const handleAdd = () => {
-    series.push({ name: '系列' + (series.length + 1), type: 'bar', data: [], yAxis: 'left', stack: '', field: '' });
+    series.push({
+      name: '系列' + (series.length + 1),
+      type: defaultSeriesType,
+      data: [],
+      yAxis: 'left',
+      stack: '',
+      field: '',
+    });
   };
 
   const handleRemove = async (seriesIndex: number) => {
@@ -37,89 +62,104 @@ export default ({ formData }: { formData: any }) => {
   };
 
   return (
-    <div>
+    <div class={listClass}>
+      {series.length === 0 ? <div class={mutedHintClass}>还没有系列，添加后可分别配置数据字段与颜色。</div> : null}
       {series.map((item: any, index: number) => (
         <SortableRow key={index} type="CHART_SERIES" index={index} draggable onReorder={handleReorder}>
           {({ drag }: { drag: (element: any) => void }) => (
-            <div class={seriesCard}>
-              <div class={seriesHeader}>
+            <div class={cardClass}>
+              <div class={cardHeaderClass}>
                 <DragHandle drag={drag} />
-                <span class="flex-1">{item.name || `系列 ${index + 1}`}</span>
-                <Button size="small" text type="danger" onClick={() => handleRemove(index)}>
-                  删除
-                </Button>
+                <span class={cardTitleClass} title={item.name || `系列 ${index + 1}`}>
+                  {item.name || `系列 ${index + 1}`}
+                </span>
+                <ElTooltip content="删除系列" placement="top">
+                  <button
+                    type="button"
+                    class={dangerIconButtonClass}
+                    aria-label="删除系列"
+                    onClick={() => handleRemove(index)}
+                  >
+                    <Trash2 size={13} strokeWidth={1.9} />
+                  </button>
+                </ElTooltip>
               </div>
-              <ElFormItem class={FormItemStyle} label="数据字段">
-                <ElInput
-                  modelValue={item.field || ''}
-                  placeholder="API 记录字段，如 sales（空则用下方静态数据）"
-                  onUpdate:modelValue={(value: string) => handleChange(index, 'field', value)}
-                />
-              </ElFormItem>
-              <ElFormItem class={FormItemStyle} label="名称">
-                <ElInput
-                  modelValue={item.name || ''}
-                  placeholder="系列名称"
-                  onUpdate:modelValue={(value: string) => handleChange(index, 'name', value)}
-                />
-              </ElFormItem>
-              <ElFormItem class={FormItemStyle} label="类型">
-                <ElSelect
-                  modelValue={item.type || 'bar'}
-                  onUpdate:modelValue={(value: any) => handleChange(index, 'type', value)}
-                  options={[
-                    { label: '柱状', value: 'bar' },
-                    { label: '折线', value: 'line' },
-                  ]}
-                />
-              </ElFormItem>
-              <ElFormItem class={FormItemStyle} label="Y轴">
-                <ElSelect
-                  modelValue={item.yAxis || 'left'}
-                  onUpdate:modelValue={(value: any) => handleChange(index, 'yAxis', value)}
-                  options={[
-                    { label: '左轴', value: 'left' },
-                    { label: '右轴', value: 'right' },
-                  ]}
-                />
-              </ElFormItem>
-              <ElFormItem class={FormItemStyle} label="堆叠组">
-                <ElInput
-                  modelValue={item.stack || ''}
-                  placeholder="同组名堆叠"
-                  onUpdate:modelValue={(value: string) => handleChange(index, 'stack', value)}
-                />
-              </ElFormItem>
-
-              <ElFormItem class={FormItemStyle} label="数据">
-                <ElInput
-                  modelValue={(item.data || []).join(', ')}
-                  placeholder="10, 20, 30, 40"
-                  onUpdate:modelValue={(value: string) =>
-                    handleChange(
-                      index,
-                      'data',
-                      value
-                        .split(',')
-                        .map((part: string) => Number(part.trim()))
-                        .filter((numericPart: number) => !isNaN(numericPart)),
-                    )
-                  }
-                />
-              </ElFormItem>
-              <ElFormItem class={FormItemStyle} label="颜色">
-                <ElColorPicker
-                  modelValue={item.color || ''}
-                  onUpdate:modelValue={(value: any) => handleChange(index, 'color', value || undefined)}
-                />
-              </ElFormItem>
+              <div class={cardBodyClass}>
+                <Field label="数据字段" hint="填接口数据行的字段名（如 sales）；留空则用下方静态数据。">
+                  <ElInput
+                    modelValue={item.field || ''}
+                    placeholder="如 sales"
+                    onUpdate:modelValue={(value: string) => handleChange(index, 'field', value)}
+                  />
+                </Field>
+                <div class={fieldGridClass}>
+                  <Field label="名称">
+                    <ElInput
+                      modelValue={item.name || ''}
+                      placeholder="系列名称"
+                      onUpdate:modelValue={(value: string) => handleChange(index, 'name', value)}
+                    />
+                  </Field>
+                  <Field label="类型">
+                    <ElSelect
+                      modelValue={item.type || defaultSeriesType}
+                      onUpdate:modelValue={(value: any) => handleChange(index, 'type', value)}
+                      options={[
+                        { label: '柱状', value: 'bar' },
+                        { label: '折线', value: 'line' },
+                      ]}
+                    />
+                  </Field>
+                  <Field label="Y轴">
+                    <ElSelect
+                      modelValue={item.yAxis || 'left'}
+                      onUpdate:modelValue={(value: any) => handleChange(index, 'yAxis', value)}
+                      options={[
+                        { label: '左轴', value: 'left' },
+                        { label: '右轴', value: 'right' },
+                      ]}
+                    />
+                  </Field>
+                  <Field label="堆叠组">
+                    <ElInput
+                      modelValue={item.stack || ''}
+                      placeholder="同组名堆叠"
+                      onUpdate:modelValue={(value: string) => handleChange(index, 'stack', value)}
+                    />
+                  </Field>
+                </div>
+                <Field label="静态数据" hint={item.field ? `已按「${item.field}」从接口取数，静态数据不生效。` : ''}>
+                  <ElInput
+                    class={item.field ? staleStaticDataClass : ''}
+                    modelValue={(item.data || []).join(', ')}
+                    placeholder="10, 20, 30, 40"
+                    onUpdate:modelValue={(value: string) =>
+                      handleChange(
+                        index,
+                        'data',
+                        value
+                          .split(',')
+                          .map((part: string) => Number(part.trim()))
+                          .filter((numericPart: number) => !isNaN(numericPart)),
+                      )
+                    }
+                  />
+                </Field>
+                <Field label="颜色" inline>
+                  <ElColorPicker
+                    modelValue={item.color || ''}
+                    onUpdate:modelValue={(value: any) => handleChange(index, 'color', value || undefined)}
+                  />
+                </Field>
+              </div>
             </div>
           )}
         </SortableRow>
       ))}
-      <Button class="w-full" type="primary" plain onClick={handleAdd}>
-        + 添加系列
-      </Button>
+      <button type="button" class={addButtonClass} onClick={handleAdd}>
+        <Plus size={13} strokeWidth={2} />
+        添加系列
+      </button>
     </div>
   );
 };

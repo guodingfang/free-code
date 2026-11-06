@@ -1,6 +1,16 @@
 import type { StyleSetTokenKey } from './styleSet';
 
-export type EffectType = 'ripple' | 'glowBorder';
+export type EffectType = 'ripple' | 'glowBorder' | 'hoverLift' | 'sheen' | 'spotlight' | 'pulseGlow';
+
+/** 展示顺序与注册顺序；编辑器效果面板按此顺序生成添加入口 */
+export const EFFECT_TYPES: readonly EffectType[] = [
+  'ripple',
+  'glowBorder',
+  'hoverLift',
+  'sheen',
+  'spotlight',
+  'pulseGlow',
+];
 
 /** 外观参数 token，key 必须以 `--effect-` 开头 */
 export type EffectTokenKey = Extract<StyleSetTokenKey, `--effect-${string}`>;
@@ -104,6 +114,135 @@ export const EFFECT_TOKEN_DEFS = [
     defaultDark: 'linear',
     options: ['linear', 'ease-in-out', 'ease-out'],
   },
+  {
+    key: '--effect-lift-distance',
+    label: '抬升距离',
+    type: 'length',
+    defaultLight: '4px',
+    defaultDark: '4px',
+  },
+  {
+    key: '--effect-lift-shadow-color',
+    label: '抬升投影颜色',
+    type: 'color',
+    defaultLight: '#0f172a',
+    defaultDark: '#000000',
+  },
+  {
+    key: '--effect-lift-duration',
+    label: '抬升时长',
+    type: 'length',
+    defaultLight: '240ms',
+    defaultDark: '240ms',
+  },
+  {
+    key: '--effect-lift-easing',
+    label: '抬升缓动',
+    type: 'select',
+    defaultLight: 'cubic-bezier(0.2, 0, 0.2, 1)',
+    defaultDark: 'cubic-bezier(0.2, 0, 0.2, 1)',
+    options: ['ease-out', 'ease-in-out', 'cubic-bezier(0.2, 0, 0.2, 1)'],
+  },
+  {
+    key: '--effect-sheen-color',
+    label: '扫光颜色',
+    type: 'color',
+    defaultLight: '#ffffff',
+    defaultDark: '#ffffff',
+  },
+  {
+    key: '--effect-sheen-opacity',
+    label: '扫光不透明度',
+    type: 'number',
+    defaultLight: '0.35',
+    defaultDark: '0.28',
+  },
+  {
+    key: '--effect-sheen-duration',
+    label: '扫光时长',
+    type: 'length',
+    defaultLight: '700ms',
+    defaultDark: '700ms',
+  },
+  {
+    key: '--effect-sheen-easing',
+    label: '扫光缓动',
+    type: 'select',
+    defaultLight: 'ease-out',
+    defaultDark: 'ease-out',
+    options: ['ease-out', 'ease-in-out', 'linear'],
+  },
+  {
+    key: '--effect-spotlight-color',
+    label: '光斑颜色',
+    type: 'color',
+    defaultLight: '#3185dc',
+    defaultDark: '#4a9eff',
+  },
+  {
+    key: '--effect-spotlight-opacity',
+    label: '光斑不透明度',
+    type: 'number',
+    defaultLight: '0.18',
+    defaultDark: '0.24',
+  },
+  {
+    key: '--effect-spotlight-radius',
+    label: '光斑半径',
+    type: 'length',
+    defaultLight: '180px',
+    defaultDark: '180px',
+  },
+  {
+    key: '--effect-spotlight-duration',
+    label: '光斑渐显时长',
+    type: 'length',
+    defaultLight: '180ms',
+    defaultDark: '180ms',
+  },
+  {
+    key: '--effect-pulse-color',
+    label: '光晕颜色',
+    type: 'color',
+    defaultLight: '#3185dc',
+    defaultDark: '#4a9eff',
+  },
+  {
+    key: '--effect-pulse-blur',
+    label: '光晕模糊',
+    type: 'length',
+    defaultLight: '18px',
+    defaultDark: '18px',
+  },
+  {
+    key: '--effect-pulse-spread',
+    label: '光晕扩散',
+    type: 'length',
+    defaultLight: '2px',
+    defaultDark: '2px',
+  },
+  {
+    key: '--effect-pulse-opacity',
+    label: '光晕不透明度',
+    type: 'number',
+    defaultLight: '0.55',
+    defaultDark: '0.7',
+  },
+  {
+    key: '--effect-pulse-duration',
+    label: '光晕周期',
+    type: 'length',
+    defaultLight: '2.4s',
+    defaultDark: '2.4s',
+  },
+  {
+    key: '--effect-pulse-easing',
+    label: '光晕缓动',
+    type: 'select',
+    defaultLight: 'ease-in-out',
+    defaultDark: 'ease-in-out',
+    options: ['ease-in-out', 'ease', 'linear'],
+  },
 ] as const satisfies readonly EffectTokenDef[];
 
 export const EFFECT_TOKEN_KEYS: readonly EffectTokenKey[] = EFFECT_TOKEN_DEFS.map((def) => def.key);
@@ -131,7 +270,37 @@ export interface GlowBorderEffectConfig extends EffectConfigBase {
   trigger?: 'always' | 'hover';
 }
 
-export type EffectConfig = RippleEffectConfig | GlowBorderEffectConfig;
+export interface HoverLiftEffectConfig extends EffectConfigBase {
+  type: 'hoverLift';
+  /** 悬停效果，固定 hover */
+  trigger?: 'hover';
+}
+
+export interface SheenEffectConfig extends EffectConfigBase {
+  type: 'sheen';
+  /** 悬停效果，固定 hover */
+  trigger?: 'hover';
+}
+
+export interface SpotlightEffectConfig extends EffectConfigBase {
+  type: 'spotlight';
+  /** 悬停跟随指针，固定 hover */
+  trigger?: 'hover';
+}
+
+export interface PulseGlowEffectConfig extends EffectConfigBase {
+  type: 'pulseGlow';
+  /** 默认 always */
+  trigger?: 'always' | 'hover';
+}
+
+export type EffectConfig =
+  | RippleEffectConfig
+  | GlowBorderEffectConfig
+  | HoverLiftEffectConfig
+  | SheenEffectConfig
+  | SpotlightEffectConfig
+  | PulseGlowEffectConfig;
 
 /** 效果预设元信息：编辑器效果面板与运行时共同消费 */
 export const EFFECT_PRESET_META: Record<EffectType, { label: string; tokenKeys: EffectTokenKey[] }> = {
@@ -157,8 +326,41 @@ export const EFFECT_PRESET_META: Record<EffectType, { label: string; tokenKeys: 
       '--effect-glow-easing',
     ],
   },
+  hoverLift: {
+    label: '悬浮抬升',
+    tokenKeys: [
+      '--effect-lift-distance',
+      '--effect-lift-shadow-color',
+      '--effect-lift-duration',
+      '--effect-lift-easing',
+    ],
+  },
+  sheen: {
+    label: '悬浮扫光',
+    tokenKeys: ['--effect-sheen-color', '--effect-sheen-opacity', '--effect-sheen-duration', '--effect-sheen-easing'],
+  },
+  spotlight: {
+    label: '指针光斑',
+    tokenKeys: [
+      '--effect-spotlight-color',
+      '--effect-spotlight-opacity',
+      '--effect-spotlight-radius',
+      '--effect-spotlight-duration',
+    ],
+  },
+  pulseGlow: {
+    label: '呼吸光晕',
+    tokenKeys: [
+      '--effect-pulse-color',
+      '--effect-pulse-blur',
+      '--effect-pulse-spread',
+      '--effect-pulse-opacity',
+      '--effect-pulse-duration',
+      '--effect-pulse-easing',
+    ],
+  },
 };
 
 export function isEffectType(type: string): type is EffectType {
-  return type === 'ripple' || type === 'glowBorder';
+  return (EFFECT_TYPES as readonly string[]).includes(type);
 }

@@ -2,6 +2,17 @@ export default {
   attrs: [
     { type: 'Title', label: '样式', key: 'style' },
     { type: 'ColorPicker', label: '柱体颜色', name: 'color' },
+    { type: 'Title', label: '动效', key: 'animation' },
+    { type: 'Switch', label: '入场动画', name: 'animation', help: '关闭后数据变化不再有过渡。' },
+    {
+      type: 'InputNumber',
+      label: '动画时长',
+      name: 'animationDuration',
+      props: { min: 0, max: 5000, step: 100, placeholder: '默认 1000' },
+      help: '毫秒，留空沿用 ECharts 默认 1000ms；0 表示立即呈现。',
+    },
+    { type: 'Switch', label: '错峰入场', name: 'stagger', help: '开启后柱子依次延迟 60ms 出现。默认关闭。' },
+    { type: 'Switch', label: '空数据提示', name: 'showEmpty', help: '没有数据时显示「暂无数据」。默认关闭。' },
     { type: 'Title', label: '字段映射', key: 'dataMap' },
     {
       type: 'function',
@@ -21,7 +32,15 @@ export default {
     { type: 'function', key: 'dataEditor', rendererName: 'DataArrayEditor' },
   ],
   config: {
-    props: { color: '', dataField: '', valueField: '', data: [] },
+    props: {
+      color: '',
+      animation: true,
+      stagger: false,
+      showEmpty: false,
+      dataField: '',
+      valueField: '',
+      data: [],
+    },
     style: { height: '100px', backgroundColor: 'var(--background-color)' },
   },
 };

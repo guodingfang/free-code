@@ -1,10 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import {
+  applySeriesColor,
+  buildChartSeries,
   fillSeriesFromRows,
+  isDataEmpty,
+  isSeriesDataEmpty,
   mapPieRows,
   mapTinyValues,
   pickAxisFromRows,
+  resolveAnimationProps,
   resolveApiOverlay,
+  resolveSeriesDelay,
+  usesSecondaryAxis,
 } from '../../packages/components/src/Charts/utils';
 
 describe('fillSeriesFromRows (Line/Column/Bar)', () => {
@@ -101,5 +108,135 @@ describe('resolveApiOverlay', () => {
       loading: false,
       error,
     });
+  });
+});
+
+describe('resolveAnimationProps', () => {
+  it('returns nothing when the panel is untouched, so ECharts defaults stay in place', () => {
+    expect(resolveAnimationProps({})).toEqual({});
+    expect(resolveAnimationProps(undefined)).toEqual({});
+  });
+
+  it('only emits the switch when animation is turned off', () => {
+    expect(resolveAnimationProps({ animation: false })).toEqual({ animation: false });
+    expect(resolveAnimationProps({ animation: true })).toEqual({});
+  });
+
+  it('honours the duration, including 0', () => {
+    expect(resolveAnimationProps({ animationDuration: 1200 })).toEqual({
+      animationDuration: 1200,
+      animationEasing: 'cubicOut',
+    });
+    expect(resolveAnimationProps({ animationDuration: 0 }).animationDuration).toBe(0);
+  });
+
+  it('ignores blank durations instead of treating them as 0', () => {
+    expect(resolveAnimationProps({ animationDuration: '' })).toEqual({});
+    expect(resolveAnimationProps({ animationDuration: 'abc' })).toEqual({});
+  });
+});
+
+describe('buildChartSeries (Line/Column/Bar)', () => {
+  it('honours the per-series type and falls back to the chart default', () => {
+    const series = buildChartSeries([{ name: 'A', type: 'bar' }, { name: 'B' }], {}, { defaultType: 'line' });
+    expect(series.map((item) => item.type)).toEqual(['bar', 'line']);
+  });
+
+  it('maps 右轴 to the second value axis of the chart dimension', () => {
+    const vertical = buildChartSeries([{ name: 'A', yAxis: 'right' }, { name: 'B' }], {}, { defaultType: 'bar' });
+    expect(vertical.map((item) => item.yAxisIndex)).toEqual([1, 0]);
+    const horizontal = buildChartSeries([{ name: 'A', yAxis: 'right' }], {}, { defaultType: 'bar', valueAxis: 'x' });
+    expect(horizontal[0].xAxisIndex).toBe(1);
+    // 面板字段不该漏进 ECharts 系列
+    expect(vertical[0].yAxis).toBeUndefined();
+  });
+
+  it('stacks by the series group name, falling back to the chart-level switch', () => {
+    const series = buildChartSeries(
+      [{ name: 'A', stack: '销量' }, { name: 'B', stack: '' }, { name: 'C' }],
+      { stack: true },
+      { defaultType: 'bar' },
+    );
+    expect(series.map((item) => item.stack)).toEqual(['销量', 'total', 'total']);
+    expect(buildChartSeries([{ name: 'C' }], {}, { defaultType: 'bar' })[0].stack).toBeUndefined();
+  });
+
+  it('applies line extras only to line series and keeps stagger delays', () => {
+    const series = buildChartSeries(
+      [
+        { name: 'A', type: 'line' },
+        { name: 'B', type: 'bar' },
+      ],
+      { stagger: true },
+      {
+        defaultType: 'bar',
+        lineExtra: () => ({ smooth: true }),
+      },
+    );
+    expect(series[0]).toMatchObject({ smooth: true, animationDelay: 0 });
+    expect(series[1].smooth).toBeUndefined();
+    expect(series[1].animationDelay).toBe(60);
+  });
+});
+
+describe('usesSecondaryAxis', () => {
+  it('only reports true when a series actually uses the second value axis', () => {
+    expect(usesSecondaryAxis([{ yAxisIndex: 0 }, { yAxisIndex: 1 }])).toBe(true);
+    expect(usesSecondaryAxis([{ yAxisIndex: 0 }])).toBe(false);
+    expect(usesSecondaryAxis([{ xAxisIndex: 1 }])).toBe(false);
+    expect(usesSecondaryAxis([{ xAxisIndex: 1 }], 'x')).toBe(true);
+    expect(usesSecondaryAxis([])).toBe(false);
+  });
+});
+
+describe('applySeriesColor', () => {
+  it('moves series color onto itemStyle and lineStyle', () => {
+    expect(applySeriesColor({ name: 'A', color: '#f00', data: [1] })).toEqual({
+      name: 'A',
+      data: [1],
+      itemStyle: { color: '#f00' },
+      lineStyle: { color: '#f00' },
+    });
+  });
+
+  it('strips field and keeps existing style objects', () => {
+    expect(applySeriesColor({ field: 'sales', color: '#0f0', itemStyle: { opacity: 0.5 } })).toEqual({
+      itemStyle: { opacity: 0.5, color: '#0f0' },
+      lineStyle: { color: '#0f0' },
+    });
+  });
+
+  it('leaves uncolored series as a field-free copy', () => {
+    const source = { name: 'B', data: [1], field: 'b' };
+    const result = applySeriesColor(source);
+    expect(result).toEqual({ name: 'B', data: [1] });
+    expect(source).toEqual({ name: 'B', data: [1], field: 'b' });
+  });
+});
+
+describe('resolveSeriesDelay', () => {
+  it('stagger grows by 60ms per index when explicitly enabled', () => {
+    const delay = resolveSeriesDelay(true);
+    expect([delay(0), delay(1), delay(3)]).toEqual([0, 60, 180]);
+  });
+
+  it('is a no-op when stagger is off or unset', () => {
+    expect(resolveSeriesDelay(false)(5)).toBe(0);
+    expect(resolveSeriesDelay(undefined)(2)).toBe(0);
+  });
+});
+
+describe('empty-state helpers', () => {
+  it('treats non-arrays and empty arrays as empty', () => {
+    expect(isDataEmpty(undefined)).toBe(true);
+    expect(isDataEmpty([])).toBe(true);
+    expect(isDataEmpty([0])).toBe(false);
+  });
+
+  it('only reports empty series when every series has no data', () => {
+    expect(isSeriesDataEmpty([])).toBe(true);
+    expect(isSeriesDataEmpty([{ data: [] }, { data: [] }])).toBe(true);
+    expect(isSeriesDataEmpty([{ data: [] }, { data: [0] }])).toBe(false);
+    expect(isSeriesDataEmpty([{ data: [0, 0] }])).toBe(false);
   });
 });

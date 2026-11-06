@@ -44,6 +44,8 @@ export function useECharts(getOption: () => EChartsOption) {
   let rawOption: EChartsOption = {};
   /** 当前实例的主题指纹：token 或亮暗变化就重建实例，否则只更新 option */
   let currentThemeKey = '';
+  /** 已做过一次全量 setOption 的实例才能走增量合并，否则首次仍要用 notMerge 清掉旧状态 */
+  let rendered = false;
   let observer: MutationObserver | null = null;
   /** 容器脱离文档期间被推迟的渲染（见 renderChart 里的说明） */
   let renderPending = false;
@@ -65,7 +67,14 @@ export function useECharts(getOption: () => EChartsOption) {
     chartRef.value = echarts.init(containerRef.value, theme);
     currentThemeKey = themeKey;
     chartRef.value.setOption(buildOption(rawOption), true);
+    rendered = true;
   };
+
+  /**
+   * 后续更新走 merge + replaceMerge：全量 notMerge 会把整份配置当成新图表，改个标题都会重播入场动画；
+   * replaceMerge 又必须点名可变的组件族，否则删掉的系列 / 轴会残留在图上。
+   */
+  const replaceMergeKeys = ['series', 'xAxis', 'yAxis', 'grid', 'title', 'legend', 'dataZoom'];
 
   const renderChart = (nextOption: EChartsOption) => {
     if (!containerRef.value) return;
@@ -84,7 +93,12 @@ export function useECharts(getOption: () => EChartsOption) {
       createChart(theme, key);
       return;
     }
-    chartRef.value.setOption(buildOption(rawOption), true);
+    if (!rendered) {
+      chartRef.value.setOption(buildOption(rawOption), true);
+      rendered = true;
+      return;
+    }
+    chartRef.value.setOption(buildOption(rawOption), { notMerge: false, replaceMerge: replaceMergeKeys });
   };
 
   // 主题作用域变化（切亮暗 / 换样式集）：Provider 会更新 data-theme-mode / data-theme-version，需重算 token 主题

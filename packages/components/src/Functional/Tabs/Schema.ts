@@ -28,6 +28,20 @@ export default {
     },
     {
       type: 'Select',
+      label: '指示条样式',
+      name: 'indicatorStyle',
+      props: {
+        options: [
+          { value: 'default', label: '默认（不增强）' },
+          { value: 'gradient', label: '渐变' },
+          { value: 'line', label: '线条' },
+          { value: 'none', label: '隐藏' },
+        ],
+      },
+      help: '默认沿用 Element Plus 原始指示条；选择其余项才启用主题色渐变 / 细线皮肤。',
+    },
+    {
+      type: 'Select',
       label: '页签位置',
       name: 'tabPosition',
       props: {
@@ -53,6 +67,7 @@ export default {
   config: {
     props: {
       type: '',
+      indicatorStyle: 'default',
       tabPosition: 'top',
       defaultActiveKey: 'active1',
       stretch: false,

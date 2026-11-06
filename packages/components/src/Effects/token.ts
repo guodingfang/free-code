@@ -45,3 +45,12 @@ export function readEffectNumber(
 export function prefersReducedMotion(): boolean {
   return typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
 }
+
+/** CSS 时间值（3s / 800ms）→ 毫秒，解析失败用兜底值 */
+export function parseCssTime(value: string, fallback: number): number {
+  const match = /^\s*(-?\d*\.?\d+)\s*(ms|s)?\s*$/i.exec(value);
+  if (!match) return fallback;
+  const amount = Number.parseFloat(match[1]);
+  if (!Number.isFinite(amount)) return fallback;
+  return match[2]?.toLowerCase() === 's' ? amount * 1000 : amount;
+}

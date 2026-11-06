@@ -142,7 +142,6 @@ export function useOptions() {
             { type: 'slider', xAxisIndex: chartOptions.data.map((_, index) => index) },
           ]
         : [{ show: false }, { show: false }],
-      color: [],
       series: [],
     };
 

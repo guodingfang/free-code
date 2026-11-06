@@ -14,6 +14,10 @@ export default defineComponent({
     headerPadding: { type: String, default: '' },
     loading: { type: Boolean, default: false },
     autoHeight: { type: Boolean, default: false },
+    emptyText: { type: String, default: '暂无数据' },
+    rowAnimation: { type: Boolean, default: false },
+    loadingSkeleton: { type: Boolean, default: false },
+    error: { type: [Object, String], default: null },
   },
   setup(props, { slots }) {
     const layout = useGridLayout();
@@ -33,6 +37,10 @@ export default defineComponent({
               dynamicColumns: columns.dynamicColumns.value,
               dynamicData: columns.dynamicData.value,
               dynamicOptions: columns.dynamicOptions.value,
+              emptyText: props.emptyText,
+              rowAnimation: props.rowAnimation,
+              loadingSkeleton: props.loadingSkeleton,
+              error: props.error,
             })}
           </div>
 

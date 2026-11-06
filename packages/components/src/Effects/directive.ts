@@ -25,7 +25,10 @@ function normalizeEffect(config: EffectConfig): ResolvedEffectConfig | null {
   if (config.type === 'ripple') {
     return { ...config, enabled: config.enabled !== false, trigger: 'pointerdown' };
   }
-  return { ...config, enabled: config.enabled !== false, trigger: config.trigger === 'hover' ? 'hover' : 'always' };
+  if (config.type === 'glowBorder' || config.type === 'pulseGlow') {
+    return { ...config, enabled: config.enabled !== false, trigger: config.trigger === 'hover' ? 'hover' : 'always' };
+  }
+  return { ...config, enabled: config.enabled !== false, trigger: 'hover' };
 }
 
 /** 同类型效果只保留第一个，避免重复挂载监听与层 */

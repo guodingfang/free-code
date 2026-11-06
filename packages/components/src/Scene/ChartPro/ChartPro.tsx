@@ -4,7 +4,13 @@ import { BaseComponent } from '../../Abstract';
 import { useECharts, useOptions } from '@free-code/plugins/echarts';
 import type { ChartOptions } from '@free-code/plugins/echarts';
 import { extractListLoose } from '../shared/apiData';
-import { fillSeriesFromRows, parseAxis, resolveApiOverlay } from '../../Charts/utils';
+import {
+  fillSeriesFromRows,
+  parseAxis,
+  resolveAnimationProps,
+  resolveApiOverlay,
+  resolveSeriesDelay,
+} from '../../Charts/utils';
 import ChartApiOverlay from '../../Charts/ChartApiOverlay';
 
 /** 只保留对象项：结构脚本产出的数组来自用户代码，null / 标量项不该让渲染链抛错 */
@@ -55,12 +61,14 @@ export default defineComponent<ComponentType & { componentRef: any }>({
       const chartData = (grids || []).map((grid: any) => ({
         title: grid.title || undefined,
         unit: grid.unit?.filter(Boolean).length ? grid.unit : undefined,
-        series: safeArray(grid.series).map((series: any) => ({
+        series: safeArray(grid.series).map((series: any, index: number) => ({
           type: series.type || 'bar',
           name: series.name,
           data: series.data || [],
           yAxis: series.yAxis || 'left',
           stack: series.stack || undefined,
+          // 错峰入场：getSeriesItem 会把额外字段原样并进 ECharts 系列
+          animationDelay: resolveSeriesDelay(configProps.stagger)(index),
           ...(configProps.showMark
             ? { markPoint: ['min', 'max'] as ('min' | 'max')[], markLine: ['average'] as 'average'[] }
             : {}),
@@ -68,16 +76,20 @@ export default defineComponent<ComponentType & { componentRef: any }>({
         })),
       }));
 
-      return renderOptions({
-        xAxis,
-        data: chartData,
-        config: {
-          showZoom: configProps.showZoom !== false,
-          showTooltip: configProps.showTooltip !== false,
-          showTitle: chartData.some((group: any) => group.title),
-          showLegend: chartData.some((group: any) => group.series?.length > 1),
-        },
-      } as ChartOptions);
+      return {
+        ...renderOptions({
+          xAxis,
+          data: chartData,
+          config: {
+            showZoom: configProps.showZoom !== false,
+            showTooltip: configProps.showTooltip !== false,
+            showTitle: chartData.some((group: any) => group.title),
+            showLegend: chartData.some((group: any) => group.series?.length > 1),
+          },
+        } as ChartOptions),
+        // 与普通图表同口径：面板没显式配置时保持 ECharts 默认动效
+        ...resolveAnimationProps(configProps),
+      };
     };
 
     const { containerRef: chartRef } = useECharts(buildOptions);

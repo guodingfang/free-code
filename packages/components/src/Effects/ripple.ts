@@ -1,5 +1,6 @@
 import type { EffectPreset, EffectContext, EffectInstance, ResolvedEffectConfig } from './types';
 import { applyTokenOverrides, clearTokenOverrides, readEffectNumber, readEffectToken } from './token';
+import { acquireHostStyles, releaseHostStyles } from './hostStyles';
 
 const MAX_CONCURRENT = 4;
 const warnedTargets = new WeakSet<HTMLElement>();
@@ -13,30 +14,6 @@ function isUnsupportedTarget(target: HTMLElement): boolean {
     return true;
   }
   return false;
-}
-
-interface PositionSnapshot {
-  value: string;
-  priority: string;
-  applied: boolean;
-}
-
-function ensureRelativePosition(target: HTMLElement): PositionSnapshot {
-  const computedPosition = getComputedStyle(target).position;
-  if (computedPosition !== 'static') return { value: '', priority: '', applied: false };
-  const snapshot: PositionSnapshot = {
-    value: target.style.getPropertyValue('position'),
-    priority: target.style.getPropertyPriority('position'),
-    applied: true,
-  };
-  target.style.setProperty('position', 'relative');
-  return snapshot;
-}
-
-function restorePosition(target: HTMLElement, snapshot: PositionSnapshot): void {
-  if (!snapshot.applied) return;
-  if (snapshot.value) target.style.setProperty('position', snapshot.value, snapshot.priority);
-  else target.style.removeProperty('position');
 }
 
 function createLayer(target: HTMLElement): HTMLSpanElement {
@@ -115,7 +92,7 @@ const ripplePreset: EffectPreset = {
     const layer = createLayer(target);
     applyTokenOverrides(layer, config);
 
-    const positionSnapshot = ensureRelativePosition(target);
+    acquireHostStyles(target);
     const hadOwner = target.hasAttribute('data-effect-pointer-owner');
     target.setAttribute('data-effect-pointer-owner', '');
 
@@ -142,7 +119,7 @@ const ripplePreset: EffectPreset = {
         target.removeEventListener('pointerdown', handlePointerDown);
         target.removeEventListener('keydown', handleKeyDown);
         if (!hadOwner) target.removeAttribute('data-effect-pointer-owner');
-        restorePosition(target, positionSnapshot);
+        releaseHostStyles(target);
         clearTokenOverrides(layer, config);
         layer.remove();
       },
@@ -152,10 +129,10 @@ const ripplePreset: EffectPreset = {
     if (isUnsupportedTarget(target)) return;
     const layer = createLayer(target);
     applyTokenOverrides(layer, config);
-    const positionSnapshot = ensureRelativePosition(target);
+    acquireHostStyles(target);
     playRipple(target, layer, config, context);
     const cleanup = () => {
-      restorePosition(target, positionSnapshot);
+      releaseHostStyles(target);
       layer.remove();
     };
     const duration = readEffectToken(layer, '--effect-ripple-duration', config, '500ms');

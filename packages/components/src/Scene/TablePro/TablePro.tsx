@@ -93,10 +93,17 @@ export default defineComponent<ComponentType & { componentRef: any }>({
       maxHeight:
         tableProps.value.maxHeight || (containerHeight.value ? undefined : containerMaxHeight.value) || undefined,
       emptyText: tableProps.value.emptyText ?? '暂无数据',
-      rowConfig: { keyField: tableProps.value.rowKey ?? 'id' },
+      rowConfig: {
+        keyField: tableProps.value.rowKey ?? 'id',
+        isHover: tableProps.value.rowHover === true,
+      },
+      columnConfig: {
+        resizable: tableProps.value.columnResizable === true,
+      },
     }));
 
     const loading = computed(() => tableProps.value.loading || false);
+    const tableError = computed(() => props.config?.props?.error ?? null);
 
     return () => (
       <div ref={componentRef} data-id={id} data-type={type} style={props.config?.style}>
@@ -105,11 +112,32 @@ export default defineComponent<ComponentType & { componentRef: any }>({
           data={tableData.value}
           options={gridOptions.value}
           loading={loading.value}
+          autoHeight={tableProps.value.autoHeight === true}
+          emptyText={tableProps.value.emptyText ?? '暂无数据'}
+          rowAnimation={tableProps.value.rowAnimation === true}
+          loadingSkeleton={tableProps.value.loadingSkeleton === true}
+          error={tableError.value}
           v-slots={{
             'grid-header': tableProps.value.showSlotHeader ? slots.header : undefined,
             'grid-footer': tableProps.value.showSlotFooter ? slots.footer : undefined,
-            default: ({ dynamicColumns, dynamicData, dynamicOptions }: any) => (
-              <TableGrid columns={dynamicColumns} tableData={dynamicData} gridOptions={dynamicOptions} />
+            default: ({
+              dynamicColumns,
+              dynamicData,
+              dynamicOptions,
+              emptyText,
+              rowAnimation,
+              loadingSkeleton,
+              error,
+            }: any) => (
+              <TableGrid
+                columns={dynamicColumns}
+                tableData={dynamicData}
+                gridOptions={dynamicOptions}
+                emptyText={emptyText}
+                rowAnimation={rowAnimation}
+                loadingSkeleton={loadingSkeleton}
+                error={error}
+              />
             ),
           }}
         />

@@ -4,7 +4,7 @@ import { ElDropdown, ElDropdownItem, ElDropdownMenu, ElOption, ElSelect, ElSwitc
 import { ArrowDown, ArrowUp, Delete } from '@element-plus/icons-vue';
 import { Ellipsis, Play } from '@free-code/icons';
 import { EFFECT_PRESET_META } from '@free-code/types';
-import type { EffectConfig } from '@free-code/types';
+import type { EffectConfig, EffectType } from '@free-code/types';
 import { iconButtonClass } from '../../../common';
 import type { EffectsApi } from '../composables/useEffects';
 import {
@@ -15,10 +15,20 @@ import {
   cardHeaderClass,
   cardTitleClass,
   dangerItemClass,
-  fieldClass,
-  fieldLabelClass,
 } from '../styles';
 import TokenOverrideRows from './TokenOverrideRows';
+
+/** 只有常亮 / 悬浮两态的预设在卡片里给出触发方式选择 */
+const TRIGGER_SELECT_TYPES = new Set<EffectType>(['glowBorder', 'pulseGlow']);
+
+const EFFECT_HINTS: Record<EffectType, string> = {
+  ripple: '在元素上按下时从指针位置扩散；键盘 Enter / Space 从中心触发。',
+  glowBorder: '沿元素边框绘制旋转流光，可设为常亮或悬浮显示。',
+  hoverLift: '指针悬停时元素向上抬升并加深投影，移开后回落。',
+  sheen: '指针悬停时一道高光斜扫过元素表面，适合按钮、卡片。',
+  spotlight: '指针在元素上移动时，光斑跟随指针位置；移出后淡出。',
+  pulseGlow: '沿元素轮廓做呼吸式光晕，可设为常亮或悬浮时亮起。',
+};
 
 /** 单个交互效果卡片：播放一次、启停、上移/下移/删除与参数覆盖 */
 export default defineComponent({
@@ -30,22 +40,20 @@ export default defineComponent({
   },
   setup(props) {
     const renderTrigger = () => {
-      if (props.effect.type !== 'glowBorder') return null;
+      if (!TRIGGER_SELECT_TYPES.has(props.effect.type)) return null;
       return (
-        <div class={fieldClass}>
-          <span class={fieldLabelClass}>触发方式</span>
-          <ElSelect
-            size="small"
-            modelValue={props.effect.trigger || 'always'}
-            style={{ width: '100%' }}
-            onChange={(value: string) =>
-              props.api.patchEffect(props.index, { trigger: value === 'hover' ? 'hover' : 'always' })
-            }
-          >
-            <ElOption label="常亮" value="always" />
-            <ElOption label="悬浮" value="hover" />
-          </ElSelect>
-        </div>
+        <ElSelect
+          size="small"
+          modelValue={props.effect.trigger || 'always'}
+          aria-label="触发方式"
+          style={{ width: '68px', flexShrink: 0 }}
+          onChange={(value: string) =>
+            props.api.patchEffect(props.index, { trigger: value === 'hover' ? 'hover' : 'always' })
+          }
+        >
+          <ElOption label="常亮" value="always" />
+          <ElOption label="悬浮" value="hover" />
+        </ElSelect>
       );
     };
 
@@ -55,6 +63,7 @@ export default defineComponent({
           <span class={cardTitleClass} title={EFFECT_PRESET_META[props.effect.type].label}>
             {EFFECT_PRESET_META[props.effect.type].label}
           </span>
+          {renderTrigger()}
           <span class={cardControlsClass}>
             <ElTooltip content="在画布上播放一次" placement="top">
               <button
@@ -105,12 +114,7 @@ export default defineComponent({
           </span>
         </div>
         <div class={cardBodyClass}>
-          {renderTrigger()}
-          <div class={bodyHintClass}>
-            {props.effect.type === 'ripple'
-              ? '在元素上按下时从指针位置扩散；键盘 Enter / Space 从中心触发。'
-              : '沿元素边框绘制旋转流光，可设为常亮或悬浮显示。'}
-          </div>
+          <div class={bodyHintClass}>{EFFECT_HINTS[props.effect.type]}</div>
         </div>
         <TokenOverrideRows api={props.api} effect={props.effect} index={props.index} />
       </div>

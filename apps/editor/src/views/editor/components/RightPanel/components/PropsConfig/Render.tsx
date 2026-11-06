@@ -3,6 +3,7 @@ import { ElFormItem } from 'element-plus';
 import FieldLabel from '@/components/FieldLabel';
 import { Title } from '../common';
 import { customRenderers } from '@/components/CustomRenderers';
+import { buildAttrKey } from '@/utils/attrKey';
 import { toPropName } from '@/utils/nestedModel';
 import StaticControl from './StaticControl';
 
@@ -18,7 +19,7 @@ export default ({ attrs, formData }: { attrs: SchemaType[]; formData: any }) => 
     <>
       {attrs.map((item: SchemaType, index) => {
         if (!item) return;
-        const key = item.key || toPropName(item.name) || item.label?.toString() + index.toString();
+        const key = buildAttrKey(item, index);
         if (item.type === 'Title') {
           return <Title label={item.label} key={key} />;
         } else if (item.type === FormType.Function) {

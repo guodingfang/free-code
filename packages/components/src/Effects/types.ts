@@ -3,14 +3,22 @@ import type {
   EffectTokenKey,
   EffectType,
   GlowBorderEffectConfig,
+  HoverLiftEffectConfig,
+  PulseGlowEffectConfig,
   RippleEffectConfig,
+  SheenEffectConfig,
+  SpotlightEffectConfig,
 } from '@free-code/types';
 
 export type EffectTrigger = 'pointerdown' | 'always' | 'hover';
 
 export type ResolvedEffectConfig =
   | (RippleEffectConfig & { enabled: boolean; trigger: 'pointerdown' })
-  | (GlowBorderEffectConfig & { enabled: boolean; trigger: 'always' | 'hover' });
+  | (GlowBorderEffectConfig & { enabled: boolean; trigger: 'always' | 'hover' })
+  | (HoverLiftEffectConfig & { enabled: boolean; trigger: 'hover' })
+  | (SheenEffectConfig & { enabled: boolean; trigger: 'hover' })
+  | (SpotlightEffectConfig & { enabled: boolean; trigger: 'hover' })
+  | (PulseGlowEffectConfig & { enabled: boolean; trigger: 'always' | 'hover' });
 
 export interface EffectContext {
   /** 读取当前作用域下的 token 值（getComputedStyle → 预设兜底由调用方处理） */
