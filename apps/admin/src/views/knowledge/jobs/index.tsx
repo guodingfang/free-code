@@ -1,5 +1,5 @@
 import { defineComponent, onBeforeUnmount, ref, watch } from 'vue';
-import { ElSwitch } from 'element-plus';
+import { ElSwitch, ElTag } from 'element-plus';
 import CircleCheck from '~icons/lucide/circle-check';
 import CircleX from '~icons/lucide/circle-x';
 import Clock from '~icons/lucide/clock';
@@ -20,7 +20,14 @@ import {
   useListQuery,
 } from '@/components/list';
 import { useModuleOptions } from '@/composables/useModuleOptions';
-import { JOB_STATUS_LABEL, JOB_STATUS_TAG, JOB_TYPE_LABEL, jobColumns } from '../constants';
+import {
+  JOB_STAGE_LABEL,
+  JOB_STAGE_TAG,
+  JOB_STATUS_LABEL,
+  JOB_STATUS_TAG,
+  JOB_TYPE_LABEL,
+  jobColumns,
+} from '../constants';
 import { formatDuration } from './utils';
 import JobDetailDialog from './components/JobDetailDialog';
 
@@ -122,9 +129,15 @@ export default defineComponent({
           status: ({ row }: any) => <StatusTag value={row.status} labels={JOB_STATUS_LABEL} types={JOB_STATUS_TAG} />,
           stage: ({ row }: any) =>
             row.stage ? (
-              <span class="inline-flex items-center rounded-base bg-background-subtle px-1.5 py-px font-mono text-[11px] leading-4 text-foreground-secondary">
-                {row.stage}
-              </span>
+              JOB_STAGE_TAG[row.stage] ? (
+                <ElTag size="small" type={JOB_STAGE_TAG[row.stage]}>
+                  {JOB_STAGE_LABEL[row.stage] || row.stage}
+                </ElTag>
+              ) : (
+                <span class="inline-flex items-center rounded-base bg-background-subtle px-1.5 py-px font-mono text-[11px] leading-4 text-foreground-secondary">
+                  {JOB_STAGE_LABEL[row.stage] || row.stage}
+                </span>
+              )
             ) : (
               <MutedText />
             ),

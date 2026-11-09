@@ -1,4 +1,6 @@
-import type { ApiContract } from '@free-code/types';
+import type { ApiContract, ApiResponse } from '@free-code/types';
+import type { AxiosProgressEvent } from 'axios';
+import { ApiError, unwrap } from '@free-code/utils';
 import { requestClient } from '@/api/request';
 import type { WirePage } from '../normalize';
 import { withTotal } from '../normalize';
@@ -7,7 +9,8 @@ import { withTotal } from '../normalize';
 export type KnowledgeDocType = 'requirement' | 'design' | 'metric' | 'other';
 export type KnowledgeStatus = 'draft' | 'active' | 'archived';
 export type KnowledgeSensitivity = 'public' | 'internal' | 'confidential';
-export type KnowledgeIngestStatus = 'pending' | 'chunked' | 'failed';
+export type KnowledgeIngestStatus = 'pending' | 'chunked' | 'embedded' | 'failed';
+export type KnowledgeSourceType = 'manual' | 'api' | 'upload' | 'confluence';
 export type KnowledgeChunkType = 'requirement' | 'metric_def' | 'acceptance' | 'table' | 'narrative';
 export type KnowledgeCalcMode = 'remote' | 'local' | 'metric_service';
 export type KnowledgeGranularity = 'day' | 'month' | 'year';
@@ -23,7 +26,13 @@ export interface DocumentItem {
   code: string;
   title: string;
   docType: KnowledgeDocType;
-  sourceType: string;
+  sourceType: KnowledgeSourceType;
+  /** upload=原始文件名；confluence=pageId；manual / api 为 null */
+  sourceRef: string | null;
+  /** Confluence spaceKey，其他来源为 null */
+  sourceSpace: string | null;
+  /** upload=文件内容 hash 前 16 位；confluence=页面版本号 */
+  sourceVersion: string | null;
   moduleId: string | null;
   status: KnowledgeStatus;
   sensitivity: KnowledgeSensitivity;
@@ -114,6 +123,13 @@ export interface DocumentImportResult {
   chunkCount: number;
   ingestStatus: KnowledgeIngestStatus;
   errorMessage: string | null;
+  sourceType: KnowledgeSourceType;
+  sourceRef: string | null;
+  /** Confluence 来源为 spaceKey；upload / manual 为 null */
+  sourceSpace: string | null;
+  sourceVersion: string | null;
+  /** 内容未变化：没有创建新版本，version 为原版本号 */
+  unchanged: boolean;
 }
 
 export interface DocumentListQuery {
@@ -123,6 +139,8 @@ export interface DocumentListQuery {
   docType?: KnowledgeDocType;
   status?: KnowledgeStatus;
   sensitivity?: KnowledgeSensitivity;
+  /** 单值来源筛选；不传 = 全部，不支持多选 */
+  sourceType?: KnowledgeSourceType;
   keyword?: string;
   tag?: string;
   ownerId?: string;
@@ -146,6 +164,73 @@ export interface DocumentUpdatePayload {
   tags?: string[];
   sensitivity?: KnowledgeSensitivity;
   status?: KnowledgeStatus;
+}
+
+/** 上传接口的元数据：全部可选，标题留空时由后端按解析结果 / 文件名决定 */
+export interface DocumentUploadPayload {
+  file: File;
+  /** 追加版本到已有文档；不传则永远新建文档（不会按文件名去重） */
+  documentId?: string;
+  title?: string;
+  moduleId?: string;
+  docType?: KnowledgeDocType;
+  sensitivity?: KnowledgeSensitivity;
+  tags?: string[];
+}
+
+export interface ConfluenceImportPayload {
+  /** 与 pageId 二选一；host 必须在后端白名单内 */
+  pageUrl?: string;
+  pageId?: string;
+  moduleId?: string;
+  docType?: KnowledgeDocType;
+  tags?: string[];
+  sensitivity?: KnowledgeSensitivity;
+}
+
+export interface ConfluenceSyncPayload {
+  spaceKey: string;
+  label?: string;
+  /** 从上游分页游标 start 起最多扫描多少页；1–200，默认 50，超上限返回 1001 */
+  limit?: number;
+  /** 上游分页游标，默认 0；续扫时传上一次响应里的 nextStart */
+  start?: number;
+  moduleId?: string;
+  docType?: KnowledgeDocType;
+  tags?: string[];
+  sensitivity?: KnowledgeSensitivity;
+  failFast?: boolean;
+  archiveMissing?: boolean;
+}
+
+export interface ConfluenceSyncResult {
+  spaceKey: string;
+  scanned: number;
+  created: number;
+  updated: number;
+  unchanged: number;
+  failed: number;
+  archived: number;
+  /** true 表示空间还有下一页未处理，可再次同步 */
+  truncated: boolean;
+  /** 下一次同步的 start 游标；truncated=false 时为 null。不要用 start + limit 推算 */
+  nextStart: number | null;
+  /** "pageId: 原因"，最多 50 条，已脱敏 */
+  errors: string[];
+  errorsTruncated: boolean;
+  jobId: string;
+  costMs: number;
+}
+
+/** 只读探测：不发起上游请求，也不返回 token */
+export interface ConfluenceStatus {
+  enabled: boolean;
+  /** 开关已开且 base-url / token / host-allowlist 都配置齐全 */
+  configured: boolean;
+  /** configured=false 时的中文原因，可直接展示 */
+  reason: string | null;
+  baseUrlHost: string | null;
+  allowedHosts: string[];
 }
 
 export interface MetricItem {
@@ -454,6 +539,88 @@ export async function getDocumentListApi(query: DocumentListQuery) {
 
 export function importDocumentApi(payload: DocumentImportPayload) {
   return requestClient.post<DocumentImportResult>('/knowledge/documents/import', payload);
+}
+
+/**
+ * 上传 / Confluence 用 body 模式自行判 code：这两个场景要按业务码分流（1201 不可用、同步部分成功等），
+ * 走默认 data 模式会先被全局拦截器弹一条通用报错，前端拿不到「静默失败」的机会。
+ */
+async function unwrapBody<T>(request: Promise<ApiResponse<T>>): Promise<T> {
+  return unwrap(await request);
+}
+
+const UPLOAD_TIMEOUT = 300_000;
+const CONFLUENCE_IMPORT_TIMEOUT = 180_000;
+/** 同步是同步接口：50 页全部命中上游 15s 超时的最坏耗时约 750s，按后端答复放大到 15 分钟 */
+export const CONFLUENCE_SYNC_TIMEOUT = 900_000;
+
+export async function uploadDocumentApi(
+  payload: DocumentUploadPayload,
+  options: { onUploadProgress?: (event: AxiosProgressEvent) => void } = {},
+) {
+  const formData = new FormData();
+  // part 名必须是 file；tags 是重复 part，不能拼成逗号串以外的 JSON
+  formData.append('file', payload.file);
+  const fields = {
+    documentId: payload.documentId,
+    title: payload.title,
+    moduleId: payload.moduleId,
+    docType: payload.docType,
+    sensitivity: payload.sensitivity,
+  };
+  for (const [key, value] of Object.entries(fields)) {
+    if (value != null && value !== '') formData.append(key, String(value));
+  }
+  for (const tag of payload.tags ?? []) formData.append('tags', tag);
+
+  // 实例默认带 JSON 的 Content-Type；axios 在浏览器对 FormData 会自动清掉它。
+  // 这里绝不能手写 multipart/form-data —— 缺 boundary 会被后端判成空文件。
+  return unwrapBody(
+    requestClient.post<ApiResponse<DocumentImportResult>>('/knowledge/documents/upload', formData, {
+      responseReturn: 'body',
+      timeout: UPLOAD_TIMEOUT,
+      onUploadProgress: options.onUploadProgress,
+    }),
+  );
+}
+
+export async function importConfluencePageApi(payload: ConfluenceImportPayload) {
+  return unwrapBody(
+    requestClient.post<ApiResponse<DocumentImportResult>>('/knowledge/documents/confluence/import', payload, {
+      responseReturn: 'body',
+      timeout: CONFLUENCE_IMPORT_TIMEOUT,
+    }),
+  );
+}
+
+export async function syncConfluenceSpaceApi(payload: ConfluenceSyncPayload) {
+  return unwrapBody(
+    requestClient.post<ApiResponse<ConfluenceSyncResult>>('/knowledge/documents/confluence/sync', payload, {
+      responseReturn: 'body',
+      timeout: CONFLUENCE_SYNC_TIMEOUT,
+    }),
+  );
+}
+
+export function getConfluenceStatusApi() {
+  return requestClient.get<ConfluenceStatus>('/knowledge/documents/confluence/status');
+}
+
+/**
+ * 后端已拆码：1201 = 功能不可用（未启用 / 未配置 base-url、token、host-allowlist），
+ * 1202 = 上游失败（401/403/404、超时、正文为空、列表拉取失败），1103 = 同空间已有同步任务。
+ * 不再对 message 做正则匹配——文案改动不会影响分流。
+ */
+export function isConfluenceUnavailableError(error: unknown): boolean {
+  return error instanceof ApiError && error.code === 1201;
+}
+
+export function isConfluenceUpstreamError(error: unknown): boolean {
+  return error instanceof ApiError && error.code === 1202;
+}
+
+export function isConfluenceConflictError(error: unknown): boolean {
+  return error instanceof ApiError && error.code === 1103;
 }
 
 export function getDocumentDetailApi(id: string) {

@@ -7,17 +7,17 @@
 
 ## 0. 一页速览
 
-| #   | 页面 / 场景                    | 要改什么                                                                                                   | 必改         |
-| --- | ------------------------------ | ---------------------------------------------------------------------------------------------------------- | ------------ |
-| 1   | 文档管理 · 列表                | 新增来源展示（`sourceRef` / `sourceSpace` / `sourceVersion`）；需要隐藏归档文档时显式传 `status: "active"` | 建议         |
-| 2   | 文档管理 · 上传                | 新接口 `POST /api/knowledge/documents/upload`，`multipart/form-data`（part 名 `file`）                     | ✅           |
-| 3   | 文档管理 · 手动导入            | 旧 `POST /documents/import` 契约不变；响应多 `sourceType/sourceRef/sourceVersion/unchanged`                | 建议         |
-| 4   | 文档管理 · Confluence 单页导入 | 新接口 `POST /documents/confluence/import`                                                                 | ✅（若接入） |
-| 5   | 文档管理 · Confluence 空间同步 | 新接口 `POST /documents/confluence/sync`，同步长请求                                                       | ✅（若接入） |
-| 6   | 导入结果提示                   | `unchanged=true` 要提示「内容未变化，未创建新版本」，不能当成新建成功                                      | ✅           |
-| 7   | 任务 / 操作记录                | 新增 `jobType=confluence_sync`，`stage=synced / synced_partial`                                            | 建议         |
-| 8   | TS 类型                        | 按 §9 增补 `ImportResultVO`、`ConfluenceSyncResultVO` 与文档来源字段                                       | ✅           |
-| 9   | OpenAPI 快照                   | 已重新导出，含 knowledge 全部接口（`/internal/**`、`/health` 不导出）                                      | 参考         |
+| #   | 页面 / 场景                    | 要改什么                                                                                                             | 必改         |
+| --- | ------------------------------ | -------------------------------------------------------------------------------------------------------------------- | ------------ |
+| 1   | 文档管理 · 列表                | 新增来源展示（`sourceRef` / `sourceSpace` / `sourceVersion`）；默认显式传 `status: "active"`；支持 `sourceType` 筛选 | 建议         |
+| 2   | 文档管理 · 上传                | 新接口 `POST /api/knowledge/documents/upload`，`multipart/form-data`（part 名 `file`）                               | ✅           |
+| 3   | 文档管理 · 手动导入            | 旧 `POST /documents/import` 契约不变；响应多 `sourceType/sourceRef/sourceSpace/sourceVersion/unchanged`              | 建议         |
+| 4   | 文档管理 · Confluence 单页导入 | 新接口 `POST /documents/confluence/import`；可用性探测 `GET /documents/confluence/status`                            | ✅（若接入） |
+| 5   | 文档管理 · Confluence 空间同步 | 新接口 `POST /documents/confluence/sync`，同步长请求                                                                 | ✅（若接入） |
+| 6   | 导入结果提示                   | `unchanged=true` 要提示「内容未变化，未创建新版本」，不能当成新建成功                                                | ✅           |
+| 7   | 任务 / 操作记录                | 新增 `jobType=confluence_sync`，`stage=synced / synced_partial`                                                      | 建议         |
+| 8   | TS 类型                        | 按 §9 增补 `ImportResultVO`、`ConfluenceSyncResultVO` 与文档来源字段                                                 | ✅           |
+| 9   | OpenAPI 快照                   | 已重新导出，含 knowledge 全部接口（`/internal/**`、`/health` 不导出）                                                | 参考         |
 
 **兼容性**：旧的 `POST /api/knowledge/documents/import`（JSON `contentMd`）完全不变，只新增响应字段；
 `documents/list`、`documents/detail` 也只新增字段，不删不改既有字段。前端可以分批接。
@@ -46,13 +46,24 @@
 | `file`        | File             | 是   | part 名必须是 `file`，单文件。支持 `.md` / `.markdown` / `.txt` / `.pdf` / `.docx` |
 | `documentId`  | string           | 否   | 追加版本到已有文档；传了就必须存在，否则 1100                                      |
 | `title`       | string           | 否   | 缺省顺序见下                                                                       |
-| `moduleId`    | string           | 否   | 归属模块；不传表示全局                                                             |
-| `docType`     | string           | 否   | `requirement` / `design` / `metric` / `other`，缺省 `other`                        |
-| `sensitivity` | string           | 否   | `public` / `internal` / `confidential`，缺省 `internal`                            |
-| `tags`        | string（可重复） | 否   | 重复 part 或逗号分隔（`,` / `，` 都支持）；不传时：新建为 `[]`，更新**保留原标签** |
+| `moduleId`    | string           | 否   | 新建时不传 = 全局；追加时不传 = **保留原归属**                                     |
+| `docType`     | string           | 否   | `requirement` / `design` / `metric` / `other`；仅新建缺省 `other`，追加保留原值    |
+| `sensitivity` | string           | 否   | `public` / `internal` / `confidential`；仅新建缺省 `internal`，追加保留原值        |
+| `tags`        | string（可重复） | 否   | 重复 part 或逗号分隔（`,` / `，` 都支持）；新建缺省 `[]`，追加**保留原标签**       |
 
-`title` 缺省顺序：解析器给出的标题线索（PDF 大标题 / DOCX 标题样式 / Markdown 一级标题）
-→ 文件名去扩展名 → 已有文档标题（传了 `documentId` 时）→ `未命名文档`。
+**追加版本的元数据语义**：传了 `documentId` 时，未传的 `title` / `moduleId` / `docType` /
+`sensitivity` / `tags` **一律保留原值**（`null` 也视为保留）。前端只传 `documentId` + `file`
+即可，用户主动修改的字段才传。目前没有「清空归属 / 清空标签」的表达，不要把空字符串当作清空。
+
+`title` 缺省顺序（`documents/upload`）：
+
+1. 显式传入的 `title`；
+2. 传了 `documentId` → **已有文档标题**；
+3. 解析器给出的标题线索（PDF 大标题 / DOCX 标题样式 / Markdown 一级标题）；
+4. 文件名去扩展名；
+5. `未命名文档`。
+
+Confluence 单页导入 / 空间同步是例外：标题固定取 Confluence 页面标题，页面改标题后再次导入会同步更新。
 
 限制：
 
@@ -77,6 +88,7 @@
 | `errorMessage`  | string \| null | 失败原因，成功为 `null`                                                   |
 | `sourceType`    | string         | 上传固定为 `upload`                                                       |
 | `sourceRef`     | string         | 净化后的原始文件名（最长 255）                                            |
+| `sourceSpace`   | string \| null | `upload` / `manual` 为 `null`；`confluence` 为 spaceKey                   |
 | `sourceVersion` | string         | 文件 SHA-256 前 16 位                                                     |
 | `unchanged`     | boolean        | 内容 hash 未变、未创建新版本时为 `true`（见 2.3）                         |
 
@@ -95,6 +107,7 @@
     "errorMessage": null,
     "sourceType": "upload",
     "sourceRef": "需求说明书.pdf",
+    "sourceSpace": null,
     "sourceVersion": "9f2c1a7b3d4e5f60",
     "unchanged": false
   }
@@ -188,10 +201,32 @@ export async function uploadDocument(file: File, form: UploadForm = {}) {
 - 按 `sourceType=confluence + sourceRef=pageId` 定位已有文档：已存在则追加版本，不存在则新建。
 - 响应同样是 `ImportResultVO`，`sourceType=confluence`、`sourceRef=pageId`、
   `sourceSpace=spaceKey`、`sourceVersion=页面版本号`；内容未变时 `unchanged=true`。
-- **Confluence 未启用 / 未配置**（base-url、token、host-allowlist）统一返回 **1200**，
-  message 类似「Confluence 未启用」「Confluence 未配置 base-url」「Confluence 未配置 host-allowlist（启用时必须显式配置）」。
-  前端应把这类 1200 当作「功能不可用」，隐藏或禁用入口，而不是提示用户重试。
-- 上游 401/403/404/超时同样是 1200，文案是脱敏后的安全提示，不含 token 与响应体。
+- **Confluence 未启用 / 未配置**（base-url、token、host-allowlist）返回 **1201**，
+  message 直接可用（「Confluence 未启用」「Confluence 未配置 base-url」
+  「Confluence 未配置 host-allowlist（启用时必须显式配置）」「Confluence base-url host 不在白名单内」）。
+  前端应把 1201 当作「功能不可用」，禁用入口，不要引导用户重试。
+- 上游 401/403/404/超时、正文为空、响应解析失败返回 **1202**，message 已脱敏，可直接展示并允许重试。
+- `pageUrl` 的 host 不在白名单属于请求参数问题，返回 **1001**，不是 1201。
+- 非 Confluence 链接（语雀 / 飞书 / Notion / 腾讯文档 / 石墨 / 金山 / WPS 等）在配置校验之前
+  就会被识别，返回 1001，message 给出平台名称与「导出 Markdown / Word / PDF 后走上传」的替代方案。
+- 可用性探测：`GET /api/knowledge/documents/confluence/status`
+
+  ```json
+  {
+    "code": 0,
+    "message": "ok",
+    "data": {
+      "enabled": true,
+      "configured": true,
+      "reason": null,
+      "baseUrlHost": "confluence.example.com",
+      "allowedHosts": ["confluence.example.com"]
+    }
+  }
+  ```
+
+  打开页面 / 弹框时调一次；`configured=false` 时禁用入口并把 `reason` 放进 tooltip。
+  不发起上游请求，也不返回 token。`allowedHosts` 只能做前置提示，最终判定以服务端 1001 为准。
 
 ---
 
@@ -199,20 +234,22 @@ export async function uploadDocument(file: File, form: UploadForm = {}) {
 
 `POST /api/knowledge/documents/confluence/sync`，JSON：
 
-| 字段                                            | 类型    | 必填 | 说明                                                                                           |
-| ----------------------------------------------- | ------- | ---- | ---------------------------------------------------------------------------------------------- |
-| `spaceKey`                                      | string  | 是   | 1–64 位，`[A-Za-z0-9_~.-]`                                                                     |
-| `label`                                         | string  | 否   | 只同步带该 label 的页面；≤255，不含控制字符                                                    |
-| `limit`                                         | number  | 否   | 本次最多处理页数，默认 50；必须 1–200（`max-pages-per-sync`），超上限返回 1001，**不静默截断** |
-| `moduleId` / `docType` / `tags` / `sensitivity` | —       | 否   | 同上，写入本次同步到的所有页面                                                                 |
-| `failFast`                                      | boolean | 否   | 默认取服务端配置（默认 `false`）；`true` 时遇到单页失败立即中断                                |
-| `archiveMissing`                                | boolean | 否   | 默认 `false`；见下                                                                             |
+| 字段                                            | 类型    | 必填 | 说明                                                                              |
+| ----------------------------------------------- | ------- | ---- | --------------------------------------------------------------------------------- |
+| `spaceKey`                                      | string  | 是   | 1–64 位，`[A-Za-z0-9_~.-]`                                                        |
+| `label`                                         | string  | 否   | 只同步带该 label 的页面；≤255，不含控制字符                                       |
+| `limit`                                         | number  | 否   | 从 `start` 起最多扫描多少页，默认 50；必须 1–200，超上限返回 1001，**不静默截断** |
+| `start`                                         | number  | 否   | 上游分页游标，默认 0；续扫时传上一次响应的 `nextStart`                            |
+| `moduleId` / `docType` / `tags` / `sensitivity` | —       | 否   | 同上，写入本次同步到的所有页面                                                    |
+| `failFast`                                      | boolean | 否   | 默认取服务端配置（默认 `false`）；`true` 时遇到单页失败立即中断                   |
+| `archiveMissing`                                | boolean | 否   | 默认 `false`；见下                                                                |
 
 ```json
 {
   "spaceKey": "ENG",
   "label": null,
   "limit": 50,
+  "start": 0,
   "moduleId": "100",
   "docType": "requirement",
   "tags": ["需求"],
@@ -224,20 +261,21 @@ export async function uploadDocument(file: File, form: UploadForm = {}) {
 
 响应 `R<ConfluenceSyncResultVO>`：
 
-| 字段              | 类型     | 说明                                             |
-| ----------------- | -------- | ------------------------------------------------ |
-| `spaceKey`        | string   | 空间 key                                         |
-| `scanned`         | number   | 本次实际扫描页数                                 |
-| `created`         | number   | 新建文档数                                       |
-| `updated`         | number   | 追加新版本数                                     |
-| `unchanged`       | number   | 内容/版本未变、跳过的页数                        |
-| `failed`          | number   | 单页失败数                                       |
-| `archived`        | number   | 本次归档数（仅完整同步 + `archiveMissing=true`） |
-| `truncated`       | boolean  | `true` 表示空间还有下一页未处理，可再次同步      |
-| `errors`          | string[] | 失败明细 `"pageId: 原因"`，最多 50 条，已脱敏    |
-| `errorsTruncated` | boolean  | 失败明细是否被截断                               |
-| `jobId`           | string   | 汇总任务 ID                                      |
-| `costMs`          | number   | 耗时                                             |
+| 字段              | 类型           | 说明                                                     |
+| ----------------- | -------------- | -------------------------------------------------------- |
+| `spaceKey`        | string         | 空间 key                                                 |
+| `scanned`         | number         | 本次实际扫描页数                                         |
+| `created`         | number         | 新建文档数                                               |
+| `updated`         | number         | 追加新版本数                                             |
+| `unchanged`       | number         | 内容/版本未变、跳过的页数                                |
+| `failed`          | number         | 单页失败数                                               |
+| `archived`        | number         | 本次归档数（仅完整同步 + `archiveMissing=true`）         |
+| `truncated`       | boolean        | `true` 表示空间还有下一页未处理，可再次同步              |
+| `nextStart`       | number \| null | 下一次同步的 `start` 游标；`truncated=false` 时为 `null` |
+| `errors`          | string[]       | 失败明细 `"pageId: 原因"`，最多 50 条，已脱敏            |
+| `errorsTruncated` | boolean        | 失败明细是否被截断                                       |
+| `jobId`           | string         | 汇总任务 ID                                              |
+| `costMs`          | number         | 耗时                                                     |
 
 ```json
 {
@@ -252,6 +290,7 @@ export async function uploadDocument(file: File, form: UploadForm = {}) {
     "failed": 1,
     "archived": 0,
     "truncated": true,
+    "nextStart": 50,
     "errors": ["123456: Confluence 返回 404"],
     "errorsTruncated": false,
     "jobId": "1856237412345678902",
@@ -262,19 +301,30 @@ export async function uploadDocument(file: File, form: UploadForm = {}) {
 
 语义与前端处理：
 
-- **同步是同步接口，可能跑几分钟**（默认最多 50 页，每页独立拉取）。前端请求超时要放大
-  （建议 ≥ 10 分钟），并给出「同步中」的阻塞态；不要在用户连续点击时并发发起多次。
-  前置 Nginx/SLB 也要同步放大读超时。
+- **同步是同步接口，可能跑几分钟**（单次最多扫描 `limit` 页，每页独立拉取）。前端请求超时按
+  **15 分钟**设置（50 页全部命中上游 15s 超时约 750s），并给出「同步中」的阻塞态；
+  不要在用户连续点击时并发发起多次。前置 Nginx/SLB 也要同步放大读超时。
+- **游标续扫**：`limit` 是「从 `start` 起最多扫描多少页」，不是「前 limit 页」。
+  空间大于一次 `limit` 时返回 `truncated=true` + `nextStart`，下一次把 `nextStart` 作为 `start` 传回，
+  直到 `truncated=false`。**不要自己用 `start + limit` 推算**——服务端过滤 / 跳过空 id 时会不一致。
+  单次扫描最多跟 100 次上游分页，超出返回 1202。
 - **`code=0` 不代表全部成功**：只要列表拉取成功，单页失败也会返回 `code=0`，通过
   `failed` / `errors` / `errorsTruncated` 表达。UI 必须区分「全部成功」「部分成功」「失败」：
   - `failed === 0 && truncated === false` → 全部完成；
   - `failed > 0` → 部分成功，展示错误明细与失败数；
-  - `truncated === true` → 还有页面没同步，提示「已同步前 N 个，可再次同步」。
-- 只有列表拉取失败或 `failFast=true` 中断时，才返回非 0（1200），且该次任务记为失败。
+  - `truncated === true` → 还有页面没同步，展示 `nextStart` 并提供「继续同步」。
+- 失败响应：
+  - `failFast=true` 中断返回 **1200**，message 已带进度，如
+    「Confluence 同步中断（已处理 7 页：新建 3、更新 2、未变 1、失败 1）：…」；
+    中断前已处理页面**各自提交、不回滚**，`data` 为 `null`，直接用 message 展示。
+  - 列表拉取失败返回 **1202**，message 已脱敏。
+  - 同一 `spaceKey` 已有同步任务返回 **1103**（Redis 租约，TTL 30 分钟），
+    不排队、不并发写；提示稍后并禁用同步按钮。Redis 不可用时 fail-open，并发保护失效。
 - 页面版本与已有 `sourceVersion` 相同时会跳过正文拉取，计 `unchanged`，所以重复同步很快。
-- `archiveMissing=true` 时，仅当本次是**完整同步**（`label` 为空、`truncated=false`、`failed=0`）
+  已归档文档重新出现时**自动恢复 `active`**：内容未变仍计 `unchanged`，恢复状态不单独计数。
+- `archiveMissing=true` 时，仅当本次是**完整同步**（`start=0`、`label` 为空、`truncated=false`、`failed=0`）
   才把该 space 下本次未出现的 Confluence 文档置为 `archived`（只改状态，不删版本与切块）。
-  条件不满足时 `archived=0`，前端不要提示「已归档」。
+  带 `start` 的续扫**永不归档**；条件不满足时 `archived=0`，前端不要提示「已归档」。
 - 整体在 `rq_job` 记一条 `jobType=confluence_sync`；默认**不为每页**记 `ingest` 任务。
 
 ---
@@ -300,8 +350,10 @@ export async function uploadDocument(file: File, form: UploadForm = {}) {
 
 列表筛选注意：
 
-- `DocumentListDTO` **没有 `sourceType` 筛选**，不要传（会被忽略）；需要按来源过滤只能前端处理。
-- `status` 不传时**不过滤状态**，`archived` 文档也会出现在列表里；只想看正常文档请传 `"status": "active"`。
+- `DocumentListDTO.sourceType` 支持**单值**筛选：`manual` / `api` / `upload` / `confluence`，
+  不传 = 全部，非法值返回 1001。不支持多选；需要多选时分多次请求。
+- `status` 不传时**不过滤状态**，`archived` 文档也会出现在列表里；管理端默认视图建议显式传
+  `"status": "active"`，并提供「全部状态」入口。归档文档不会被检索命中（`search` 与内部检索只取 `active`）。
 - `tag` 是单个标签的精确匹配，多标签请分多次查询；`keyword` 是标题关键词。
 - 分页：`page` 从 1 开始，`pageSize` 默认 10、上限 100。
 
@@ -353,20 +405,23 @@ export async function uploadDocument(file: File, form: UploadForm = {}) {
 
 HTTP 状态码恒为 200，按 `code` 分流：
 
-| 场景                                                                                        | code | 前端建议                             |
-| ------------------------------------------------------------------------------------------- | ---- | ------------------------------------ |
-| 未传文件 / 空文件 / 超过 50MB / `.doc` / 扩展名与内容不符 / 加密 PDF / 损坏 DOCX / 无法解码 | 1001 | 展示 `message`，让用户换文件         |
-| `pageUrl` 不合法、host 不在白名单、无法提取 pageId、`pageId` 非数字                         | 1001 | 提示检查链接 / 直接填 pageId         |
-| 空间同步 `limit ≤ 0` 或超过上限                                                             | 1001 | 把输入框限制在 1–200                 |
-| 正文为空（扫描件 / 空文档）                                                                 | 1200 | 提示「未提取到正文，扫描件请先 OCR」 |
-| Confluence 未启用 / 未配置 / 白名单未配置                                                   | 1200 | 视为功能不可用，隐藏入口             |
-| Confluence 上游 401/403/404/超时                                                            | 1200 | 展示脱敏提示，可重试                 |
-| `documentId` 不存在                                                                         | 1100 | 刷新列表后重选文档                   |
-| 其他服务端异常                                                                              | 5000 | 通用错误提示                         |
+| 场景                                                                                        | code | 前端建议                       |
+| ------------------------------------------------------------------------------------------- | ---- | ------------------------------ |
+| 未传文件 / 空文件 / 超过 50MB / `.doc` / 扩展名与内容不符 / 加密 PDF / 损坏 DOCX / 无法解码 | 1001 | 展示 `message`，让用户换文件   |
+| `pageUrl` 不合法、host 不在白名单、无法提取 pageId、`pageId` 非数字                         | 1001 | 提示检查链接 / 直接填 pageId   |
+| 空间同步 `limit` / `start` 非法、`sourceType` 非法                                          | 1001 | 把输入框限制在 1–200           |
+| 正文为空（扫描件 / 空文档）、`failFast` 中断、其它业务失败                                  | 1200 | 展示 `message`（含已处理进度） |
+| Confluence 不可用（未启用 / 未配置 base-url、token、host-allowlist）                        | 1201 | 禁用或隐藏入口，不引导重试     |
+| Confluence 上游失败（401/403/404、超时、正文为空、列表拉取失败、分页链接不合法）            | 1202 | 展示脱敏提示，可重试           |
+| 同一 `spaceKey` 已有同步任务                                                                | 1103 | 提示稍后重试，禁用同步按钮     |
+| `documentId` 不存在                                                                         | 1100 | 刷新列表后重选文档             |
+| 其他服务端异常                                                                              | 5000 | 通用错误提示                   |
 
 另外两种情况拿不到业务 `code`：
 
-- **网关 / Nginx 拒绝大文件**：可能返回 413 或空 body。按「文件过大」提示，不要显示「系统异常」。
+- **网关 / Nginx 拒绝大文件**：超过网关缓冲（60MB）返回 500 + 空 body，超过 Nginx
+  `client_max_body_size` 通常是 413 + HTML。统一按「文件过大 / 传输失败」提示，
+  不要显示「系统异常」。正常链路下业务层 50MB 上限会先返回 1001。
 - **同步接口被代理超时**：返回 504 / 连接中断。提示「同步可能仍在后台执行，请刷新列表确认」，
   并引导用户去任务列表查看 `confluence_sync` 记录。
 
@@ -392,6 +447,8 @@ export interface ImportResultVO {
   errorMessage: string | null;
   sourceType: SourceType;
   sourceRef: string | null;
+  /** upload / manual 为 null；confluence 为 spaceKey */
+  sourceSpace: string | null;
   sourceVersion: string | null;
   /** 内容未变化：没有创建新版本 */
   unchanged: boolean;
@@ -439,11 +496,23 @@ export interface ConfluenceSyncResultVO {
   archived: number;
   /** 空间还有下一页未处理 */
   truncated: boolean;
+  /** 下一次请求的 start 游标；truncated=false 时为 null */
+  nextStart: number | null;
   /** "pageId: 原因"，最多 50 条 */
   errors: string[];
   errorsTruncated: boolean;
   jobId: string;
   costMs: number;
+}
+
+export interface ConfluenceStatusVO {
+  enabled: boolean;
+  /** 开关已开且 base-url / token / host-allowlist 配置齐全 */
+  configured: boolean;
+  /** configured=false 时的中文原因 */
+  reason: string | null;
+  baseUrlHost: string | null;
+  allowedHosts: string[];
 }
 
 export interface ConfluenceImportDTO {
@@ -458,14 +527,30 @@ export interface ConfluenceImportDTO {
 export interface ConfluenceSyncDTO {
   spaceKey: string;
   label?: string;
-  /** 1–200，默认 50 */
+  /** 从 start 起最多扫描多少页，1–200，默认 50 */
   limit?: number;
+  /** 上游分页游标，续扫时传上一次的 nextStart */
+  start?: number;
   moduleId?: string;
   docType?: DocType;
   tags?: string[];
   sensitivity?: Sensitivity;
   failFast?: boolean;
   archiveMissing?: boolean;
+}
+
+export interface DocumentListDTO {
+  page: number;
+  pageSize: number;
+  moduleId?: string;
+  docType?: DocType;
+  status?: DocStatus;
+  sensitivity?: Sensitivity;
+  /** 单值来源筛选；不传 = 全部 */
+  sourceType?: SourceType;
+  keyword?: string;
+  tag?: string;
+  ownerId?: string;
 }
 ```
 
@@ -477,15 +562,17 @@ export interface ConfluenceSyncDTO {
 2. **part 名必须是 `file`**：叫 `upload` / `document` 都会得到 1001「上传文件不能为空」。
 3. **一次只传一个文件**：需要批量上传时前端循环调用，不要塞多个 `file` part。
 4. **更新已有文档必须带 `documentId`**：否则每次上传都会新建文档；文件名不参与去重。
+   带 `documentId` 时未传的元数据会保留原值，**不要为了「避免被重置」而全量回传**。
 5. **`.doc` 不支持**：前端文件选择器应同时过滤 `.doc` 并给出「请另存为 .docx」的提示，
    不要等后端返回 1001 才提示。
 6. **扫描件 PDF 会失败**：后端不做 OCR，返回 1200；需要前端文案说明。
 7. **重复上传返回 `unchanged=true`**：这是成功但未产生新版本，提示语不要写「上传成功」，
    建议「内容未变化，已保留版本 vN」。
 8. **空间同步的 `code=0` 可能是部分成功**：必须读 `failed / errors / truncated`。
-9. **同步接口耗时长**：前端超时调到分钟级；不要并发点击；失败后先查任务列表确认是否已执行。
+9. **同步接口耗时长**：前端超时调到 15 分钟；不要并发点击；`truncated=true` 时用 `nextStart`
+   续扫，不要用 `start + limit` 自己累加；失败后先查任务列表确认是否已执行。
 10. **`sourceRef` 不是唯一键**：上传文件名允许重复，列表 key 用 `documentId`。
-11. **归档文档默认可见**：列表不传 `status` 会包含 `archived`，需要过滤时显式传 `active`。
+11. **归档文档默认可见**：接口不传 `status` 会包含 `archived`，管理端默认视图显式传 `active`。
 12. **大文件链路**：网关 `spring.codec.max-in-memory-size`（默认 60MB）与前置 Nginx
     `client_max_body_size 55m` 必须不小于上传上限；本地直连 8084 无法验证网关行为。
 
@@ -499,12 +586,14 @@ export interface ConfluenceSyncDTO {
 - [ ] 不带 `documentId` 再传同一文件：新建第二个文档。
 - [ ] `.doc`、改名伪装的 `.pdf`、超过 50MB 的文件：返回 1001，不是 5000。
 - [ ] 扫描版 PDF：返回 1200，提示文案可读。
-- [ ] Confluence 未配置时点导入：返回 1200，入口可被禁用。
+- [ ] 可用性探测：`GET /documents/confluence/status` 能返回 `configured / reason`；未配置时入口被禁用。
+- [ ] Confluence 未配置时点导入：返回 1201，不是 1200。
 - [ ] Confluence 单页导入两次：第二次 `unchanged=true`。
-- [ ] 空间同步：`failed>0` 时展示部分成功；`truncated=true` 时提示可继续同步。
+- [ ] 空间同步：`failed>0` 时展示部分成功；`truncated=true` 时按 `nextStart` 继续同步能推进。
+- [ ] 同一空间并发同步：第二个请求返回 1103，按钮随后被禁用。
 - [ ] 任务列表能按 `jobType=confluence_sync` 过滤，`synced_partial` 显示为「部分成功」。
-- [ ] 文档列表来源列对 `manual / upload / confluence` 三种来源显示正确。
-- [ ] 列表传 `status=active` 后归档文档不再出现。
+- [ ] 文档列表来源列对 `manual / upload / confluence` 三种来源显示正确，`sourceType` 筛选生效。
+- [ ] 列表传 `status=active` 后归档文档不再出现；追加版本不会改动标题 / 模块 / 类型 / 密级 / 标签。
 
 ---
 

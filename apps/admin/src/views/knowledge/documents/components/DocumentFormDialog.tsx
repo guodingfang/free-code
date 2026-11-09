@@ -24,7 +24,7 @@ import Field from '../../components/Field';
 export type DocumentFormMode = 'create' | 'edit' | 'append';
 
 /** 表单只读元数据；DocumentDetail 的 currentVersion 是对象，不能直接当 DocumentItem 用。 */
-type DocumentFormSource = Pick<
+export type DocumentFormSource = Pick<
   DocumentItem,
   'id' | 'title' | 'moduleId' | 'docType' | 'tags' | 'sensitivity' | 'status'
 >;
@@ -146,7 +146,7 @@ export default defineComponent({
             contentMd: form.contentMd,
             ...(isAppend.value && props.document ? { documentId: props.document.id } : {}),
           });
-          if (isAppend.value && props.currentVersion && result.version === props.currentVersion) {
+          if (isAppend.value && (result.unchanged || result.version === props.currentVersion)) {
             // 正文与历史版本一致时后端复用旧版本，不会生成 v+1
             ElMessage.info(`内容未变化，仍为 v${result.version}`);
           } else if (result.ingestStatus === 'failed') {

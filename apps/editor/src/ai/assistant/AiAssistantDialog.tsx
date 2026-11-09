@@ -83,12 +83,15 @@ const headerTitleClass = 'text-[15px] font-semibold leading-5 text-foreground-em
 
 const betaTagClass = 'h-4 px-[5px] rounded-lg text-[10px] leading-4 text-primary bg-[var(--el-color-primary-light-9)]';
 
+const sceneTagClass =
+  'h-[18px] shrink-0 whitespace-nowrap px-1.5 rounded-md text-[10px] leading-[18px] text-foreground-secondary bg-background-subtle';
+
 const headerDescClass =
   'overflow-hidden text-ellipsis whitespace-nowrap text-[12px] leading-4 text-foreground-secondary max-sm:hidden';
 
 // 正文自管滚动（scrollable=false）时 Dialog 不消费 contentHeight，高度必须由这里给出，
 // 否则 AiChat 的 height:100% 在 auto 高度链上解析不到，聊天区会塌成 0
-const chatShellClass = 'h-[clamp(400px,78vh,860px)] min-h-0';
+const chatShellClass = 'h-[clamp(440px,80vh,900px)] min-h-0';
 
 /** AI 助手弹框：会话历史 + 流式对话 + 结果应用 */
 export default defineComponent({
@@ -183,10 +186,10 @@ export default defineComponent({
         modelValue={props.modelValue}
         onUpdate:modelValue={(value: boolean) => emit('update:modelValue', value)}
         title="AI 助手"
-        width="min(960px, 94vw)"
+        width="min(1080px, 96vw)"
         align-center
         contentPadding="0"
-        contentHeight="72vh"
+        contentHeight="80vh"
         scrollable={false}
         class={dialogClass}
         v-slots={{
@@ -199,8 +202,9 @@ export default defineComponent({
                 <div class={headerTitleLineClass}>
                   <span class={headerTitleClass}>AI 助手</span>
                   <span class={betaTagClass}>Beta</span>
+                  <span class={sceneTagClass}>{ai.scene.value === 'page_generate' ? '页面生成' : '页面修改'}</span>
                 </div>
-                <span class={headerDescClass}>描述你想搭建或调整的内容，AI 会给出实现方案</span>
+                <span class={headerDescClass}>先给出实现规划，确认后再生成页面；可以继续对话调整</span>
               </div>
             </div>
           ),

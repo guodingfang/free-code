@@ -1,4 +1,4 @@
-import { css } from '@emotion/css';
+import { css, keyframes } from '@emotion/css';
 import { aiTokens } from '../styles/tokens';
 
 /**
@@ -342,6 +342,80 @@ export const thinkingCss = css({
 });
 
 export const reasoningHintCss = css({
+  paddingLeft: 2,
+  fontSize: 12,
+  lineHeight: '18px',
+  color: textSecondary,
+});
+
+const spinKeyframes = keyframes({
+  to: { transform: 'rotate(360deg)' },
+});
+
+/** 消息阶段提示：规划中 / 生成中 / 失败 / 已停止，替代原来只有气泡 loading 的隐式反馈 */
+export const statusLineCss = css({
+  display: 'flex',
+  alignItems: 'center',
+  gap: 7,
+  minHeight: 18,
+  paddingLeft: 2,
+  fontSize: 12,
+  lineHeight: '18px',
+  color: textSecondary,
+});
+
+export const statusSpinnerCss = css({
+  flexShrink: 0,
+  width: 11,
+  height: 11,
+  borderRadius: '50%',
+  border: `1.5px solid ${border}`,
+  borderTopColor: primary,
+  animation: `${spinKeyframes} 0.8s linear infinite`,
+});
+
+export const statusDotCss = css({
+  flexShrink: 0,
+  width: 6,
+  height: 6,
+  borderRadius: '50%',
+  background: 'currentColor',
+});
+
+export const statusErrorCss = css({
+  color: aiTokens.danger,
+});
+
+/** 模型原始输出：JSON 已格式化后仍走 Markdown 代码块，这里只提供标题与提示 */
+export const rawBlockCss = css({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 6,
+  width: '100%',
+  minWidth: 0,
+});
+
+export const rawHeaderCss = css({
+  display: 'flex',
+  alignItems: 'center',
+  flexWrap: 'wrap',
+  gap: 8,
+  fontSize: 12,
+  lineHeight: '18px',
+  color: textSecondary,
+});
+
+export const rawBadgeCss = css({
+  padding: '0 6px',
+  borderRadius: 5,
+  border: `1px solid ${border}`,
+  background: subtle,
+  fontSize: 11,
+  lineHeight: '17px',
+  color: textSecondary,
+});
+
+export const rawNoteCss = css({
   paddingLeft: 2,
   fontSize: 12,
   lineHeight: '18px',

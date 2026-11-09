@@ -84,7 +84,9 @@ export function adaptElementPlus(tokens: CoreTokens): ThemeVars {
     '--el-border-radius-base': tokens['--border-radius'],
 
     '--el-mask-color': tokens['--overlay-color'],
-    '--el-mask-color-extra-light': tokens['--overlay-color'],
+    // EP 只用它给 el-button.is-loading 压一层罩；overlay 是 50%/70% 黑，浅色下按钮会被压成一坨深色。
+    // 原生值是「白 30% / 黑 30%」，这里换成表面色同强度，深浅两套自动跟随。
+    '--el-mask-color-extra-light': `color-mix(in srgb, ${tokens['--background-color']} 30%, transparent)`,
     '--el-overlay-color-lighter': tokens['--overlay-color'],
 
     // 字体

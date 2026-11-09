@@ -10,6 +10,7 @@ import Plus from '~icons/lucide/plus';
 import RefreshCw from '~icons/lucide/refresh-cw';
 import Sparkles from '~icons/lucide/sparkles';
 import Trash2 from '~icons/lucide/trash-2';
+import UploadIcon from '~icons/lucide/upload';
 import type { ModuleItem } from '@free-code/types';
 import type { ITableColumn } from '@free-code/plugins/vxe-grid';
 import { Button, Dialog, copyText } from '@free-code/ui';
@@ -54,12 +55,15 @@ import {
   LINK_TYPE_LABEL,
   SENSITIVITY_LABEL,
   SENSITIVITY_TAG,
+  SOURCE_TYPE_LABEL,
+  SOURCE_TYPE_TAG,
   STATUS_LABEL,
   STATUS_TAG,
 } from '../../constants';
 import { monoTextClass, mutedClass, sectionTitleClass, tagListClass } from '../../styles';
 import DocumentFormDialog, { type DocumentFormMode } from './DocumentFormDialog';
 import DocumentLinkDialog from './DocumentLinkDialog';
+import DocumentUploadDialog from './DocumentUploadDialog';
 import StaleTag from '../../components/StaleTag';
 
 type SectionKey = 'overview' | 'versions' | 'chunks' | 'links';
@@ -149,12 +153,21 @@ export default defineComponent({
 
     const formVisible = ref(false);
     const formMode = ref<DocumentFormMode>('create');
+    const uploadVisible = ref(false);
     const linkVisible = ref(false);
     const linkKind = ref<'page' | 'metric'>('page');
 
     const title = computed(() => detail.value?.title || '文档详情');
     const moduleName = (id: string | null | undefined) =>
       id ? props.modules.find((module) => module.id === id)?.name || id : '全局';
+    /** 来源详情：upload=文件名，confluence=空间/pageId；manual 与 api 没有额外信息 */
+    const sourceDetail = computed(() => {
+      const item = detail.value;
+      if (!item) return '';
+      if (item.sourceType === 'upload') return item.sourceRef || '';
+      if (item.sourceType === 'confluence') return [item.sourceSpace, item.sourceRef].filter(Boolean).join(' / ');
+      return '';
+    });
 
     const sections = computed(() =>
       SECTION_META.map((section) => ({
@@ -379,10 +392,16 @@ export default defineComponent({
           );
         case 'versions':
           return (
-            <Button type="primary" onClick={() => openForm('append')}>
-              <Plus />
-              追加版本
-            </Button>
+            <>
+              <Button onClick={() => (uploadVisible.value = true)}>
+                <UploadIcon />
+                上传新版本
+              </Button>
+              <Button type="primary" onClick={() => openForm('append')}>
+                <Plus />
+                追加版本
+              </Button>
+            </>
           );
         case 'chunks':
           return (
@@ -478,6 +497,22 @@ export default defineComponent({
                 </ElTag>,
               )}
               {renderInfoItem('归属模块', moduleName(detail.value!.moduleId))}
+              {renderInfoItem(
+                '来源',
+                <span class="inline-flex min-w-0 items-center gap-1.5">
+                  <ElTag size="small" type={SOURCE_TYPE_TAG[detail.value!.sourceType] || 'info'}>
+                    {SOURCE_TYPE_LABEL[detail.value!.sourceType] || detail.value!.sourceType || '—'}
+                  </ElTag>
+                  {sourceDetail.value ? (
+                    <span class="min-w-0 truncate" title={sourceDetail.value}>
+                      {sourceDetail.value}
+                    </span>
+                  ) : null}
+                </span>,
+              )}
+              {detail.value!.sourceVersion
+                ? renderInfoItem('来源版本', detail.value!.sourceVersion, { mono: true })
+                : null}
               {renderInfoItem('负责人', detail.value!.ownerName || '—')}
               {renderInfoItem('创建时间', detail.value!.createdAt)}
               {renderInfoItem('更新时间', detail.value!.updatedAt)}
@@ -822,6 +857,14 @@ export default defineComponent({
                 mode={formMode.value}
                 document={detail.value}
                 currentVersion={detail.value?.currentVersion?.version ?? 0}
+                modules={props.modules}
+                tagOptions={props.tagOptions}
+                onSaved={handleSaved}
+              />
+              <DocumentUploadDialog
+                v-model={uploadVisible.value}
+                mode="append"
+                document={detail.value}
                 modules={props.modules}
                 tagOptions={props.tagOptions}
                 onSaved={handleSaved}

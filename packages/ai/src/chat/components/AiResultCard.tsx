@@ -1,125 +1,255 @@
 import { computed, defineComponent, PropType, ref } from 'vue';
 import { css } from '@emotion/css';
+import { CircleCheck, CircleClose, InfoFilled, Warning } from '@element-plus/icons-vue';
 import { Button } from '@free-code/ui';
 import type { AiChatIssue, AiChatMessage } from '../../types';
 import { aiTokens } from '../styles';
 import AiMarkdown, { toCodeFence } from './AiMarkdown';
 
+const warningText = 'var(--el-color-warning-dark-2, #b88230)';
+
+/**
+ * 生成结果卡片：状态 → 变更规模 → 明细 → 结构 → 动作。
+ * 校验不通过时错误按 code 分组并置顶，应用按钮保持可见但禁用，用户能直接看到「为什么不能应用」。
+ */
+
 const cardCss = css({
   display: 'flex',
   flexDirection: 'column',
-  gap: 8,
   width: '100%',
   boxSizing: 'border-box',
-  padding: '12px 14px',
   borderRadius: 12,
-  border: `1px solid ${aiTokens.border}`,
-  background: aiTokens.subtle,
+  border: `1px solid ${aiTokens.borderStrong}`,
+  background: aiTokens.surface,
+  boxShadow: aiTokens.shadowSm,
+  overflow: 'hidden',
   fontSize: 12,
   lineHeight: '18px',
-  color: aiTokens.textSecondary,
+  color: aiTokens.textPrimary,
 });
 
-const diffCss = css({
+const headerCss = css({
   display: 'flex',
-  flexWrap: 'wrap',
   alignItems: 'center',
-  gap: '6px 16px',
-  fontWeight: 500,
+  gap: 10,
+  padding: '9px 12px',
+  background: aiTokens.subtle,
+  borderBottom: `1px solid ${aiTokens.border}`,
 });
 
-const statItemCss = css({
+const statusIconCss = css({
+  flexShrink: 0,
   display: 'inline-flex',
   alignItems: 'center',
+  justifyContent: 'center',
+  width: 20,
+  height: 20,
+  borderRadius: 6,
+  border: `1px solid ${aiTokens.border}`,
+  background: aiTokens.surface,
+  color: aiTokens.textSecondary,
+  '& svg': { width: 12, height: 12 },
+});
+const statusIconSuccessCss = css({ color: aiTokens.success });
+const statusIconDangerCss = css({ color: aiTokens.danger });
+const statusIconWarnCss = css({ color: warningText });
+const statusIconMutedCss = css({ color: aiTokens.textSecondary });
+
+const headerMainCss = css({
+  flex: 1,
+  minWidth: 0,
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 1,
+});
+
+const titleLineCss = css({
+  display: 'flex',
+  alignItems: 'center',
+  flexWrap: 'wrap',
   gap: 6,
 });
 
-const statDotCss = css({
-  width: 6,
-  height: 6,
-  borderRadius: '50%',
-  background: 'currentColor',
-});
-
-const statCountCss = css({
+const titleCss = css({
+  fontSize: 13,
   fontWeight: 600,
+  lineHeight: '18px',
+  color: aiTokens.textEmphasis,
 });
 
-const addedCss = css({ color: aiTokens.success });
-const modifiedCss = css({ color: aiTokens.primary });
-const deletedCss = css({ color: aiTokens.danger });
-/** 计数为 0 时颜色没有语义，退成次要文字，避免一片红绿 */
-const idleStatCss = css({ color: aiTokens.textSecondary });
+const tagCss = css({
+  padding: '0 7px',
+  borderRadius: 999,
+  fontSize: 11,
+  lineHeight: '17px',
+  border: '1px solid transparent',
+});
+const tagSuccessCss = css({
+  color: aiTokens.success,
+  background: 'color-mix(in srgb, var(--success-color, #67c23a) 14%, transparent)',
+});
+const tagDangerCss = css({
+  color: aiTokens.danger,
+  background: 'color-mix(in srgb, var(--danger-color, #f56c6c) 14%, transparent)',
+});
+const tagWarnCss = css({
+  color: warningText,
+  background: 'var(--el-color-warning-light-9, #fdf6ec)',
+});
 
-const typeListCss = css({
+const headerMetaCss = css({
+  fontSize: 11,
+  lineHeight: '16px',
+  color: aiTokens.textSecondary,
+});
+
+const headerActionCss = css({
+  flexShrink: 0,
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: 4,
+  height: 24,
+  padding: '0 8px',
+  border: `1px solid ${aiTokens.border}`,
+  borderRadius: 7,
+  background: aiTokens.surface,
+  color: aiTokens.textSecondary,
+  fontSize: 11,
+  cursor: 'pointer',
+  whiteSpace: 'nowrap',
+  transition: 'color 0.15s ease, border-color 0.15s ease',
+  '&:hover': { color: aiTokens.textEmphasis, borderColor: aiTokens.borderStrong },
+  '& svg': { width: 11, height: 11 },
+});
+
+const bodyCss = css({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 10,
+  padding: '10px 12px',
+});
+
+const statGridCss = css({
+  display: 'grid',
+  gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+  gap: 8,
+});
+
+const statTileCss = css({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 1,
+  padding: '7px 10px',
+  borderRadius: 9,
+  border: `1px solid ${aiTokens.border}`,
+  background: aiTokens.subtle,
+});
+
+const statValueCss = css({
+  fontSize: 18,
+  fontWeight: 600,
+  lineHeight: '24px',
+  fontVariantNumeric: 'tabular-nums',
+  color: aiTokens.textEmphasis,
+});
+/** 计数为 0 时颜色没有语义，退成次要文字，避免一片红绿 */
+const statValueIdleCss = css({ color: aiTokens.textSecondary });
+const statAddedCss = css({ color: aiTokens.success });
+const statModifiedCss = css({ color: aiTokens.primary });
+const statDeletedCss = css({ color: aiTokens.danger });
+
+const statLabelCss = css({
+  fontSize: 11,
+  lineHeight: '16px',
+  color: aiTokens.textSecondary,
+});
+
+const chipListCss = css({
   display: 'flex',
   flexWrap: 'wrap',
-  gap: '4px 12px',
+  gap: 6,
+});
+
+const chipCss = css({
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: 3,
+  padding: '0 8px',
+  borderRadius: 999,
+  fontSize: 11,
+  lineHeight: '19px',
+  color: aiTokens.textSecondary,
+  border: `1px solid ${aiTokens.border}`,
+  background: aiTokens.surface,
+});
+
+const deltaAddCss = css({ color: aiTokens.success, fontWeight: 600 });
+const deltaModifyCss = css({ color: aiTokens.primary, fontWeight: 600 });
+const deltaDeleteCss = css({ color: aiTokens.danger, fontWeight: 600 });
+
+const mutedLineCss = css({
   color: aiTokens.textSecondary,
 });
 
-const ignoredCss = css({
-  color: aiTokens.textSecondary,
+const alertCss = css({
+  display: 'flex',
+  gap: 8,
+  padding: '8px 10px',
+  borderRadius: 9,
+  fontSize: 12,
+  lineHeight: '18px',
+  '& > svg': { flexShrink: 0, width: 14, height: 14, marginTop: 2 },
 });
 
-const errorItemCss = css({
+const alertDangerCss = css({
+  border: '1px solid color-mix(in srgb, var(--danger-color, #f56c6c) 30%, transparent)',
+  background: 'color-mix(in srgb, var(--danger-color, #f56c6c) 8%, transparent)',
   color: aiTokens.danger,
 });
 
-const errorGroupCss = css({
+const alertWarnCss = css({
+  border: '1px solid color-mix(in srgb, var(--warning-color, #e6a23c) 30%, transparent)',
+  background: 'var(--el-color-warning-light-9, #fdf6ec)',
+  color: warningText,
+});
+
+const alertListCss = css({
   display: 'flex',
   flexDirection: 'column',
-  gap: 3,
+  gap: 4,
+  minWidth: 0,
+});
+
+const alertTitleCss = css({
+  fontWeight: 600,
+});
+
+const issueRowCss = css({
+  display: 'flex',
+  alignItems: 'baseline',
+  gap: 6,
+  flexWrap: 'wrap',
 });
 
 const issueCodeCss = css({
-  display: 'inline-block',
-  marginRight: 6,
+  flexShrink: 0,
   padding: '0 5px',
   borderRadius: 4,
   fontSize: 10,
   lineHeight: '15px',
   fontFamily: 'var(--font-family-mono, Consolas, Menlo, monospace)',
   color: aiTokens.textSecondary,
-  background: aiTokens.subtle,
+  background: aiTokens.surface,
   border: `1px solid ${aiTokens.border}`,
 });
 
-const coverageCss = css({
+const appliedCss = css({
   display: 'flex',
   alignItems: 'center',
   gap: 6,
-  color: aiTokens.textSecondary,
-});
-
-const blockedCss = css({
-  color: aiTokens.danger,
-  fontWeight: 500,
-});
-
-const warnItemCss = css({
-  color: 'var(--el-color-warning-dark-2, #b88230)',
-});
-
-const appliedCss = css({
   color: aiTokens.success,
   fontWeight: 600,
-});
-
-const actionsCss = css({
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'space-between',
-  gap: 8,
-  marginTop: 2,
-  paddingTop: 8,
-  borderTop: `1px solid ${aiTokens.border}`,
-});
-
-const actionsGroupCss = css({
-  display: 'flex',
-  alignItems: 'center',
-  gap: 8,
+  '& svg': { width: 13, height: 13 },
 });
 
 const structureCss = css({
@@ -130,11 +260,18 @@ const structureCss = css({
   borderTop: `1px solid ${aiTokens.border}`,
 });
 
+const structureHeaderCss = css({
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  gap: 8,
+  flexWrap: 'wrap',
+});
+
 const structureTabsCss = css({
   display: 'inline-flex',
   alignItems: 'center',
   gap: 2,
-  alignSelf: 'flex-start',
   padding: 2,
   borderRadius: 8,
   border: `1px solid ${aiTokens.border}`,
@@ -161,6 +298,21 @@ const structureTabActiveCss = css({
 
 const structureLabelCss = css({
   color: aiTokens.textSecondary,
+});
+
+const structureMetaCss = css({
+  fontSize: 11,
+  color: aiTokens.textSecondary,
+  fontVariantNumeric: 'tabular-nums',
+});
+
+const footerCss = css({
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'flex-end',
+  gap: 8,
+  padding: '9px 12px',
+  borderTop: `1px solid ${aiTokens.border}`,
 });
 
 /** 结构 JSON 一次性塞进 shiki 会明显拖慢渲染，超出后只展示前一段 */
@@ -204,6 +356,88 @@ export default defineComponent({
       return [...groups.entries()].map(([code, issues]) => ({ code, issues }));
     });
 
+    /**
+     * 警告区合并三处来源：本地 / 后端校验 warnings、done.result.warnings、截断提示。
+     * 后者后端也会同时塞进 result.warnings，按文案去重，避免同一句展示两次。
+     */
+    const warningTexts = computed(() => {
+      const texts = [...(validation.value?.warnings || []).map((issue) => issue.message)];
+      for (const warning of props.message.done?.result.warnings || []) {
+        if (warning !== props.message.done?.truncatedMessage && !texts.includes(warning)) texts.push(warning);
+      }
+      if (truncated.value) {
+        const truncatedText =
+          props.message.done?.truncatedMessage || '结果可能不完整（模型输出被截断），已禁止一键应用。';
+        if (!texts.includes(truncatedText)) texts.push(truncatedText);
+      }
+      return texts;
+    });
+
+    const statusKind = computed<'ok' | 'invalid' | 'truncated' | 'error' | 'neutral'>(() => {
+      if (props.message.error) return 'error';
+      if (truncated.value) return 'truncated';
+      if (validation.value && !validation.value.ok) return 'invalid';
+      if (validation.value?.ok) return 'ok';
+      return 'neutral';
+    });
+
+    const statusTitle = computed(
+      () =>
+        ({ ok: '变更摘要', invalid: '校验未通过', truncated: '结果不完整', error: '生成失败', neutral: '生成结果' })[
+          statusKind.value
+        ],
+    );
+
+    const statusTag = computed(() => {
+      switch (statusKind.value) {
+        case 'ok':
+          return props.message.applied ? '已应用' : '结构校验通过';
+        case 'invalid':
+        case 'truncated':
+          return '已禁止应用';
+        case 'error':
+          return '生成中断';
+        default:
+          return '';
+      }
+    });
+
+    const statusIcon = computed(() => {
+      switch (statusKind.value) {
+        case 'ok':
+          return { component: CircleCheck, className: statusIconSuccessCss };
+        case 'invalid':
+        case 'error':
+          return { component: CircleClose, className: statusIconDangerCss };
+        case 'truncated':
+          return { component: Warning, className: statusIconWarnCss };
+        default:
+          return { component: InfoFilled, className: statusIconMutedCss };
+      }
+    });
+
+    const statusTagClass = computed(() => {
+      switch (statusKind.value) {
+        case 'ok':
+          return tagSuccessCss;
+        case 'invalid':
+        case 'error':
+          return tagDangerCss;
+        case 'truncated':
+          return tagWarnCss;
+        default:
+          return '';
+      }
+    });
+
+    const statsMeta = computed(() => {
+      const stats = validation.value?.stats;
+      if (!stats) return '';
+      return [`共 ${stats.elements} 个组件`, stats.maxDepth ? `最深 ${stats.maxDepth} 层` : '']
+        .filter(Boolean)
+        .join(' · ');
+    });
+
     const structureOpen = ref(props.defaultStructureOpen);
     const structureMode = ref<'raw' | 'applied'>('raw');
 
@@ -221,6 +455,7 @@ export default defineComponent({
     });
     const structureOversize = computed(() => activeStructure.value.length > MAX_STRUCTURE_CHARS);
     const structureFence = computed(() => toCodeFence(activeStructure.value.slice(0, MAX_STRUCTURE_CHARS), 'json'));
+    const structureLines = computed(() => (activeStructure.value ? activeStructure.value.split('\n').length : 0));
 
     const canApply = computed(() => {
       const message = props.message;
@@ -235,160 +470,181 @@ export default defineComponent({
 
     return () => {
       const message = props.message;
-      const current = validation.value;
-      const errors = current?.errors || [];
-      const warnings = current?.warnings || [];
+      const errors = validation.value?.errors || [];
       const byType = diff.value?.byType || [];
       const ignored = diff.value?.ignored || [];
       const stats = [
-        { key: 'added', label: '新增', colorCss: addedCss, value: diff.value?.added ?? 0 },
-        { key: 'modified', label: '修改', colorCss: modifiedCss, value: diff.value?.modified ?? 0 },
-        { key: 'deleted', label: '删除', colorCss: deletedCss, value: diff.value?.deleted ?? 0 },
+        { key: 'added', label: '新增', className: statAddedCss, value: diff.value?.added ?? 0 },
+        { key: 'modified', label: '修改', className: statModifiedCss, value: diff.value?.modified ?? 0 },
+        { key: 'deleted', label: '删除', className: statDeletedCss, value: diff.value?.deleted ?? 0 },
       ];
       const totalChanges = stats.reduce((sum, stat) => sum + stat.value, 0);
-      const showActions = hasStructure.value || props.showApply || canRetry.value;
+      const StatusIcon = statusIcon.value.component;
+      const showFooter = canRetry.value || props.showApply;
 
       return (
         <div class={cardCss}>
-          {totalChanges ? (
-            <div class={diffCss}>
-              {stats.map((stat) => (
-                <span key={stat.key} class={`${statItemCss} ${stat.value ? stat.colorCss : idleStatCss}`}>
-                  <span class={statDotCss} />
-                  {stat.label}
-                  <span class={statCountCss}>{stat.value}</span>
-                </span>
-              ))}
-            </div>
-          ) : null}
-
-          {byType.length ? (
-            <div class={typeListCss}>
-              {byType.map((entry) => (
-                <span key={entry.type}>
-                  {entry.name}
-                  {entry.added ? ` +${entry.added}` : ''}
-                  {entry.modified ? ` ~${entry.modified}` : ''}
-                  {entry.deleted ? ` -${entry.deleted}` : ''}
-                </span>
-              ))}
-            </div>
-          ) : null}
-
-          {ignored.length ? (
-            <div class={ignoredCss}>
-              未应用：
-              {ignored.join('、')}
-            </div>
-          ) : null}
-
-          {errors.length ? <div class={blockedCss}>校验未通过，已禁止应用；请先处理下列问题或重新生成。</div> : null}
-
-          {errorGroups.value.map((group) => (
-            <div key={group.code} class={errorGroupCss}>
-              {group.issues.map((issue, index) => (
-                <div key={`e${index}`} class={errorItemCss}>
-                  <code class={issueCodeCss}>{group.code}</code>
-                  {issue.message}
-                </div>
-              ))}
-            </div>
-          ))}
-
-          {warnings.map((issue, index) => (
-            <div key={`w${index}`} class={warnItemCss}>
-              {issue.code ? <code class={issueCodeCss}>{issue.code}</code> : null}
-              {issue.message}
-            </div>
-          ))}
-
-          {coverageLabel.value ? (
-            <div class={coverageCss}>
-              <span class={issueCodeCss}>catalogCoverage</span>
-              组件契约覆盖：{coverageLabel.value}（仅表示有契约的组件类型占比，不代表校验强度）
-            </div>
-          ) : null}
-
-          {/* 截断提示后端会同时塞进 result.warnings，这里按文案去重，避免同一句展示两次 */}
-          {(message.done?.result.warnings || [])
-            .filter((warning) => warning !== message.done?.truncatedMessage)
-            .map((warning, index) => (
-              <div key={`r${index}`} class={warnItemCss}>
-                {warning}
+          <div class={headerCss}>
+            <span class={`${statusIconCss} ${statusIcon.value.className}`} aria-hidden="true">
+              <StatusIcon />
+            </span>
+            <div class={headerMainCss}>
+              <div class={titleLineCss}>
+                <span class={titleCss}>{statusTitle.value}</span>
+                {statusTag.value ? <span class={`${tagCss} ${statusTagClass.value}`}>{statusTag.value}</span> : null}
               </div>
-            ))}
-
-          {truncated.value ? (
-            <div class={warnItemCss}>
-              {props.message.done?.truncatedMessage || '结果可能不完整（模型输出被截断），已禁止一键应用。'}
+              {statsMeta.value ? <div class={headerMetaCss}>{statsMeta.value}</div> : null}
             </div>
-          ) : null}
+            {hasStructure.value ? (
+              <button
+                type="button"
+                class={headerActionCss}
+                aria-expanded={structureOpen.value}
+                onClick={() => {
+                  structureOpen.value = !structureOpen.value;
+                }}
+              >
+                {structureOpen.value ? '收起结构' : '查看结构'}
+              </button>
+            ) : null}
+          </div>
 
-          {message.applied ? <div class={appliedCss}>已应用到画布，请按 Ctrl+S 保存。</div> : null}
-          {message.applyError ? <div class={errorItemCss}>{message.applyError}</div> : null}
-          {message.error ? <div class={errorItemCss}>{message.error}</div> : null}
+          <div class={bodyCss}>
+            {totalChanges ? (
+              <div class={statGridCss}>
+                {stats.map((stat) => (
+                  <div key={stat.key} class={statTileCss}>
+                    <span class={`${statValueCss} ${stat.value ? stat.className : statValueIdleCss}`}>
+                      {stat.value}
+                    </span>
+                    <span class={statLabelCss}>{stat.label}</span>
+                  </div>
+                ))}
+              </div>
+            ) : null}
 
-          {hasStructure.value && structureOpen.value ? (
-            <div class={structureCss}>
-              {structureDiffers.value ? (
-                <div class={structureTabsCss}>
-                  <button
-                    type="button"
-                    class={`${structureTabCss} ${structureMode.value === 'raw' ? structureTabActiveCss : ''}`}
-                    onClick={() => {
-                      structureMode.value = 'raw';
-                    }}
-                  >
-                    返回结构
-                  </button>
-                  <button
-                    type="button"
-                    class={`${structureTabCss} ${structureMode.value === 'applied' ? structureTabActiveCss : ''}`}
-                    onClick={() => {
-                      structureMode.value = 'applied';
-                    }}
-                  >
-                    应用结构
-                  </button>
+            {byType.length ? (
+              <div class={chipListCss}>
+                {byType.map((entry) => (
+                  <span key={entry.type} class={chipCss}>
+                    {entry.name}
+                    {entry.added ? <span class={deltaAddCss}>+{entry.added}</span> : null}
+                    {entry.modified ? <span class={deltaModifyCss}>~{entry.modified}</span> : null}
+                    {entry.deleted ? <span class={deltaDeleteCss}>-{entry.deleted}</span> : null}
+                  </span>
+                ))}
+              </div>
+            ) : null}
+
+            {ignored.length ? <div class={mutedLineCss}>未应用：{ignored.join('、')}</div> : null}
+
+            {errors.length ? (
+              <div class={`${alertCss} ${alertDangerCss}`}>
+                <CircleClose />
+                <div class={alertListCss}>
+                  <span class={alertTitleCss}>校验未通过，已禁止应用；请先处理下列问题或重新生成。</span>
+                  {errorGroups.value.map((group) => (
+                    <div key={group.code} class={alertListCss}>
+                      {group.issues.map((issue, index) => (
+                        <div key={`e${index}`} class={issueRowCss}>
+                          <code class={issueCodeCss}>{group.code}</code>
+                          <span>{issue.message}</span>
+                        </div>
+                      ))}
+                    </div>
+                  ))}
                 </div>
-              ) : (
-                <div class={structureLabelCss}>页面结构 JSON</div>
-              )}
-              <AiMarkdown markdown={structureFence.value} codeMaxHeight="320px" enableCodeLineNumber />
-              {structureOversize.value ? (
-                <div class={warnItemCss}>结构较大，仅显示前 {MAX_STRUCTURE_CHARS} 个字符。</div>
+              </div>
+            ) : null}
+
+            {warningTexts.value.length ? (
+              <div class={`${alertCss} ${alertWarnCss}`}>
+                <Warning />
+                <div class={alertListCss}>
+                  {warningTexts.value.map((text, index) => (
+                    <span key={`w${index}`}>{text}</span>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+
+            {coverageLabel.value ? (
+              <div class={mutedLineCss}>
+                <code class={issueCodeCss}>catalogCoverage</code> 组件契约覆盖：{coverageLabel.value}
+                （仅表示有契约的组件类型占比，不代表校验强度）
+              </div>
+            ) : null}
+
+            {message.error ? (
+              <div class={`${alertCss} ${alertDangerCss}`}>
+                <CircleClose />
+                <span>{message.error}</span>
+              </div>
+            ) : null}
+
+            {message.applyError ? (
+              <div class={`${alertCss} ${alertDangerCss}`}>
+                <CircleClose />
+                <span>{message.applyError}</span>
+              </div>
+            ) : null}
+
+            {message.applied ? (
+              <div class={appliedCss}>
+                <CircleCheck />
+                已应用到画布，请按 Ctrl+S 保存。
+              </div>
+            ) : null}
+
+            {hasStructure.value && structureOpen.value ? (
+              <div class={structureCss}>
+                <div class={structureHeaderCss}>
+                  {structureDiffers.value ? (
+                    <div class={structureTabsCss}>
+                      <button
+                        type="button"
+                        class={`${structureTabCss} ${structureMode.value === 'raw' ? structureTabActiveCss : ''}`}
+                        onClick={() => {
+                          structureMode.value = 'raw';
+                        }}
+                      >
+                        返回结构
+                      </button>
+                      <button
+                        type="button"
+                        class={`${structureTabCss} ${structureMode.value === 'applied' ? structureTabActiveCss : ''}`}
+                        onClick={() => {
+                          structureMode.value = 'applied';
+                        }}
+                      >
+                        应用结构
+                      </button>
+                    </div>
+                  ) : (
+                    <div class={structureLabelCss}>页面结构 JSON</div>
+                  )}
+                  <span class={structureMetaCss}>{structureLines.value.toLocaleString()} 行 · JSON</span>
+                </div>
+                <AiMarkdown markdown={structureFence.value} codeMaxHeight="320px" enableCodeLineNumber />
+                {structureOversize.value ? (
+                  <div class={mutedLineCss}>结构较大，仅显示前 {MAX_STRUCTURE_CHARS} 个字符。</div>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+
+          {showFooter ? (
+            <div class={footerCss}>
+              {canRetry.value ? (
+                <Button size="small" onClick={() => emit('retry')}>
+                  重试
+                </Button>
               ) : null}
-            </div>
-          ) : null}
-
-          {showActions ? (
-            <div class={actionsCss}>
-              <div class={actionsGroupCss}>
-                {hasStructure.value ? (
-                  <Button
-                    link
-                    type="primary"
-                    size="small"
-                    onClick={() => {
-                      structureOpen.value = !structureOpen.value;
-                    }}
-                  >
-                    {structureOpen.value ? '收起结构' : '查看结构'}
-                  </Button>
-                ) : null}
-              </div>
-              <div class={actionsGroupCss}>
-                {canRetry.value ? (
-                  <Button size="small" onClick={() => emit('retry')}>
-                    重试
-                  </Button>
-                ) : null}
-                {props.showApply ? (
-                  <Button type="primary" size="small" disabled={!canApply.value} onClick={() => emit('apply')}>
-                    {message.applied ? '已应用' : props.applyLabel}
-                  </Button>
-                ) : null}
-              </div>
+              {props.showApply ? (
+                <Button type="primary" size="small" disabled={!canApply.value} onClick={() => emit('apply')}>
+                  {message.applied ? '已应用' : props.applyLabel}
+                </Button>
+              ) : null}
             </div>
           ) : null}
         </div>

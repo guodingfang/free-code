@@ -66,14 +66,34 @@ export const SENSITIVITY_OPTIONS = Object.entries(SENSITIVITY_LABEL).map(([value
 export const INGEST_STATUS_LABEL: Record<string, string> = {
   pending: '待处理',
   chunked: '已切块',
+  embedded: '已向量化',
   failed: '失败',
 };
 
 export const INGEST_STATUS_TAG: Record<string, TagType> = {
   pending: 'info',
   chunked: 'success',
+  embedded: 'success',
   failed: 'danger',
 };
+
+/** 文档来源：upload 显示文件名，confluence 显示空间 / pageId，manual 与 api 只显示来源名 */
+export const SOURCE_TYPE_LABEL: Record<string, string> = {
+  manual: '手动导入',
+  api: '接口导入',
+  upload: '文件上传',
+  confluence: 'Confluence',
+};
+
+export const SOURCE_TYPE_TAG: Record<string, TagType> = {
+  manual: 'info',
+  api: 'primary',
+  upload: 'success',
+  confluence: 'warning',
+};
+
+/** 列表筛选：单值，不传 = 全部（见对接文档 §5） */
+export const SOURCE_TYPE_OPTIONS = Object.entries(SOURCE_TYPE_LABEL).map(([value, label]) => ({ value, label }));
 
 export const CHUNK_TYPE_LABEL: Record<KnowledgeChunkType, string> = {
   requirement: '需求',
@@ -167,6 +187,7 @@ export const LINK_TYPE_LABEL: Record<string, string> = {
 export const documentColumns: ITableColumn[] = [
   { field: 'title', title: '文档', minWidth: 240, align: 'left', slots: { default: 'title' } },
   { field: 'docType', title: '类型', width: 80, slots: { default: 'docType' } },
+  { field: 'sourceType', title: '来源', minWidth: 150, align: 'left', slots: { default: 'sourceType' } },
   { field: 'moduleId', title: '模块', width: 108, slots: { default: 'moduleId' } },
   { field: 'tags', title: '标签', minWidth: 124, align: 'left', slots: { default: 'tags' } },
   { field: 'status', title: '状态', width: 72, slots: { default: 'status' } },
@@ -214,6 +235,21 @@ export const JOB_TYPE_LABEL: Record<string, string> = {
   plan: '生成计划',
   generate: '生成页面',
   repair: '修复',
+  confluence_sync: 'Confluence 同步',
+};
+
+/** synced_partial 的任务状态仍是 succeeded：列表里要看得出「部分成功」，不能按失败标红 */
+export const JOB_STAGE_LABEL: Record<string, string> = {
+  chunked: '已切块',
+  indexed: '已索引',
+  embedded: '已向量化',
+  synced: '同步完成',
+  synced_partial: '部分成功',
+};
+
+export const JOB_STAGE_TAG: Record<string, TagType> = {
+  synced: 'success',
+  synced_partial: 'warning',
 };
 
 export const COMPONENT_SOURCE_LABEL: Record<string, string> = {

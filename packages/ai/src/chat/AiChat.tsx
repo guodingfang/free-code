@@ -30,6 +30,7 @@ import type { AiStreamDone, AiStreamEvent, AiStreamMeta } from '../stream/types'
 import type { PagePlan, PagePlanVO } from '../plan/types';
 import { AiStreamApiError } from '../stream/errors';
 import { mockRequest } from '../mock';
+import { looksLikeJsonOutput } from './format';
 
 let uid = 0;
 
@@ -223,7 +224,8 @@ export default defineComponent({
         message.content = result.content || done.content || message.content;
       } else if (result.explanation) {
         message.content = result.explanation;
-      } else if (!message.content.trim()) {
+      } else if (!message.content.trim() || looksLikeJsonOutput(message.content)) {
+        // delta 里攒下的是模型 JSON 原文：说明为空时直接留在气泡里就是一屏未格式化的花括号
         message.content = '已生成页面结构，请查看下方变更摘要。';
       }
       if (result.schema) message.rawSchema = markRaw(result.schema);

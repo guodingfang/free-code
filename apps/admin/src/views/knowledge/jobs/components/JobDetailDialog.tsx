@@ -7,7 +7,7 @@ import { Button, Dialog, copyText } from '@free-code/ui';
 import { getJobDetailApi, type JobItem } from '@/api';
 import { codeChipClass } from '@/style/detail-layout';
 import { cn } from '@/utils/cn';
-import { JOB_STATUS_LABEL, JOB_STATUS_TAG, JOB_TYPE_LABEL } from '../../constants';
+import { JOB_STAGE_LABEL, JOB_STATUS_LABEL, JOB_STATUS_TAG, JOB_TYPE_LABEL } from '../../constants';
 import {
   copyIconButtonClass,
   detailInfoGridClass,
@@ -169,7 +169,7 @@ export default defineComponent({
                     <div class={detailInfoGridClass}>
                       {renderInfo('任务 ID', renderCopyable(detail.value.id, '任务 ID'))}
                       {renderInfo('业务 ID', renderCopyable(detail.value.bizId, '业务 ID'))}
-                      {renderInfo('阶段', detail.value.stage || '—')}
+                      {renderInfo('阶段', JOB_STAGE_LABEL[detail.value.stage] || detail.value.stage || '—')}
                       {renderInfo('操作人', detail.value.username || detail.value.userId || '—')}
                       {renderInfo('模块', detail.value.moduleId || '—')}
                       {renderInfo('页面 ID', renderCopyable(detail.value.pageId, '页面 ID'))}

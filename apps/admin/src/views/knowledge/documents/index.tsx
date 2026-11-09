@@ -1,14 +1,17 @@
-import { computed, defineComponent, ref } from 'vue';
+import { computed, defineComponent, onMounted, ref } from 'vue';
 import { ElTag, ElTooltip } from 'element-plus';
 import FileText from '~icons/lucide/file-text';
+import LinkIcon from '~icons/lucide/link-2';
 import Plus from '~icons/lucide/plus';
 import Trash2 from '~icons/lucide/trash-2';
+import UploadIcon from '~icons/lucide/upload';
 import {
   deleteDocumentApi,
   getDocumentListApi,
   type DocumentItem,
   type KnowledgeDocType,
   type KnowledgeSensitivity,
+  type KnowledgeSourceType,
   type KnowledgeStatus,
 } from '@/api';
 import { Button } from '@free-code/ui';
@@ -34,14 +37,25 @@ import {
   SENSITIVITY_LABEL,
   SENSITIVITY_OPTIONS,
   SENSITIVITY_TAG,
+  SOURCE_TYPE_LABEL,
+  SOURCE_TYPE_OPTIONS,
+  SOURCE_TYPE_TAG,
   STATUS_LABEL,
   STATUS_OPTIONS,
   STATUS_TAG,
   documentColumns,
 } from '../constants';
-import { tagListClass } from '../styles';
+import {
+  CONFLUENCE_UNAVAILABLE_HINT,
+  confluenceUnavailable,
+  confluenceUnavailableReason,
+  loadConfluenceStatus,
+} from '../confluenceAvailability';
+import { descriptionTextClass, tagListClass } from '../styles';
+import ConfluenceDialog from './components/ConfluenceDialog';
 import DocumentDetailDialog from './components/DocumentDetailDialog';
 import DocumentFormDialog from './components/DocumentFormDialog';
+import DocumentUploadDialog from './components/DocumentUploadDialog';
 
 export default defineComponent({
   name: 'KnowledgeDocuments',
@@ -56,6 +70,7 @@ export default defineComponent({
         docType: KnowledgeDocType | '';
         status: KnowledgeStatus | '';
         sensitivity: KnowledgeSensitivity | '';
+        sourceType: KnowledgeSourceType | '';
         tag: string;
       }
     >({
@@ -65,11 +80,27 @@ export default defineComponent({
           docType: params.docType || undefined,
           status: params.status || undefined,
           sensitivity: params.sensitivity || undefined,
+          sourceType: params.sourceType || undefined,
         }),
-      initialQuery: () => ({ keyword: '', moduleId: '', docType: '', status: '', sensitivity: '', tag: '' }),
+      // 后端「不传 status = 全部」保持不变；管理端默认只看生效文档，需要时再切到全部
+      initialQuery: () => ({
+        keyword: '',
+        moduleId: '',
+        docType: '',
+        status: 'active',
+        sensitivity: '',
+        sourceType: '',
+        tag: '',
+      }),
+    });
+
+    onMounted(() => {
+      void loadConfluenceStatus();
     });
 
     const formVisible = ref(false);
+    const uploadVisible = ref(false);
+    const confluenceVisible = ref(false);
     const detailVisible = ref(false);
     const detailDocumentId = ref('');
 
@@ -114,6 +145,13 @@ export default defineComponent({
             options: moduleOptions.value,
           },
           { key: 'docType', type: 'select', placeholder: '全部类型', width: 120, options: DOC_TYPE_OPTIONS },
+          {
+            key: 'sourceType',
+            type: 'select',
+            placeholder: '全部来源',
+            width: 128,
+            options: SOURCE_TYPE_OPTIONS,
+          },
           { key: 'status', type: 'select', placeholder: '全部状态', width: 120, options: STATUS_OPTIONS },
           { key: 'sensitivity', type: 'select', placeholder: '全部密级', width: 120, options: SENSITIVITY_OPTIONS },
           {
@@ -179,6 +217,27 @@ export default defineComponent({
               {DOC_TYPE_LABEL[row.docType] || row.docType}
             </ElTag>
           ),
+          sourceType: ({ row }: any) => {
+            // 文件上传显示原文件名，Confluence 显示「空间 / pageId」；两者都允许重名，不能当唯一键
+            const detail =
+              row.sourceType === 'upload'
+                ? row.sourceRef
+                : row.sourceType === 'confluence'
+                  ? [row.sourceSpace, row.sourceRef].filter(Boolean).join(' / ')
+                  : '';
+            return (
+              <div class="flex min-w-0 flex-col gap-0.5">
+                <ElTag size="small" type={SOURCE_TYPE_TAG[row.sourceType] || 'info'} class="self-start!">
+                  {SOURCE_TYPE_LABEL[row.sourceType] || row.sourceType || '—'}
+                </ElTag>
+                {detail ? (
+                  <span class={descriptionTextClass} title={detail}>
+                    {detail}
+                  </span>
+                ) : null}
+              </div>
+            );
+          },
           moduleId: ({ row }: any) => <PlainText value={moduleName(row.moduleId, '全局')} />,
           status: ({ row }: any) => <StatusTag value={row.status} labels={STATUS_LABEL} types={STATUS_TAG} />,
           sensitivity: ({ row }: any) => (
@@ -210,21 +269,53 @@ export default defineComponent({
               ]}
             />
           ),
-          empty: () => <EmptyState description="暂无文档" hint="点击「新建文档」录入需求、设计或指标口径" />,
+          empty: () => (
+            <EmptyState description="暂无文档" hint="点击「新建文档」或「上传文档」录入需求、设计或指标口径" />
+          ),
         }}
       >
         {{
           actions: () => (
-            <Button type="primary" onClick={() => (formVisible.value = true)}>
-              <Plus />
-              新建文档
-            </Button>
+            <>
+              <Button onClick={() => (uploadVisible.value = true)}>
+                <UploadIcon />
+                上传文档
+              </Button>
+              <ElTooltip
+                content={confluenceUnavailableReason.value || CONFLUENCE_UNAVAILABLE_HINT}
+                disabled={!confluenceUnavailable.value}
+              >
+                <span>
+                  <Button disabled={confluenceUnavailable.value} onClick={() => (confluenceVisible.value = true)}>
+                    <LinkIcon />
+                    Confluence 导入
+                  </Button>
+                </span>
+              </ElTooltip>
+              <Button type="primary" onClick={() => (formVisible.value = true)}>
+                <Plus />
+                新建文档
+              </Button>
+            </>
           ),
           default: () => (
             <>
               <DocumentFormDialog
                 v-model={formVisible.value}
                 mode="create"
+                modules={modules.value}
+                tagOptions={tagOptions.value}
+                onSaved={documentList.load}
+              />
+              <DocumentUploadDialog
+                v-model={uploadVisible.value}
+                mode="create"
+                modules={modules.value}
+                tagOptions={tagOptions.value}
+                onSaved={documentList.load}
+              />
+              <ConfluenceDialog
+                v-model={confluenceVisible.value}
                 modules={modules.value}
                 tagOptions={tagOptions.value}
                 onSaved={documentList.load}
