@@ -5,8 +5,7 @@ import { toEnabledStatus, toEnabledStatusCode, toStringArray, toStringId, toStri
 
 export namespace DataSourceApi {
   /**
-   * 后端 PgDataSource：id/moduleIds 为 integer（前端转 string）；status 收 integer 与 'enabled' 两种；sourceType 无 enum，原样透传。
-   * 后端没有 autoLoad/baseApi/timeout 等域类型字段。
+   * PgDataSource：id/moduleIds 是 integer，status 两种都收；后端没有 autoLoad/timeout 等字段。
    */
   export interface PgDataSource {
     id: number | string;

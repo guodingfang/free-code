@@ -22,10 +22,7 @@ const closeClass =
   'inline-flex items-center justify-center shrink-0 w-6 h-6 p-0 border-0 rounded-md bg-transparent text-foreground-secondary cursor-pointer transition-colors duration-150 hover:bg-background-hover hover:text-foreground-emphasis focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--border-color-focus)]';
 
 /**
- * 右侧面板顶部身份栏：当前选中的组件（或页面）+ 类型 + 取消选中。
- *
- * 三个页签（属性 / 样式 / 数据）共用同一条头部，切换页签时上下文不跳；
- * 没选中组件时展示页面，与「页面信息 / 页面样式」两个页签对应。
+ * 右栏身份栏：选中组件或页面 + 类型 + 取消选中；三个页签共用。
  */
 export default defineComponent({
   name: 'PanelHeader',

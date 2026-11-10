@@ -1,4 +1,4 @@
-import { componentCatalog } from '@free-code/components';
+import { componentCatalog } from '@free-code/components/core';
 import { componentIconMap } from './iconMap';
 
 const getIcon = (type: string) => componentIconMap[type] ?? '';
@@ -15,8 +15,7 @@ export interface SysComItem {
 }
 
 /**
- * 左侧组件库数据：清单本体在 @free-code/components（与组件手册共用一份），
- * 这里只补编辑器要展示的图标。
+ * 左侧组件库数据：清单在 `@free-code/components`，这里只补图标。
  */
 const components: SysComItem[] = componentCatalog.map((group) => ({
   type: group.key,

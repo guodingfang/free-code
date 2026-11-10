@@ -16,9 +16,7 @@ import type { AiChatPlanState, AiChatReplanPayload } from '../../types';
 import { aiTokens } from '../styles';
 
 /**
- * 规划卡片：用户先评审后端给出的实施规划，确认后才生成页面。
- * 只允许改 section 的标题与意图（整份 Plan 会原样回传，后端 `confirm` 是整份覆盖）。
- * 生成开始后卡片自动收起成一行摘要——此时主内容是下方流式生成与结果，规划退居背景。
+ * 规划卡片：先评审规划再生成；只允许改标题与意图，确认是整份覆盖；生成开始后收起。
  */
 
 const spin = keyframes({ to: { transform: 'rotate(360deg)' } });
@@ -739,16 +737,28 @@ export default defineComponent({
                         <span class={fieldLabelCss}>数据绑定</span>
                         {section.source.dataBindings.map((binding, bindingIndex) => (
                           <div key={bindingIndex} class={metaLineCss}>
-                            <span class={metaKeyCss}>{binding.dataSourceCode || '未指定数据源'}</span>
+                            {binding.apiId ? <span class={metaKeyCss}>接口 {binding.apiId}</span> : null}
+                            {binding.dataSourceCode ? (
+                              <span class={metaKeyCss}>数据源 {binding.dataSourceCode}</span>
+                            ) : null}
+                            {!binding.apiId && !binding.dataSourceCode ? (
+                              <span class={`${tagCss} ${tagWarnCss}`}>未指定接口 / 数据源</span>
+                            ) : null}
                             {binding.fields?.length ? <span>字段 {binding.fields.join('、')}</span> : null}
                             {binding.dictTypes?.length ? <span>字典 {binding.dictTypes.join('、')}</span> : null}
                             {binding.variableCodes?.length ? (
                               <span>变量 {binding.variableCodes.join('、')}</span>
                             ) : null}
+                            {binding.metricCodes?.length ? <span>指标 {binding.metricCodes.join('、')}</span> : null}
                           </div>
                         ))}
                       </div>
-                    ) : null}
+                    ) : (
+                      <div class={metaLineCss}>
+                        <span class={`${tagCss} ${tagWarnCss}`}>缺少数据绑定</span>
+                        <span>该区域没有声明接口 / 字典 / 变量</span>
+                      </div>
+                    )}
 
                     {section.source.interactions?.length ? (
                       <ul class={listCss}>

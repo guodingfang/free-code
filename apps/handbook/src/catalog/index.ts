@@ -3,11 +3,8 @@ import type { ComponentConfig } from '@free-code/components';
 import { componentIconMap } from '@free-code/icons';
 
 /**
- * 手册的全部数据都从 @free-code/components 动态读取：
- * - 名称 / 分组：componentCatalog（与编辑器左侧组件库同一份清单）
- * - 运行时组件：componentRegistry（异步 loader，按需加载，不会把 echarts / vxe 拽进首屏）
- * - 配置与属性：configRegistry 的各组件 Schema
- * 这里不维护任何逐组件的文档文件，新增组件只要进注册表就会自动出现在手册里。
+ * 手册数据全部从 `@free-code/components` 读取（catalog / registry / configRegistry）；
+ * 新增组件进了注册表就自动出现。
  */
 export interface HandbookComponent {
   type: string;

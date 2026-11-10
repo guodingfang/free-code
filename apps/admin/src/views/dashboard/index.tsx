@@ -13,7 +13,7 @@ import {
   type DocumentItem,
   type MetricItem,
 } from '@/api';
-import { Page } from '@free-code/ui';
+import { Button, Page } from '@free-code/ui';
 import { useRouter } from 'vue-router';
 import RefreshCw from '~icons/lucide/refresh-cw';
 import LayoutDashboard from '~icons/lucide/layout-dashboard';
@@ -237,14 +237,14 @@ export default defineComponent({
                 </div>
               </div>
               <div class={heroActionsClass}>
-                <button type="button" class={refreshButtonClass} disabled={refreshing.value} onClick={load}>
+                <Button class={refreshButtonClass} disabled={refreshing.value} onClick={load}>
                   <RefreshCw class={cn('size-3.5', refreshing.value && 'animate-spin')} />
                   刷新
-                </button>
-                <button type="button" class={primaryButtonClass} onClick={() => router.push('/admin/pages')}>
+                </Button>
+                <Button type="primary" class={primaryButtonClass} onClick={() => router.push('/admin/pages')}>
                   <Plus class="size-3.5" />
                   新建页面
-                </button>
+                </Button>
               </div>
             </div>
           </header>

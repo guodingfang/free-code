@@ -39,6 +39,11 @@ export default defineComponent({
       type: Boolean,
       default: false,
     },
+    /** 是否显示格式化按钮；纯文本 / DSL 没有格式化 provider 时关掉，避免点了只弹提示 */
+    showFormat: {
+      type: Boolean,
+      default: true,
+    },
   },
   emits: ['update:modelValue'],
   setup: (props, { emit, expose }) => {
@@ -72,9 +77,9 @@ export default defineComponent({
 
     return () => (
       <div ref={editorContainer} class={[wrapClass, editorSizeClass(props.width, props.height)]}>
-        {props.expandable || !props.readOnly ? (
+        {props.expandable || (!props.readOnly && props.showFormat) ? (
           <div class={toolbarClass}>
-            {props.readOnly ? null : <FormatButton onFormat={handleFormat} />}
+            {props.readOnly || !props.showFormat ? null : <FormatButton onFormat={handleFormat} />}
             {props.expandable ? <ExpandButton onOpen={openDialog} /> : null}
           </div>
         ) : null}

@@ -23,12 +23,7 @@ export function useDataThemeChange() {
   }
 
   /**
-   * 侧栏只保留一套语义 token 皮肤（data-theme="light"）。
-   *
-   * pure-admin 原来的 8 套配色会在选色时同时改写 `--el-color-primary`，
-   * 与 @free-code/ui 的 tokenCatalog 抢同一个变量，导致按钮主色跟着侧栏变。
-   * 现在主色只由 themeState 从 catalog 注入，侧栏跟随 `--background-color` /
-   * `--foreground-color-*` 自动适配明暗。
+   * 侧栏只保留一套 token 皮肤；主色只由 themeState 从 catalog 注入，避免与侧栏抢 `--el-color-primary`。
    */
   function setLayoutThemeColor(_isClick = true) {
     layoutTheme.value.theme = 'light';

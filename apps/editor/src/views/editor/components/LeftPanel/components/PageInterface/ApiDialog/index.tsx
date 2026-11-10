@@ -25,12 +25,7 @@ import {
 } from './styles';
 
 /**
- * 数据源新增/编辑弹框。
- * - modelValue 控制显隐；data 为 null 时是「新增」，否则是「编辑」
- * - sourceType='api' 时：左侧分区导航（基础信息 / 入参 / Mock 数据 / 出参 / 拦截器 / VO·DTO 契约），
- *   右侧展示当前分区；各段为独立 FormList，保存时按序聚合校验、失败自动切到对应分区；
- *   其余类型为「基础信息 / 数据内容」两个分区
- * - 契约仅随接口源保存；reference（只读）时契约区展示「来自模块 · 只读」
+ * 数据源新增 / 编辑弹框：data 为 null 即新增；api 类型分六区，其余类型两区；契约仅接口源可存。
  */
 export default defineComponent({
   name: 'ApiDialog',

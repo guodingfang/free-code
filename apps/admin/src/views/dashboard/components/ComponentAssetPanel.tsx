@@ -53,8 +53,7 @@ const CATEGORY_FALLBACK_ICON: Record<ComponentCategory, string> = {
 };
 
 /**
- * 组件资产：先给三类组件的数量和占比，再按接口默认的 `updatedAt` 倒序展示最近维护。
- * 列表接口不认 `status` 过滤（见 docs/AI后端需求与场景开通清单.md §1.1），这里不展示启停口径，避免数字失真。
+ * 组件资产：三类数量占比 + 按 updatedAt 倒序的最近维护；列表不认 status 过滤，不展示启停口径。
  */
 export default defineComponent({
   name: 'DashboardComponentAssetPanel',

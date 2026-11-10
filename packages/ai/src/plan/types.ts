@@ -1,8 +1,5 @@
 /**
- * P1「先规划后生成」的数据结构，字段与 docs/P1前端配合说明.md 附录一致。
- *
- * 后端 Long 一律序列化成字符串（planId / chunkId），这里不做数值转换；
- * 顶层 `citations[].chunkId` 由模型原样输出，可能是字符串也可能是数字，比较前统一 String()。
+ * P1 规划数据结构；后端 Long 序列化为字符串，`citations[].chunkId` 比较前统一 String()。
  */
 
 export type PlanConfidence = 'high' | 'medium' | 'low';
@@ -14,10 +11,14 @@ export interface PagePlanComponent {
 }
 
 export interface PagePlanDataBinding {
+  /** 页面内联接口（来自参考页面）；与 dataSourceCode 可能只出现一个 */
+  apiId?: string;
+  /** 管理端数据源编码 */
   dataSourceCode?: string;
   fields?: string[];
   dictTypes?: string[];
   variableCodes?: string[];
+  metricCodes?: string[];
 }
 
 export interface PagePlanSection {

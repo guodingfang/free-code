@@ -30,9 +30,7 @@ export function useFlowOverview() {
   };
 
   /**
-   * 字段级数据映射保存：打开/重生成时的映射基线（payload.baseline）与当前编辑结果 diff，
-   * 只把真实改动（改字段 / 解绑清空）写回 pageStore.elementsMap 的 config.props 槽位字面量，
-   * 再翻转脏标记让顶栏保存可用。无改动则不落库、不脏化。
+   * 字段映射保存：与基线 diff，只把真实改动写回 config.props 槽位并置脏。
    */
   const handleDataMappingSave = (payload: { mode: string; nodes: any[]; edges: any[]; baseline: any[] }) => {
     const pageStore = usePageStore();

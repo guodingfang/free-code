@@ -269,10 +269,7 @@ export const containerCss = css({
     },
 
     /**
-     * 没有注册 `VxeLoading` 组件时（本项目只引了 vxe 的样式），vxe 会把 loading 插槽
-     * 渲染进这个退化容器：`display:block` 的全尺寸绝对定位壳，既没有居中也没有背景，
-     * 内容会贴在左上角。背景此时由 `.vxe-grid.is--loading::before` 提供，
-     * 这里只补居中与淡入，不再叠一层底色。
+     * 没注册 VxeLoading 时 vxe 会退化渲染：这里补居中与淡入，背景由 is--loading::before 提供。
      */
     '.vxe-loading--custom-wrapper': {
       backdropFilter: 'blur(2px)',

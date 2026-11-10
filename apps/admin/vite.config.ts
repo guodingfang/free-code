@@ -8,10 +8,7 @@ import Icons from 'unplugin-icons/vite';
 const DEFAULT_PROXY_TARGET = 'http://192.168.9.147:8080';
 
 /**
- * admin 管理端：统一走 createViteConfig。
- * tailwindcss() 只作用于 admin（CSS-first 配置见 src/style/tailwind.css）；
- * svgLoader() / Icons() 服务 pure-admin 布局；/api 代理到网关。
- * 编辑 / 预览用跨源绝对地址（editor 9538 / renderer 9540，见 VITE_EDITOR_URL / VITE_RENDERER_URL），无需单源化代理。
+ * admin 管理端：createViteConfig + tailwind / svg / Icons；/api 代理到网关，编辑 / 预览走跨源绝对地址。
  */
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, __dirname, '');
@@ -20,9 +17,7 @@ export default defineConfig(({ mode }) => {
     createViteConfig({
       dirname: __dirname,
       port: 9539,
-      // admin 的样式独立于 editor / renderer：不注入 `@free-code/ui` 的全局 SCSS。
-      // `@free-code/ui` 组件用的语义 token 由 ui 的 themeState 在运行时内联到 <html>
-      // （见 src/main.ts 的 useTheme() 调用），两端共用同一份 tokenCatalog。
+      // admin 样式独立：不注入 ui 的全局 SCSS；token 由 themeState 在运行时内联到 <html>。
       scssAdditionalData: false,
       server: {
         proxy: {
@@ -37,13 +32,16 @@ export default defineConfig(({ mode }) => {
     }),
     {
       /**
-       * monaco-editor 只在拦截器规则弹窗里按需加载（`@free-code/ui/src/CodeEditor` 深导入），
-       * 启动扫描未必能提前发现它。一旦被当成「运行中新增的依赖」，dev server 会在打开弹窗时
-       * 中途重跑预构建 —— monaco 体积大，这次重跑被打断（进程退出 / 休眠）就会留下
-       * `node_modules/.vite/deps_temp_*`，之后 monaco 的依赖请求永远 504，规则弹窗里的值编辑器
-       * 变成一块点不动的空白。写进 include 让它在启动时就预构建，与 editor 的做法保持一致。
+       * monaco 只在拦截器弹窗 / 公式编辑按需加载；写进 include 避免 dev 中途预构建留下 deps_temp 导致 504。
+       * md-editor-v3 同理：文档正文编辑器打开时才首次加载，提前预构建避免页面 reload。
+       *
+       * tailwindcss 必须排除：它的 JS 入口会 require @tailwindcss/oxide 的原生 .node，
+       * 一旦被预构建，Rolldown 会把二进制当文本读 →「stream did not contain valid UTF-8」。
        */
-      optimizeDeps: { include: ['monaco-editor'] },
+      optimizeDeps: {
+        include: ['monaco-editor', 'md-editor-v3'],
+        exclude: ['tailwindcss'],
+      },
     },
   );
 });

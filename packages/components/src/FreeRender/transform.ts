@@ -51,8 +51,7 @@ function applyMapTo(source: Record<string, any>, mapping: Record<string, string>
 }
 
 /**
- * 数组 → 键值字典：{ [item[keyField]]: item[valueField] }；valueField 留空取整行。
- * 无有效 key 的元素跳过；keyField 支持点号路径。
+ * 数组 → 字典 { key: valueField || 整行 }；无有效 key 跳过，keyField 支持点号路径。
  */
 function applyToDict(items: any[], keyField: string, valueField?: string): Record<string, any> {
   const result: Record<string, any> = {};
@@ -66,8 +65,7 @@ function applyToDict(items: any[], keyField: string, valueField?: string): Recor
 }
 
 /**
- * 对单个数据项应用一条逐项规则（数组逐项递归、单对象直接应用、非对象原样返回），
- * children 数组按同一规则递归；单项异常只 warn 并跳过。
+ * 对单个数据项应用一条规则；children 数组递归，单项异常只 warn 并跳过。
  */
 function applyItemRule(node: any, rule: ApiTransform, baseContext: Record<string, any>): any {
   if (node == null || typeof node !== 'object') return node;
@@ -102,9 +100,7 @@ function applyItemRule(node: any, rule: ApiTransform, baseContext: Record<string
 }
 
 /**
- * 执行转换管道（纯函数，不改动入参与 dataStore 原始数据）：
- * 多条按声明顺序串联，内部 cloneDeep；rename/setValue/mapTo 逐项并对 children 递归，
- * toDict 只对数组折叠；每条规则可选 `path` 作用于子路径。
+ * 执行转换管道（纯函数，不改入参 / 原始数据）；按声明顺序串联，内部 cloneDeep。
  */
 export function applyTransforms(
   data: any,

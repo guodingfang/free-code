@@ -8,8 +8,7 @@ const LEGACY_TOKENS_KEY = 'free-code:theme-tokens';
 const DARK_STORAGE_KEY = 'vueuse-color-scheme';
 
 /**
- * 主题状态单例：`html.dark` 类是暗色唯一事实来源（初始值先读 DOM 类，isDark 变化改写类，
- * 外部改类经 MutationObserver 同步回来）；token 覆盖走本地 reactive + localStorage。
+ * 主题状态单例：`html.dark` 是暗色唯一事实来源（DOM ↔ isDark 双向同步），token 覆盖走 reactive + localStorage。
  */
 const DARK_CLASS = 'dark';
 

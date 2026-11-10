@@ -2,8 +2,7 @@ import { createPlatformRequestClient } from '@free-code/utils';
 import { message } from '@/utils/message';
 
 /**
- * 平台接口请求客户端（admin）：与 editor / renderer 共用 `createPlatformRequestClient`，
- * 唯一差别是错误提示走本端 `message()`（pure-message 皮肤），而不是 ElMessage 默认样式。
+ * admin 请求客户端；与 editor / renderer 共用工厂，只有错误提示走本端 `message()`。
  */
 export const requestClient = createPlatformRequestClient({
   responseReturn: 'data',

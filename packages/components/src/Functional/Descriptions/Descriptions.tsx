@@ -12,8 +12,7 @@ const resolveSize = (size: any): 'small' | 'large' | undefined =>
 const displayValue = (value: any): string => (value === undefined || value === null ? '' : String(value));
 
 /**
- * 描述列表：条目来自面板配置，绑定数据源时按条目里的 field 从首行数据取值；
- * 没配条目则直接用首行的标量字段成项。
+ * 描述列表：条目可配 field 从首行取值；没配条目则用首行标量自动成项。
  */
 export default defineComponent<ComponentType & { componentRef: any }>({
   props: { ...BaseComponent.props },

@@ -3,8 +3,7 @@ import type { PropType } from 'vue';
 import { Dialog, JsonViewer } from '@free-code/ui';
 
 /**
- * 左侧面板数据项 JSON 预览弹窗（页面字典 / 页面变量 / 页面接口共用）。
- * JsonViewer 自带滚动，弹窗正文不再包一层滚动容器，避免出现双层滚动条。
+ * 数据项 JSON 预览弹窗；JsonViewer 自带滚动，正文不再包滚动容器。
  */
 export default defineComponent({
   name: 'DataPreviewDialog',

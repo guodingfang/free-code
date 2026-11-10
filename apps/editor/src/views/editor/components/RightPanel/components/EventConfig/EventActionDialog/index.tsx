@@ -6,13 +6,7 @@ import ActionTypeFields from './components/ActionTypeFields';
 import { useActionDraft } from './composables/useActionDraft';
 
 /**
- * 事件动作编辑弹框：单个动作的 type/apiId/args(message 的 type/content / 重置变量的 path) 编辑。
- * - modelValue 控制显隐；action 仅用于打开时初始化本地草稿，取消不落库
- * - 表单由 FormList（schema 驱动，随 type 动态变化）+ Dialog 封装
- * - 「调用接口」可额外配一组请求参数：**只覆盖本次事件调用**（同名参数优先），
- *   留空则完全使用页面接口弹窗「入参」Tab 里的接口级请求参数
- * - 「重置变量」用变量树多选：变量本身 = 重置整个变量，对象属性 = 只重置该属性，可一次选多项
- * - 保存重建 params 并通过 saved 事件回传父组件（由父组件写回 config.events）
+ * 事件动作弹框：只覆盖本次调用的参数；重置变量可选变量或属性；保存写回 config.events。
  */
 export default defineComponent({
   name: 'EventActionDialog',

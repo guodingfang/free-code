@@ -7,10 +7,7 @@ interface VariableState {
   definitions: PageVariable[];
   /** name → 当前值（全局变量默认值 + 表单字段运行时值） */
   values: Record<string, any>;
-  /**
-   * name → 重置基准（定义默认值的独立快照）。只由定义侧显式操作写入，
-   * 运行时写值永不碰它，故 resetPath 不会拿到被改脏的「最新值」。
-   */
+  /** 重置基准：只由定义侧写入，运行时写值不碰它，resetPath 才不会被改脏。 */
   defaults: Record<string, any>;
 }
 
@@ -42,10 +39,7 @@ export const useVariableStore = defineStore('variable', {
       delete this.defaults[name];
     },
 
-    /**
-     * 同步定义并把缺失的值补为默认值（幂等）。**不维护 defaults**：
-     * 基准只跟随定义来源的显式变更（page.ts 的调用点），漏接时 resetPath 回退 defaultValue。
-     */
+    /** 同步定义并补默认值（幂等）；不维护 defaults，基准只跟随定义侧显式变更。 */
     syncVariables(definitions: PageVariable[] | undefined) {
       this.definitions = definitions || [];
       (this.definitions || []).forEach((definition) => {
@@ -71,10 +65,7 @@ export const useVariableStore = defineStore('variable', {
       (this.definitions || []).forEach((definition) => this.resetPath(definition.name));
     },
 
-    /**
-     * 按路径重置（整变量或某个属性）。默认值优先取重置基准 defaults，
-     * 缺失才回退 definition.defaultValue —— 运行时写值可能已把定义改脏。
-     */
+    /** 按路径重置：优先用 defaults，缺失才回退 definition.defaultValue。 */
     resetPath(path: string | string[]) {
       const segments = (Array.isArray(path) ? path : String(path || '').split('.')).filter(Boolean);
       if (!segments.length) return;

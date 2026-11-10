@@ -1,8 +1,5 @@
 /**
- * 后端校验结果与前端本地校验结果的合并。
- *
- * 两边都要跑：后端只校验「结构 + 引用」，本地 `prepareAiPageSchema` 还会做页面模型归一化；
- * 任一边有 error 都不允许应用，`warnings` 只提示不阻塞。
+ * 后端与本地校验都要跑；任一 error 不允许应用，warnings 只提示不阻塞。
  */
 import type { AiChatIssue, AiChatValidation } from '../types';
 import type { AiStreamDone } from '../stream/types';

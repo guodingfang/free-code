@@ -1,6 +1,6 @@
 import type { ApiContract, ApiResponse } from '@free-code/types';
 import type { AxiosProgressEvent } from 'axios';
-import { ApiError, unwrap } from '@free-code/utils';
+import { ApiError, isApiResponse, unwrap } from '@free-code/utils';
 import { requestClient } from '@/api/request';
 import type { WirePage } from '../normalize';
 import { withTotal } from '../normalize';
@@ -291,6 +291,66 @@ export interface MetricWritePayload {
   status?: KnowledgeStatus;
 }
 
+export type MetricSuggestionStatus = 'pending' | 'created' | 'ignored';
+
+/** 文档正文里抽出的候选指标名：只是线索，创建后才会产生正式指标 */
+export interface MetricSuggestionVO {
+  id: string;
+  documentId: string;
+  documentTitle: string | null;
+  docVersion: number | null;
+  chunkId: string | null;
+  name: string;
+  unitHint: string | null;
+  definitionSnippet: string | null;
+  /** 0–1 的小数，不是百分数 */
+  confidence: number | null;
+  frequency: number | null;
+  status: MetricSuggestionStatus;
+  metricId: string | null;
+  createdAt: string | null;
+}
+
+export interface MetricSuggestionListDTO {
+  documentId?: string;
+  status?: MetricSuggestionStatus;
+  keyword?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface MetricSuggestionCreateDTO {
+  id: string;
+  code?: string;
+  name?: string;
+  unit?: string;
+  definition?: string;
+  calcMode?: KnowledgeCalcMode;
+  granularity?: KnowledgeGranularity;
+  dimensions?: string[];
+}
+
+export interface MetricSuggestionRebuildResult {
+  extracted: number;
+  created: number;
+  updated: number;
+  skipped: number;
+}
+
+/** 批量创建逐条处理，单条失败不影响其它；已创建的候选进 skipped */
+export interface MetricSuggestionBatchCreateResult {
+  created: Array<{ suggestionId: string; metricId: string; code: string; name: string }>;
+  skipped: Array<{ suggestionId: string; metricId: string | null; reason: string }>;
+  failed: Array<{ suggestionId: string; message: string }>;
+}
+
+/** 已创建指标的候选不能移除，批量时进 skipped */
+export interface MetricSuggestionBatchDeleteResult {
+  deleted: number;
+  skipped: string[];
+  failed: Array<{ suggestionId: string; message: string }>;
+}
+
 export interface SearchHit {
   chunkId: string;
   documentId: string;
@@ -558,29 +618,25 @@ export async function uploadDocumentApi(
   payload: DocumentUploadPayload,
   options: { onUploadProgress?: (event: AxiosProgressEvent) => void } = {},
 ) {
-  const formData = new FormData();
-  // part 名必须是 file；tags 是重复 part，不能拼成逗号串以外的 JSON
-  formData.append('file', payload.file);
-  const fields = {
-    documentId: payload.documentId,
-    title: payload.title,
-    moduleId: payload.moduleId,
-    docType: payload.docType,
-    sensitivity: payload.sensitivity,
-  };
-  for (const [key, value] of Object.entries(fields)) {
-    if (value != null && value !== '') formData.append(key, String(value));
-  }
-  for (const tag of payload.tags ?? []) formData.append('tags', tag);
-
-  // 实例默认带 JSON 的 Content-Type；axios 在浏览器对 FormData 会自动清掉它。
-  // 这里绝不能手写 multipart/form-data —— 缺 boundary 会被后端判成空文件。
+  // part 名必须是 file；tags 由 FileUploader 拆成重复 part
   return unwrapBody(
-    requestClient.post<ApiResponse<DocumentImportResult>>('/knowledge/documents/upload', formData, {
-      responseReturn: 'body',
-      timeout: UPLOAD_TIMEOUT,
-      onUploadProgress: options.onUploadProgress,
-    }),
+    requestClient.upload<ApiResponse<DocumentImportResult>>(
+      '/knowledge/documents/upload',
+      {
+        file: payload.file,
+        documentId: payload.documentId,
+        title: payload.title,
+        moduleId: payload.moduleId,
+        docType: payload.docType,
+        sensitivity: payload.sensitivity,
+        tags: payload.tags,
+      },
+      {
+        responseReturn: 'body',
+        timeout: UPLOAD_TIMEOUT,
+        onUploadProgress: options.onUploadProgress,
+      },
+    ),
   );
 }
 
@@ -661,6 +717,40 @@ export function getDocumentChunksApi(payload: {
   return requestClient
     .post<WirePage<DocumentChunk>>('/knowledge/documents/chunks', payload)
     .then((page) => withTotal(page));
+}
+
+/**
+ * 原文：该版本完整、规范的 Markdown（上传只保留转换结果，原始 PDF / DOCX 不落库）。
+ * 后端可能按 text/markdown 直出，也可能包成信封或对象，字段名未定时取最长的那段文本。
+ */
+function extractMarkdownText(raw: unknown, depth = 0): string {
+  if (typeof raw === 'string') return raw;
+  if (Array.isArray(raw)) {
+    return raw
+      .map((item) => extractMarkdownText(item, depth))
+      .filter(Boolean)
+      .join('\n');
+  }
+  if (!raw || typeof raw !== 'object' || depth > 3) return '';
+  const record = raw as Record<string, unknown>;
+  for (const key of ['contentMd', 'markdown', 'content', 'text', 'md', 'data']) {
+    const text = extractMarkdownText(record[key], depth + 1);
+    if (text) return text;
+  }
+  let longest = '';
+  for (const value of Object.values(record)) {
+    const text = typeof value === 'string' ? value : extractMarkdownText(value, depth + 1);
+    if (text.length > longest.length) longest = text;
+  }
+  return longest;
+}
+
+export async function getDocumentContentApi(payload: { documentId: string; version?: number }): Promise<string> {
+  const body = await requestClient.get<unknown>('/knowledge/documents/content', {
+    params: { id: payload.documentId, ...(payload.version != null ? { version: payload.version } : {}) },
+    responseReturn: 'body',
+  });
+  return extractMarkdownText(isApiResponse(body) ? unwrap<unknown>(body) : body);
 }
 
 export function searchKnowledgeApi(payload: SearchPayload) {
@@ -744,6 +834,42 @@ export function getMetricDetailApi(id: string) {
 
 export async function deleteMetricApi(id: string) {
   await requestClient.post('/knowledge/metrics/delete', { id });
+}
+
+export async function getMetricSuggestionListApi(query: MetricSuggestionListDTO) {
+  const page = await requestClient.post<WirePage<MetricSuggestionVO>>('/knowledge/metrics/suggestions/list', query);
+  return withTotal(page);
+}
+
+/** 创建出来固定是 draft 指标；重复创建同一候选后端幂等返回原结果 */
+export function createMetricFromSuggestionApi(payload: MetricSuggestionCreateDTO) {
+  return requestClient.post<MetricSuggestionVO>('/knowledge/metrics/suggestions/create', payload);
+}
+
+export function ignoreMetricSuggestionApi(id: string) {
+  return requestClient.post<MetricSuggestionVO>('/knowledge/metrics/suggestions/ignore', { id });
+}
+
+export function rebuildMetricSuggestionsApi(documentId: string, version?: number) {
+  return requestClient.post<MetricSuggestionRebuildResult>('/knowledge/metrics/suggestions/rebuild', {
+    documentId,
+    version,
+  });
+}
+
+/** 单次最多 50 个；后端逐条创建 draft 指标并自动关联来源文档 */
+export function batchCreateMetricsApi(ids: string[]) {
+  return requestClient.post<MetricSuggestionBatchCreateResult>('/knowledge/metrics/suggestions/batch-create', { ids });
+}
+
+/** 逻辑删除并加入抑制名单：同一文档重新抽取不会再生成同名候选 */
+export async function deleteMetricSuggestionApi(id: string) {
+  await requestClient.post('/knowledge/metrics/suggestions/delete', { id });
+}
+
+/** 单次最多 100 个；已创建指标的候选会被跳过 */
+export function batchDeleteMetricSuggestionsApi(ids: string[]) {
+  return requestClient.post<MetricSuggestionBatchDeleteResult>('/knowledge/metrics/suggestions/batch-delete', { ids });
 }
 
 export async function getLinksApi(query: LinkListQuery) {

@@ -1,9 +1,7 @@
 export type { ApiContract, ApiDefinition, ContractField, ContractParam, FieldOrigin } from '@free-code/types';
 
 /**
- * 组件字段级消费点（契约「消费反推」通道的扫描产物）。
- * 描述一个组件 config.props 里「存着源字段字面量」的槽位 —— 即页面真实消费了响应里的哪个字段。
- * 与 flow 的 data-mapping 字段级展开共用同一份扫描结果（flow 据此构造 MappingTarget 写回字面量）。
+ * 组件字段级消费点：props 里存源字段字面量的槽位，flow 的 data-mapping 共用。
  */
 export interface ConsumedPoint {
   /** 槽位当前写的源字段字面量 */

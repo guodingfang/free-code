@@ -3,7 +3,7 @@ import { computed, defineComponent } from 'vue';
 import { createId } from '@free-code/utils';
 import { useEditorStore, usePageStore } from '@free-code/store';
 import { findNodeById } from '@free-code/store/src/modules/editor/treeUtils';
-import { configRegistry } from '@free-code/components';
+import { configRegistry } from '@free-code/components/core';
 import type { ComItemType } from '@free-code/types';
 import { Button } from '@free-code/ui';
 

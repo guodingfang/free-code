@@ -9,9 +9,7 @@ const AI_PLAN_TIMEOUT = 120_000;
 export type { PagePlan, PagePlanDecisionResult, PagePlanRequest, PagePlanVO };
 
 /**
- * AI 助手非流接口（能力探测 / 会话 CRUD）。流式对话不在这里：它走 `@free-code/ai` 的
- * `streamAiChatEvents`（fetch + ReadableStream，axios 拿不到增量 chunk），两者共用同一 baseURL 与 token。
- * 路径不带 `/api`：`requestClient` 的 baseURL 已是 `VITE_BASE_URL`（默认 `/api`）。
+ * AI 非流接口；流式走 `@free-code/ai` 的 streamAiChatEvents（axios 拿不到增量 chunk）。
  */
 export namespace AiApi {
   export interface AiConfigScene {
@@ -99,8 +97,7 @@ export namespace AiApi {
 }
 
 /**
- * 能力探测：`enabled=false` 时入口禁用并展示 `reason`。
- * 返回 `null` = 成功但没有 data（按未启用处理，调用方给兜底文案）。
+ * 能力探测：enabled=false 时禁用入口；null = 成功但无 data，按未启用处理。
  */
 export async function getAiConfigApi(): Promise<AiApi.AiConfig | null> {
   const config = await requestClient.get<AiApi.AiConfig | null>('/ai/config');
@@ -140,8 +137,7 @@ export async function deleteAiConversationApi(conversationId: string): Promise<b
 }
 
 /**
- * P1 先规划后生成：同步拿结构化 Plan。
- * `signal` 用于聊天面板停止生成时中断这次请求。
+ * P1 规划：同步拿结构化 Plan；`signal` 用于停止生成时中断请求。
  */
 export function createPagePlanApi(payload: PagePlanRequest, signal?: AbortSignal): Promise<PagePlanVO> {
   return requestClient.post<PagePlanVO>('/ai/page/plan', payload, {

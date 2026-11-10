@@ -10,8 +10,8 @@ import type {
   StyleSet,
   StyleSetMode,
 } from '@free-code/types';
-import { FreeRender } from '@free-code/components';
-import type { ComponentLoader, ComponentConfig } from '@free-code/components';
+import { FreeRender } from '@free-code/components/core';
+import type { ComponentLoader, ComponentConfig } from '@free-code/components/core';
 import { ThemeProvider } from '@free-code/ui/src/Themes/ThemeProvider';
 import { usePageStore, useDictStore } from '@free-code/store';
 import { useRuntimeSort } from './runtime-sort/useRuntimeSort';

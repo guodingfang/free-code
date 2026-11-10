@@ -3,8 +3,10 @@
 import { bootTicket } from '@free-code/utils/bootTicket';
 import { createApp } from 'vue';
 import { createPinia } from 'pinia';
+import { isPreviewEnv } from '@free-code/types';
 import { bootstrapFromTicket, configureUserAuthApi } from '@free-code/store';
 import { dismissAppLoading } from '@free-code/utils';
+import { prefetchPageRuntime } from '@free-code/renderer/runtime';
 import { currentUserApi, exchangeTicketApi, loginApi, logoutApi, requestTicketApi } from '@/api';
 import App from './App';
 import router from './router';
@@ -31,6 +33,18 @@ document.documentElement.setAttribute('data-vxe-ui-theme', 'dark');
   const app = createApp(App);
   app.use(pinia).use(router);
   await bootstrapFromTicket(pinia, bootTicket);
+  // 与路由 chunk 下载并行取数：视图挂载后复用同一个 in-flight 请求（/home 不取页面数据）
+  if (!window.location.pathname.startsWith('/home')) {
+    const params = new URLSearchParams(window.location.search);
+    const envParam = params.get('env');
+    void prefetchPageRuntime({
+      pageId: params.get('pageId') ?? undefined,
+      pageEnv: isPreviewEnv(envParam) ? envParam : undefined,
+      themeModuleId: params.get('moduleId') ?? undefined,
+      fallbackToDemo: true,
+      trackVisit: true,
+    });
+  }
   app.mount('#app');
   void router
     .isReady()

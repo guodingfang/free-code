@@ -12,8 +12,7 @@ export const isPlainObject = (value: any): value is Record<string, any> =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
 
 /**
- * 变量树节点：根节点是变量本身，children 是它的对象属性（数组与非对象值不再下钻）。
- * value / label 都取完整点号路径（label 供选中回显与默认过滤，value 是真正落库的值）。
+ * 变量树：根是变量本身，children 是对象属性；value / label 都是完整路径。
  */
 export interface VariableTreeNode {
   value: string;

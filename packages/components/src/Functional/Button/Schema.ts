@@ -61,7 +61,7 @@ export default {
       disabled: false,
       loading: false,
     },
-    style: { backgroundColor: 'var(--background-color)' },
+    style: {},
   },
   events: [{ value: 'onClick', name: '点击事件' }],
 };

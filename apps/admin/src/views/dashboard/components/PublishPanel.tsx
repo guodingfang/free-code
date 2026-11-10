@@ -30,10 +30,7 @@ const DONUT_CIRCUMFERENCE = 2 * Math.PI * DONUT_RADIUS;
 const SEGMENT_GAP = 2;
 
 /**
- * 页面状态分布：三态数量均由列表接口按 status 过滤取 total（stats 的 pageCount 与列表对不上）。
- *
- * 环形图 + 图例：圆心直接给页面总数，比「一堆数字 + 细进度条」更像一个分布面板；
- * 图例行悬停时弱化其余环段，把颜色和状态对应起来。
+ * 页面状态分布：三态数量按 /pages/list status 过滤取 total；环形图 + 图例，悬停弱化其余段。
  */
 export default defineComponent({
   name: 'DashboardPublishPanel',

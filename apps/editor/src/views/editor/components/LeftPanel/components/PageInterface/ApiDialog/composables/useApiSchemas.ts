@@ -103,9 +103,7 @@ export function useApiSchemas(options: ApiSchemasOptions): ApiSchemasApi {
   });
 
   /**
-   * Tab② 出参：信封字段怎么解析。
-   * 「返回数据写入页面变量」是字段级映射（可多条），单独用 VariableWriteEditor 渲染，
-   * 不放进 FormList —— 每行有来源 / 变量 / 字段三个下拉，表单控件承载不了。
+   * 出参信封解析；变量写入是字段级多行映射，单独用 VariableWriteEditor 渲染。
    */
   const apiResponseSchema = computed<FormSchemaItem[]>(() => {
     const isReadonly = options.readonly();

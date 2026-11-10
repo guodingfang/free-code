@@ -161,8 +161,7 @@ export const ChipText = defineComponent({
 });
 
 /**
- * 多值标签组（模块归属、角色、维度）：空值可按页渲染成 info 标签或弱化文本；
- * `max` 用于窄列，超出部分折成「+N」，完整内容交给行详情。
+ * 多值标签组；`max` 用于窄列，超出折成「+N」。
  */
 export const TagList = defineComponent({
   name: 'AdminTagList',

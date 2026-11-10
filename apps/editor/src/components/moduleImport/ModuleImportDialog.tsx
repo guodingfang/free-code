@@ -19,8 +19,7 @@ import {
 import type { ModuleImportRow } from './types';
 
 /**
- * 「从模块导入」弹窗的公共骨架：模块选择 + 全选 + 逐项勾选与「引用 / 快照」模式。
- * 资源差异（名称/编码/标签、已引用判定、导入动作）由调用方通过 props 传入。
+ * 「从模块导入」公共骨架：模块选择 + 全选 + 逐项引用 / 快照；资源差异由 props 传入。
  */
 export default defineComponent({
   name: 'ModuleImportDialog',

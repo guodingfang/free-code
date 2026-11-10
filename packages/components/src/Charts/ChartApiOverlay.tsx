@@ -1,8 +1,7 @@
 import { defineComponent, type PropType } from 'vue';
 
 /**
- * 绑定数据源时的加载 / 错误覆盖层：图表在等待首屏请求或请求失败时给出可见反馈，
- * 否则空图与「没配数据」看起来一样。未绑定（state 为 null）时不渲染任何东西。
+ * 数据源加载 / 错误覆盖层；未绑定（state 为 null）时不渲染。
  */
 export default defineComponent({
   name: 'ChartApiOverlay',

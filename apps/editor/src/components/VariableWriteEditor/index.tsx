@@ -11,12 +11,7 @@ import { useVariableWrites } from './useVariableWrites';
 export { lastSegmentOf, leafPathsOf, variableShapePaths, variableSeedOf, resolveVariableWrites } from './helpers';
 
 /**
- * 「返回数据 → 页面变量」字段级映射编辑器。
- *
- * 一行 = 一条写入规则：`取返回值.路径` → `页面变量.字段`。
- * - 「取返回值」留空 = 整个 data；「变量内字段」留空 = 覆盖整个变量
- * - 选变量 / 选来源时按同名自动补一次另一侧（可再改）
- * - 「按同名补全」按所选变量默认值的字段结构批量生成行（如 obj.page / obj.pageSize）
+ * 字段级变量写入编辑器：一行一条规则，留空 = 整个 data / 整个变量；可按同名补全。
  */
 export default defineComponent({
   name: 'VariableWriteEditor',

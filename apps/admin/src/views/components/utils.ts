@@ -1,4 +1,4 @@
-import { componentCatalog, configRegistry } from '@free-code/components';
+import { componentCatalog, configRegistry } from '@free-code/components/core';
 import { componentIconMap } from '@free-code/icons';
 import { NO_CHILD_COMPONENT_TYPE } from '@free-code/types';
 import type { ComponentImportItem, ComponentVO } from '@free-code/types';
@@ -7,8 +7,7 @@ import type { ComponentImportItem, ComponentVO } from '@free-code/types';
 const ASSET_FALLBACK_ICONS: Record<string, string> = { composite: 'lucide:component', business: 'lucide:box' };
 
 /**
- * 列表 / 弹窗展示用图标：优先取库里的 `icon`，空值时回落到编辑器组件库的默认图标。
- * 后端还没返回 `icon` 的存量数据也能正常显示。
+ * 列表图标：库里的 icon 优先，空值回落编辑器默认图标（兼容存量无 icon 数据）。
  */
 export function resolveComponentIcon(component: Pick<ComponentVO, 'code' | 'type' | 'icon'>): string {
   if (component.icon) return component.icon;
@@ -19,8 +18,7 @@ export function resolveComponentIcon(component: Pick<ComponentVO, 'code' | 'type
 export const EXTRA_CHILD_TYPE_LABELS: Record<string, string> = { Composite: '组合组件' };
 
 /**
- * `childTypes` 后端是**扁平**的 string[]（允许拖入的子组件类型），不是按插槽分组的对象。
- * null / 空数组 = 不限制；只含哨兵 `NO_CHILD_COMPONENT_TYPE` = 禁止任何子组件。
+ * childTypes 是扁平 string[]；null / 空 = 不限制，仅含哨兵 = 禁止任何子组件。
  */
 export const childTypesSummary = (childTypes: string[] | null): string => {
   if (!childTypes || childTypes.length === 0) return '不限制';
@@ -30,8 +28,7 @@ export const childTypesSummary = (childTypes: string[] | null): string => {
 };
 
 /**
- * 系统组件以 `@free-code/components` 为唯一真值：catalog 给名称 / 分组，configRegistry 给整份 Schema。
- * 未注册或标记 disabled 的目录项（如尚未实现的 Modal）没有可用的描述符，跳过。
+ * 系统组件以 `@free-code/components` 为唯一真值；未注册或 disabled 的目录项跳过。
  */
 export function buildSystemComponentImportItems(): ComponentImportItem[] {
   const items: ComponentImportItem[] = [];

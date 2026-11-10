@@ -22,7 +22,7 @@ pnpm dev:handbook    # 组件说明手册
   码表与解包在 `packages/utils/src/apiEnvelope.ts`（`API_ERROR_MESSAGES` / `unwrap`）。
 - 真实后端是准生产环境：探测只读、`pageSize: 1`、凭据只从环境变量取，不要打印 token / 密码，不要发 AI chat 这类写请求。
 
-常见验证命令（ESLint 10 在本仓库不可用，别用 `pnpm lint`）：
+常见验证命令（`pnpm lint` 已可用，ESLint 10 flat config）：
 
 ```bash
 pnpm typecheck              # 全仓 vue-tsc
@@ -505,18 +505,16 @@ EP / vxe / Tailwind / 业务组件全部取同一组 CSS 变量。
 5. `apps/editor/src/views/editor/index.tsx` 与 `RightPanel/components/common/` —— 编辑器怎么组织面板。
 6. 配 `docs/` 下专题文档按需查阅（见下表）。
 
-| 想搞清楚                     | 看哪份                                      |
-| ---------------------------- | ------------------------------------------- |
-| 质量门禁、测试布局、注释规范 | `docs/quality-and-testing.md`               |
-| AI 流式契约与场景            | `docs/AI前端对接文档.md`                    |
-| 结构脚本语法                 | `docs/structure-script.md`                  |
-| 表格 / 图表数据加工          | `docs/dynamic-table-chart-structure.md`     |
-| 自动加载与请求参数           | `docs/datasource-autoload-params.md`        |
-| 接口写变量的规则             | `docs/api-variable-writes.md`               |
-| 组件注册表落库               | `docs/component-registry-db.md`             |
-| 样式集与设计 token           | `docs/style-sets-and-design-tokens.md`      |
-| 编辑器 UI 改造约定           | `docs/editor-ui-revamp-playbook.md`         |
-| 编辑器启动与后端引导         | `docs/editor-bootstrap-backend.md`          |
-| AI 后端待办与场景开通        | `docs/AI后端需求与场景开通清单.md`          |
-| 组件拆分重构计划             | `docs/component-splitting-refactor-plan.md` |
-| 新能源陕西样式集             | `docs/style-set-new-energy-shaanxi.md`      |
+| 想搞清楚                     | 看哪份                                 |
+| ---------------------------- | -------------------------------------- |
+| 当前代码全景与风险           | `docs/项目全景梳理.md`                 |
+| 质量门禁、测试布局、注释规范 | `docs/quality-and-testing.md`          |
+| AI 流式契约与场景            | `docs/AI前端对接文档.md`               |
+| 结构脚本语法                 | `docs/structure-script.md`             |
+| 自动加载与请求参数           | `docs/datasource-autoload-params.md`   |
+| 接口写变量的规则             | `docs/api-variable-writes.md`          |
+| 组件注册表落库               | `docs/component-registry-db.md`        |
+| 样式集与设计 token           | `docs/style-sets-and-design-tokens.md` |
+| 编辑器启动与后端引导         | `docs/editor-bootstrap-backend.md`     |
+| AI 后端待办与场景开通        | `docs/AI后端需求与场景开通清单.md`     |
+| 新能源陕西样式集             | `docs/style-set-new-energy-shaanxi.md` |

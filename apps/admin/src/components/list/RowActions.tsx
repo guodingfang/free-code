@@ -24,8 +24,7 @@ export interface RowAction {
 }
 
 /**
- * 行内操作组：统一按钮顺序、图标与间距。
- * 默认拦截冒泡：整行绑了点击打开详情时，点「删除」不应顺带再开一次详情。
+ * 行内操作组，默认拦截冒泡，避免点删除顺带打开详情。
  */
 export default defineComponent({
   name: 'AdminRowActions',

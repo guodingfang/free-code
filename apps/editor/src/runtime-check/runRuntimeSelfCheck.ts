@@ -13,8 +13,8 @@ import {
   selectRuntimeSelfCheckApiIds,
   selectRuntimeSelfCheckEvents,
 } from '@free-code/page-inspector';
-import { runActions } from '@free-code/components';
-import type { EventContext } from '@free-code/components';
+import { runActions } from '@free-code/components/core';
+import type { EventContext } from '@free-code/components/core';
 import {
   buildExpressionContext,
   resolveActiveEnv,
@@ -37,8 +37,7 @@ const RUNTIME_SELF_CHECK_ACTION_WAIT_MS = 10_000;
 /** 动作触发的接口结束后再观察这么久才继续（让写入 / 重渲染落定） */
 const RUNTIME_SELF_CHECK_ACTION_SETTLE_MS = 300;
 /**
- * 组件绑定的数据源在重挂载后这么久仍没有状态，就认定它不会触发（组件没渲染 / 数据源已删除），
- * 不再等它到超时。autoLoad 走队列，缺失仍按「跳过」汇报；组件绑定缺失同样只标跳过。
+ * 组件绑定数据源在重挂载后超时仍无状态，即认定不触发，按「跳过」汇报。
  */
 const RUNTIME_SELF_CHECK_BINDING_GRACE_MS = 1_500;
 
@@ -49,8 +48,7 @@ interface SettleResult {
 }
 
 /**
- * 每个 apiId 有状态且非 loading 后再静默 SETTLE_MS；始终没触发的由构建层标「未完成」。
- * `optionalApiIds`（组件绑定）允许在宽限期后缺席 —— 它们的加载由组件挂载触发，不经过队列。
+ * 每个 apiId 有状态且非 loading 后再等静默期；组件绑定允许宽限期后缺席。
  */
 async function waitForAutoLoadSettle(
   dataStore: ReturnType<typeof useDataStore>,
@@ -126,8 +124,7 @@ function buildSyntheticEvent(target: RuntimeSelfCheckEventTarget): Record<string
 }
 
 /**
- * 走真实事件执行器（runActions + 同一套表达式上下文）而非 DOM 点击：可获得单条动作失败粒度。
- * 写请求默认跳过，避免在准生产环境真的改数据。
+ * 走 runActions 而非 DOM 点击，才能拿到单条动作粒度；写请求默认跳过。
  */
 async function runEventTargets(
   dataStore: ReturnType<typeof useDataStore>,
@@ -202,8 +199,7 @@ async function runEventTargets(
 }
 
 /**
- * 在画布上真实跑一遍页面并生成报告：快照 → 重放 autoLoad 与组件绑定数据源 → 演练事件 → 汇报 → `finally` 复原。
- * 自检期间的接口失败不弹全局提示（`silentError`），原文已进报告。
+ * 在画布真实跑一遍：快照 → 重放 → 事件演练 → 报告 → `finally` 复原。
  */
 export async function runRuntimeSelfCheck(
   app: App,

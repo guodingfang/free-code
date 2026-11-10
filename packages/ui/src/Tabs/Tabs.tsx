@@ -18,9 +18,7 @@ interface Props extends Partial<TabsInstance['$props']> {
 }
 
 /**
- * 容器底色：Tabs 自己承担背景，不依赖父级容器。
- * editor / renderer / admin 的语义 token 都提供 `--background-color`（admin 见 src/style/tokens.scss），
- * 所以这里不需要各端再单独补背景；否则放在灰色底（如 admin 的 .main-container #f0f2f5）上会透出灰底。
+ * Tabs 自己承担容器底色，不依赖父级；三端 token 都提供 `--background-color`。
  */
 const tabsContainerClass = css({
   background: 'var(--background-color)',

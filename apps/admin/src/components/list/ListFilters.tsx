@@ -23,6 +23,9 @@ export interface ListFilterField {
   collapseTags?: boolean;
   /** 选中即查询（默认等「查询」按钮） */
   searchOnChange?: boolean;
+  /** select 远程搜索：输入时由调用方刷新 options（文档这类数据量大、不能全量拉取的下拉） */
+  remote?: boolean;
+  remoteMethod?: (keyword: string) => void;
 }
 
 /**
@@ -56,6 +59,8 @@ export default defineComponent({
               placeholder={field.placeholder}
               multiple={field.multiple}
               filterable={field.filterable}
+              remote={field.remote}
+              remoteMethod={field.remoteMethod}
               collapseTags={field.collapseTags}
               collapseTagsTooltip={field.collapseTags}
               onUpdate:modelValue={(value: any) => updateValue(field, value)}

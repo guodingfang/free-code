@@ -8,9 +8,7 @@ import Eye from '~icons/lucide/eye';
 import Activity from '~icons/lucide/activity';
 
 /**
- * 顶部指标卡。强调色走语义 token（primary 普通、success 已发布）。
- * ⚠️ 页面类数字不用 DashboardStatsVO 的 pageCount（实测与列表对不上），
- * 统一由 /pages/list 按 status 过滤取 total。
+ * 指标卡强调色走语义 token；页面数不用 DashboardStatsVO.pageCount，按 /pages/list status 过滤取 total。
  */
 export type StatKey = 'pageCount' | 'publishedCount' | 'templateCount' | 'userCount' | 'todayVisits' | 'totalVisits';
 

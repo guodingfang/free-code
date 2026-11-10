@@ -2,8 +2,7 @@ import { css } from '@emotion/css';
 import { FLOW_COLORS } from '../utils/flowColors';
 
 /**
- * 节点卡片共享样式：表面色底 + 1px 细边 + 左侧 3px 语义色条 + 图标块 + 标题行；宽度由调用方内联，
- * 高度按 ≈64px 估（buildPageOverview 的 COMPONENT_HEIGHT 依此推导），端口 8px 圆点 + 2px 色环。
+ * 节点卡片共享样式；高度按 ≈64px 估，端口 8px 圆点 + 2px 色环。
  */
 
 /** 稳定类名：Emotion 类名不可预测，弹窗样式表靠 `.flow-node-card` 命中 hover / 选中态 */

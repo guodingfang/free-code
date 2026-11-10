@@ -6,10 +6,7 @@ import LayoutSection from './components/LayoutSection';
 import TextSection from './components/TextSection';
 
 /**
- * 样式面板主体。
- *
- * 必须用 defineComponent 拿组件实例：`cssOpen` 是渲染期交互状态，
- * 若沿用普通函数组件，每次重渲染都会重新 `ref(false)`，点击后立刻被重置回收起。
+ * 必须用 defineComponent 拿实例：`cssOpen` 是渲染期状态，普通函数组件每次重渲染会重置。
  */
 export default defineComponent({
   name: 'StyleRender',

@@ -7,9 +7,7 @@ import { confirmRuntimeSelfCheck } from './confirm';
 import { runRuntimeSelfCheck } from './runRuntimeSelfCheck';
 
 /**
- * 运行时自检的编辑器侧入口：确认 → 运行 → 保存报告。
- *
- * 报告用 `shallowRef`：它只整体替换、不需要深层响应式（里面是几百条普通对象）。
+ * 自检编辑器侧入口：确认 → 运行 → 保存报告；报告用 `shallowRef`，只整体替换。
  */
 export function useRuntimeSelfCheck(app: App | null | undefined) {
   const pageStore = usePageStore();

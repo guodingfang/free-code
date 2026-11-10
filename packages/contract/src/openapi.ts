@@ -2,10 +2,7 @@ import type { ApiContract, ApiDefinition, ContractField, ContractParam } from '@
 import { inferRequestParams } from './merge';
 
 /**
- * OpenAPI 3.0 生成：把数据源出入参契约映射到 paths 下的 operation（纯函数，无 UI 依赖）。
- * contract.requestParams（缺省回退 params 推断）→ parameters；requestBody → requestBody；
- * responseData / responseIsArray / pagination → 200 信封 data 区；result 缺省 { code, data, message }；
- * sourceType !== 'api' 跳过（无 HTTP path）。
+ * OpenAPI 3.0 生成：参数 / 请求体 / 响应信封映射到 operation；非 api 源跳过。
  */
 
 /** JSON Schema（Draft-07 子集）节点，导出用宽松类型 */
@@ -137,9 +134,7 @@ function operationOf(apiId: string, definition: ApiDefinition, apiPrefix?: strin
 }
 
 /**
- * 页面 apis → OpenAPI 3.0 文档。
- * @param apis  页面级数据源字典（usePageStore.apis）
- * @param options env/标题/公共前缀；env 命中时该 api 若配了 testApi/preApi/prdApi 则以其为端点
+ * 页面 apis → OpenAPI 文档；env 命中时优先 testApi / preApi / prdApi。
  */
 export function buildOpenApi3(
   apis: Record<string, ApiDefinition> | undefined,

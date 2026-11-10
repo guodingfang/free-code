@@ -3,12 +3,12 @@ import type { PropType } from 'vue';
 import { ElRadioButton, ElRadioGroup } from 'element-plus';
 import type { PageEnv } from '@free-code/types';
 import { PAGE_ENVS, PAGE_ENV_LABELS } from '@free-code/types';
-import { Button, Dialog } from '@free-code/ui';
+import { Button } from '@free-code/ui/src/General';
+import { Dialog } from '@free-code/ui/src/Dialog';
 import type { PublishEnvPointer } from '../usePageActions';
 
 /**
- * 发布弹窗：发布 = 生成新版本并把**一个**环境指针指过去，所以必须先选目标环境。
- * 服务端 `publish(env=x)` 不会同步其它环境，弹窗要把「其它环境保持当前版本」写清楚。
+ * 发布 = 生成新版本并把一个环境指针指过去；服务端不会同步其它环境，弹窗要写清楚。
  */
 export default defineComponent({
   name: 'EditorPublishDialog',

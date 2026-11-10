@@ -1,6 +1,6 @@
 import { computed, defineComponent, nextTick, onBeforeUnmount, ref, watch, type PropType } from 'vue';
 import { ElInput, ElPopover } from 'element-plus';
-import { Button, IconButton } from '@free-code/ui';
+import { Button, IconButton } from '@free-code/ui/src/General';
 import { Check, Sparkles, Square, X } from '@free-code/icons';
 import type { AiSceneRule } from '../scenes';
 import type { AiDraftParser } from '../drafts/types';
@@ -73,10 +73,7 @@ const POPPER_STYLE = {
 } as const;
 
 /**
- * 轻量助手：贴着当前内容的「描述 → 流式生成 → 预览 → 应用」。
- *
- * 与 AI 助手（多轮对话）区分：不承接会话历史，只处理当前面板/当前字段的这一次生成。
- * 结果渲染可用 `result` 插槽替换（诊断、样式预览这类结构化展示）。
+ * 轻量助手：描述 → 流式生成 → 预览 → 应用；不承接会话历史，只处理当前字段这一次生成。
  */
 export default defineComponent({
   name: 'AiInlineAssistant',
@@ -160,13 +157,8 @@ export default defineComponent({
     };
 
     /**
-     * 鼠标移出不关，点面板外的其他内容才收起（与编辑器的主题设置气泡一致）。
-     *
-     * 这里不走 Element Plus 的 ClickOutside / `update:visible`：气泡是虚拟触发 + persistent，
-     * EP 的关闭链路会在关闭动画结束、以及 hideAfter 延迟计时器到点后各补发一次
-     * `update:visible(false)`。用户重新打开后，这条迟到的关闭信号会把刚打开的面板又收掉（闪退）。
-     * 所以 `visible` 只由 modelValue 驱动（EP 按受控模式处理，内部触发器与 ClickOutside 全部失效），
-     * 关闭判定自己做。
+     * 不走 EP 的 ClickOutside / `update:visible`：迟到的关闭信号会把刚打开的面板收掉。
+     * `visible` 只由 modelValue 驱动，关闭判定自己做。
      */
     let stopOutside: (() => void) | null = null;
 

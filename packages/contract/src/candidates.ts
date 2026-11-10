@@ -2,9 +2,7 @@ import type { ApiDefinition } from '@free-code/types';
 import { candidateKeysOfApi, findRowContainer } from './sample';
 
 /**
- * data-mapping 候选源字段（契约优先、样例兜底）：
- * - 有 contract.responseData → 出参行字段（行容器 items）+ 顶层标量（total 等）作为候选；
- * - 无契约 → 退回样例推断（与第一阶段行为一致）。
+ * data-mapping 候选：契约优先（行字段 + 顶层标量），无契约退回样例推断。
  */
 export function contractCandidatesOf(definition: ApiDefinition | undefined, liveData?: unknown): string[] {
   const contract = definition?.contract;

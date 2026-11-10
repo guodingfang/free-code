@@ -2,6 +2,7 @@
  * 组件配置和属性值
  */
 import { FormType } from '@free-code/types';
+import { containerStyle } from '../../defaults/style';
 
 export default {
   // 组件属性配置JSON
@@ -55,7 +56,7 @@ export default {
       showSlotHeader: true,
       contentGap: 0,
     },
-    style: { backgroundColor: 'var(--background-color)' },
+    style: containerStyle(),
     events: [],
     api: {},
     source: '',

@@ -103,7 +103,7 @@ export default {
       disabled: false,
       tip: '',
     },
-    style: {},
+    style: { width: '360px' },
     events: [],
   },
   events: [{ value: 'onChange', name: '文件变更事件' }],

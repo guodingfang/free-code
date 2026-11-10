@@ -95,9 +95,7 @@ export default defineComponent({
       });
 
     /**
-     * 开关保存。注意：ElSwitch 的 change 不是"只有点击才发"——modelValue 不是严格布尔时，
-     * 它在挂载阶段就会自己 emit 一次 change，于是这行会在**进入页面时**被批量调用。
-     * 所以 visible 必须在数据入口归一化成布尔（见 api/menu.ts 的 toMenuItem），别在这里兜底。
+     * ElSwitch 在 modelValue 非严格布尔时挂载即 emit change；visible 必须在 api 入口归一成布尔。
      */
     const toggleVisible = async (row: MenuItem) => {
       try {
@@ -110,8 +108,7 @@ export default defineComponent({
     };
 
     /**
-     * 拖拽排序：vxe 在 treeConfig.transform 下已经把行（含 parentId）移动到新位置，
-     * 这里按新树把受影响的两个父级下的同级 sort 重新编号 1..n 再落库。
+     * 拖拽排序：vxe 已移动行，这里按新树重编号两个父级下的 sort。
      */
     const handleRowDragend = async ({ dragRow }: { dragRow: MenuTreeNode }) => {
       const tree: MenuTreeNode[] = tableRef.value?.getFullData?.() ?? [];

@@ -1,3 +1,5 @@
+import { cardStyle } from '../../defaults/style';
+
 export default {
   attrs: [
     { type: 'Title', label: '基础配置', key: 'basic' },
@@ -46,14 +48,7 @@ export default {
       showSlotHeader: true,
       showSlotFooter: false,
     },
-    style: {
-      padding: '20px',
-      borderRadius: '10px',
-      borderWidth: '1px',
-      borderStyle: 'solid',
-      borderColor: 'var(--el-border-color-light)',
-      backgroundColor: 'var(--background-color)',
-    },
+    style: cardStyle(),
     events: [],
     api: {},
     source: '',

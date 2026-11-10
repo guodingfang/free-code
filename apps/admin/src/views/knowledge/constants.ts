@@ -4,10 +4,12 @@ import type {
   KnowledgeChunkType,
   KnowledgeDocType,
   KnowledgeGranularity,
+  KnowledgeSearchMode,
   KnowledgeSensitivity,
   KnowledgeStatus,
   MetricEnv,
   MetricLinkType,
+  MetricSuggestionStatus,
   PageLinkType,
 } from '@/api';
 
@@ -113,6 +115,11 @@ export const CHUNK_TYPE_TAG: Record<KnowledgeChunkType, TagType> = {
 
 export const CHUNK_TYPE_OPTIONS = Object.entries(CHUNK_TYPE_LABEL).map(([value, label]) => ({ value, label }));
 
+export const SEARCH_MODE_LABEL: Record<KnowledgeSearchMode, string> = {
+  keyword: '关键词',
+  hybrid: '混合',
+};
+
 /** 切块向量化状态：done 是常态，界面上只给异常态加标记 */
 export const EMBEDDING_CHUNK_STATUS_LABEL: Record<string, string> = {
   pending: '未向量化',
@@ -135,6 +142,14 @@ export const CALC_MODE_LABEL: Record<KnowledgeCalcMode, string> = {
 };
 
 export const CALC_MODE_OPTIONS = Object.entries(CALC_MODE_LABEL).map(([value, label]) => ({ value, label }));
+
+export const CALC_MODE_DESCRIPTION: Record<KnowledgeCalcMode, string> = {
+  remote: '绑定数据源，按字段映射从接口取数',
+  local: '在平台内按公式 / 取值引用计算',
+  metric_service: '调用外部指标服务获取数值',
+};
+
+export const METRIC_FORMULA_MAX_LENGTH = 5000;
 
 export const GRANULARITY_LABEL: Record<KnowledgeGranularity, string> = {
   day: '日',
@@ -210,6 +225,42 @@ export const metricColumns: ITableColumn[] = [
   { field: 'updatedAt', title: '更新时间', width: 140, slots: { default: 'updatedAt' } },
   { field: 'action', title: '操作', width: 200, fixed: 'right', slots: { default: 'action' } },
 ];
+
+export const METRIC_SUGGESTION_STATUS_LABEL: Record<MetricSuggestionStatus, string> = {
+  pending: '待建',
+  created: '已创建',
+  ignored: '已忽略',
+};
+
+export const METRIC_SUGGESTION_STATUS_TAG: Record<MetricSuggestionStatus, TagType> = {
+  pending: 'warning',
+  created: 'success',
+  ignored: 'info',
+};
+
+/** 后端缺省只看 pending，created / ignored 需要显式切换 */
+export const METRIC_SUGGESTION_STATUS_OPTIONS = (
+  Object.keys(METRIC_SUGGESTION_STATUS_LABEL) as MetricSuggestionStatus[]
+).map((value) => ({ value, label: METRIC_SUGGESTION_STATUS_LABEL[value] }));
+
+export const metricSuggestionColumns: ITableColumn[] = [
+  { field: 'name', title: '候选指标', minWidth: 220, align: 'left', slots: { default: 'name' } },
+  { field: 'documentTitle', title: '来源文档', minWidth: 200, align: 'left', slots: { default: 'documentTitle' } },
+  { field: 'definitionSnippet', title: '证据', minWidth: 320, align: 'left', slots: { default: 'evidence' } },
+  { field: 'confidence', title: '置信度', width: 150, slots: { default: 'confidence' } },
+  { field: 'frequency', title: '出现次数', width: 88, align: 'right', slots: { default: 'frequency' } },
+  { field: 'status', title: '状态', width: 80, slots: { default: 'status' } },
+  { field: 'createdAt', title: '抽取时间', width: 140, slots: { default: 'createdAt' } },
+  { field: 'action', title: '操作', width: 210, fixed: 'right', slots: { default: 'action' } },
+];
+
+/** 置信度分档：高 / 中 / 低（≥0.85 / 0.70–0.85 / <0.70） */
+export function metricConfidenceLevel(confidence: number | null | undefined) {
+  if (typeof confidence !== 'number') return null;
+  if (confidence >= 0.85) return { label: '高', type: 'success' as const, fillClass: 'bg-success' };
+  if (confidence >= 0.7) return { label: '中', type: 'warning' as const, fillClass: 'bg-warning' };
+  return { label: '低', type: 'danger' as const, fillClass: 'bg-danger' };
+}
 
 export const JOB_STATUS_LABEL: Record<string, string> = {
   running: '运行中',

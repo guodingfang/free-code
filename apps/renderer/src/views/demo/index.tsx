@@ -2,7 +2,8 @@ import { computed, defineComponent, onMounted, ref } from 'vue';
 import { css } from '@emotion/css';
 import { useRoute } from 'vue-router';
 import { RendererRoot } from '@free-code/renderer';
-import { darkTokens, lightTokens, useTheme } from '@free-code/ui';
+import { darkTokens, lightTokens } from '@free-code/ui/src/Themes/tokenCatalog';
+import { useTheme } from '@free-code/ui/src/Themes/themeState';
 import {
   pickStyleSetIdForMode,
   isPreviewEnv,
@@ -12,7 +13,7 @@ import {
   type StyleSet,
 } from '@free-code/types';
 import { dismissAppLoading } from '@free-code/utils';
-import { loadPageRuntime } from '@free-code/renderer/runtime';
+import { takePageRuntime } from '@free-code/renderer/runtime';
 
 export default defineComponent({
   setup() {
@@ -20,6 +21,7 @@ export default defineComponent({
     const page = ref<PageSchema | null>(null);
     const pageModule = ref<ModuleItem | null>(null);
     const loadErrorCode = ref<number | undefined>();
+    const loading = ref(true);
 
     const requestedEnv = computed<PreviewEnv | undefined>(() =>
       isPreviewEnv(route.query.env) ? route.query.env : undefined,
@@ -41,8 +43,10 @@ export default defineComponent({
     });
 
     onMounted(async () => {
+      // 请求已在 main.ts 提前发起；这里只收 loading，避免整页遮罩等到数据回来
+      dismissAppLoading();
       try {
-        const runtime = await loadPageRuntime({
+        const runtime = await takePageRuntime({
           pageId: route.query.pageId as string | undefined,
           pageEnv: requestedEnv.value,
           themeModuleId: route.query.moduleId as string | undefined,
@@ -55,16 +59,17 @@ export default defineComponent({
         pageStyleSetIds.value = runtime.pageStyleSetIds;
         loadErrorCode.value = runtime.publishedErrorCode;
       } finally {
-        dismissAppLoading();
+        loading.value = false;
       }
     });
 
     return () => {
       const currentPage = page.value;
       if (!currentPage) {
+        const emptyText = loadNotice.value || (loading.value ? '页面加载中…' : '');
         return (
           <div class={css({ width: '100%', height: '100%' })}>
-            {loadNotice.value ? (
+            {emptyText ? (
               <div
                 class={css({
                   display: 'flex',
@@ -76,7 +81,7 @@ export default defineComponent({
                   color: 'var(--foreground-secondary, #909399)',
                 })}
               >
-                {loadNotice.value}
+                {emptyText}
               </div>
             ) : null}
           </div>

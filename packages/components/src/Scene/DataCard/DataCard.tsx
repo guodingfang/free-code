@@ -5,10 +5,7 @@ import { BaseComponent } from '../../Abstract';
 import { readField } from '../shared/fieldAccess';
 
 /**
- * 数据卡片：左侧图标 + 右侧「标签 / 数值」行。 * 数据来源两种：
- * - 未绑数据源：使用面板配置的 dataList
- * - 绑定数据源（config.api）：从接口数据按 dataField 取数组，再用 labelField / valueField
- *   把每条记录映射成一行（对齐 TablePro / ChartPro 的「保留结构，API 填数」）
+ * 数据卡片：未绑数据源用 dataList，绑定后按 dataField + labelField / valueField 映射。
  */
 
 /** 数值展示：0 / false 正常展示，仅空值回落 '--' */

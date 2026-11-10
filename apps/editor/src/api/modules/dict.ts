@@ -5,8 +5,7 @@ import { toNumber, toStringArray, toStringIds, withTotal } from '../normalize';
 
 export namespace DictApi {
   /**
-   * 后端 PgDict（与 admin 同一份快照）：`id` / `moduleIds[]` 是 integer，属性面板要与页面 moduleId 同型比较；
-   * `items` 是 Map<String,String>，`sort` 读回要转。字典与模块多对多，**空数组 = 全局字典**。
+   * PgDictWire 与 admin 同快照：id / moduleIds 是 integer，items 是 Map<String,String>，空 moduleIds = 全局。
    */
   export interface PgDict {
     id: string;
@@ -22,8 +21,7 @@ export namespace DictApi {
 }
 
 /**
- * wire 的 `Map<String,String>` → 域类型 `DictEntry`：`sort` 取回数字。
- * `ext` 不还原 —— 后端存的是字符串映射，一个对象进去出不来（写了也是假数据）。
+ * Map → DictEntry 并还原 sort；ext 不还原（后端存字符串映射，对象进去出不来）。
  */
 function toDictEntry(raw: Record<string, string>): DictEntry {
   const entry: DictEntry = { code: String(raw.code ?? ''), label: String(raw.label ?? '') };
@@ -33,8 +31,7 @@ function toDictEntry(raw: Record<string, string>): DictEntry {
 }
 
 /**
- * PgDict → 域类型 DictItem：id / moduleIds 转 string，items 收口。
- * `moduleIds` 缺失时给空数组（不是 `null`）：编辑器按「空数组 = 全局字典」分流，与 admin 同口径。
+ * PgDict → DictItem：id / moduleIds 转 string，moduleIds 缺失给 []（空数组 = 全局）。
  */
 function toDictItem(dict: DictApi.PgDict): DictItem {
   return {
@@ -45,9 +42,7 @@ function toDictItem(dict: DictApi.PgDict): DictItem {
 }
 
 /**
- * 编辑器侧字典列表（供属性面板「字典」绑定来源选择 dictType）。
- * 传 moduleId 时查关联该模块的字典；不传就干脆不送 moduleIds（后端对空 moduleIds 不加模块条件）。
- * 取不到时给空列表。
+ * 编辑器侧字典列表；不传 moduleId 就不送 moduleIds，取不到给空列表。
  */
 export async function getDictListApi(moduleId?: string | null): Promise<DictListResult> {
   const page = await requestClient.post<WirePage<DictApi.PgDict> | null>('/dicts/list', {

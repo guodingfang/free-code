@@ -3,9 +3,7 @@ import type { PageMeta } from '@free-code/types';
 const KEY_PREFIX = 'free-code:admin:page-meta:';
 
 /**
- * 列表 → 详情的元信息摆渡：`POST /pages/list` 是唯一带 status / version / author 的页面元信息来源，
- * 没有按 id 查元信息的端点。列表点「配置」时把整行存进 sessionStorage，详情页读取即可；
- * 直接打开详情链接时读不到，由 detail composable 退回列表首屏查找。
+ * 列表 → 详情的元信息摆渡：列表缓存整行进 sessionStorage；直连详情时退回列表首屏查找。
  */
 export function rememberPageMeta(meta: PageMeta): void {
   try {

@@ -39,9 +39,13 @@ export default {
       inline: true,
     },
     style: {
-      padding: '20px',
+      boxSizing: 'border-box',
+      padding: 'var(--spacing-lg)',
+      borderRadius: 'var(--border-radius)',
+      borderWidth: '1px',
+      borderStyle: 'solid',
+      borderColor: 'var(--border-color-light)',
       backgroundColor: 'var(--background-color)',
-      borderRadius: '4px',
     },
   },
   events: [

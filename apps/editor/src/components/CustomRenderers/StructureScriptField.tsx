@@ -1,6 +1,6 @@
 import { computed, defineComponent, type PropType } from 'vue';
 import { StructureScriptEditor } from '@free-code/ui';
-import { extractRows, resolveConfig } from '@free-code/components';
+import { extractRows, resolveConfig } from '@free-code/components/core';
 import { buildExpressionContext, useDataStore, useEditorStore } from '@free-code/store';
 import type { StructureScriptContext } from '@free-code/utils';
 import { useApiResponseFields } from '@/composables/useApiResponseFields';
@@ -15,9 +15,7 @@ const HINT_OF: Record<Target, string> = {
 };
 
 /**
- * 「结构脚本」编辑器适配层：展示交互在 ui 的 StructureScriptEditor，
- * 这里只做 ui 不该知道的两件事 —— 算试运行上下文（与运行时同口径）、
- * 把保存结果写回 `columnsScript / gridsScript`。
+ * 结构脚本适配层：算试运行上下文（与运行时同口径）+ 把结果写回脚本字段。
  */
 export default defineComponent({
   name: 'StructureScriptField',
@@ -41,9 +39,7 @@ export default defineComponent({
     const scriptEnabled = computed(() => props.formData?.[enabledKey.value] !== false);
 
     /**
-     * 试运行用的 props：把脚本键清空后走一遍运行时解析链（数据注入 / sourceField / transforms /
-     * 表达式 / 属性绑定都会生效），拿到与画布一致的 props。resolveConfig 内部 cloneDeep，
-     * 脚本改它不会碰到页面数据。
+     * 试运行时清空脚本键后走完整 resolveConfig（内部 cloneDeep），拿到与画布一致的 props。
      */
     const resolvedProps = computed<Record<string, any>>(() => {
       const element = editorStore.selectElementMap;

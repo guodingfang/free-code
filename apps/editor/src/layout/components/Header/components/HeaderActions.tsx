@@ -2,7 +2,7 @@ import { defineComponent } from 'vue';
 import type { PropType } from 'vue';
 import { ElDropdown, ElDropdownItem, ElDropdownMenu, ElTooltip } from 'element-plus';
 import { ChevronDown, Eye, Palette, Rocket, Save, Sparkles } from '@free-code/icons';
-import { Button, IconButton } from '@free-code/ui';
+import { Button, IconButton } from '@free-code/ui/src/General';
 import { ThemesPopover } from '@free-code/ui/src/Themes';
 import { PREVIEW_ENV_LABELS, PREVIEW_ENVS } from '@free-code/types';
 import type { PreviewEnv } from '@free-code/types';

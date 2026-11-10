@@ -7,12 +7,7 @@ import { aiAssistantPrompts, aiAssistantWelcome } from '../prompts';
 import { useAiAssistant, type AiChatExpose } from './useAiAssistant';
 import { useAiConversations } from './useAiConversations';
 
-/** AI 对话包体量不小（vue-element-plus-x），按需加载：
- * 弹框首次打开时才 import，不拖慢编辑器首屏。
- *
- * loading / error 组件不能省：defineAsyncComponent 默认在加载失败时只渲染一个注释节点，
- * 弹框正文就是一片空白——看不出是「还没加载」还是「加载挂了」。
- */
+/** AI 对话包按需加载（首次打开才 import）；loading / error 组件不能省，否则空白看不出是没加载还是挂了。 */
 const AiChatLoading = defineComponent({
   name: 'AiChatLoading',
   setup() {

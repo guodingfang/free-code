@@ -19,8 +19,7 @@ import {
 const warnedTypes = new Set<string>();
 
 /**
- * 核心渲染引擎：递归渲染 elements 树，Editor / Renderer 共用。
- * 组件走 type → 异步 loader 注册表（echarts/vxe 等重依赖按需拆 chunk）；可经 registry prop 注入覆盖。
+ * 核心渲染引擎：递归渲染 elements 树，Editor / Renderer 共用；组件走 type → 异步 loader。
  */
 export default defineComponent({
   props: {

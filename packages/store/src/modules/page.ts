@@ -47,19 +47,13 @@ export interface PageState {
 /** 本页写入 dictStore 的本地/快照字典 key；不能进 state（换页时据此清理，避免残留） */
 const localDictTypes = new Set<string>();
 
-/**
- * 已成功拉取过 `/modules/detail` 的模块。
- * 不能靠字段是否存在判断：模块没有拦截器时字段就是 undefined，会每次重复请求。
- */
+/** 已成功拉取过 `/modules/detail` 的模块；不能靠字段存在判断（无拦截器时字段就是 undefined）。 */
 const moduleContextLoaded = new Set<string>();
 
 /** 模块名称缓存：预拉详情与 setPageData 先后顺序无关 */
 const moduleNames = new Map<string, string | null>();
 
-/**
- * 按 moduleId 缓存模块关联的有序样式集 id。
- * 刻意不放进 `PageState`：保存序列化 `$state` 会把它写进页面 schema。
- */
+/** 按 moduleId 缓存有序样式集 id；不放进 PageState，否则保存序列化会写进 schema。 */
 const moduleStyleSetIdsByModule = shallowRef<Record<string, string[]>>({});
 
 /** 在途的模块详情请求（按 moduleId 去重）；不缓存结果，结算即删 */
@@ -99,10 +93,7 @@ export const usePageStore = defineStore('page', {
     },
   },
   actions: {
-    /**
-     * 运行时渲染器同步页面结构：与 setPageData 不同，不解析引用、不播种变量、不排队自动加载。
-     * 传同一份对象引用，不复制、不归一，组件写回时上游数据与渲染结果才会一起更新。
-     */
+    /** 运行时同步结构：不解析引用、不播种变量、不排队；传引用而非拷贝，组件写回才能带动上游。 */
     setElements(elements: ComItemType[], elementsMap: { [key: string]: ComponentEntryType }) {
       this.elements = elements;
       this.elementsMap = elementsMap;
@@ -111,13 +102,11 @@ export const usePageStore = defineStore('page', {
     setPageData(data: any) {
       this.pageId = data.pageId;
       this.pageName = data.pageName;
-      // 页面详情只提供归属关系（moduleId）；模块名称 / 拦截器 / 环境配置一律走 modules/detail
-      // （见 refreshModuleContext），名字没缓存时先留空，由 _resolveReferences 补拉后回填。
+      // 页面详情只提供 moduleId；名称 / 拦截器 / 环境一律走 modules/detail（见 refreshModuleContext）。
       const nextModuleId = data.moduleId ? String(data.moduleId) : null;
       this.moduleName = nextModuleId ? (moduleNames.get(nextModuleId) ?? null) : null;
       this.moduleId = data.moduleId;
-      // 模块上下文必须早于 syncApis 落入 dataStore：autoLoad 请求发出去那一刻才现算 envs / L1，
-      // 调用方加载时应先 await refreshModuleContext；没拉过的模块由 _resolveReferences 补拉。
+      // 模块上下文必须早于 syncApis：autoLoad 发出时才现算 envs / L1。
       const dataStore = useDataStore();
       dataStore.setPageModule(this.moduleId ? String(this.moduleId) : undefined);
       this.preview_img = data.preview_img;
@@ -126,8 +115,7 @@ export const usePageStore = defineStore('page', {
       this.apis = data.apis;
       this.variables = data.variables || [];
       this.dicts = data.dicts || [];
-      // 字典必须同步播种且先于首帧：引用字典先占 loading 占位，否则 ensureLoaded 会因
-      // `/dicts/list` 无 dictType 过滤拿回「列表第一条」覆盖正确结果。
+      // 字典先占 loading 占位，否则 ensureLoaded 会拿 /dicts/list 的第一条覆盖正确结果。
       const dictStore = useDictStore();
       localDictTypes.forEach((dictType) => dictStore.remove(dictType));
       localDictTypes.clear();
@@ -164,10 +152,7 @@ export const usePageStore = defineStore('page', {
       useDataStore().syncApis(this.apis);
     },
 
-    /**
-     * PageInterface 弹窗保存的唯一入口。存完必须显式重放：syncApis 的自动加载队列对已加载
-     * 数据源幂等跳过，不重放则新拦截器（setHeader 等）永远不会被执行。
-     */
+    /** PageInterface 保存的唯一入口；存完必须显式重放，否则新拦截器对已加载数据源不生效。 */
     upsertApi(api: ApiDefinition) {
       if (!this.apis) this.apis = {};
       this.apis[api.id] = api;
@@ -264,10 +249,7 @@ export const usePageStore = defineStore('page', {
       this.dicts.splice(to, 0, moved);
     },
 
-    /**
-     * 写模块详情到 runtime（L1 / envs / 名称）；唯一来源 `GET /modules/detail`，页面详情不带模块数据。
-     * 字段照实写入（含 undefined）；页面归属模块未定时本模块即归属模块，否则仅同名模块更新名称。
-     */
+    /** 写模块详情到 runtime；唯一来源 `GET /modules/detail`，页面归属未定时本模块即归属模块。 */
     setModuleContext(moduleId: string, detail: ModuleContext) {
       const id = String(moduleId);
       const dataStore = useDataStore();
@@ -291,10 +273,7 @@ export const usePageStore = defineStore('page', {
       }
     },
 
-    /**
-     * 拉取模块详情（纯取数，不写 store）。同模块并发共享一次请求，结算即清、不缓存结果，
-     * 以便 ApiDialog 看到 admin 最新配置；失败返回 null 由调用方决定是否写。
-     */
+    /** 拉模块详情（纯取数）；同模块并发共享一次请求，结算即清、不缓存，失败返回 null。 */
     async fetchModuleContext(moduleId: string): Promise<ModuleContext | null> {
       const id = String(moduleId);
       const pending = moduleContextRequests.get(id);
@@ -316,10 +295,7 @@ export const usePageStore = defineStore('page', {
       return request;
     },
 
-    /**
-     * 拉详情并写 runtime。调用时机：setPageData 之前，以及接口弹窗打开时。
-     * 失败不写（不清掉已有配置）；成功照实覆盖，拉过后记入 moduleContextLoaded。
-     */
+    /** 拉详情并写 runtime；失败不清已有配置，成功后记入 moduleContextLoaded。 */
     async refreshModuleContext(moduleId: string): Promise<ModuleContext | null> {
       const detail = await this.fetchModuleContext(moduleId);
       if (detail) this.setModuleContext(moduleId, detail);
@@ -442,10 +418,7 @@ export const usePageStore = defineStore('page', {
       }
     },
 
-    /**
-     * 手动刷新模块侧数据（数据源 / 变量 / 字典 / 样式集关联）：模块详情按模块缓存，不清掉就永远拿旧 L1 / envs。
-     * 引用项的外部数据都在 _resolveReferences 里重拉，这里只负责失效缓存再跑一遍。
-     */
+    /** 刷新模块侧数据：先失效模块详情缓存，再重跑 `_resolveReferences`。 */
     async refreshModuleData(): Promise<void> {
       const moduleIds = new Set<string>();
       if (this.moduleId) moduleIds.add(String(this.moduleId));
@@ -465,10 +438,7 @@ export const usePageStore = defineStore('page', {
       this.pageName = name;
     },
 
-    /**
-     * L2 拦截器 / env 变更必须重放已加载数据源（拦截链发请求时才现算），否则新规则不生效。
-     * apiPrefix 绑 onInput 逐字符触发、不重放；timeout 只影响后续请求。
-     */
+    /** L2 拦截器 / env 变更必须重放已加载数据源；apiPrefix 逐字符触发、不重放。 */
     setConfigProps(partial: PageConfigProps) {
       const previousProps = this.config.props;
       this.config.props = { ...previousProps, ...partial };

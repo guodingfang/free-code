@@ -1,6 +1,7 @@
 import { defineComponent } from 'vue';
+import FieldLabel from '@/components/FieldLabel';
 import { cn } from '@/utils/cn';
-import { fieldClass, fieldLabelClass, fullRowClass, requiredClass } from '../styles';
+import { fieldClass, fullRowClass } from '../styles';
 
 /** 表单字段壳：标签在上、控件在下；full 为跨整行 */
 export default defineComponent({
@@ -14,10 +15,7 @@ export default defineComponent({
   setup(props, { slots }) {
     return () => (
       <div class={cn(fieldClass, props.full && fullRowClass)}>
-        <span class={fieldLabelClass} title={props.title}>
-          {props.label}
-          {props.required ? <span class={requiredClass}>*</span> : null}
-        </span>
+        <FieldLabel label={props.label} required={props.required} help={props.title} />
         {slots.default?.()}
       </div>
     );

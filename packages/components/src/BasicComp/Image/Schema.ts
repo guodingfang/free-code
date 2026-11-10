@@ -21,6 +21,12 @@ export default {
   ],
   config: {
     props: { src: '', alt: '', fit: 'cover', lazy: false },
-    style: { backgroundColor: 'var(--background-color)' },
+    style: {
+      boxSizing: 'border-box',
+      width: '240px',
+      height: '160px',
+      borderRadius: 'var(--border-radius)',
+      overflow: 'hidden',
+    },
   },
 };

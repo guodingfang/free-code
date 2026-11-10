@@ -26,6 +26,7 @@ const ROW_CLICK_IGNORE_SELECTOR = [
   '.el-radio',
   '.el-select',
   '.el-dropdown',
+  '.vxe-checkbox',
 ].join(', ');
 
 const isInteractiveTarget = (event?: Event): boolean => {
@@ -34,8 +35,7 @@ const isInteractiveTarget = (event?: Event): boolean => {
 };
 
 /**
- * 列表页表格：统一无竖线、56px 行高、悬停高亮与分页脚，
- * 各页只提供列定义、数据与单元格插槽（cellSlots 的键与 column.field 同名）。
+ * 列表表格：无竖线、56px 行高、统一分页脚；页面只给列定义与 `cellSlots`。
  */
 export default defineComponent({
   name: 'AdminListTable',
@@ -50,11 +50,24 @@ export default defineComponent({
     rowClassName: { type: [String, Function] as PropType<any>, default: undefined },
     /** 整行点击（打开详情）：自动补 cursor-pointer 并合并到 gridEvents.onCellClick */
     onRowClick: { type: Function as PropType<(row: any) => void>, default: undefined },
+    /** 首列加多选框；配合 onSelectionChange 使用 */
+    selectable: { type: Boolean, default: false },
+    onSelectionChange: { type: Function as PropType<(rows: any[]) => void>, default: undefined },
     cellSlots: { type: Object as PropType<Record<string, (params: any) => any>>, default: () => ({}) },
     onPageChange: { type: Function as PropType<(page: number, pageSize: number) => void>, default: undefined },
   },
   setup(props, { expose }) {
     const tableRef = ref<any>();
+
+    const resolvedColumns = computed<ITableColumn[]>(() =>
+      props.selectable
+        ? [{ type: 'checkbox', width: 44, fixed: 'left' } as ITableColumn, ...props.columns]
+        : props.columns,
+    );
+
+    const notifySelection = () => {
+      props.onSelectionChange?.(tableRef.value?.getCheckboxRecords?.() ?? []);
+    };
 
     const resolvedRowClassName = (params: any): string | undefined => {
       const base = typeof props.rowClassName === 'function' ? props.rowClassName(params) : props.rowClassName;
@@ -62,15 +75,26 @@ export default defineComponent({
     };
 
     const resolvedGridEvents = computed(() => {
-      if (!props.onRowClick) return props.gridEvents;
-      return {
-        ...props.gridEvents,
-        onCellClick: (params: any) => {
+      const events: Record<string, any> = { ...props.gridEvents };
+      if (props.onRowClick) {
+        events.onCellClick = (params: any) => {
           props.gridEvents?.onCellClick?.(params);
-          if (isInteractiveTarget(params?.$event)) return;
+          // 多选框列有自己的意图，不能顺带打开详情
+          if (params?.column?.type === 'checkbox' || isInteractiveTarget(params?.$event)) return;
           props.onRowClick?.(params.row);
-        },
-      };
+        };
+      }
+      if (props.onSelectionChange) {
+        events.onCheckboxChange = (...args: any[]) => {
+          props.gridEvents?.onCheckboxChange?.(...args);
+          notifySelection();
+        };
+        events.onCheckboxAll = (...args: any[]) => {
+          props.gridEvents?.onCheckboxAll?.(...args);
+          notifySelection();
+        };
+      }
+      return events;
     });
 
     expose({
@@ -78,12 +102,16 @@ export default defineComponent({
       getFullData: () => tableRef.value?.getFullData?.(),
       getCheckboxRecords: () => tableRef.value?.getCheckboxRecords?.(),
       reloadData: (data: any[]) => tableRef.value?.reloadData?.(data),
+      clearSelection: () => {
+        tableRef.value?.getTableRef?.()?.clearCheckboxRow?.();
+        props.onSelectionChange?.([]);
+      },
     });
 
     return () => (
       <VxeGridWrap
         class="admin-list-table"
-        columns={props.columns}
+        columns={resolvedColumns.value}
         data={props.data}
         loading={props.loading}
         autoHeight

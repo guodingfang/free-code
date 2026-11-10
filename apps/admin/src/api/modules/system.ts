@@ -14,8 +14,7 @@ export const DEFAULT_SETTINGS: SystemSettings = {
 
 export namespace SystemApi {
   /**
-   * 后端 SysSettings：两个开关是 integer 1/0，读写都要转（读不转 → ElSwitch 挂载时自己 emit；写不转 → Jackson 绑 Integer 报错）；
-   * `theme` 裸 string，收口时归一成 `'light' | 'dark'`。
+   * SysSettings 两个开关是 integer，读写都要转；`theme` 归一成 `light | dark`。
    */
   export interface SysSettings {
     id?: number;

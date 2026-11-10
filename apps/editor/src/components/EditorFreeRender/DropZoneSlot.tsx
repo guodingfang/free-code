@@ -14,9 +14,7 @@ import {
 import { cn } from '@/utils/cn';
 
 /**
- * 画布拖入区：层级用主题色深浅表示（depth 每深一层多掺一点主题色），嵌套关系不必画线。
- * 图标按插槽类型区分，空槽用虚线版、有内容用实线版；悬停 / 拖拽悬停 / 禁止时换成动作图标（＋ / ⊘）。
- * 颜色随深度算，只能内联（主题色深浅是运行时数据，不是静态 class）。
+ * 拖入区层级用主题色深浅表示，图标按插槽状态切换；颜色随深度算，只能内联。
  */
 const INDENT_BASE = 12;
 const INDENT_STEP = 12;
@@ -44,8 +42,7 @@ const dashedIcons: Record<DropSlotKind, any> = {
 const depthTint = (depth: number) => Math.min(4 + depth * 4, 24);
 
 /**
- * 拖入区在画布内部渲染，那里有一层 ThemeProvider 会用页面样式集重写 --primary-color 等 token。
- * 颜色统一取 #editor 上固化的编辑器侧变量（见 style/tailwind.css），兜底才是页面侧同名 token。
+ * 画布内有 ThemeProvider 重写 `--primary-color`；这里取 #editor 上固化的编辑器侧变量。
  */
 const CHROME_PRIMARY = 'var(--editor-chrome-primary, var(--primary-color))';
 const CHROME_DANGER = 'var(--editor-chrome-danger, var(--danger-color))';

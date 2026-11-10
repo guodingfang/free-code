@@ -1,12 +1,7 @@
 import type { ApiResponse } from '@free-code/types';
 
 /**
- * 业务信封（`ApiResponse`）的工具：**只在需要「非零 code 就是错误」的地方用**。
- * 后端业务失败也走 HTTP 200、只有 `code === 0` 才成功，axios 的 try/catch 抓不到，故用 `unwrap()` 收敛。
- *
- * ⚠️ **不能塞进 axios 拦截器**：同一个 `pageApiClient` 还在给外部系统数据源用（信封形状由接口的
- * `result` 映射决定），按平台信封解包会打爆每个数据源；渲染器预览也靠「不抛」活着。
- * 所以这里只提供**函数**，由调用点显式选择。
+ * 只用于「非零 code 即失败」的调用点；不要塞进 axios 拦截器，pageApiClient 还要给外部数据源复用。
  */
 
 /** 文档给的业务码表。`message` 只作兜底：后端返回的中文 message 才是面向用户的那句。 */
@@ -45,10 +40,7 @@ export function isApiResponse(value: unknown): value is ApiResponse<unknown> {
   return typeof candidate.code === 'number' && 'data' in candidate;
 }
 
-/**
- * 解信封：`code === 0` 返回 `data`（`data: null` 也是成功），否则抛 `ApiError`；非信封响应抛
- * `ApiError(NON_ENVELOPE_CODE)` 而非静默 undefined，message 优先后端原文。
- */
+/** 解信封：成功返回 data；非信封响应抛 ApiError 而不是静默 undefined。 */
 export function unwrap<T>(response: ApiResponse<T> | unknown): T {
   if (!isApiResponse(response)) {
     throw new ApiError(NON_ENVELOPE_CODE, '响应不是预期的 JSON 信封（检查接口路径与代理配置）');

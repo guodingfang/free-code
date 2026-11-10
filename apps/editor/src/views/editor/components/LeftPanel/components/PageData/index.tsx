@@ -28,9 +28,7 @@ export default defineComponent({
 
     const takeSnapshot = () => JSON.stringify(toRaw(pageStore.$state), null, 2);
 
-    // AI 应用、撤销、重做会整体替换页面结构：基线跟着刷新。
-    // 没有未应用修改就直接换掉编辑器内容；有的话保留用户输入并提示冲突，
-    // 否则用户正在写的 JSON 会被静默冲掉。
+    // AI 应用 / 撤销 / 重做会整体替换结构：基线刷新；有未应用修改时保留输入并提示冲突。
     watch(
       () => editorStore.schemaRevision,
       () => {
@@ -51,9 +49,7 @@ export default defineComponent({
         // JSON.parse 天然生成全新引用，setPageData 赋值必然触发响应式重渲染。
         const data = JSON.parse(codeValue.value);
         pageStore.setPageData(data);
-        // setPageData 内的 syncApis 只排自动加载队列（data.ts 的 scheduleAutoLoad），且队列对
-        // 已存在状态幂等跳过；应用 JSON 属于整页重新初始化，用 forceAutoLoad 让 autoLoad 数据源
-        // 全部按最新定义 + 自动加载参数重放，仍走同一个 gate 与串行队列（不会双发）。
+        // 应用 JSON 属于整页重建：syncApis 对已有状态幂等，必须 forceAutoLoad 重放。
         useDataStore().forceAutoLoad();
         // 应用成功后以当前内容为新基线，「还原」回到这里
         appliedValue.value = codeValue.value;

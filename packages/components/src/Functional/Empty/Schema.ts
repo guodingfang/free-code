@@ -1,3 +1,5 @@
+import { surfaceStyle } from '../../defaults/style';
+
 export default {
   attrs: [
     { type: 'Title', label: '基础配置', key: 'basic' },
@@ -28,7 +30,7 @@ export default {
       image: '',
       imageSize: undefined,
     },
-    style: {},
+    style: surfaceStyle(),
     events: [],
   },
 };

@@ -4,12 +4,7 @@ import { useVariableStore } from '../variable';
 import { resolveActiveEnv } from './env';
 
 /**
- * 组件侧表达式的唯一上下文来源（FreeRender / 数据源 / 拦截器都走这里）。
- * storage 是只读惰性 shim，不是真全局；引擎不回落全局，故不会误用浏览器 sessionStorage。
- *
- * `apis` 必须是惰性视图而非一次性快照：快照的建库动作会读遍每个接口的 data / loading /
- * error / rawData，等于让「建上下文」订阅所有接口 —— 任意接口落地都会作废整页组件的 computed。
- * 用 getter 后，只有表达式真的读到 `apis.x`，才在读取它的 effect 上登记依赖。
+ * 组件表达式唯一上下文；`apis` 必须是惰性视图 —— 快照会让建上下文订阅所有接口。
  */
 export function buildExpressionContext(states: Record<string, ApiState>): Record<string, any> {
   const apis: Record<string, any> = {};

@@ -7,9 +7,7 @@ const dragHandle =
   'inline-flex items-center shrink-0 text-foreground-secondary cursor-grab opacity-70 transition-[opacity,color] duration-150 hover:opacity-100 hover:text-foreground active:cursor-grabbing';
 
 /**
- * 可拖拽排序的列表行外壳：drag 把手经默认插槽 scope.drag 交给父级，drop 落在整行。
- * 与 EventConfig 的动作行排序同模式；type 需在同一列表内唯一（如 'PAGE_API' / 'PAGE_VAR'），
- * 避免左侧面板多个列表同时存在时跨列表误触发。
+ * 可拖拽排序行：把手经 `scope.drag` 给父级，drop 落整行；type 需同列表内唯一。
  */
 export const SortableRow = defineComponent({
   name: 'SortableRow',

@@ -84,9 +84,7 @@ const DraggableColumn = defineComponent({
       >
         {{
           title: () => (
-            // 列标题固定单行：窄面板下「列7 · cap · 持仓加权均价（元/MWh）」会折成两行，
-            // 所以文本走 truncate（需要 min-w-0 才能压到内容宽度以下），删除按钮固定不收缩。
-            // 完整标题放原生 title，折掉的部分悬停可见。
+            // 列标题单行 truncate（需 min-w-0），删除按钮不收缩，完整标题放 native title。
             <div class="flex justify-between items-center gap-1 w-full min-w-0">
               <div ref={attachRef} class="flex items-center min-w-0 flex-1">
                 <span class={DragHandleStyle}>⠿</span>

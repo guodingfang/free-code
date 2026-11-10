@@ -35,9 +35,7 @@ export function resolveModuleEnv(
 }
 
 /**
- * 按模块环境配置改写地址（`/api/xxx` → `http://host/api/xxx`）。
- * 仅 apiPrefix 整段或 `/` 边界命中才改写（避免 `/api` 吞掉 `/apixxx`），
- * 其余情况原样返回，继续走页面 apiPrefix / 代理。
+ * 按模块环境改写地址；只在 apiPrefix 整段或 `/` 边界命中时改写（避免 `/api` 吞掉 `/apixxx`）。
  */
 export function applyModuleEnvUrl(url: string, envConfig?: ModuleEnvConfig): string {
   if (!url || !envConfig?.apiPrefix || !envConfig.baseUrl) return url;

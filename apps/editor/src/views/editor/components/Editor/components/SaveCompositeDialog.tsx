@@ -7,8 +7,7 @@ import { usePublishedComponents } from '@/composables/usePublishedComponents';
 import { serializeSelection } from '@/utils/composite';
 
 /**
- * 存为组合组件：画布选中子树 → 序列化为资产 content → POST /components（type=composite）。
- * 编码是 element.type，创建后不可修改；归属模块与操作人已由后端移除。
+ * 存为组合组件：选中子树 → 资产 content → POST /components；编码即 element.type。
  */
 export default defineComponent({
   name: 'SaveCompositeDialog',

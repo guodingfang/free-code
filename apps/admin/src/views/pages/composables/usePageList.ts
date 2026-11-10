@@ -82,9 +82,7 @@ export const usePageList = () => {
     pageQuery.load();
   });
 
-  // 从 editor 新标签页切回来时自动刷新列表（按当前 query 重拉，翻页/搜索态保留）。
-  // 用 visibilitychange 而不是 window focus：后者在「点击页面让窗口重新获得焦点」时也会触发
-  // （典型场景：从外部窗口/独立 DevTools 点回页面），于是「点查询」会看到两条 /pages/list。
+  // 从 editor 切回时按当前 query 重拉；用 visibilitychange 而非 focus，后者点窗口也会触发导致双请求。
   const onVisibilityChange = () => {
     if (document.visibilityState === 'visible') pageQuery.load();
   };

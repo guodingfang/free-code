@@ -1,7 +1,5 @@
 /**
- * 会话历史：列表映射、分页、改名/删除、详情回填。
- *
- * 后端时间字段是服务器本地时间（不带时区），分组只按字符串前缀比日期，不做 UTC 解析。
+ * 会话历史：映射、分页、改名 / 删除、详情回填；后端时间不带时区，分组只按字符串前缀比日期。
  */
 import { computed, ref } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';

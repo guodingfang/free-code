@@ -1,6 +1,5 @@
 /**
- * 编辑器界面统一视觉层：只用语义 token，字号 11–13px，圆角 6–8 / 面板 9–12px。
- * 面板内 Element Plus 内部节点覆盖集中在 `style/element-plus-skin.css`，这里只导出类名。
+ * 编辑器视觉层：只用语义 token；EP 内部节点覆盖在 `style/element-plus-skin.css`。
  */
 
 export const hintTextClass = 'text-[12px] leading-[1.6] text-foreground-secondary';
@@ -20,10 +19,7 @@ export const panelTabsClass = 'editor-panel-tabs';
 export const segmentTabsClass = 'editor-segment-tabs';
 
 /**
- * 左栏各模块的二级头部（工具栏 / 大纲头）：与组件仓库的分段页签头部统一 46px。
- * 编辑器没有全局 `box-sizing: border-box`，必须一起带 `box-border`，
- * 否则 `height` 只作用于内容盒，叠上内边距与下边框后整体变高；
- * Emotion 里写死的 42px 是未分层样式，需要 `!` 才能压住。
+ * 二级头部统一 46px；没有全局 border-box，必须带 box-border，Emotion 的 42px 需 `!` 压住。
  */
 export const moduleHeaderClass = 'box-border h-[46px]!';
 

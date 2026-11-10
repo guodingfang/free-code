@@ -107,7 +107,11 @@ export default {
         { label: '下单时间', value: '2024-01-01 10:20', span: 1 },
       ],
     },
-    style: {},
+    style: {
+      boxSizing: 'border-box',
+      padding: 'var(--spacing-lg)',
+      backgroundColor: 'var(--background-color)',
+    },
     events: [],
     api: {},
   },

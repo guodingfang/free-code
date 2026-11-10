@@ -1,16 +1,12 @@
 /**
- * AI 流式接口的类型定义，字段与 docs/AI前端对接文档.md 对齐。
- *
- * 只描述传输层，不包含任何编辑器业务概念（组件树、页面 store 等）。
+ * AI 流式类型，只描述传输层，不含编辑器业务概念。
  */
 import type { PageValidationResult } from '../plan/types';
 
 export type AiScene = 'page_generate' | 'page_modify';
 
 /**
- * 传输层最小请求体：`scene + message` 是所有场景的公共部分，
- * `context` 的内容由各场景自行约定。样式集生成等新场景复用这个形状，
- * 页面生成/修改场景在 `AiStreamRequest` 里把 `context` 收窄成页面字段集。
+ * 最小请求体：`scene + message` 公共，`context` 内容由各场景约定。
  */
 export interface AiStreamSceneRequest {
   /** 首次不传，后端新建会话并在 meta 里回传 */
@@ -22,8 +18,7 @@ export interface AiStreamSceneRequest {
 }
 
 /**
- * 流式接口的请求体：`/ai/chat/stream` 带 `scene`，`/ai/page/generate` 由后端固定场景，
- * 只带 `planId / plan / pageSchema` 等字段，所以传输层只约束公共部分。
+ * chat/stream 带 scene；page/generate 由后端固定场景，只带 plan 字段。
  */
 export interface AiStreamBody {
   conversationId?: string;

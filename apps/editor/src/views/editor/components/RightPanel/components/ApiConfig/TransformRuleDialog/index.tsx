@@ -8,12 +8,7 @@ import PresetPicker from './components/PresetPicker';
 import { useTransformForm } from './composables/useTransformForm';
 
 /**
- * 转换规则新增/编辑弹框：单个规则的 type + 参数编辑。
- * - modelValue 控制显隐；rule 为 null 时是「新增」（默认 rename），否则「编辑」
- * - 顶部提供「从预设开始」快捷填充（下拉选项 value/label、只保留指定字段）
- * - 表单由 FormList（schema 随 type 动态变化）+ Dialog 封装；
- *   预设下拉与 mapTo 映射表通过具名插槽（__preset / mapping）覆盖默认控件渲染
- * - 保存通过 saved 事件回传父组件（由父组件写回 config.api.transforms）
+ * 转换规则弹框：type + 参数编辑，支持预设填充；保存通过 saved 回传父组件写回 transforms。
  */
 export default defineComponent({
   name: 'TransformRuleDialog',

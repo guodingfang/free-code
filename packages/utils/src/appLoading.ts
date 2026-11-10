@@ -15,7 +15,7 @@ const appLoadingStartedAt = typeof performance === 'undefined' ? 0 : performance
 export function dismissAppLoading() {
   const element = document.getElementById(APP_LOADING_ID);
   if (!element) return;
-  // 已经进入收尾流程：兜底定时器与视图的正常调用可能都会进来
+  // 兜底定时器与视图的正常调用可能都会进来
   if (element.dataset.state === 'dismissing') return;
   element.dataset.state = 'dismissing';
 
@@ -27,7 +27,6 @@ export function dismissAppLoading() {
     element.setAttribute('aria-hidden', 'true');
     window.setTimeout(() => {
       element.remove();
-      // 只给加载层的配色钩子，收尾后一并摘掉，不留在 <html> 上
       document.documentElement.removeAttribute('data-app-loading');
     }, APP_LOADING_FADE_MS);
   }, remaining);

@@ -17,8 +17,7 @@ export function clearTokenOverrides(layer: HTMLElement, config: ResolvedEffectCo
 }
 
 /**
- * 读取效果 token：元素覆盖 > 继承的样式集/基础默认值 > 预设兜底。
- * 读取对象是效果层（继承宿主 CSS 变量，同时承载元素级覆盖）。
+ * 效果 token：元素覆盖 > 样式集 / 默认值 > 预设兜底。
  */
 export function readEffectToken(
   layer: HTMLElement,

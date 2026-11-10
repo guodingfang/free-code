@@ -5,8 +5,7 @@ import { requestClient } from '@/api/request';
 
 export namespace TemplateApi {
   /**
-   * 后端 TemplateVO：响应从不返回 `moduleId`（列表可按它筛），视图层不要读；
-   * `schema` 在快照里是裸 `object`（PageSchema 不在 components.schemas 里），这里按域类型写。
+   * TemplateVO 不返回 `moduleId`（只能按它筛）；`schema` 是裸 object，按域类型写。
    */
   export interface TemplateVO {
     id: string;

@@ -1,8 +1,5 @@
 /**
- * SSE 分帧解析：按行消费，而不是每个 chunk 直接 split('\n\n')。
- *
- * 网络 chunk 的切分与 SSE 帧边界无关：`\r\n` 可能被劈成两个 chunk，`data:` 的 JSON
- * 也可能横跨多个 chunk。这里维护行缓冲，只有遇到完整的一行才消费。
+ * SSE 按行解析：网络 chunk 与帧边界无关，必须维护行缓冲，遇到完整行才消费。
  */
 
 export interface SseBlock {

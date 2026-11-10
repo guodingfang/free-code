@@ -1,7 +1,5 @@
 /**
- * AI 助手的空会话引导。
- *
- * 点击示例只回填输入框，不直接发送 —— 用户还有机会补上具体字段名 / 选中元素等上下文。
+ * 空会话引导：点击示例只回填输入框，不直接发送，用户还能补上下文。
  */
 import type { AiChatPromptItem, AiChatWelcome } from '@free-code/ai';
 

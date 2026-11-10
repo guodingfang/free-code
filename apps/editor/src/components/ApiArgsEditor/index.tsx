@@ -12,12 +12,7 @@ export { apiArgDefaultMode, apiArgsToRows, rowsToApiArgs, hasApiArgs } from './h
 export type { ApiArgRow } from './helpers';
 
 /**
- * 接口动态参数行编辑器（事件动作「调用接口」与自动加载参数共用）。
- *
- * - 参数名留空 = 展开对象；值为普通对象时每个字段成为一个请求参数
- * - 值可填 `{{ vars.xxx }}` / `{{ apis.xxx.data }}` 等表达式，运行期求值
- * - 非 GET 请求才显示 query/body 归置下拉，缺省归置按 method 推断
- * - 多选删除与 TransformRuleDialog / PageVar 同模式：删除按钮不常驻
+ * 动态参数行编辑器（事件 callApi 与 autoLoad 共用）：空参数名 = 展开对象，值支持 `{{ }}`。
  */
 export default defineComponent({
   name: 'ApiArgsEditor',

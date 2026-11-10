@@ -403,8 +403,7 @@ export function evaluateExpression(expression: string, context: Record<string, a
 }
 
 /**
- * 求值「条件」表达式，接受 `{{ expr }}` 与裸 `expr`。条件必须单独处理：直接交给
- * evaluateExpression 会把 `{` 当对象字面量解析；运行时与编辑器校验共用此口径。
+ * 条件求值：接受 `{{ }}` 与裸 expr；必须单独处理，否则裸 `{` 会被当对象字面量。
  */
 export function evaluateCondition(when: string, context: Record<string, any>): any {
   return when.includes('{{') ? resolveExpressions(when, context) : evaluateExpression(when, context);
@@ -423,8 +422,7 @@ function warnExpressionOnce(expression: string, error: unknown): void {
 }
 
 /**
- * 求值并把失败降级为 undefined（由调用方决定回退成什么）。
- * 一条表达式写错不能让整块画布崩：配置是用户改出来的，语法错误是常态而非异常。
+ * 求值失败降级 undefined；配置是用户改出来的，语法错误是常态而非异常。
  */
 function tryEvaluate(expression: string, context: Record<string, any>): { ok: boolean; value?: any } {
   try {
@@ -436,8 +434,7 @@ function tryEvaluate(expression: string, context: Record<string, any>): { ok: bo
 }
 
 /**
- * 深遍历解析所有 `{{ expr }}`：整串是表达式时返回原类型，混合文本做字符串拼接。
- * 求值失败的片段保留原文（整串分支保留整段字符串），不影响同棵树上的其它节点。
+ * 深遍历解析 `{{ }}`：整串表达式返回原类型，混合文本拼接；失败保留原文。
  */
 export function resolveExpressions<T>(value: T, context: Record<string, any>): T {
   if (value == null) return value;

@@ -11,13 +11,7 @@ export interface ConfigCache {
 }
 
 /**
- * 每元素一个 config computed。
- *
- * 之前是一个 computed 覆盖整张 elementsMap：任何接口落地都会重算全页配置，
- * 且每轮都返回新对象，导致所有图表被判定为「配置变了」而整张重绘。
- * 按元素拆开后，只有读到变化的 apis.x / 字典 / 自身配置的那几条会重算。
- *
- * 结果来自 computed 的缓存：输入没变时返回同一个对象引用，下游 props 比对才能短路。
+ * 每元素一个 config computed：避免任何接口落地重算全页；输入没变时返回同一引用，下游比对才能短路。
  */
 export function createConfigCache(resolve: (elementId: string) => ConfigType): ConfigCache {
   const cache = new Map<string, ComputedRef<ConfigType>>();

@@ -5,8 +5,7 @@ import { cn } from '@/utils/cn';
 import { cardClass, jsonHeaderClass } from './panelUi';
 
 /**
- * JSON 预览折叠卡：标题 + 概要 + 200px JSON 区。
- * 右侧面板里「数据预览 / 原始数据 / 事件结构」共用这一套交互，避免各处各写一份。
+ * JSON 预览折叠卡：标题 + 概要 + 200px JSON 区，右侧面板共用。
  */
 export default defineComponent({
   name: 'PanelJsonViewer',

@@ -33,8 +33,7 @@ export interface DataItemBadge {
 }
 
 /**
- * 通用配置项行渲染器。
- * 封装左侧三个面板（字典/变量/数据源）的列表行 UI：拖拽把手 + 多选勾选 + 名称标签 + 备注 + hover 浮出编辑/查看按钮。
+ * 左栏列表行渲染器：拖拽把手 + 勾选 + 名称 + 备注 + hover 操作。
  */
 export default defineComponent({
   name: 'DataItemRender',
@@ -152,9 +151,7 @@ export default defineComponent({
           ) : null}
         </div>
       );
-      // 详情卡挂在内容列上而不是整行：拖拽把手和 hover 操作按钮不触发预览；
-      // 内层名称 / 备注 tooltip 要禁用，否则会和详情卡叠在一起。
-      // persistent=false：字典条目可能几百条，不能给每行都常驻渲染一份隐藏内容。
+      // 详情卡挂内容列而非整行，避免拖拽把手 / hover 按钮触发；persistent=false 避免每行常驻隐藏内容。
       const contentSlot = hoverDetail ? (
         <ElPopover trigger="hover" placement="right-start" width={320} showAfter={300} persistent={false}>
           {{

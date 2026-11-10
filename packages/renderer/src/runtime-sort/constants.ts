@@ -1,8 +1,5 @@
 /**
- * 运行时排序用到的静态清单。
- *
- * 容器集合比编辑器 PageTree 多兜了几个：运行时拿不到组件库的 childTypes，
- * 只能按类型 + 声明插槽 + 现有子节点判断「能不能往里放」。
+ * 运行时容器清单：拿不到 childTypes，只能按类型 + 插槽 + 现有子节点判断能否放入。
  */
 export const RUNTIME_SORT_CONTAINER_TYPES: ReadonlySet<string> = new Set([
   'PageContainer',

@@ -1,14 +1,7 @@
 /**
- * AI 组件白名单与默认配置。
- *
- * 静态部分来自左侧面板的组件清单（`config/components.ts`），只保留真正能渲染的类型：
- * - 清单里 `disabled` 的条目（弹框、上传等未完成组件）不计入；
- * - `configRegistry` 里没有默认配置的类型同样剔除（拖进画布也没法渲染）。
- *
- * 组合 / 业务组件是 `/components/list` 动态拉的，由 `registerAiComponentTypes` 在
- * 发起规划前补进白名单；AI 回填时用到白名单之外的组件，按校验错误处理。
+ * AI 组件白名单：静态清单只留可渲染类型，组合 / 业务组件由 `registerAiComponentTypes` 补入。
  */
-import { configRegistry } from '@free-code/components';
+import { configRegistry } from '@free-code/components/core';
 import type { ConfigType } from '@free-code/types';
 import components from '@/config/components';
 
@@ -51,10 +44,7 @@ const allowedTypeSet = new Set<string>(aiComponentCatalog.map((item) => item.typ
 Object.keys(configRegistry).forEach((type) => allowedTypeSet.add(type));
 
 /**
- * 注册动态加载的组合 / 业务组件。
- *
- * 请求已不再附带 componentCatalog（交给后端自动补全），但本地校验必须知道这些类型，
- * 否则模型生成的业务组件会被判成 unknown_type 而无法应用。
+ * 补拉组合 / 业务组件类型；否则模型生成它们会被判 unknown_type 而无法应用。
  */
 export function registerAiComponentTypes(items: Array<{ code?: string; name?: string }>): void {
   for (const item of items) {
@@ -87,8 +77,7 @@ function createDefaultApiRef(): ConfigType['api'] {
 }
 
 /**
- * 用注册表里的 Schema 默认值补齐一个完整 config；各组件的默认 config 写法不一致
- * （有的缺 events / api），这里统一收敛成 ConfigType 的六个字段。
+ * 用 Schema 默认值补齐 ConfigType 六字段（各组件的默认 config 写法不一致）。
  */
 export function createAiComponentConfig(type: string): ConfigType {
   const defaults = (configRegistry[type]?.config || {}) as Partial<ConfigType>;
@@ -104,9 +93,7 @@ export function createAiComponentConfig(type: string): ConfigType {
 }
 
 /**
- * 传给模型的 schema 结构说明。
- *
- * 只写模型会写错的地方：本仓库是「轻量树 + 扁平表」，不是文档示例里的 `children: string[]`。
+ * 给模型的 schema 说明只写易错点：本仓库是「轻量树 + 扁平表」，不是 `children: string[]`。
  */
 export const AI_SCHEMA_CONTRACT = [
   '本系统页面结构由两部分组成，必须同时返回：',

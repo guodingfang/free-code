@@ -1,6 +1,5 @@
 /**
- * 左侧面板 Tab 标识（Tabs 的 name）。
- * LeftPanel 的 tabList 与 Header 的统计快捷入口共用，避免魔法字符串散落两处。
+ * 左栏 Tab 标识；LeftPanel 与 Header 统计入口共用。
  */
 export const LEFT_PANEL_TABS = {
   elements: '1',

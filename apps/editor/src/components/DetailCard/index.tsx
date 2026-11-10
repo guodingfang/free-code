@@ -10,8 +10,7 @@ const meta = 'mt-1.5 text-[11px] leading-4 text-muted-foreground';
 const body = 'mt-2.5 border-t border-border-light pt-2.5';
 
 /**
- * 左侧面板行的 hover 详情卡：标题行（名称 + 编码胶囊）+ 描述 + 统计行 + 自定义内容。
- * 内容不自带宽度，宽度由 ElPopover 的 width 决定。
+ * 左栏 hover 详情卡：标题 + 描述 + 统计 + 自定义内容；宽度由 ElPopover 决定。
  */
 export default defineComponent({
   name: 'DetailCard',

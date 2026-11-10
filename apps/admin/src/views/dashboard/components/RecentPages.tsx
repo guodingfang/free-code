@@ -15,10 +15,7 @@ import PanelCard from './PanelCard';
 import { listClass, listMetaClass, listRowClass, listTimeClass, listTitleClass, rowActionClass } from '../styles';
 
 /**
- * 最近更新的页面。
- *
- * 后台最常用的动作是「接着改某个页面」，所以这里给的是**可以直接进编辑器**的入口：
- * 点行尾的笔形图标走 `openEditor`（带票据，打开即登录），不必先回列表再找。
+ * 最近更新页面：行尾笔形图标直接 `openEditor`（带票据），不必先回列表。
  */
 export default defineComponent({
   name: 'DashboardRecentPages',

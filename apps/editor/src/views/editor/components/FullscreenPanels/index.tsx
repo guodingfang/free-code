@@ -5,8 +5,7 @@ import LeftPanel from '../LeftPanel';
 import RightPanel from '../RightPanel';
 
 /**
- * 全屏面板包装：只接线 —— 左侧面板收起信号转成关坞，右坞 close 透传给头部按钮，
- * 右坞角标跟随是否有选中组件。布局与坞的样式留在各自组件里。
+ * 全屏面板接线：左栏收起关坞，右坞 close 透传，角标跟随选中状态。
  */
 export default defineComponent({
   name: 'FullscreenPanels',

@@ -20,8 +20,7 @@ export interface ApiDialogEmit {
 }
 
 /**
- * 数据源弹框的组合根：把表单 / 挂载树 / 分段 Schema / 契约 / 拦截器 / 变量写入各自的 composable
- * 组装成面板共享的一份状态与动作，并负责初始化与保存。
+ * 数据源弹框组合根：把表单 / 挂载树 / 契约 / 拦截器 / 变量写入的 composable 拼成一份共享状态。
  */
 export function useApiDialog(props: ApiDialogProps, emit: ApiDialogEmit): ApiDialogApi {
   const pageStore = usePageStore();
@@ -145,9 +144,7 @@ export function useApiDialog(props: ApiDialogProps, emit: ApiDialogEmit): ApiDia
     const contractValue = contract.resolveContract();
     let definition: ApiDefinition;
     if (formApi.form.sourceType === 'api' && props.data?.source?.mode === 'reference') {
-      // reference：入参/出参（wire）跟随模块，表单只读不可漂移——保存只回写页面契约 + 本页追加后置。
-      // 以模块解析快照为底仅覆盖上述两项，避免重建丢 source 引用标记与模块 wire 扩展键
-      //（env 地址 / headers / mockData 等），也避免误删模块侧刚更新的字段。
+      // reference 只回写页面契约 + 本页追加后置，以模块快照为底，避免丢 source / wire 扩展键。
       definition = { ...clone(props.data), contract: contractValue };
       // overlay：页面本地「追加后置」；清空则移除旧键（overlay 被 _resolveReferences 保留、不走模块）
       if (interceptors.overlayAfterDraft.value?.length) {

@@ -4,8 +4,7 @@ import { toEnabledStatus, toEnabledStatusCode, toStringId } from '../normalize';
 
 export namespace StyleSetApi {
   /**
-   * 后端 PgStyleSet：id 为 integer(int64)（Long 可能序列化成字符串，两种都收）、status 为 integer（1 启用 / 0 停用）；
-   * `tokens` 快照是裸 object，实际是「token 名 → CSS 值」的字符串映射。
+   * PgStyleSet：id 是 int64（两种都收）、status 是 integer；tokens 是 token 名 → CSS 值。
    */
   export interface PgStyleSet {
     id: number | string;
@@ -42,8 +41,7 @@ export namespace StyleSetApi {
 }
 
 /**
- * 入口收敛：`/styleSets/list` 返回裸数组、无请求体（keyword / status / 分页均被忽略），筛选与客户端分页在此补齐；
- * `status` integer → 枚举，`id` integer → string（模块详情页靠同类型 `includes` 判勾选）。
+ * `/styleSets/list` 返回裸数组、忽略筛选；status 转枚举、id 转 string 在此补齐。
  */
 function toStyleSetItem(styleSet: StyleSetApi.PgStyleSet): StyleSet {
   const rawStatus: unknown = styleSet.status;

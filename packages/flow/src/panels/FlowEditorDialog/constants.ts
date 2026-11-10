@@ -6,9 +6,7 @@ import { buildDataMapping } from '../../utils/buildDataMapping';
 import { buildPageOverview } from '../../utils/buildPageOverview';
 import { eventToFlow } from '../../utils/flowConverter';
 
-// 自定义节点：只注册当前模式实际用到的节点类型。
-// （vue-flow 通过 nodeTypes prop 解析自定义节点，slot key 需带 node- 前缀，
-//   裸 key 无法命中 → 节点回退默认渲染并产生 [object Object]。模块级常量保证引用稳定。）
+// 只注册当前模式用到的节点；slot key 需带 node- 前缀，模块级常量保证引用稳定。
 import TriggerNode from '../../nodes/TriggerNode';
 import ActionNode from '../../nodes/ActionNode';
 import DataSourceNode from '../../nodes/DataSourceNode';

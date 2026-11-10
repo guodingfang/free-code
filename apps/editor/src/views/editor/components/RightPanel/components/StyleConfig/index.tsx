@@ -42,9 +42,7 @@ export default defineComponent({
     });
 
     /**
-     * 最近一次与 store 对齐过的 scopeCss。
-     * 选中变化时本地会先填模板（未配置过的组件显示空规则），它不是用户编辑，
-     * 用它吃掉这次回写，避免单纯点选组件就把空模板写进页面数据。
+     * 最近一次与 store 对齐过的 scopeCss，用来吃掉选中变化时的模板回写。
      */
     let syncedCss = '';
 
@@ -94,9 +92,7 @@ export default defineComponent({
     );
 
     /**
-     * 自定义 CSS 的写回：防抖后与 formData 一起 merge 成 style。
-     * - 只写「确实和已存值不同」的情况，选中切换时不会把 A 的 CSS 写给 B；
-     * - 防抖避免 Monaco 每次按键都重算一次整页样式。
+     * 自定义 CSS 防抖写回；只写确实变化的值，避免把 A 的 CSS 写给 B。
      */
     let scopeTimer: ReturnType<typeof setTimeout> | null = null;
     watch(

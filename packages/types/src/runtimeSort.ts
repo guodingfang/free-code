@@ -1,8 +1,5 @@
 /**
- * 渲染端访客布局调整的页面级开关。
- *
- * 存在 `config.props.runtimeSort`：整份 schema 由后端当作不透明 JSON 存取（dev 读 Mongo 工作副本），
- * 因此不需要新增列或接口。访客的调整结果只写浏览器本地，不会回写这里。
+ * 存在 `config.props.runtimeSort`；访客调整只写浏览器本地，不回写页面。
  */
 export type RuntimeSortScope = 'sibling' | 'flexible';
 

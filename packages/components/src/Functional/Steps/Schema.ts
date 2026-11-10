@@ -108,7 +108,9 @@ export default {
       ],
     },
     style: {
-      padding: '16px 0',
+      boxSizing: 'border-box',
+      padding: 'var(--spacing-lg) 0',
+      backgroundColor: 'var(--background-color)',
     },
     events: [],
   },

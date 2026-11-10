@@ -10,8 +10,7 @@ import type { ListPagination } from './ListTable';
 import { countChipClass, countChipValueClass } from './styles';
 
 /**
- * 标准列表页：页头（图标 / 标题 / 统计 / 主操作）+ 筛选条 + 表格 + 分页。
- * 结构特殊的页面（页签内、树形拖拽）仍直接用 ListPanel + ListTable 组合。
+ * 标准列表页：页头 + 筛选 + 表格 + 分页；特殊结构直接用 ListPanel + ListTable。
  */
 export default defineComponent({
   name: 'AdminListPage',

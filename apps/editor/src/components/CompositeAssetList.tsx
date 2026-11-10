@@ -80,8 +80,7 @@ const AssetItem = defineComponent({
 });
 
 /**
- * 已发布的组合组件列表（content 快照 → 拖入时整体重映射 ID）。
- * 业务组件走 schema、按 code 拖入，见 BusinessElement。
+ * 已发布组合组件列表；拖入时整体重映射 ID。
  */
 export default defineComponent({
   name: 'CompositeAssetList',

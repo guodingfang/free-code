@@ -5,12 +5,7 @@ import { useTheme } from '@free-code/ui';
 import { getStyleSetListApi } from '@/api';
 
 /**
- * 全量样式集目录（进程内共享）。
- *
- * `/styleSets/list` 一次返回全部样式集，模块关联的只是其中一个子集 —— 所以目录不按模块
- * 分开缓存，也不需要跟着模块切换重取。
- *
- * 失败时**清空在途标记并抛出**：不能把一次网络抖动缓存成永久空目录，否则 reload 也救不回来。
+ * 全量样式集目录（进程内共享）；失败清空在途标记并抛出，不能把网络抖动缓存成永久空目录。
  */
 const catalog = shallowRef<StyleSet[]>([]);
 const catalogLoading = ref(false);
@@ -36,10 +31,7 @@ export async function ensureStyleSetCatalog(force = false): Promise<StyleSet[]> 
 }
 
 /**
- * 用聚合接口（`pages/bootstrap`）带回的样式集目录播种。
- *
- * 播种后 `ensureStyleSetCatalog` 直接命中 —— 包括 `setPageData` 翻转 `moduleId` 时
- * watcher 的那次调用，启动时不会再多发一条 `/styleSets/list`。`reload()` 仍是强制重取。
+ * 用 bootstrap 聚合结果播种，启动时不再多发 `/styleSets/list`；`reload()` 仍强制重取。
  */
 export function primeStyleSetCatalog(list: StyleSet[]) {
   catalog.value = list;
@@ -47,9 +39,7 @@ export function primeStyleSetCatalog(list: StyleSet[]) {
 }
 
 /**
- * 页面样式集目录与生效 id：moduleStyleSetIds（模块关联的有序子集）→ pageStyleSetIds
- * （三态解析 + 按当前模式的单选）→ canvasStyleSetIds（画布根 Provider 只吃页面那一条）。
- * `styleSets` 仍是模块关联子集，不是全量目录。
+ * 页面样式集：模块关联子集 → 三态解析（按当前模式单选）→ 画布根 Provider 只吃一条。
  */
 export function useStyleSetCatalog() {
   const pageStore = usePageStore();

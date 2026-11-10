@@ -1,8 +1,7 @@
 import { reactive, ref } from 'vue';
 
 /**
- * 扁平索引多选（列表工具栏「多选」→ 逐行勾选 → 批量删除）。
- * 勾选状态按行索引记录，与列表内容解耦；退出多选或取消时整体清空。
+ * 扁平索引多选；勾选按行索引记录，退出多选时整体清空。
  */
 export function useMultiSelect<Row>(getRows: () => Row[]) {
   const multiMode = ref(false);
@@ -52,8 +51,7 @@ export function useMultiSelect<Row>(getRows: () => Row[]) {
 }
 
 /**
- * 带作用域的多选（一个容器内含多组列表，如事件卡片内每个事件各有一组动作）。
- * 作用域 key 通常是事件名。
+ * 带作用域的多选：一个容器内多组列表，scope key 通常是事件名。
  */
 export function createMultiSelect<Scope extends string = string>() {
   /** 作用域 → 是否处于多选模式 */

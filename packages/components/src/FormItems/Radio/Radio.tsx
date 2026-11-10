@@ -12,9 +12,7 @@ export default defineComponent<ComponentType & { componentRef: any; onChange?: (
       const { id, type, config } = props;
       // data 是数据面板注入的原始列表，不能跟着 {...rest} 落到 ElRadioGroup 的 DOM 上
       const { formItem, options: staticOptions, button, data, ...rest } = config.props || {};
-      // 选项来源与 Select 一致：数据面板注入的 data（resolveConfig 已执行转换管道，
-      // 建议用「下拉选项 value/label」预设把数据投影成 { value, label }）优先，
-      // 回退到配置里的静态 options，最后为空
+      // 选项来源同 Select：data 优先（建议投影成 { value, label }），回退静态 options。
       const options = Array.isArray(data) ? data : Array.isArray(staticOptions) ? staticOptions : [];
       return (
         <ElFormItem {...formItem} style={config?.style} data-id={id} data-type={type}>

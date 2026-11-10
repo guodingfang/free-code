@@ -1,12 +1,6 @@
 /**
- * admin 的 Tailwind v4 入口。
- *
- * 与 editor 保持同一套分层模型（见 docs/editor-ui-revamp-playbook.md）：
- * - 不引 preflight：admin 有自己的 reset.scss，且 Element Plus 依赖原生的表单默认表现；
- * - reset.scss 已被包进 `@layer base`（见该文件头部），否则未分层的
- *   `button, input { font-size: 100% }` 会压掉按钮上的 `text-[12px]`；
- * - 语义 token 全部映射到 `src/style/tokens.scss` 与 `@free-code/ui` 运行时注入的 CSS 变量，
- *   浅色 / 深色切换不需要重建 CSS。
+ * 与 editor 同一套分层模型：不引 preflight（admin 有自己的 reset.scss），
+ * reset.scss 必须包进 `@layer base`，语义 token 映射到 tokens.scss 与运行时 CSS 变量。
  */
 @layer theme, base, components, utilities;
 @import 'tailwindcss/theme.css' layer(theme);

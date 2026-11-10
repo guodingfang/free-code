@@ -1,6 +1,5 @@
 /**
- * AI 结果的局部应用：只把选中元素的子树替换进当前页面，页面其他部分保持不动。
- * 模型改的是「整页」，但用户选中的是一个组件；不收窄回选区，一次小调整就会把并发编辑的其他区域一起覆盖。
+ * AI 局部应用：只替换选中子树，防止一次小调整覆盖并发编辑的其他区域。
  */
 import type { ComItemType, ComponentEntryType } from '@free-code/types';
 import { collectDescendantIds, findNodeById } from '@free-code/store/src/modules/editor/treeUtils';
@@ -58,10 +57,7 @@ function replaceNode(node: ComItemType, rootId: string, replacement: ComItemType
 }
 
 /**
- * 只应用选中子树的改动：
- * - 树的挂载位置与父级沿用当前页面（模型可能顺手挪动选中组件，这里不允许）；
- * - 被替换掉的旧子孙从扁平表里删除，新增子孙写入；
- * - 选区外的元素即使模型改了也不写入。
+ * 树的挂载位置沿用当前页面；旧子孙从扁平表删除，选区外的改动不写入。
  */
 export function applyScopedPageSchema(input: ScopedApplyInput): ScopedApplyResult {
   const currentRoot = findNodeById(input.currentElements, input.rootId);

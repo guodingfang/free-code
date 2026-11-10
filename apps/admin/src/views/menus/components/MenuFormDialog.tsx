@@ -8,9 +8,7 @@ import { MENU_ICON_NAMES, canonicalMenuIconName } from '@/components/ReIcon/src/
 import type { MenuItem, MenuType } from '@free-code/types';
 
 /**
- * 表单里统一用「侧边栏实际渲染的名字」：历史 `ep/document`、裸 `File` 先收敛到 lucide，
- * 否则选择器预览的是 EP 字形、侧边栏渲染的是 lucide 别名，所见非所得。
- * 收敛不了的自定义图标（IF-、私有集）保持冒号写法交给 iconify。
+ * 表单用侧边栏实际渲染的 lucide 名；收敛不了的自定义图标（IF- 等）保留冒号写法交给 iconify。
  */
 const toPickerIcon = (icon?: string) => canonicalMenuIconName(icon) ?? (icon || '').replace('/', ':');
 /** 存库前再收敛一次：手填的 EP 名字也会落成实际渲染的 lucide 名，其余保留冒号写法走在线 iconify */

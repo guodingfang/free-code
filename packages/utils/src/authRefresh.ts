@@ -5,10 +5,8 @@ import { authenticateResponseInterceptor } from '@free-code/request';
 import type { ApiResponse, RefreshResult } from '@free-code/types';
 
 /**
- * F-3 刷新令牌策略：识别失效 → 单飞换牌 → 重放原请求。
- * 1002 双语义：排除名单（/auth/login、/auth/logout、/auth/exchange）里的 URL 永不刷新。
- * 单飞是硬要求：并发各自换牌会被判令牌复用，吊销整个 family。
- * 换牌与重放在 @free-code/request 的 authenticateResponseInterceptor，本文件只管策略。
+ * 刷新令牌策略：识别失效 → 单飞换牌 → 重放；1002 排除 login/logout/exchange。
+ * 单飞是硬要求：并发换牌会被判令牌复用，吊销整个 family。
  */
 
 export const ACCESS_TOKEN_KEY = 'token';
@@ -39,8 +37,7 @@ const AUTH_EXPIRED_CODE = 1002;
 const storage = (): Storage | null => (typeof localStorage !== 'undefined' ? localStorage : null);
 
 /**
- * 子应用运行时由父应用注入令牌：只从内存读，**不读写父应用 origin 的 localStorage**
- *（否则会和父应用 / 同域其它子应用的登录态互相覆盖）。
+ * 子应用令牌只从内存读，不读写父应用 origin 的 localStorage，避免登录态互相覆盖。
  */
 type AccessTokenProvider = () => string;
 let accessTokenProvider: AccessTokenProvider | null = null;
@@ -103,8 +100,7 @@ export type AuthExpiredHandler = (detail: AuthExpiredDetail) => void;
 const expiredHandlers = new Set<AuthExpiredHandler>();
 
 /**
- * 注册「登录已彻底失效」回调，返回注销函数。多端共用一份实现：
- * admin 跳登录页、editor 弹确认；渲染器不注册，保留公开页语义。
+ * 注册「登录彻底失效」回调；admin 跳登录页、editor 弹确认，渲染器不注册。
  */
 export function onAuthExpired(handler: AuthExpiredHandler): () => void {
   expiredHandlers.add(handler);
@@ -155,8 +151,7 @@ function hasCredentials(): boolean {
 }
 
 /**
- * 登录彻底失效：先判断是否还有凭据（并发失败、用户关掉提示后的再次失败都不再通知），
- * 再清空并通知本页与其它标签页。失败分类由调用方决定，这里不碰网络错误。
+ * 失效收尾：仍有凭据才清空并广播，并发失败 / 重复失败不再通知。
  */
 function expireSession(reason: AuthExpiredReason): void {
   const hadCredentials = hasCredentials();
@@ -171,8 +166,7 @@ function expireSession(reason: AuthExpiredReason): void {
 }
 
 /**
- * 错误提示层用：凭据已清 + 1002/401 的报错不再逐条弹「登录已过期」，
- * 由全局过期处理器统一收尾。没有注册处理器（renderer / 子应用）时一律返回 false。
+ * 凭据已清 + 1002/401 不再逐条弹提示，由全局过期处理器收尾；未注册时返回 false。
  */
 export function shouldSilenceAuthExpiredError(error: unknown): boolean {
   if (expiredHandlers.size === 0) return false;
@@ -272,8 +266,7 @@ function refreshOnce(bare: AxiosInstance): Promise<string> {
 const installedClients = new WeakSet<AxiosInstance>();
 
 /**
- * ⚠️ 必须挂在 `defaultResponseInterceptor` **之前**（调用点见各 app 的 `api/request.ts`）：
- * 解包之后业务码 1002 就没了，排在后面等于没有刷新。
+ * 必须挂在 `defaultResponseInterceptor` 之前：解包之后业务码 1002 就没了。
  */
 export function installAuthRefresh(client: RequestClient): void {
   const axiosInstance = client.instance;

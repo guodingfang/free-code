@@ -6,11 +6,7 @@
 export type ChartMode = 'light' | 'dark';
 
 /**
- * 分类色板（固定顺序，亮暗各一套，同一批色相的暗面取值）。
- * 两个约束来自实际使用：数据项常常几十个，色板太短会循环出重复的灰白；
- * 而主题里能当系列色的语义 token 只有 primary / success / warning / danger / info，
- * 再往下只有 --foreground-* 灰阶文字色——旧实现直接拿它们当色板，数据一多就出现灰白项。
- * 这两组值在各自表面上通过了色相分离（相邻对 CVD ΔE ≥ 8）与对比度校验。
+ * 分类色板（亮暗各一套）；语义 token 不够用，拿灰阶当色板很快会出现灰白项。
  */
 const CATEGORICAL_COLORS: Record<ChartMode, string[]> = {
   light: ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#008300', '#6250d6', '#e34948'],

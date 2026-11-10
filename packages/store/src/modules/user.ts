@@ -26,8 +26,7 @@ interface UserState {
 }
 
 /**
- * 鉴权 HTTP 实现（各应用入口注入）：store 三端共用，不能 import 任一端 api。
- * login / fetchCurrentUser 返回信封，ticket 系返回 data 或 null。
+ * 鉴权 HTTP 由各应用入口注入；store 三端共用，不能 import 任一端 api。
  */
 export interface UserAuthApi {
   login(username: string, password: string): Promise<ApiResponse<LoginResult>>;
@@ -97,11 +96,7 @@ export const useUserStore = defineStore('user', {
       }
     },
 
-    /**
-     * 票据兑换登录态：必须同时落 access token 与 refresh token（缺 RT 会在 15 分钟后
-     * 静默掉线）。**不能复用 fetchUserInfo()** —— 它失败会 logout，把刚兑换的 token 一起销毁。
-     * 永不抛错，失败当未登录。
-     */
+    /** 必须同时落 access + refresh token（缺 RT 15 分钟后静默掉线）；不能复用 fetchUserInfo（失败会 logout）。 */
     async exchangeTicket(ticket: string): Promise<boolean> {
       try {
         const result = await requireUserAuthApi().exchangeTicket(ticket);
@@ -110,9 +105,7 @@ export const useUserStore = defineStore('user', {
         this.userInfo = result.user;
         this.permissions = [];
         localStorage.setItem(ACCESS_TOKEN_KEY, this.token);
-        // 契约 §5.3 要求兑换响应必带 refreshToken（「与 login 同形」现在是四件套）。
-        // 真缺了就别写 —— `setItem(k, undefined)` 存进 localStorage 的是字符串 "undefined"，
-        // 之后带着它去刷新会得到一个看不出根因的失败。
+        // 缺 refreshToken 就别写：`setItem(k, undefined)` 会存进字符串 "undefined"。
         if (result.refreshToken) localStorage.setItem(REFRESH_TOKEN_KEY, result.refreshToken);
         else console.warn('[F-1] /auth/exchange 未返回 refreshToken，本次会话没有续期能力');
         try {
@@ -157,9 +150,7 @@ export const useUserStore = defineStore('user', {
       const refreshToken = getRefreshToken();
       const token = this.token || getAccessToken();
       if (token || refreshToken) {
-        // token 显式交给实现方：各端 requestClient 的请求拦截器在微任务里才执行，
-        // 等它跑到时这里的 localStorage 已被下面的 clearTokens 清空，见 authRefresh 的说明。
-        // 未注册实现（理论上不该发生）时静默跳过，本地凭据照常清。
+        // token 显式交给实现方：拦截器在微任务执行，那时 localStorage 已被 clearTokens 清空。
         void userAuthApi?.logout({ token, refreshToken }).catch(() => undefined);
       }
       this.clearSession();
@@ -175,8 +166,7 @@ export const useUserStore = defineStore('user', {
 });
 
 /**
- * 票据只能兑换一次：记下本标签页已兑换的票据，重进（刷新 / 父应用重载 iframe）时 URL 里可能
- * 还带着同一张票，这时沿用现有登录态即可，不必再打一次必然 1002 的兑换。
+ * 票据只能兑换一次：本标签页已兑换过就沿用登录态，避免必然 1002 的二次兑换。
  */
 const CONSUMED_TICKET_KEY = 'free-code:consumed-ticket:v1';
 
@@ -197,9 +187,7 @@ function rememberConsumedTicket(ticket: string): void {
 }
 
 /**
- * F-1 启动引导：读 URL fragment 票据 → 兑换 → 抹掉 hash。
- * 必须在 app.mount() 之前 await（首屏请求需要凭证）；永不抛错，无票据即空操作。
- * `ticket` 由应用入口第一条 import 的 `bootTicket` 提前捕获（必须早于 vue-router 创建 history）。
+ * 启动引导：读 fragment 票据 → 兑换 → 抹 hash；必须在 mount 前 await，永不抛错。
  */
 export async function bootstrapFromTicket(pinia?: Pinia, ticket?: string): Promise<void> {
   // 兜底：调用方没提前捕获时仍按旧路径读+抹（同步动作，必须发生在第一个 await 之前）
@@ -213,8 +201,7 @@ export async function bootstrapFromTicket(pinia?: Pinia, ticket?: string): Promi
 }
 
 /**
- * 拦截器刷新令牌后只写了 localStorage（storage 事件不会回到写入者自身），
- * 这里把 state.token 同步到最新。回调里才取 store，此时 pinia 必然已激活。
+ * 拦截器刷新令牌只写 localStorage（storage 事件不回自身），这里把 state.token 同步到最新。
  */
 if (typeof window !== 'undefined') {
   window.addEventListener(AUTH_REFRESHED_EVENT, () => {

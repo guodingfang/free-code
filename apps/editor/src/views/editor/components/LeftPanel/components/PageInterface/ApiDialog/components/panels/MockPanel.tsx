@@ -22,10 +22,7 @@ import { buildMockContext, parseMockDraft } from '@free-code/ai/drafts';
 import { MOCK_SCENE } from '@free-code/ai/scenes';
 
 /**
- * Mock 数据分区：
- * - 开关决定运行时是否强制使用 mock（关闭 = 仅接口无地址 / 请求失败时兜底）
- * - JSON 草稿即数据体（已解信封的那一层），保存时由 toDef 解析成 definition.mockData
- * - 非法的 JSON 在面板内联报错，并在保存时拦截
+ * Mock 分区：开关决定是否强制 mock；JSON 草稿即数据体，非法 JSON 内联报错并拦截保存。
  */
 export default defineComponent({
   name: 'ApiDialogMockPanel',

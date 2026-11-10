@@ -8,8 +8,7 @@ import { usePublishedComponents } from '@/composables/usePublishedComponents';
 const contentGridClass = 'grid grid-cols-2 gap-2 px-3 py-2.5';
 
 /**
- * 业务组件面板：schema 描述符在前端业务组件包里，这里只按 `code` 拖入（element.type = code）。
- * 不能用 content：业务组件的 content 恒为空，那是组合组件的内容字段。
+ * 业务组件按 `code` 拖入（element.type = code）；content 是组合组件字段，业务组件恒为空。
  */
 export default defineComponent({
   name: 'BusinessElement',

@@ -39,20 +39,10 @@ export default defineConfig(({ mode }) => {
       },
     },
     optimizeDeps: {
-      include: [
-        'monaco-editor',
-        'echarts',
-        'vxe-table',
-        'vxe-pc-ui',
-        'vue-element-plus-x',
-        'element-plus',
-        '@vueuse/core',
-        'lodash-es',
-        '@vue-flow/core',
-        '@vue-flow/background',
-        '@vue-flow/controls',
-        '@vue-flow/minimap',
-      ],
+      // 只预构建入口与首屏高频依赖；monaco / echarts / vxe / AI 渲染栈都是按需打开，交给 Vite 扫描按需处理，
+      // 否则冷启动要预构建 600+ 文件、35MB（monaco 全量入口 + shiki 语言包）。
+      include: ['element-plus', '@element-plus/icons-vue', '@vueuse/core', 'lodash-es'],
+      exclude: ['monaco-editor', 'shiki', 'mermaid', 'x-markdown-vue'],
     },
   });
 });

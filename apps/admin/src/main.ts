@@ -6,7 +6,7 @@ import { createApp, type Directive } from 'vue';
 import { useElementPlus } from '@/plugins/elementPlus';
 import { injectResponsiveStorage } from '@/utils/responsive';
 import { usePermissionStoreHook } from '@/store/modules/permission';
-import { configureAiRuntime } from '@free-code/ai/assistant';
+import { configureAiRuntime } from '@free-code/ai/runtime';
 import { configureUserAuthApi } from '@free-code/store';
 import { getAccessToken } from '@free-code/utils';
 import { useTheme } from '@free-code/ui/src/Themes/themeState';

@@ -14,8 +14,7 @@ import {
 import { useMultiTagsStoreHook } from './multiTags';
 
 /**
- * 菜单记录的路由路径不带 `/admin` 前缀，大小写也不受控（如 `/assets/dataSources`），
- * 归一后再与路由 path 比对；比对不上说明这条记录没有对应页面。
+ * 菜单记录的 path 不带 /admin、大小写不受控，归一后再与路由比对；比对不上即无对应页面。
  */
 function normalizeMenuPath(path?: string | null): string {
   if (!path) return '';
@@ -27,9 +26,7 @@ function normalizeMenuPath(path?: string | null): string {
 }
 
 /**
- * 用菜单管理里的记录覆盖侧边栏：显示名称、图标、同级排序、可见性。
- * 结构仍以路由为准 —— 菜单记录只有 path，没有组件，无法凭空生成页面；
- * 没有对应记录的静态路由保持原样。
+ * 菜单记录只覆盖名称 / 图标 / 同级排序 / 可见性；结构以路由为准，无记录的静态路由保持原样。
  */
 function withMenuRecords(routes: any[], records: MenuItem[]): any[] {
   const recordByPath = new Map<string, MenuItem>();
@@ -88,8 +85,7 @@ export const usePermissionStore = defineStore('pure-permission', {
       this.flatteningRoutes = formatFlatteningRoutes(this.constantMenus.concat(routes) as any);
     },
     /**
-     * 拉取菜单记录并重建侧边栏。取数失败时沿用上一次结果（首次失败即退化为纯路由菜单），
-     * 编辑菜单后也调这里让左侧菜单立即跟上。
+     * 取数失败沿用上次结果；编辑菜单后也调这里让侧边栏立即跟上。
      */
     async refreshMenus(routes: any[] = []) {
       try {

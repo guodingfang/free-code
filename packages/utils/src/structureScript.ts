@@ -1,8 +1,5 @@
 /**
- * 结构脚本执行器：表格/图表的 columns / grids 可用一段 JS 按页面变量动态生成。
- * 支持表达式（直接给数组/三元）与函数体（需 return / if…else）两种写法，均在 `with (ctx)` 内执行。
- * 约束：只产出结构、必须同步、结果必须是数组，否则由调用方回落到可视化配置。
- * **不是沙箱**：以页面权限执行，只对可信配置者开放（见 docs/structure-script.md）。
+ * 结构脚本执行器：支持表达式与函数体，在 `with(ctx)` 内执行；不是沙箱，只对可信配置者开放。
  */
 
 export interface StructureScriptContext {

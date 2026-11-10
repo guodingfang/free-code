@@ -3,9 +3,7 @@ import type { ComItemType, ComponentEntryType } from '@free-code/types';
 import { cloneConfig } from '../utils/nestedModel';
 
 /**
- * 预览用元素树：根节点用组件默认配置（或用户在手册里改过的配置），
- * 容器类组件补一组示例子节点，否则空容器在手册里什么也看不到。
- * 这张表只服务「预览好看一点」，不属于组件元数据；新增组件不写它也能正常展示。
+ * 预览元素树：根用默认配置，容器补示例子节点；只服务预览，不属于组件元数据。
  */
 interface DemoNode {
   type: string;

@@ -1,9 +1,7 @@
 import { cn } from '@/utils/cn';
 
 /**
- * 左右布局：左导航（次级面 + 右侧分隔线）+ 右内容（独立滚动），收进一张细边框卡片。
- * 高度链条：Dialog 固定高度 → 正文 contentClass flex 列 → 卡片吃满剩余高度；
- * 两栏各自滚动，Dialog 用 scrollable={false}，正文不套外层滚动区。
+ * 左导航 + 右内容各自滚动；高度链条靠 Dialog 固定高度 + contentClass flex 列。
  */
 export const layoutClass = 'flex flex-1 basis-0 min-h-0 overflow-hidden rounded-lg border border-border-light';
 

@@ -54,13 +54,7 @@ export interface PageStyleSetsApi {
 }
 
 /**
- * 页面级样式集三态配置：
- * - 跟随模块（undefined）
- * - 不使用（[]）
- * - 自定义（`styleSetIds` 里最多两条：浅色一条、深色一条）
- *
- * 生效语义是**替换**：当前模式下选中的那条整体覆盖其余样式集，没定义的 token 回落到平台默认。
- * 只写 `pageStore.styleSetIds`，实际 token 应用由画布/运行时的 ThemeProvider 负责。
+ * 三态：undefined 跟随模块 / [] 不使用 / 两条自定义；生效是替换语义，未定义 token 回落默认。
  */
 export function usePageStyleSets(): PageStyleSetsApi {
   const pageStore = usePageStore();

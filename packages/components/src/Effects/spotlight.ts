@@ -27,8 +27,7 @@ function createSpotlightLayer(config: ResolvedEffectConfig, playing = false): HT
 }
 
 /**
- * 指针光斑：pointermove 只写百分比坐标变量，渐变由 CSS 渲染；
- * 不移动 DOM、不读写布局尺寸（除一次 rect），适合卡片 / 按钮。
+ * pointermove 只写百分比变量，渐变由 CSS 渲染，不移动 DOM、不读写布局尺寸。
  */
 const spotlightPreset: EffectPreset = {
   type: 'spotlight',

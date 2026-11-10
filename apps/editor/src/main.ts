@@ -3,12 +3,13 @@
 import { bootTicket } from '@free-code/utils/bootTicket';
 import { createApp } from 'vue';
 import { createPinia } from 'pinia';
-import { configureAiRuntime } from '@free-code/ai/assistant';
+import { configureAiRuntime } from '@free-code/ai/runtime';
 import { bootstrapFromTicket, configureUserAuthApi, useUserStore } from '@free-code/store';
 import { dismissAppLoading, getAccessToken } from '@free-code/utils';
 import { currentUserApi, exchangeTicketApi, getAiConfigApi, loginApi, logoutApi, requestTicketApi } from '@/api';
 import App from '@/App';
 import router from '@/router';
+import { prefetchPageBootstrap } from '@/composables/editorBootstrapPrefetch';
 import { registerEditorAuthExpiryHandler } from '@/utils/authExpiry';
 // Tailwind v4 入口（theme + utilities + normalize 进 base 层），见 src/style/tailwind.css
 import './style/tailwind.css';
@@ -35,9 +36,7 @@ configureAiRuntime({
 });
 
 /**
- * 票据兑换必须早于首个业务请求（views/editor 在 onMounted 就发页面取数与 bootstrap），
- * 所以 mount 放在最后一行，别提前。无票据与兑换失败都不阻塞启动。
- * 用 IIFE 而非 top-level await：TLA 会隐式约束构建目标。
+ * 票据兑换必须早于首个业务请求，所以 mount 放最后；用 IIFE 避免 TLA 约束构建目标。
  */
 (async () => {
   const pinia = createPinia();
@@ -47,17 +46,20 @@ configureAiRuntime({
   registerEditorAuthExpiryHandler(pinia);
   await bootstrapFromTicket(pinia, bootTicket);
   /**
-   * 刷新 / 直连时没有票据：token 在，但 userInfo 只有兑换路径才写，顶栏与 operator 会退化。
-   * 用 fetchUserInfo 补一次；不 await（只影响顶栏），业务失败由 store 登出。
+   * 刷新 / 直连时没有票据：补一次 userInfo；不 await（只影响顶栏），失败由 store 登出。
    */
   const userStore = useUserStore(pinia);
   if (userStore.isLogin && !userStore.userInfo) {
     void userStore.fetchUserInfo().catch(() => undefined);
   }
+  // 与路由 chunk 下载并行取数：pageId 直接读地址栏，视图挂载后复用同一个 in-flight 请求
+  if (window.location.pathname.startsWith('/editor')) {
+    const initialPageId = new URLSearchParams(window.location.search).get('pageId');
+    if (initialPageId) void prefetchPageBootstrap(initialPageId);
+  }
   app.mount('#app');
   /**
-   * 首屏加载层（`index.html` 的 `#app-loading`）正常由视图在数据到位后收掉；
-   * 下面两条只是兜底：没有匹配到路由（视图不会挂载）时立刻收，其它异常路径最多留 15s。
+   * 首屏加载层兜底：无匹配路由立刻收，其余异常路径最多留 15s。
    */
   void router
     .isReady()

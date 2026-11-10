@@ -7,11 +7,7 @@ export type { AiStreamErrorStage, AiStreamApiErrorOptions } from './errors';
 export type * from './types';
 
 /**
- * 拼接 AI 接口地址。
- *
- * 仓库的 apiBaseURL 默认就是 `/api`（见 apps/editor/src/api/request.ts），
- * 而文档里的示例是 `${baseURL}/api/ai/chat/stream` —— 直接照抄会出现两个 `/api`。
- * 这里统一保证 `/api` 只出现一次，同时兼容传 origin 的场景。
+ * apiBaseURL 默认已是 `/api`；这里保证 `/api` 只出现一次，同时兼容传 origin 的场景。
  */
 function resolveAiApiBase(apiBaseURL = '/api'): string {
   const raw = String(apiBaseURL || '')
@@ -44,12 +40,7 @@ export interface AiStreamOptions {
 }
 
 /**
- * 以异步生成器返回 SSE 事件。
- *
- * 失败路径统一抛 AiStreamApiError：
- * - 流开始前：HTTP 非 2xx / Content-Type 是 JSON 信封（看 code）
- * - 流中途：SSE error 事件 / 解析失败 / 空闲超时 / 连接中断
- * - 用户停止：stage = 'aborted'（不是错误，调用方不要提示「请求失败」）
+ * SSE 异步生成器：开始前 / 中途 / 用户停止三类失败统一抛 AiStreamApiError（aborted 不是错误）。
  */
 export async function* streamAiChatEvents(
   request: AiStreamBody,

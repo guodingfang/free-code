@@ -3,7 +3,7 @@ import { ElTooltip } from 'element-plus';
 import { defineComponent, ref, computed } from 'vue';
 import { useDrag, DragSourceMonitor } from 'vue3-dnd';
 // 只取 Schema 注册表（纯数据）；桶入口 `import *` 无法静态裁剪，会把 vxe / echarts 拽进首屏
-import { configRegistry } from '@free-code/components';
+import { configRegistry } from '@free-code/components/core';
 import { MessageWarning } from '@free-code/ui';
 import { RenderIcon } from '@free-code/icons';
 import { useEditorStore, useComponentStore } from '@free-code/store';

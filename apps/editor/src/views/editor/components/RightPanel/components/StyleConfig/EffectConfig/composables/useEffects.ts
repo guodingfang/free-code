@@ -2,7 +2,7 @@ import { computed } from 'vue';
 import type { ComputedRef } from 'vue';
 import { EFFECT_PRESET_META } from '@free-code/types';
 import type { EffectConfig, EffectTokenKey, EffectType } from '@free-code/types';
-import { playEffectOnce } from '@free-code/components';
+import { playEffectOnce } from '@free-code/components/core';
 import { useEditorStore } from '@free-code/store';
 import { confirmDelete } from '@/utils/confirm';
 import { cloneEffects, createEffectConfig } from '../utils';
@@ -19,8 +19,7 @@ export interface EffectsApi {
 }
 
 /**
- * 元素交互效果：水波纹 / 边框流光。
- * 只写 `config.effects`，播放时机由渲染层的 `vEffect` 决定（编辑态关闭、预览态开启）。
+ * 元素交互效果只写 `config.effects`，播放时机由渲染层 `vEffect` 决定（编辑态关闭）。
  */
 export function useEffects(): EffectsApi {
   const editorStore = useEditorStore();

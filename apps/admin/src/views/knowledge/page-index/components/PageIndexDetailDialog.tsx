@@ -1,27 +1,12 @@
 import { computed, defineComponent, ref, watch } from 'vue';
 import type { PropType } from 'vue';
 import { ElEmpty, ElMessage, ElTag } from 'element-plus';
-import CopyIcon from '~icons/lucide/copy';
 import type { ModuleItem } from '@free-code/types';
 import { Button, Dialog, copyText } from '@free-code/ui';
+import { DetailCopyValue, DetailInfoGrid, DetailStatGrid } from '@/components/DetailInfo';
 import { getPageIndexDetailApi, type PageIndexItem } from '@/api';
 import { codeChipClass } from '@/style/detail-layout';
-import {
-  copyIconButtonClass,
-  detailInfoGridClass,
-  detailInfoItemClass,
-  detailInfoLabelClass,
-  detailInfoValueClass,
-  detailStatClass,
-  detailStatGridClass,
-  detailStatLabelClass,
-  detailStatValueClass,
-  monoTruncateClass,
-  mutedClass,
-  sectionHintClass,
-  sectionTitleClass,
-  tagListClass,
-} from '../../styles';
+import { mutedClass, sectionHintClass, sectionTitleClass, tagListClass } from '../../styles';
 
 const INDEX_FIELDS: Array<{ key: keyof PageIndexItem; label: string; hint: string }> = [
   { key: 'elementTypes', label: '元素类型', hint: '页面用到的组件类型' },
@@ -80,35 +65,6 @@ export default defineComponent({
       else ElMessage.warning('复制失败，请手动选择');
     };
 
-    const renderCopyable = (value?: string | null, label = '内容') => (
-      <span class="inline-flex min-w-0 max-w-full items-center gap-1">
-        <span class={monoTruncateClass} title={value || ''}>
-          {value || '—'}
-        </span>
-        {value ? (
-          <button type="button" class={copyIconButtonClass} title="复制" onClick={() => copyValue(value, label)}>
-            <CopyIcon />
-          </button>
-        ) : null}
-      </span>
-    );
-
-    const renderInfo = (label: string, value: any) => (
-      <div class={detailInfoItemClass}>
-        <span class={detailInfoLabelClass}>{label}</span>
-        <div class={detailInfoValueClass}>{value}</div>
-      </div>
-    );
-
-    const renderStat = (label: string, value: any) => (
-      <div class={detailStatClass}>
-        <span class={detailStatLabelClass}>{label}</span>
-        <span class={detailStatValueClass} title={typeof value === 'string' ? value : undefined}>
-          {value}
-        </span>
-      </div>
-    );
-
     return () => (
       <Dialog
         modelValue={props.modelValue}
@@ -153,15 +109,17 @@ export default defineComponent({
             <div v-loading={loading.value} class="flex min-h-[300px] flex-col gap-5">
               {detail.value ? (
                 <>
-                  <div class={detailStatGridClass}>
-                    {renderStat('组件数', detail.value.componentCount ?? 0)}
-                    {renderStat(
-                      '发布版本',
-                      detail.value.publishedVersion == null ? '未发布' : `v${detail.value.publishedVersion}`,
-                    )}
-                    {renderStat('引用资源', referenceCount.value)}
-                    {renderStat('最后索引', detail.value.lastIndexedAt || '—')}
-                  </div>
+                  <DetailStatGrid
+                    items={[
+                      { label: '组件数', value: detail.value.componentCount ?? 0 },
+                      {
+                        label: '发布版本',
+                        value: detail.value.publishedVersion == null ? '未发布' : `v${detail.value.publishedVersion}`,
+                      },
+                      { label: '引用资源', value: referenceCount.value },
+                      { label: '最后索引', value: detail.value.lastIndexedAt || '—' },
+                    ]}
+                  />
 
                   <section class="flex flex-col gap-2">
                     <div class="flex items-center gap-2">
@@ -203,17 +161,43 @@ export default defineComponent({
 
                   <section class="flex flex-col gap-2">
                     <span class={sectionTitleClass}>索引信息</span>
-                    <div class={detailInfoGridClass}>
-                      {renderInfo('页面 ID', renderCopyable(detail.value.pageId, '页面 ID'))}
-                      {renderInfo('模块', moduleName(detail.value.moduleId))}
-                      {renderInfo(
-                        '发布版本',
-                        detail.value.publishedVersion == null ? '—' : `v${detail.value.publishedVersion}`,
-                      )}
-                      {renderInfo('schema 哈希', renderCopyable(detail.value.schemaHash, 'schema 哈希'))}
-                      {renderInfo('最后索引', detail.value.lastIndexedAt || '—')}
-                      {renderInfo('索引 ID', renderCopyable(detail.value.id, '索引 ID'))}
-                    </div>
+                    <DetailInfoGrid
+                      items={[
+                        {
+                          label: '页面 ID',
+                          value: (
+                            <DetailCopyValue
+                              value={detail.value.pageId}
+                              onCopy={(value: string) => copyValue(value, '页面 ID')}
+                            />
+                          ),
+                        },
+                        { label: '模块', value: moduleName(detail.value.moduleId) },
+                        {
+                          label: '发布版本',
+                          value: detail.value.publishedVersion == null ? '—' : `v${detail.value.publishedVersion}`,
+                        },
+                        {
+                          label: 'schema 哈希',
+                          value: (
+                            <DetailCopyValue
+                              value={detail.value.schemaHash}
+                              onCopy={(value: string) => copyValue(value, 'schema 哈希')}
+                            />
+                          ),
+                        },
+                        { label: '最后索引', value: detail.value.lastIndexedAt || '—' },
+                        {
+                          label: '索引 ID',
+                          value: (
+                            <DetailCopyValue
+                              value={detail.value.id}
+                              onCopy={(value: string) => copyValue(value, '索引 ID')}
+                            />
+                          ),
+                        },
+                      ]}
+                    />
                   </section>
                 </>
               ) : !loading.value ? (

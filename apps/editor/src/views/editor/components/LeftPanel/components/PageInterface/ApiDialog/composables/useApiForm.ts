@@ -84,9 +84,7 @@ export function useApiForm(options: { data: () => ApiDefinition | null }): ApiFo
       sourceType: form.sourceType,
       autoLoad: form.autoLoad,
     };
-    // 快照的出处要留着：reference 走 clone 分支不到这里，而 snapshot 保存时若丢了
-    // `source.mode='snapshot' / moduleId`，这条数据源就退化成普通自建接口，
-    // 「从模块导入」的出处与后续按模块重置快照都无从判断。
+    // snapshot 保存必须保留 `source.mode/moduleId`，否则退化成自建接口，来源与重置都无从判断。
     if (data?.source?.mode === 'snapshot') definition.source = data.source;
     // 自动加载挂载组件：对所有类型生效（关闭 autoLoad 时也保存，重新开启不丢）。
     // 空串 = 页面初始化后进入页面队列，不写字段。

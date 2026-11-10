@@ -63,14 +63,12 @@ export type AiChatApplyHandler = (
 export type AiChatValidateResult = (done: AiStreamDone, context: { signal: AbortSignal }) => AiChatValidationResult;
 
 /**
- * 规划卡片的状态：等待确认 → 生成中 → 已生成。
- * 放弃 / 已被新版替代是终态；生成失败会退回 awaiting 供重试，再规划期间停在 replanning。
+ * 规划卡片状态：等待确认 → 生成中 → 已生成；放弃 / 被替代是终态，失败退回 awaiting。
  */
 export type AiChatPlanState = 'awaiting' | 'replanning' | 'generating' | 'generated' | 'rejected' | 'superseded';
 
 /**
- * 一次规划会话。`generate` 接收用户编辑后的 Plan（整份覆盖），返回生成流的异步迭代器；
- * 确认 / 驳回等后端调用由调用方在闭包里完成，聊天组件不感知具体接口。
+ * 一次规划会话：generate 接收用户编辑后的 Plan（整份覆盖），后端调用由调用方在闭包里完成。
  */
 export interface AiChatPlanSession {
   plan: PagePlanVO;

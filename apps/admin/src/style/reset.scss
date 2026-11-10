@@ -1,9 +1,6 @@
 /**
- * 全局 reset。
- *
  * 必须整份包进 `@layer base`：未分层的 `button, input { font-size: 100%; line-height: inherit }`
- * 会压过 `@layer utilities`，让按钮 / 输入框上的 `text-[12px]`、`leading-*` 失效
- * （editor 改版时踩过同一个坑，见 docs/editor-ui-revamp-playbook.md §11）。
+ * 会压过 `@layer utilities`，让按钮 / 输入框上的 `text-[12px]`、`leading-*` 失效。
  */
 @layer base {
   #app {

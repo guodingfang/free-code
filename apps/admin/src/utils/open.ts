@@ -8,8 +8,7 @@ const editorUrl = (import.meta.env.VITE_EDITOR_URL as string) || 'http://192.168
 const rendererUrl = (import.meta.env.VITE_RENDERER_URL as string) || 'http://192.168.9.123:9540';
 
 /**
- * 申领票据：拿不到就返回 null，由 `openWithTicket` 降级为不带票据打开（申领失败不该连打开窗口一起吞掉）。
- * 票据只用于审计与受众标记，不是访问控制。
+ * 申领票据失败返回 null，由 openWithTicket 降级为无票据打开；票据只用于审计，不是访问控制。
  */
 async function ticketFor(target: TicketTarget): Promise<string | null> {
   try {
@@ -21,17 +20,14 @@ async function ticketFor(target: TicketTarget): Promise<string | null> {
 }
 
 /**
- * 打开编辑器（内部入口）：带票据，打开即已登录。开窗在 `openWithTicket` 内同步完成——
- * 先 await 申领票据再 window.open 会落在点击手势之外，慢网络下必被拦截。
+ * 打开编辑器带票据；开窗在 `openWithTicket` 内同步完成，先 await 会落在点击手势外被拦截。
  */
 export function openEditor(pageId: string) {
   void openWithTicket(`${editorUrl}/editor?pageId=${pageId}`, () => ticketFor('editor'));
 }
 
 /**
- * **对外分享轨：返回值不含票据，也不得加**——票据 60s 一次性，复制出去必然失效。
- * prod 是后端默认值，URL 省略 env：存量分享链接的匿名读取行为保持不变。
- * dev 是当前工作副本，渲染器同样只走 `/pages/published`。
+ * 对外分享返回值不含票据（60s 一次性，复制必失效）；prod 省略 env 保持匿名读取行为。
  */
 export function getPreviewUrl(pageId: string, env: PreviewEnv = 'dev') {
   return env === 'prod'

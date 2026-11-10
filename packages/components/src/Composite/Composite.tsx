@@ -3,8 +3,7 @@ import type { ComponentType } from '@free-code/types';
 import { BaseComponent } from '../Abstract';
 
 /**
- * 组合组件（Composite）：容器型组件，把「存为组合组件」的子树作为 default 插槽渲染。
- * 页面中作为一个可整体选中/移动的单元；子树在 elementsMap 里与普通组件无异。
+ * 组合组件容器：把保存的子树作为 default 插槽渲染，子树在 elementsMap 里与普通组件无异。
  */
 export default defineComponent<ComponentType & { componentRef: any }>({
   props: {

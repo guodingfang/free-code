@@ -374,8 +374,7 @@ function showMenuModel(currentPath: string, query: object = {}, params: object =
   }
 
   /**
-   * currentIndex为1时，左侧的菜单顶级菜单，则不显示关闭左侧标签页
-   * 如果currentIndex等于routeLength-1，右侧没有菜单，则不显示关闭右侧标签页
+   * currentIndex 为 1 时左侧是最顶级菜单，不显示「关闭左侧」；最右同理不显示「关闭右侧」。
    */
   if (currentIndex === 1 && routeLength !== 2) {
     // 左侧的菜单是顶级菜单，右侧存在别的菜单

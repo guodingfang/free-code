@@ -2,10 +2,7 @@ import type { ComItemType, ComponentEntryType, RuntimeSortScope } from '@free-co
 import { RUNTIME_SORT_CONTAINER_TYPES, RUNTIME_SORT_SLOT_LABELS } from './constants';
 
 /**
- * 访客排序的全部纯逻辑：从页面树收集「列表」，把本地覆盖合并回去，执行一次移动。
- *
- * 列表身份是 `(parentId, slot)`：`parentId` 为 null 是页面根，`slot` 为 null 是默认子列表，
- * 否则是容器的具名插槽。子树永远跟着父节点走，所以只需要重排列表、重建树。
+ * 访客排序纯逻辑：从页面树收集列表、合并本地覆盖、执行一次移动；列表身份是 (parentId, slot)。
  */
 
 export interface RuntimeSortPlacement {

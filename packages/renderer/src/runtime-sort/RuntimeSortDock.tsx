@@ -24,10 +24,7 @@ import {
 } from './styles';
 
 /**
- * 访客侧入口：右下角悬浮按钮 + 右侧抽屉。
- *
- * 抽屉刻意不加遮罩也不 Teleport：拖动时要能看到页面实时变化，
- * 且 micro 下 applyThemeToRoot=false 的 token 只作用在树内。
+ * 访客入口：悬浮按钮 + 右侧抽屉；不加遮罩也不 Teleport，拖动时要看到页面实时变化。
  */
 export default defineComponent({
   name: 'RuntimeSortDock',

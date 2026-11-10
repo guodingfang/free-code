@@ -13,8 +13,7 @@ import { applyBefore } from '../interceptors';
 import { applyModuleEnvUrl, resolveEnvUrl, resolveModuleEnv, resolveRequestModuleId } from './env';
 
 /**
- * 页面接口请求管线（纯函数）：组包 → 选链 → 前置拦截（可 mock/fail 短路）→ 发包 → 取数据字段。
- * 表达式上下文由调用方传入；凭证只来自配置，pageApiClient 不碰平台登录态。
+ * 请求管线（纯函数）：组包 → 选链 → 前置拦截（可 mock/fail 短路）→ 发包 → 取数据。
  */
 
 /** 页面级请求配置（apiPrefix/env/timeout/interceptors），由 pageStore 同步到 data store */
@@ -43,9 +42,7 @@ function basePathOf(baseURL?: string): string {
 }
 
 /**
- * 数据源 URL 约定自带网关前缀（如 `/api/users`）。模块 env 命中时上面已改写成绝对地址；
- * 没命中时 baseURL（页面 apiPrefix 或实例默认 `/api`）还会再拼一次，得到 `/api/api/users`。
- * 只剥离相对 URL 开头重复的那一段；绝对地址 axios 本来就忽略 baseURL。
+ * 数据源 URL 自带 /api 前缀，baseURL 会再拼一次；只剥离相对 URL 开头的重复段，绝对地址不受影响。
  */
 function stripDuplicateBasePath(url: string, baseURL?: string): string {
   if (!url || /^([a-z][a-z\d+\-.]*:)?\/\//i.test(url)) return url;
@@ -67,8 +64,7 @@ export interface AssembleRequestInput {
 }
 
 /**
- * 组出待发请求（不含拦截器加工）；url/baseURL/method/apiResult 只读，
- * headers/params/data/timeout 供前置拦截器加工。
+ * 组出待发请求（不含拦截器加工）；只有 headers / params / data / timeout 可被前置规则修改。
  */
 export function assembleRequest({
   definition,
@@ -155,8 +151,7 @@ export function selectInterceptors({
 }
 
 /**
- * 只取数据字段。**成功码校验不在这里**：result 映射随请求交给 pageApiClient，
- * 由它的响应拦截器校验并在失败时抛错。
+ * 成功码校验不在这里，由 pageApiClient 的响应拦截器负责。
  */
 export function parseResult(definition: ApiDefinition, raw: any): any {
   const { result } = definition;
@@ -171,8 +166,7 @@ export interface ExecuteApiRequestInput extends AssembleRequestInput {
 }
 
 /**
- * 发一次页面接口请求。前置 fail 直接抛错，mock 把值当成功数据返回且不发请求；
- * 成功码校验与失败提示在 pageApiClient 的响应拦截器里。
+ * 前置 fail 直接抛错；mock 把值当成功数据返回且不发请求。
  */
 export async function executeApiRequest(input: ExecuteApiRequestInput): Promise<{ data: any; raw: any }> {
   const pendingRequest = assembleRequest(input);

@@ -2,7 +2,7 @@ import { defineComponent, computed } from 'vue';
 import { ElSpace, ElTag, ElDivider, ElAlert } from 'element-plus';
 import { NO_CHILD_COMPONENT_TYPE } from '@free-code/types';
 import type { ComponentVO } from '@free-code/types';
-import { configRegistry } from '@free-code/components';
+import { configRegistry } from '@free-code/components/core';
 import { Dialog } from '@free-code/ui';
 import EmptyState from '@/components/EmptyState';
 import { EXTRA_CHILD_TYPE_LABELS } from '../utils';
@@ -20,8 +20,7 @@ function getSchemaSlots(code: string): string[] {
 }
 
 /**
- * 子组件限制查看弹窗（只读）：后端 childTypes 是扁平 `string[]`，没有按插槽限制的维度，
- * 旧版发 `{ 插槽: [类型] }` 必然绑定失败。要恢复可编辑需后端先提供带插槽维度的结构。
+ * 只读查看子组件限制；childTypes 是扁平 `string[]`，没有插槽维度。
  */
 export default defineComponent({
   name: 'ChildTypesDialog',

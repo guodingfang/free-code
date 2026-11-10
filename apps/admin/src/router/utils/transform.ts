@@ -42,8 +42,7 @@ function isOneOfArray(a: Array<string>, b: Array<string>) {
 }
 
 /**
- * 过滤当前登录用户无权限的菜单（按路由 `meta.menuCode` 判定，委托 `useUserStore.hasPermission`，支持 `*` 与点分前缀）；
- * 未配 `menuCode` 的路由（布局壳等）不过滤。
+ * 按 `meta.menuCode` 过滤无权限菜单；未配 menuCode 的布局壳不过滤。
  */
 function filterNoPermissionTree(data: RouteComponent[]) {
   const userStore = useUserStore(store);
@@ -101,8 +100,7 @@ function formatFlatteningRoutes(routesList: RouteRecordRaw[]) {
 }
 
 /**
- * 一维数组处理成多级嵌套数组：三级及以上全部拍成二级，因为 keep-alive 只支持到二级缓存。
- * https://github.com/pure-admin/vue-pure-admin/issues/67
+ * 三级以上拍成二级：keep-alive 只支持到二级缓存（pure-admin#67）。
  */
 function formatTwoStageRoutes(routesList: RouteRecordRaw[]) {
   if (routesList.length === 0) return routesList;

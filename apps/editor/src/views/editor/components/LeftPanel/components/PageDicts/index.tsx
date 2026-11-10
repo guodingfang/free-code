@@ -146,8 +146,7 @@ export default defineComponent({
     const handleReorder = (from: number, to: number) => pageStore.reorderDict(from, to);
 
     /**
-     * hover 详情：本地 / 快照取页面数据，引用字典读运行时缓存（按来源模块拉取）。
-     * 条目多时在卡片内滚动，不把页面撑开。
+     * hover 详情：本地 / 快照取页面数据，引用字典读运行时缓存。
      */
     const buildDictDetail = (dict: PageDictRef) => {
       const dictState = dict.items === undefined ? dictStore.dicts[dict.dictType] : undefined;

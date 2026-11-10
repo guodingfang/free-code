@@ -5,9 +5,7 @@ import type { SchemaType } from '@free-code/types';
 import { getValue, setValue } from '@/utils/nestedModel';
 
 /**
- * 由 Schema.attrs 动态生成的可交互配置面板：
- * 控件直接写回 config.props（name 是相对 config.props 的路径），预览随之重算。
- * Schema 里的 `function` 类型是编辑器专用渲染器（接口字段选择、数据编辑器等），这里只展示说明。
+ * 由 Schema.attrs 生成配置面板，控件写回 config.props；function 类渲染器只展示说明。
  */
 export default defineComponent({
   name: 'PropsEditor',

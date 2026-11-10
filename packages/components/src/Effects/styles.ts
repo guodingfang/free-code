@@ -69,10 +69,7 @@ const EFFECT_STYLES = `
   --fc-glow-current-opacity: 0;
 }
 /*
- * 悬浮触发：显隐与旋转都要挂到 hover 态上。
- * 之前只在 --always 上挂了动画，hover 态只切了不透明度 —— 边框能亮，但角度恒为初值，看起来「不动」。
- * 动画不放在基础类上：透明度为 0 时仍在逐帧重绘 conic-gradient（@property 自定义属性动画），
- * 页面上每个挂载了悬浮流光的元素都要白跑一次合成。
+ * 显隐与旋转都挂 hover 态；动画不放基础类上，避免透明度为 0 时仍逐帧重绘。
  */
 [data-effect-glow='hover']:hover > .fc-glow-border--hover {
   --fc-glow-current-opacity: var(--effect-glow-opacity, 0.9);
@@ -135,8 +132,7 @@ const EFFECT_STYLES = `
   pointer-events: none;
 }
 /*
- * 只给 hover 态挂 animation：过渡反扫会在指针移出时把高光倒着扫回去。
- * animation 结束即回到 left:-60% 的不可见位置，重复悬停可重新触发。
+ * 只给 hover 态挂 animation，否则过渡反扫会在移出时把高光倒着扫回去。
  */
 [data-effect-sheen]:hover > .fc-sheen-layer > .fc-sheen-band,
 .fc-sheen-band--play {

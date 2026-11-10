@@ -1,8 +1,10 @@
+import { containerStyle } from '../../defaults/style';
+
 export default {
   attrs: [],
   config: {
     props: {},
-    style: { backgroundColor: 'var(--background-color)' },
+    style: containerStyle(),
     events: [],
     api: {},
     source: '',

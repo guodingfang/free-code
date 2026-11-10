@@ -1,9 +1,7 @@
 import { defineAsyncComponent, defineComponent, h, type Component } from 'vue';
 
 /**
- * 组件注册表：type → 异步 loader，把 echarts/vxe 等重依赖拆成独立 chunk 按需加载；
- * loader 均为静态 `import()` 字面量，打包器可静态分析。
- * 各组件目录 index.ts 统一导出 `{ default as X }` + `{ default as XConfig }`。
+ * 组件注册表：type → 异步 loader（静态 `import()` 字面量），重依赖按需拆 chunk。
  */
 export type ComponentLoader = () => Promise<Record<string, any>>;
 // Schema slots 内部为宽松联合（virtual 条目无 label），这里如实放宽避免与各 Schema 形状冲突。

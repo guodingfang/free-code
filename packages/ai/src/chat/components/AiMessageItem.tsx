@@ -1,8 +1,8 @@
 import { computed, defineComponent, PropType } from 'vue';
-import { Bubble, Thinking } from 'vue-element-plus-x';
-import type { ThinkingStatus } from 'vue-element-plus-x/types/Thinking';
+import { Bubble } from 'vue-element-plus-x';
 import AiResultCard from './AiResultCard';
 import AiPlanCard from './AiPlanCard';
+import AiThinking, { type AiThinkingStatus } from './AiThinking';
 import AiMarkdown, { looksLikeMarkdown, toCodeFence } from './AiMarkdown';
 import SparklesIcon from './SparklesIcon';
 import { formatRawOutput } from '../format';
@@ -23,7 +23,6 @@ import {
   statusErrorCss,
   statusLineCss,
   statusSpinnerCss,
-  thinkingCss,
   userRowCss,
 } from '../styles';
 
@@ -50,7 +49,7 @@ export default defineComponent({
   setup(props, { emit }) {
     const isUser = computed(() => props.message.role === 'user');
 
-    const thinkingStatus = computed<ThinkingStatus>(() => {
+    const thinkingStatus = computed<AiThinkingStatus>(() => {
       switch (props.message.status) {
         case 'planning':
         case 'streaming':
@@ -67,11 +66,11 @@ export default defineComponent({
 
     const hasReasoning = computed(() => Boolean(props.message.reasoning) || (props.message.reasoningChars ?? 0) > 0);
 
-    // 历史消息不保留思考内容，只提示字数，避免用户以为漏渲染
+    // 历史消息不保留思考内容，只提示原因；字数已经在思考行里展示，不重复
     const historicalReasoningHint = computed(() => {
       if (!props.message.historical || props.message.reasoning) return '';
       const chars = props.message.reasoningChars ?? 0;
-      return chars ? `本次思考 ${chars} 字（历史记录不保留思考内容）` : '';
+      return chars ? '历史记录未保留思考正文' : '';
     });
 
     const showThinking = computed(() => !isUser.value && !props.message.rawMode && hasReasoning.value);
@@ -202,12 +201,11 @@ export default defineComponent({
             ) : null}
 
             {showThinking.value ? (
-              <Thinking
-                class={thinkingCss}
+              <AiThinking
                 content={message.reasoning || ''}
                 status={thinkingStatus.value}
+                chars={message.reasoningChars ?? 0}
                 modelValue={message.reasoningOpen ?? false}
-                autoCollapse
                 onUpdate:modelValue={(value: boolean) => {
                   message.reasoningOpen = value;
                 }}

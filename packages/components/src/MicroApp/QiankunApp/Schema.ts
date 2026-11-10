@@ -1,3 +1,5 @@
+import { surfaceStyle } from '../../defaults/style';
+
 export default {
   attrs: [
     {
@@ -71,7 +73,7 @@ export default {
       height: 480,
       border: true,
     },
-    style: {},
+    style: surfaceStyle(),
     events: [],
   },
   events: [

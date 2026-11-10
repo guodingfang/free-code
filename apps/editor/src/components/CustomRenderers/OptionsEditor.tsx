@@ -9,8 +9,7 @@ const rowClass = 'flex items-center gap-1.5 mb-1.5';
 const hintClass = 'mb-1 text-[11px] leading-4 text-foreground-secondary';
 
 /**
- * 选择类组件的静态选项编辑（apply 到 item.name，默认 config.props.options）。
- * 选项来源在运行时是「接口 / 字典注入的 data → 静态 options」，这里只编辑静态那份。
+ * 选择类组件的静态选项编辑；运行时选项 = 接口 / 字典注入的 data → 静态 options。
  */
 export default ({ formData, item }: { formData: any; item: SchemaType }) => {
   const path = (item.name ?? 'options') as string | (string | number)[];

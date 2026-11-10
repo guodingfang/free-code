@@ -1,3 +1,5 @@
+import { containerStyle } from '../../defaults/style';
+
 export default {
   attrs: [
     {
@@ -132,10 +134,7 @@ export default {
       justifyContent: 'start',
       alignContent: 'start',
     },
-    style: {
-      padding: '20px',
-      backgroundColor: 'var(--background-color)',
-    },
+    style: containerStyle(),
     events: [],
     api: {},
     source: '',

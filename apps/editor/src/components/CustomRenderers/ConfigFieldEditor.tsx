@@ -6,10 +6,7 @@ import FieldLabel from '@/components/FieldLabel';
 import { cn } from '@/utils/cn';
 
 /**
- * 「配置字段」编辑器。运行时约定 `{ 字段名: { visible: false } }` 控制列 / 系列显隐，
- * 纯文本输入看不出字段填错与接口实际返回，故做成下拉选字段 + 只读预览
- * （候选来自运行时数据 → mockData → 契约出参），并标出隐藏 / 显示 / 未匹配与不生效原因。
- * 预览只读：这份配置由接口返回提供，编辑器不改写它。
+ * 配置字段编辑器：下拉选字段 + 只读预览（候选来自运行时数据 → mockData → 契约），标出未匹配与不生效原因。
  */
 const FormItemStyle = 'pl-4 pr-4 mb-2!';
 const CardStyle = 'mt-2 w-full rounded-md border border-border-light p-2';

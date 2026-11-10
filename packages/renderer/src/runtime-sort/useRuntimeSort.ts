@@ -1,5 +1,5 @@
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
-import { componentCatalog, configRegistry, type ComponentConfig } from '@free-code/components';
+import { componentCatalog, configRegistry, type ComponentConfig } from '@free-code/components/core';
 import { resolveRuntimeSortConfig } from '@free-code/types';
 import type { ComItemType, ComponentEntryType, PageConfigProps, RuntimeSortScope } from '@free-code/types';
 import { RUNTIME_SORT_HISTORY_LIMIT, RUNTIME_SORT_SAVE_DELAY } from './constants';
@@ -45,10 +45,7 @@ interface PendingWrite {
 }
 
 /**
- * 渲染端排序的运行时状态：布局树、本地覆盖、撤销栈与自动保存。
- *
- * 布局永远由「页面树 + 覆盖」现算，不把结果写回 props；组件实例按 element.id 的 key 保持稳定，
- * 同列表内移动不会重新挂载，跨父级移动才会。
+ * 布局由「页面树 + 覆盖」现算，不写回 props；同列表内移动不重挂载，跨父级才重挂。
  */
 export function useRuntimeSort(source: RuntimeSortSource) {
   const sortConfig = computed(() => resolveRuntimeSortConfig(source.config?.props));

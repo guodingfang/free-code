@@ -35,8 +35,7 @@ const toNumber = (value: unknown): number => {
 };
 
 /**
- * 「结构保留，API 填数」：只给配置了 field 的系列按数据行填 data，无 field 的系列保留静态数据；
- * 数据未就绪时映射系列为空数组。ChartPro 与 Pie/Line/Column/Bar 共用。
+ * 结构保留、API 只填配置了 field 的系列；数据未就绪时映射系列为空数组。
  */
 export function fillSeriesFromRows(series: unknown, rows: unknown): any[] {
   const list = Array.isArray(rows) ? rows : undefined;
@@ -52,8 +51,7 @@ export function pickAxisFromRows(rows: unknown, field: string): any[] | undefine
 }
 
 /**
- * 饼图数据映射：行 → { name, value }。未配置字段时回退行的 name / value，
- * 这样接口返回本身就是 [{ name, value }] 的存量页面行为不变。
+ * 饼图行 → { name, value }；未配置字段时回退行字段，兼容 [{ name, value }] 存量数据。
  */
 export function mapPieRows(rows: unknown, nameField: string, valueField: string): any[] | undefined {
   if (!Array.isArray(rows)) return undefined;
@@ -65,8 +63,7 @@ export function mapPieRows(rows: unknown, nameField: string, valueField: string)
 }
 
 /**
- * 迷你图表数值映射：行 → number[]。行本身是数字时直接取值（接口直接返回 [1,2,3]）；
- * 是对象时按 valueField 取，留空回退行的 value 字段。
+ * 迷你图表行 → number[]；行是数字直接取，是对象按 valueField 取。
  */
 export function mapTinyValues(rows: unknown, valueField: string): number[] | undefined {
   if (!Array.isArray(rows)) return undefined;
@@ -77,8 +74,7 @@ export function mapTinyValues(rows: unknown, valueField: string): number[] | und
 }
 
 /**
- * 绑定数据源时的加载 / 错误态；未绑定返回 null。
- * 图表覆盖层与 ChartPro 共用同一口径，避免各处自己读 config.props.loading。
+ * 绑定数据源时的加载 / 错误态，未绑定返回 null。
  */
 export function resolveApiOverlay(config: any): { loading: boolean; error: any } | null {
   if (!config?.api?.apiId) return null;
@@ -86,8 +82,7 @@ export function resolveApiOverlay(config: any): { loading: boolean; error: any }
 }
 
 /**
- * 图表动画参数：只在面板显式配置后才覆盖 ECharts 默认值（默认 1000ms / cubicOut），
- * 未配置的图表保持原生行为，避免存量页面被改时长。
+ * 动画参数只在显式配置后覆盖 ECharts 默认值，避免改存量页面时长。
  */
 export function resolveAnimationProps(configProps: any): {
   animation?: boolean;
@@ -139,8 +134,7 @@ export interface ChartSeriesBuildOptions {
 }
 
 /**
- * 折线 / 柱状 / 条形的系列构建：系列卡片上的类型、Y 轴、堆叠组都要真正生效。
- * 之前这三个图各自把 type 写死、堆叠只读图表级开关，面板里的选择等于装饰。
+ * 折线 / 柱状 / 条形系列构建：类型、Y 轴、堆叠组都要真正生效。
  */
 export function buildChartSeries(series: unknown, configProps: any, options: ChartSeriesBuildOptions): any[] {
   const secondaryIndexKey = options.valueAxis === 'x' ? 'xAxisIndex' : 'yAxisIndex';

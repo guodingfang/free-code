@@ -1,14 +1,12 @@
 import type { ApiDefinition } from '@free-code/types';
 
-/** 响应包络映射（ApiDefinition.result 的形状） */
 export type ApiResultMapping = NonNullable<ApiDefinition['result']>;
 
-/** 请求方法（顺序与既有下拉一致） */
 export const API_METHODS = ['GET', 'POST', 'PUT', 'DELETE'] as const;
 
 export type ApiMethod = (typeof API_METHODS)[number];
 
-/** body 型请求方法：运行时把动态参数放 body；大小写容错，兼容模块导入的小写 method */
+/** 大小写容错：模块导入的 method 可能是小写。 */
 export const isBodyMethod = (method?: string): boolean =>
   ['POST', 'PUT', 'DELETE'].includes((method || '').toUpperCase());
 
@@ -17,11 +15,9 @@ export interface HeaderRow {
   value: string;
 }
 
-/** Record → 行模型（保持插入顺序） */
 export const headerRowsFromRecord = (headers?: Record<string, string> | null): HeaderRow[] =>
   Object.entries(headers || {}).map(([key, value]) => ({ key, value }));
 
-/** 行模型 → Record：跳过空 key，key 去首尾空格 */
 export const headerRowsToRecord = (rows: HeaderRow[]): Record<string, string> => {
   const headers: Record<string, string> = {};
   rows.forEach((headerRow) => {
@@ -30,7 +26,7 @@ export const headerRowsToRecord = (rows: HeaderRow[]): Record<string, string> =>
   return headers;
 };
 
-/** 结果映射的表单模型（全部以字符串编辑，保存时再转数字） */
+/** 表单里全部按字符串编辑，保存时再转数字。 */
 export interface ApiResultMappingModel {
   code: string;
   codeValue: string;
@@ -38,7 +34,6 @@ export interface ApiResultMappingModel {
   msg: string;
 }
 
-/** 现有结果映射 → 表单模型，缺省值与原弹窗一致 */
 export const apiResultMappingToModel = (result?: Partial<ApiResultMapping> | null): ApiResultMappingModel => ({
   code: result?.code ?? 'code',
   codeValue: result?.codeValue != null ? String(result.codeValue) : '0',
@@ -46,9 +41,7 @@ export const apiResultMappingToModel = (result?: Partial<ApiResultMapping> | nul
   msg: result?.msg ?? 'msg',
 });
 
-/**
- * 表单模型 → 结果映射；trim 用于管理端数据源弹窗（编辑器接口弹窗不去空格）。
- */
+/** trim 只给管理端数据源弹窗用，编辑器的接口弹窗保留用户输入的空白。 */
 export const apiResultMappingFromModel = (
   model: ApiResultMappingModel,
   options: { trim?: boolean } = {},

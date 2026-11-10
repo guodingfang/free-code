@@ -1,0 +1,15 @@
+/*
+ * md-editor-v3 的 CSS 未分层，这里保持同样未分层并用更高权重压过内置亮暗规则，
+ * 不写 !important。只覆盖预览区（变量声明在 .md-editor-preview 上，根节点内联变量管不到）。
+ */
+.fc-markdown-editor.md-editor[data-theme] .md-editor-preview {
+  --md-theme-bg-color: var(--background-color);
+  --md-theme-border-color: var(--border-color-light);
+  --md-theme-border-color-reverse: var(--border-color-strong);
+  --md-theme-link-color: var(--foreground-color-link);
+  --md-theme-link-hover-color: var(--primary-color-hover);
+  --md-theme-code-bg-color: var(--background-color-subtle);
+  --md-theme-code-inline-bg-color: var(--background-color-subtle);
+  font-family: var(--font-family-base);
+  font-size: 14px;
+}

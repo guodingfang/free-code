@@ -123,8 +123,7 @@ export async function setPageModuleApi(pageId: string, moduleId: string | null):
 }
 
 /**
- * 发布：env 缺省 `prod`（后端默认）；只会把该环境指针指向新版本，其它环境不动。
- * 响应不再是 PageMeta，而是发布后的聚合快照，只收敛出新版本号。
+ * 发布默认 prod，只移动该环境指针；响应是聚合快照，这里只取新版本号。
  */
 export async function publishPageApi(pageId: string, env?: PageEnv): Promise<PagePublishResult> {
   const data = await requestClient.post<PageApi.PublishVO | null>('/pages/publish', { id: pageId, env });

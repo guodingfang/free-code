@@ -29,8 +29,7 @@ export const asElement = (target: EventTarget | null): Element | null => (target
 export const matchesInteractive = (target: EventTarget | null) => !!asElement(target)?.closest(INTERACTIVE_SELECTOR);
 
 /**
- * 画布指针手势：平移、空格抓手、按下阈值与拖动尾随 click 的抑制。
- * 只读写外部传入的平移值，不关心缩放与尺寸。
+ * 画布指针手势：平移、空格抓手、拖动阈值与尾随 click 抑制；只读写外部平移值。
  */
 export function usePanGesture(options: PanGestureOptions): PanGestureApi {
   const isPanning = ref(false);

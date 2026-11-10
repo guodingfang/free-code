@@ -4,8 +4,7 @@ import { ElColorPicker, ElInput, ElInputNumber, ElSelect, ElSwitch } from 'eleme
 import { getValue, setValue } from '@/utils/nestedModel';
 
 /**
- * 单个标量 prop 的静态值控件（Input/TextArea/Switch/Select/InputNumber/ColorPicker）。
- * 直绑 formData（就地 mutation，画布即时更新）。
+ * 标量 prop 的静态值控件；直绑 formData，画布即时更新。
  */
 export default defineComponent({
   name: 'StaticControl',

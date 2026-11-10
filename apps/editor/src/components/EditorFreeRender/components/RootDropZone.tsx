@@ -1,15 +1,13 @@
 import { defineComponent } from 'vue';
 import type { IDragTargetItem } from '@free-code/types';
-import { resolveComponentConfig } from '@free-code/components';
+import { resolveComponentConfig } from '@free-code/components/core';
 import { useEditorStore } from '@free-code/store';
 import { useDrop } from 'vue3-dnd';
 import { materializeComposite } from '@/utils/composite';
 import DropZoneSlot from '../DropZoneSlot';
 
 /**
- * 根级拖放区。
- * - 空页面：整块空状态（图标 + 文案 + 引导）；
- * - 页面已有元素时（`trailing`）：根级末尾的追加位，空闲不占位，拖拽时露一条插入分隔线。
+ * 根级拖放区：空页面显示空状态；已有元素时是末尾追加位，拖拽时才露插入线。
  */
 export default defineComponent({
   name: 'EditorRootDropZone',

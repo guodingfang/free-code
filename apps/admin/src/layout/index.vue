@@ -78,11 +78,7 @@ useResizeObserver(appWrapperRef, (entries) => {
   const [{ inlineSize: width, blockSize: height }] = entry.borderBoxSize;
   useAppStoreHook().setViewportSize({ width, height });
   width <= 760 ? setTheme('vertical') : setTheme(useAppStoreHook().layout);
-  /** width app-wrapper类容器宽度
-   * 0 < width <= 760 隐藏侧边栏
-   * 760 < width <= 990 折叠侧边栏
-   * width > 990 展开侧边栏
-   */
+  /** 宽度断点：≤760 隐藏侧栏，≤990 折叠，>990 展开 */
   if (width > 0 && width <= 760) {
     toggle('mobile', false);
     isAutoCloseSidebar = true;

@@ -4,10 +4,7 @@ import { InfoFilled } from '@element-plus/icons-vue';
 import { fieldHelpPopperClass } from '@/views/editor/styles/editorUi';
 
 /**
- * 属性面板字段标签：label 文本 + 可选帮助图标。
- *
- * `help` 来自 Schema attrs，悬浮图标时用 tooltip 展示完整说明；
- * 说明文字通常较长（含示例结构），popper 宽度与换行在 element-plus-skin.css 里约束。
+ * 字段标签 + 帮助图标；tooltip 宽度与换行在 element-plus-skin.css 约束。
  */
 export default defineComponent({
   name: 'FieldLabel',

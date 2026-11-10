@@ -5,6 +5,7 @@ import type { RequestClientConfig, RequestClientOptions } from './types';
 import axios from 'axios';
 
 import { InterceptorManager } from './modules/interceptor';
+import { FileUploader } from './modules/uploader';
 
 type ParamsFormat = 'brackets' | 'comma' | 'indices' | 'repeat';
 
@@ -46,6 +47,9 @@ class RequestClient {
 
   public addResponseInterceptor: InterceptorManager['addResponseInterceptor'];
 
+  /** multipart 上传：FormData 的 Content-Type / boundary 由模块统一处理，业务侧不要自己拼 */
+  public upload: FileUploader['upload'];
+
   /**
    * 公开而非私有：库级别的拦截器（如 `@free-code/utils` 的 `installAuthRefresh`）要挂在**同一个**
    * axios 实例上，拿不到实例就只能另建一个，于是令牌刷新、重放之类的能力会跟着分叉。
@@ -78,6 +82,9 @@ class RequestClient {
     const interceptorManager = new InterceptorManager(this.instance);
     this.addRequestInterceptor = interceptorManager.addRequestInterceptor.bind(interceptorManager);
     this.addResponseInterceptor = interceptorManager.addResponseInterceptor.bind(interceptorManager);
+
+    const fileUploader = new FileUploader(this);
+    this.upload = fileUploader.upload.bind(fileUploader);
   }
 
   public delete<T = any>(url: string, config?: RequestClientConfig): Promise<T> {

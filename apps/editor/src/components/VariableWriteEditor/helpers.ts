@@ -15,8 +15,7 @@ export const lastSegmentOf = (path: string): string => {
 };
 
 /**
- * 样例数据 / 变量默认值 → 可写入的叶子路径。
- * 对象继续下钻；数组视为叶子（整段数据一般整体写入变量，不对元素逐个匹配）。
+ * 样例 / 默认值 → 可写叶子路径；对象下钻，数组当叶子整体写入。
  */
 export function leafPathsOf(value: unknown, prefix = '', depth = 0, out: string[] = []): string[] {
   if (depth > 4 || value === null || typeof value !== 'object') return out;
@@ -55,8 +54,7 @@ export function variableSeedOf(value: unknown): {
 }
 
 /**
- * 编辑器行 → 保存用的规则：丢空变量行、trim；同一变量同一字段后写的覆盖先写的
- * （与运行时按顺序执行的结果一致，避免落库一堆互相覆盖的重复行）。
+ * 行 → 规则：丢空行、trim；同一变量字段后写覆盖先写，与运行时按序执行一致。
  */
 export function resolveVariableWrites(rows: VariableWriteRule[] | undefined): VariableWriteRule[] {
   const map = new Map<string, VariableWriteRule>();

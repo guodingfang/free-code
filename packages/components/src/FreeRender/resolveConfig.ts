@@ -12,9 +12,7 @@ interface DataStoreLike {
 }
 
 /**
- * 单个组件的 config 解析：api/dict 注入 → 表达式求值 → PropBinding 解析 → 结构脚本。
- * 纯函数，供 FreeRender / EditorFreeRender 在 computed 中调用。
- * ⚠️ config.api 注入会覆盖绑定到 `data` 属性的值，api 字段绑定请避开 `data`。
+ * config 解析：api/dict 注入 → 表达式 → PropBinding → 结构脚本；api 注入会覆盖 `data`。
  */
 export function resolveConfig(mapItem: ComponentEntryType | undefined, dataStore: DataStoreLike): ConfigType {
   if (!mapItem?.config) return {} as ConfigType;

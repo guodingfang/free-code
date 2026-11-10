@@ -1,8 +1,7 @@
 import { requestClient } from '@/api/request';
 
 /**
- * AI 能力探测（非流接口）；流式对话走 `@free-code/ai/stream`。
- * 路径不带 `/api`：`requestClient` 的 baseURL 已是 `VITE_BASE_URL`，文档的 `{baseURL}/api/ai/config` 对应 `/ai/config`。
+ * AI 能力探测（非流）；baseURL 已是 `VITE_BASE_URL`，路径不要再带 `/api`。
  */
 export namespace AiApi {
   export interface AiConfigScene {

@@ -57,16 +57,10 @@ const beforeLeave = (activeName: TabPaneName, oldActiveName: TabPaneName) => {
     :deep(.sj-tabs__header) {
       height: var(--tabs-header-height);
       margin-bottom: 0px;
-      // background: linear-gradient(90deg, #dfebf5 0%, #f0f5fd 100%);
       background: var(--background-color);
       border-radius: 10px 10px 0 0;
       border: 1px solid var(--border-color);
       border-bottom: none;
-      // &.is-top {
-      //     position: sticky;
-      //     top: 0;
-      //     z-index: 999;
-      // }
       .sj-tabs__item {
         font-size: 16px;
         color: var(--foreground-color);

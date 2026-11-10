@@ -15,8 +15,7 @@ function isAutoLoadTargetMissing(nodeById: Map<string, { id: string }>, definiti
 }
 
 /**
- * 组件上 `config.api.apiId` 绑定的数据源（按页面树顺序去重）：未勾 autoLoad 也会在挂载时由
- * FreeRender 的 ensureLoaded 立即加载，故自检必须与 autoLoad 一起重放，否则绑定接口在报告里整块缺失。
+ * 组件 `config.api` 绑定的数据源（未勾 autoLoad 也会挂载即加载），自检必须与 autoLoad 一起重放。
  */
 export function collectBoundApiIds(page: PageInspectorSnapshot): string[] {
   const elementsMap = page.elementsMap || {};
@@ -56,9 +55,7 @@ function actionApiId(action: Action): string | undefined {
 }
 
 /**
- * 待演练的事件：元素上声明的、带动作的 config.events（按页面树顺序）。
- *
- * 只收集声明，不执行；执行在编辑器编排层完成（它才能访问 pinia 与 runActions）。
+ * 待演练事件：元素上声明且带动作的 `config.events`；这里只收集不执行。
  */
 export function selectRuntimeSelfCheckEvents(
   page: PageInspectorSnapshot,
@@ -98,9 +95,7 @@ export function collectEventApiIds(targets: RuntimeSelfCheckEventTarget[]): stri
 }
 
 /**
- * 自检预检：统计本次会重放多少数据源（autoLoad + 组件绑定）、会演练多少事件、
- * 其中多少会发真实 / 写请求。
- * 供「开始自检」确认弹框与运行页签顶部展示，避免用户在不知情的情况下打真实接口。
+ * 自检预检：统计重放数据源 / 事件 / 真实写请求数，供确认弹框展示。
  */
 export function buildRuntimeSelfCheckPreflight(
   page: PageInspectorSnapshot,
@@ -142,8 +137,7 @@ export function buildRuntimeSelfCheckPreflight(
 }
 
 /**
- * 本次自检要重放的数据源：autoLoad（挂载目标必须存在）+ 组件绑定的非 autoLoad 数据源。
- * 挂载目标已删除的数据源在运行时本就会被跳过，放进重放列表只会白等到超时。
+ * 要重放的数据源：autoLoad + 组件绑定；挂载目标已删的直接跳过。
  */
 export function selectRuntimeSelfCheckApiIds(
   page: PageInspectorSnapshot,

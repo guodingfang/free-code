@@ -9,6 +9,8 @@ export interface PageTabsItem {
   value: string;
   component: any;
   props?: Record<string, any>;
+  /** 页签名旁的数字徽标，0 / 空值不渲染 */
+  badge?: number | string;
 }
 
 /** 页签头高度：优先取主题 --tabs-header-height，未定义时回退 56px */
@@ -67,6 +69,24 @@ const pageTabsClass = css({
   },
 });
 
+/** 页签徽标：用警告色提醒有需要处理的新内容，数量为 0 时不渲染 */
+const tabBadgeClass = css({
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  minWidth: 18,
+  height: 18,
+  marginLeft: 6,
+  padding: '0 5px',
+  borderRadius: 9,
+  background: 'var(--warning-color, #e6a23c)',
+  color: 'var(--warning-color-foreground, #fff)',
+  fontSize: 11,
+  fontWeight: 500,
+  lineHeight: 1,
+  verticalAlign: '1px',
+});
+
 /**
  * 页签式页面容器：切换前调用子组件的 handleActivated / handleDeactivated；
  * 子组件实例额外收到 component-name（值为页签 value）。
@@ -115,7 +135,12 @@ export default defineComponent({
               name={item.value}
               lazy
               v-slots={{
-                label: () => <span class="page-tabs-item">{item.label}</span>,
+                label: () => (
+                  <span class="page-tabs-item">
+                    {item.label}
+                    {item.badge ? <span class={tabBadgeClass}>{item.badge}</span> : null}
+                  </span>
+                ),
                 default: () =>
                   item.component
                     ? h(item.component, {

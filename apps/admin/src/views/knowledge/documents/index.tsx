@@ -1,4 +1,5 @@
-import { computed, defineComponent, onMounted, ref } from 'vue';
+import { computed, defineComponent, onActivated, onMounted, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import { ElTag, ElTooltip } from 'element-plus';
 import FileText from '~icons/lucide/file-text';
 import LinkIcon from '~icons/lucide/link-2';
@@ -60,6 +61,8 @@ import DocumentUploadDialog from './components/DocumentUploadDialog';
 export default defineComponent({
   name: 'KnowledgeDocuments',
   setup() {
+    const route = useRoute();
+    const router = useRouter();
     const { modules, options: moduleOptions, moduleName } = useModuleOptions();
 
     const documentList = useListQuery<
@@ -117,6 +120,18 @@ export default defineComponent({
       detailDocumentId.value = row.id;
       detailVisible.value = true;
     };
+
+    /** 待建指标等页面带 `?documentId=...` 跳进来时直接开详情；开完清掉 query，避免重复弹出 */
+    const openDetailFromRoute = () => {
+      const documentId = route.query.documentId;
+      if (typeof documentId !== 'string' || !documentId) return;
+      detailDocumentId.value = documentId;
+      detailVisible.value = true;
+      router.replace({ path: route.path, query: { ...route.query, documentId: undefined } });
+    };
+    onMounted(openDetailFromRoute);
+    watch(() => route.query.documentId, openDetailFromRoute);
+    onActivated(openDetailFromRoute);
 
     const handleDelete = (row: DocumentItem) =>
       confirmAndRemove({

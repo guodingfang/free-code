@@ -40,10 +40,7 @@ interface DataState {
 /** autoLoad 队列封在 data/autoLoadQueue.ts；宿主每次调度现读最新 definitions / states */
 const autoLoadQueue = createAutoLoadQueue(() => useDataStore());
 
-/**
- * 每个接口的加载序号：autoLoad 与事件触发的 reload 会并发打同一个接口，
- * 先发后到的旧响应不能覆盖变量 / 自检探针里的新结果。只认最后一次。
- */
+/** 每个接口的加载序号：并发请求只认最后一次响应，旧结果不能覆盖新结果。 */
 const loadSeqByApi = new Map<string, number>();
 
 export const useDataStore = defineStore('data', {
@@ -56,10 +53,7 @@ export const useDataStore = defineStore('data', {
     runtimeSelfCheck: null,
   }),
   actions: {
-    /**
-     * 同步数据源定义。autoLoad 的**不在这里直接发请求**：先登记定义，等本轮渲染/挂载结束
-     * 后再按页面接口顺序串行触发（autoLoadQueue），保证首屏拿到的定义与请求上下文是同一份。
-     */
+    /** syncApis 不直接发请求：登记定义后由 autoLoadQueue 串行触发，保证首屏上下文同一份。 */
     syncApis(apis: Record<string, ApiDefinition> | undefined) {
       this.definitions = apis || {};
       // definitions 在换页 / 删接口时整体替换：不同步剪掉旧状态，上一页的数据会一直留在
@@ -132,10 +126,7 @@ export const useDataStore = defineStore('data', {
       this.pageModuleId = moduleId;
     },
 
-    /**
-     * 幂等加载：已有状态跳过。autoLoad 的无参调用一律交给队列（否则组件遍历顺序会盖过
-     * 页面接口顺序，还可能抢在请求配置写入前发出）；带显式参数的事件调用仍立即加载。
-     */
+    /** 幂等加载：无参 autoLoad 交给队列保序，带参的事件调用立即加载。 */
     ensureLoaded(apiId: string, params?: Record<string, any>): Promise<void> {
       if (this.states[apiId]) return Promise.resolve();
       if (this.definitions[apiId]?.autoLoad && params === undefined) {
@@ -150,20 +141,14 @@ export const useDataStore = defineStore('data', {
       return this.load(apiId, params);
     },
 
-    /**
-     * 重放所有已加载过的数据源（页面级配置变更后）：拦截链发请求时才现算，不重放则新规则不生效。
-     * 只碰 states 里有的键，免得改配置就凭空发出一堆页面没打算发的请求。
-     */
+    /** 重放已加载的数据源（配置变更后），只碰 states 里已有的键。 */
     reloadLoaded() {
       Object.keys(this.states).forEach((apiId) => {
         if (this.definitions[apiId]) void this.reloadWithRequestArgs(apiId);
       });
     },
 
-    /**
-     * 核心加载：mockData 只由 useMock 决定 —— true 不发请求、缺 mock 报错；false/未设置绝不使用 mock、失败也不回退。
-     * 拦截器仅 sourceType==='api'：before 只走真实请求，after 加工最终写入 data 的结果（含 mock）。
-     */
+    /** mockData 只由 useMock 决定：true 不发请求、缺 mock 报错，false 绝不回退 mock。 */
     async load(
       apiId: string,
       params?: Record<string, any>,
@@ -310,11 +295,7 @@ export const useDataStore = defineStore('data', {
       return createRuleContext(this.states, this.requestConfig.env);
     },
 
-    /**
-     * 开始自检：建探针并清掉这些数据源的状态，让画布重挂载按「首次进入页面」语义重放。
-     * 传入的是 autoLoad + 组件 config.api 绑定的数据源：前者由队列重放，后者由 FreeRender
-     * 挂载时的 ensureLoaded 重放；只清这些键，手工 / 事件触发的数据源不动。
-     */
+    /** 开始自检：清掉待重放数据源的状态，让画布按「首次进入页面」重放；只清这些键。 */
     beginRuntimeSelfCheck(apiIds: string[]): void {
       const uniqueApiIds = Array.from(new Set((apiIds || []).filter(Boolean)));
       uniqueApiIds.forEach((apiId) => {

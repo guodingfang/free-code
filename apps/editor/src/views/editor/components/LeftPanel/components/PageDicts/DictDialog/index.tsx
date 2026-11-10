@@ -8,11 +8,7 @@ import { useDictDraft } from './composables/useDictDraft';
 import { basicGridClass, fieldClass, fieldLabelClass, footerActionsClass, requiredClass } from './styles';
 
 /**
- * 页面字典新增/编辑弹框。
- * - data 为 null 时「新增」，否则「编辑」；reference 模式只读
- * - draft：AI 草稿，新增模式下预填
- * - 基础信息与「字典条目」一起编辑，条目直接存进页面 JSON（本地 / 快照字典），
- *   保存后立即写入 dictStore，画布与预览无需刷新即可使用
+ * 字典新增 / 编辑弹框：reference 只读，draft 仅新增预填；条目存页面 JSON 并立即写 dictStore。
  */
 export default defineComponent({
   name: 'DictDialog',

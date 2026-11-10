@@ -79,8 +79,7 @@ export interface ComponentType<T = any> {
 }
 
 /**
- * elementsMap 的扁平条目：只存组件自身数据，子结构以 pageStore.elements 树为唯一来源。
- * `elements?: never` 阻止往表里写 / 递归读子结构（`Omit` 不拦变量赋值）。
+ * elementsMap 的扁平条目：只存组件自身数据；`never` 让写入子结构 / 递归读取变成编译错误。
  */
 export type ComponentEntryType<T = any> = Omit<ComponentType<T>, 'elements' | 'slots'> & {
   elements?: never;
@@ -146,10 +145,7 @@ export interface CallApiParams extends ApiArgs {
 }
 
 export interface ResetVariableParams {
-  /**
-   * 变量完整路径（点号分隔，对应 `{{ vars.xxx }}`）：
-   * `searchParams` 整体重置，`searchParams.size` 只重置该属性；祖先与后代同选时忽略后代。
-   */
+  /** 变量完整路径：`a.b` 只重置该属性，祖先与后代同选时忽略后代。 */
   paths: string[];
 }
 
@@ -281,10 +277,7 @@ export interface ContractParam {
   example?: unknown;
 }
 
-/**
- * 接口出入参契约（ApiDefinition.contract?）。信封不存契约：responseData 是解包后的那一层；
- * 分页 = list 数组 + total 标量；裸数组由 responseIsArray 表达，responseData 即行字段。
- */
+/** 接口出入参契约；responseData 是解包后的那一层，裸数组用 responseIsArray，分页用 list + total。 */
 export interface ApiContract {
   requestParams?: ContractParam[];
   requestBody?: ContractField;
@@ -297,10 +290,7 @@ export interface ApiContract {
   updatedAt?: string;
 }
 
-/**
- * 接口返回数据写入页面变量的一条规则（`ApiDefinition.variableWrites`）。
- * 路径写法同表达式：对象用点号（`query.size`），数组下标用 `[0]` 或 `.0`。
- */
+/** 返回数据写变量的一条规则：source 留空取整个 data，target 留空覆盖整个变量。 */
 export interface VariableWriteRule {
   /** 从解包后的 data 取值；留空 = 整个 data */
   source?: string;
@@ -315,17 +305,11 @@ export interface ApiDefinition {
   description?: string;
   sourceType: ApiSourceType;
   autoLoad: boolean;
-  /**
-   * 接口级请求参数（仅 sourceType==='api'）：自动加载 / 组件绑定 / 事件 callApi 的默认来源；
-   * 发请求前求值 {{ }} 并合并展开对象，同名以这里为准，事件 args 仅覆盖本次调用。
-   */
+  /** 接口级请求参数：自动加载 / 组件绑定 / callApi 的默认来源；同名时事件 args 只覆盖本次。 */
   requestArgs?: ApiArgs;
   /** @deprecated 等价于 requestArgs，运行时按 `requestArgs ?? autoLoadParams` 读取。 */
   autoLoadParams?: ApiArgs;
-  /**
-   * 自动加载挂载组件 id：未设置 = 页面初始化后进队列；设置后等该组件挂载再加载（每会话一次）。
-   * 组件被删除时 id 悬空，运行时跳过。
-   */
+  /** 挂载型自动加载：设置后等该组件挂载再加载（每会话一次）；组件删除后 id 悬空即跳过。 */
   autoLoadElementId?: string;
   /** Mock 数据（已解信封，运行时直接作为 data）；仅 `useMock === true` 时使用，请求失败不回退。 */
   mockData?: any;
@@ -356,10 +340,7 @@ export interface ApiDefinition {
   writeToVariable?: boolean;
   /** @deprecated 见 `variableWrites`。 */
   variableName?: string;
-  /**
-   * 返回数据写入页面变量（字段级映射，可多条按顺序执行）：source 留空 = 整个 data，
-   * target 留空 = 覆盖整个变量；写入的是解包 + 后置拦截器加工后的 data，优先于 writeToVariable。
-   */
+  /** 字段级写变量（按序执行），写入解包 + 后置拦截器加工后的 data，优先于 writeToVariable。 */
   variableWrites?: VariableWriteRule[];
 
   // sourceType === 'static' 专属
@@ -370,7 +351,7 @@ export interface ApiDefinition {
 
   // sourceType === 'database' 专属
   connection?: string;
-  sql?: string; // 查询语句或表名
+  sql?: string;
 
   /** 导入来源；缺省 = 页面自建 */
   source?: ImportSource;
@@ -389,23 +370,14 @@ export type EnvValueMap = Partial<Record<EnvKey, unknown>>;
 
 /** 规则公共位：when 条件表达式；enabled 启用开关（默认 true） */
 export interface RequestInterceptRuleBase {
-  /**
-   * 条件表达式（`{{ expr }}` 或裸 expr 均可），truthy 才应用；空串 / 缺省恒真，
-   * 解析失败按恒真放行并 console.warn。
-   */
+  /** 条件表达式，truthy 才应用；缺省恒真，解析失败按恒真放行并 warn。 */
   when?: string;
   enabled?: boolean;
-  /**
-   * 按环境取值：命中当前 env 才求值并优先于 value；null/''/0/false 也是显式覆盖。
-   * fail 覆盖的是 message；delHeader / delParam / pick 忽略该字段。
-   */
+  /** 按环境取值：命中当前 env 才求值并覆盖 value；null/''/0/false 也算显式覆盖。 */
   valueByEnv?: EnvValueMap;
 }
 
-/**
- * 前置规则：请求发出前顺序加工，可短路（mock / fail）；value 存 raw JSON，含 {{ }} 的字符串求值。
- * 表达式 context：{ apis, vars, sessionStorage, localStorage } + env；storage 只读。
- */
+/** 请求前规则，可 mock/fail 短路；value 存 raw JSON，含 {{ }} 的字符串会求值。 */
 export type BeforeRequestRule =
   | (RequestInterceptRuleBase & { op: 'setHeader'; key: string; value: unknown })
   | (RequestInterceptRuleBase & { op: 'delHeader'; key: string })
@@ -433,10 +405,7 @@ export interface RequestInterceptors {
   after?: AfterRequestRule[];
 }
 
-/**
- * 作用于 sourceField 提取后的数据，数组逐项 / 单对象直接应用，按声明顺序执行。
- * value 字符串：含 {{ }} 按表达式求值（ctx 注入 item/vars/apis），否则按常量解析；path 限定操作子路径。
- */
+/** 作用于 sourceField 提取后的数据，按声明顺序执行；value 含 {{ }} 时求值，path 限定子路径。 */
 export type ApiTransform =
   | { type: 'rename'; from: string; to: string; path?: string }
   | { type: 'setValue'; field: string; value: string; path?: string }
@@ -545,10 +514,7 @@ export interface PageDictRef {
   dictType: string;
   dictTypeName: string;
   description?: string;
-  /**
-   * 页面本地 / 快照字典条目，随页面 JSON 保存；缺省 = 纯引用，运行时按 source.moduleId
-   * 从模块拉取后精确匹配 dictType（`/dicts/list` 不支持按 dictType 过滤）。
-   */
+  /** 本地 / 快照字典随页面保存；缺省为纯引用，运行时按 source.moduleId 拉取后精确匹配 dictType。 */
   items?: DictEntry[];
   /** 导入来源；缺省 = 页面自建 */
   source?: ImportSource;
@@ -612,10 +578,7 @@ export interface SchemaType {
   render?: (props?: any) => VNode;
 }
 
-/**
- * config.props 中某 prop 取值非静态时用描述符表示来源，运行时在 resolveConfig 解析；
- * 表达式来源不建描述符（沿用 {{ }} 字符串）。
- */
+/** props 的非静态取值来源，运行时在 resolveConfig 解析；表达式沿用 {{ }} 字符串。 */
 export type PropBindingKind = 'dict' | 'var' | 'api';
 
 export interface PropBinding {
@@ -687,10 +650,7 @@ export interface MenuItem {
 }
 
 /** 管理字段，与 PageSchema 分离 */
-/**
- * `POST /pages/publish` 的规范化结果。后端现在返回发布后的聚合快照（与 `/pages/published` 同形），
- * 前端只取新版本号；status / updatedAt 等元信息由调用方自己刷新，不从快照里推断。
- */
+/** publish 的规范化结果：只取新版本号，status / updatedAt 由调用方自行刷新。 */
 export interface PagePublishResult {
   /** 新版本号；响应里没有 page 时为 null */
   version: number | null;
@@ -735,10 +695,7 @@ export interface PageConfig {
   };
 }
 
-/**
- * 六字段齐全的默认值：后端把 schema 当不透明 JSON，config 可能缺字段，缺了读取即崩。
- * store 初始 state 与 api 边界补齐共用这一份，避免两处漂移。
- */
+/** 默认值必须六字段齐全：后端把 schema 当不透明 JSON，缺字段读取即崩。 */
 export function createDefaultPageConfig(): PageConfig {
   return {
     props: {},
@@ -751,10 +708,7 @@ export function createDefaultPageConfig(): PageConfig {
   };
 }
 
-/**
- * 线上 schema 的 config 补齐：后端把 schema 当不透明 JSON，`config` 可能缺失或缺字段，
- * 直接读 `config.props.*` 的调用方会崩。所有从后端拿整页 schema 的 api 边界都过这一份。
- */
+/** 补齐线上 schema 的 config；所有从后端取整页 schema 的 api 边界都要过这一份。 */
 export function resolvePageConfig(raw: unknown): PageConfig {
   const defaults = createDefaultPageConfig();
   const source = (raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {}) as Partial<PageConfig>;
@@ -1031,16 +985,11 @@ export interface ComponentAssetContent {
 }
 
 /**
- * `childTypes` 的哨兵值：表示**禁止**任何子组件（含组合组件）。
- * 空数组 / null 的产品语义是「不限制」，两者无法表达「一个都不允许」，故用哨兵；
- * 后端按普通字符串存储，前端 `isChildAllowed` 见到它一律拒绝。
+ * `childTypes` 哨兵：表示禁止任何子组件。空数组 / null 的语义是「不限制」，故用哨兵区分。
  */
 export const NO_CHILD_COMPONENT_TYPE = '__none__';
 
-/**
- * 组件管理列表 / 详情项（`/api/components/*`）。
- * `type` 是**类别**；`schema`（system/business）与 `content`（composite）互斥。
- */
+/** 组件列表 / 详情项；type 是类别，schema（system/business）与 content（composite）互斥。 */
 export interface ComponentVO {
   id: string;
   /** 组件编码 = PageSchema element.type；创建后不可修改 */

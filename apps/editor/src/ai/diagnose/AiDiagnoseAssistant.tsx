@@ -26,8 +26,7 @@ const SEVERITY_STYLES: Record<IssueSeverity, { label: string; bar: string; icon:
 };
 
 /**
- * AI 页面诊断：把「页面检查 / 运行自检」的问题交给模型解释根因并给出修复顺序。
- * 结果只做展示与定位，不改页面数据。
+ * AI 诊断：把页面检查 / 运行自检的问题交给模型解释根因与修复顺序；只展示不改数据。
  */
 export default defineComponent({
   name: 'AiDiagnoseAssistant',

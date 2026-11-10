@@ -14,9 +14,7 @@ import { usePanGesture } from './pointer';
 export { MAX_CANVAS_ZOOM, MIN_CANVAS_ZOOM } from './constants';
 
 /**
- * 画布视口：定尺寸、overflow-hidden 的舞台 + 只改 transform 的缩放/平移。
- * 不改布局是刻意的：组件测量、拖放落点、选中框定位都按布局坐标工作，缩放只影响视觉。
- * 客户端坐标换算回画布坐标时记得除以 `zoom`。
+ * 画布视口：只改 transform 的缩放 / 平移；布局坐标不变，客户端坐标换算要除以 `zoom`。
  */
 export function useCanvasViewport(getPageWidth: () => number) {
   /** 舞台：定尺寸、overflow-hidden 的外层容器 */
@@ -109,11 +107,7 @@ export function useCanvasViewport(getPageWidth: () => number) {
     clampPan();
   };
 
-  /**
-   * 舞台是 overflow-hidden，但浏览器仍会为了「聚焦的元素 / scrollIntoView 的目标」可见去改它的
-   * scrollTop / scrollLeft。这层滚动不在平移模型里：clampPan 只按 pan 算边界，滚动量会把可平移范围
-   * 整体挪偏，表现为「画布滚不到底」。这里把原生滚动量折算进 pan 再清零，视觉不动、模型不错位。
-   */
+  /** overflow-hidden 仍会被浏览器改 scrollTop/Left；折算进 pan 再清零，否则可平移范围偏移。 */
   const absorbNativeScroll = () => {
     const stage = stageRef.value;
     if (!stage) return;
@@ -126,10 +120,7 @@ export function useCanvasViewport(getPageWidth: () => number) {
     clampPan();
   };
 
-  /**
-   * 画布内部的滚动容器（固定高度的窗格 / 卡片正文）不随 pan 走，先把它们滚到能看见目标。
-   * 只处理 overflow auto / scroll —— 折叠、裁剪这类 hidden 容器是故意藏内容的，不动。
-   */
+  /** 先把画布内部的滚动容器滚到目标可见；只处理 auto / scroll，hidden 是故意藏内容。 */
   const scrollInnerContainerTo = (target: HTMLElement, canvas: HTMLElement) => {
     for (let ancestor = target.parentElement; ancestor && ancestor !== canvas; ancestor = ancestor.parentElement) {
       const computed = getComputedStyle(ancestor);
@@ -160,11 +151,7 @@ export function useCanvasViewport(getPageWidth: () => number) {
     }
   };
 
-  /**
-   * 平移画布把组件带到视口中央（大纲点节点后的定位）。不能用 element.scrollIntoView：
-   * 舞台是 overflow-hidden，滚动它等于把画布从平移模型里挪出去。
-   * 目标比视口还大时贴顶 / 贴左（留 CANVAS_EDGE_GAP），保证能看清它的起始边。
-   */
+  /** 平移画布让组件居中；不能 scrollIntoView（会把画布滚出平移模型）；目标过大时贴顶 / 贴左。 */
   const revealElement = (elementId: string): boolean => {
     const stage = stageRef.value;
     const canvas = canvasRef.value;

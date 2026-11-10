@@ -1,12 +1,8 @@
 import type { ComItemType, ComponentSlotDef } from '@free-code/types';
-import { configRegistry } from '@free-code/components';
+import { configRegistry } from '@free-code/components/core';
 
 /**
- * 页面大纲的树数据：把 `node.slots[].elements` 转成 ElTree 能吃的 `children`。
- *
- * 具名插槽生成虚拟分组节点（`_virtual: true`），id 固定为 `${parentId}::slot::${slotName}`——
- * `default-expanded-keys`、`current-node-key` 与拖拽回写都依赖它。虚拟分组没有 elementsMap 条目，
- * 不能选中/改名/拖拽，落进 store 前必须换回「父节点 + slotName」（见 PageTree/index.tsx 的 handleDragEnd）。
+ * slots → ElTree 的 children；虚拟分组 id 固定为 `${parentId}::slot::${slotName}`，落库前要换回父节点 + slotName。
  */
 export const VIRTUAL_SLOT_TYPE = '__slot__';
 

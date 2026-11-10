@@ -558,7 +558,10 @@ export interface DocumentListDTO {
 
 ## 10. 常见坑
 
-1. **不要手动设置 `Content-Type`**：`FormData` 需要浏览器自动带 boundary，手写会导致后端 415 / 空文件。
+1. **上传用平台客户端的 `requestClient.upload`，不要自己拼 `FormData` 或设 `Content-Type`**：
+   客户端实例默认带 `application/json;charset=utf-8`，axios 1.x 见到 JSON Content-Type 会把 FormData
+   序列化成 JSON，后端报「不支持的 Content-Type」；反过来手写 `multipart/form-data` 又可能丢 boundary。
+   `FileUploader` 统一声明 multipart，浏览器适配器再清掉该头、由浏览器生成 boundary。
 2. **part 名必须是 `file`**：叫 `upload` / `document` 都会得到 1001「上传文件不能为空」。
 3. **一次只传一个文件**：需要批量上传时前端循环调用，不要塞多个 `file` part。
 4. **更新已有文档必须带 `documentId`**：否则每次上传都会新建文档；文件名不参与去重。

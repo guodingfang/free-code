@@ -5,8 +5,7 @@ import { COMP_PORT_DEFS } from './ports';
 import { FLOW_COLORS } from './flowColors';
 
 /**
- * 整页数据流总览：纯函数推导节点 + 连线（不依赖 Pinia / 组件注册表）。
- * 变量/字典在左泳道、接口在右列；端口走空带原则，横向线段只出现在空带里以防切到同排兄弟。
+ * 整页数据流总览（纯函数）：变量 / 字典在左、接口在右；端口走空带，横向线段只出现在空带里。
  */
 
 export interface PageOverviewSource {

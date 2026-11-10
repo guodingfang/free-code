@@ -17,10 +17,7 @@ function parseVariablePath(access: string): string[] {
 }
 
 /**
- * 取「传入值」绑定的页面变量路径：
- * - 属性绑定描述符 { __bind: 'var', varKey }
- * - 表达式整体为 {{ vars.page }} / {{ vars['page'] }} / {{ vars.searchParams.size }}
- * 复杂表达式（如 {{ vars.page + 1 }}）没有可写回的目标，返回 undefined。
+ * 取传入值绑定的变量路径（`__bind` 或整体 `{{ vars.x }}`）；复杂表达式无可写回目标，返回 undefined。
  */
 function getBoundVariablePath(value: any): string[] | undefined {
   if (isPropBinding(value) && value.__bind === 'var') return value.varKey ? [value.varKey] : undefined;
@@ -54,9 +51,7 @@ export default defineComponent<
     const pageStore = usePageStore();
     const varStore = useVariableStore();
 
-    // 当前页 / 每页条数走「传入值」交互：展示值取自 resolveConfig 解析后的 config.props
-    // （可来自面板字面量，也可来自 {{ vars.page }} 这类变量），变化时写回绑定源——
-    // 绑了变量就改变量，否则改组件自身的 config.props，组件不留内部副本。
+    // 当前页 / 每页条数变化时写回绑定源；没绑变量才写 config.props，组件不留内部副本。
     const writeBack = (propName: 'currentPage' | 'pageSize', value: number | undefined) => {
       // 解析后的 config 是 cloneDeep 出来的副本，写回它不会留下痕迹；必须写原始 elementsMap 里的配置
       const rawProps = pageStore.elementsMap[props.id as string]?.config?.props;

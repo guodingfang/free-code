@@ -7,10 +7,7 @@ import { useFieldNameSelect } from './composables/useFieldNameSelect';
 import { FormItemStyle } from './styles';
 
 /**
- * 属性面板「变量选择」控件（rendererName: 'FieldNameSelect'），写入 `item.name`，形式由 props 定：
- * name（默认，变量名 / 路径，allowCreate 自动建变量）、expression（`{{ vars.xxx }}` 求值式）、
- * allowLiteral（可手填字面量）、multiple（路径数组）。
- * 下拉是树（变量为根、对象字段逐层展开，checkStrictly），输入框按完整路径工作。
+ * 变量选择控件；形式由 props 定：name / expression / allowLiteral / multiple，下拉是变量树。
  */
 export default defineComponent({
   name: 'FieldNameSelect',

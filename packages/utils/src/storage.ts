@@ -1,6 +1,5 @@
 /**
- * 表达式用的只读存储读取器：表达式引擎只从 context 解析标识符，内置全局 storage 不可达，需宿主显式传入。
- * 只读（写存储属动作层副作用）；SSR / 无痕 / 被禁用时一律降级为 undefined。
+ * 表达式用只读存储读取器；写存储属动作层副作用，SSR / 禁用时返回 undefined。
  */
 
 export interface StorageReader {

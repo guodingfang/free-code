@@ -19,10 +19,7 @@ export default defineComponent<ComponentType & { componentRef: any; onChange?: (
       const { formItem, formWrap, data, options: topOptions, error, ...topRest } = config.props || {};
       // options / maxCollapseTags 从透传属性中摘出：前者换成数据源优先的列表，后者换算成折叠配置
       const { options: wrapOptions, maxCollapseTags, ...wrapRest } = (formWrap ?? {}) as Record<string, any>;
-      // 选项来源：数据源注入的 data（resolveConfig 已执行转换管道，建议用「下拉选项 value/label」
-      // 预设把数据投影为 { value, label }）优先，回退到面板编辑的静态 options，
-      // 再兼容存量页面写在 formWrap 里的 options
-      // ElSelect 原生支持 options 数组属性（el-select 2.14+），无需手动渲染 <ElOption> children
+      // 选项来源：data 优先（建议用预设投影成 { value, label }），回退静态 options；ElSelect 原生支持 options。
       const list = Array.isArray(data)
         ? data
         : Array.isArray(topOptions)

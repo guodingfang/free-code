@@ -4,29 +4,21 @@ import { ElMessage } from 'element-plus';
 import { formatAccessToken, getAccessToken, installAuthRefresh, shouldSilenceAuthExpiredError } from './authRefresh';
 
 /**
- * 平台请求客户端：各 app 的 `src/api/*` 与 store 的平台接口共用这一份拦截器栈（带平台登录态）：
- * 兜底注入 authorization、1002 换牌重放、按 `code === 0` 解包、失败弹提示；`pageApiClient` 不碰登录态。
- * `anonymous: true` 时跳过前两项，只保留解包与提示（公开接口用）。
- *
- * ⚠️ 拦截器顺序是承重的：`installAuthRefresh` 读**原始信封**的 `code === 1002`，必须排在解包拦截器**之前**，
- * 否则 response 已是 data 节点、`.code` 恒为 undefined，换牌静默失效。
+ * 平台请求客户端：注入 token、1002 换牌、解包、失败提示；anonymous 跳过前两项。
+ * 换牌拦截器必须排在解包之前，否则 `.code` 已是 undefined。
  */
 
 export interface PlatformRequestClientOptions extends RequestClientOptions {
   /**
    * 错误提示出口，缺省 `ElMessage.error`；admin 传本端 `message()` 套皮肤。
-   * 传输层中文文案由 `errorMessageResponseInterceptor` 按状态码给出，取值顺序照 admin，别另造文案。
    */
   notifyError?: (message: string, error?: unknown) => void;
   /**
-   * 匿名客户端：不注入 authorization、不装 1002 换牌。
-   * 用于 `GET /pages/published` 这类 `security: []` 的公开接口 —— 带过期令牌只会触发一次
-   * 无意义的换牌，子应用里换牌还归父应用管。
+   * 匿名客户端：不注入 token、不装换牌，用于 `/pages/published` 这类公开接口。
    */
   anonymous?: boolean;
   /**
-   * 只注入令牌、不装 1002 换牌：接口自己把无 / 无效令牌按匿名处理（返回 1003 而不是 1002），
-   * 永远不会命中换牌逻辑，装上也只会多一条无意义的重放路径。
+   * 只注入令牌、不装换牌：接口把无 / 无效令牌按匿名处理（1003），换牌永远不会命中。
    */
   tokenOnly?: boolean;
 }
@@ -42,8 +34,7 @@ const platformClients = new Set<RequestClient>();
 let runtimeBaseURL: string | null = null;
 
 /**
- * 子应用运行时覆盖网关地址（父应用注入的 `apiBaseURL`）。
- * 传空值恢复构建期默认值；显式传入 `baseURL` 的客户端不受影响。
+ * 子应用运行时覆盖网关地址；传空值恢复构建期默认值，显式 baseURL 的客户端不受影响。
  */
 export function configurePlatformBaseURL(baseURL?: string | null): void {
   runtimeBaseURL = baseURL || null;
@@ -61,9 +52,7 @@ export function createPlatformRequestClient(options: PlatformRequestClientOption
   if (!hasExplicitBaseURL) platformClients.add(client);
 
   if (!anonymous) {
-    // 平台令牌兜底注入：调用方显式指定的 authorization 优先（外部系统凭证不能被覆盖）。
-    // 用 AxiosHeaders.has() 而不是读 config.headers.authorization —— has 是大小写不敏感的
-    //（首字母大写的 `Authorization` 也认得出），读属性会漏判。
+    // authorization 显式优先；用 AxiosHeaders.has() 判存在（大小写不敏感）。
     client.addRequestInterceptor({
       fulfilled: (config) => {
         const token = getAccessToken();

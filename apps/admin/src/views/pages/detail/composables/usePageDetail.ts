@@ -129,8 +129,7 @@ export function usePageDetail(pageId: string) {
   };
 
   /**
-   * 没有按 id 查元信息的端点：列表点「配置」时已经把整行缓存进 sessionStorage；
-   * 直接打开链接时才退回列表首屏查找，找不到就只显示 schema 里的内容。
+   * 没有按 id 查元信息的端点：优先用 sessionStorage 缓存，直连链接才退回列表首屏查找。
    */
   const loadMetaFallback = async () => {
     if (meta.value) return;
@@ -410,8 +409,7 @@ export function usePageDetail(pageId: string) {
   };
 
   /**
-   * 页面拦截器存在 schema.config 里，后端没有独立端点，只能整份 schema 回写；
-   * 用最近一次 load 的 schema 做基底，保留其它配置。
+   * 页面拦截器存在 schema.config 里，没有独立端点，只能整份 schema 回写，基底用最近一次 load。
    */
   const saveInterceptors = async () => {
     if (!schema.value) return;

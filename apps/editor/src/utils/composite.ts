@@ -1,16 +1,13 @@
 import { cloneDeep } from 'lodash-es';
 import { createId } from '@free-code/utils';
-import { configRegistry } from '@free-code/components';
+import { configRegistry } from '@free-code/components/core';
 import { usePageStore } from '@free-code/store';
 import { cloneElementTree, writeEntryTree } from '@free-code/store/src/modules/editor/cloneUtils';
 import { findNodeById } from '@free-code/store/src/modules/editor/treeUtils';
 import type { ComponentAssetContent, ComponentEntryType, ComItemType, ComponentType } from '@free-code/types';
 
 /**
- * 组合组件定义 → 页面可插入的 { tree[], component }。
- * - 对 asset.elements 每个 root 调 cloneElementTree（ID 全量重映射，含 slots）；
- * - 组装一个 Composite wrapper（config 读 configRegistry['Composite'].config 深拷贝）；
- * - 返回的 tree 通常只含 1 个轻量 wrapper，component 为完整 wrapper（elements=克隆子树）。
+ * 组合组件 → 可插入的 `{ tree, component }`：克隆子树并重映射 ID，外层包一个 Composite wrapper。
  */
 export function materializeComposite(
   asset: ComponentAssetContent,
@@ -44,10 +41,7 @@ export function materializeComposite(
 }
 
 /**
- * 序列化当前选中子树为组件资产 content（存为组合组件用）。
- * 与 editorStore.copyElement 同款写法：结构走 elements 树，数据按 id 查扁平表，
- * 所以存下来的一定是当前最新属性（走 map 的内嵌副本会存到改属性之前的旧值）。
- * 传 renameForCopy: false —— 这是抽成资产，不该给名字加 `_copy`。
+ * 序列化选中子树为资产 content：走树 + 扁平表拿最新属性，且不重命名。
  */
 export function serializeSelection(selectedId: string): ComponentAssetContent | null {
   const pageStore = usePageStore();

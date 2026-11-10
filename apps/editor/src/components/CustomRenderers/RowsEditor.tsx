@@ -19,8 +19,7 @@ const gridClass = 'grid grid-cols-2 gap-1.5 flex-1 min-w-0';
 const hintClass = 'mb-1 text-[11px] leading-4 text-foreground-secondary';
 
 /**
- * 通用行列表编辑（步骤项 / 描述条目 / 列表条目）：apply 到 item.name，
- * 行的字段由 item.props.fields 声明，新增行取 item.props.newRow 的默认值。
+ * 通用行列表编辑；字段由 `item.props.fields` 声明，新行取 `newRow` 默认值。
  */
 export default ({ formData, item }: { formData: any; item: SchemaType }) => {
   const path = (item.name ?? 'items') as string | (string | number)[];

@@ -1,12 +1,7 @@
 import type { AiChatMessage, AiStreamDone } from '@free-code/ai';
 
 /**
- * 「AI 结果结构预览」用的 mock 数据，不连接任何后端。
- *
- * 两个结构刻意做得不一样：
- * - `rawSchema` 是模型返回的形状（`elements` 里用 `children` 指向子节点，`config` 可能缺字段）
- * - `schema` 是前端归一化后的形状（`elements` 是轻量树、`elementsMap` 扁平、config 已补默认值）
- * 预览页两个 tab 都能看到，用来确认「返回结构 / 应用结构」的展示效果。
+ * 预览 mock：`rawSchema` 是模型返回形状，`schema` 是归一化后的形状。
  */
 
 /** 模型返回的页面结构（doc 风格：children 引用 + 缺省 config） */

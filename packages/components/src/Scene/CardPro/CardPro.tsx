@@ -17,10 +17,7 @@ import {
 import { readFieldText } from '../shared/fieldAccess';
 
 /**
- * 场景级卡片容器（对齐 TablePro / ChartPro 的「保留结构，API 填数」）：
- * 容器能力 = 头部 / 内容 / 底部插槽 + 折叠；
- * 额外支持绑定 config.api 后，标题 / 副标题 / 正文按字段名从接口数据中取值，
- * 并在加载中 / 失败时给出覆盖层。未绑定数据源时就是一个普通卡片容器。
+ * 场景级卡片容器：插槽 + 折叠；绑定 config.api 后标题 / 副标题 / 正文按字段取值。
  */
 
 export default defineComponent<ComponentType & { componentRef: any }>({
@@ -37,8 +34,7 @@ export default defineComponent<ComponentType & { componentRef: any }>({
     const boundToApi = computed(() => !!props.config?.api?.apiId);
 
     /**
-     * 数据体：dataField 非空且 data 为对象时取其字段，否则用整个 data。
-     * 数组也直接返回（readFieldText 走 lodash get，数组下标同样可用）。
+     * dataField 非空且 data 是对象时取该字段，否则用整个 data。
      */
     const sourceData = computed(() => {
       const { data, dataField } = cardProps.value;

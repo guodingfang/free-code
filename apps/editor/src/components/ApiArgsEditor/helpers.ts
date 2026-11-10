@@ -62,9 +62,7 @@ export const findPickedExpr = (text: string, candidates: BindingCandidate[]): st
 };
 
 /**
- * 变量引用表达式：路径段是标识符用点号（searchParams.name），
- * 其余（中文/空格/特殊字符等）用括号下标，避免 vars.2 被解析成 0.2。
- * 与 `@free-code/ui/interceptor` 的 varExpr 同规则，但这里支持对象变量路径，故单独实现。
+ * 变量引用表达式：标识符段用点号，其余用括号下标，避免 `vars.2` 被解析成小数。
  */
 export const varExpr = (name: string) =>
   `{{ vars${name

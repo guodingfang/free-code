@@ -6,8 +6,7 @@ import EmptyState from '@/components/EmptyState';
 import { emptyStateClass, tableBodyClass, tableWrapClass } from '@/style/detail-layout';
 
 /**
- * 详情页 / 详情弹框共用的表格外壳：与列表页同一套扁平样式，
- * 详情页里撑满剩余高度，弹框里用 height 固定高度。
+ * 详情页 / 弹框共用的表格外壳，与列表页同一套扁平样式。
  */
 export default defineComponent({
   name: 'DetailGridPanel',

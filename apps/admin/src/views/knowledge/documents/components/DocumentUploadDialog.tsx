@@ -1,18 +1,21 @@
 import { computed, defineComponent, reactive, ref, watch } from 'vue';
 import type { PropType } from 'vue';
-import { ElInput, ElMessage, ElOption, ElProgress, ElSelect, ElUpload } from 'element-plus';
+import { useRouter } from 'vue-router';
+import { ElInput, ElMessage, ElProgress, ElUpload } from 'element-plus';
 import type { UploadFile, UploadInstance, UploadUserFile } from 'element-plus';
 import UploadIcon from '~icons/lucide/upload';
 import type { ModuleItem } from '@free-code/types';
 import { Button, Dialog } from '@free-code/ui';
 import { uploadDocumentApi, type KnowledgeDocType, type KnowledgeSensitivity } from '@/api';
-import { DOC_TYPE_LABEL, DOC_TYPE_OPTIONS, SENSITIVITY_LABEL, SENSITIVITY_OPTIONS } from '../../constants';
+import { DOC_TYPE_LABEL, SENSITIVITY_LABEL } from '../../constants';
 import { dividerClass, fieldHintClass, formGridClass, mutedClass } from '../../styles';
 import Field from '../../components/Field';
+import DocumentMetaFields from './DocumentMetaFields';
 import type { DocumentFormSource } from './DocumentFormDialog';
 import { KNOWLEDGE_UPLOAD_ACCEPT, validateKnowledgeUploadFile } from '../uploadFile';
 import { describeKnowledgeError } from '../requestError';
 import { announceImportResult } from '../importResult';
+import { announceDocumentMetricSuggestions } from '../metricSuggestionNotice';
 
 export type DocumentUploadMode = 'create' | 'append';
 
@@ -31,6 +34,7 @@ export default defineComponent({
   },
   emits: ['update:modelValue', 'saved'],
   setup(props, { emit }) {
+    const router = useRouter();
     const uploadRef = ref<UploadInstance>();
     const fileList = ref<UploadUserFile[]>([]);
     const selectedFile = ref<File | null>(null);
@@ -125,6 +129,15 @@ export default defineComponent({
         announceImportResult(result);
         emit('saved');
         emit('update:modelValue', false);
+        // 入库后后端已同步抽取候选，这里补一条带 documentId 的提示；弹框已关闭，不阻塞交互
+        if (!result.unchanged) {
+          void announceDocumentMetricSuggestions(result.documentId, () => {
+            router.push({
+              path: '/admin/knowledge/metrics',
+              query: { tab: 'suggestions', documentId: result.documentId },
+            });
+          });
+        }
       } catch (error) {
         errorText.value = describeKnowledgeError(error);
       } finally {
@@ -201,42 +214,7 @@ export default defineComponent({
                   <Field label="文档标题" full hint="留空时按解析标题 / 文件名生成">
                     <ElInput v-model={form.title} maxlength={255} placeholder="留空自动取文件名或文档标题" />
                   </Field>
-                  <Field label="归属模块" hint="不选 = 全局文档">
-                    <ElSelect v-model={form.moduleId} clearable filterable placeholder="全局" style={{ width: '100%' }}>
-                      {props.modules.map((module) => (
-                        <ElOption key={module.id} label={module.name} value={module.id} />
-                      ))}
-                    </ElSelect>
-                  </Field>
-                  <Field label="文档类型">
-                    <ElSelect v-model={form.docType} style={{ width: '100%' }}>
-                      {DOC_TYPE_OPTIONS.map((option) => (
-                        <ElOption key={option.value} label={option.label} value={option.value} />
-                      ))}
-                    </ElSelect>
-                  </Field>
-                  <Field label="密级">
-                    <ElSelect v-model={form.sensitivity} style={{ width: '100%' }}>
-                      {SENSITIVITY_OPTIONS.map((option) => (
-                        <ElOption key={option.value} label={option.label} value={option.value} />
-                      ))}
-                    </ElSelect>
-                  </Field>
-                  <Field label="标签" hint="最多 20 个，输入后回车创建">
-                    <ElSelect
-                      v-model={form.tags}
-                      multiple
-                      filterable
-                      allow-create
-                      default-first-option
-                      placeholder="选择或输入标签"
-                      style={{ width: '100%' }}
-                    >
-                      {props.tagOptions.map((tag) => (
-                        <ElOption key={tag} label={tag} value={tag} />
-                      ))}
-                    </ElSelect>
-                  </Field>
+                  <DocumentMetaFields form={form} modules={props.modules} tagOptions={props.tagOptions} />
                 </>
               ) : null}
 

@@ -121,8 +121,7 @@ export function useActionDraft(options: ActionDraftOptions): ActionDraftApi {
   });
 
   /**
-   * 实际会重置的路径：去重 + 去掉被祖先覆盖的后代（与运行时 resetPaths 同口径）。
-   * 选了 `searchParams` 之后 `searchParams.size` 是多余的，预览与保存都不再带上它。
+   * 实际重置路径：去重 + 去掉被祖先覆盖的后代（与 resetPaths 同口径）。
    */
   const effectivePaths = computed<string[]>(() => {
     const list = Array.from(new Set(form.variablePaths.map((path) => String(path || '').trim()).filter(Boolean)));
@@ -130,10 +129,7 @@ export function useActionDraft(options: ActionDraftOptions): ActionDraftApi {
   });
 
   /**
-   * 重置结果预览：逐条写明这次动作会把哪个值恢复成什么。
-   * 默认值优先读重置基准（`varStore.defaults`，与运行时 reset 同一份数据），
-   * 基准缺失时才回退页面变量定义；这样定义被某条运行时路径改脏时，预览也不会跟着说谎。
-   * 选到属性级时只取默认值里的同名属性；变量已删除时提示运行时会跳过。
+   * 重置预览：优先读重置基准 defaults，缺失才回退定义，避免预览跟着被改脏的定义说谎。
    */
   const resetPreviewLines = computed<string[]>(() =>
     effectivePaths.value.map((path) => {

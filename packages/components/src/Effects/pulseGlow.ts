@@ -28,8 +28,7 @@ function createPulseLayer(config: ResolvedEffectConfig, forceAlways = false): HT
 }
 
 /**
- * 呼吸光晕：外层加内层 box-shadow 一起呼吸。
- * 同时画外发光与内发光，宿主 `overflow:hidden` 时外发光被裁掉仍有内层可见。
+ * 内外两层 box-shadow 一起呼吸；宿主 `overflow:hidden` 时内层仍可见。
  */
 const pulseGlowPreset: EffectPreset = {
   type: 'pulseGlow',

@@ -12,8 +12,7 @@ import { OVERFLOW_OPTIONS, POSITION_OPTIONS } from '../../constants';
 const OFFSET_KEYS = ['top', 'right', 'bottom', 'left'] as const;
 
 /**
- * 偏移行：方位标签列与 Field 默认的 w-16 对齐，InputUnit 才能和上方宽度 / 高度保持同宽。
- * 不做成 2×2——InputUnit 的单位段固定 58px，并排后输入区只剩几十像素，值会被截断。
+ * 偏移行与 Field 的 `w-16` 对齐；不要 2×2，InputUnit 单位段会挤掉输入区。
  */
 const offsetRowClass = 'grid grid-cols-[64px_1fr] items-center gap-x-2';
 

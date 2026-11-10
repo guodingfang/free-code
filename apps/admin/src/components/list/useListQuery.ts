@@ -50,8 +50,7 @@ const compactQuery = (query: Record<string, any>): Record<string, any> => {
 const cloneQuery = <Query>(query: Query): Query => JSON.parse(JSON.stringify(query));
 
 /**
- * 列表页通用状态：搜索条件 / 分页 / 加载 / 取数。
- * 组件卸载后不要再调用（内部没有做防重入，靠页面生命周期保证）。
+ * 列表通用状态（搜索 / 分页 / 加载 / 取数）；组件卸载后不要再调用。
  */
 export function useListQuery<Row, Query extends Record<string, any>>(
   options: UseListQueryOptions<Row, Query>,

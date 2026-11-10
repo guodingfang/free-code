@@ -7,8 +7,7 @@ import { adminLoginUrl } from './admin';
 let prompted = false;
 
 /**
- * 编辑器没有登录页：登录彻底失效时只弹一次确认，确认后去管理端登录页。
- * 取消后不重复打扰（画布仍可操作，方便复制未保存内容），后续过期请求由错误提示层静默。
+ * 登录彻底失效时只弹一次确认，确认后去管理端登录页；取消后不重复打扰。
  */
 export function registerEditorAuthExpiryHandler(pinia: Pinia): void {
   onAuthExpired(() => {

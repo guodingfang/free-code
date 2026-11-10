@@ -243,6 +243,13 @@ const issueCodeCss = css({
   border: `1px solid ${aiTokens.border}`,
 });
 
+const issueHintCss = css({
+  flexBasis: '100%',
+  fontSize: 11,
+  lineHeight: '16px',
+  color: aiTokens.textSecondary,
+});
+
 const appliedCss = css({
   display: 'flex',
   alignItems: 'center',
@@ -320,6 +327,17 @@ const MAX_STRUCTURE_CHARS = 120_000;
 
 const COVERAGE_LABEL: Record<string, string> = { high: '高', medium: '中', low: '低' };
 
+/** 后端校验码 → 处理建议；未收录的 code 只展示 message */
+const ISSUE_GUIDANCE: Record<string, string> = {
+  NO_DATA_BINDING: '数据组件没有绑定接口或变量，先在页面接口 / 变量里补绑定',
+  UNKNOWN_API: '接口引用不存在，检查页面接口里的 apiId',
+  UNKNOWN_DICT: '字典引用不存在，检查页面字典',
+  UNKNOWN_VARIABLE: '变量未定义，检查页面变量',
+  MISSING_RESOURCE: '关联的数据源 / 字典 / 变量 / 指标不存在，需要先在资源管理里补齐',
+  UNKNOWN_COMPONENT: '组件类型不在目录，建议换用已注册组件',
+  UNKNOWN_PROP: '属性不在组件契约内，可能不会生效',
+};
+
 function stringifySchema(schema?: Record<string, unknown>): string {
   if (!schema) return '';
   try {
@@ -327,6 +345,13 @@ function stringifySchema(schema?: Record<string, unknown>): string {
   } catch {
     return '';
   }
+}
+
+/** apis 是 id → 定义的对象；dicts / variables 后端可能给数组也可能给对象，两种形状都兼容 */
+function resourceCount(value: unknown): number {
+  if (Array.isArray(value)) return value.length;
+  if (value && typeof value === 'object') return Object.keys(value).length;
+  return 0;
 }
 
 export default defineComponent({
@@ -357,13 +382,17 @@ export default defineComponent({
     });
 
     /**
-     * 警告区合并三处来源：本地 / 后端校验 warnings、done.result.warnings、截断提示。
-     * 后者后端也会同时塞进 result.warnings，按文案去重，避免同一句展示两次。
+     * 警告分两处：后端/本地校验 issues（带 code、elementId）与 done.result.warnings 纯文本。
+     * 截断提示后端也会塞进 result.warnings，按文案去重，避免同一句展示两次。
      */
-    const warningTexts = computed(() => {
-      const texts = [...(validation.value?.warnings || []).map((issue) => issue.message)];
+    const warningIssues = computed(() => validation.value?.warnings || []);
+    const extraWarnings = computed(() => {
+      const issueMessages = new Set(warningIssues.value.map((issue) => issue.message));
+      const texts: string[] = [];
       for (const warning of props.message.done?.result.warnings || []) {
-        if (warning !== props.message.done?.truncatedMessage && !texts.includes(warning)) texts.push(warning);
+        if (warning === props.message.done?.truncatedMessage) continue;
+        if (issueMessages.has(warning) || texts.includes(warning)) continue;
+        texts.push(warning);
       }
       if (truncated.value) {
         const truncatedText =
@@ -371,6 +400,17 @@ export default defineComponent({
         if (!texts.includes(truncatedText)) texts.push(truncatedText);
       }
       return texts;
+    });
+
+    /** 生成结果里实际带上的资源数量：apis / dicts / variables 三种形状都兼容 */
+    const bindingSummary = computed(() => {
+      const schema = props.message.schema || props.message.done?.result.schema;
+      if (!schema) return '';
+      const apis = resourceCount(schema.apis);
+      const dicts = resourceCount(schema.dicts);
+      const variables = resourceCount(schema.variables);
+      if (!apis && !dicts && !variables) return '';
+      return `已绑定 ${apis} 个接口 / ${dicts} 个字典 / ${variables} 个变量`;
     });
 
     const statusKind = computed<'ok' | 'invalid' | 'truncated' | 'error' | 'neutral'>(() => {
@@ -536,6 +576,8 @@ export default defineComponent({
               </div>
             ) : null}
 
+            {bindingSummary.value ? <div class={mutedLineCss}>{bindingSummary.value}</div> : null}
+
             {ignored.length ? <div class={mutedLineCss}>未应用：{ignored.join('、')}</div> : null}
 
             {errors.length ? (
@@ -545,10 +587,14 @@ export default defineComponent({
                   <span class={alertTitleCss}>校验未通过，已禁止应用；请先处理下列问题或重新生成。</span>
                   {errorGroups.value.map((group) => (
                     <div key={group.code} class={alertListCss}>
+                      {ISSUE_GUIDANCE[group.code] ? (
+                        <span class={issueHintCss}>{ISSUE_GUIDANCE[group.code]}</span>
+                      ) : null}
                       {group.issues.map((issue, index) => (
                         <div key={`e${index}`} class={issueRowCss}>
                           <code class={issueCodeCss}>{group.code}</code>
                           <span>{issue.message}</span>
+                          {issue.elementId ? <code class={issueCodeCss}>{issue.elementId}</code> : null}
                         </div>
                       ))}
                     </div>
@@ -557,11 +603,21 @@ export default defineComponent({
               </div>
             ) : null}
 
-            {warningTexts.value.length ? (
+            {warningIssues.value.length || extraWarnings.value.length ? (
               <div class={`${alertCss} ${alertWarnCss}`}>
                 <Warning />
                 <div class={alertListCss}>
-                  {warningTexts.value.map((text, index) => (
+                  {warningIssues.value.map((issue, index) => (
+                    <div key={`wi${index}`} class={issueRowCss}>
+                      <code class={issueCodeCss}>{issue.code}</code>
+                      <span>{issue.message}</span>
+                      {issue.elementId ? <code class={issueCodeCss}>{issue.elementId}</code> : null}
+                      {ISSUE_GUIDANCE[issue.code] ? (
+                        <span class={issueHintCss}>{ISSUE_GUIDANCE[issue.code]}</span>
+                      ) : null}
+                    </div>
+                  ))}
+                  {extraWarnings.value.map((text, index) => (
                     <span key={`w${index}`}>{text}</span>
                   ))}
                 </div>

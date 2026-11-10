@@ -1,22 +1,34 @@
-import { computed, defineComponent, getCurrentInstance, nextTick, onMounted, onUnmounted, ref } from 'vue';
-import { PageInspectorDialog } from '@free-code/page-inspector';
+import {
+  computed,
+  defineAsyncComponent,
+  defineComponent,
+  getCurrentInstance,
+  nextTick,
+  onMounted,
+  onUnmounted,
+  ref,
+} from 'vue';
 import type { PageInspectorLocatePayload } from '@free-code/page-inspector';
 import { useEditorStore, usePageStore } from '@free-code/store';
 import BrandSection from './components/BrandSection';
 import PageStats from './components/PageStats';
 import HeaderActions from './components/HeaderActions';
 import PublishDialog from './components/PublishDialog';
-import AiAssistantDialog from '@/ai/assistant/AiAssistantDialog';
-import AiDiagnoseAssistant from '@/ai/diagnose/AiDiagnoseAssistant';
 import type { DiagnoseTarget } from '@/ai/diagnose/AiDiagnoseAssistant';
 import { useStyleSetCatalog } from '@/composables/useStyleSetCatalog';
 import { useRuntimeSelfCheck } from '@/runtime-check/useRuntimeSelfCheck';
 import { usePageActions } from './usePageActions';
 import { headerClass } from './styles';
 
+/** 体检 / AI 弹窗体积大且极少打开：按需加载，避免进入首屏 chunk。 */
+const PageInspectorDialog = defineAsyncComponent(() =>
+  import('@free-code/page-inspector').then((module) => module.PageInspectorDialog),
+);
+const AiAssistantDialog = defineAsyncComponent(() => import('@/ai/assistant/AiAssistantDialog'));
+const AiDiagnoseAssistant = defineAsyncComponent(() => import('@/ai/diagnose/AiDiagnoseAssistant'));
+
 /**
- * 编辑器顶栏外壳：只负责三段式布局与全局快捷键，
- * 页面身份 / 统计 / 操作 / AI 助手各自拆成独立组件。
+ * 编辑器顶栏外壳：三段式布局 + 全局快捷键，其余拆成独立组件。
  */
 export default defineComponent({
   name: 'EditorHeader',
@@ -112,34 +124,40 @@ export default defineComponent({
           loading={publishing.value}
           onConfirm={handlePublish}
         />
-        <AiAssistantDialog
-          modelValue={assistantVisible.value}
-          onUpdate:modelValue={(value: boolean) => (assistantVisible.value = value)}
-        />
-        <PageInspectorDialog
-          modelValue={inspectorVisible.value}
-          page={pageStore}
-          styleSets={styleSets.value.length ? styleSets.value : undefined}
-          runtimeEnv={runtimeSelfCheck.env.value}
-          runtimeReport={runtimeSelfCheck.report.value}
-          runtimeRunning={runtimeSelfCheck.running.value}
-          runtimeError={runtimeSelfCheck.errorMessage.value}
-          runtimeProgress={runtimeSelfCheck.progress.value}
-          onUpdate:modelValue={(value: boolean) => (inspectorVisible.value = value)}
-          onLocate={handleLocate}
-          onRun-runtime={runtimeSelfCheck.run}
-          onAi-diagnose={openDiagnose}
-        />
-        <AiDiagnoseAssistant
-          modelValue={diagnoseVisible.value}
-          target={diagnoseTarget.value}
-          anchor={diagnoseAnchor.value}
-          page={pageStore}
-          styleSets={styleSets.value.length ? styleSets.value : undefined}
-          runtimeReport={runtimeSelfCheck.report.value}
-          onUpdate:modelValue={(value: boolean) => (diagnoseVisible.value = value)}
-          onLocate={handleDiagnoseLocate}
-        />
+        {assistantVisible.value ? (
+          <AiAssistantDialog
+            modelValue={assistantVisible.value}
+            onUpdate:modelValue={(value: boolean) => (assistantVisible.value = value)}
+          />
+        ) : null}
+        {inspectorVisible.value ? (
+          <PageInspectorDialog
+            modelValue={inspectorVisible.value}
+            page={pageStore}
+            styleSets={styleSets.value.length ? styleSets.value : undefined}
+            runtimeEnv={runtimeSelfCheck.env.value}
+            runtimeReport={runtimeSelfCheck.report.value}
+            runtimeRunning={runtimeSelfCheck.running.value}
+            runtimeError={runtimeSelfCheck.errorMessage.value}
+            runtimeProgress={runtimeSelfCheck.progress.value}
+            onUpdate:modelValue={(value: boolean) => (inspectorVisible.value = value)}
+            onLocate={handleLocate}
+            onRun-runtime={runtimeSelfCheck.run}
+            onAi-diagnose={openDiagnose}
+          />
+        ) : null}
+        {diagnoseVisible.value ? (
+          <AiDiagnoseAssistant
+            modelValue={diagnoseVisible.value}
+            target={diagnoseTarget.value}
+            anchor={diagnoseAnchor.value}
+            page={pageStore}
+            styleSets={styleSets.value.length ? styleSets.value : undefined}
+            runtimeReport={runtimeSelfCheck.report.value}
+            onUpdate:modelValue={(value: boolean) => (diagnoseVisible.value = value)}
+            onLocate={handleDiagnoseLocate}
+          />
+        ) : null}
       </>
     );
   },

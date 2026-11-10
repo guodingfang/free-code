@@ -88,8 +88,7 @@ function countIssues(issues: RuntimeSelfCheckIssue[]): IssueCounts {
 }
 
 /**
- * 用自检快照构建报告（纯函数）：每个 autoLoad / 组件绑定数据源与每场演练事件各产出一条结果，
- * 失败按网络 / 业务 / 引擎归类；空数据、缺变量、渲染异常与引擎吞掉的告警都进问题列表。
+ * 用快照构建报告（纯函数）：每个数据源与演练事件一条，失败按网络 / 业务 / 引擎归类。
  */
 export function buildRuntimeSelfCheckReport(input: BuildRuntimeSelfCheckReportInput): RuntimeSelfCheckReport {
   const { page, definitions, states, variableValues, probe, collectedErrors, environment } = input;
@@ -114,8 +113,7 @@ export function buildRuntimeSelfCheckReport(input: BuildRuntimeSelfCheckReportIn
   const boundApiIds = collectBoundApiIds(page).filter((apiId) => !definitions?.[apiId]?.autoLoad);
 
   /**
-   * 单个数据源的结果行与问题：autoLoad 与组件绑定共用同一套归类，
-   * 只换触发器标签与 issue id 前缀（两者互斥，同一个数据源不会产出两行）。
+   * 数据源结果行：autoLoad 与组件绑定共用归类，只换触发器标签与 issue 前缀。
    */
   const recordOutcome = (
     apiId: string,

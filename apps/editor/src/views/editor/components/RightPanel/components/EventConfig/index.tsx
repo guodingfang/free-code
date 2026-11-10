@@ -7,9 +7,7 @@ import { FlowEditorDialog, useEventConfig } from './composables/useEventConfig';
 import { box } from './styles';
 
 /**
- * 事件配置面板：只做结构展示，动作编辑收敛到 EventActionDialog。
- * 动作行平时只留「编辑」；卡片内可进入多选批量删除；动作删空自动移除事件；
- * 动作行可拖拽排序（决定调用顺序），多选时禁用。
+ * 事件配置：动作编辑收敛到 EventActionDialog；删空自动移除事件，动作行可拖拽排序。
  */
 export default defineComponent({
   setup() {

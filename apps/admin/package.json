@@ -28,6 +28,7 @@
     "axios": "catalog:",
     "element-plus": "catalog:",
     "js-cookie": "catalog:",
+    "md-editor-v3": "catalog:",
     "mitt": "catalog:",
     "nprogress": "catalog:",
     "normalize.css": "catalog:",

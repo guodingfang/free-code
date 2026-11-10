@@ -1,8 +1,7 @@
 import type { Component } from 'vue';
 
 /**
- * 菜单图标表：历史数据是 `ep/monitor` 这类 EP 图标，风格与 lucide 不一致，故统一映射到 lucide。
- * 支持 `lucide:<名字>` 与裸名字；未登记的名字返回 undefined，由 useRenderIcon 回退 iconify 解析。
+ * 历史 `ep/*` 图标统一映射到 lucide；未登记返回 undefined，由 useRenderIcon 回退 iconify。
  */
 import LayoutDashboard from '~icons/lucide/layout-dashboard';
 import Gauge from '~icons/lucide/gauge';
@@ -138,8 +137,7 @@ export const menuIcons: Record<string, Component> = {
 };
 
 /**
- * 历史图标名 → 新图标名：覆盖静态路由的 `ep/*`、pure-admin 外壳的 `ri/*` 及后端菜单裸名字，
- * 老图标字符串无需逐条改即可显示成新图标。
+ * 历史图标名 → lucide 新名，覆盖 ep/、ri/ 与后端裸名字。
  */
 export const legacyMenuIcons: Record<string, string> = {
   // Element Plus 图标名（ep/xxx 去掉前缀）
@@ -196,15 +194,12 @@ export const legacyMenuIcons: Record<string, string> = {
 };
 
 /**
- * 菜单可用图标（`lucide:<key>`）：IconPicker 的候选必须与 `resolveMenuIcon` 渲染同一套图标，
- * 否则选了 EP 图标、侧边栏却换成 lucide 别名，所见非所得。
+ * 候选图标必须与 `resolveMenuIcon` 同一套，否则选了 EP 图标却渲染成 lucide。
  */
 export const MENU_ICON_NAMES: string[] = Object.keys(menuIcons).map((name) => `lucide:${name}`);
 
 /**
- * 把任意历史写法收敛成实际渲染的 `lucide:<key>`：
- * `ep/monitor`、`ep:monitor`、`Monitor`、`lucide/monitor` 都返回 `lucide:layout-dashboard`。
- * 解析不到本地表时返回 undefined，交给 useRenderIcon 走 iconify。
+ * 把任意历史写法收敛成 `lucide:<key>`；解析不到返回 undefined，交给 iconify。
  */
 export function canonicalMenuIconName(icon?: unknown): string | undefined {
   if (typeof icon !== 'string') return undefined;

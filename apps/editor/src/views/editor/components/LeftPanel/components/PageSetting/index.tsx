@@ -30,8 +30,7 @@ import { InterceptorConfigEntry, SectionTitle, copyText } from '@free-code/ui';
 import PageStyleSetConfig from '@/components/PageStyleSetConfig';
 
 /**
- * 左侧「设置」面板。左栏最窄 310px：只读信息用 bordered ElDescriptions，
- * 可编辑字段用「标签在上」竖排。内容仅：页面信息 / 页面样式 / 当前环境 / 页面级拦截器。
+ * 左栏设置面板：只读信息用 ElDescriptions，可编辑字段标签在上竖排。
  */
 const rootClass =
   'flex flex-col pb-5 [&>div+div]:mt-4 [&>div+div]:pt-4 [&>div+div]:border-t [&>div+div]:border-border-light';
@@ -127,8 +126,7 @@ export default defineComponent({
     const activeEnv = computed(() => resolveActiveEnv(config.value.env));
 
     /**
-     * 当前环境对应的模块配置（GET /modules/detail 的 envs）。
-     * 无归属模块 / 当前环境没配 → undefined，请求退回页面级 apiPrefix / 超时（过去的行为）。
+     * 当前环境的模块配置；无归属模块或当前环境未配置时退回页面级 apiPrefix / 超时。
      */
     const moduleEnv = computed(() => {
       const moduleId = pageStore.moduleId ? String(pageStore.moduleId) : '';

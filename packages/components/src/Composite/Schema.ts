@@ -1,3 +1,5 @@
+import { containerStyle } from '../defaults/style';
+
 /**
  * 组合组件配置：子树由「存为组合组件」/拖入时从组件资产快照而来。
  */
@@ -5,11 +7,7 @@ export default {
   attrs: [],
   config: {
     props: {},
-    style: {
-      padding: '16px',
-      border: '1px dashed var(--border-color)',
-      borderRadius: '4px',
-    },
+    style: containerStyle(),
     events: [],
     api: {},
     source: '',

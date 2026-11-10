@@ -71,7 +71,6 @@ icons.forEach(([name, icon]) => {
 });
 
 /**
- * 已注册的本地图标名（iconify 写法 `ep:document`），给 IconPicker 当本地兜底候选，
- * 排在在线结果前，避免用户选到只有联网才显示得出来的图标。单一真值仍是上面的 `icons` 数组。
+ * 已注册本地图标名，给 IconPicker 当离线兜底候选；单一真值仍是 `icons` 数组。
  */
 export const OFFLINE_ICON_NAMES: string[] = icons.map(([name]) => String(name).replace('/', ':'));

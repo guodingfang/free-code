@@ -41,8 +41,7 @@ export function useApiInterceptors(options: { data: () => ApiDefinition | null }
   const isSnapshot = computed(() => options.data()?.source?.mode === 'snapshot');
 
   /**
-   * L1 的归属模块：reference 数据源用它自己的模块；自建接口用页面的归属模块
-   * （模块上下文统一来自 `GET /modules/detail`，页面详情不再带模块数据）。
+   * L1 归属：reference 用自己的模块，自建接口用页面归属模块。
    */
   const moduleScopeId = computed(() => {
     if (isReference.value) return String((options.data()!.source as any).moduleId);
@@ -74,10 +73,7 @@ export function useApiInterceptors(options: { data: () => ApiDefinition | null }
   );
 
   /**
-   * 拦截器规则表单「可用变量」面板的页面级候选（vars / apis）。
-   * 静态候选（env / data / raw / row / index / sessionStorage / localStorage）由 ui 包自带，
-   * 这里只补需要 pageStore 才拿得到的那部分。
-   * 命名规则与 EventActionDialog 的变量选择器一致：中文/特殊字符名走括号下标，避免 vars.2 被当成小数。
+   * 变量面板补页面级候选（vars / apis）；静态候选由 ui 包自带。
    */
   const interceptorContextCandidates = computed<ContextCandidate[]>(() => {
     const list: ContextCandidate[] = [];

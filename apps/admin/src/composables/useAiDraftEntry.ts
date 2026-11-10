@@ -1,9 +1,7 @@
 import { ref } from 'vue';
 
 /**
- * 列表页 AI 生成入口：浮层开关、触发按钮锚点与待应用的草稿。
- * 草稿与表单编辑态分开维护：`apply` 只负责落草稿并打开表单，
- * 清掉「正在编辑的行」由调用方的 openForm 回调处理，各页语义不同。
+ * 列表页 AI 入口：浮层开关、锚点与待应用草稿；清编辑态由调用方 openForm 处理。
  */
 export const useAiDraftEntry = <Draft>() => {
   const visible = ref(false);

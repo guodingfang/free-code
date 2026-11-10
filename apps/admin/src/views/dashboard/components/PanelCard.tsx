@@ -13,8 +13,7 @@ import {
 } from '../styles';
 
 /**
- * 看板面板壳：图标 + 标题 + 可选描述 + 右上角动作（插槽优先，其次文字动作）+ 内容。
- * 五块内容共用一套卡片语言，避免每块自己拼边框和内边距。
+ * 看板面板壳：图标 + 标题 + 可选描述 + 右上动作 + 内容。
  */
 export default defineComponent({
   name: 'DashboardPanelCard',

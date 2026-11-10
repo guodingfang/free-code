@@ -32,11 +32,7 @@ export default defineComponent({
       valueText: '',
       description: '',
       status: 'enabled' as 'enabled' | 'disabled',
-      // ⚠️ 不要给这个对象加 `[Symbol.toStringTag]`（历史上为绕类型检查加过）：
-      // Vue 的 reactive() 用 Object.prototype.toString 判类型，带上这个 symbol 后
-      // 得到 `'[object ]'`，目标类型被判为 INVALID，reactive() 直接原样返回**非响应式**对象。
-      // 表现：输入框能敲字（DOM 自己留着），但下拉选中不显示、值类型切换不换控件 ——
-      // 因为父组件根本没重渲染。
+      // 不要加 `Symbol.toStringTag`：reactive 判定变 INVALID 后会原样返回非响应式对象。
     });
     const submitting = ref(false);
 
@@ -115,9 +111,7 @@ export default defineComponent({
         change: onTypeChange,
       },
       {
-        // 这一项本身不渲染控件：FormList 发现同名插槽（valueText）时会用插槽内容替换，
-        // 由下方 valueText 插槽按值类型渲染（文本 / 数字 / 布尔 / JSON）。
-        // ⚠️ 曾经漏掉这一项，插槽永远匹配不到字段名，弹窗里根本没有「默认值」控件。
+        // 该项本身不渲染控件：FormList 遇到同名插槽会替换内容，漏掉它就没有「默认值」控件。
         value: 'valueText',
         label: '默认值',
         type: 'input',

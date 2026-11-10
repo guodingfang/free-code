@@ -1,12 +1,11 @@
 import { useDrop } from 'vue3-dnd';
 import type { ComItemType, ComponentSlotDef, IDragTargetItem } from '@free-code/types';
-import { resolveComponentConfig } from '@free-code/components';
+import { resolveComponentConfig } from '@free-code/components/core';
 import { useEditorStore, useComponentStore } from '@free-code/store';
 import { materializeComposite } from '@/utils/composite';
 
 /**
- * 递归可拖放子元素 —— useDrop 在 setup 中调用，避免每次渲染泄漏 DnD 监听器。
- * 所有插槽（含 default 末尾）的 drop 连接器在 setup 中一次性创建，引用稳定。
+ * 递归可拖放子元素；drop 连接器在 setup 一次性创建，避免每次渲染泄漏监听器。
  */
 export function useDropTargets(options: { element: () => ComItemType; slots: () => ComponentSlotDef[] }) {
   const editorStore = useEditorStore();

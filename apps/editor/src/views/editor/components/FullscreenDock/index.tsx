@@ -4,9 +4,7 @@ import { cn } from '@/utils/cn';
 import './index.scss';
 
 /**
- * 全屏编辑的「悬浮坞」：左右面板收成边缘悬浮球，点球开抽屉、打开后球收起。
- * 抽屉不盖遮罩，画布保持可交互（边看面板边点画布是主流程）。
- * 视觉只用现有 token：主色渐变球 + 玻璃质感卡片 + 细描边。
+ * 全屏悬浮坞：左右面板收成悬浮球，抽屉不盖遮罩，画布保持可交互。
  */
 const ballClass =
   'group pointer-events-auto absolute top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/25 font-[inherit] text-white bg-[linear-gradient(145deg,color-mix(in_srgb,var(--primary-color)_94%,white),color-mix(in_srgb,var(--primary-color)_72%,black))] shadow-[0_8px_22px_-6px_color-mix(in_srgb,var(--primary-color)_70%,transparent),0_0_0_1px_color-mix(in_srgb,var(--primary-color)_30%,transparent)] transition-[transform,box-shadow] duration-200 hover:scale-[1.06] hover:shadow-[0_10px_26px_-6px_color-mix(in_srgb,var(--primary-color)_80%,transparent),0_0_0_1px_color-mix(in_srgb,var(--primary-color)_40%,transparent)] active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--el-color-primary-light-5)]';
@@ -21,8 +19,7 @@ const badgeClass =
   'pointer-events-none absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-[var(--background-color-white)] shadow-[0_0_0_2px_color-mix(in_srgb,var(--primary-color)_60%,transparent)]';
 
 /**
- * 同一时刻只开一个坞：两个抽屉一起开视觉上会打架，
- * 而且「左看结构、右调属性」本来就是先后动作，互斥更干净。
+ * 同一时刻只开一个坞，避免两个抽屉互相打架。
  */
 const activeSide = ref<'left' | 'right' | null>(null);
 

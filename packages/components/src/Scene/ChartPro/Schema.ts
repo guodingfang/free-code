@@ -63,6 +63,12 @@ export default {
       gridsScriptEnabled: true,
       grids: [],
     },
-    style: { height: '400px', padding: '20px', backgroundColor: 'var(--background-color)', borderRadius: '4px' },
+    style: {
+      boxSizing: 'border-box',
+      height: '400px',
+      padding: 'var(--spacing-lg)',
+      borderRadius: 'var(--border-radius)',
+      backgroundColor: 'var(--background-color)',
+    },
   },
 };

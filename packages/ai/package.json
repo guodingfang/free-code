@@ -4,6 +4,9 @@
   "private": true,
   "main": "./src/index.ts",
   "types": "./src/index.ts",
+  "sideEffects": [
+    "**/*.css"
+  ],
   "exports": {
     ".": "./src/index.ts",
     "./stream": "./src/stream/chatStream.ts",
@@ -12,6 +15,7 @@
     "./scenes": "./src/scenes.ts",
     "./drafts": "./src/drafts/index.ts",
     "./assistant": "./src/assistant/index.ts",
+    "./runtime": "./src/assistant/runtime.ts",
     "./chat": "./src/chat/index.ts"
   },
   "scripts": {

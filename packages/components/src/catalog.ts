@@ -1,9 +1,5 @@
 /**
- * 组件清单：编辑器左侧组件库、AI 组件白名单、组件手册（apps/handbook）共用这一份。
- *
- * 只放「有哪些组件、中文名、分组」这类纯数据：运行时组件走 componentRegistry，
- * Schema 走 configRegistry，图标走 @free-code/icons 的 componentIconMap。
- * 清单里可能包含尚未实现/未注册的类型（如 Modal），消费方以注册表为准过滤。
+ * 组件清单：编辑器、AI 白名单、手册共用；只放纯数据，未注册类型由消费方按注册表过滤。
  */
 export interface ComponentCatalogItem {
   type: string;

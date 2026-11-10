@@ -37,8 +37,7 @@ export namespace DataSourceApi {
 }
 
 /**
- * 规格差异（入口收敛）：`/modules/list` 返回裸数组且 status 是 integer；`/dataSources/list` 不认 `status` 过滤（入口筛）；
- * 各 VO 的 id/moduleIds 是 integer，需转 string 才能跨实体比较。
+ * 入口收敛：`/modules/list` 返回裸数组且 status 是 integer；`/dataSources/list` 不认 status 过滤。
  */
 function toModuleItem(module: ModuleApi.ModuleVO): ModuleItem {
   const rawStatus: unknown = module.status;

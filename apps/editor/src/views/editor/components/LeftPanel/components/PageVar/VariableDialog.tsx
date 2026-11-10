@@ -21,11 +21,7 @@ const CodeEditor = defineAsyncComponent(() =>
 const createEmpty = (): PageVariable => ({ name: '', defaultValue: '', type: 'string', description: '' });
 
 /**
- * 页面变量新增/编辑弹框。
- * - modelValue 控制显隐；data 为 null 时是「新增」，否则是「编辑」
- * - draft：AI 草稿，新增模式下预填表单但仍是「新增」（不会误删同名已有变量）
- * - 表单由 FormList（schema 驱动）+ Dialog 封装，name/type 必填校验
- * - 保存逻辑（类型转换 / 重命名 / upsertVariable）内聚在组件内
+ * 变量新增 / 编辑弹框：draft 仅新增预填；保存逻辑（类型转换 / 重命名 / upsert）内聚。
  */
 export default defineComponent({
   name: 'VariableDialog',

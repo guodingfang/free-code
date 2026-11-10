@@ -51,10 +51,7 @@ function rowKeysOfOne(row: unknown): string[] {
 }
 
 /**
- * 载荷 → 候选源字段集合（样例兜底 / data-mapping resolved 用）。
- * - 顶层是数组 → 数组元素对象键（行字段）；
- * - 顶层是对象 → 值为「对象数组」的键的数组项键（如 data.list 的行字段）+ 顶层标量键
- *   （如分页 total / 单值 dataField 之外），避免把包裹键本身当字段。
+ * 载荷 → 候选字段：数组取行字段；对象取对象数组项字段 + 顶层标量。
  */
 export function candidateRowKeys(payload: unknown): string[] {
   if (!payload) return [];

@@ -23,9 +23,7 @@ const { isDark } = useDark();
 const { $storage } = useGlobal<GlobalPropertiesApi>();
 
 /**
- * 主题色：与编辑器端主题气泡共用同一套色板和持久化（themeState 的 --primary-color）。
- * 主色一旦是语义 token，Element Plus 色阶、Tailwind token、业务组件会一起变，
- * 不再是 pure-admin 原来那套只改侧栏的独立皮肤。
+ * 主题色与编辑器共用 themeState 的 --primary-color；主色是语义 token，EP / Tailwind / 业务组件一起变。
  */
 const {
   isDark: themeDark,

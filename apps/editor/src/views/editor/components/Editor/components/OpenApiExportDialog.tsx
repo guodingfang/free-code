@@ -11,9 +11,7 @@ const CodeEditor = defineAsyncComponent(() =>
 );
 
 /**
- * 导出 OpenAPI：读取 pageStore 的 apis + config（apiPrefix/env），调 buildOpenApi3 纯函数生成
- * OpenAPI 3.0 JSON，只读预览 → 复制 / 下载 .json。GET 源含 parameters + envelope+分页 VO schema，
- * POST/PUT 源含 requestBody；static/expression/database 不进 paths。
+ * 导出 OpenAPI：apis + config 交给 buildOpenApi3 生成 JSON，只读预览、复制 / 下载。
  */
 export default defineComponent({
   name: 'OpenApiExportDialog',

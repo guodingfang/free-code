@@ -24,9 +24,7 @@ export default ({
   onUpdateModelValue: (value: string) => void;
   options: { label: string; value: string }[];
 }) => {
-  // 当前 select 显示的选项值：
-  // - 如果 modelValue 匹配某个 CSS 变量选项 → 显示该选项
-  // - 否则显示「自定义颜色」
+  // 命中某个 CSS 变量选项就显示它，否则显示「自定义颜色」。
   const selectedOption = computed(() => {
     if (isVarRef(modelValue) && options.some((option) => option.value === modelValue)) {
       return modelValue;
@@ -52,10 +50,7 @@ export default ({
     onUpdateModelValue(value || '');
   };
 
-  /**
-   * 色块底色直接用 `var(--x)`：解析交给浏览器，浅色 / 深色 / 样式集覆盖都自动跟随，
-   * 不需要在前端查 token 值。自定义颜色取色器里的值（可能是任意 CSS 颜色）。
-   */
+  /** 色块底色用 `var(--x)` 让浏览器解析，浅深 / 样式集覆盖自动跟随。 */
   const swatchStyle = (value: string): CSSProperties => {
     if (value === CUSTOM_VALUE) return customColor.value ? { background: customColor.value } : {};
     return { background: value };

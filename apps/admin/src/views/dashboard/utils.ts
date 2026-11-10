@@ -11,10 +11,7 @@ export interface TrendSummary {
 }
 
 /**
- * 趋势序列的摘要：合计 / 日均 / 峰值。
- *
- * `days` 是请求的查询窗口，**不能**用 `points.length` 代替：实测后端只返回有访问的日期
- * （近 30 天可能只有 7 个点），除以点数会把日均放大到四五倍。
+ * 日均要用请求的查询窗口 `days`，不能用 `points.length`（后端只返回有访问的日期）。
  */
 export function summarizeTrend(points: DashboardApi.VisitTrendPoint[], days: number): TrendSummary {
   if (!points.length) return { total: 0, average: 0, peak: 0 };
@@ -35,11 +32,7 @@ export function percentageOf(part: number, total: number): number {
 }
 
 /**
- * 今日访问较昨日的环比（%，可为负）。
- *
- * 只在趋势序列**最后一天确实是今天**时才算：`todayVisits` 来自 stats、序列来自 trend，
- * 两个接口口径未必逐日一致，日期对不上时拿最后两天硬比会得出错误结论，宁可不显示。
- * 昨日为 0、序列不足两天时同样返回 null。
+ * 环比只在序列最后一天确实是今天时才算；日期对不上宁可不显示。
  */
 export function todayDeltaPercent(points: DashboardApi.VisitTrendPoint[], todayVisits: number): number | null {
   if (points.length < 2) return null;

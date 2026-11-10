@@ -12,8 +12,7 @@ import {
 } from './styles';
 
 /**
- * 列表页外壳：一张卡里依次放页头（图标 / 标题 / 统计 / 主操作）、工具条、表格与分页。
- * 页签式页面（如组件管理）可以不传标题，只保留面板本身。
+ * 列表页外壳：页头 + 工具条 + 表格 + 分页；页签式页面可不传标题。
  */
 export default defineComponent({
   name: 'AdminListPanel',

@@ -9,8 +9,7 @@ import { message } from '@/utils/message';
 let redirecting = false;
 
 /**
- * 登录彻底失效的唯一收尾点：清 store、清页签、重置路由、回登录页并带回跳地址。
- * 换牌失败在请求拦截器里发生，并发请求都会触发通知，靠 authRefresh 的凭据去重只处理一次。
+ * 登录彻底失效的唯一收尾点：清 store / 页签 / 路由并回登录页，靠凭据去重只处理一次。
  */
 export function registerAdminAuthExpiryHandler(): void {
   onAuthExpired(() => {

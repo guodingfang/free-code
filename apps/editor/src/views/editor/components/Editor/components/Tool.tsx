@@ -9,9 +9,7 @@ import './index.scss';
 type ElementRect = { width?: number; height?: number; top?: number; left?: number };
 
 /**
- * 内联 style 的尺寸必须带单位：getBoundingClientRect 返回的是纯数值，
- * Vue 的 runtime-dom 不会自动补 px，把数值直接赋给 style.width/top 会被浏览器当成非法值丢弃，
- * 结果就是 overlay 没有内联样式、被 .toolbar-box 的 top:0;left:0 钉在画布左上角。
+ * overlay 的 style 尺寸必须带 px：getBoundingClientRect 是纯数值，直接赋值会被浏览器丢弃。
  */
 const toPixelStyle = (rect: ElementRect): CSSProperties => {
   if (rect.width == null) return {};

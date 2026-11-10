@@ -8,7 +8,7 @@ import {
   resolveComponentConfig,
   resolveConfig,
   vEffect,
-} from '@free-code/components';
+} from '@free-code/components/core';
 import { ThemeProvider } from '@free-code/ui/src/Themes/ThemeProvider';
 import { usePageStore, useEditorStore, useDataStore, useDictStore } from '@free-code/store';
 import { omit } from 'lodash-es';
@@ -17,8 +17,7 @@ import { dropZoneStyle } from '../styles';
 import SlotDropZone from './SlotDropZone';
 
 /**
- * 画布里的单个元素：解析组件/配置，声明式注入数据，并为每个插槽建拖入区。
- * 递归渲染子元素（default 与具名插槽）。
+ * 画布单元素：解析组件 / 配置、注入数据，并为每个插槽建拖入区。
  */
 const DropElement = defineComponent({
   name: 'EditorDropElement',

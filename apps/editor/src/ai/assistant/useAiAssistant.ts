@@ -1,8 +1,5 @@
 /**
- * 编辑器 AI 助手的业务侧：能力探测、场景推导、请求组装、结果校验与应用。
- *
- * 传输细节在 `@free-code/ai` 的 `streamAiChatEvents`；这里只负责把编辑器上下文
- * （页面结构 / 选中元素 / 组件清单）装进请求，并把模型结果归一成可应用的结构。
+ * 编辑器 AI 助手业务层：能力探测、场景推导、请求组装、结果校验与应用；传输在 `@free-code/ai`。
  */
 import { computed, ref, shallowRef } from 'vue';
 import { cloneDeep } from 'lodash-es';
@@ -87,19 +84,12 @@ export function useAiAssistant() {
   let contextWarningShown = false;
   let snapshot: RequestContextSnapshot | null = null;
 
-  /**
-   * P1 起对话只用于「先规划后生成」：规划接口不区分生成 / 修改，scene 只用来判断场景是否开通，
-   * 因此直接按当前页是否为空推导，不再跟随会话创建时的 scene。
-   */
+  /** P1 起对话只用于先规划后生成，规划接口不分生成/修改，故按当前页是否为空推导 scene。 */
   const scene = computed<AiAssistantScene>(() => (pageStore.elements.length ? 'page_modify' : 'page_generate'));
 
   const sceneAvailable = computed(() => Boolean(config.value?.scenes?.some((item) => item.code === scene.value)));
 
-  /**
-   * 历史列表不按场景过滤，其它功能（接口配置 / Mock / 文案…）建的会话也会出现在这里，
-   * 这类会话只能看历史，不能续聊——续聊必然 1200，不如提前把输入框禁掉并说明原因。
-   * P1 的规划会话 scene 是 `page_generate_from_plan`，属于页面助手可续聊的范围。
-   */
+  /** 历史列表不分场景，其它功能的会话只能看不能续聊（续聊必 1200），提前禁用输入。 */
   const conversationSceneUnsupported = computed(
     () =>
       Boolean(conversationScene.value) &&
@@ -248,10 +238,7 @@ export function useAiAssistant() {
     );
   }
 
-  /**
-   * 组合 / 业务组件不在静态清单里，本地校验需要它们（生成结果里可能出现），
-   * 否则会被判成 unknown_type。列表拉不到只影响这类组件能否通过校验，不阻断 AI 主链路。
-   */
+  /** 组合 / 业务组件不在静态清单，本地校验要补拉；拉不到只影响校验，不阻断主链路。 */
   async function ensureDynamicComponentTypes(): Promise<void> {
     const composite = usePublishedComponents('composite');
     const business = usePublishedComponents('business');
@@ -263,10 +250,7 @@ export function useAiAssistant() {
     registerAiComponentTypes([...composite.list.value, ...business.list.value]);
   }
 
-  /**
-   * P1 先规划后生成：先同步拿 Plan，用户确认后再走 `/ai/page/generate` 的 SSE。
-   * 快照在规划时抓取，生成 / 校验 / 应用都以它为基准——用户可能改完 Plan 隔一会儿才确认。
-   */
+  /** 先同步拿 Plan，确认后再走 `/ai/page/generate` 的 SSE；快照在规划时抓取。 */
   async function requestPlan(
     payload: PagePlanRequest,
     requestContext: { signal: AbortSignal },
@@ -324,11 +308,7 @@ export function useAiAssistant() {
     );
   }
 
-  /**
-   * 确认（整份覆盖）后生成。
-   * 只有 1100（草稿过期 / 不存在）可以降级成「带 plan 继续」——plan 本身仍然有效；
-   * 1002 / 5000 这类失败必须抛回错误通道，否则会被 SSE 的失败盖住，用户看不到真实原因。
-   */
+  /** 确认后生成；只有 1100（草稿过期）可降级为带 plan 继续，其它错误必须抛回错误通道。 */
   async function* generateFromPlan(
     planId: string,
     plan: PagePlan,
@@ -369,10 +349,7 @@ export function useAiAssistant() {
     );
   }
 
-  /**
-   * 校验模型结果。基于发送时抓的快照而不是当前 store：
-   * 生成过程中用户可能继续编辑画布，diff 必须和请求里的上下文对得上。
-   */
+  /** 基于发送时的快照校验：用户中途改画布也不影响 diff 与上下文的对应。 */
   function validateResult(done: AiStreamDone): AiChatValidationResult {
     const current = snapshot || takeSnapshot();
     if (!done.result?.schema) {
@@ -392,11 +369,7 @@ export function useAiAssistant() {
     };
   }
 
-  /**
-   * 应用归一化结果：整页替换，接口只增不改。
-   * 规划接口只接受整页 pageSchema（没有 selectedElementId），返回值也是整页，
-   * 所以不能按选区做子树合并——否则模型对选区外的调整会被丢掉。
-   */
+  /** 整页替换、接口只增不改；规划接口只接受整页 schema，不能按选区合并。 */
   async function applyHandler(payload: AiChatApplyPayload) {
     const schema = payload.schema as unknown as Partial<AiPageSchemaResult> | undefined;
     if (!schema || !Array.isArray(schema.elements) || !schema.elementsMap) {

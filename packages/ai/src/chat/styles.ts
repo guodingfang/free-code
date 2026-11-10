@@ -12,6 +12,7 @@ const {
   surface,
   subtle,
   border,
+  borderStrong,
   textPrimary,
   textEmphasis,
   textSecondary,
@@ -19,6 +20,7 @@ const {
   primaryForeground,
   warning,
   shadowSm,
+  shadowMd,
   shadowFocus,
 } = aiTokens;
 
@@ -36,9 +38,6 @@ export const wrapCss = css({
   '--elx-bubble-bg': subtle,
   '--elx-bubble-text-color': textPrimary,
   '--elx-bubble-radius': '12px',
-  '--elx-thinking-trigger-bg': surface,
-  '--elx-thinking-trigger-bg-hover': subtle,
-  '--elx-thinking-trigger-border-color': border,
   '--elx-text-color-primary': textEmphasis,
   '--elx-text-color-regular': textPrimary,
 });
@@ -66,6 +65,20 @@ export const listCss = css({
       padding: '16px 16px 8px',
       gap: 18,
     },
+  },
+  // 回到最新消息按钮：组件写死白底 + Element Plus 蓝图标，暗色下是一块刺眼的白色圆
+  '&& .elx-bubble-list__back-to-bottom-default': {
+    border: `1px solid ${borderStrong}`,
+    background: surface,
+    boxShadow: shadowSm,
+    '&:hover': {
+      background: subtle,
+      boxShadow: shadowMd,
+    },
+  },
+  '&& .elx-bubble-list__back-to-bottom-default:focus-visible': {
+    outline: `2px solid ${primary}`,
+    outlineOffset: 2,
   },
 });
 
@@ -290,54 +303,6 @@ export const userRowCss = css({
     padding: '9px 14px',
     borderRadius: 12,
     borderTopRightRadius: 4,
-  },
-});
-
-/** 思考内容可能非常长，限高滚动，避免把整条消息顶出视口 */
-export const thinkingCss = css({
-  // 组件根节点是 margin: 0 auto 的块级元素，会把按钮撑到整行居中；这里改成左对齐的列
-  '&&.elx-thinking': {
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'flex-start',
-    width: '100%',
-    margin: 0,
-  },
-  '&& .elx-thinking__trigger': {
-    width: 'fit-content',
-    gap: 6,
-    margin: 0,
-    marginBottom: 2,
-    padding: '5px 10px',
-    borderRadius: 999,
-    border: `1px solid ${border}`,
-    background: subtle,
-    fontSize: 12,
-  },
-  '&& .elx-thinking__trigger:hover': {
-    background: 'var(--background-color-hover, rgba(0, 0, 0, 0.05))',
-  },
-  '&& .elx-thinking__trigger .elx-thinking__label': {
-    fontSize: 12,
-    lineHeight: '18px',
-    color: textSecondary,
-  },
-  '&& .elx-thinking__trigger .elx-thinking__status-icon': {
-    fontSize: '1em',
-  },
-  '&& .elx-thinking__content-wrapper': {
-    maxHeight: 260,
-    overflow: 'auto',
-  },
-  '&& .elx-thinking__content pre': {
-    margin: 0,
-    padding: '10px 12px',
-    borderRadius: 10,
-    border: `1px solid ${border}`,
-    background: subtle,
-    fontSize: 12,
-    lineHeight: 1.7,
-    color: textSecondary,
   },
 });
 

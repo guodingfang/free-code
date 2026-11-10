@@ -2,10 +2,7 @@ import { defineComponent } from 'vue';
 import { cn } from '@/utils/cn';
 
 /**
- * 配置面板的字段外壳：默认上方 12px 次要色标签 + 控件 + 可选说明。
- *
- * 样式 / 属性面板的标量字段统一用 `inline`（标签左置、控件吃满剩余宽度，一个字段只占一行），
- * 默认这条「标签在上」的路径留给带单位选择框、多行控件这类需要整行宽度的字段。
+ * 字段外壳：`inline` 标签左置、控件吃满；默认标签在上，留给需要整行宽度的控件。
  */
 export const Field = defineComponent({
   name: 'PanelField',

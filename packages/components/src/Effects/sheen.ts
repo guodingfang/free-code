@@ -29,8 +29,7 @@ function createSheenLayer(config: ResolvedEffectConfig, playing = false): HTMLSp
 }
 
 /**
- * 悬浮扫光：在裁剪层里横移一条斜向渐变带。
- * 用 hover 态挂 animation 而不是 transition，移出即复位，不会反向扫回。
+ * hover 态挂 animation 而不是 transition，移出即复位，不会反向扫回。
  */
 const sheenPreset: EffectPreset = {
   type: 'sheen',

@@ -132,9 +132,7 @@ export default defineComponent({
     };
 
     /**
-     * 接口列表行徽标：
-     * - 变量目标 → 出参 Tab；拦截器生效链（模块 L1 / 页面 L2 / 本接口 L3 / 页面追加）任一启用即显示 → 拦截器 Tab。
-     * - L1 归属：reference 用自己的 source.moduleId，自建接口用页面归属模块。
+     * 行徽标：变量目标看「出参」；生效链任一启用即显示「拦截器」；L1 归属按 reference / 自建区分。
      */
     const badgesOf = (api: ApiDefinition): DataItemBadge[] => {
       const badges: DataItemBadge[] = [];

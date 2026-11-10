@@ -5,16 +5,12 @@ import { toRaw } from 'vue';
 
 /** cloneElementTree 的可选行为 */
 export interface CloneElementTreeOptions {
-  /**
-   * 「同页复制」改名：根节点与 Tabs 默认页签加 `_copy`。默认 true；
-   * 存为组合组件时传 false —— 抽成资产不该带后缀。
-   */
+  /** 同页复制给根节点与 Tabs 默认页签加 `_copy`；存为组合组件时传 false。 */
   renameForCopy?: boolean;
 }
 
 /**
- * 把带子树的组件对象拆成 elementsMap 的扁平条目（丢掉 elements / slots）。
- * 深拷贝，条目与树节点不共享引用（也避免与模块级 Schema 的共享 config 同一个对象）。
+ * 拆成扁平条目（丢掉 elements / slots）；深拷贝，避免与树节点或模块 Schema 共享 config。
  */
 export function toEntry<T>(component: ComponentType<T> & { targetSlot?: string }): ComponentEntryType<T> {
   const { elements, slots, targetSlot, ...own } = component;
@@ -37,8 +33,7 @@ export function toLightTree(component: ComponentType): ComItemType {
 }
 
 /**
- * 递归把组件及其所有子孙按 id 登记进 elementsMap（含 slots）。
- * 只登记每个组件的自身数据，子结构不落表 —— 结构以 elements 树为唯一来源。
+ * 递归登记自身数据到 elementsMap（含 slots）；子结构不落表，以 elements 树为准。
  */
 export function writeEntryTree(item: ComponentType, elementsMap: Record<string, ComponentEntryType>) {
   elementsMap[item.id] = toEntry(item);
@@ -49,8 +44,7 @@ export function writeEntryTree(item: ComponentType, elementsMap: Record<string, 
 }
 
 /**
- * 兼容存量页面：剥离 elementsMap 条目里内嵌的子结构与过程字段（targetSlot）。
- * 条目级浅删一次即可（这些字段都挂在条目顶层），结构以 elements 树为准。
+ * 兼容存量：剥离条目内嵌的子结构与过程字段（targetSlot）；结构以 elements 树为准。
  */
 export function normalizeElementsMap(elementsMap: Record<string, any> | undefined): Record<string, ComponentEntryType> {
   const normalized: Record<string, ComponentEntryType> = {};
@@ -63,8 +57,7 @@ export function normalizeElementsMap(elementsMap: Record<string, any> | undefine
 }
 
 /**
- * 递归克隆整棵子树并重映射全部 ID。
- * 返回的 tree 插入 elements 树，component 写入 elementsMap。
+ * 递归克隆整棵子树并重映射 ID；tree 插入 elements，component 写入 elementsMap。
  */
 export function cloneElementTree(
   sourceTreeNode: ComItemType,

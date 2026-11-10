@@ -63,8 +63,7 @@ export function useApiContract(options: ApiContractOptions): ApiContractApi {
   };
 
   /**
-   * 「取返回值」候选：响应 data 的字段路径。
-   * 样例 + 契约合并 —— 没跑过接口也能从契约里选；都为空时仍可直接手输路径。
+   * 「取返回值」候选：样例 + 契约合并的字段路径，都为空时仍可手输。
    */
   const sourceOptions = computed<string[]>(() => {
     const paths: string[] = [];

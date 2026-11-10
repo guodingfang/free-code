@@ -1,4 +1,4 @@
-import { computed, defineComponent, reactive, ref, watch } from 'vue';
+import { computed, defineAsyncComponent, defineComponent, reactive, ref, watch } from 'vue';
 import type { PropType } from 'vue';
 import { ElInput, ElMessage, ElOption, ElSelect } from 'element-plus';
 import type { ModuleItem } from '@free-code/types';
@@ -11,17 +11,15 @@ import {
   type KnowledgeSensitivity,
   type KnowledgeStatus,
 } from '@/api';
-import {
-  DOC_TYPE_LABEL,
-  DOC_TYPE_OPTIONS,
-  SENSITIVITY_LABEL,
-  SENSITIVITY_OPTIONS,
-  STATUS_OPTIONS,
-} from '../../constants';
-import { codeTextareaClass, dividerClass, fieldHintClass, formGridClass, mutedClass } from '../../styles';
+import { DOC_TYPE_LABEL, SENSITIVITY_LABEL, STATUS_OPTIONS } from '../../constants';
+import { dividerClass, fieldHintClass, formGridClass, mutedClass } from '../../styles';
 import Field from '../../components/Field';
+import DocumentMetaFields from './DocumentMetaFields';
 
 export type DocumentFormMode = 'create' | 'edit' | 'append';
+
+/** Markdown 编辑器连同 CodeMirror 与样式只在弹框打开时下载，文档列表首屏不加载 */
+const MarkdownBodyEditor = defineAsyncComponent(() => import('./MarkdownBodyEditor'));
 
 /** 表单只读元数据；DocumentDetail 的 currentVersion 是对象，不能直接当 DocumentItem 用。 */
 export type DocumentFormSource = Pick<
@@ -57,6 +55,8 @@ export default defineComponent({
 
     const isEdit = computed(() => props.mode === 'edit');
     const isAppend = computed(() => props.mode === 'append');
+    /** 每次打开换 key，清掉上一次新建留下的撤销历史 */
+    const editorSession = ref(0);
     const title = computed(() => {
       if (isEdit.value) return '编辑文档元数据';
       return isAppend.value ? '追加版本' : '新建文档';
@@ -83,6 +83,7 @@ export default defineComponent({
         form.sensitivity = document?.sensitivity ?? 'internal';
         form.status = document?.status ?? 'active';
         form.contentMd = '';
+        editorSession.value += 1;
       },
     );
 
@@ -168,7 +169,7 @@ export default defineComponent({
       <Dialog
         modelValue={props.modelValue}
         title={title.value}
-        width="760px"
+        width={isEdit.value ? '760px' : '900px'}
         contentHeight="68vh"
         appendToBody
         onUpdate:modelValue={(value: boolean) => emit('update:modelValue', value)}
@@ -192,51 +193,24 @@ export default defineComponent({
                   <Field label="文档标题" required full>
                     <ElInput v-model={form.title} maxlength={255} placeholder="如 中长期贷款需求" />
                   </Field>
-                  <Field label="归属模块" hint={isEdit.value ? 'P0 不支持把已有文档移出模块' : '不选 = 全局文档'}>
-                    <ElSelect v-model={form.moduleId} clearable filterable placeholder="全局" style={{ width: '100%' }}>
-                      {props.modules.map((module) => (
-                        <ElOption key={module.id} label={module.name} value={module.id} />
-                      ))}
-                    </ElSelect>
-                  </Field>
-                  <Field label="文档类型" required>
-                    <ElSelect v-model={form.docType} style={{ width: '100%' }}>
-                      {DOC_TYPE_OPTIONS.map((option) => (
-                        <ElOption key={option.value} label={option.label} value={option.value} />
-                      ))}
-                    </ElSelect>
-                  </Field>
-                  <Field label="密级" required>
-                    <ElSelect v-model={form.sensitivity} style={{ width: '100%' }}>
-                      {SENSITIVITY_OPTIONS.map((option) => (
-                        <ElOption key={option.value} label={option.label} value={option.value} />
-                      ))}
-                    </ElSelect>
-                  </Field>
-                  {isEdit.value ? (
-                    <Field label="状态">
-                      <ElSelect v-model={form.status} style={{ width: '100%' }}>
-                        {STATUS_OPTIONS.map((option) => (
-                          <ElOption key={option.value} label={option.label} value={option.value} />
-                        ))}
-                      </ElSelect>
-                    </Field>
-                  ) : null}
-                  <Field label="标签" full hint="最多 20 个，输入后回车创建">
-                    <ElSelect
-                      v-model={form.tags}
-                      multiple
-                      filterable
-                      allow-create
-                      default-first-option
-                      placeholder="选择或输入标签"
-                      style={{ width: '100%' }}
-                    >
-                      {props.tagOptions.map((tag) => (
-                        <ElOption key={tag} label={tag} value={tag} />
-                      ))}
-                    </ElSelect>
-                  </Field>
+                  <DocumentMetaFields
+                    form={form}
+                    modules={props.modules}
+                    tagOptions={props.tagOptions}
+                    moduleHint={isEdit.value ? 'P0 不支持把已有文档移出模块' : '不选 = 全局文档'}
+                    required
+                    tagsFull
+                  >
+                    {isEdit.value ? (
+                      <Field label="状态">
+                        <ElSelect v-model={form.status} style={{ width: '100%' }}>
+                          {STATUS_OPTIONS.map((option) => (
+                            <ElOption key={option.value} label={option.label} value={option.value} />
+                          ))}
+                        </ElSelect>
+                      </Field>
+                    ) : null}
+                  </DocumentMetaFields>
                 </>
               )}
               <div class={['col-span-full', dividerClass]} />
@@ -247,11 +221,9 @@ export default defineComponent({
                   full
                   hint={isAppend.value ? undefined : '同步解析、切块；正文不超过 2,000,000 字符'}
                 >
-                  <ElInput
+                  <MarkdownBodyEditor
+                    key={editorSession.value}
                     v-model={form.contentMd}
-                    class={codeTextareaClass}
-                    type="textarea"
-                    rows={14}
                     placeholder={'# 需求标题\n\n正文...'}
                   />
                   <span class={fieldHintClass}>

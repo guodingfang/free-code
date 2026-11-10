@@ -34,8 +34,7 @@ export function currentUserApi(): Promise<ApiResponse<AuthUserResult>> {
 }
 
 /**
- * POST /api/auth/ticket —— 申领一次性票据，仅用于打开 editor / renderer，不参与 admin 鉴权；失败返回 null，调用方降级为不带票打开。
- * 放在 `src/api/*` 而非 store 里，因为 `utils/open.ts` 需要普通函数调用。
+ * 申领一次性票据，仅用于打开 editor / renderer；失败返回 null，由调用方降级。
  */
 export async function requestTicketApi(target: TicketTarget): Promise<TicketResult | null> {
   // 后端 TicketDTO 是 `{ target }`，target 只有 editor / renderer

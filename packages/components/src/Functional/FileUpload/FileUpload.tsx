@@ -43,8 +43,7 @@ const errorStyle: Record<string, string> = {
 };
 
 /**
- * 文件上传：EP ElUpload 的封装，不挂在表单里，值变更事件直接回传文件列表。
- * 拖拽模式交给 EP 的 dragger 外壳，这里只提供内容，保持与 EP 默认视觉一致。
+ * ElUpload 封装，不挂表单；值变更直接回传文件列表，拖拽用 EP dragger。
  */
 export default defineComponent<ComponentType & { componentRef: any; onChange?: (...args: any[]) => any }>({
   props: { ...BaseComponent.props, onChange: Function },

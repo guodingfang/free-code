@@ -62,12 +62,7 @@ export default defineComponent<ComponentType & { componentRef: any }>({
       });
     });
 
-    // VxeGridWrap 的 options：基础表格属性（不含事件）
-    //
-    // 「样式」面板里给组件设了高度时，vxe 必须知道这个高度，否则它按内容撑开表体、
-    // 溢出到容器之外（容器 height 生效了，但表格自己不滚，看起来就是内容超出、没有滚动条）。
-    // 此时把 vxe 的 height 设成 'auto'：vxe 会把 `.vxe-grid` 撑到 100%，
-    // 表体（.vxe-table--body-wrapper）在内部滚动，表头保持可见。
+    // 设了高度时必须告诉 vxe（height: 'auto'），否则表体按内容撑开、不出现滚动条。
     const containerHeight = computed(() => {
       const value = (props.config?.style as Record<string, any> | undefined)?.height;
       if (typeof value === 'number') return value > 0 ? value : undefined;

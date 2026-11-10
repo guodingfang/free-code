@@ -3,8 +3,7 @@ import { requestClient } from '@/api/request';
 
 export namespace MenuApi {
   /**
-   * 后端 MenuVO：`visible` 是 integer（读方向必须转）；根菜单 `parentId` 是 `"0"` 而非 null（不转整棵树会空）。
-   * `type` 已改为 catalog / menu / button 枚举，但存量行仍是数字，读方向两种都收。
+   * MenuVO：visible 是 integer；根菜单 parentId 是 `"0"` 而非 null；type 存量仍是数字，两种都收。
    */
   export interface MenuVO {
     id: string;
@@ -51,8 +50,7 @@ function toMenuType(raw: MenuApi.MenuVO['type']): MenuType {
 }
 
 /**
- * `visible` 必须归一成严格布尔：ElSwitch 拿到非布尔值会在挂载阶段自己 emit change，列表页开关绑了 onChange → 进页面就发 N 次保存。
- * 缺字段 / null 按既有约定视为可见。
+ * visible 必须归一成严格布尔：ElSwitch 拿到非布尔会在挂载时 emit change，绑了 onChange 就批量保存。
  */
 function toMenuItem(menu: MenuApi.MenuVO): MenuItem {
   const rawVisible: unknown = menu.visible;

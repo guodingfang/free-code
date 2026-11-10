@@ -31,10 +31,7 @@ function stateOf(category: ComponentCategory): PublishedComponentState {
 }
 
 /**
- * 已发布组件列表（左栏「组合组件」「业务组件」两个页签）。
- *
- * 模块级共享状态：两个页签挂载时机不同（页签已懒加载），同一类别共享列表 + 在途去重。
- * 失败不缓存：只在途去重，结算后清空标记；下次挂载 / 显式 `load()` 可以重试。
+ * 已发布组件列表（组合 / 业务页签）模块级共享：列表 + 在途去重，失败不缓存、可重试。
  */
 export function usePublishedComponents(category: ComponentCategory) {
   const state = stateOf(category);

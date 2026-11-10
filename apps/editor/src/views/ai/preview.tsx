@@ -8,12 +8,7 @@ import { AiMessageItem } from '@free-code/ai';
 import { invalidMessage, previewUserMessage, successMessage } from './previewMock';
 
 /**
- * 「AI 结果结构预览」：用 mock 数据展示助手消息里「查看结构」的样子。
- *
- * 只做静态展示，不连接后端，也不写画布；用来核对：
- * 1. 助手正文的 Markdown 渲染（列表 / 加粗 / 行内代码）；
- * 2. 结果卡片 + 展开后的页面结构 JSON（shiki 高亮、复制、行号）；
- * 3. 「返回结构 / 应用结构」两个 tab 在两个结构不一致时的切换。
+ * AI 结构预览页：静态 mock，只核对 Markdown、结果卡片 JSON 与两个 tab 的切换。
  */
 export default defineComponent({
   name: 'AiPreview',

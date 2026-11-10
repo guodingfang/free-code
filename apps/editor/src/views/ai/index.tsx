@@ -4,8 +4,7 @@ import { dismissAppLoading } from '@free-code/utils';
 import { AiChat } from '@free-code/ai';
 
 /**
- * AI 对话组件演示页
- * 默认使用内置 mock 流式回复；传入 request 属性即可对接真实接口。
+ * AI 对话演示页：默认内置 mock 流式回复，传 request 即可对接真实接口。
  */
 export default defineComponent({
   name: 'AiDemo',

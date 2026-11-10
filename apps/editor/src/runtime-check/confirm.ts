@@ -2,8 +2,7 @@ import { ElMessageBox } from 'element-plus';
 import type { RuntimeSelfCheckPreflight, RuntimeSelfCheckRunOptions } from '@free-code/page-inspector';
 
 /**
- * 自检前的确认：把环境、会发多少真实请求、会演练多少事件摆到用户面前。
- * 自检按当前环境配置发起真实请求，准生产环境尤其需要这一步。
+ * 自检前确认：环境、真实请求数、演练事件数；准生产环境尤其需要。
  */
 export async function confirmRuntimeSelfCheck(
   preflight: RuntimeSelfCheckPreflight,

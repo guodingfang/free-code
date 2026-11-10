@@ -5,10 +5,7 @@ import FieldLabel from '@/components/FieldLabel';
 import { cn } from '@/utils/cn';
 
 /**
- * 「数据字段」/「X轴字段」/「名称字段」/「数值字段」编辑器：候选来自已绑定接口的返回
- * （数据字段取顶层键，行字段取数据行的键，留空各有默认语义）。
- * 填错会静默失效，故用下拉 + 状态行直接说明取不到数据的原因
- * （绿 = 正确、黄 = 待补、灰 = 判断不了）。
+ * 数据 / 字段选择器：候选来自已绑定接口返回；绿 = 正确、黄 = 待补、灰 = 判断不了。
  */
 const FormItemStyle = 'pl-4 pr-4 mb-2!';
 const StatusStyle = 'mt-1 text-[12px] leading-5';

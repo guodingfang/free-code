@@ -1,3 +1,5 @@
+import { surfaceStyle } from '../../defaults/style';
+
 export default {
   // 组件属性配置JSON
   attrs: [
@@ -256,6 +258,7 @@ export default {
       showSlotHeader: false,
       showSlotFooter: false,
     },
+    style: surfaceStyle(),
   },
   slots: [
     {

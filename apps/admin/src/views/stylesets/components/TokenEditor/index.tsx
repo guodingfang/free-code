@@ -28,10 +28,7 @@ import {
 } from './styles';
 
 /**
- * 样式集 Token 编辑器：
- * - 左侧分组导航，右侧两列卡片；搜索 / 只看已修改时切换为跨分组结果
- * - 卡片直接展示该模式的默认值，被覆盖的项高亮并可单条恢复
- * - 值直接写回 model（与 FormList 一致），重置通过 reset 事件交回父组件维护基线
+ * 样式集 token 编辑器：分组导航 + 双列卡片；值直接写回 model，重置交父组件维护基线。
  */
 export default defineComponent({
   name: 'StyleSetTokenEditor',

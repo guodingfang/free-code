@@ -3,7 +3,7 @@ import { defineComponent, reactive, watch } from 'vue';
 import { useEditorStore, usePageStore } from '@free-code/store';
 // 只取 Schema 注册表（纯数据）；不要 `import * as Components` —— 桶入口的 import * 语义
 // 不能静态裁剪，会把 vxe / echarts 一起拽进首屏。
-import { configRegistry, PageConfig } from '@free-code/components';
+import { configRegistry, PageConfig } from '@free-code/components/core';
 import { PanelEmpty } from '@free-code/ui';
 import PropsRender from './Render';
 import { pick } from 'lodash-es';

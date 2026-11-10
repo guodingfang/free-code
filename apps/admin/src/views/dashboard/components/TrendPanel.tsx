@@ -21,10 +21,7 @@ import {
 } from '../styles';
 
 /**
- * 访问趋势。
- *
- * 右上角是区间切换（7 / 30 天，对应后端 `days` 参数），底部把区间摘要摊开：
- * 只看曲线看不出量级，合计 / 日均 / 峰值是这一块最值得补的三个数。
+ * 访问趋势：7 / 30 天切换，底部给合计 / 日均 / 峰值。
  */
 export default defineComponent({
   name: 'DashboardTrendPanel',

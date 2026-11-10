@@ -4,10 +4,7 @@ import DropZoneSlot from '../DropZoneSlot';
 import type { DropSlotKind } from '../DropZoneSlot';
 
 /**
- * 插槽末尾的拖入区：drop 连接器由 useDropTargets 预创建后传入。
- *
- * 尺寸全部由 `dropZoneStyle` 决定（最小高度，不写死高度），这里只负责把状态透传给 DropZoneSlot：
- * 有没有内容、拖拽是否进行中、嵌套深度（做左缩进）、插槽类型（决定图标）。
+ * 插槽末尾拖入区；drop 连接器由 useDropTargets 预创建，尺寸由 `dropZoneStyle` 决定。
  */
 export default defineComponent({
   name: 'EditorSlotDropZone',

@@ -48,8 +48,7 @@ export function useFieldNameSelect(props: FieldNameSelectProps): FieldNameSelect
   );
 
   /**
-   * 变量结构：优先用重置基准（`varStore.defaults`，与「重置变量」真正写回的值同源），
-   * 再退回定义里的默认值 / 运行时值。基准是独立快照，不会被运行时写值污染。
+   * 变量结构优先用重置基准 defaults（与「重置变量」写回同源），再退回定义默认值 / 运行时值。
    */
   const shapeOf = (variable: PageVariable): any => {
     const runtimeValue = varStore.values[variable.name];
@@ -60,8 +59,7 @@ export function useFieldNameSelect(props: FieldNameSelectProps): FieldNameSelect
   };
 
   /**
-   * 下拉树：每个页面变量一棵子树。
-   * 两种模式候选一致，对象变量都展开到属性级；父节点本身也可选。
+   * 下拉树：每个页面变量一棵子树，对象展开到属性级，父节点也可选。
    */
   const treeData = computed<VariableTreeNode[]>(() =>
     (pageStore.variables || []).map((variable) =>
@@ -130,11 +128,7 @@ export function useFieldNameSelect(props: FieldNameSelectProps): FieldNameSelect
     writeValue(selectedValue);
   };
 
-  /**
-   * 回车接管：ElTreeSelect 自带的「回车选第一项」依赖树节点的可见性状态，
-   * 而该状态比输入过滤晚一拍同步 —— 回车可能选中已经不可见的节点（把过滤词写成别的字段）。
-   * 这里按树自身的路径判定：完全匹配 > 唯一匹配 > （allowCreate 时）新建；多匹配保持下拉让用户继续筛。
-   */
+  /** 回车接管：可见性状态比过滤晚一拍，可能选中隐藏节点；按完全匹配 > 唯一匹配 > 新建处理。 */
   const treeSelectRef = ref<any>();
   let selectInput: HTMLInputElement | null = null;
   const closeDropdown = () => treeSelectRef.value?.blur?.();

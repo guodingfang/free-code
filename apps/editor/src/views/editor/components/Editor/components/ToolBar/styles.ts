@@ -10,8 +10,7 @@ export const zoomValueClass =
   'shrink-0 min-w-12 h-7 px-1.5 border-0 rounded-md bg-transparent font-[inherit] text-[12px] leading-4 tabular-nums text-foreground cursor-pointer transition-colors duration-150 hover:bg-background-hover focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--border-color-focus)]';
 
 /**
- * 画布宽度输入框的 Element Plus 内部节点覆盖，规则在 style/element-plus-skin.css。
- * 外层尺寸与间距用 Tailwind（见使用处），两层不碰同一属性。
+ * 画布宽度输入框的 EP 内部节点覆盖在 element-plus-skin.css；外层尺寸用 Tailwind。
  */
 export const widthInputClass = 'editor-width-input';
 

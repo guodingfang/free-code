@@ -1,7 +1,8 @@
 import type { ComponentConfigItem, PageSchema, StyleSet, SystemSettings } from '@free-code/types';
 import { useComponentStore, usePageStore, type ModuleContext } from '@free-code/store';
-import { getDemoPageApi, getPageBootstrapApi, getSettingsApi, primeSettings } from '@/api';
+import { getDemoPageApi, getSettingsApi, primeSettings } from '@/api';
 import { ensureStyleSetCatalog, primeStyleSetCatalog } from '@/composables/useStyleSetCatalog';
+import { takePageBootstrap } from './editorBootstrapPrefetch';
 
 /** 编辑器启动数据：有 pageId 走聚合接口，失败或无 pageId 回落 `/demo`。 */
 export interface EditorBootstrap {
@@ -26,7 +27,7 @@ function toModuleId(page: PageSchema): string | null {
 /** 业务失败由 `requestClient` 抛错并提示，这里返回 null 交给调用方回落演示页。 */
 async function loadPageBootstrap(pageId: string): Promise<EditorBootstrap | null> {
   try {
-    const payload = await getPageBootstrapApi(pageId);
+    const payload = await takePageBootstrap(pageId);
     if (!payload) return null;
     return {
       page: payload.page,
@@ -64,7 +65,10 @@ async function loadDemoBootstrap(): Promise<EditorBootstrap | null> {
   return { page: demo, source: 'demo', moduleId, module, aggregate: null };
 }
 
-/** 纯取数不写 store；有 pageId 只发聚合请求，失败才回落 `/demo`。 */
+/**
+ * 纯取数不写 store；有 pageId 只发聚合请求，失败才回落 `/demo`。
+ * 入口的 `prefetchPageBootstrap` 会先发起同一个请求，这里复用它。
+ */
 export async function loadEditorBootstrap(pageId?: string): Promise<EditorBootstrap | null> {
   if (pageId) {
     const payload = await loadPageBootstrap(pageId);
@@ -92,8 +96,7 @@ function canPrimeStyleSetCatalog(
 }
 
 /**
- * 唯一写 store 的地方，顺序固定：播种样式集目录 → 模块上下文 → `setPageData`
- * （后两者翻转 moduleId 会触发 watcher，自动加载队列也依赖模块配置）。
+ * 唯一写 store 的地方，顺序固定：样式集目录 → 模块上下文 → `setPageData`。
  */
 export function applyEditorBootstrap(payload: EditorBootstrap) {
   if (payload.aggregate) {

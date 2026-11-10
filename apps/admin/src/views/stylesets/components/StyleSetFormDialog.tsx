@@ -15,6 +15,7 @@ import {
 } from '@free-code/types';
 import { Button, getBaseTokens, Dialog } from '@free-code/ui';
 import { createStyleSetApi, updateStyleSetApi } from '@/api';
+import FieldLabel from '@/components/FieldLabel';
 import TokenEditor from './TokenEditor';
 import { getModeInitialValue, isTokenOverridden } from '../tokenDefaults';
 import type { StyleSetDraft } from '@free-code/ai/drafts';
@@ -37,10 +38,6 @@ const createEmptyForm = (): StyleSetForm => ({
 });
 
 const fieldClass = 'flex flex-col gap-1.5 min-w-0';
-
-const fieldLabelClass = 'flex gap-[3px] text-xs leading-4 text-foreground-secondary';
-
-const requiredClass = 'text-danger';
 
 export default defineComponent({
   name: 'StyleSetFormDialog',
@@ -167,25 +164,21 @@ export default defineComponent({
           default: () => (
             <div class="flex flex-col h-[68vh] min-h-[420px] max-h-[820px]">
               <div class="grid grid-cols-4 gap-x-4 gap-y-3 pb-3.5 border-b border-border-light max-[960px]:grid-cols-2">
-                <label class={fieldClass} title={isEdit() ? '样式集编码创建后不可修改' : undefined}>
-                  <span class={fieldLabelClass}>
-                    样式集编码 <span class={requiredClass}>*</span>
-                  </span>
+                <div class={fieldClass}>
+                  <FieldLabel label="样式集编码" required help={isEdit() ? '样式集编码创建后不可修改' : undefined} />
                   <ElInput
                     v-model_trim={form.code}
                     placeholder="唯一编码，如 shanxi_green"
                     maxlength={50}
                     disabled={isEdit()}
                   />
-                </label>
-                <label class={fieldClass}>
-                  <span class={fieldLabelClass}>
-                    样式集名称 <span class={requiredClass}>*</span>
-                  </span>
-                  <ElInput v-model_trim={form.name} placeholder="如 山西绿主题" maxlength={50} />
-                </label>
+                </div>
                 <div class={fieldClass}>
-                  <span class={fieldLabelClass}>适用模式</span>
+                  <FieldLabel label="样式集名称" required />
+                  <ElInput v-model_trim={form.name} placeholder="如 山西绿主题" maxlength={50} />
+                </div>
+                <div class={fieldClass}>
+                  <FieldLabel label="适用模式" />
                   <ElRadioGroup v-model={form.mode} onChange={handleModeChange}>
                     {STYLE_SET_MODES.map((mode) => (
                       <ElRadioButton key={mode} value={mode}>
@@ -195,14 +188,14 @@ export default defineComponent({
                   </ElRadioGroup>
                 </div>
                 <div class={fieldClass}>
-                  <span class={fieldLabelClass}>状态</span>
+                  <FieldLabel label="状态" />
                   <div class="flex items-center gap-2 h-8">
                     <ElSwitch v-model={form.status} active-value="enabled" inactive-value="disabled" />
                     <span class="text-[13px] text-foreground">{form.status === 'enabled' ? '启用' : '停用'}</span>
                   </div>
                 </div>
-                <label class={cn(fieldClass, 'col-span-full')}>
-                  <span class={fieldLabelClass}>描述</span>
+                <div class={cn(fieldClass, 'col-span-full')}>
+                  <FieldLabel label="描述" />
                   <ElInput
                     v-model={form.description}
                     type="textarea"
@@ -210,7 +203,7 @@ export default defineComponent({
                     maxlength={200}
                     placeholder="样式集说明（可选）"
                   />
-                </label>
+                </div>
               </div>
               <div class="flex flex-col flex-1 min-h-0 pt-3.5">
                 <TokenEditor key={editorKey.value} model={form} mode={form.mode} onReset={handleTokenReset} />

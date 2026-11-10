@@ -21,7 +21,7 @@ import {
   versionChipClass,
 } from '@/components/list';
 import { COMPONENT_SOURCE_LABEL, SCHEMA_SOURCE_LABEL, componentColumns } from '../constants';
-import ComponentDetailDialog from './components/ComponentDetailDialog';
+import ComponentDetailDialog from './detail';
 
 const SOURCE_OPTIONS = Object.entries(COMPONENT_SOURCE_LABEL).map(([value, label]) => ({ value, label }));
 

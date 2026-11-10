@@ -15,8 +15,7 @@ function stopPlay(target: HTMLElement): void {
 }
 
 /**
- * 悬浮抬升：用独立的 `translate` 属性而不是 `transform`，
- * 避免覆盖宿主自己（或组件抛出的）内联 transform。
+ * 用独立 `translate` 属性而不是 `transform`，避免覆盖宿主自己的 transform。
  */
 const hoverLiftPreset: EffectPreset = {
   type: 'hoverLift',

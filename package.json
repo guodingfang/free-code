@@ -19,6 +19,7 @@
     "typecheck:tests": "tsc --noEmit -p tests/tsconfig.json",
     "test": "vitest run",
     "test:watch": "vitest",
+    "analyze:first-load": "node scripts/analyze-first-load.mjs",
     "preview": "turbo run preview",
     "clean": "node ./scripts/clean.mjs",
     "reinstall": "pnpm clean --del-lock && pnpm install"

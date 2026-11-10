@@ -20,10 +20,7 @@ import {
 } from '../styles';
 
 /**
- * 操作动态。
- *
- * 谁在什么时候动了什么 —— 看板里唯一能反映「团队正在做什么」的数据源。
- * 详情串通常较长，压在行上的 tooltip 里，行内只留动作名与对象类型。
+ * 操作动态：谁在何时动了什么；详情压在 tooltip，行内只留动作与对象类型。
  */
 export default defineComponent({
   name: 'DashboardRecentLogs',

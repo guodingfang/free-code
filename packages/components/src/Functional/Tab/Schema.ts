@@ -35,5 +35,6 @@ export default {
       closable: false,
       lazy: false,
     },
+    style: { boxSizing: 'border-box', padding: 'var(--spacing-lg)' },
   },
 };

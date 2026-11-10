@@ -3,8 +3,7 @@ import { requestClient } from '@/api/request';
 
 export namespace SystemApi {
   /**
-   * 后端 SysSettings：两个开关是 integer（1 开 / 0 关），域类型是布尔，读方向必须转
-   * （与 apps/admin 的同名模块保持一致）。`theme` 是裸 string，收口时归一为 `'light' | 'dark'`。
+   * SysSettings 两个开关是 integer，读方向必须转布尔；theme 收口为 `light | dark`。
    */
   export interface SysSettings {
     id?: number;
@@ -41,8 +40,7 @@ export function toSystemSettings(settings: SystemApi.SysSettings): SystemSetting
 }
 
 /**
- * 获取系统设置（只读，设置页在 admin，编辑器侧没有写方向）。
- * `null` = 后端没给数据，调用方按「保持默认值」处理。
+ * 取系统设置（只读）；null = 后端没给数据，按保持默认值处理。
  */
 let settingsCache: SystemSettings | null = null;
 let settingsRequest: Promise<SystemSettings | null> | null = null;
@@ -71,8 +69,7 @@ export async function getSettingsApi(force = false): Promise<SystemSettings | nu
 }
 
 /**
- * 用聚合接口（`pages/bootstrap`）带回的设置播种，启动时不再单独请求 `GET /system`。
- * `null` = 后端这一步降级了：不写缓存，下次调用 `getSettingsApi()` 仍会真实请求。
+ * 用 bootstrap 聚合结果播种，启动时不再单独请求；null 表示降级，不写缓存。
  */
 export function primeSettings(settings: SystemSettings | null) {
   if (settings) settingsCache = settings;

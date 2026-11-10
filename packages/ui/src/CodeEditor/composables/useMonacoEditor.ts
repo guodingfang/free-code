@@ -1,6 +1,22 @@
 import { onMounted, onUnmounted, watch, type Ref } from 'vue';
-import * as monaco from 'monaco-editor';
-import { editor } from 'monaco-editor';
+import * as monaco from 'monaco-editor/editor/editor.api';
+import { editor } from 'monaco-editor/editor/editor.api';
+// 只注册 CodeEditor 真正用到的语言与编辑器能力；不要 import 'monaco-editor'（会带 80+ basic-languages chunk）。
+import 'monaco-editor/editor/browser/coreCommands';
+import 'monaco-editor/editor/contrib/find/browser/findController';
+import 'monaco-editor/editor/contrib/format/browser/formatActions';
+import 'monaco-editor/editor/contrib/suggest/browser/suggestController';
+import 'monaco-editor/editor/contrib/hover/browser/hoverContribution';
+import 'monaco-editor/editor/contrib/wordOperations/browser/wordOperations';
+import 'monaco-editor/editor/contrib/bracketMatching/browser/bracketMatching';
+import 'monaco-editor/editor/contrib/comment/browser/comment';
+import 'monaco-editor/editor/contrib/multicursor/browser/multicursor';
+import 'monaco-editor/editor/contrib/folding/browser/folding';
+import 'monaco-editor/editor/contrib/links/browser/links';
+import 'monaco-editor/language/json/monaco.contribution';
+import 'monaco-editor/language/css/monaco.contribution';
+import 'monaco-editor/language/html/monaco.contribution';
+import 'monaco-editor/language/typescript/monaco.contribution';
 
 export interface MonacoEditorOptions {
   container: Ref<HTMLElement | undefined>;

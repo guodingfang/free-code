@@ -20,6 +20,6 @@ export default {
   ],
   config: {
     props: { text: '标题', level: 2 },
-    style: { backgroundColor: 'var(--background-color)' },
+    style: { color: 'var(--foreground-color-emphasis)' },
   },
 };

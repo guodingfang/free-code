@@ -10,8 +10,7 @@ interface DictState {
 }
 
 /**
- * 一次按模块拉取的字典条数。`/dicts/list` 只有 page/pageSize/moduleId，**没有 dictType 过滤**，
- * 只能按模块取一页再本地精确匹配。
+ * `/dicts/list` 没有 dictType 过滤，只能按模块取一页再本地精确匹配。
  */
 const MODULE_DICT_PAGE_SIZE = 200;
 
@@ -24,8 +23,7 @@ function toItems(raw: any): DictEntry[] {
 }
 
 /**
- * 字典运行时 store：按 dictType 缓存。来源两种：引用模式（请求 /dicts/list 共享）
- * 与页面本地 / 快照（setItems 直接写入，不请求接口）。
+ * 按 dictType 缓存；来源分引用模式与页面本地 / 快照两种。
  */
 export const useDictStore = defineStore('dict', {
   state: () => ({
@@ -33,10 +31,7 @@ export const useDictStore = defineStore('dict', {
     dicts: {} as Record<string, DictState>,
   }),
   actions: {
-    /**
-     * 写入页面本地 / 快照字典（不请求接口）。先落状态，ensureLoaded 随即跳过请求。
-     * 拷贝条目，避免运行时改动反向污染页面 JSON。
-     */
+    /** 写本地 / 快照字典（不请求）；拷贝条目，避免运行时改动反向污染页面 JSON。 */
     setItems(dictType: string, items: DictEntry[]): void {
       this.dicts[dictType] = reactive({
         items: items.map((item) => ({ ...item })),
@@ -47,11 +42,7 @@ export const useDictStore = defineStore('dict', {
     remove(dictType: string): void {
       delete this.dicts[dictType];
     },
-    /**
-     * 引用字典的加载占位，必须先于真实条目写入：`/dicts/list` 没有 dictType 过滤，
-     * 不占位时 ensureLoaded 会先用 dictType 查一次，拿回「列表第一条」覆盖正确结果。
-     * 已有状态不覆盖 —— 旧数据比空白更接近正确值。
-     */
+    /** 引用字典的占位必须先于真实条目写入，否则 ensureLoaded 会拿回列表第一条覆盖。 */
     markLoading(dictType: string): void {
       if (this.dicts[dictType]) return;
       this.dicts[dictType] = reactive({ items: [], loading: true, error: undefined });
@@ -69,10 +60,7 @@ export const useDictStore = defineStore('dict', {
       });
     },
 
-    /**
-     * 解析页面字典：本地 / 快照直接写，引用字典按来源模块拉取后精确匹配 dictType。
-     * setPageData / upsertDict / RendererRoot / PageDicts 预览都必须走 seed + 本方法，顺序不可颠倒。
-     */
+    /** 本地 / 快照直接写，引用按来源模块拉取后精确匹配；seed 与本方法的顺序不可颠倒。 */
     async resolveReferences(dicts: PageDictRef[]): Promise<void> {
       if (!dicts?.length) return;
       this.seed(dicts);
@@ -132,10 +120,7 @@ export const useDictStore = defineStore('dict', {
       }
     },
 
-    /**
-     * 无来源模块时的兜底：全局扫一页，精确匹配 dictType。
-     * 宁可空也不拿「第一条」—— 拿错字典比没有更糟（选项看着有、值是别的字典的 code）。
-     */
+    /** 无来源模块时的兜底：全局扫一页精确匹配；宁可空也不拿错字典。 */
     async _loadDictByType(dictType: string): Promise<void> {
       try {
         const body = await storeRequestClient.post<{ list?: any[] }>('/dicts/list', {

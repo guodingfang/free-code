@@ -15,9 +15,7 @@ export const parseJson = (text: string): any => {
 export const isBodyRequestMethod = (method: string) => ['POST', 'PUT', 'DELETE'].includes((method || '').toUpperCase());
 
 /**
- * Mock 数据草稿的校验：返回错误文案，无错返回 null。
- * - 开启「使用 Mock 数据」但 JSON 为空 = 错（否则运行时没有数据可回退）
- * - 填了内容但不是合法 JSON = 错（否则会以字符串原样落库）
+ * Mock 草稿校验：开启 mock 但为空、或不是合法 JSON，都返回错误文案。
  */
 export const mockDataError = (useMock: boolean, text: string): string | null => {
   if (!text.trim()) return useMock ? '已开启「使用 Mock 数据」，请填写 Mock JSON 或关闭开关' : null;

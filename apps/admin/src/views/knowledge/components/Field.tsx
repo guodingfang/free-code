@@ -1,7 +1,8 @@
 import { defineComponent } from 'vue';
-import { fieldClass, fieldHintClass, fieldLabelClass, fullRowClass, requiredMarkClass } from '../styles';
+import FieldLabel from '@/components/FieldLabel';
+import { fieldClass, fullRowClass } from '../styles';
 
-/** 知识库表单/详情里的统一字段壳：标签 + 必填星号 + 下方说明。 */
+/** 知识库表单/详情里的统一字段壳：标签（含帮助图标）+ 控件。 */
 export default defineComponent({
   name: 'KnowledgeField',
   props: {
@@ -13,12 +14,8 @@ export default defineComponent({
   setup(props, { slots }) {
     return () => (
       <div class={[fieldClass, props.full ? fullRowClass : '']}>
-        <span class={fieldLabelClass}>
-          {props.label}
-          {props.required ? <span class={requiredMarkClass}>*</span> : null}
-        </span>
+        <FieldLabel label={props.label} required={props.required} help={props.hint} />
         {slots.default?.()}
-        {props.hint ? <span class={fieldHintClass}>{props.hint}</span> : null}
       </div>
     );
   },

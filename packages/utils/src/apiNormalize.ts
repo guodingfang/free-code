@@ -1,7 +1,5 @@
 /**
- * 后端 → 域类型的收敛工具（三个 app 共用）。
- * 必须转换：ElSwitch 拿到非严格布尔会在挂载时 emit change（绑写操作即进页面就批量写）；
- * id / status 后端是 integer，前端跨实体比较要求 string / 枚举同型。
+ * 后端值 → 域类型收敛；ElSwitch 拿到非布尔会挂载即 emit，id / status 需同型。
  */
 
 import type { ListResult } from '@free-code/types';

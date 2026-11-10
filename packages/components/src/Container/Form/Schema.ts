@@ -1,3 +1,5 @@
+import { containerStyle } from '../../defaults/style';
+
 export default {
   attrs: [
     {
@@ -97,10 +99,7 @@ export default {
       validateOnRuleChange: true,
     },
     // 组件样式
-    style: {
-      padding: '20px 10px',
-      backgroundColor: 'var(--background-color)',
-    },
+    style: containerStyle(),
     events: [],
     api: {},
   },

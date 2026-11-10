@@ -16,12 +16,7 @@ export function useApiVariableWrites(options: ApiVariableWritesOptions): {
   const pageStore = usePageStore();
 
   /**
-   * - 有规则：写 `variableWrites`，并清掉旧的两个单变量字段（存量迁移）
-   * - 无规则：移除 `variableWrites`（清空即不再写入）
-   * - 目标变量不存在时按来源样例的结构自动创建（已存在的变量不覆盖）
-   *
-   * 多条规则写同一个变量时，字段规则合进同一份默认值结构（如 obj.page / obj.pageSize → { page, pageSize }），
-   * 整体写入规则按顺序覆盖，与运行时「后写覆盖先写」一致。
+   * 有规则写 variableWrites 并清掉旧单变量字段；多条同变量合并结构，整体写入按序覆盖。
    */
   const applyVariableWrites = (definition: ApiDefinition) => {
     // reference：出参归属模块、字段只读，definition 已由模块快照克隆，原样保留即可（不因表单状态误删）

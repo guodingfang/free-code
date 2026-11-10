@@ -17,10 +17,7 @@ export interface UseModuleImportOptions<Item> {
 }
 
 /**
- * 三个「从模块导入」弹窗（字典 / 变量 / 数据源）共用的加载与选择逻辑：
- * 打开时拉模块列表 → 选中页面所属模块（或第一个）→ 拉该模块资源；
- * 资源列表维护勾选态与每项「引用 / 快照」模式。
- * 导入动作本身（写 store、提示文案）留在各弹窗，保持业务差异。
+ * 三个「从模块导入」弹窗共用：拉模块列表 → 选页面模块 → 拉资源；资源列表带勾选与引用 / 快照模式。
  */
 export function useModuleImport<Item>(options: UseModuleImportOptions<Item>) {
   const pageStore = usePageStore();

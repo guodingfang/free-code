@@ -44,8 +44,7 @@ const KNOWLEDGE_TILES: Array<{ key: keyof KnowledgeCounts; label: string; unit: 
 ];
 
 /**
- * 知识库概览：文档 / 指标 / 页面索引三个口径，下面是按更新时间倒序的文档速览。
- * 三个口径各是独立接口，页面上只取 total（pageSize=1），成本可忽略。
+ * 知识库概览：文档 / 指标 / 页面索引各取 total（pageSize=1）+ 最近文档。
  */
 export default defineComponent({
   name: 'DashboardKnowledgePanel',

@@ -5,8 +5,7 @@ import { toEnabledStatus, toEnabledStatusCode, toStringArray, toStringId, toStri
 
 export namespace VariableApi {
   /**
-   * 后端 PgVariable：id / moduleIds 是 integer（前端转 string）、status 是 integer；
-   * `valueType` 可能多一个 `array`，规格没给映射不猜，原样透传（与 api/component.ts 的 status 同一原则）。
+   * PgVariable：id / moduleIds 是 integer（前端转 string），valueType 的 array 原样透传不猜。
    */
   export interface PgVariable {
     id: number | string;
@@ -23,8 +22,7 @@ export namespace VariableApi {
   }
 
   /**
-   * 模块变量列表查询。`moduleIds` 是多选筛选（空 = 不过滤，非空 = 命中任一）。
-   * ⚠️ `status` / `valueType` 后端不认（请求体只有 page/pageSize/keyword/moduleIds），且分页接口不做客户端补筛。
+   * moduleIds 空 = 不过滤；后端不认 status / valueType，分页接口也不做客户端补筛。
    */
   export interface ListQuery {
     keyword?: string;
@@ -44,8 +42,7 @@ export namespace VariableApi {
 }
 
 /**
- * PgVariable → 域类型 ModuleVariable，在本文件（数据入口）收敛（理由同 `api/dataSource.ts`）：
- * id / moduleIds 转 string、status 转 `'enabled' | 'disabled'`、valueType 原样透传（见 `PgVariable`）。
+ * PgVariable → ModuleVariable 在本文件收敛：id / moduleIds 转 string、status 转枚举。
  */
 function toVariableItem(moduleVariable: VariableApi.PgVariable): ModuleVariable {
   const rawStatus: unknown = moduleVariable.status;

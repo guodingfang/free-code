@@ -76,8 +76,6 @@ export default {
       round: false,
       content: '标签',
     },
-    style: {
-      backgroundColor: 'var(--background-color)',
-    },
+    style: {},
   },
 };

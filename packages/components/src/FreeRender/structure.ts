@@ -3,9 +3,7 @@ import { runStructureScript } from '@free-code/utils';
 import { cloneDeep } from 'lodash-es';
 
 /**
- * 结构脚本（TablePro.columnsScript / ChartPro.gridsScript）的运行时接入。
- * 在 resolveConfig 的数据注入与表达式求值之后执行，结果写回 props.columns / props.grids；
- * 任何失败（语法 / 运行 / 返回非数组）都只 warn 一次并保留 base，不让渲染链抛错。
+ * 结构脚本接入：在数据注入与表达式之后执行，任何失败只 warn 一次并保留 base。
  */
 
 /** 脚本 key → 它产出的 props key，以及控制是否执行的开关 key */

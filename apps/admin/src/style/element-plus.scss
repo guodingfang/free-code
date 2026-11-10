@@ -67,7 +67,7 @@
 }
 
 /* 重置 el-button 中 icon 的 margin */
-.reset-margin [class*="el-icon"] + span {
+.reset-margin [class*='el-icon'] + span {
   margin-left: 2px !important;
 }
 
@@ -235,4 +235,10 @@
   ::-webkit-scrollbar-thumb:hover {
     background: var(--foreground-color-disabled); /* 滑块hover颜色 */
   }
+}
+
+/* 表单字段说明 tooltip：与 editor 右侧面板的 .field-help-popper 对齐，长说明按 280px 换行 */
+.admin-field-help-popper.el-popper {
+  max-width: 280px;
+  line-height: 1.6;
 }

@@ -1,20 +1,12 @@
 /**
- * 数据看板的样式常量。
- *
- * 全部是 admin 自家的 Tailwind utilities（入口 `style/tailwind.css`），
- * 颜色只引语义 token：卡片 = 表面色 + 细边框，层级靠底色差表达，不加投影。
- *
- * 节奏比编辑器的工作台更松：看板是「总览」，一眼扫完比塞得满更重要 ——
- * 行间距 16px、卡片内边距 20px，指标数字是整页最大的字号。
+ * 看板样式常量：admin 自家 Tailwind utilities + 语义 token；层级靠底色差，不加投影。
  */
 
 /** 内容列：`.page-content` 是 flex 列但没有 gap，行与行的间距只能由这一层给出 */
 export const contentClass = 'flex flex-col gap-4';
 
 /**
- * 页头：一块带主色渐变的面板，而不是裸露的标题。
- * 渐变与列表页头完全同一套（from-primary/5 → 表面色，从左到右），不再叠柔光——
- * 叠一层会让看板头明显比其他页深。
+ * 页头用与列表页同一套主色渐变，不再叠柔光，避免比其他页深。
  */
 export const heroClass =
   'shrink-0 rounded-xl border border-border-light bg-background-white bg-linear-to-r from-primary/5 via-background-white to-background-white px-6 py-5';
@@ -62,9 +54,7 @@ export const statGoClass =
 export const statLabelClass = 'truncate text-xs text-foreground-secondary';
 export const statValueClass = 'mt-2.5 text-[28px] font-semibold leading-none tabular-nums text-foreground-emphasis';
 /**
- * 副标题位：没有辅助数据时也保留 16px 高度，六张卡的数字基线才对得齐。
- * 这里**不带**文字色 —— 环比那一条要换成 success / danger，
- * 而同一层里的两个 color utility 胜负由 Tailwind 生成顺序决定，不能靠拼接先后。
+ * 副标题位固定 16px 保对齐；这里不带文字色，否则与 success / danger 的 utility 打架。
  */
 export const statHintClass = 'mt-1.5 flex min-h-4 items-center gap-1 text-[11px] leading-4';
 export const statHintMutedClass = 'text-foreground-secondary';
@@ -84,9 +74,7 @@ export const summaryLabelClass = 'text-[11px] leading-4 text-foreground-secondar
 export const summaryValueClass = 'text-[15px] font-semibold leading-5 tabular-nums text-foreground-emphasis';
 
 /**
- * 列表（最近更新的页面 / 操作动态）。
- * 行本身往左右各探出 8px（`-mx-2`），悬停底色就能贴到卡片内边距边缘，
- * 视觉上是一整条可点的行，而不是浮在中间的胶囊。
+ * 列表行用 -mx-2 探到卡片内边距边缘，悬停时是一条整行而不是胶囊。
  */
 export const listClass = '-mx-2 flex flex-col';
 export const listRowClass =
@@ -105,8 +93,7 @@ export const chartOverlayClass = 'pointer-events-none absolute inset-0 flex item
 export const panelCenterClass = 'flex h-full flex-col justify-center';
 
 /**
- * 页面状态分布：中间一个环形图（圆心是页面总数），下方三行图例。
- * 环形图比一条比例条占地方，正好把面板撑满；每段之间留一点缝，悬停图例时其余段淡出。
+ * 状态分布：环形图 + 三行图例，悬停图例时其余段淡出。
  */
 export const statusDonutWrapClass = 'relative size-32 shrink-0';
 export const statusDonutSvgClass = 'size-full -rotate-90';
@@ -128,8 +115,7 @@ export const listAvatarClass =
   'flex size-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[10px] font-semibold uppercase text-primary';
 
 /**
- * 组件资产 / 知识库面板：顶部是分类摘要，下方是最近维护的条目。
- * 与页面状态分布共用「数字 → 比例条 → 明细」的阅读顺序，但排得更紧凑，避免看板继续变长。
+ * 资产 / 知识库面板与状态分布同一阅读顺序，但排得更紧凑。
  */
 export const panelStackClass = 'flex flex-col gap-4';
 export const assetTotalClass = 'flex items-baseline gap-1.5';

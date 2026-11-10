@@ -18,15 +18,15 @@ export default {
       showSlotHeader: true,
     },
     style: {
-      color: '#000',
+      color: 'var(--foreground-color)',
       backgroundColor: 'var(--background-color)',
-      padding: '20px',
+      padding: 'var(--spacing-lg)',
     },
     scopeCss: '',
     scopeStyle: {
-      color: '#000',
+      color: 'var(--foreground-color)',
       backgroundColor: 'var(--background-color)',
-      padding: '20px',
+      padding: 'var(--spacing-lg)',
     },
     events: [],
     api: {

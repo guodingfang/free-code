@@ -46,8 +46,7 @@ export interface ConfirmRemoveOptions extends ConfirmDangerOptions {
 }
 
 /**
- * 列表页最常见的删除链路：确认 → 调接口 → 提示 → 刷新。
- * 取消或失败（拦截器已提示）都安静返回 false，调用方无需再包 try/catch。
+ * 删除链路：确认 → 调接口 → 提示 → 刷新；取消 / 失败安静返回 false。
  */
 export const confirmAndRemove = async (options: ConfirmRemoveOptions): Promise<boolean> => {
   const confirmed = await confirmDanger(options.message, options);

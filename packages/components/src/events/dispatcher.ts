@@ -72,8 +72,7 @@ export async function runActions(
 }
 
 /**
- * 由 config.events 生成 { onClick, onSearch, ... } 事件回调，供渲染时注入组件。
- * 纯函数（只创建闭包，无副作用），副作用仅在事件真正触发时由 runActions 产生。
+ * 由 config.events 生成 `{ onClick, onSearch, ... }` 回调；纯函数，副作用只在 runActions 触发时产生。
  */
 export function buildEventHandlers(
   events: EventType[] | undefined,

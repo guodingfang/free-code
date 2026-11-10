@@ -44,28 +44,37 @@ export default defineComponent({
       if (status === isOpen.value) return;
       editorStore.setLeftPanelOpen(status);
     };
-    onMounted(async () => {
-      // 启动数据统一走 bootstrapEditor：有 pageId 时是一条 pages/bootstrap 聚合请求，
-      // 「模块上下文先于 setPageData」的顺序也在那里保证
+    // 数据由 main.ts 提前发起；这里只负责把结果写进 store，并控制画布骨架
+    const bootstrapping = ref(true);
+    onMounted(() => {
+      // 先收整页 loading，画布用局部骨架兜住空窗；数据请求在入口已并行开始
+      dismissAppLoading();
       const pageId = route.query.pageId as string | undefined;
-      try {
-        const payload = await bootstrapEditor(pageId);
-        // 指定了 pageId 却拿不到工作副本（回落演示数据或连演示数据都没有）时才提示
-        if (pageId && (!payload || payload.source === 'demo')) {
-          ElMessage.warning('页面加载失败，使用演示数据');
-        }
-      } finally {
-        // 首屏加载层等这一轮数据到位再收：mount 完就收的话，用户看到的是空白画布
-        dismissAppLoading();
-      }
+      bootstrapEditor(pageId)
+        .then((payload) => {
+          // 指定了 pageId 却拿不到工作副本（回落演示数据或连演示数据都没有）时才提示
+          if (pageId && (!payload || payload.source === 'demo')) {
+            ElMessage.warning('页面加载失败，使用演示数据');
+          }
+        })
+        .finally(() => {
+          bootstrapping.value = false;
+        });
     });
     const renderEditor = () => (
-      <Editor
-        pageWidth={pageWidth.value}
-        changePageWidth={handleChangePageWidth}
-        isFullscreen={isFullscreen.value}
-        onToggleFullscreen={toggleFullscreen}
-      />
+      <div class="relative w-full h-full">
+        <Editor
+          pageWidth={pageWidth.value}
+          changePageWidth={handleChangePageWidth}
+          isFullscreen={isFullscreen.value}
+          onToggleFullscreen={toggleFullscreen}
+        />
+        {bootstrapping.value ? (
+          <div class="absolute inset-0 z-10 flex items-center justify-center bg-background-emphasis text-[13px] text-foreground-secondary">
+            页面加载中…
+          </div>
+        ) : null}
+      </div>
     );
 
     return () => (

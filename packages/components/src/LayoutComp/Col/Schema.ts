@@ -13,6 +13,6 @@ export default {
   ],
   config: {
     props: { span: 12 },
-    style: { backgroundColor: 'var(--background-color)' },
+    style: {},
   },
 };

@@ -27,8 +27,7 @@ interface FlowDialogOptions {
 }
 
 /**
- * 流程弹窗的全部状态与副作用：图数据、撤销重做、映射边编辑、快捷键、初始化与保存。
- * 只读判定：page-overview 是只读血缘总览；event-chain / data-mapping 可编辑，跟随 readonly。
+ * 流程弹窗状态与副作用：图数据、撤销重做、映射边、快捷键、初始化与保存；page-overview 只读。
  */
 export const useFlowDialog = (options: FlowDialogOptions) => {
   const state = useFlowState();

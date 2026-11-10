@@ -76,8 +76,8 @@ export default defineComponent({
           </ElForm>
           <div class="mt-5 rounded-lg bg-background-subtle px-3 py-2 text-center text-[12px] leading-[1.7] text-foreground-secondary">
             演示账号：admin / admin123
-            <br />
-            普通账号：user / user123
+            {/* <br /> */}
+            {/* 普通账号：user / user123 */}
           </div>
         </div>
       </div>

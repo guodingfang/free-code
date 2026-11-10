@@ -1,9 +1,5 @@
 /**
- * 页面作为乾坤子应用对外提供服务时的页面级配置。
- *
- * 这里只保留运行时真正消费的两项；入口地址、应用名与允许来源都属于部署层：
- * - 共享入口：部署根的一份 index.html（vite-plugin-qiankun），应用名固定 `free-code-renderer`；
- * - 选页：地址里的 `/<pageId>` 由子应用 router 解析（也兼容 props.pageId）。
+ * 页面作为乾坤子应用的配置：只保留运行时消费的两项；入口 / 应用名 / 允许来源属部署层。
  */
 export type MicroAppThemeMode = 'inherit' | 'light' | 'dark';
 

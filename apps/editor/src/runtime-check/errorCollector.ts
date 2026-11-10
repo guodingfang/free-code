@@ -2,10 +2,7 @@ import type { App, ComponentPublicInstance } from 'vue';
 import type { RuntimeSelfCheckCollectedError } from '@free-code/page-inspector';
 
 /**
- * 自检期间被 `console.warn` 吞掉的错误前缀。
- *
- * `[DataEngine]` 不在这里：接口失败与变量写入失败已经由数据层探针精确记录，
- * 再抓 console 只会产生重复条目。
+ * 自检期间要抓的 console 错误前缀；`[DataEngine]` 除外，数据层探针已精确记录。
  */
 const CAPTURED_CONSOLE_PREFIXES = ['[FreeRender]', '[structure-script]', '[applyTransforms]'];
 
@@ -29,9 +26,7 @@ function stackOf(error: unknown): string | undefined {
 }
 
 /**
- * 从组件实例反查画布元素：渲染成功时 `data-id` + closest 最准；
- * 渲染期抛错时根节点不存在，退回包装层 `$props.element.id` 与组件 `$props.id`。
- * ⚠️ errorHandler 给的是公开实例，读 `$el / $props / $attrs`，内部实例字段读不到。
+ * 从组件实例反查画布元素；errorHandler 给的是公开实例，只读 `$el / $props / $attrs`。
  */
 function resolveElementId(instance: ComponentPublicInstance | null | undefined): string | undefined {
   const raw = instance as any;
@@ -54,8 +49,7 @@ function resolveElementId(instance: ComponentPublicInstance | null | undefined):
 }
 
 /**
- * 一次性运行时错误采集器：接管 Vue 的 errorHandler、window 的 error / unhandledrejection，
- * 以及几个固定前缀的 console 输出。`dispose()` 会完整还原，不影响自检之外的报错行为。
+ * 一次性运行时错误采集器：接管 Vue errorHandler 与 window 错误；`dispose()` 完整还原。
  */
 export function createRuntimeErrorCollector(app: App): {
   errors: RuntimeSelfCheckCollectedError[];

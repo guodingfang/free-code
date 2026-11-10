@@ -9,6 +9,7 @@ import { createDictApi, updateDictApi } from '@/api';
 import { Button, Dialog } from '@free-code/ui';
 import type { ModuleDictDraft } from '@free-code/ai/drafts';
 import { confirmDelete } from '@/utils/confirm';
+import FieldLabel from '@/components/FieldLabel';
 
 interface ItemRow {
   code: string;
@@ -24,10 +25,6 @@ interface DictForm {
 }
 
 const fieldClass = 'flex flex-col gap-1.5 min-w-0';
-
-const fieldLabelClass = 'flex gap-[3px] text-xs leading-4 text-foreground-secondary';
-
-const requiredClass = 'text-danger';
 
 const itemInputClass = 'flex-1 min-w-0';
 
@@ -136,25 +133,21 @@ export default defineComponent({
           default: () => (
             <div>
               <div class="grid grid-cols-2 gap-x-4 gap-y-3 pb-3.5 border-b border-border-light max-sm:grid-cols-1">
-                <label class={fieldClass} title={isEdit() ? '字典类型创建后不可修改' : undefined}>
-                  <span class={fieldLabelClass}>
-                    字典类型 <span class={requiredClass}>*</span>
-                  </span>
+                <div class={fieldClass}>
+                  <FieldLabel label="字典类型" required help={isEdit() ? '字典类型创建后不可修改' : undefined} />
                   <ElInput
                     v-model_trim={form.dictType}
                     placeholder="唯一编码，如 device_status"
                     maxlength={50}
                     disabled={isEdit()}
                   />
-                </label>
-                <label class={fieldClass}>
-                  <span class={fieldLabelClass}>
-                    字典名称 <span class={requiredClass}>*</span>
-                  </span>
-                  <ElInput v-model_trim={form.dictTypeName} placeholder="如 设备状态" maxlength={50} />
-                </label>
+                </div>
                 <div class={fieldClass}>
-                  <span class={fieldLabelClass}>所属模块</span>
+                  <FieldLabel label="字典名称" required />
+                  <ElInput v-model_trim={form.dictTypeName} placeholder="如 设备状态" maxlength={50} />
+                </div>
+                <div class={fieldClass}>
+                  <FieldLabel label="所属模块" />
                   <ElSelect
                     v-model={form.moduleIds}
                     multiple
@@ -168,10 +161,10 @@ export default defineComponent({
                     ))}
                   </ElSelect>
                 </div>
-                <label class={fieldClass}>
-                  <span class={fieldLabelClass}>备注</span>
+                <div class={fieldClass}>
+                  <FieldLabel label="备注" />
                   <ElInput v-model={form.remark} placeholder="字典说明（可选）" maxlength={200} />
-                </label>
+                </div>
               </div>
 
               <div class="mt-3.5">

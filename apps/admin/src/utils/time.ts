@@ -1,6 +1,5 @@
 /**
- * 后端时间戳形如 `2026-10-26T17:19:47.118`（服务器本地时间，不带时区）：`new Date()` 按浏览器本地时区解析，
- * 仅在「服务器与浏览器同一时区」的前提下算相对时间才安全；解析失败时原样返回。
+ * 后端时间不带时区，按浏览器本地时区解析；仅同一时区下相对时间才安全。
  */
 
 const MINUTE = 60_000;
@@ -33,8 +32,7 @@ export function splitDateTime(value?: string | null): { date: string; time: stri
 }
 
 /**
- * 相对时间：刚刚 / n 分钟前 / n 小时前 / n 天前；
- * 超过一周给日期（同年 `MM-DD`，跨年 `YYYY-MM-DD`）。空值与非法值分别给 `—` 和原串。
+ * 相对时间：一周内给相对值，超过给日期（同年 MM-DD）；空值 `—`、非法值原串。
  */
 export function formatRelativeTime(value?: string | null): string {
   if (!value) return '—';

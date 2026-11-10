@@ -13,9 +13,7 @@ import {
 } from '../styles';
 
 /**
- * 可折叠卡片（静态参数 / 生效链预览）。
- * `lazyBody` 保持两种既有语义：静态参数正文常驻、只用 display 切换（表单控件不丢状态）；
- * 生效链正文只在展开时挂载。
+ * 可折叠卡片；`lazyBody=false` 时正文常驻（表单不丢状态），true 才在展开时挂载。
  */
 export default defineComponent({
   name: 'ApiDialogPreviewCard',

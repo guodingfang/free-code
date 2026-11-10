@@ -7,8 +7,7 @@ import { ModuleImportDialog } from '@/components/moduleImport';
 import { useModuleImport } from '@/composables/useModuleImport';
 
 /**
- * 从模块数据源导入到当前页面：
- * 每项独立选择「引用」或「快照」模式；已引用的项不可重复勾选。
+ * 从模块数据源导入：每项独立选引用 / 快照，已引用的不可重复勾选。
  */
 export default defineComponent({
   name: 'ImportDataSourceDialog',

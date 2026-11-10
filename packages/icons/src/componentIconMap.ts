@@ -1,8 +1,5 @@
 /**
- * 组件类型 → Iconify Lucide 图标名（如 "lucide:search"）。
- *
- * 全平台共享的单一来源：编辑器左侧组件库（apps/editor/src/config/components.ts）与
- * flow 数据流总览（packages/flow）的组件小图标都从这里取。
+ * 组件类型 → lucide 图标名；编辑器组件库与 flow 总览共用这一份。
  */
 export const componentIconMap: Record<string, string> = {
   // 场景组件

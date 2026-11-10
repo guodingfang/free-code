@@ -1,3 +1,5 @@
+import { surfaceStyle } from '../../defaults/style';
+
 export default {
   attrs: [
     {
@@ -58,7 +60,7 @@ export default {
       allowFullscreen: true,
       sandbox: '',
     },
-    style: {},
+    style: surfaceStyle(),
     events: [],
   },
   events: [{ value: 'onLoad', name: '加载完成事件' }],

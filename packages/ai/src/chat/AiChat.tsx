@@ -3,6 +3,7 @@ import { BubbleList, ConfigProvider, XSender } from 'vue-element-plus-x';
 import AiMessageItem from './components/AiMessageItem';
 import AiEmptyState from './components/AiEmptyState';
 import {
+  aiTokens,
   bodyCss,
   disabledCss,
   hintCloseCss,
@@ -675,6 +676,7 @@ export default defineComponent({
                 autoScroll
                 virtual={false}
                 maxHeight={props.maxHeight || undefined}
+                btnColor={aiTokens.textPrimary}
                 v-slots={{
                   item: ({ item }: { item: { id: string | number } }) => {
                     const message = messageMap.value.get(item.id);

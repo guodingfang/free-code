@@ -105,3 +105,38 @@ export async function loadPageRuntime(options: LoadPageRuntimeOptions = {}): Pro
 
   return { page, module, styleSets, pageStyleSetIds, publishedErrorCode };
 }
+
+/** 在途 / 刚完成的取数：入口可在 mount 前调用，视图侧复用；保留 60s 避免请求先完成、路由 chunk 后到。 */
+const runtimeCache = new Map<string, Promise<PageRuntime>>();
+const RUNTIME_CACHE_TTL_MS = 60_000;
+
+function runtimeKey(options: LoadPageRuntimeOptions): string {
+  return [
+    options.pageId ?? '',
+    options.pageEnv ?? '',
+    options.themeModuleId ?? '',
+    options.fallbackToDemo ? '1' : '0',
+  ].join('|');
+}
+
+export function prefetchPageRuntime(options: LoadPageRuntimeOptions = {}): Promise<PageRuntime> {
+  const key = runtimeKey(options);
+  const cached = runtimeCache.get(key);
+  if (cached) return cached;
+  const request = loadPageRuntime(options);
+  runtimeCache.set(key, request);
+  window.setTimeout(() => {
+    if (runtimeCache.get(key) === request) runtimeCache.delete(key);
+  }, RUNTIME_CACHE_TTL_MS);
+  return request;
+}
+
+/** 视图侧消费：取走缓存并立即清理，后续挂载重新取数。 */
+export function takePageRuntime(options: LoadPageRuntimeOptions = {}): Promise<PageRuntime> {
+  const key = runtimeKey(options);
+  const request = prefetchPageRuntime(options);
+  void request.finally(() => {
+    if (runtimeCache.get(key) === request) runtimeCache.delete(key);
+  });
+  return request;
+}

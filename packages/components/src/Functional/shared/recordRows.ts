@@ -18,9 +18,7 @@ export interface ResolvedDescriptionItem {
 }
 
 /**
- * 描述列表的条目解析：
- * - 面板配了条目：配了 field 的从数据行取值，否则用静态 value；
- * - 没配条目但拿到了数据行：用首行的标量字段自动成项，接口驱动时不用逐条配置。
+ * 描述项：配了 field 从数据行取值，否则用静态 value；没配条目时用首行标量自动成项。
  */
 export function resolveDescriptionItems(items: unknown, row: any): ResolvedDescriptionItem[] {
   const configured = objectRows(items);
@@ -44,8 +42,7 @@ export interface ResolvedListRow {
 }
 
 /**
- * 列表行解析：绑定了数据源时按 dataField 取数据行再按三个字段映射，
- * 否则使用面板里配置的静态条目（字段名留空时按行内同名键取值）。
+ * 列表行：绑定数据源时按 dataField 取行再按三字段映射，否则用静态条目。
  */
 export function resolveListRows(options: {
   bound: boolean;

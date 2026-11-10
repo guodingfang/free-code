@@ -311,6 +311,15 @@ RendererRoot (packages/renderer)
 
 验证生产包：`npx vite build` → `npx vite preview` → 打开页面确认 `#app` 有内容且无异常；editor 首屏不应出现 `echarts` / `TablePro` / monaco chunk。
 
+### 首屏与桶入口
+
+- **桶入口会二次拉入异步组件**：`@free-code/components` 的桶导出全部运行时组件，`FreeRender` 的调用方（renderer / 编辑器画布 / 工具链）必须用 `@free-code/components/core`；不要为 `configRegistry` / `componentCatalog` / `resolveConfig` 从桶入口取。
+- `@free-code/ui` 的桶入口包含 `ContractEditor` / `Interceptor` / `StructureScript`；入口链路（`main.ts`、`App`、AI 运行时）不要从桶取，改用 `@free-code/ui/src/General`、`@free-code/ui/src/Themes/*`、`@free-code/ui/src/Dialog` 等深导入。
+- `@free-code/components` / `@free-code/ui` / `@free-code/ai` 已声明 `sideEffects`；新增依赖 CSS 的模块要把 `**/*.css` 留在白名单里，否则会随树摇被删。
+- 首屏预算：`pnpm analyze:first-load editor --route editor- --budget-js 1000 --budget-css 330`（renderer 用 `--route demo- --budget-js 600 --budget-css 80`）。首屏闭包中不允许出现 `monaco`、`echarts`、`vxe`、`TablePro`、`shiki`、`mermaid`。
+- **renderer 不建 element 分块组**：renderer 用到哪些 EP 组件要到运行期才知道，element 组会把懒加载组件用到的 EP 也塞进首屏共享 chunk（实测 875KB → 458KB）；editor 反之，保留 element 组能复用同一份 EP（去掉后 970KB → 1522KB）。
+- dev 的 `optimizeDeps` 只放首屏高频依赖；monaco、AI 渲染栈（`shiki` / `mermaid` / `x-markdown-vue`）走 `exclude`，避免冷启动预构建几百个文件。
+
 ## 后端接口
 
 三个 app 的 `/api` 由各自 `vite.config.ts` 代理到真实网关 `http://192.168.9.147:8080`（Spring Cloud 网关）。
@@ -327,7 +336,11 @@ RendererRoot (packages/renderer)
 - ESLint：flat config（`eslint.config.mjs`），vue3-recommended + TS recommended + Prettier，允许 `any` 和非空断言
 - Commitlint：conventional commits（`feat:` / `fix:` / 等）
 - 标识符写完整名字，不用 `a / s / L / p` 这类单字母简写
-- 注释只写「为什么 / 不变量 / 平台陷阱 / 后端怪癖」，不写「做了什么」；装饰性横幅、历史叙述、注释掉的代码一律删；重要注释压缩到 1–2 行。详见 `docs/quality-and-testing.md` §5
+- **注释默认不写**。只允许三类，每条不超过 2 行：
+  - **不变量 / 顺序**：写错会出故障（例：`RendererRoot` 必须先同步 module/变量再同步 apis）
+  - **平台 / 框架陷阱**：现象 + 原因 + 规避（例：给 monaco 建分块组会导致首屏加载）
+  - **后端怪癖**：接口形状与直觉不符的地方
+- **禁止**：复述代码（`// 设置选中`）、逐字段注释、`// =====` 装饰横幅、历史叙述（「原来…后来…」）、注释掉的旧代码、复述类型签名的大段 JSDoc。公共 API 最多一行 JSDoc，说明「为什么存在 / 何时用」。详见 `docs/quality-and-testing.md` §5
 
 ### 样式分层（按「谁来消费这份样式」划分，不要混用）
 
@@ -367,22 +380,25 @@ RendererRoot (packages/renderer)
 
 ## 文档索引（docs/）
 
-| 文件                                     | 内容                                                                                                                  |
-| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `quality-and-testing.md`                 | 质量门禁、测试布局、注释与死代码规范、pre-commit 清单                                                                 |
-| `AI前端对接文档.md`                      | AI 流式接口契约、场景、上下文、错误码                                                                                 |
-| `AI后端需求与场景开通清单.md`            | 后端待办与场景开通                                                                                                    |
-| `structure-script.md`                    | 结构脚本语法与执行上下文                                                                                              |
-| `dynamic-table-chart-structure.md`       | 表格 / 图表的动态数据加工                                                                                             |
-| `datasource-autoload-params.md`          | 数据源自动加载与请求参数                                                                                              |
-| `api-variable-writes.md`                 | 接口结果写变量的规则                                                                                                  |
-| `component-registry-db.md`               | 组件注册表落库                                                                                                        |
-| `style-sets-and-design-tokens.md`        | 样式集与设计 token                                                                                                    |
-| `editor-ui-revamp-playbook.md`           | 编辑器 UI 改造约定                                                                                                    |
-| `editor-bootstrap-backend.md`            | 编辑器启动与后端引导                                                                                                  |
-| `style-set-new-energy-shaanxi.md`        | 新能源陕西样式集                                                                                                      |
-| `component-splitting-refactor-plan.md`   | 组件拆分重构计划                                                                                                      |
-| `freerender-performance-refactor.md`     | FreeRender 渲染性能重构：依赖收敛（表达式上下文懒读）+ 单元素 config 缓存，含正确性不变量、验证清单与回滚策略         |
-| `qiankun-child-app-design.md`            | 页面作为乾坤子应用：页面级开关、MicroProps、独立子应用 `apps/renderer-micro`、vite-plugin-qiankun 构建、父应用接入    |
-| `page-template-module-binding-design.md` | 页面模板与模块归属：模板记录归属模块、跨模块实例化的资源策略、模板预览 / 编辑、发布快照约束                           |
-| `页面多环境部署-前端对接.md`             | 页面环境（test / pre / prod）：publish / deploy / offline / versions 契约、各环境发布快照鉴权、管理端与渲染器前端适配 |
+| 文件                                         | 内容                                                                                                                  |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `项目全景梳理.md`                            | 当前代码全景：规模、依赖方向、应用/包职责、端到端链路、风险清单（先读这份）                                           |
+| `learning-guide.md`                          | 新人导读：心智模型、数据模型、渲染链路、常见坑                                                                        |
+| `quality-and-testing.md`                     | 质量门禁、测试布局、注释与死代码规范、pre-commit 清单                                                                 |
+| `AI前端对接文档.md`                          | AI 流式接口契约、场景、上下文、错误码                                                                                 |
+| `AI后端需求与场景开通清单.md`                | 后端待办与场景开通                                                                                                    |
+| `前端对接-知识文档上传与Confluence.md`       | 知识库文档上传 / Confluence 导入契约                                                                                  |
+| `知识文档上传与Confluence-后端待确认清单.md` | 知识库后端待确认项                                                                                                    |
+| `前端对接-待建指标.md`                       | 指标相关接口对接                                                                                                      |
+| `P1前端配合说明.md`                          | P1 规划 / 知识检索的前端配合                                                                                          |
+| `structure-script.md`                        | 结构脚本语法与执行上下文                                                                                              |
+| `datasource-autoload-params.md`              | 数据源自动加载与请求参数                                                                                              |
+| `api-variable-writes.md`                     | 接口结果写变量的规则                                                                                                  |
+| `component-registry-db.md`                   | 组件注册表落库                                                                                                        |
+| `style-sets-and-design-tokens.md`            | 样式集与设计 token                                                                                                    |
+| `editor-bootstrap-backend.md`                | 编辑器启动与后端引导                                                                                                  |
+| `style-set-new-energy-shaanxi.md`            | 新能源陕西样式集                                                                                                      |
+| `freerender-performance-refactor.md`         | FreeRender 渲染性能重构：依赖收敛（表达式上下文懒读）+ 单元素 config 缓存，含正确性不变量、验证清单与回滚策略         |
+| `qiankun-child-app-design.md`                | 页面作为乾坤子应用：页面级开关、MicroProps、独立子应用 `apps/renderer-micro`、vite-plugin-qiankun 构建、父应用接入    |
+| `page-template-module-binding-design.md`     | 页面模板与模块归属：模板记录归属模块、跨模块实例化的资源策略、模板预览 / 编辑、发布快照约束                           |
+| `页面多环境部署-前端对接.md`                 | 页面环境（test / pre / prod）：publish / deploy / offline / versions 契约、各环境发布快照鉴权、管理端与渲染器前端适配 |

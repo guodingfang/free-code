@@ -1,26 +1,15 @@
 import { computed, defineComponent, ref, watch } from 'vue';
 import type { PropType } from 'vue';
 import { ElEmpty, ElMessage, ElTag } from 'element-plus';
-import CopyIcon from '~icons/lucide/copy';
 import RefreshCw from '~icons/lucide/refresh-cw';
 import { Button, Dialog, copyText } from '@free-code/ui';
+import { DetailCopyValue, DetailInfoGrid, DetailStatGrid } from '@/components/DetailInfo';
 import { getJobDetailApi, type JobItem } from '@/api';
 import { codeChipClass } from '@/style/detail-layout';
 import { cn } from '@/utils/cn';
 import { JOB_STAGE_LABEL, JOB_STATUS_LABEL, JOB_STATUS_TAG, JOB_TYPE_LABEL } from '../../constants';
 import {
-  copyIconButtonClass,
-  detailInfoGridClass,
-  detailInfoItemClass,
-  detailInfoLabelClass,
-  detailInfoValueClass,
   detailPreClass,
-  detailStatClass,
-  detailStatGridClass,
-  detailStatLabelClass,
-  detailStatValueClass,
-  monoTruncateClass,
-  mutedClass,
   sectionHintClass,
   sectionTitleClass,
   segmentGroupClass,
@@ -85,35 +74,6 @@ export default defineComponent({
       else ElMessage.warning('复制失败，请手动选择');
     };
 
-    const renderCopyable = (value?: string | null, label = '内容') => (
-      <span class="inline-flex min-w-0 max-w-full items-center gap-1">
-        <span class={monoTruncateClass} title={value || ''}>
-          {value || '—'}
-        </span>
-        {value ? (
-          <button type="button" class={copyIconButtonClass} title="复制" onClick={() => copyValue(value, label)}>
-            <CopyIcon />
-          </button>
-        ) : null}
-      </span>
-    );
-
-    const renderInfo = (label: string, value: any) => (
-      <div class={detailInfoItemClass}>
-        <span class={detailInfoLabelClass}>{label}</span>
-        <div class={detailInfoValueClass}>{value}</div>
-      </div>
-    );
-
-    const renderStat = (label: string, value: any) => (
-      <div class={detailStatClass}>
-        <span class={detailStatLabelClass}>{label}</span>
-        <span class={detailStatValueClass} title={typeof value === 'string' ? value : undefined}>
-          {value}
-        </span>
-      </div>
-    );
-
     return () => (
       <Dialog
         modelValue={props.modelValue}
@@ -146,12 +106,14 @@ export default defineComponent({
             <div v-loading={loading.value} class="flex min-h-[300px] flex-col gap-5">
               {detail.value ? (
                 <>
-                  <div class={detailStatGridClass}>
-                    {renderStat('耗时', formatDuration(detail.value.latencyMs))}
-                    {renderStat('尝试次数', detail.value.attempts ?? 0)}
-                    {renderStat('Token 输入', detail.value.tokenIn ?? 0)}
-                    {renderStat('Token 输出', detail.value.tokenOut ?? 0)}
-                  </div>
+                  <DetailStatGrid
+                    items={[
+                      { label: '耗时', value: formatDuration(detail.value.latencyMs) },
+                      { label: '尝试次数', value: detail.value.attempts ?? 0 },
+                      { label: 'Token 输入', value: detail.value.tokenIn ?? 0 },
+                      { label: 'Token 输出', value: detail.value.tokenOut ?? 0 },
+                    ]}
+                  />
 
                   {detail.value.errorCode || detail.value.errorMessage ? (
                     <div class="rounded-base border border-danger/30 bg-danger/5 px-3.5 py-3">
@@ -166,17 +128,46 @@ export default defineComponent({
 
                   <section class="flex flex-col gap-2">
                     <span class={sectionTitleClass}>基本信息</span>
-                    <div class={detailInfoGridClass}>
-                      {renderInfo('任务 ID', renderCopyable(detail.value.id, '任务 ID'))}
-                      {renderInfo('业务 ID', renderCopyable(detail.value.bizId, '业务 ID'))}
-                      {renderInfo('阶段', JOB_STAGE_LABEL[detail.value.stage] || detail.value.stage || '—')}
-                      {renderInfo('操作人', detail.value.username || detail.value.userId || '—')}
-                      {renderInfo('模块', detail.value.moduleId || '—')}
-                      {renderInfo('页面 ID', renderCopyable(detail.value.pageId, '页面 ID'))}
-                      {renderInfo('开始时间', detail.value.startedAt || '—')}
-                      {renderInfo('结束时间', detail.value.finishedAt || '—')}
-                      {renderInfo('创建时间', detail.value.createdAt || '—')}
-                    </div>
+                    <DetailInfoGrid
+                      items={[
+                        {
+                          label: '任务 ID',
+                          value: (
+                            <DetailCopyValue
+                              value={detail.value.id}
+                              onCopy={(value: string) => copyValue(value, '任务 ID')}
+                            />
+                          ),
+                        },
+                        {
+                          label: '业务 ID',
+                          value: (
+                            <DetailCopyValue
+                              value={detail.value.bizId}
+                              onCopy={(value: string) => copyValue(value, '业务 ID')}
+                            />
+                          ),
+                        },
+                        {
+                          label: '阶段',
+                          value: JOB_STAGE_LABEL[detail.value.stage] || detail.value.stage || '—',
+                        },
+                        { label: '操作人', value: detail.value.username || detail.value.userId || '—' },
+                        { label: '模块', value: detail.value.moduleId || '—' },
+                        {
+                          label: '页面 ID',
+                          value: (
+                            <DetailCopyValue
+                              value={detail.value.pageId}
+                              onCopy={(value: string) => copyValue(value, '页面 ID')}
+                            />
+                          ),
+                        },
+                        { label: '开始时间', value: detail.value.startedAt || '—' },
+                        { label: '结束时间', value: detail.value.finishedAt || '—' },
+                        { label: '创建时间', value: detail.value.createdAt || '—' },
+                      ]}
+                    />
                   </section>
 
                   <section class="flex flex-col gap-2.5">
@@ -191,8 +182,8 @@ export default defineComponent({
                             { key: 'output', label: '输出引用' },
                           ] as Array<{ key: RefTab; label: string }>
                         ).map((tab) => (
-                          <button
-                            type="button"
+                          <Button
+                            link
                             key={tab.key}
                             class={cn(
                               segmentItemClass,
@@ -203,7 +194,7 @@ export default defineComponent({
                             }}
                           >
                             {tab.label}
-                          </button>
+                          </Button>
                         ))}
                       </div>
                     </div>

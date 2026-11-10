@@ -8,10 +8,7 @@ import type { PageStyleSetMode } from './constants';
 import { fieldClass, fieldLabelClass, hintClass, hintWarnClass, rootClass, tokenButtonClass } from './styles';
 
 /**
- * 页面级样式集三态配置（跟随模块 / 不使用 / 自定义）。
- *
- * 自定义是「按模式单选 + 替换」：浅色、深色各选一条，当前模式只应用对应那条，
- * 其余样式集完全不参与，没定义的 Token 回落到平台默认。
+ * 页面样式集三态；自定义按模式单选 + 替换，未定义 token 回落平台默认。
  */
 export default defineComponent({
   name: 'PageStyleSetConfig',

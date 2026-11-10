@@ -5,8 +5,7 @@ import { withTotal } from '../normalize';
 
 export namespace UserApi {
   /**
-   * 后端 UserVO：`status` 是 integer（入口收窄为 `1 | 0`）；`roleIds` 在 VO / DTO 类型不同，但 Jackson 允许 `"3"` → Long，无需转换。
-   * 快照的 UserVO 没有 `avatar`（域类型有），视图没读过它。
+   * UserVO：status 是 integer（收窄 1|0）；roleIds 的 `"3"` → Long 由 Jackson 处理；快照没有 avatar。
    */
   export interface UserVO {
     id: string;
@@ -37,8 +36,7 @@ export namespace UserApi {
   }
 
   /**
-   * 后端 UserUpdateDTO。⚠️ 规格必填 `id + username + nickname + password`，但编辑弹窗只送 `{ nickname, roleIds, status }`：
-   * 轻则 1001，重则后端把缺省当空串写进密码字段导致静默废号（契约缺口，只记录在案）。
+   * UserUpdateDTO 规格要求 id + username + nickname + password，但编辑弹窗只送部分字段（契约缺口）。
    */
   export interface UpdateDTO {
     id: string;

@@ -17,8 +17,7 @@ export interface PublishEnvPointer {
 }
 
 /**
- * 顶栏的页面级动作：保存 / 发布 / 预览。
- * pageId 在调用时的 setup 期求值一次，是无响应性的普通常量。
+ * 顶栏页面动作：保存 / 发布 / 预览；pageId 在 setup 期求值一次，无响应性。
  */
 export const usePageActions = () => {
   const pageStore = usePageStore();
@@ -54,10 +53,7 @@ export const usePageActions = () => {
     ),
   );
 
-  /**
-   * 版本记录取不到时保留上一次结果：宁可少给选项，也不打开一个没部署过的环境。
-   * 首次加载失败时 versions 为空，预览只留开发环境、发布弹窗显示「未部署」。
-   */
+  /** 版本记录取不到时保留上次结果：宁可少给选项，也不打开没部署过的环境。 */
   const loadVersions = async () => {
     if (!pageId) return;
     try {
@@ -119,12 +115,7 @@ export const usePageActions = () => {
     }
   };
 
-  /**
-   * 预览：带票据打开 renderer。`env=dev` 是当前工作副本（没发布也能看），
-   * 其余环境走发布快照，只有被版本指针指向时才在菜单里可选。
-   * editor 此刻自己已持 token，具备申领资格，所以直接用自己的 store 申领、不绕 admin；
-   * 申领失败会降级为不带票据打开（dev 需要登录态，其余环境按匿名读）。
-   */
+  /** 预览带票据打开 renderer；env=dev 是工作副本，其余环境只有版本指针指向时才可选。 */
   const handlePreview = (env: PreviewEnv = 'dev') => {
     if (!pageId) return;
     const envQuery = env === 'prod' ? '' : `&env=${env}`;

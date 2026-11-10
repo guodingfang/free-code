@@ -1,7 +1,5 @@
 /**
- * 页面部署环境（后端 `pg_page_env` 指针表）。
- * 和模块环境 `EnvKey`（dev / test / pre / prd）是两套枚举：页面环境只描述发布快照部署到哪，
- * 生产键是 `prod`；后端只接受小写原值，传 `TEST` / ` prod` 会直接 1001。
+ * 页面部署环境（`pg_page_env` 指针表）；与模块 EnvKey 是两套枚举，生产键是 `prod`，后端只收小写原值。
  */
 export const PAGE_ENVS = ['test', 'pre', 'prod'] as const;
 

@@ -4,9 +4,7 @@ import { evaluateCondition, resolveExpressions } from '@free-code/utils';
 import { get, set as lodashSet } from 'lodash-es';
 
 /**
- * 请求拦截器运行时（纯逻辑）。value 存 raw JSON，含 {{ }} 时求值；
- * valueByEnv[当前 env] 存在时优先于 value（fail 覆盖 message），含 0/false/'' 等合法值。
- * 表达式 context 由调用方构造。
+ * value 存 raw JSON，含 {{ }} 时求值；valueByEnv 命中时优先于 value（含 0/false/''）。
  */
 
 /** 已组好的请求（before 仅加工 headers/params/timeout/data；url/baseURL/method/apiResult 只读不动） */
@@ -20,10 +18,7 @@ export interface PendingRequest {
   data?: any;
   /** 原样透传给 pageApiClient（成功码校验与提示在那里做）；规则不加工它 */
   apiResult?: ApiResultMapping;
-  /**
-   * 失败时不弹全局提示（只抛错），由数据引擎决定。目前仅运行时自检置位。
-   * 规则不加工它：这是「本次请求怎么报错」的运行时标记，不是接口配置。
-   */
+  /** 失败只抛错不弹全局提示，目前仅运行时自检置位。 */
   silentError?: boolean;
 }
 
@@ -47,9 +42,7 @@ function resolveValue(value: unknown, context: Record<string, any>): any {
 }
 
 /**
- * 取按环境覆盖的载荷：命中当前 env 且有值时用槽位，否则回落 base。
- * ⚠️ 不能用 `map[env] || base`：0 / false / '' / null 都是合法的显式覆盖。
- * 只对命中的槽位求值，其他环境的表达式不会被读取。
+ * 不能用 `map[env] || base`：0 / false / '' / null 都是合法覆盖；只对命中槽位求值。
  */
 function pickEnvPayload(base: unknown, valueByEnv: EnvValueMap | undefined, env: unknown): unknown {
   if (typeof env === 'string' && env && valueByEnv && typeof valueByEnv === 'object' && !Array.isArray(valueByEnv)) {

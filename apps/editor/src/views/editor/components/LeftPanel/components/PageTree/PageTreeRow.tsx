@@ -8,12 +8,7 @@ import { confirmDelete } from '@/utils/confirm';
 import type { TreeRowData } from './transformTree';
 
 /**
- * 页面大纲的一行。
- *
- * ElTree 自己渲染 `.el-tree-node__content`（固定 32px 高），这里只提供内部内容；
- * 根节点必须 `flex-1 min-w-0 h-full`，少了 `min-w-0` 会让 `truncate` 失效、长名字撑破行。
- * 工具条与行内输入框必须吞掉 click / dblclick / dragstart：冒泡会触发选中、改名，
- * 或把「按在按钮上拖」变成拖动整个节点。
+ * 大纲一行：根节点必须 `flex-1 min-w-0 h-full`；工具条要吞 click / dblclick / dragstart 冒泡。
  */
 const PageTreeRow = defineComponent({
   name: 'PageTreeRow',

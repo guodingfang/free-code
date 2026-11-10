@@ -1,3 +1,5 @@
+import { surfaceStyle } from '../../defaults/style';
+
 export default {
   attrs: [
     {
@@ -106,7 +108,7 @@ export default {
         { title: '任务三：发布上线', description: '检查通过后发布到生产环境', extra: '未开始' },
       ],
     },
-    style: {},
+    style: surfaceStyle(),
     events: [],
     api: {},
   },

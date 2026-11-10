@@ -27,8 +27,7 @@ const displayText = (value: any): string =>
   value === undefined || value === null || value === '' ? '' : String(value);
 
 /**
- * 列表：EP 没有 List 组件，按 EP 的列表视觉自绘（token 取自 element-plus 变量）。
- * 数据来源两种：未绑数据源用面板配置的静态条目；绑定数据源后按 dataField 取行、按三个字段映射。
+ * EP 无 List，自绘；未绑数据源用静态条目，绑定后按 dataField 取行、三字段映射。
  */
 export default defineComponent<ComponentType & { componentRef: any }>({
   props: { ...BaseComponent.props },

@@ -44,10 +44,7 @@ export interface EditorState {
   aiAssistantOpen: boolean;
   /** 左侧面板当前 Tab（取值见 apps/editor/src/config/leftPanel.ts 的 LEFT_PANEL_TABS） */
   leftPanelTab: string;
-  /**
-   * 页面结构的「代」计数：AI 应用 / 撤销 / 重做 / 历史跳转 +1。
-   * 依赖整棵树的旁路面板按它刷新，不必深度 watch。
-   */
+  /** 页面结构的「代」：AI 应用 / 撤销 / 重做 / 历史跳转 +1，旁路面板按它刷新。 */
   schemaRevision: number;
   /**
    * 画布挂载版本：自检开始 / 结束各 +1，让 EditorFreeRender 整体重挂载。
@@ -57,10 +54,7 @@ export interface EditorState {
   runtimeSelfCheckRunning: boolean;
   /** 自检进度（autoLoad 阶段是已结束的数据源数，event 阶段是已演练的事件数） */
   runtimeSelfCheckProgress: { finished: number; total: number; phase: 'autoLoad' | 'event' };
-  /**
-   * 大纲点节点后请求画布把该组件带到视口中央。
-   * revision 自增：同一组件连点两次也要重新定位，画布只看最新一次。
-   */
+  /** 大纲点节点后请求画布平移定位；revision 自增，同一组件连点两次也会重新定位。 */
   revealRequest: { elementId: string; revision: number } | null;
   _historyPast: HistorySnapshot[];
   _historyFuture: HistorySnapshot[];
@@ -206,12 +200,7 @@ export const useEditorStore = defineStore('editor', {
       this.schemaRevision += 1;
     },
 
-    /**
-     * 应用 AI 返回的页面结构（「应用到画布」唯一入口）。
-     * elements 与 elementsMap 来自同一份归一化结果，必须整体替换；
-     * 接口只增不改不删（出站投影已裁剪，覆盖会丢 headers / requestArgs）；
-     * 先拍历史快照；不自动保存、不 forceAutoLoad。
-     */
+    /** 应用 AI 页面结构：整体替换 elements + elementsMap，接口只增不改不删；先拍历史，不自动保存。 */
     applyPageSchema({ elements, elementsMap, apis, keepSelection = false }: ApplyPageSchemaPayload) {
       const pageStore = usePageStore();
       this._captureHistory('应用 AI 页面结构');
@@ -274,9 +263,7 @@ export const useEditorStore = defineStore('editor', {
               slotItems.elements.push(newTreeNode);
             }
 
-            // 自身与所有后代逐条扁平写入表；放在「父节点确实存在」分支内：
-            // 找不到父节点就不该留下只在表里、不在树上的孤儿条目。
-            // scopeStyle 合并在条目上做：element.config 是模块级 Schema 的共享对象，直接改会污染后续实例。
+            // 自身与后代逐条写表；找不到父节点不留孤儿；scopeStyle 在条目上合并，别改共享 Schema。
             const entry = toEntry(element);
             if (entry.config) {
               entry.config.scopeStyle = { ...entry.config.scopeStyle, ...entry.config.style };
@@ -304,10 +291,7 @@ export const useEditorStore = defineStore('editor', {
       this.isUpdateToolbar = !this.isUpdateToolbar;
     },
 
-    /**
-     * 通用子树插入（组合组件拖入）：tree 为轻量树，component 含子树（递归扁平写表）。
-     * 无 parentId → 根级。与 addChildElements 同构：deepFind + 快照 + isUpdateToolbar。
-     */
+    /** 通用子树插入（组合组件拖入）：tree 为轻量树，component 含子树；无 parentId 即根级。 */
     addSubTree({
       parentId,
       targetSlot,
@@ -376,11 +360,7 @@ export const useEditorStore = defineStore('editor', {
       if (item) item.config.props[`${key}`] = value;
     },
 
-    /**
-     * 重命名组件（大纲里双击改名）。
-     * 名字存在两处：结构树节点的 `name`（大纲显示它）和 elementsMap 的 `name`（右侧面板标题）。
-     * editElementInfo 写的是 config.props，改不到名字，所以单开一个 action。
-     */
+    /** 重命名要同时改结构树与 elementsMap 的 name；editElementInfo 只写 config.props，故单开 action。 */
     renameElement(id: string, name: string): boolean {
       const next = typeof name === 'string' ? name.trim() : '';
       if (!id || !next) return false;

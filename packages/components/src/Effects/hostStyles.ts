@@ -15,8 +15,7 @@ interface HostLease {
 }
 
 /**
- * 宿主样式按引用计数租用：同一元素常同时挂多个效果（如流光 + 呼吸光晕），
- * 任何一个先销毁都不能把其余效果还需要的 position / isolation 还原掉。
+ * 宿主样式按引用计数租用：多个效果共用 position / isolation，先销毁的不能还原。
  */
 const leases = new WeakMap<HTMLElement, HostLease>();
 

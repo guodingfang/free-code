@@ -4,8 +4,7 @@ import { toEnabledStatus, toEnabledStatusCode, toStringArray } from '../normaliz
 
 export namespace ModuleApi {
   /**
-   * 后端 ModuleVO：status 是 integer；styleSetIds 收 number / string 两种（Long 可能序列化成字符串）；
-   * envs/defaultDictScopes 是裸 object（无契约），原样透传不猜结构。
+   * ModuleVO：status 是 integer；styleSetIds 两种类型都收；envs / defaultDictScopes 原样透传。
    */
   export interface ModuleVO {
     id: string;
@@ -53,8 +52,7 @@ export namespace ModuleApi {
 }
 
 /**
- * 入口收敛：status 归一、id 与 styleSetIds 转 string（includes 比较需同型）；
- * /modules/list 返回裸数组且无请求体，故在入口做客户端筛选+分页（该接口本就返回全量）。
+ * 入口收敛 status / id / styleSetIds；`/modules/list` 返回全量裸数组，筛选分页在入口做。
  */
 function toModuleItem(module: ModuleApi.ModuleVO): ModuleItem {
   const rawStatus: unknown = module.status;

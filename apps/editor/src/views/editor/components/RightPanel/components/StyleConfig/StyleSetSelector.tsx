@@ -5,8 +5,7 @@ import { Title, Field, rowClass } from '../common';
 import { useStyleSetCatalog } from '@/composables/useStyleSetCatalog';
 
 /**
- * 元素级样式集选择：只作用于该元素子树，优先级高于页面/模块级。
- * 清空表示继续继承。
+ * 元素级样式集：作用于该元素子树，优先级高于页面 / 模块，清空即继承。
  */
 export default defineComponent({
   name: 'ElementStyleSetSelector',
