@@ -28,10 +28,20 @@ function dedupe(issues: AiChatIssue[]): AiChatIssue[] {
 
 export function mergeBackendValidation(local: AiChatValidation, done: AiStreamDone): AiChatValidation {
   const backend = done?.result?.validation;
-  if (!backend) return local;
+  // 结构化 warning 与 validation 是两条独立通道：没有后端校验结果时也要展示
+  const structuredWarnings: AiChatIssue[] = (done?.result?.structuredWarnings || []).map((warning) => ({
+    level: 'warning',
+    code: warning.code || 'structured_warning',
+    message: warning.message || warning.code || '生成结果需要复核',
+  }));
+  if (!backend && !structuredWarnings.length) return local;
 
-  const errors = dedupe([...local.errors, ...(backend.errors || []).map((issue) => toIssue('error', issue))]);
-  const warnings = dedupe([...local.warnings, ...(backend.warnings || []).map((issue) => toIssue('warning', issue))]);
+  const errors = dedupe([...local.errors, ...(backend?.errors || []).map((issue) => toIssue('error', issue))]);
+  const warnings = dedupe([
+    ...local.warnings,
+    ...(backend?.warnings || []).map((issue) => toIssue('warning', issue)),
+    ...structuredWarnings,
+  ]);
   if ((done.result?.repairRounds ?? 0) > 0) {
     warnings.unshift({
       level: 'warning',
@@ -42,9 +52,9 @@ export function mergeBackendValidation(local: AiChatValidation, done: AiStreamDo
 
   return {
     ...local,
-    ok: local.ok && backend.validated !== false && errors.length === 0,
+    ok: local.ok && backend?.validated !== false && errors.length === 0,
     errors,
     warnings,
-    ...(backend.catalogCoverage ? { catalogCoverage: backend.catalogCoverage } : {}),
+    ...(backend?.catalogCoverage ? { catalogCoverage: backend.catalogCoverage } : {}),
   };
 }

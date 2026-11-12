@@ -104,4 +104,38 @@ describe('mergeBackendValidation', () => {
     );
     expect(merged.catalogCoverage).toBe('medium');
   });
+
+  it('structuredWarnings 没有后端校验结果时也进入警告列表，且不影响可应用', () => {
+    const merged = mergeBackendValidation(
+      localValidation(),
+      doneOf(undefined, {
+        structuredWarnings: [
+          {
+            code: 'DICT_REF_REMOVED',
+            severity: 'warning',
+            target: 'dicts',
+            action: 'review',
+            message: '已移除 2 个未定义字典引用',
+          },
+        ],
+      }),
+    );
+    expect(merged.ok).toBe(true);
+    expect(merged.warnings).toEqual([
+      { level: 'warning', code: 'DICT_REF_REMOVED', message: '已移除 2 个未定义字典引用' },
+    ]);
+  });
+
+  it('structuredWarnings 与后端 warnings 合并去重', () => {
+    const merged = mergeBackendValidation(
+      localValidation(),
+      doneOf(
+        { validated: true, errors: [], warnings: [{ code: 'DICT_REF_REMOVED', message: '已移除 2 个未定义字典引用' }] },
+        {
+          structuredWarnings: [{ code: 'DICT_REF_REMOVED', severity: 'warning', message: '已移除 2 个未定义字典引用' }],
+        },
+      ),
+    );
+    expect(merged.warnings).toHaveLength(1);
+  });
 });

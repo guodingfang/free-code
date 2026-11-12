@@ -192,13 +192,25 @@ export default [
     ],
   },
   {
+    path: '/admin/ai-quality',
+    name: 'AiQuality',
+    component: () => import('@/views/ai-quality'),
+    // 暂不写 menuCode：后端菜单表还没有生成质量的权限码，写上会让整条菜单被过滤掉。
+    meta: {
+      title: '生成质量',
+      icon: 'lucide:activity',
+      rank: 6,
+      keepAlive: true,
+    },
+  },
+  {
     path: '/admin/assets',
     name: 'AssetManage',
     redirect: '/admin/assets/dicts',
     meta: {
       icon: 'lucide:folder-open',
       title: '资产管理',
-      rank: 6,
+      rank: 7,
     },
     children: [
       {
@@ -256,7 +268,7 @@ export default [
     meta: {
       icon: 'lucide:settings-2',
       title: '系统管理',
-      rank: 7,
+      rank: 8,
     },
     children: [
       // 子路由同样用绝对路径，原因见「资产管理」分组

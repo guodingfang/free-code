@@ -50,12 +50,26 @@ export interface AiStreamMeta {
   resultTrusted: boolean;
 }
 
+/**
+ * 后端的结构化 warning：`code` 决定后续跳转行为（复核 / 字典配置 / 重试），
+ * 目前前端只消费 `message`，`target` / `action` 留给按 code 分发时用。
+ */
+export interface AiStructuredWarning {
+  code: string;
+  severity: 'info' | 'warning' | 'error';
+  target?: string;
+  action?: string;
+  message: string;
+}
+
 export interface AiStreamDoneResult {
   /** full = 解析出 PageSchema；raw = 解析失败，只有 content 原文 */
   type: 'full' | 'raw';
   schema?: Record<string, unknown>;
   explanation?: string;
   warnings?: string[];
+  /** 生成期自动修复 / 资源摘除等结构化提示，数量与 warnings 无对应关系 */
+  structuredWarnings?: AiStructuredWarning[];
   parseOk: boolean;
   /** 页面场景由后端给出真实校验结果；未覆盖的场景仍为 false，前端本地校验不能省 */
   validated: boolean;
