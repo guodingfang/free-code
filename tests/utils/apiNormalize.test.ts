@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  asArray,
+  normalizeApiDefinitions,
   toEnabledStatus,
   toEnabledStatusCode,
   toNumber,
@@ -56,5 +58,44 @@ describe('withTotal', () => {
   it('defaults a missing list to an empty array and a missing total to 0', () => {
     expect(withTotal(null)).toEqual({ list: [], total: 0 });
     expect(withTotal({ total: 3 } as any)).toEqual({ list: [], total: 3 });
+  });
+});
+
+describe('asArray', () => {
+  it('returns arrays as-is so callers keep reference identity', () => {
+    const list = [1, 2];
+    expect(asArray(list)).toBe(list);
+  });
+
+  it('collects object values, covering the legacy `{}` collection shape', () => {
+    expect(asArray({ a: 1, b: 2 })).toEqual([1, 2]);
+    expect(asArray({})).toEqual([]);
+  });
+
+  it('returns an empty array for null / scalars', () => {
+    for (const raw of [null, undefined, 'text', 3, true]) expect(asArray(raw)).toEqual([]);
+  });
+});
+
+describe('normalizeApiDefinitions', () => {
+  it('rewrites the legacy dataSource sourceType to api', () => {
+    const apis = normalizeApiDefinitions({ list: { id: 'list', sourceType: 'dataSource' } });
+    expect(apis.list.sourceType).toBe('api');
+  });
+
+  it('falls back to the record key when the definition has no id', () => {
+    expect(normalizeApiDefinitions({ orphan: { name: '孤儿' } }).orphan).toMatchObject({ id: 'orphan', name: '孤儿' });
+  });
+
+  it('drops non-object entries and non-object input', () => {
+    expect(normalizeApiDefinitions({ a: null, b: 'x', c: [1], d: { id: 'd' } })).toEqual({ d: { id: 'd' } });
+    expect(normalizeApiDefinitions([1, 2])).toEqual({});
+    expect(normalizeApiDefinitions(null)).toEqual({});
+  });
+
+  it('does not mutate the incoming definitions', () => {
+    const source = { list: { id: 'list', sourceType: 'dataSource' } };
+    normalizeApiDefinitions(source);
+    expect(source.list.sourceType).toBe('dataSource');
   });
 });

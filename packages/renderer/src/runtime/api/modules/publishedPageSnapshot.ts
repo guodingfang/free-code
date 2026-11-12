@@ -9,7 +9,14 @@ import type {
   StyleSet,
 } from '@free-code/types';
 import { resolvePageConfig } from '@free-code/types';
-import { toEnabledStatus, toModuleEnvs, toStringArray, toStringId } from '../normalize';
+import {
+  asArray,
+  normalizeApiDefinitions,
+  toEnabledStatus,
+  toModuleEnvs,
+  toStringArray,
+  toStringId,
+} from '../normalize';
 import { toStyleSetItem } from './styleSet';
 import type { StyleSetApi } from './styleSet';
 import type { PublishedPageApi } from './publishedPage';
@@ -30,13 +37,15 @@ function toPageSchema(snapshot: PublishedPageApi.PageSnapshot): PageSchema {
     moduleId:
       snapshot.moduleId === null || snapshot.moduleId === undefined ? snapshot.moduleId : String(snapshot.moduleId),
     config: resolvePageConfig(snapshot.config),
-    events: Array.isArray(snapshot.events) ? snapshot.events : [],
+    events: asArray(snapshot.events),
+    variables: asArray(snapshot.variables),
+    dicts: asArray(snapshot.dicts),
     elements: Array.isArray(snapshot.elements) ? snapshot.elements : [],
     elementsMap:
       elementsMap && typeof elementsMap === 'object' && !Array.isArray(elementsMap)
         ? (elementsMap as PageSchema['elementsMap'])
         : {},
-    apis: apis && typeof apis === 'object' && !Array.isArray(apis) ? (apis as Record<string, ApiDefinition>) : {},
+    apis: normalizeApiDefinitions(apis),
   };
 }
 
@@ -129,8 +138,10 @@ const API_SOURCE_TYPES: ApiSourceType[] = ['api', 'database', 'static', 'express
 function toApiWire(dataSource: PublishedPageApi.PublicDataSourceVO): Partial<ApiDefinition> {
   const wire: Partial<ApiDefinition> = {};
   if (dataSource.name) wire.name = dataSource.name;
-  if (typeof dataSource.sourceType === 'string' && (API_SOURCE_TYPES as string[]).includes(dataSource.sourceType)) {
-    wire.sourceType = dataSource.sourceType as ApiSourceType;
+  // 存量数据源的 sourceType 是 dataSource，运行时只认 api；在 wire 边界收敛，别扩类型
+  const sourceType = dataSource.sourceType === 'dataSource' ? 'api' : dataSource.sourceType;
+  if (typeof sourceType === 'string' && (API_SOURCE_TYPES as string[]).includes(sourceType)) {
+    wire.sourceType = sourceType as ApiSourceType;
   }
   if (dataSource.url !== undefined) wire.url = dataSource.url;
   if (

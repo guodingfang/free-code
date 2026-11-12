@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia';
 import type { PageVariable } from '@free-code/types';
+import { asArray } from '@free-code/utils/apiNormalize';
 import { isEqual, set, get, cloneDeep } from 'lodash-es';
 
 interface VariableState {
@@ -22,9 +23,9 @@ export const useVariableStore = defineStore('variable', {
   }),
   actions: {
     /** 整页 / 整批同步时重建重置基准；values 保留，defaults 一律取定义默认值 */
-    seedDefaults(definitions: PageVariable[] | undefined) {
+    seedDefaults(definitions: unknown) {
       this.defaults = {};
-      (definitions || []).forEach((definition) => {
+      asArray<PageVariable>(definitions).forEach((definition) => {
         this.defaults[definition.name] = cloneDeep(definition.defaultValue);
       });
     },
@@ -40,9 +41,9 @@ export const useVariableStore = defineStore('variable', {
     },
 
     /** 同步定义并补默认值（幂等）；不维护 defaults，基准只跟随定义侧显式变更。 */
-    syncVariables(definitions: PageVariable[] | undefined) {
-      this.definitions = definitions || [];
-      (this.definitions || []).forEach((definition) => {
+    syncVariables(definitions: unknown) {
+      this.definitions = asArray<PageVariable>(definitions);
+      this.definitions.forEach((definition) => {
         // 必须深拷贝：直接引用 defaultValue 会让运行时写值反向改掉页面变量定义（进而污染页面数据），
         // 重置类动作也会因为「默认值已经被改过」而失效
         if (this.values[definition.name] === undefined)

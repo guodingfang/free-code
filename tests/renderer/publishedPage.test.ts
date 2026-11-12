@@ -147,6 +147,36 @@ describe('getPublishedPageApi', () => {
     expect(byType.orphan.source).toMatchObject({ mode: 'snapshot', moduleId: 'm' });
   });
 
+  it('normalizes legacy collections and dataSource source types at the snapshot boundary', async () => {
+    respond({
+      page: {
+        pageId: '1',
+        pageName: '',
+        config: {},
+        events: {},
+        elements: [],
+        elementsMap: {},
+        dicts: {},
+        variables: { v1: { name: 'v1', defaultValue: 1 } },
+        apis: {
+          legacy: {
+            id: 'legacy',
+            sourceType: 'dataSource',
+            autoLoad: true,
+            source: { mode: 'reference', moduleId: 'm' },
+          },
+        },
+      },
+      dataSources: [{ id: 'legacy', name: '旧数据源', sourceType: 'dataSource', url: '/api/legacy' }],
+    });
+
+    const page = (await getPublishedPageApi('1'))?.page;
+    expect(page?.events).toEqual([]);
+    expect(page?.dicts).toEqual([]);
+    expect(page?.variables).toHaveLength(1);
+    expect(page?.apis?.legacy).toMatchObject({ sourceType: 'api', name: '旧数据源', url: '/api/legacy' });
+  });
+
   it('overrides reference variables but leaves local variables untouched', async () => {
     respond({
       page: {

@@ -14,6 +14,7 @@ import {
   usesSecondaryAxis,
 } from '../utils';
 import ChartApiOverlay from '../ChartApiOverlay';
+import { resolveChartRootStyle } from '../chartStyle';
 
 export default defineComponent<ComponentType & { componentRef: any }>({
   props: { ...BaseComponent.props },
@@ -67,7 +68,7 @@ export default defineComponent<ComponentType & { componentRef: any }>({
     return () => {
       const { id, type, componentRef, config } = props;
       return (
-        <div ref={componentRef} style={config?.style} data-id={id} data-type={type}>
+        <div ref={componentRef} style={resolveChartRootStyle(config?.style, '300px')} data-id={id} data-type={type}>
           <div style={{ position: 'relative', height: '100%' }}>
             <div ref={chartRef} style={{ height: '100%' }} />
             <ChartApiOverlay state={apiOverlay.value} empty={empty.value} />

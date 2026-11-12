@@ -12,6 +12,7 @@ import {
   resolveSeriesDelay,
 } from '../../Charts/utils';
 import ChartApiOverlay from '../../Charts/ChartApiOverlay';
+import { resolveChartRootStyle } from '../../Charts/chartStyle';
 
 /** 只保留对象项：结构脚本产出的数组来自用户代码，null / 标量项不该让渲染链抛错 */
 const safeArray = (value: unknown): any[] =>
@@ -101,7 +102,7 @@ export default defineComponent<ComponentType & { componentRef: any }>({
       const { id, type, componentRef, config } = props;
 
       return (
-        <div ref={componentRef} style={config?.style} data-id={id} data-type={type}>
+        <div ref={componentRef} style={resolveChartRootStyle(config?.style, '400px')} data-id={id} data-type={type}>
           <div style={{ position: 'relative', height: '100%' }}>
             <div ref={chartRef} style={{ height: '100%' }} />
             <ChartApiOverlay state={apiState.value} />

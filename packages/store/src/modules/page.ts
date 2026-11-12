@@ -7,6 +7,7 @@ import {
   PageConfigProps,
   PageDictRef,
   createDefaultPageConfig,
+  resolvePageConfig,
 } from '@free-code/types';
 import type {
   EnvKey,
@@ -19,8 +20,9 @@ import type {
 import { cloneDeep } from 'lodash-es';
 import { shallowRef } from 'vue';
 import type { CSSProperties } from 'vue';
+import { asArray, normalizeApiDefinitions } from '@free-code/utils/apiNormalize';
 import { storeRequestClient } from '../request';
-import { normalizeElementsMap } from './editor/cloneUtils';
+import { normalizePageData } from './pageNormalize';
 import { useDataStore } from './data';
 import { useVariableStore } from './variable';
 import { useDictStore } from './dict';
@@ -100,6 +102,11 @@ export const usePageStore = defineStore('page', {
     },
 
     setPageData(data: any) {
+      if (!data || typeof data !== 'object' || Array.isArray(data)) {
+        console.warn('[PageStore] setPageData 收到非对象数据，已忽略');
+        return;
+      }
+      const normalized = normalizePageData(data);
       this.pageId = data.pageId;
       this.pageName = data.pageName;
       // 页面详情只提供 moduleId；名称 / 拦截器 / 环境一律走 modules/detail（见 refreshModuleContext）。
@@ -110,26 +117,26 @@ export const usePageStore = defineStore('page', {
       const dataStore = useDataStore();
       dataStore.setPageModule(this.moduleId ? String(this.moduleId) : undefined);
       this.preview_img = data.preview_img;
-      this.config = data.config;
-      this.events = data.events;
-      this.apis = data.apis;
-      this.variables = data.variables || [];
-      this.dicts = data.dicts || [];
+      this.config = resolvePageConfig(data.config);
+      this.events = normalized.events;
+      this.apis = normalized.apis;
+      this.variables = normalized.variables;
+      this.dicts = normalized.dicts;
       // 字典先占 loading 占位，否则 ensureLoaded 会拿 /dicts/list 的第一条覆盖正确结果。
       const dictStore = useDictStore();
       localDictTypes.forEach((dictType) => dictStore.remove(dictType));
       localDictTypes.clear();
-      dictStore.seed(this.dicts || []);
-      (this.dicts || []).forEach((dictItem) => {
+      dictStore.seed(this.dicts);
+      this.dicts.forEach((dictItem) => {
         if (dictItem.items !== undefined && dictItem.source?.mode !== 'reference') {
           localDictTypes.add(dictItem.dictType);
         }
       });
       // 三态保留：undefined 跟随模块，[] 显式不使用
       this.styleSetIds = Array.isArray(data.styleSetIds) ? data.styleSetIds.map(String) : undefined;
-      this.elements = data.elements;
+      this.elements = normalized.elements;
       // 存量条目内嵌整棵子树，加载时剥离一次：结构唯一来源是 elements 树，首次保存即落库为扁平结构。
-      this.elementsMap = normalizeElementsMap(data.elementsMap);
+      this.elementsMap = normalized.elementsMap;
       // 顺序有讲究：先请求配置 / 变量，再同步数据源；队列发请求时才读它们，反之首屏会用上一个页面的配置。
       // RendererRoot 同序，运行时与编辑器必须一致。
       useDataStore().setRequestConfig(this.config?.props || {});
@@ -148,7 +155,7 @@ export const usePageStore = defineStore('page', {
     },
 
     setApis(apis: Record<string, ApiDefinition>) {
-      this.apis = apis;
+      this.apis = normalizeApiDefinitions(apis);
       useDataStore().syncApis(this.apis);
     },
 
@@ -180,7 +187,7 @@ export const usePageStore = defineStore('page', {
     },
 
     setVariables(variables: PageVariable[]) {
-      this.variables = variables;
+      this.variables = asArray<PageVariable>(variables);
       // 整批变量同步同样重建重置基准（渲染器走这里，编辑器走 setPageData）
       const variableStore = useVariableStore();
       variableStore.seedDefaults(this.variables);
@@ -314,14 +321,16 @@ export const usePageStore = defineStore('page', {
 
       // 字典引用交给 dictStore 解析；这里不过滤 isReference —— 存量「纯引用但无来源模块」的项
       // 也要收敛 loading，由 dictStore 兜底扫描。
-      const pendingDicts = (this.dicts || []).filter(
+      const pendingDicts = asArray<PageDictRef>(this.dicts).filter(
         (dictItem) => dictItem.items === undefined || dictItem.source?.mode === 'reference',
       );
       if (pendingDicts.length) {
         await useDictStore().resolveReferences(pendingDicts);
       }
 
-      const referencedVariables = (this.variables || []).filter((variableItem) => isReference(variableItem.source));
+      const referencedVariables = asArray<PageVariable>(this.variables).filter((variableItem) =>
+        isReference(variableItem.source),
+      );
       if (referencedVariables.length) {
         const variableStore = useVariableStore();
         const byModule = new Map<string, PageVariable[]>();
@@ -360,7 +369,7 @@ export const usePageStore = defineStore('page', {
             }
           }),
         );
-        variableStore.syncVariables(this.variables || []);
+        variableStore.syncVariables(this.variables);
       }
 
       const referencedApis = Object.values(this.apis || {}).filter((apiItem) => isReference(apiItem.source));
@@ -425,8 +434,8 @@ export const usePageStore = defineStore('page', {
       const collect = (source?: ImportSource) => {
         if (source?.mode === 'reference' && source.moduleId) moduleIds.add(String(source.moduleId));
       };
-      (this.variables || []).forEach((variableItem) => collect(variableItem.source));
-      (this.dicts || []).forEach((dictItem) => collect(dictItem.source));
+      asArray<PageVariable>(this.variables).forEach((variableItem) => collect(variableItem.source));
+      asArray<PageDictRef>(this.dicts).forEach((dictItem) => collect(dictItem.source));
       Object.values(this.apis || {}).forEach((apiItem) => collect(apiItem.source));
       moduleIds.forEach((moduleId) => moduleContextLoaded.delete(moduleId));
       // 页面模块详情必须等落定：样式集关联只在它返回里，调用方紧接着刷目录才能拿到新 id

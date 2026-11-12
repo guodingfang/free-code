@@ -1,6 +1,7 @@
 import { ref, watch, onMounted, onUnmounted, onActivated, shallowRef, type Ref } from 'vue';
 import { useResizeObserver } from '@vueuse/core';
 import echarts from './setup';
+import { hasRenderableSize } from './size';
 import { buildTokenTheme, readScopeMode, resolvePalette } from './theme';
 import type { EChartsOption } from 'echarts';
 
@@ -87,6 +88,11 @@ export function useECharts(getOption: () => EChartsOption) {
       renderPending = true;
       return;
     }
+    // 隐藏 Tab / 收起的容器 clientWidth=0，此时 init 出来的实例尺寸为 0，后续 resize 也不会自己补画
+    if (!hasRenderableSize(containerRef.value)) {
+      renderPending = true;
+      return;
+    }
     renderPending = false;
     const { theme, key } = resolveChartTheme(containerRef.value);
     if (!chartRef.value || key !== currentThemeKey) {
@@ -124,11 +130,11 @@ export function useECharts(getOption: () => EChartsOption) {
     { deep: true },
   );
 
-  // 自适应尺寸；顺带兜底：脱离文档期间被推迟的渲染，等容器回到文档且有尺寸后补上
+  // 自适应尺寸；顺带兜底：脱离文档 / 零尺寸期间被推迟的渲染，等容器可绘制后补上
   useResizeObserver(containerRef, () => {
     const container = containerRef.value;
-    if (!container) return;
-    if (renderPending && container.isConnected) renderChart(rawOption);
+    if (!container || !container.isConnected || !hasRenderableSize(container)) return;
+    if (renderPending) renderChart(rawOption);
     else chartRef.value?.resize?.();
   });
 

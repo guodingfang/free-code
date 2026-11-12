@@ -1,7 +1,13 @@
 import type { ModuleEnvConfig, ModuleItem } from '@free-code/types';
 import { ENV_KEYS } from '@free-code/types';
 
-export { toEnabledStatus, toStringArray, toStringId } from '@free-code/utils/apiNormalize';
+export {
+  asArray,
+  normalizeApiDefinitions,
+  toEnabledStatus,
+  toStringArray,
+  toStringId,
+} from '@free-code/utils/apiNormalize';
 
 export function toModuleEnvs(raw: unknown): ModuleItem['envs'] {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};

@@ -12,8 +12,10 @@ export interface CloneElementTreeOptions {
 /**
  * 拆成扁平条目（丢掉 elements / slots）；深拷贝，避免与树节点或模块 Schema 共享 config。
  */
-export function toEntry<T>(component: ComponentType<T> & { targetSlot?: string }): ComponentEntryType<T> {
-  const { elements, slots, targetSlot, ...own } = component;
+export function toEntry<T>(
+  component: ComponentType<T> & { targetSlot?: string; children?: unknown },
+): ComponentEntryType<T> {
+  const { elements, slots, targetSlot, children, ...own } = component;
   return cloneDeep(own);
 }
 
@@ -50,7 +52,7 @@ export function normalizeElementsMap(elementsMap: Record<string, any> | undefine
   const normalized: Record<string, ComponentEntryType> = {};
   Object.values(elementsMap || {}).forEach((entry: any) => {
     if (!entry || typeof entry !== 'object' || typeof entry.id !== 'string') return;
-    const { elements, slots, targetSlot, ...own } = entry;
+    const { elements, slots, targetSlot, children, ...own } = entry;
     normalized[entry.id] = own as ComponentEntryType;
   });
   return normalized;

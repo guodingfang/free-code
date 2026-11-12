@@ -169,7 +169,7 @@ export default {
 
 `ComponentEntryType = Omit<ComponentType, 'elements' | 'slots'> & { elements?: never; slots?: never }`：`never` 标记让「往表里写子结构」和「从表里递归读子结构」都变成编译错误。
 
-存量页面（历史数据里条目内嵌着整棵子树）在 `setPageData` 里由 `normalizeElementsMap` 剥离一次，首次保存即落库为扁平结构。
+存量页面在加载边界统一归一：`setPageData` 走 `normalizePageData`（`modules/pageNormalize.ts`），兼容旧 `children` 树 / 字符串型子节点引用、旧 `sourceType: 'dataSource'`、对象形态的 `events/variables/dicts/apis` 集合，并把条目内嵌的整棵子树剥离一次，首次保存即落库为扁平结构。渲染器快照在 `publishedPageSnapshot.ts` 做同样收敛。归一只发生在入口（`setPageData` / 发布快照 / `dict.seed` / `variable.syncVariables` / `setApis`），不要放进 `setElements` 这类热路径。
 
 **撤销/重做**：`editorStore` 维护 `_historyPast/_historyFuture` 快照栈（elements + elementsMap 深拷贝），上限 50，支持 `jumpToHistory` 与 Ctrl+Z / Ctrl+Shift+Z。
 

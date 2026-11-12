@@ -9,6 +9,7 @@ import {
 import { evaluateExpression } from '@free-code/utils';
 import { applyAfter } from './interceptors';
 import { createAutoLoadQueue } from './data/autoLoadQueue';
+import { isNotFoundError } from './data/errorClassify';
 import { buildExpressionContext, buildRuleContext as createRuleContext } from './data/expressionContext';
 import { evaluateRequestArgs } from './data/requestArgs';
 import { applyVariableWrites } from './data/variableWrites';
@@ -217,7 +218,6 @@ export const useDataStore = defineStore('data', {
         }
         // TODO: 接入 ElMessage 成功提示（store 不依赖 UI，留待面板/动作层）
       } catch (error) {
-        apiState.error = error;
         if (probe && isLatest() && probe.requests[apiId]) {
           probe.requests[apiId].status = 'failed';
           probe.requests[apiId].finishedAt = Date.now();
@@ -225,8 +225,20 @@ export const useDataStore = defineStore('data', {
           probe.requests[apiId].errorName = error instanceof Error ? error.name : typeof error;
           probe.requests[apiId].isAxiosError = Boolean((error as any)?.isAxiosError || (error as any)?.response);
         }
+        // 404 是「页面配了但资源没发布」的常态：按空数据降级，别让组件挂在错误态
+        if (isNotFoundError(error)) {
+          apiState.data = undefined;
+          apiState.rawData = undefined;
+          apiState.error = undefined;
+          if (probe && isLatest() && probe.requests[apiId]) {
+            probe.requests[apiId].message = '资源不存在（HTTP 404），已按空数据降级';
+          }
+          console.warn(`[DataEngine] 数据源 ${definition.name || apiId} 返回 404，已按空数据降级`);
+          return;
+        }
+        apiState.error = error;
         // TODO: tips.isError 时弹系统错误提示
-        console.error(`[DataEngine] 数据源 ${definition.name || apiId} 加载失败:`, error);
+        console.warn(`[DataEngine] 数据源 ${definition.name || apiId} 加载失败:`, error);
       } finally {
         apiState.loading = false;
       }

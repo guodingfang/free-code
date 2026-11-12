@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia';
 import { reactive } from 'vue';
 import type { DictEntry, PageDictRef } from '@free-code/types';
+import { asArray } from '@free-code/utils/apiNormalize';
 import { storeRequestClient } from '../request';
 
 interface DictState {
@@ -49,8 +50,8 @@ export const useDictStore = defineStore('dict', {
     },
 
     /** 首帧播种：本地 / 快照字典写条目，引用字典先占 loading 位 */
-    seed(dicts: PageDictRef[]): void {
-      (dicts || []).forEach((dictItem) => {
+    seed(dicts: unknown): void {
+      asArray<PageDictRef>(dicts).forEach((dictItem) => {
         if (!dictItem?.dictType) return;
         if (dictItem.items !== undefined && dictItem.source?.mode !== 'reference') {
           this.setItems(dictItem.dictType, dictItem.items);
@@ -61,10 +62,11 @@ export const useDictStore = defineStore('dict', {
     },
 
     /** 本地 / 快照直接写，引用按来源模块拉取后精确匹配；seed 与本方法的顺序不可颠倒。 */
-    async resolveReferences(dicts: PageDictRef[]): Promise<void> {
-      if (!dicts?.length) return;
-      this.seed(dicts);
-      const pending = dicts.filter(
+    async resolveReferences(dicts: unknown): Promise<void> {
+      const list = asArray<PageDictRef>(dicts);
+      if (!list.length) return;
+      this.seed(list);
+      const pending = list.filter(
         (dictItem) => dictItem?.dictType && !(dictItem.items !== undefined && dictItem.source?.mode !== 'reference'),
       );
       if (!pending.length) return;

@@ -214,11 +214,8 @@ export default defineComponent({
                   styleSetIds={canvasStyleSetIds.value}
                 >
                   <div class="flex flex-col w-full min-h-full mx-auto" style={pageStore.config.style}>
-                    <EditorFreeRender
-                      key={editorStore.runtimeSelfCheckRevision}
-                      class="flex-1"
-                      elements={pageStore.elements || []}
-                    />
+                    {/* EditorFreeRender 多根渲染，class 会被 Vue 丢弃；要撑满请包一层单根 div */}
+                    <EditorFreeRender key={editorStore.runtimeSelfCheckRevision} elements={pageStore.elements || []} />
                   </div>
                 </ThemeProvider>
               </div>

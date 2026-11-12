@@ -32,11 +32,13 @@ describe('toEntry / toLightTree', () => {
       targetSlot: 'header',
       elements: [component('a1')],
       slots: [{ name: 'header', elements: [component('h1')] }],
-    });
+      children: [{ id: 'a2' }],
+    } as any);
     const entry = toEntry(source);
     expect(entry).toMatchObject({ id: 'a', type: 'Div' });
     expect((entry as any).elements).toBeUndefined();
     expect((entry as any).slots).toBeUndefined();
+    expect((entry as any).children).toBeUndefined();
     expect((entry as any).targetSlot).toBeUndefined();
   });
 
@@ -74,7 +76,14 @@ describe('writeEntryTree', () => {
 describe('normalizeElementsMap', () => {
   it('strips embedded structure and process fields from legacy entries', () => {
     const normalized = normalizeElementsMap({
-      a: { id: 'a', type: 'Div', elements: [{ id: 'a1' }], slots: [{ name: 'x', elements: [] }], targetSlot: 'y' },
+      a: {
+        id: 'a',
+        type: 'Div',
+        elements: [{ id: 'a1' }],
+        children: [{ id: 'a2' }],
+        slots: [{ name: 'x', elements: [] }],
+        targetSlot: 'y',
+      },
       broken: { type: 'Div' },
     } as any);
     expect(Object.keys(normalized)).toEqual(['a']);
