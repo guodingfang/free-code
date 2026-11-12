@@ -7,6 +7,7 @@ import RefreshCw from '~icons/lucide/refresh-cw';
 import type { ModuleItem } from '@free-code/types';
 import { Button } from '@free-code/ui';
 import DetailDialog from '@/components/DetailDialog';
+import { hasAuth } from '@/router/utils/auth';
 import type { MetricItem } from '@/api';
 import { codeChipClass } from '@/style/detail-layout';
 import { CALC_MODE_LABEL, STATUS_LABEL, STATUS_TAG } from '../../../constants';
@@ -39,6 +40,7 @@ export default defineComponent({
       onEdit: (metric: MetricItem) => emit('edit', metric),
     });
     const shellRef = ref<{ scrollToTop: () => void }>();
+    const canManage = hasAuth('knowledge:metric:manage');
 
     // 分区切换后回到顶部，否则长公式会把下一个分区顶到视口中间
     watch(state.activeSection, () => {
@@ -46,7 +48,7 @@ export default defineComponent({
     });
 
     const renderSectionActions = () => {
-      if (!state.detail.value || state.activeSection.value !== 'datasources') return null;
+      if (!state.detail.value || !canManage || state.activeSection.value !== 'datasources') return null;
       return (
         <Button onClick={() => (state.bindVisible.value = true)}>
           <Plus />
@@ -86,6 +88,7 @@ export default defineComponent({
             <DataSourcesPanel
               links={state.dataSourceLinks.value}
               loading={state.linksLoading.value}
+              canManage={canManage}
               onUnbind={state.handleUnbind}
             />
           );
@@ -94,6 +97,7 @@ export default defineComponent({
             <DocumentsPanel
               links={state.documentLinks.value}
               loading={state.linksLoading.value}
+              canManage={canManage}
               onUnbind={state.handleUnbind}
             />
           );
@@ -172,9 +176,11 @@ export default defineComponent({
                     <RefreshCw />
                     刷新
                   </Button>
-                  <Button type="primary" onClick={state.openEdit} disabled={!state.detail.value}>
-                    编辑指标
-                  </Button>
+                  {canManage ? (
+                    <Button type="primary" onClick={state.openEdit} disabled={!state.detail.value}>
+                      编辑指标
+                    </Button>
+                  ) : null}
                 </div>
               </>
             ),

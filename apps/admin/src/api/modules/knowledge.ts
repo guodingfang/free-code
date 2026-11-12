@@ -930,3 +930,61 @@ export function getJobDetailApi(id: string) {
 
 /** 数据源契约是后端不透明 JSON，读取时按前端 ApiContract 使用即可。 */
 export type { ApiContract };
+
+export type DocumentAclPermission = 'view' | 'edit';
+export type DocumentAclSubjectType = 'user' | 'role';
+
+export interface DocumentAclEntry {
+  id: string;
+  documentId: string;
+  subjectType: DocumentAclSubjectType;
+  subjectId: string;
+  permission: DocumentAclPermission;
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DocumentAclGrantPayload {
+  documentId: string;
+  subjectType: DocumentAclSubjectType;
+  subjectId: string;
+  permission: DocumentAclPermission;
+}
+
+/** `edit` 同时具备查看；没有 ACL 时按密级判定（confidential 只对 owner / admin 开放） */
+export async function getDocumentAclListApi(documentId: string): Promise<DocumentAclEntry[]> {
+  const list = await requestClient.post<unknown[] | null>('/knowledge/documents/acl/list', { documentId });
+  if (!Array.isArray(list)) return [];
+  const entries: DocumentAclEntry[] = [];
+  for (const item of list) {
+    if (!item || typeof item !== 'object') continue;
+    const raw = item as Record<string, unknown>;
+    if (raw.id == null) continue;
+    const permission: DocumentAclPermission = raw.permission === 'edit' ? 'edit' : 'view';
+    entries.push({
+      id: String(raw.id),
+      documentId: String(raw.documentId ?? documentId),
+      subjectType: raw.subjectType === 'role' ? 'role' : 'user',
+      subjectId: String(raw.subjectId ?? ''),
+      permission,
+      createdBy: String(raw.createdBy ?? ''),
+      createdAt: String(raw.createdAt ?? ''),
+      updatedAt: String(raw.updatedAt ?? ''),
+    });
+  }
+  return entries;
+}
+
+export async function grantDocumentAclApi(payload: DocumentAclGrantPayload): Promise<void> {
+  await requestClient.post('/knowledge/documents/acl/grant', {
+    documentId: payload.documentId,
+    subjectType: payload.subjectType,
+    subjectId: payload.subjectId,
+    permission: payload.permission,
+  });
+}
+
+export async function revokeDocumentAclApi(id: string): Promise<void> {
+  await requestClient.post('/knowledge/documents/acl/revoke', { id });
+}

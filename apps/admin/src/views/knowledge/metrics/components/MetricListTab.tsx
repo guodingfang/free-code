@@ -22,6 +22,7 @@ import {
   useListQuery,
 } from '@/components/list';
 import EmptyState from '@/components/EmptyState';
+import { hasAuth } from '@/router/utils/auth';
 import { confirmAndRemove } from '@/utils/confirm';
 import {
   deleteMetricApi,
@@ -49,6 +50,7 @@ export default defineComponent({
     modules: { type: Array as PropType<ModuleItem[]>, default: () => [] },
   },
   setup(props) {
+    const canManage = hasAuth('knowledge:metric:manage');
     const metricList = useListQuery<
       MetricItem,
       { keyword: string; moduleId: string; status: KnowledgeStatus | ''; calcMode: KnowledgeCalcMode | '' }
@@ -106,12 +108,13 @@ export default defineComponent({
                       共 <span class={countChipValueClass}>{metricList.pagination.total}</span> 个指标
                     </span>
                   ),
-                  actions: () => (
-                    <Button type="primary" onClick={openCreate}>
-                      <Plus />
-                      新建指标
-                    </Button>
-                  ),
+                  actions: () =>
+                    canManage ? (
+                      <Button type="primary" onClick={openCreate}>
+                        <Plus />
+                        新建指标
+                      </Button>
+                    ) : null,
                   toolbar: () => (
                     <ListFilters
                       model={metricList.query}
@@ -180,12 +183,19 @@ export default defineComponent({
                           <RowActions
                             actions={[
                               { key: 'detail', label: '详情', onClick: () => openDetail(row) },
-                              { key: 'edit', label: '编辑', icon: Pencil, onClick: () => openEdit(row) },
+                              {
+                                key: 'edit',
+                                label: '编辑',
+                                icon: Pencil,
+                                auth: 'knowledge:metric:manage',
+                                onClick: () => openEdit(row),
+                              },
                               {
                                 key: 'remove',
                                 label: '删除',
                                 icon: Trash2,
                                 type: 'danger',
+                                auth: 'knowledge:metric:manage',
                                 onClick: () => handleDelete(row),
                               },
                             ]}

@@ -1,6 +1,7 @@
-import { defineComponent } from 'vue';
+import { defineComponent, ref } from 'vue';
 import type { PropType } from 'vue';
 import { ElOption, ElSelect, ElTag } from 'element-plus';
+import Lock from '~icons/lucide/lock';
 import Pencil from '~icons/lucide/pencil';
 import Plus from '~icons/lucide/plus';
 import RefreshCw from '~icons/lucide/refresh-cw';
@@ -9,9 +10,18 @@ import Trash2 from '~icons/lucide/trash-2';
 import UploadIcon from '~icons/lucide/upload';
 import type { ModuleItem } from '@free-code/types';
 import { Button } from '@free-code/ui';
+import { getDocumentAclListApi, grantDocumentAclApi, revokeDocumentAclApi, type DocumentAclPermission } from '@/api';
+import AclDialog from '@/components/AclDialog';
 import DetailDialog from '@/components/DetailDialog';
+import { hasAuth } from '@/router/utils/auth';
 import { codeChipClass } from '@/style/detail-layout';
-import { INGEST_STATUS_LABEL, INGEST_STATUS_TAG, STATUS_LABEL, STATUS_TAG } from '../../../constants';
+import {
+  DOCUMENT_ACL_OPTIONS,
+  INGEST_STATUS_LABEL,
+  INGEST_STATUS_TAG,
+  STATUS_LABEL,
+  STATUS_TAG,
+} from '../../../constants';
 import DocumentFormDialog from '../DocumentFormDialog';
 import DocumentLinkDialog from '../DocumentLinkDialog';
 import DocumentUploadDialog from '../DocumentUploadDialog';
@@ -43,27 +53,38 @@ export default defineComponent({
     });
 
     /** 分区级操作统一放在右面板头部，页脚只留全局操作 */
+    const canUpload = hasAuth('knowledge:doc:upload');
+    const canUpdate = hasAuth('knowledge:doc:update');
+    const canDelete = hasAuth('knowledge:doc:delete');
+    const canAcl = hasAuth('knowledge:doc:acl');
+    const aclVisible = ref(false);
+
+    /** 分区动作按各自的功能权限码收：只读用户仍要能切版本、复制正文、刷新候选 */
     const renderSectionActions = () => {
       if (!state.detail.value) return null;
       switch (state.activeSection.value) {
         case 'overview':
-          return (
+          return canUpdate ? (
             <Button onClick={() => state.openForm('edit')}>
               <Pencil />
               编辑元数据
             </Button>
-          );
+          ) : null;
         case 'versions':
           return (
             <>
-              <Button onClick={() => (state.uploadVisible.value = true)}>
-                <UploadIcon />
-                上传新版本
-              </Button>
-              <Button type="primary" onClick={() => state.openForm('append')}>
-                <Plus />
-                追加版本
-              </Button>
+              {canUpload ? (
+                <Button onClick={() => (state.uploadVisible.value = true)}>
+                  <UploadIcon />
+                  上传新版本
+                </Button>
+              ) : null}
+              {canUpdate ? (
+                <Button type="primary" onClick={() => state.openForm('append')}>
+                  <Plus />
+                  追加版本
+                </Button>
+              ) : null}
             </>
           );
         case 'chunks':
@@ -82,14 +103,18 @@ export default defineComponent({
                   <ElOption key={version.version} label={`v${version.version}`} value={version.version} />
                 ))}
               </ElSelect>
-              <Button onClick={state.handleReindex}>
-                <RefreshCw />
-                重建索引
-              </Button>
-              <Button loading={state.embeddingRebuilding.value} onClick={state.handleRebuildEmbedding}>
-                <Sparkles />
-                重建向量
-              </Button>
+              {canUpdate ? (
+                <>
+                  <Button onClick={state.handleReindex}>
+                    <RefreshCw />
+                    重建索引
+                  </Button>
+                  <Button loading={state.embeddingRebuilding.value} onClick={state.handleRebuildEmbedding}>
+                    <Sparkles />
+                    重建向量
+                  </Button>
+                </>
+              ) : null}
             </>
           );
         case 'content':
@@ -106,7 +131,7 @@ export default defineComponent({
             </>
           );
         case 'links':
-          return (
+          return canUpdate ? (
             <>
               <Button onClick={() => state.openLink('page')}>
                 <Plus />
@@ -117,7 +142,7 @@ export default defineComponent({
                 关联指标
               </Button>
             </>
-          );
+          ) : null;
         case 'suggestions':
           return (
             <>
@@ -125,14 +150,16 @@ export default defineComponent({
                 <RefreshCw />
                 刷新
               </Button>
-              <Button
-                type="primary"
-                loading={state.suggestionRebuilding.value}
-                onClick={state.handleRebuildSuggestions}
-              >
-                <Sparkles />
-                重新抽取
-              </Button>
+              {canUpdate ? (
+                <Button
+                  type="primary"
+                  loading={state.suggestionRebuilding.value}
+                  onClick={state.handleRebuildSuggestions}
+                >
+                  <Sparkles />
+                  重新抽取
+                </Button>
+              ) : null}
             </>
           );
         default:
@@ -221,7 +248,7 @@ export default defineComponent({
           activeKey={state.activeSection.value}
           loading={state.loading.value}
           ready={Boolean(state.detail.value)}
-          emptyText="文档不存在或已删除"
+          emptyText={state.forbidden.value ? '无权限查看该文档' : '文档不存在或已删除'}
           onSelect={(key) => {
             state.activeSection.value = key as DocumentSectionKey;
           }}
@@ -264,20 +291,52 @@ export default defineComponent({
               ),
             actions: () => renderSectionActions(),
             navFooter: () => (
-              <Button
-                link
-                type="danger"
-                class="w-full! justify-start! px-2.5!"
-                disabled={!state.detail.value}
-                onClick={state.removeDocument}
-              >
-                <Trash2 />
-                删除文档
-              </Button>
+              <>
+                {canAcl ? (
+                  <Button
+                    link
+                    class="w-full! justify-start! px-2.5!"
+                    disabled={!state.detail.value}
+                    onClick={() => (aclVisible.value = true)}
+                  >
+                    <Lock />
+                    权限
+                  </Button>
+                ) : null}
+                {canDelete ? (
+                  <Button
+                    link
+                    type="danger"
+                    class="w-full! justify-start! px-2.5!"
+                    disabled={!state.detail.value}
+                    onClick={state.removeDocument}
+                  >
+                    <Trash2 />
+                    删除文档
+                  </Button>
+                ) : null}
+              </>
             ),
             default: () => renderBody(),
           }}
         </DetailDialog>
+
+        <AclDialog
+          v-model={aclVisible.value}
+          title="文档权限"
+          resourceId={props.documentId}
+          permissions={DOCUMENT_ACL_OPTIONS}
+          list={getDocumentAclListApi}
+          grant={(payload) =>
+            grantDocumentAclApi({
+              documentId: props.documentId,
+              subjectType: payload.subjectType,
+              subjectId: payload.subjectId,
+              permission: payload.permission as DocumentAclPermission,
+            })
+          }
+          revoke={revokeDocumentAclApi}
+        />
 
         <DocumentFormDialog
           v-model={state.formVisible.value}

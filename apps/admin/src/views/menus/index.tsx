@@ -23,18 +23,7 @@ import {
 } from '@/components/list';
 import { confirmAndRemove } from '@/utils/confirm';
 import MenuFormDialog from './components/MenuFormDialog';
-
-const TYPE_LABEL: Record<MenuType, string> = {
-  catalog: '目录',
-  menu: '菜单',
-  button: '按钮',
-};
-
-const TYPE_TAG: Record<MenuType, 'warning' | 'primary' | 'info'> = {
-  catalog: 'warning',
-  menu: 'primary',
-  button: 'info',
-};
+import { MENU_TYPE_LABEL, MENU_TYPE_TAG } from './constants';
 
 const renderMenuIcon = (icon?: string) => {
   if (!icon) return <span class="text-foreground-secondary">—</span>;
@@ -244,8 +233,8 @@ export default defineComponent({
                     </span>
                   ),
                   type: ({ row }: any) => (
-                    <ElTag size="small" type={TYPE_TAG[row.type as MenuType] || 'info'}>
-                      {TYPE_LABEL[row.type as MenuType] || row.type}
+                    <ElTag size="small" type={MENU_TYPE_TAG[row.type as MenuType] || 'info'}>
+                      {MENU_TYPE_LABEL[row.type as MenuType] || row.type}
                     </ElTag>
                   ),
                   code: ({ row }: any) =>

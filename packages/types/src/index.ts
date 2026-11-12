@@ -879,6 +879,8 @@ export interface LogoutRequest {
 export interface AuthUserResult {
   user: UserInfo;
   permissions: string[];
+  /** 只含 `sys_menu.type=button` 的按钮权限码；admin 为 `['*']`。按钮显隐只看这一份。 */
+  actionPermissions?: string[];
 }
 
 export interface SystemSettings {

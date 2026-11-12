@@ -4,6 +4,7 @@ import { ElTag } from 'element-plus';
 import { Button, Dialog } from '@free-code/ui';
 import { DetailInfoGrid } from '@/components/DetailInfo';
 import { StatusTag } from '@/components/list';
+import { hasAuth } from '@/router/utils/auth';
 import type { MetricSuggestionVO } from '@/api';
 import {
   METRIC_SUGGESTION_STATUS_LABEL,
@@ -79,7 +80,7 @@ export default defineComponent({
                 <Button onClick={() => emit('openSourceDocument')}>打开来源文档</Button>
                 <div class="flex items-center gap-2">
                   <Button onClick={() => emit('update:modelValue', false)}>关闭</Button>
-                  {row?.status === 'pending' ? (
+                  {row?.status === 'pending' && hasAuth('knowledge:metric:manage') ? (
                     <Button type="primary" onClick={() => emit('create')}>
                       创建指标
                     </Button>

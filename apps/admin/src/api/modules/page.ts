@@ -16,8 +16,7 @@ import type { WirePage } from '../normalize';
 import { withTotal } from '../normalize';
 
 export namespace PageApi {
-  /** 后端 PageMetaVO：`status` 是裸 string（无 enum），域类型为三态；`deleted` 是 integer 0/1（后端无删除时间字段）。 */
-  export interface PageMetaVO {
+  /** 后端 PageMetaVO：`status` 是裸 string（无 enum），域类型为三态；`deleted` 是 integer 0/1（后端无删除时间字段）。 */ export interface PageMetaVO {
     id: string;
     name: string;
     description: string | null;
@@ -192,4 +191,99 @@ export async function saveAsTemplateApi(params: {
     name: params.name,
     description: params.description,
   });
+}
+
+export type PageAclPermission = 'view' | 'edit' | 'publish' | 'delete';
+export type PageAclSubjectType = 'user' | 'role';
+
+/** 当前用户在该页面上的有效权限；页面无 ACL / owner / admin 时四项都是 true */
+export interface PageAclMine {
+  view: boolean;
+  edit: boolean;
+  publish: boolean;
+  delete: boolean;
+}
+
+export interface PageAclEntry {
+  id: string;
+  pageId: string;
+  subjectType: PageAclSubjectType;
+  subjectId: string;
+  permission: PageAclPermission;
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PageAclGrantPayload {
+  pageId: string;
+  subjectType: PageAclSubjectType;
+  subjectId: string;
+  permission: PageAclPermission;
+}
+
+const PAGE_ACL_PERMISSIONS: PageAclPermission[] = ['view', 'edit', 'publish', 'delete'];
+
+/** ACL 的 id / pageId 规格写 integer，线上是字符串；这里统一成字符串再比较 */
+function toAclPermission(raw: unknown): PageAclPermission | null {
+  return typeof raw === 'string' && (PAGE_ACL_PERMISSIONS as string[]).includes(raw)
+    ? (raw as PageAclPermission)
+    : null;
+}
+
+function toAclSubjectType(raw: unknown): PageAclSubjectType {
+  return raw === 'role' ? 'role' : 'user';
+}
+
+function toAclFlag(value: unknown): boolean {
+  return value === true || value === 1 || value === '1' || value === 'true';
+}
+
+export async function getPageAclMineApi(pageId: string): Promise<PageAclMine> {
+  const raw = await requestClient.get<Record<string, unknown> | null>('/pages/acl/mine', {
+    params: { pageId },
+  });
+  // 规格里 mine 是裸 object；字段缺失一律按无权限，不能默认放行
+  return {
+    view: toAclFlag(raw?.view),
+    edit: toAclFlag(raw?.edit),
+    publish: toAclFlag(raw?.publish),
+    delete: toAclFlag(raw?.delete),
+  };
+}
+
+export async function getPageAclListApi(pageId: string): Promise<PageAclEntry[]> {
+  const list = await requestClient.post<unknown[] | null>('/pages/acl/list', { pageId });
+  if (!Array.isArray(list)) return [];
+  const entries: PageAclEntry[] = [];
+  for (const item of list) {
+    if (!item || typeof item !== 'object') continue;
+    const raw = item as Record<string, unknown>;
+    const permission = toAclPermission(raw.permission);
+    if (!permission || raw.id == null) continue;
+    entries.push({
+      id: String(raw.id),
+      pageId: String(raw.pageId ?? pageId),
+      subjectType: toAclSubjectType(raw.subjectType),
+      subjectId: String(raw.subjectId ?? ''),
+      permission,
+      createdBy: String(raw.createdBy ?? ''),
+      createdAt: String(raw.createdAt ?? ''),
+      updatedAt: String(raw.updatedAt ?? ''),
+    });
+  }
+  return entries;
+}
+
+export async function grantPageAclApi(payload: PageAclGrantPayload): Promise<void> {
+  await requestClient.post('/pages/acl/grant', {
+    pageId: payload.pageId,
+    subjectType: payload.subjectType,
+    subjectId: payload.subjectId,
+    permission: payload.permission,
+  });
+}
+
+export async function revokePageAclApi(id: string): Promise<void> {
+  await requestClient.post('/pages/acl/revoke', { id });
 }

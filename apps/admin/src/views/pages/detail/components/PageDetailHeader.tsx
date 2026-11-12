@@ -17,7 +17,7 @@ import {
   surfaceCardClass,
 } from '@/style/detail-layout';
 
-type HeaderCommand = 'copy' | 'template' | 'offlineAll' | 'remove';
+type HeaderCommand = 'copy' | 'template' | 'acl' | 'offlineAll' | 'remove';
 
 /** 预览菜单：开发环境排最前（读当前工作副本，未发布也可看），其余按部署顺序 */
 const PREVIEW_MENU_ORDER: PreviewEnv[] = [...PREVIEW_ENVS];
@@ -33,7 +33,13 @@ export default defineComponent({
     author: { type: String, default: '—' },
     updatedAt: { type: String, default: '—' },
     publishing: { type: Boolean, default: false },
-    canSaveAsTemplate: { type: Boolean, default: false },
+    /** 功能权限 ∧ 页面 ACL 的组合结果，由 composable 算好；header 只负责隐藏按钮 */
+    canEdit: { type: Boolean, default: false },
+    canPublish: { type: Boolean, default: false },
+    canDelete: { type: Boolean, default: false },
+    canAcl: { type: Boolean, default: false },
+    canCopy: { type: Boolean, default: false },
+    canTemplate: { type: Boolean, default: false },
     /** 各环境当前指向的版本，来自 versions[].envs */
     envPointers: { type: Array as PropType<PageEnvPointerRow[]>, default: () => [] },
     onBack: { type: Function as PropType<() => void>, required: true },
@@ -43,12 +49,14 @@ export default defineComponent({
     onOffline: { type: Function as PropType<(env?: PageEnv) => void>, required: true },
     onCopy: { type: Function as PropType<() => void>, required: true },
     onSaveAsTemplate: { type: Function as PropType<() => void>, required: true },
+    onAcl: { type: Function as PropType<() => void>, required: true },
     onRemove: { type: Function as PropType<() => void>, required: true },
   },
   setup(props) {
     const handleCommand = (command: HeaderCommand) => {
       if (command === 'copy') props.onCopy();
       if (command === 'template') props.onSaveAsTemplate();
+      if (command === 'acl') props.onAcl();
       if (command === 'offlineAll') props.onOffline();
       if (command === 'remove') props.onRemove();
     };
@@ -77,6 +85,14 @@ export default defineComponent({
     /** 有指针时只列已部署环境；存量页面（迁移前发布）没有指针，退回全部环境让用户自己选 */
     const offlineEnvs = (): PageEnv[] =>
       props.envPointers.length ? props.envPointers.map((pointer) => pointer.env) : [...PAGE_ENVS];
+
+    /** 「更多」里没有任何可用项时整颗按钮隐藏，否则只读用户会看到一个空菜单 */
+    const hasMoreActions = (): boolean =>
+      props.canCopy ||
+      props.canTemplate ||
+      props.canAcl ||
+      props.canDelete ||
+      (props.status === 'published' && props.canPublish);
 
     return () => (
       <Card padding="16px 20px" class={surfaceCardClass}>
@@ -136,15 +152,17 @@ export default defineComponent({
                 ),
               }}
             </ElDropdown>
-            <Button type="primary" onClick={props.onEdit}>
-              编辑
-            </Button>
-            {props.status ? (
+            {props.canEdit ? (
+              <Button type="primary" onClick={props.onEdit}>
+                编辑
+              </Button>
+            ) : null}
+            {props.status && props.canPublish ? (
               <Button type="success" onClick={props.onPublish}>
                 发布
               </Button>
             ) : null}
-            {props.status === 'published' ? (
+            {props.status === 'published' && props.canPublish ? (
               <ElDropdown trigger="click" onCommand={(env: string) => props.onOffline(env as PageEnv)}>
                 {{
                   default: () => (
@@ -165,32 +183,39 @@ export default defineComponent({
                 }}
               </ElDropdown>
             ) : null}
-            <ElDropdown trigger="click" onCommand={handleCommand}>
-              {{
-                default: () => (
-                  <Button>
-                    更多
-                    <ChevronDown class="action-more-icon" />
-                  </Button>
-                ),
-                dropdown: () => (
-                  <ElDropdownMenu>
-                    <ElDropdownItem command="copy">复制页面</ElDropdownItem>
-                    <ElDropdownItem command="template" disabled={!props.canSaveAsTemplate}>
-                      存为模板
-                    </ElDropdownItem>
-                    {props.status === 'published' && (
-                      <ElDropdownItem command="offlineAll" divided class="is-danger">
-                        下线全部环境
-                      </ElDropdownItem>
-                    )}
-                    <ElDropdownItem command="remove" divided class="is-danger" v-auth="'pages.delete'">
-                      删除
-                    </ElDropdownItem>
-                  </ElDropdownMenu>
-                ),
-              }}
-            </ElDropdown>
+            {hasMoreActions() ? (
+              <ElDropdown trigger="click" onCommand={handleCommand}>
+                {{
+                  default: () => (
+                    <Button>
+                      更多
+                      <ChevronDown class="action-more-icon" />
+                    </Button>
+                  ),
+                  dropdown: () => (
+                    <ElDropdownMenu>
+                      {props.canCopy && <ElDropdownItem command="copy">复制页面</ElDropdownItem>}
+                      {props.canTemplate && (
+                        <ElDropdownItem command="template" disabled={props.status !== 'published'}>
+                          存为模板
+                        </ElDropdownItem>
+                      )}
+                      {props.canAcl && <ElDropdownItem command="acl">权限</ElDropdownItem>}
+                      {props.status === 'published' && props.canPublish && (
+                        <ElDropdownItem command="offlineAll" divided class="is-danger">
+                          下线全部环境
+                        </ElDropdownItem>
+                      )}
+                      {props.canDelete && (
+                        <ElDropdownItem command="remove" divided class="is-danger">
+                          删除
+                        </ElDropdownItem>
+                      )}
+                    </ElDropdownMenu>
+                  ),
+                }}
+              </ElDropdown>
+            ) : null}
           </div>
         </div>
       </Card>

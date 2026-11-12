@@ -129,12 +129,19 @@ export default defineComponent({
               return (
                 <RowActions
                   actions={[
-                    { key: 'create', label: '创建指标', icon: Plus, onClick: () => emit('create', row) },
+                    {
+                      key: 'create',
+                      label: '创建指标',
+                      icon: Plus,
+                      auth: 'knowledge:metric:manage',
+                      onClick: () => emit('create', row),
+                    },
                     {
                       key: 'ignore',
                       label: '忽略',
                       icon: Ban,
                       type: 'danger',
+                      auth: 'knowledge:metric:manage',
                       onClick: () => emit('ignore', row),
                     },
                     {
@@ -142,6 +149,7 @@ export default defineComponent({
                       label: '移除',
                       icon: Trash2,
                       type: 'danger',
+                      auth: 'knowledge:metric:manage',
                       onClick: () => emit('remove', row),
                     },
                   ]}
@@ -156,6 +164,7 @@ export default defineComponent({
                       key: 'edit',
                       label: '去补口径',
                       icon: Pencil,
+                      auth: 'knowledge:metric:manage',
                       onClick: () => emit('editMetric', row.metricId),
                     },
                   ]}
@@ -170,6 +179,7 @@ export default defineComponent({
                     label: '移除',
                     icon: Trash2,
                     type: 'danger',
+                    auth: 'knowledge:metric:manage',
                     onClick: () => emit('remove', row),
                   },
                 ]}

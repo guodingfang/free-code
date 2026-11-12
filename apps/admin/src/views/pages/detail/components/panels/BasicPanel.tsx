@@ -38,6 +38,8 @@ export default defineComponent({
     moduleOptions: { type: Array as PropType<ModuleOption[]>, required: true },
     moduleDirty: { type: Boolean, default: false },
     saving: { type: Boolean, default: false },
+    /** 无 page:update / 无页面 edit ACL 时只读展示归属模块 */
+    editable: { type: Boolean, default: true },
     onUpdateModuleId: { type: Function as PropType<(value: string) => void>, required: true },
     onSaveModule: { type: Function as PropType<() => void>, required: true },
   },
@@ -86,20 +88,23 @@ export default defineComponent({
                   placeholder="不关联模块（使用默认主题）"
                   clearable
                   filterable
+                  disabled={!props.editable}
                   onUpdate:modelValue={(value: string) => props.onUpdateModuleId(value || '')}
                 >
                   {props.moduleOptions.map((option) => (
                     <ElOption key={option.id} label={option.name} value={option.id} />
                   ))}
                 </ElSelect>
-                <Button
-                  type="primary"
-                  loading={props.saving}
-                  disabled={!props.moduleDirty}
-                  onClick={props.onSaveModule}
-                >
-                  保存
-                </Button>
+                {props.editable ? (
+                  <Button
+                    type="primary"
+                    loading={props.saving}
+                    disabled={!props.moduleDirty}
+                    onClick={props.onSaveModule}
+                  >
+                    保存
+                  </Button>
+                ) : null}
               </div>
             </div>
           </div>

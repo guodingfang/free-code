@@ -7,7 +7,16 @@ import Plug from '~icons/lucide/plug';
 import Route from '~icons/lucide/route';
 import Variable from '~icons/lucide/variable';
 import type { ITableColumn } from '@free-code/plugins/vxe-grid';
+import type { AclPermissionOption } from '@/components/AclDialog';
 import type { PageSectionDef } from './types';
+
+/** 页面 ACL 可授予的四档权限，与 /pages/acl/grant 的 permission 取值一一对应 */
+export const PAGE_ACL_OPTIONS: AclPermissionOption[] = [
+  { value: 'view', label: '查看', tag: 'info' },
+  { value: 'edit', label: '编辑', tag: 'primary' },
+  { value: 'publish', label: '发布', tag: 'success' },
+  { value: 'delete', label: '删除', tag: 'danger' },
+];
 
 /** 分区定义（数量由页面按已加载数据补上） */
 export const SECTION_META: PageSectionDef[] = [

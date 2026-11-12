@@ -1,4 +1,5 @@
 import type { ITableColumn } from '@free-code/plugins/vxe-grid';
+import type { AclPermissionOption } from '@/components/AclDialog';
 import type {
   KnowledgeCalcMode,
   KnowledgeChunkType,
@@ -349,4 +350,10 @@ export const jobColumns: ITableColumn[] = [
   { field: 'startedAt', title: '开始时间', minWidth: 130, slots: { default: 'startedAt' } },
   { field: 'finishedAt', title: '结束时间', minWidth: 130, slots: { default: 'finishedAt' } },
   { field: 'action', title: '操作', width: 80, fixed: 'right', slots: { default: 'action' } },
+];
+
+/** 文档 ACL 只有两档：edit 同时包含查看（见 P2 权限改动清单 3.1） */
+export const DOCUMENT_ACL_OPTIONS: AclPermissionOption[] = [
+  { value: 'view', label: '查看', tag: 'info' },
+  { value: 'edit', label: '编辑', tag: 'primary' },
 ];

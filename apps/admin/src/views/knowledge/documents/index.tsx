@@ -28,6 +28,7 @@ import {
 } from '@/components/list';
 import EmptyState from '@/components/EmptyState';
 import { useModuleOptions } from '@/composables/useModuleOptions';
+import { hasAuth } from '@/router/utils/auth';
 import { confirmAndRemove } from '@/utils/confirm';
 import {
   DOC_TYPE_LABEL,
@@ -280,7 +281,14 @@ export default defineComponent({
             <RowActions
               actions={[
                 { key: 'detail', label: '详情', onClick: () => openDetail(row) },
-                { key: 'remove', label: '删除', icon: Trash2, type: 'danger', onClick: () => handleDelete(row) },
+                {
+                  key: 'remove',
+                  label: '删除',
+                  icon: Trash2,
+                  type: 'danger',
+                  auth: 'knowledge:doc:delete',
+                  onClick: () => handleDelete(row),
+                },
               ]}
             />
           ),
@@ -290,29 +298,30 @@ export default defineComponent({
         }}
       >
         {{
-          actions: () => (
-            <>
-              <Button onClick={() => (uploadVisible.value = true)}>
-                <UploadIcon />
-                上传文档
-              </Button>
-              <ElTooltip
-                content={confluenceUnavailableReason.value || CONFLUENCE_UNAVAILABLE_HINT}
-                disabled={!confluenceUnavailable.value}
-              >
-                <span>
-                  <Button disabled={confluenceUnavailable.value} onClick={() => (confluenceVisible.value = true)}>
-                    <LinkIcon />
-                    Confluence 导入
-                  </Button>
-                </span>
-              </ElTooltip>
-              <Button type="primary" onClick={() => (formVisible.value = true)}>
-                <Plus />
-                新建文档
-              </Button>
-            </>
-          ),
+          actions: () =>
+            hasAuth('knowledge:doc:upload') ? (
+              <>
+                <Button onClick={() => (uploadVisible.value = true)}>
+                  <UploadIcon />
+                  上传文档
+                </Button>
+                <ElTooltip
+                  content={confluenceUnavailableReason.value || CONFLUENCE_UNAVAILABLE_HINT}
+                  disabled={!confluenceUnavailable.value}
+                >
+                  <span>
+                    <Button disabled={confluenceUnavailable.value} onClick={() => (confluenceVisible.value = true)}>
+                      <LinkIcon />
+                      Confluence 导入
+                    </Button>
+                  </span>
+                </ElTooltip>
+                <Button type="primary" onClick={() => (formVisible.value = true)}>
+                  <Plus />
+                  新建文档
+                </Button>
+              </>
+            ) : null,
           default: () => (
             <>
               <DocumentFormDialog

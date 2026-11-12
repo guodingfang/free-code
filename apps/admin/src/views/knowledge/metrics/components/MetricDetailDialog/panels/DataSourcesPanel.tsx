@@ -14,6 +14,7 @@ export default defineComponent({
   props: {
     links: { type: Array as PropType<LinkItem[]>, default: () => [] },
     loading: { type: Boolean, default: false },
+    canManage: { type: Boolean, default: true },
   },
   emits: ['unbind'],
   setup(props, { emit }) {
@@ -55,11 +56,12 @@ export default defineComponent({
               '—'
             ),
           stale: ({ row }: { row: LinkItem }) => <StaleTag stale={row.stale} staleReason={row.staleReason} />,
-          action: ({ row }: { row: LinkItem }) => (
-            <Button link type="danger" onClick={() => emit('unbind', row)}>
-              解除
-            </Button>
-          ),
+          action: ({ row }: { row: LinkItem }) =>
+            props.canManage ? (
+              <Button link type="danger" onClick={() => emit('unbind', row)}>
+                解除
+              </Button>
+            ) : null,
         }}
       </DetailGridPanel>
     );

@@ -23,6 +23,8 @@ interface UserState {
   token: string;
   userInfo: UserInfo | null;
   permissions: string[];
+  /** 按钮权限码（sys_menu.type=button）：菜单权限不放在这里，按钮显隐也不能用 permissions */
+  actionPermissions: string[];
 }
 
 /**
@@ -56,6 +58,7 @@ export const useUserStore = defineStore('user', {
       token: getAccessToken(),
       userInfo: null,
       permissions: [],
+      actionPermissions: [],
     };
   },
   getters: {
@@ -70,6 +73,7 @@ export const useUserStore = defineStore('user', {
       this.token = response.data.token;
       this.userInfo = response.data.user;
       this.permissions = [];
+      this.actionPermissions = [];
       localStorage.setItem(ACCESS_TOKEN_KEY, this.token);
       // refresh token 与 access token 并列落 localStorage（不用 HttpOnly Cookie）
       localStorage.setItem(REFRESH_TOKEN_KEY, response.data.refreshToken);
@@ -78,12 +82,18 @@ export const useUserStore = defineStore('user', {
         if (profile.code !== 0) throw new Error(profile.message);
         this.userInfo = profile.data.user;
         this.permissions = profile.data.permissions;
+        this.actionPermissions = profile.data.actionPermissions ?? [];
       } catch (error) {
         // 登录成功但取权限失败 → 视为登录失败，避免空权限重建出空菜单
         this.logout();
         throw error instanceof Error ? error : new Error('获取用户权限失败');
       }
-      return { token: this.token, userInfo: this.userInfo, permissions: this.permissions };
+      return {
+        token: this.token,
+        userInfo: this.userInfo,
+        permissions: this.permissions,
+        actionPermissions: this.actionPermissions,
+      };
     },
 
     /** 申领一次性票据（F-1）；失败返回 null 不抛错，调用方降级为不带票据打开 */
@@ -104,6 +114,7 @@ export const useUserStore = defineStore('user', {
         this.token = result.token;
         this.userInfo = result.user;
         this.permissions = [];
+        this.actionPermissions = [];
         localStorage.setItem(ACCESS_TOKEN_KEY, this.token);
         // 缺 refreshToken 就别写：`setItem(k, undefined)` 会存进字符串 "undefined"。
         if (result.refreshToken) localStorage.setItem(REFRESH_TOKEN_KEY, result.refreshToken);
@@ -113,6 +124,7 @@ export const useUserStore = defineStore('user', {
           if (profile.code === 0) {
             this.userInfo = profile.data.user;
             this.permissions = profile.data.permissions;
+            this.actionPermissions = profile.data.actionPermissions ?? [];
           }
         } catch {
           // best-effort：取不到权限不影响已落盘的 token
@@ -133,6 +145,7 @@ export const useUserStore = defineStore('user', {
       }
       this.userInfo = response.data.user;
       this.permissions = response.data.permissions;
+      this.actionPermissions = response.data.actionPermissions ?? [];
       return response.data;
     },
 
@@ -141,6 +154,7 @@ export const useUserStore = defineStore('user', {
       this.token = '';
       this.userInfo = null;
       this.permissions = [];
+      this.actionPermissions = [];
       clearTokens();
     },
 
@@ -161,6 +175,12 @@ export const useUserStore = defineStore('user', {
       if (!code) return true;
       if (this.permissions.includes('*')) return true;
       return this.permissions.some((permission) => permission === code || code.startsWith(permission + '.'));
+    },
+
+    /** 按钮权限判定：只认 actionPermissions（精确匹配），不要拿菜单 permissions 兼做按钮判断 */
+    hasActionPermission(code?: string) {
+      if (!code) return true;
+      return this.actionPermissions.includes('*') || this.actionPermissions.includes(code);
     },
   },
 });
@@ -213,6 +233,7 @@ if (typeof window !== 'undefined') {
       if (!token) {
         userStore.userInfo = null;
         userStore.permissions = [];
+        userStore.actionPermissions = [];
       }
     } catch {
       // 无活跃 pinia，忽略

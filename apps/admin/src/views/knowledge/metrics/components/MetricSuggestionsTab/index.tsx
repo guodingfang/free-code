@@ -4,6 +4,7 @@ import Sparkles from '~icons/lucide/sparkles';
 import type { ModuleItem } from '@free-code/types';
 import { Button, TabPanelPage } from '@free-code/ui';
 import { ListFilters, ListPanel, countChipClass, countChipValueClass } from '@/components/list';
+import { hasAuth } from '@/router/utils/auth';
 import type { MetricSuggestionVO } from '@/api';
 import { METRIC_SUGGESTION_STATUS_OPTIONS } from '../../../constants';
 import { mutedClass } from '../../../styles';
@@ -22,6 +23,7 @@ export default defineComponent({
     onCountChange: { type: Function as PropType<() => void>, default: undefined },
   },
   setup(props, { expose }) {
+    const canManage = hasAuth('knowledge:metric:manage');
     const state = useMetricSuggestions({
       documentId: () => props.documentId,
       onCountChange: () => props.onCountChange?.(),
@@ -49,7 +51,7 @@ export default defineComponent({
                   ),
                   actions: () => (
                     <div class="flex items-center gap-2">
-                      {state.selectedRows.value.length ? (
+                      {canManage && state.selectedRows.value.length ? (
                         <>
                           <span class={mutedClass}>已选 {state.selectedRows.value.length} 个</span>
                           <Button size="small" loading={state.batchCreating.value} onClick={state.handleBatchCreate}>

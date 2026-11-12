@@ -18,6 +18,7 @@ import {
   copyPageApi,
   deployPageVersionApi,
   getModuleListApi,
+  getPageAclMineApi,
   getPageApi,
   getPageListApi,
   getPageVersionsApi,
@@ -28,7 +29,9 @@ import {
   savePageSchemaApi,
   setPageModuleApi,
   softDeletePageApi,
+  type PageAclMine,
 } from '@/api';
+import { hasAuth } from '@/router/utils/auth';
 import { openEditor, openPreview } from '@/utils/open';
 import { confirmAction, confirmDanger } from '@/utils/confirm';
 import { recallPageMeta, rememberPageMeta } from '../../pageMetaCache';
@@ -102,6 +105,10 @@ export function usePageDetail(pageId: string) {
   const deploying = ref(false);
   /** 存为模板需要用户填名称，动作拆到弹窗里提交 */
   const templateDialogVisible = ref(false);
+
+  /** 页面级 ACL（/pages/acl/mine）；null = 还未取到或取失败，此时只按功能权限放行 */
+  const pageAcl = ref<PageAclMine | null>(null);
+  const aclDialogVisible = ref(false);
 
   const setMeta = (next: PageMeta) => {
     meta.value = next;
@@ -177,8 +184,17 @@ export function usePageDetail(pageId: string) {
     }
   };
 
+  /** `/pages/acl/mine` 取不到时不拦：权限服务异常不该让整个详情页变成无权限页 */
+  const loadAcl = async () => {
+    try {
+      pageAcl.value = await getPageAclMineApi(pageId);
+    } catch {
+      pageAcl.value = null;
+    }
+  };
+
   const load = async () => {
-    await Promise.all([loadSchema(), loadMetaFallback(), loadVersions(), loadModules(), loadStyleSets()]);
+    await Promise.all([loadSchema(), loadMetaFallback(), loadVersions(), loadModules(), loadStyleSets(), loadAcl()]);
   };
 
   const pageName = computed(() => schema.value?.pageName || meta.value?.name || '页面详情');
@@ -211,6 +227,22 @@ export function usePageDetail(pageId: string) {
   const moduleDirty = computed(() => moduleIdDraft.value !== baselineModuleId.value);
 
   const interceptorDirty = computed(() => JSON.stringify(interceptorDraft.value ?? null) !== interceptorBaseline.value);
+
+  /** 功能按钮权限（actionPermissions）与页面 ACL 必须同时通过，缺一不可 */
+  const canView = computed(() => pageAcl.value?.view !== false);
+  const canEdit = computed(() => canView.value && pageAcl.value?.edit !== false && hasAuth('page:update'));
+  const canPublish = computed(() => canView.value && pageAcl.value?.publish !== false && hasAuth('page:publish'));
+  const canDelete = computed(() => canView.value && pageAcl.value?.delete !== false && hasAuth('page:delete'));
+  const canRollback = computed(() => canEdit.value && hasAuth('page:rollback'));
+  const canAcl = computed(() => hasAuth('page:acl'));
+  /** 复制 = 新建一份页面，功能权限用 page:create；页面 ACL 只要能看到就能复制 */
+  const canCopy = computed(() => canView.value && hasAuth('page:create'));
+  /** 存为模板要改页面元数据，按编辑权限收；未发布时按钮置灰由 header 处理 */
+  const canTemplate = computed(() => canEdit.value);
+
+  const openAcl = () => {
+    aclDialogVisible.value = true;
+  };
 
   const apiRows = computed<PageApiRow[]>(() =>
     Object.values(schema.value?.apis || {}).map((api) => ({
@@ -473,6 +505,18 @@ export function usePageDetail(pageId: string) {
     deployTarget,
     deploying,
     templateDialogVisible,
+    pageAcl,
+    aclDialogVisible,
+    canView,
+    canEdit,
+    canPublish,
+    canDelete,
+    canRollback,
+    canAcl,
+    canCopy,
+    canTemplate,
+    openAcl,
+    loadAcl,
     pageName,
     status,
     version,

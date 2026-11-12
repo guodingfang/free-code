@@ -12,6 +12,7 @@ import { PAGE_ENV_LABELS } from '@free-code/types';
 import { Button } from '@free-code/ui';
 import { ListPage, DateTimeText, MutedText, RowActions, RowTitle, StatusTag } from '@/components/list';
 import EmptyState from '@/components/EmptyState';
+import { hasAuth } from '@/router/utils/auth';
 import { openEditor } from '@/utils/open';
 import NewPageDialog from './components/NewPageDialog';
 import PublishDialog from './components/PublishDialog';
@@ -81,13 +82,20 @@ export default defineComponent({
           action: ({ row }: any) => (
             <RowActions
               actions={[
-                { key: 'edit', label: '编辑', icon: Pencil, onClick: () => openEditor(row.id) },
+                {
+                  key: 'edit',
+                  label: '编辑',
+                  icon: Pencil,
+                  auth: 'page:update',
+                  onClick: () => openEditor(row.id),
+                },
                 { key: 'config', label: '配置', icon: Settings2, onClick: () => pageList.openDetail(row) },
                 {
                   key: 'publish',
                   label: '发布',
                   icon: Rocket,
                   type: 'success',
+                  auth: 'page:publish',
                   onClick: () => pageList.openPublish(row),
                 },
                 {
@@ -95,7 +103,7 @@ export default defineComponent({
                   label: '删除',
                   icon: Trash2,
                   type: 'danger',
-                  auth: 'pages.delete',
+                  auth: 'page:delete',
                   onClick: () => pageList.remove(row),
                 },
               ]}
@@ -109,10 +117,12 @@ export default defineComponent({
         {{
           actions: () => (
             <>
-              <Button type="primary" onClick={() => (pageList.newDialogVisible.value = true)}>
-                <Plus />
-                新建页面
-              </Button>
+              {hasAuth('page:create') ? (
+                <Button type="primary" onClick={() => (pageList.newDialogVisible.value = true)}>
+                  <Plus />
+                  新建页面
+                </Button>
+              ) : null}
               <Button onClick={() => router.push('/admin/pages/trash')}>
                 <Trash2 />
                 回收站

@@ -14,6 +14,9 @@ export default defineComponent({
   props: {
     list: { type: Array as PropType<PageVersionRecord[]>, required: true },
     loading: { type: Boolean, default: false },
+    /** 回滚与部署都要求 page:rollback / page:publish 且页面可编辑 */
+    canRollback: { type: Boolean, default: true },
+    canDeploy: { type: Boolean, default: true },
     onRollback: { type: Function as PropType<(record: PageVersionRecord) => void>, required: true },
     onDeploy: { type: Function as PropType<(record: PageVersionRecord) => void>, required: true },
   },
@@ -48,11 +51,18 @@ export default defineComponent({
             return (
               <RowActions
                 actions={[
-                  { key: 'rollback', label: '回滚', type: 'warning', onClick: () => props.onRollback(row) },
+                  {
+                    key: 'rollback',
+                    label: '回滚',
+                    type: 'warning',
+                    visible: props.canRollback,
+                    onClick: () => props.onRollback(row),
+                  },
                   {
                     key: 'deploy',
                     label: '部署',
                     disabled: deployedEverywhere,
+                    visible: props.canDeploy,
                     title: deployedEverywhere ? '该版本已部署到全部环境' : '部署到指定环境',
                     onClick: () => props.onDeploy(row),
                   },

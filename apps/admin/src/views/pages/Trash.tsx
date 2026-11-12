@@ -79,6 +79,7 @@ export default defineComponent({
                   label: '恢复',
                   icon: RefreshLeft,
                   type: 'success',
+                  auth: 'page:delete',
                   onClick: () => handleRestore(row),
                 },
                 {
@@ -86,6 +87,7 @@ export default defineComponent({
                   label: '彻底删除',
                   icon: Trash2,
                   type: 'danger',
+                  auth: 'page:delete',
                   onClick: () => handleHardDelete(row),
                 },
               ]}

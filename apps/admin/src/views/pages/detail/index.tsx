@@ -1,8 +1,10 @@
 import { computed, defineComponent, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { Button, Card, Page } from '@free-code/ui';
+import AclDialog from '@/components/AclDialog';
 import DetailSectionNav from '@/components/DetailSectionNav';
 import EmptyState from '@/components/EmptyState';
+import { grantPageAclApi, getPageAclListApi, revokePageAclApi, type PageAclPermission } from '@/api';
 import { cn } from '@/utils/cn';
 import PageDetailHeader from './components/PageDetailHeader';
 import DeployVersionDialog from './components/DeployVersionDialog';
@@ -17,7 +19,7 @@ import StyleSetsPanel from './components/panels/StyleSetsPanel';
 import VariablesPanel from './components/panels/VariablesPanel';
 import VersionsPanel from './components/panels/VersionsPanel';
 import { usePageDetail } from './composables/usePageDetail';
-import { SECTION_META } from './constants';
+import { PAGE_ACL_OPTIONS, SECTION_META } from './constants';
 import type { PageSectionDef, PageSectionKey } from './types';
 import {
   emptyStateClass,
@@ -52,7 +54,8 @@ export default defineComponent({
       return SECTION_META.map((section) => ({ ...section, count: counts[section.key] }));
     });
 
-    const notFound = computed(() => detail.loaded.value && !detail.schema.value);
+    const notFound = computed(() => detail.loaded.value && !detail.canView.value && !detail.schema.value);
+    const forbidden = computed(() => detail.loaded.value && !detail.canView.value);
 
     const renderBody = () => {
       switch (detail.activeTab.value) {
@@ -65,6 +68,7 @@ export default defineComponent({
               moduleOptions={detail.moduleOptions.value}
               moduleDirty={detail.moduleDirty.value}
               saving={detail.moduleSaving.value}
+              editable={detail.canEdit.value}
               onUpdateModuleId={(value) => {
                 detail.moduleIdDraft.value = value;
               }}
@@ -76,6 +80,8 @@ export default defineComponent({
             <VersionsPanel
               list={detail.versions.value}
               loading={detail.versionLoading.value}
+              canRollback={detail.canRollback.value}
+              canDeploy={detail.canPublish.value}
               onRollback={detail.rollback}
               onDeploy={detail.openDeployDialog}
             />
@@ -129,7 +135,12 @@ export default defineComponent({
                 author={detail.author.value}
                 updatedAt={detail.updatedAt.value}
                 publishing={detail.publishing.value}
-                canSaveAsTemplate={detail.status.value === 'published'}
+                canEdit={detail.canEdit.value}
+                canPublish={detail.canPublish.value}
+                canDelete={detail.canDelete.value}
+                canAcl={detail.canAcl.value}
+                canCopy={detail.canCopy.value}
+                canTemplate={detail.canTemplate.value}
                 envPointers={detail.envPointers.value}
                 onBack={() => router.push('/admin/pages')}
                 onEdit={detail.edit}
@@ -138,79 +149,105 @@ export default defineComponent({
                 onOffline={detail.offline}
                 onCopy={detail.copy}
                 onSaveAsTemplate={detail.saveAsTemplate}
+                onAcl={detail.openAcl}
                 onRemove={detail.remove}
               />
             ),
-            default: () => (
-              <div class={layoutClass}>
-                <DetailSectionNav
-                  sections={sections.value}
-                  activeTab={detail.activeTab.value}
-                  onSelect={(key) => {
-                    detail.activeTab.value = key as PageSectionKey;
-                  }}
-                />
-
-                <Card padding="0" class={cn(surfaceCardClass, 'flex-1 min-w-0')}>
-                  <div class={panelClass} v-loading={detail.loading.value}>
-                    <div class={sectionHeaderClass}>
-                      <div>
-                        <div class={sectionTitleClass}>{activeSection.label}</div>
-                        <div class={sectionDescClass}>{activeSection.description}</div>
-                      </div>
-                    </div>
-                    {notFound.value ? (
-                      <div class={emptyStateClass}>
-                        <EmptyState description="页面不存在或已被删除" hint="请返回页面管理确认页面状态" />
-                      </div>
-                    ) : (
-                      renderBody()
-                    )}
-                    {!notFound.value && detail.activeTab.value === 'interceptors' && (
-                      <div class={footerClass}>
-                        <Button
-                          type="primary"
-                          loading={detail.interceptorSaving.value}
-                          disabled={!detail.interceptorDirty.value}
-                          onClick={detail.saveInterceptors}
-                        >
-                          保存请求拦截器
-                        </Button>
-                      </div>
-                    )}
+            default: () =>
+              forbidden.value ? (
+                <Card padding="0" class={surfaceCardClass}>
+                  <div class={emptyStateClass}>
+                    <EmptyState description="无权限查看该页面" hint="请联系页面所有者或管理员授予查看权限" />
                   </div>
                 </Card>
+              ) : (
+                <div class={layoutClass}>
+                  <DetailSectionNav
+                    sections={sections.value}
+                    activeTab={detail.activeTab.value}
+                    onSelect={(key) => {
+                      detail.activeTab.value = key as PageSectionKey;
+                    }}
+                  />
 
-                <SaveAsTemplateDialog
-                  v-model={detail.templateDialogVisible.value}
-                  pageId={pageId}
-                  pageName={detail.pageName.value}
-                  pageDescription={detail.meta.value?.description || ''}
-                />
+                  <Card padding="0" class={cn(surfaceCardClass, 'flex-1 min-w-0')}>
+                    <div class={panelClass} v-loading={detail.loading.value}>
+                      <div class={sectionHeaderClass}>
+                        <div>
+                          <div class={sectionTitleClass}>{activeSection.label}</div>
+                          <div class={sectionDescClass}>{activeSection.description}</div>
+                        </div>
+                      </div>
+                      {notFound.value ? (
+                        <div class={emptyStateClass}>
+                          <EmptyState description="页面不存在或已被删除" hint="请返回页面管理确认页面状态" />
+                        </div>
+                      ) : (
+                        renderBody()
+                      )}
+                      {!notFound.value && detail.activeTab.value === 'interceptors' && detail.canEdit.value && (
+                        <div class={footerClass}>
+                          <Button
+                            type="primary"
+                            loading={detail.interceptorSaving.value}
+                            disabled={!detail.interceptorDirty.value}
+                            onClick={detail.saveInterceptors}
+                          >
+                            保存请求拦截器
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                  </Card>
 
-                <PublishDialog
-                  modelValue={detail.publishDialogVisible.value}
-                  version={detail.version.value}
-                  envPointers={detail.envPointers.value}
-                  loading={detail.publishing.value}
-                  onUpdate:modelValue={(value: boolean) => {
-                    detail.publishDialogVisible.value = value;
-                  }}
-                  onConfirm={detail.publish}
-                />
+                  <AclDialog
+                    v-model={detail.aclDialogVisible.value}
+                    title="页面权限"
+                    resourceId={pageId}
+                    permissions={PAGE_ACL_OPTIONS}
+                    list={getPageAclListApi}
+                    grant={(payload) =>
+                      grantPageAclApi({
+                        pageId,
+                        subjectType: payload.subjectType,
+                        subjectId: payload.subjectId,
+                        permission: payload.permission as PageAclPermission,
+                      })
+                    }
+                    revoke={revokePageAclApi}
+                    onChanged={detail.loadAcl}
+                  />
 
-                <DeployVersionDialog
-                  modelValue={detail.deployTarget.value !== null}
-                  record={detail.deployTarget.value}
-                  envPointers={detail.envPointers.value}
-                  loading={detail.deploying.value}
-                  onUpdate:modelValue={(value: boolean) => {
-                    if (!value) detail.closeDeployDialog();
-                  }}
-                  onConfirm={detail.deploy}
-                />
-              </div>
-            ),
+                  <SaveAsTemplateDialog
+                    v-model={detail.templateDialogVisible.value}
+                    pageId={pageId}
+                    pageName={detail.pageName.value}
+                    pageDescription={detail.meta.value?.description || ''}
+                  />
+
+                  <PublishDialog
+                    modelValue={detail.publishDialogVisible.value}
+                    version={detail.version.value}
+                    envPointers={detail.envPointers.value}
+                    loading={detail.publishing.value}
+                    onUpdate:modelValue={(value: boolean) => {
+                      detail.publishDialogVisible.value = value;
+                    }}
+                    onConfirm={detail.publish}
+                  />
+
+                  <DeployVersionDialog
+                    modelValue={detail.deployTarget.value !== null}
+                    record={detail.deployTarget.value}
+                    envPointers={detail.envPointers.value}
+                    loading={detail.deploying.value}
+                    onUpdate:modelValue={(value: boolean) => {
+                      if (!value) detail.closeDeployDialog();
+                    }}
+                    onConfirm={detail.deploy}
+                  />
+                </div>
+              ),
           }}
         />
       );

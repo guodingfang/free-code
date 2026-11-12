@@ -38,6 +38,8 @@ interface UseDocumentDetailOptions {
 export function useDocumentDetail(options: UseDocumentDetailOptions) {
   const loading = ref(false);
   const detail = ref<DocumentDetail | null>(null);
+  /** 详情接口回 1003：要显示「无权限查看」而不是「文档不存在」，两者对用户的下一步完全不同 */
+  const forbidden = ref(false);
   const activeSection = ref<DocumentSectionKey>('overview');
   const links = ref<LinkItem[]>([]);
   const linksLoading = ref(false);
@@ -212,6 +214,7 @@ export function useDocumentDetail(options: UseDocumentDetailOptions) {
   const loadDetail = async () => {
     if (!options.documentId()) return;
     loading.value = true;
+    forbidden.value = false;
     try {
       detail.value = await getDocumentDetailApi(options.documentId());
       versionState.page = 1;
@@ -220,8 +223,11 @@ export function useDocumentDetail(options: UseDocumentDetailOptions) {
       chunkState.version = detail.value?.currentVersion?.version;
       if (contentState.version == null) contentState.version = detail.value?.currentVersion?.version;
       await Promise.all([loadVersions(), loadChunks(), loadLinks(), loadSuggestions()]);
-    } catch {
-      /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
+    } catch (error) {
+      if (error instanceof ApiError && error.code === 1003) {
+        detail.value = null;
+        forbidden.value = true;
+      }
     } finally {
       loading.value = false;
     }
@@ -406,6 +412,7 @@ export function useDocumentDetail(options: UseDocumentDetailOptions) {
   return {
     loading,
     detail,
+    forbidden,
     activeSection,
     links,
     linksLoading,
