@@ -53,7 +53,7 @@ function toComponent(type: string, meta: CatalogMeta): HandbookComponent {
   };
 }
 
-/** 只收录「有 Schema 且有运行时组件」的类型：清单里未实现的条目（Modal / IFrame）自动跳过 */
+/** 只收录「有 Schema 且有运行时组件」的类型：清单里未实现的条目（IFrame）自动跳过 */
 const registeredTypes = Object.keys(configRegistry).filter((type) => Boolean(componentRegistry[type]));
 const registeredSet = new Set(registeredTypes);
 

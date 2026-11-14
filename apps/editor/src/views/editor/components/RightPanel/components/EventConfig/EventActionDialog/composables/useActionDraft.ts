@@ -7,7 +7,7 @@ import { usePageStore, useVariableStore } from '@free-code/store';
 import type { Action } from '@free-code/types';
 import { apiArgDefaultMode, apiArgsToRows, hasApiArgs, rowsToApiArgs } from '@/components/ApiArgsEditor';
 import type { ApiArgRow } from '@/components/ApiArgsEditor';
-import { ACTION_TYPES, MSG_TYPES, variableSchemaItem } from '../constants';
+import { ACTION_TYPES, MSG_TYPES, setVariableSchemaItem, variableSchemaItem } from '../constants';
 import { formatValue } from '../utils';
 
 /** 动作草稿表单（弹框壳与类型字段区共用） */
@@ -18,6 +18,8 @@ export interface ActionDraftApi {
     content: string;
     msgType: string;
     variablePaths: string[];
+    variablePath: string;
+    variableValue: string;
   };
   argsRows: Ref<ApiArgRow[]>;
   /** 当前所选接口的请求方法：决定参数行是否显示 query/body 归置 */
@@ -47,12 +49,16 @@ export function useActionDraft(options: ActionDraftOptions): ActionDraftApi {
     content: string;
     msgType: string;
     variablePaths: string[];
+    variablePath: string;
+    variableValue: string;
   }>({
     type: 'callApi',
     apiId: '',
     content: '',
     msgType: 'success',
     variablePaths: [],
+    variablePath: '',
+    variableValue: '',
   });
   const argsRows = ref<ApiArgRow[]>([]);
 
@@ -68,6 +74,13 @@ export function useActionDraft(options: ActionDraftOptions): ActionDraftApi {
       : params.path
         ? [String(params.path)]
         : [];
+    form.variablePath = Array.isArray(params.path) ? params.path.join('.') : String(params.path || '');
+    form.variableValue =
+      params.value === undefined || params.value === null
+        ? ''
+        : typeof params.value === 'string'
+          ? params.value
+          : JSON.stringify(params.value);
     argsRows.value = apiArgsToRows(
       { args: params.args, argModes: params.argModes, spreadArgs: params.spreadArgs },
       apiArgDefaultMode(apis.value[params.apiId]?.method),
@@ -117,6 +130,17 @@ export function useActionDraft(options: ActionDraftOptions): ActionDraftApi {
       // 控件用具名插槽覆盖为变量树（变量名为根、对象属性逐层展开，任一节点可选）
       list.push({ ...variableSchemaItem, required: true });
     }
+    if (form.type === 'setVariable') {
+      list.push(
+        { ...setVariableSchemaItem, required: true },
+        {
+          value: 'variableValue',
+          label: '变量值',
+          type: 'input',
+          props: { placeholder: 'true / false / 1 / 文本 / {{ vars.x }}' },
+        },
+      );
+    }
     return list;
   });
 
@@ -155,6 +179,16 @@ export function useActionDraft(options: ActionDraftOptions): ActionDraftApi {
         return;
       }
       options.onSaved({ type: 'resetVariable', params: { paths } });
+      options.onClose();
+      return;
+    }
+    if (form.type === 'setVariable') {
+      const path = form.variablePath.trim();
+      if (!path) {
+        ElMessage.warning('请选择要设置的变量');
+        return;
+      }
+      options.onSaved({ type: 'setVariable', params: { path, value: form.variableValue } });
       options.onClose();
       return;
     }

@@ -34,7 +34,6 @@ export const componentCatalog: ComponentCatalogGroup[] = [
     items: [
       { type: 'Tabs', name: '标签页' },
       { type: 'Button', name: '按钮' },
-      { type: 'Modal', name: '弹框', disabled: true },
       { type: 'FileUpload', name: '文件上传' },
       { type: 'List', name: 'List组件' },
       { type: 'Descriptions', name: '描述列表' },

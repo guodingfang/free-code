@@ -41,14 +41,32 @@ export default defineComponent({
       const entry = editorStore.selectElementMap;
       const meta = getComponentMeta(selected?.type);
       const isPage = !selected;
+      const overlay =
+        selected?.type === 'Overlay' ? (pageStore.overlays.find((item) => item.id === selected.id) ?? null) : null;
 
-      const name = isPage ? `页面 · ${pageStore.pageName || '未命名页面'}` : entry?.name || meta?.name || selected.type;
-      const typeCode = isPage ? 'Page' : selected.type;
-      const subtitle = isPage
-        ? '页面级配置（未选中组件）'
-        : `${meta?.categoryTitle || '组件'} · ${meta?.name || selected.type}`;
-      const icon = isPage ? FileText : meta?.icon || 'lucide:box';
-      const titleAttribute = isPage ? `页面 ID：${pageStore.pageId || '—'}` : `组件 ID：${selected.id}`;
+      const name = overlay
+        ? overlay.name
+        : isPage
+          ? `页面 · ${pageStore.pageName || '未命名页面'}`
+          : entry?.name || meta?.name || selected.type;
+      const typeCode = overlay ? (overlay.kind === 'drawer' ? 'Drawer' : 'Modal') : isPage ? 'Page' : selected.type;
+      const subtitle = overlay
+        ? `${overlay.kind === 'drawer' ? '抽屉层' : '弹框层'} · zIndex ${overlay.zIndex}`
+        : isPage
+          ? '页面级配置（未选中组件）'
+          : `${meta?.categoryTitle || '组件'} · ${meta?.name || selected.type}`;
+      const icon = overlay
+        ? overlay.kind === 'drawer'
+          ? 'lucide:panel-right-open'
+          : 'lucide:app-window'
+        : isPage
+          ? FileText
+          : meta?.icon || 'lucide:box';
+      const titleAttribute = overlay
+        ? `层 ID：${overlay.id}`
+        : isPage
+          ? `页面 ID：${pageStore.pageId || '—'}`
+          : `组件 ID：${selected.id}`;
 
       return (
         <div class={headerClass} title={titleAttribute}>
@@ -66,7 +84,7 @@ export default defineComponent({
           <span class={typeChipClass} title={typeCode}>
             {typeCode}
           </span>
-          {isPage ? null : (
+          {overlay || !selected ? null : (
             <ElTooltip content="取消选中" placement="bottom" showAfter={200}>
               <button type="button" class={closeClass} aria-label="取消选中" onClick={clearSelection}>
                 <X size={13} strokeWidth={2} />

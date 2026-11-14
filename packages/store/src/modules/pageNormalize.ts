@@ -2,7 +2,9 @@ import type {
   ApiDefinition,
   ComItemType,
   ComponentEntryType,
+  EventType,
   PageDictRef,
+  PageOverlay,
   PageVariable,
   SlotElements,
 } from '@free-code/types';
@@ -21,6 +23,7 @@ export interface NormalizedPageData {
   apis: Record<string, ApiDefinition>;
   elements: ComItemType[];
   elementsMap: Record<string, ComponentEntryType>;
+  overlays: PageOverlay[];
 }
 
 const MAX_TREE_DEPTH = 200;
@@ -60,19 +63,14 @@ function collectEntries(elementsMap: unknown): Map<string, RawRecord> {
     if (!isRecord(value)) return;
     const id = idOf(value) || key;
     if (!id) return;
-    // normalizeElementsMap 只收 string id；数字 id 在这里统一收成字符串
     entries.set(id, { ...value, id });
   });
   return entries;
 }
 
-/**
- * 页面数据入口归一：集合转数组、旧 children 树转 elements、旧 dataSource 转 api。
- * 只用于加载 / 粘贴边界，不要放进 setElements 这类运行时热路径。
- */
-export function normalizePageData(raw: unknown): NormalizedPageData {
-  const source = isRecord(raw) ? raw : {};
-  const entries = collectEntries(source.elementsMap);
+/** 一棵结构树（主页面 / 某个弹框层）的归一：集合转数组、旧 children 转 elements、剥离内嵌子树。 */
+function normalizeTree(rawElements: unknown, rawElementsMap: unknown) {
+  const entries = collectEntries(rawElementsMap);
   const placed = new Set<string>();
 
   const walk = (rawNode: unknown, parentId: string | undefined, depth: number): ComItemType | null => {
@@ -104,9 +102,7 @@ export function normalizePageData(raw: unknown): NormalizedPageData {
     }
 
     placed.add(id);
-    // map 已有条目优先；只有树节点内联了数据才回填，避免内联快照盖掉已落库配置
     if (!entries.has(id)) entries.set(id, { ...node, id });
-    // 条目上的 parentId 跟随实际挂载点，结构仍以 elements 树为准
     const storedEntry = entries.get(id);
     if (storedEntry) storedEntry.parentId = parentId;
 
@@ -135,16 +131,69 @@ export function normalizePageData(raw: unknown): NormalizedPageData {
     };
   };
 
-  const elements = asArray<unknown>(source.elements)
+  const elements = asArray<unknown>(rawElements)
     .map((root) => walk(root, undefined, 0))
     .filter((root): root is ComItemType => !!root);
+
+  return {
+    elements,
+    elementsMap: normalizeElementsMap(Object.fromEntries(entries)),
+  };
+}
+
+function normalizeOverlay(raw: unknown): PageOverlay | null {
+  if (!isRecord(raw)) return null;
+  const id = idOf(raw);
+  if (!id) {
+    console.warn('[PageNormalize] 跳过缺少 id 的弹框层');
+    return null;
+  }
+  const tree = normalizeTree(raw.elements, raw.elementsMap);
+  const config = isRecord(raw.config) ? raw.config : {};
+  const kind = raw.kind === 'drawer' ? 'drawer' : 'modal';
+  return {
+    id,
+    kind,
+    name: String(raw.name || raw.title || id),
+    title: String(raw.title || raw.name || (kind === 'drawer' ? '抽屉' : '弹窗')),
+    visibleVar: typeof raw.visibleVar === 'string' ? raw.visibleVar : '',
+    zIndex: Number.isFinite(Number(raw.zIndex)) ? Number(raw.zIndex) : 2000,
+    width: typeof raw.width === 'string' ? raw.width : undefined,
+    height: typeof raw.height === 'string' ? raw.height : undefined,
+    direction: ['rtl', 'ltr', 'ttb', 'btt'].includes(raw.direction) ? raw.direction : undefined,
+    elements: tree.elements,
+    elementsMap: tree.elementsMap,
+    config: {
+      events: asArray<EventType>(config.events),
+      closeOnClickModal: config.closeOnClickModal,
+      closeOnPressEscape: config.closeOnPressEscape,
+      destroyOnClose: config.destroyOnClose,
+      showFooter: config.showFooter,
+      confirmText: config.confirmText,
+      cancelText: config.cancelText,
+      closeOnConfirm: config.closeOnConfirm,
+    },
+  };
+}
+
+/**
+ * 页面数据入口归一：集合转数组、旧 children 树转 elements、旧 dataSource 转 api。
+ * 主页面和每个弹框层分别走同一套树归一。
+ */
+export function normalizePageData(raw: unknown): NormalizedPageData {
+  const source = isRecord(raw) ? raw : {};
+  const main = normalizeTree(source.elements, source.elementsMap);
+  const overlays = asArray<RawRecord>(source.overlays)
+    .map((overlay) => normalizeOverlay(overlay))
+    .filter((overlay): overlay is PageOverlay => !!overlay);
 
   return {
     events: asArray<PageEventItem>(source.events),
     variables: asArray<PageVariable>(source.variables),
     dicts: asArray<PageDictRef>(source.dicts),
     apis: normalizeApiDefinitions(source.apis),
-    elements,
-    elementsMap: normalizeElementsMap(Object.fromEntries(entries)),
+    elements: main.elements,
+    elementsMap: main.elementsMap,
+    overlays,
   };
 }

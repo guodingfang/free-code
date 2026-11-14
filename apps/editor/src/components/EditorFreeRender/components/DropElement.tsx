@@ -37,7 +37,9 @@ const DropElement = defineComponent({
     const editorStore = useEditorStore();
     const dataStore = useDataStore();
     const dictStore = useDictStore();
-    const elementMap = computed(() => pageStore.elementsMap[props.element.id]);
+    const elementMap = computed(
+      () => (editorStore.isPreview ? pageStore.mainElementsMap : pageStore.elementsMap)[props.element.id],
+    );
     // 组件与 Schema 都从注册表取：组件是异步 loader（vxe / echarts 等只在真的渲染时才下载），
     // Schema 是纯数据（同步，来自 configRegistry）。不要再 `import * as Components`。
     const Component: any = resolveComponent(props.element.type);

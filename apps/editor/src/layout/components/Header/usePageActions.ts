@@ -72,7 +72,7 @@ export const usePageActions = () => {
     if (!pageId || saving.value) return;
     saving.value = true;
     try {
-      const schema = JSON.parse(JSON.stringify(toRaw(pageStore.$state)));
+      const schema = JSON.parse(JSON.stringify(toRaw(pageStore.buildPageSnapshot())));
       // moduleName 来自 modules/detail 的只读展示字段，不写回页面 JSON：
       // 落库只会有模块改名后留下的旧名字。
       delete schema.moduleName;

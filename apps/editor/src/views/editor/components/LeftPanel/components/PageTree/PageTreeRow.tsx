@@ -20,7 +20,7 @@ const PageTreeRow = defineComponent({
     const pageStore = usePageStore();
     const editorStore = useEditorStore();
 
-    const isRoot = computed(() => props.data.id === pageStore.pageId);
+    const isRoot = computed(() => props.data.id === (pageStore.activeLayerId || pageStore.pageId));
     const isVirtual = computed(() => Boolean(props.data._virtual));
     /** 根节点与虚拟分组不是真实组件：不可改名、不可操作 */
     const interactive = computed(() => !isRoot.value && !isVirtual.value);
@@ -95,7 +95,8 @@ const PageTreeRow = defineComponent({
       editorStore.removeElement(props.data.id);
       // 选中的可能是被删节点本身，也可能在它的子树里：表里查不到就说明已经跟着一起删了
       const selectedId = editorStore.selectedElement?.id;
-      if (selectedId && !pageStore.elementsMap[selectedId]) editorStore.setSelectedElement(null);
+      if (selectedId && editorStore.selectedElement?.type !== 'Overlay' && !pageStore.elementsMap[selectedId])
+        editorStore.setSelectedElement(null);
     };
 
     /** 工具条 / 输入框吞掉会冒泡到树节点上的事件 */

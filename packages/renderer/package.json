@@ -6,7 +6,8 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
-    "./runtime": "./src/runtime/index.ts"
+    "./runtime": "./src/runtime/index.ts",
+    "./overlay-host": "./src/OverlayHost.tsx"
   },
   "scripts": {
     "typecheck": "vue-tsc --noEmit",
@@ -20,7 +21,9 @@
     "@free-code/plugins": "workspace:*",
     "@free-code/types": "workspace:*",
     "@free-code/ui": "workspace:*",
-    "@free-code/utils": "workspace:*"
+    "@free-code/utils": "workspace:*",
+    "element-plus": "catalog:",
+    "lodash-es": "catalog:"
   },
   "peerDependencies": {
     "vue": "catalog:"

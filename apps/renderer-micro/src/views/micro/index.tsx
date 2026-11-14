@@ -107,6 +107,7 @@ export default defineComponent({
         <RendererRoot
           elements={page.elements}
           elementsMap={page.elementsMap}
+          overlays={page.overlays || []}
           apis={page.apis}
           variables={page.variables}
           dicts={page.dicts}

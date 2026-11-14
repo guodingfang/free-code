@@ -4,6 +4,7 @@ import type {
   ComponentEntryType,
   ApiDefinition,
   ModuleItem,
+  PageOverlay,
   PageVariable,
   PageDictRef,
   PageConfigProps,
@@ -15,6 +16,7 @@ import type { ComponentLoader, ComponentConfig } from '@free-code/components/cor
 import { ThemeProvider } from '@free-code/ui/src/Themes/ThemeProvider';
 import { usePageStore, useDictStore } from '@free-code/store';
 import { useRuntimeSort } from './runtime-sort/useRuntimeSort';
+import OverlayHost from './OverlayHost';
 
 // 关闭的页面不加载抽屉：入口只有开启排序的页面才需要
 const RuntimeSortDock = defineAsyncComponent(() => import('./runtime-sort/RuntimeSortDock'));
@@ -23,6 +25,7 @@ export default defineComponent({
   props: {
     elements: { type: Array as PropType<ComItemType[]>, default: () => [] },
     elementsMap: { type: Object as PropType<Record<string, ComponentEntryType>>, default: () => ({}) },
+    overlays: { type: Array as PropType<PageOverlay[]>, default: () => [] },
     registry: {
       type: Object as PropType<
         Partial<{ components: Record<string, ComponentLoader>; configs: Record<string, ComponentConfig> }>
@@ -80,6 +83,12 @@ export default defineComponent({
       pageStore.setElements(runtimeSort.layoutElements.value, runtimeSort.layoutElementsMap.value);
     });
 
+    const renderThemeScope = (styleSetId: string, content: any, key: any) => (
+      <ThemeProvider key={key} styleSetIds={[styleSetId]}>
+        {content}
+      </ThemeProvider>
+    );
+
     return () => (
       <ThemeProvider
         mode={props.mode}
@@ -93,11 +102,13 @@ export default defineComponent({
           elementsMap={runtimeSort.layoutElementsMap.value}
           registry={props.registry}
           effectsEnabled={props.effectsEnabled}
-          renderThemeScope={(styleSetId, content, key) => (
-            <ThemeProvider key={key} styleSetIds={[styleSetId]}>
-              {content}
-            </ThemeProvider>
-          )}
+          renderThemeScope={renderThemeScope}
+        />
+        <OverlayHost
+          overlays={props.overlays}
+          registry={props.registry}
+          effectsEnabled={props.effectsEnabled}
+          renderThemeScope={renderThemeScope}
         />
         {runtimeSort.enabled.value && runtimeSort.outline.value.hasSortableList ? (
           <RuntimeSortDock

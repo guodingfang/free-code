@@ -33,6 +33,7 @@ describe('collection normalization', () => {
       apis: {},
       elements: [],
       elementsMap: {},
+      overlays: [],
     });
   });
 });

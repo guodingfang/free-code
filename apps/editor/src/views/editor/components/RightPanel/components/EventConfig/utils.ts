@@ -8,6 +8,12 @@ export function actionSummary(action: any, apiNameOf?: (apiId: string) => string
     const shown = paths.slice(0, 3).join('、');
     return `重置变量 · ${shown}${paths.length > 3 ? ` 等 ${paths.length} 项` : ''}`;
   }
+  if (action?.type === 'setVariable') {
+    const path = Array.isArray(params.path) ? params.path.join('.') : String(params.path || '');
+    if (!path) return '设置变量 · (未选变量)';
+    const value = params.value === undefined || params.value === null ? '' : String(params.value);
+    return `设置变量 · ${path} = ${value || '(空)'}`;
+  }
   const apiId = params.apiId ? String(params.apiId) : '';
   const label = (apiId && apiNameOf?.(apiId)) || apiId || '(未选数据源)';
   return `${action?.type === 'refresh' ? '刷新接口' : '调用接口'} · ${label}`;

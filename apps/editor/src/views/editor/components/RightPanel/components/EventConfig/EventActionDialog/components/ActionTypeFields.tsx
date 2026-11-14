@@ -4,7 +4,7 @@ import { FormList } from '@free-code/ui/Form';
 import FieldNameSelect from '@/components/CustomRenderers/FieldNameSelect';
 import ApiArgsEditor from '@/components/ApiArgsEditor';
 import type { ApiArgRow } from '@/components/ApiArgsEditor';
-import { variableSchemaItem } from '../constants';
+import { variableSchemaItem, setVariableSchemaItem } from '../constants';
 import { hintClass } from '../styles';
 import type { ActionDraftApi } from '../composables/useActionDraft';
 
@@ -31,6 +31,7 @@ export default defineComponent({
                 />
               ),
               variablePaths: () => <FieldNameSelect formData={api.form} item={variableSchemaItem} inline />,
+              variablePath: () => <FieldNameSelect formData={api.form} item={setVariableSchemaItem} inline />,
             }}
           />
           {api.form.type === 'callApi' ? (
@@ -53,6 +54,12 @@ export default defineComponent({
               {api.resetPreviewLines.value.length > 6 ? (
                 <div class="mt-1">…共 {api.resetPreviewLines.value.length} 项</div>
               ) : null}
+            </div>
+          ) : null}
+          {api.form.type === 'setVariable' ? (
+            <div class={hintClass}>
+              写入页面变量。值支持 true / false / 数字 / 文本；填 <code>{'{{ vars.x }}'}</code>{' '}
+              这类表达式会先求值。Modal / Drawer 的打开、关闭通常就是设置对应变量。
             </div>
           ) : null}
         </div>

@@ -65,10 +65,14 @@ export default defineComponent({
     const editorStore = useEditorStore();
     const treeRef = ref<any>(null);
 
+    const rootId = computed(() => pageStore.activeLayerId || pageStore.pageId);
+    const activeOverlay = computed(
+      () => pageStore.overlays.find((overlay) => overlay.id === pageStore.activeLayerId) ?? null,
+    );
     const treeData = computed<TreeRowData[]>(() => {
       const root = {
-        id: pageStore.pageId,
-        name: `页面【${pageStore.pageName}】`,
+        id: rootId.value,
+        name: activeOverlay.value ? `弹层【${activeOverlay.value.name}】` : `页面【${pageStore.pageName}】`,
         type: 'Page',
         elements: pageStore.elements,
       } as ComItemType;
@@ -161,7 +165,7 @@ export default defineComponent({
 
     const allowDrag = (node: Node) => {
       const data = node.data as TreeRowData;
-      return !data._virtual && data.id !== pageStore.pageId;
+      return !data._virtual && data.id !== rootId.value;
     };
 
     const allowDrop = (draggingNode: Node, dropNode: Node, type: 'prev' | 'inner' | 'next') => {
@@ -175,13 +179,13 @@ export default defineComponent({
         if (!hostId) return false;
         // 页面根节点不在 elements 里，`moveNode(…, pageId, 'inner')` 会空转，
         // 而 ElTree 已经改了自己的内部树 —— 必须在这里拦住，否则两边状态会分叉
-        if (!dropData._virtual && dropData.id === pageStore.pageId) return false;
+        if (!dropData._virtual && dropData.id === rootId.value) return false;
         if (draggingSubtree.has(hostId)) return false;
         return dropData._virtual ? true : CONTAINER_TYPES.has(dropData.type);
       }
 
       // before / after：根节点与虚拟分组都不接受（分组 id 是合成的，传给 moveNode 会丢节点）
-      if (dropData._virtual || dropData.id === pageStore.pageId) return false;
+      if (dropData._virtual || dropData.id === rootId.value) return false;
       return !draggingSubtree.has(dropData.id);
     };
 
@@ -212,7 +216,7 @@ export default defineComponent({
       }
     };
 
-    const currentKey = computed(() => editorStore.selectedElement?.id || pageStore.pageId);
+    const currentKey = computed(() => editorStore.selectedElement?.id || rootId.value);
 
     // 画布选中 → 大纲高亮，并把祖先（含虚拟分组）展开
     watch(
@@ -225,12 +229,12 @@ export default defineComponent({
 
     // 每次页面数据变化，ElTree 都会重建内部 Node：展开态与选中项都要按 key 重新落回去，
     // 搜索中的过滤态也一样（否则改一处结构，搜索结果就全放出来了）。
-    let lastPageId = pageStore.pageId;
+    let lastPageId = rootId.value;
     watch(treeData, async () => {
       await nextTick();
       // 换页面时旧 key 全部失效：重新按「全展开」初始化
-      const pageChanged = lastPageId !== pageStore.pageId;
-      lastPageId = pageStore.pageId;
+      const pageChanged = lastPageId !== rootId.value;
+      lastPageId = rootId.value;
       if (pageChanged) {
         expansionReady = false;
         expandedKeys.value = [];
@@ -254,7 +258,7 @@ export default defineComponent({
         return;
       }
 
-      if (data.id === pageStore.pageId) {
+      if (data.id === rootId.value) {
         editorStore.setSelectedElement(null);
         return;
       }

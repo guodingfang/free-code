@@ -9,4 +9,5 @@ export const LEFT_PANEL_TABS = {
   settings: '13',
   variables: '15',
   dicts: '16',
+  layers: '17',
 } as const;

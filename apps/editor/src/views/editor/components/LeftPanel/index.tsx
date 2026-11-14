@@ -1,11 +1,20 @@
 import { computed, defineComponent, ref } from 'vue';
 import { ElMessage } from 'element-plus';
-import { SetUp, DataAnalysis, MessageBox, Link, Operation, Coin, Setting } from '@element-plus/icons-vue';
+import { SetUp, DataAnalysis, MessageBox, Link, Operation, Coin, Setting, Files } from '@element-plus/icons-vue';
 import { PanelLeftClose, RefreshCw, BookOpen } from '@free-code/icons';
 import { IconButton, PanelHeader } from '@free-code/ui';
 import { Tabs, TabPaneProps } from '@free-code/ui/src/Tabs';
 import { useEditorStore, usePageStore } from '@free-code/store';
-import { ElementStore, PageTree, PageData, PageInterface, PageVar, PageDicts, PageSetting } from './components';
+import {
+  ElementStore,
+  PageTree,
+  PageData,
+  PageInterface,
+  PageVar,
+  PageDicts,
+  PageSetting,
+  PageLayers,
+} from './components';
 import { cn } from '@/utils/cn';
 import { LEFT_PANEL_TABS } from '@/config/leftPanel';
 import { HANDBOOK_URL } from '@/config/appUrls';
@@ -23,6 +32,7 @@ export default defineComponent({
     const tabList: TabPaneProps[] = [
       { label: '组件仓库', lazy: true, name: LEFT_PANEL_TABS.elements, icon: SetUp, component: ElementStore },
       { label: '页面大纲', lazy: true, name: LEFT_PANEL_TABS.outline, icon: DataAnalysis, component: PageTree },
+      { label: '页面层', lazy: true, name: LEFT_PANEL_TABS.layers, icon: Files, component: PageLayers },
       { label: '页面JSON', lazy: true, name: LEFT_PANEL_TABS.pageJson, icon: MessageBox, component: PageData },
       { label: '页面接口', lazy: true, name: LEFT_PANEL_TABS.interfaces, icon: Link, component: PageInterface },
       { label: '页面变量', lazy: true, name: LEFT_PANEL_TABS.variables, icon: Operation, component: PageVar },

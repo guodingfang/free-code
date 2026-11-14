@@ -1,5 +1,6 @@
 import { defineComponent, ref, computed, nextTick, onMounted, onBeforeUnmount, watch, PropType } from 'vue';
 import EditorFreeRender from '@/components/EditorFreeRender';
+import OverlayHost from '@free-code/renderer/overlay-host';
 import { Tool, ToolBar } from './components';
 import { debounce } from 'lodash-es';
 import { useEditorStore, usePageStore } from '@free-code/store';
@@ -138,7 +139,10 @@ export default defineComponent({
         });
         hoverTarget.value = null;
       } else {
-        editorStore.setSelectedElement(null);
+        // 弹框层是独立编辑对象：点画布空白回到该层设置，而不是主页面
+        editorStore.setSelectedElement(
+          pageStore.activeLayerId ? { id: pageStore.activeLayerId, type: 'Overlay' } : null,
+        );
       }
     };
 
@@ -215,8 +219,12 @@ export default defineComponent({
                 >
                   <div class="flex flex-col w-full min-h-full mx-auto" style={pageStore.config.style}>
                     {/* EditorFreeRender 多根渲染，class 会被 Vue 丢弃；要撑满请包一层单根 div */}
-                    <EditorFreeRender key={editorStore.runtimeSelfCheckRevision} elements={pageStore.elements || []} />
+                    <EditorFreeRender
+                      key={editorStore.runtimeSelfCheckRevision}
+                      elements={(editorStore.isPreview ? pageStore.mainElements : pageStore.elements) || []}
+                    />
                   </div>
+                  {editorStore.isPreview ? <OverlayHost overlays={pageStore.overlays} /> : null}
                 </ThemeProvider>
               </div>
             </div>

@@ -12,6 +12,22 @@ export interface EventContext {
   silent?: boolean;
 }
 
+/** 把动作里手填的 `true / false / null / 数字 / JSON` 还原成对应类型；普通文本原样保留。 */
+function parseVariableValue(value: any): any {
+  if (typeof value !== 'string') return value;
+  const text = value.trim();
+  if (!text) return '';
+  if (text === 'true') return true;
+  if (text === 'false') return false;
+  if (text === 'null') return null;
+  if (/^-?\d+(\.\d+)?$/.test(text)) return Number(text);
+  try {
+    return JSON.parse(text);
+  } catch {
+    return value;
+  }
+}
+
 /** 动作执行器：type → 执行函数（params 已做表达式求值） */
 const executors: Record<string, (payload: any, context: EventContext) => void | Promise<void>> = {
   // 调用数据源（强制加载并传参），共享 states 更新会驱动绑定同一 apiId 的组件重渲染
@@ -35,6 +51,12 @@ const executors: Record<string, (payload: any, context: EventContext) => void | 
   resetVariable: (payload) => {
     const paths = Array.isArray(payload.paths) ? payload.paths : payload.path ? [payload.path] : [];
     useVariableStore().resetPaths(paths);
+  },
+  // 写页面变量：Modal / Drawer 的可见性、表单联动都靠它驱动
+  setVariable: (payload) => {
+    const path = Array.isArray(payload.path) ? payload.path : String(payload.path || '').trim();
+    if (!path || (Array.isArray(path) && !path.length)) return;
+    useVariableStore().setValue(path, parseVariableValue(payload.value));
   },
 };
 

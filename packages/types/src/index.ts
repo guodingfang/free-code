@@ -117,7 +117,7 @@ export interface ApiConfig {
   };
 }
 
-export type ActionType = 'callApi' | 'refresh' | 'message' | 'resetVariable';
+export type ActionType = 'callApi' | 'refresh' | 'message' | 'resetVariable' | 'setVariable';
 
 /** 按顺序执行；continueOnError 控制异常是否中断 */
 export interface Action {
@@ -147,6 +147,13 @@ export interface CallApiParams extends ApiArgs {
 export interface ResetVariableParams {
   /** 变量完整路径：`a.b` 只重置该属性，祖先与后代同选时忽略后代。 */
   paths: string[];
+}
+
+export interface SetVariableParams {
+  /** 变量完整路径；数组按路径写入，如 ['searchParams', 'size'] */
+  path: string | string[];
+  /** 运行时按表达式求值后的新值 */
+  value: any;
 }
 
 export interface EventType<T = Action> {
@@ -737,6 +744,46 @@ export interface PageModuleInfo {
   interceptors?: RequestInterceptors;
 }
 
+/** 弹框 / 抽屉层的固定生命周期事件 */
+export const PAGE_OVERLAY_EVENTS = [
+  { value: 'onOpen', name: '打开事件' },
+  { value: 'onClose', name: '关闭事件' },
+  { value: 'onConfirm', name: '确认事件' },
+  { value: 'onCancel', name: '取消事件' },
+] as const;
+
+export type PageOverlayKind = 'modal' | 'drawer';
+
+export interface PageOverlayConfig {
+  /** 弹框层事件动作；由编辑器事件面板直接读写 */
+  events: EventType[];
+  closeOnClickModal?: boolean;
+  closeOnPressEscape?: boolean;
+  destroyOnClose?: boolean;
+  showFooter?: boolean;
+  confirmText?: string;
+  cancelText?: string;
+  closeOnConfirm?: boolean;
+}
+
+/** 页面里的独立弹框/抽屉层；和主页面 elements 平级，不占页面布局。 */
+export interface PageOverlay {
+  id: string;
+  kind: PageOverlayKind;
+  /** 编辑器里的层名称，如「新增客户」 */
+  name: string;
+  title: string;
+  /** 自动创建的页面变量路径；true 打开，false 关闭 */
+  visibleVar: string;
+  zIndex: number;
+  width?: string;
+  height?: string;
+  direction?: 'rtl' | 'ltr' | 'ttb' | 'btt';
+  elements: ComItemType[];
+  elementsMap: Record<string, ComponentEntryType>;
+  config: PageOverlayConfig;
+}
+
 export interface PageSchema {
   pageId: string;
   pageName: string;
@@ -757,6 +804,8 @@ export interface PageSchema {
   styleSetIds?: string[];
   elements: ComItemType[];
   elementsMap: Record<string, ComponentEntryType>;
+  /** 独立弹框 / 抽屉层；缺省视为没有 */
+  overlays?: PageOverlay[];
 }
 
 /** 没有 schema：后端 PageVersionVO 只返回快照元信息，历史内容不在此接口。 */

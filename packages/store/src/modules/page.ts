@@ -3,9 +3,13 @@ import {
   ComponentEntryType,
   ApiDefinition,
   ComItemType,
+  PageOverlay,
+  PageOverlayConfig,
+  PageOverlayKind,
   PageVariable,
   PageConfigProps,
   PageDictRef,
+  PAGE_OVERLAY_EVENTS,
   createDefaultPageConfig,
   resolvePageConfig,
 } from '@free-code/types';
@@ -21,6 +25,7 @@ import { cloneDeep } from 'lodash-es';
 import { shallowRef } from 'vue';
 import type { CSSProperties } from 'vue';
 import { asArray, normalizeApiDefinitions } from '@free-code/utils/apiNormalize';
+import { createId } from '@free-code/utils';
 import { storeRequestClient } from '../request';
 import { normalizePageData } from './pageNormalize';
 import { useDataStore } from './data';
@@ -44,6 +49,13 @@ export interface PageState {
   styleSetIds?: string[];
   elements: ComItemType[];
   elementsMap: { [key: string]: ComponentEntryType };
+  /** 主页面结构（编辑器切到弹框层时 elements 只是当前层的镜像） */
+  mainElements: ComItemType[];
+  mainElementsMap: { [key: string]: ComponentEntryType };
+  /** 独立弹框 / 抽屉层 */
+  overlays: PageOverlay[];
+  /** 编辑器当前层：null = 主页面 */
+  activeLayerId: string | null;
 }
 
 /** 本页写入 dictStore 的本地/快照字典 key；不能进 state（换页时据此清理，避免残留） */
@@ -85,6 +97,10 @@ export const usePageStore = defineStore('page', {
       styleSetIds: undefined,
       elements: [],
       elementsMap: {},
+      mainElements: [],
+      mainElementsMap: {},
+      overlays: [],
+      activeLayerId: null,
     };
   },
   getters: {
@@ -97,8 +113,130 @@ export const usePageStore = defineStore('page', {
   actions: {
     /** 运行时同步结构：不解析引用、不播种变量、不排队；传引用而非拷贝，组件写回才能带动上游。 */
     setElements(elements: ComItemType[], elementsMap: { [key: string]: ComponentEntryType }) {
-      this.elements = elements;
-      this.elementsMap = elementsMap;
+      this.mainElements = elements;
+      this.mainElementsMap = elementsMap;
+      if (!this.activeLayerId) {
+        this.elements = elements;
+        this.elementsMap = elementsMap;
+      }
+    },
+
+    /** 把当前层写回它的归属（主页面或 overlay），切层/保存前必须调用 */
+    syncActiveLayer() {
+      if (this.activeLayerId) {
+        const overlay = this.overlays.find((item) => item.id === this.activeLayerId);
+        if (overlay) {
+          overlay.elements = this.elements;
+          overlay.elementsMap = this.elementsMap;
+          return;
+        }
+      }
+      this.mainElements = this.elements;
+      this.mainElementsMap = this.elementsMap;
+    },
+
+    /** 编辑器层切换：null = 主页面；画布和页面树都读 elements 镜像 */
+    switchLayer(layerId: string | null) {
+      this.syncActiveLayer();
+      const overlay = layerId ? this.overlays.find((item) => item.id === layerId) : null;
+      this.activeLayerId = overlay ? overlay.id : null;
+      if (overlay) {
+        this.elements = overlay.elements;
+        this.elementsMap = overlay.elementsMap;
+      } else {
+        this.elements = this.mainElements;
+        this.elementsMap = this.mainElementsMap;
+      }
+    },
+
+    /** 叠加根条目：让现有事件面板把 overlay.config.events 当成一个组件的 events 来编辑 */
+    overlayEntry(id: string): Record<string, any> | null {
+      const overlay = this.overlays.find((item) => item.id === id);
+      if (!overlay) return null;
+      return {
+        id: overlay.id,
+        type: 'Overlay',
+        name: overlay.name,
+        config: overlay.config,
+        events: PAGE_OVERLAY_EVENTS,
+      };
+    },
+
+    createOverlay(kind: PageOverlayKind): PageOverlay {
+      this.syncActiveLayer();
+      const sequence = this.overlays.length + 1;
+      const label = kind === 'drawer' ? '抽屉' : '弹框';
+      const name = `${label} ${sequence}`;
+      let variableIndex = sequence;
+      let visibleVar = `overlay_${variableIndex}_visible`;
+      while ((this.variables || []).some((variable) => variable.name === visibleVar)) {
+        variableIndex += 1;
+        visibleVar = `overlay_${variableIndex}_visible`;
+      }
+      const overlay: PageOverlay = {
+        id: createId('overlay'),
+        kind,
+        name,
+        title: name,
+        visibleVar,
+        zIndex: 2000 + sequence,
+        elements: [],
+        elementsMap: {},
+        config: {
+          events: [],
+          closeOnClickModal: false,
+          closeOnPressEscape: true,
+          destroyOnClose: false,
+          showFooter: true,
+          confirmText: '确定',
+          cancelText: '取消',
+          closeOnConfirm: true,
+        },
+      };
+      this.overlays.push(overlay);
+      this.upsertVariable({
+        name: visibleVar,
+        defaultValue: false,
+        type: 'boolean',
+        description: `${name}可见变量（弹框内置）`,
+      });
+      this.switchLayer(overlay.id);
+      return overlay;
+    },
+
+    updateOverlay(id: string, patch: Omit<Partial<PageOverlay>, 'config'> & { config?: Partial<PageOverlayConfig> }) {
+      const overlay = this.overlays.find((item) => item.id === id);
+      if (!overlay) return;
+      const { config, ...rest } = patch;
+      Object.assign(overlay, rest);
+      if (config) overlay.config = { ...overlay.config, ...config };
+    },
+
+    removeOverlay(id: string) {
+      const removed = this.overlays.find((overlay) => overlay.id === id);
+      if (this.activeLayerId === id) {
+        this.switchLayer(null);
+      } else {
+        this.syncActiveLayer();
+      }
+      this.overlays = this.overlays.filter((overlay) => overlay.id !== id);
+      // 内置可见变量没有其它层共用时一并删除；页面动作若仍引用它会失去目标，删除前会提示层删除确认
+      if (removed?.visibleVar && !this.overlays.some((overlay) => overlay.visibleVar === removed.visibleVar)) {
+        this.removeVariable(removed.visibleVar);
+      }
+    },
+
+    /** 保存真值：主页面 + overlays；编辑镜像/mainElements 等运行时字段不落库 */
+    buildPageSnapshot(): Record<string, any> {
+      this.syncActiveLayer();
+      const state = this.$state as unknown as Record<string, any>;
+      const { mainElements, mainElementsMap, activeLayerId, elements, elementsMap, ...rest } = state;
+      return {
+        ...rest,
+        elements: this.mainElements,
+        elementsMap: this.mainElementsMap,
+        overlays: this.overlays,
+      };
     },
 
     setPageData(data: any) {
@@ -134,9 +272,13 @@ export const usePageStore = defineStore('page', {
       });
       // 三态保留：undefined 跟随模块，[] 显式不使用
       this.styleSetIds = Array.isArray(data.styleSetIds) ? data.styleSetIds.map(String) : undefined;
-      this.elements = normalized.elements;
+      this.mainElements = normalized.elements;
       // 存量条目内嵌整棵子树，加载时剥离一次：结构唯一来源是 elements 树，首次保存即落库为扁平结构。
-      this.elementsMap = normalized.elementsMap;
+      this.mainElementsMap = normalized.elementsMap;
+      this.overlays = normalized.overlays;
+      this.activeLayerId = null;
+      this.elements = this.mainElements;
+      this.elementsMap = this.mainElementsMap;
       // 顺序有讲究：先请求配置 / 变量，再同步数据源；队列发请求时才读它们，反之首屏会用上一个页面的配置。
       // RendererRoot 同序，运行时与编辑器必须一致。
       useDataStore().setRequestConfig(this.config?.props || {});
