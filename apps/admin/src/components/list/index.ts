@@ -2,7 +2,7 @@ export { default as ListPanel } from './ListPanel';
 export { default as ListPage } from './ListPage';
 export { default as ListTable } from './ListTable';
 export { default as ListFilters } from './ListFilters';
-export type { ListFilterField, ListFilterOption } from './ListFilters';
+export type { ListFilterField, ListFilterOption, ListFilterOptionGroup } from './ListFilters';
 export type { ListPagination } from './ListTable';
 export { useListQuery } from './useListQuery';
 export type { ListQueryState, ListQueryResult, UseListQueryOptions } from './useListQuery';

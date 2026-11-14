@@ -352,6 +352,55 @@ export const jobColumns: ITableColumn[] = [
   { field: 'action', title: '操作', width: 80, fixed: 'right', slots: { default: 'action' } },
 ];
 
+export const TASK_TYPE_LABEL: Record<string, string> = {
+  document_import: '文档导入',
+  document_reindex: '文档重建',
+  embedding_rebuild: '向量重建',
+  page_index_rebuild: '页面索引重建',
+};
+
+/** 颜色按后端约定：蓝 / 橙 / 绿 / 红 / 灰 */
+export const TASK_STATUS_LABEL: Record<string, string> = {
+  queued: '排队中',
+  running: '运行中',
+  succeeded: '成功',
+  failed: '失败',
+  cancelled: '已取消',
+};
+
+export const TASK_STATUS_TAG: Record<string, TagType> = {
+  queued: 'primary',
+  running: 'warning',
+  succeeded: 'success',
+  failed: 'danger',
+  cancelled: 'info',
+};
+
+export const TASK_STAGE_LABEL: Record<string, string> = {
+  importing: '导入中',
+  reindexing: '重建中',
+  embedding: '向量化',
+  indexing: '索引中',
+  finalizing: '收尾',
+  done: '完成',
+};
+
+export const TASK_STATUS_OPTIONS = Object.entries(TASK_STATUS_LABEL).map(([value, label]) => ({ value, label }));
+export const TASK_TYPE_OPTIONS = Object.entries(TASK_TYPE_LABEL).map(([value, label]) => ({ value, label }));
+
+export const taskColumns: ITableColumn[] = [
+  { field: 'taskType', title: '任务', minWidth: 230, align: 'left', slots: { default: 'taskType' } },
+  { field: 'bizId', title: '业务 ID', minWidth: 170, align: 'left', slots: { default: 'bizId' } },
+  { field: 'status', title: '状态', width: 96, slots: { default: 'status' } },
+  { field: 'progress', title: '进度', width: 160, slots: { default: 'progress' } },
+  { field: 'stage', title: '阶段', width: 88, slots: { default: 'stage' } },
+  { field: 'attempts', title: '尝试', width: 72, align: 'right', slots: { default: 'attempts' } },
+  { field: 'operator', title: '操作人', width: 100, slots: { default: 'operator' } },
+  { field: 'createdAt', title: '创建时间', minWidth: 130, slots: { default: 'createdAt' } },
+  { field: 'updatedAt', title: '更新时间', minWidth: 130, slots: { default: 'updatedAt' } },
+  { field: 'action', title: '操作', width: 140, fixed: 'right', slots: { default: 'action' } },
+];
+
 /** 文档 ACL 只有两档：edit 同时包含查看（见 P2 权限改动清单 3.1） */
 export const DOCUMENT_ACL_OPTIONS: AclPermissionOption[] = [
   { value: 'view', label: '查看', tag: 'info' },

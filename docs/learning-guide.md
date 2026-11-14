@@ -505,16 +505,12 @@ EP / vxe / Tailwind / 业务组件全部取同一组 CSS 变量。
 5. `apps/editor/src/views/editor/index.tsx` 与 `RightPanel/components/common/` —— 编辑器怎么组织面板。
 6. 配 `docs/` 下专题文档按需查阅（见下表）。
 
-| 想搞清楚                     | 看哪份                                 |
-| ---------------------------- | -------------------------------------- |
-| 当前代码全景与风险           | `docs/项目全景梳理.md`                 |
-| 质量门禁、测试布局、注释规范 | `docs/quality-and-testing.md`          |
-| AI 流式契约与场景            | `docs/AI前端对接文档.md`               |
-| 结构脚本语法                 | `docs/structure-script.md`             |
-| 自动加载与请求参数           | `docs/datasource-autoload-params.md`   |
-| 接口写变量的规则             | `docs/api-variable-writes.md`          |
-| 组件注册表落库               | `docs/component-registry-db.md`        |
-| 样式集与设计 token           | `docs/style-sets-and-design-tokens.md` |
-| 编辑器启动与后端引导         | `docs/editor-bootstrap-backend.md`     |
-| AI 后端待办与场景开通        | `docs/AI后端需求与场景开通清单.md`     |
-| 新能源陕西样式集             | `docs/style-set-new-energy-shaanxi.md` |
+| 想搞清楚                     | 看哪份                                   |
+| ---------------------------- | ---------------------------------------- |
+| 当前代码全景与风险           | `docs/项目全景梳理.md`                   |
+| 质量门禁、测试布局、注释规范 | `docs/quality-and-testing.md`            |
+| 后端契约、权限、多环境、AI   | `docs/对接与设计参考.md` §1              |
+| 结构脚本 / 自动加载 / 写变量 | `docs/对接与设计参考.md` §2.5–§2.7       |
+| 样式集与设计 token、子应用   | `docs/对接与设计参考.md` §2.1–§2.3       |
+| 组件注册表 / 模板与模块归属  | `docs/对接与设计参考.md` §1.8–§1.9       |
+| 新能源陕西子应用迁移         | `docs/新能源陕西子应用低代码复刻计划.md` |

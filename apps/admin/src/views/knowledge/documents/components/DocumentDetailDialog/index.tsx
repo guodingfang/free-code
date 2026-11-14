@@ -249,6 +249,7 @@ export default defineComponent({
           loading={state.loading.value}
           ready={Boolean(state.detail.value)}
           emptyText={state.forbidden.value ? '无权限查看该文档' : '文档不存在或已删除'}
+          emptyHint={state.forbidden.value ? '请联系文档所有者或管理员授予查看权限' : '请返回文档列表确认文档状态'}
           onSelect={(key) => {
             state.activeSection.value = key as DocumentSectionKey;
           }}

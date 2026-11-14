@@ -65,7 +65,7 @@ const OUTPUT_RULES = [
   'mode 取 light / dark / both。',
 ];
 
-/** 组装请求里的 context（样式集场景的前端约定，见 docs/style-sets-and-design-tokens.md §14） */
+/** 组装请求里的 context（样式集场景的前端约定，见 docs/对接与设计参考.md §2.1） */
 export function buildStyleSetContext(draft: StyleSetDraft | null): Record<string, unknown> {
   const context: Record<string, unknown> = {
     styleSetSchema: {

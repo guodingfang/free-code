@@ -111,7 +111,12 @@ export default defineComponent({
           ),
           createdAt: ({ row }: any) => <DateTimeText value={row.createdAt} />,
           updatedAt: ({ row }: any) => <DateTimeText value={row.updatedAt} />,
-          empty: () => <EmptyState description="暂无页面" hint="调整搜索条件，或点击「新建页面」开始创建" />,
+          empty: () => (
+            <EmptyState
+              description="暂无页面"
+              hint={hasAuth('page:create') ? '调整搜索条件，或点击「新建页面」开始创建' : '调整搜索条件后再试'}
+            />
+          ),
         }}
       >
         {{
@@ -123,10 +128,13 @@ export default defineComponent({
                   新建页面
                 </Button>
               ) : null}
-              <Button onClick={() => router.push('/admin/pages/trash')}>
-                <Trash2 />
-                回收站
-              </Button>
+              {/* 回收站里只有恢复 / 彻底删除，都归 page:delete；没有删除权限进去也动不了 */}
+              {hasAuth('page:delete') ? (
+                <Button onClick={() => router.push('/admin/pages/trash')}>
+                  <Trash2 />
+                  回收站
+                </Button>
+              ) : null}
             </>
           ),
           default: () => (

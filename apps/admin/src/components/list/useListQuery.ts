@@ -26,7 +26,8 @@ export interface ListQueryState<Row, Query> {
   loading: Ref<boolean>;
   pagination: ListPagination;
   query: Query;
-  load: () => Promise<void>;
+  /** silent 用于轮询：不切 loading，避免表格每 5 秒闪一次遮罩 */
+  load: (options?: { silent?: boolean }) => Promise<void>;
   search: () => Promise<void>;
   reset: () => Promise<void>;
   changePage: (page: number, pageSize: number) => Promise<void>;
@@ -63,10 +64,10 @@ export function useListQuery<Row, Query extends Record<string, any>>(
 
   let requestSeq = 0;
 
-  const load = async () => {
+  const load = async (loadOptions?: { silent?: boolean }) => {
     // 连续搜索 / 翻页时，慢的旧请求可能晚于新请求返回：只认最后一次，否则列表被旧结果覆盖
     const seq = ++requestSeq;
-    loading.value = true;
+    if (!loadOptions?.silent) loading.value = true;
     try {
       const result = await options.fetcher({
         ...compactQuery(query),

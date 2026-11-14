@@ -1,7 +1,7 @@
 import { defineComponent, h, ref } from 'vue';
 import type { PropType } from 'vue';
-import { ElEmpty } from 'element-plus';
 import { Button, Dialog } from '@free-code/ui';
+import EmptyState from '@/components/EmptyState';
 import { cn } from '@/utils/cn';
 import {
   sectionDescClass,
@@ -41,6 +41,8 @@ export default defineComponent({
     /** 详情是否已取到；未取到且不在加载中时显示空状态 */
     ready: { type: Boolean, default: false },
     emptyText: { type: String, default: '数据不存在或已删除' },
+    /** 空状态第二行；无权限与不存在要给出不同的下一步，调用方按场景传 */
+    emptyHint: { type: String, default: '' },
     height: { type: String, default: 'min(580px, calc(85dvh - 220px))' },
     /** 内容由表格撑满分区，不整体滚动；默认由内容自己撑高并滚动 */
     tableBody: { type: Boolean, default: false },
@@ -131,7 +133,7 @@ export default defineComponent({
                       slots.default?.()
                     ) : !props.loading ? (
                       <div class="flex h-full items-center justify-center">
-                        <ElEmpty description={props.emptyText} />
+                        <EmptyState description={props.emptyText} hint={props.emptyHint} />
                       </div>
                     ) : null}
                   </div>

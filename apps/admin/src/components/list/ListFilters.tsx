@@ -1,12 +1,17 @@
 import { defineComponent } from 'vue';
 import type { PropType } from 'vue';
-import { ElInput, ElOption, ElSelect } from 'element-plus';
+import { ElInput, ElOption, ElOptionGroup, ElSelect } from 'element-plus';
 import SearchIcon from '~icons/lucide/search';
 import { Button } from '@free-code/ui';
 
 export interface ListFilterOption {
   label: string;
   value: string | number;
+}
+
+export interface ListFilterOptionGroup {
+  label: string;
+  options: ListFilterOption[];
 }
 
 /** 一行筛选条件：input / select 覆盖了列表页目前所有查询维度 */
@@ -17,6 +22,8 @@ export interface ListFilterField {
   /** 控件宽度（px）；不传按 input 256 / select 160 */
   width?: number;
   options?: ListFilterOption[];
+  /** 分组下拉，与 options 二选一（动作这类项多且按领域分组的字段用） */
+  groups?: ListFilterOptionGroup[];
   multiple?: boolean;
   filterable?: boolean;
   /** 多选时只显示第一个已选项，其余收进 +N */
@@ -65,6 +72,13 @@ export default defineComponent({
               collapseTagsTooltip={field.collapseTags}
               onUpdate:modelValue={(value: any) => updateValue(field, value)}
             >
+              {(field.groups ?? []).map((group) => (
+                <ElOptionGroup key={group.label} label={group.label}>
+                  {group.options.map((option) => (
+                    <ElOption key={option.value} label={option.label} value={option.value} />
+                  ))}
+                </ElOptionGroup>
+              ))}
               {(field.options ?? []).map((option) => (
                 <ElOption key={option.value} label={option.label} value={option.value} />
               ))}

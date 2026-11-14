@@ -14,6 +14,7 @@ export * from './modules/page';
 export * from './modules/role';
 export * from './modules/styleSet';
 export * from './modules/system';
+export * from './modules/tasks';
 export * from './modules/template';
 export * from './modules/user';
 export * from './modules/variable';

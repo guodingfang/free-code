@@ -131,7 +131,7 @@ packages/components/src/
 ├── FormItems/      Input, InputNumber, Select, DatePicker, Switch, Radio, Cascader 等 15 个
 ├── LayoutComp/     Row, Col, Space, Divider
 ├── Charts/         Pie/Line/Column/Bar/TinyLine/TinyColumn/Progress/RingProgress（echarts）
-├── Functional/     Tabs, Tab, Button
+├── Functional/     Tabs, Tab, Button（弹框/抽屉是页面级 overlay 层，不是组件）
 ├── BasicComp/      Image, Title, Text, Link, Tag
 ├── Composite/      组合组件
 ├── Scene/          SearchForm, TablePro, ChartPro, CardPro, TabPanelPage（vxe）
@@ -226,7 +226,8 @@ RendererRoot (packages/renderer)
 ### 事件
 
 - 组件事件声明在 Schema 的 `events`，动作数据挂在元素 `events` 上
-- `buildEventHandlers` / `runActions`（`packages/components/src/events/dispatcher.ts`）支持 `callApi / refresh / message / resetVariable`，`continueOnError` 控制动作链是否中断，结果可回传给监听方
+- `buildEventHandlers` / `runActions`（`packages/components/src/events/dispatcher.ts`）支持 `callApi / refresh / message / resetVariable / setVariable`，`continueOnError` 控制动作链是否中断，结果可回传给监听方
+- 弹框/抽屉是页面级 `overlays` 层：独立 `elements/elementsMap`，`PageLayers` 面板切层；可见变量自动创建，外层通过 `setVariable` 打开，层事件走 overlay.config.events
 - 事件可用可视化流程编排（`@free-code/flow`），`eventToFlow / flowToEvent` 与动作数据结构互转
 
 ### 样式与主题
@@ -380,25 +381,10 @@ RendererRoot (packages/renderer)
 
 ## 文档索引（docs/）
 
-| 文件                                         | 内容                                                                                                                  |
-| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `项目全景梳理.md`                            | 当前代码全景：规模、依赖方向、应用/包职责、端到端链路、风险清单（先读这份）                                           |
-| `learning-guide.md`                          | 新人导读：心智模型、数据模型、渲染链路、常见坑                                                                        |
-| `quality-and-testing.md`                     | 质量门禁、测试布局、注释与死代码规范、pre-commit 清单                                                                 |
-| `AI前端对接文档.md`                          | AI 流式接口契约、场景、上下文、错误码                                                                                 |
-| `AI后端需求与场景开通清单.md`                | 后端待办与场景开通                                                                                                    |
-| `前端对接-知识文档上传与Confluence.md`       | 知识库文档上传 / Confluence 导入契约                                                                                  |
-| `知识文档上传与Confluence-后端待确认清单.md` | 知识库后端待确认项                                                                                                    |
-| `前端对接-待建指标.md`                       | 指标相关接口对接                                                                                                      |
-| `P1前端配合说明.md`                          | P1 规划 / 知识检索的前端配合                                                                                          |
-| `structure-script.md`                        | 结构脚本语法与执行上下文                                                                                              |
-| `datasource-autoload-params.md`              | 数据源自动加载与请求参数                                                                                              |
-| `api-variable-writes.md`                     | 接口结果写变量的规则                                                                                                  |
-| `component-registry-db.md`                   | 组件注册表落库                                                                                                        |
-| `style-sets-and-design-tokens.md`            | 样式集与设计 token                                                                                                    |
-| `editor-bootstrap-backend.md`                | 编辑器启动与后端引导                                                                                                  |
-| `style-set-new-energy-shaanxi.md`            | 新能源陕西样式集                                                                                                      |
-| `freerender-performance-refactor.md`         | FreeRender 渲染性能重构：依赖收敛（表达式上下文懒读）+ 单元素 config 缓存，含正确性不变量、验证清单与回滚策略         |
-| `qiankun-child-app-design.md`                | 页面作为乾坤子应用：页面级开关、MicroProps、独立子应用 `apps/renderer-micro`、vite-plugin-qiankun 构建、父应用接入    |
-| `page-template-module-binding-design.md`     | 页面模板与模块归属：模板记录归属模块、跨模块实例化的资源策略、模板预览 / 编辑、发布快照约束                           |
-| `页面多环境部署-前端对接.md`                 | 页面环境（test / pre / prod）：publish / deploy / offline / versions 契约、各环境发布快照鉴权、管理端与渲染器前端适配 |
+| 文件                                | 内容                                                                                                                                                                           |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `项目全景梳理.md`                   | 当前代码全景：规模、依赖方向、应用/包职责、端到端链路、风险清单（先读这份）                                                                                                    |
+| `learning-guide.md`                 | 新人导读：心智模型、数据模型、渲染链路、常见坑                                                                                                                                 |
+| `quality-and-testing.md`            | 质量门禁、测试布局、注释与死代码规范、pre-commit 清单                                                                                                                          |
+| `对接与设计参考.md`                 | 22 篇旧文档的合并版：AI 流式 / 知识库 / 任务中心 / 权限与审计 / 多环境部署 / 启动聚合等后端契约，样式集、乾坤子应用、FreeRender 性能、结构脚本、自动加载、出参写变量等设计专题 |
+| `新能源陕西子应用低代码复刻计划.md` | 新能源陕西子应用扫描结论、能力差距、组件/动作扩展、分波次迁移与验收计划                                                                                                        |

@@ -180,6 +180,16 @@ export default [
         },
       },
       {
+        path: '/admin/knowledge/tasks',
+        name: 'KnowledgeTasks',
+        component: () => import('@/views/knowledge/tasks'),
+        meta: {
+          title: '任务中心',
+          icon: 'lucide:list-todo',
+          keepAlive: true,
+        },
+      },
+      {
         path: '/admin/knowledge/embedding',
         name: 'KnowledgeEmbedding',
         component: () => import('@/views/knowledge/embedding'),
