@@ -31,6 +31,11 @@ export default defineComponent({
   setup(props) {
     const editorStore = useEditorStore();
 
+    // 弹框 / 抽屉层是页面级编辑对象（选中它只为让右侧面板显示层设置），
+    // 它本身不是组件树节点，上移 / 复制 / 删除这些操作对它都无意义
+    const isLayerSelected = computed(() => editorStore.selectedElement?.type === 'Overlay');
+    const showSelectedBox = computed(() => Boolean(editorStore.selectedElement) && !isLayerSelected.value);
+
     const selectedRect = ref<ElementRect>({});
     const hoverRect = ref<ElementRect>({});
     const selectedStyle = computed(() => toPixelStyle(selectedRect.value));
@@ -49,6 +54,10 @@ export default defineComponent({
     watch(
       () => [editorStore.selectedElement, editorStore.isUpdateToolbar],
       () => {
+        if (isLayerSelected.value) {
+          selectedRect.value = {};
+          return;
+        }
         nextTick(() => {
           const target = document.querySelector(`[data-id=${editorStore.selectedElement?.id}]`);
           const rect = getBoundingClientRect(target) as ElementRect;
@@ -67,7 +76,7 @@ export default defineComponent({
         <>
           {/* 定位必须走内联 style：emotion class 与 index.scss 的 .toolbar-box 同权重，
               Vite 注入样式表的先后顺序会让 top/left 被后者覆盖，导致框错位到画布左上角 */}
-          <div class={`toolbar-box ${editorStore.selectedElement ? ' selected' : ''}`} style={selectedStyle.value}>
+          <div class={`toolbar-box ${showSelectedBox.value ? ' selected' : ''}`} style={selectedStyle.value}>
             <div
               ref={toolBarRef}
               class={`tool-bar ${alignLeft.value ? 'align-left' : ''} ${(selectedRect.value.top ?? 0) <= 30 ? 'first' : ''}`}

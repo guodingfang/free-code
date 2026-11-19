@@ -3,6 +3,11 @@ export interface FormSchemaItem {
   value: string;
   label?: string;
   /**
+   * 标签旁的说明：渲染成 label 后的问号图标 + 悬浮提示。
+   * 用它替代控件下方的小字说明（弹框里小字一多就显得脏，且会挤掉控件宽度）。
+   */
+  hint?: string;
+  /**
    * 控件类型：input / textarea / select / radio / radio-button / cascader / datePicker / switch / color / number / icon；
    * icon 走 IconPicker，`props` 可透传 prefix / icons / autoFetch / pageSize。
    */

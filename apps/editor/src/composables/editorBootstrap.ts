@@ -3,6 +3,7 @@ import { useComponentStore, usePageStore, type ModuleContext } from '@free-code/
 import { getDemoPageApi, getSettingsApi, primeSettings } from '@/api';
 import { ensureStyleSetCatalog, primeStyleSetCatalog } from '@/composables/useStyleSetCatalog';
 import { takePageBootstrap } from './editorBootstrapPrefetch';
+import { markPageClean } from './pageDirty';
 
 /** 编辑器启动数据：有 pageId 走聚合接口，失败或无 pageId 回落 `/demo`。 */
 export interface EditorBootstrap {
@@ -109,6 +110,8 @@ export function applyEditorBootstrap(payload: EditorBootstrap) {
   const pageStore = usePageStore();
   if (payload.moduleId && payload.module) pageStore.setModuleContext(payload.moduleId, payload.module);
   pageStore.setPageData(payload.page);
+  // 基线必须在 setPageData 之后取：之前的状态是空画布，拿来比会永远「有改动」
+  markPageClean();
 }
 
 export async function bootstrapEditor(pageId?: string): Promise<EditorBootstrap | null> {

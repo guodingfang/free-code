@@ -1,3 +1,4 @@
+import { AiConcurrencyError, tryAcquireAiSlot } from '../concurrency';
 import { AiStreamApiError, type AiStreamApiErrorOptions } from './errors';
 import { SseBlockParser, type SseBlock } from './sseParser';
 import type { AiStreamBody, AiStreamDone, AiStreamErrorPayload, AiStreamEvent, AiStreamMeta } from './types';
@@ -8,8 +9,9 @@ export type * from './types';
 
 /**
  * apiBaseURL 默认已是 `/api`；这里保证 `/api` 只出现一次，同时兼容传 origin 的场景。
+ * Agent 的 SSE 客户端共用同一套收敛规则，故对外导出。
  */
-function resolveAiApiBase(apiBaseURL = '/api'): string {
+export function resolveAiApiBase(apiBaseURL = '/api'): string {
   const raw = String(apiBaseURL || '')
     .trim()
     .replace(/\/+$/, '');
@@ -86,6 +88,15 @@ export async function* streamAiChatEvents(
       assistantMessageId: meta?.assistantMessageId,
       ...extra,
     });
+
+  /**
+   * 并发闸门：所有调用方（内联助手 / 诊断 / Agent）共用同一份额度。
+   * 必须放在 token / aborted 的早退之后、try 之前——早退在 try 外，先占用会漏释放。
+   */
+  const releaseSlot = tryAcquireAiSlot();
+  if (!releaseSlot) {
+    throw new AiStreamApiError(new AiConcurrencyError().message, { code: 429, stage: 'preflight' });
+  }
 
   try {
     armIdle();
@@ -278,6 +289,7 @@ export async function* streamAiChatEvents(
   } finally {
     if (idleTimer) clearTimeout(idleTimer);
     options.signal?.removeEventListener('abort', onCallerAbort);
+    releaseSlot();
   }
 }
 

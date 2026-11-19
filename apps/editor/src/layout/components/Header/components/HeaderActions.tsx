@@ -81,7 +81,7 @@ export default defineComponent({
           </>
         ) : null}
 
-        <ElTooltip content="AI 助手：描述需求，让它帮你搭建页面" placement="bottom" show-after={300}>
+        <ElTooltip content="AI 助手：描述目标，直接生成或修改页面（可多轮追问）" placement="bottom" show-after={300}>
           <button type="button" class={assistantButtonClass} onClick={() => emit('openAssistant')}>
             <Sparkles size={15} />
             <span>AI 助手</span>

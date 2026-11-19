@@ -27,6 +27,7 @@ export { parseStyle } from './parseStyle';
 export { cloneJson, parseJsonLoose, stringifyJson } from './json';
 export {
   VARIABLE_TYPE_OPTIONS,
+  PAGE_VARIABLE_TYPE_OPTIONS,
   VARIABLE_TYPE_LABEL,
   emptyVariableValueText,
   coerceVariableValue,

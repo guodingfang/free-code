@@ -565,3 +565,9 @@
   margin-right: 0;
   border-bottom: 1px solid var(--border-color-light);
 }
+
+/* 聊天面板自己铺满整块，弹框正文不再留内边距（contentPadding=0 之外再兜一层） */
+.editor-ai-dialog .el-dialog__body {
+  padding: 0;
+  overflow: hidden;
+}

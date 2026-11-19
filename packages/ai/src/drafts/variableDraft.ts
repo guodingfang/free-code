@@ -1,10 +1,13 @@
 import type { AiStreamDone } from '../stream/types';
 import { extractJsonValue, isPlainRecord, parseJsonText, pickText } from '../json';
-import type { ModuleVariableType as VariableValueType, PageVariable } from '@free-code/types';
+import type { ModuleVariableType, PageVariable } from '@free-code/types';
+
+/** 页面变量比模块变量多一个数组形态（PageVariable.type 是 any，只在页面侧落库） */
+type VariableValueType = ModuleVariableType | 'array';
 import type { PageFieldHint } from './pageFields';
 import type { AiDraftParseResult } from './types';
 
-const VARIABLE_TYPES: VariableValueType[] = ['string', 'number', 'boolean', 'object'];
+const VARIABLE_TYPES: VariableValueType[] = ['string', 'number', 'boolean', 'object', 'array'];
 const MAX_VARIABLES = 30;
 const NAME_PATTERN = /^[A-Za-z_][A-Za-z0-9_]{0,39}$/;
 const UNSAFE_NAMES = new Set(['__proto__', 'constructor', 'prototype']);
@@ -15,8 +18,8 @@ const RULES = [
   '只输出 JSON，不要输出 Markdown 代码围栏或额外说明。',
   'variables 每项为 { name, type, defaultValue?, description? }。',
   'name 用英文小驼峰或下划线命名，只能字母 / 数字 / 下划线且不以数字开头，同一页面不要重复。',
-  'type 只能是 string / number / boolean / object；查询条件等表单聚合用 object。',
-  'defaultValue 必须与 type 匹配：object 给对象字面量（不要给 JSON 字符串），number 给数字，boolean 给 true/false。',
+  'type 只能是 string / number / boolean / object / array；查询条件等表单聚合用 object，多选 / 列表值用 array。',
+  'defaultValue 必须与 type 匹配：object 给对象字面量、array 给数组字面量（都不要给 JSON 字符串），number 给数字，boolean 给 true/false。',
   '只生成页面确实会用到的变量（对应 fields 里的字段或查询条件），不要臆造；已存在的变量不要重复输出。',
   'description 用不超过 20 字说明用途。',
   '全部使用简体中文。',
@@ -73,6 +76,14 @@ function coerceDefault(value: unknown, type: VariableValueType): any {
       if (isPlainRecord(parsed)) return parsed;
     }
     return {};
+  }
+  if (type === 'array') {
+    if (Array.isArray(value)) return value;
+    if (typeof value === 'string' && value.trim()) {
+      const parsed = parseJsonText(value);
+      if (Array.isArray(parsed)) return parsed;
+    }
+    return [];
   }
   if (value === undefined || value === null) return '';
   if (typeof value === 'object') return JSON.stringify(value);
@@ -150,7 +161,8 @@ export function normalizeVariableDraft(raw: unknown, existing: PageVariable[] | 
 
   const warnings: string[] = [];
   if (invalidNames) warnings.push(`${invalidNames} 个变量名为空、不合法或已存在，已忽略`);
-  if (typeFallbacks) warnings.push(`${typeFallbacks} 个变量类型不在 string/number/boolean/object 内，已按 string 处理`);
+  if (typeFallbacks)
+    warnings.push(`${typeFallbacks} 个变量类型不在 string/number/boolean/object/array 内，已按 string 处理`);
   if (!items.length) return { value: null, error: 'AI 没有返回可新增的变量', warnings };
 
   const explanation = pickText(record.explanation, record.reason, record.summary);

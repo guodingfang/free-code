@@ -13,6 +13,7 @@ import { COPY_SCENE } from '@free-code/ai/scenes';
 import componentsConfig from '@/config/components';
 import { moduleHeaderClass } from '../../../../styles/editorUi';
 import PageTreeRow from './PageTreeRow';
+import { hasVisibleExpandedNode } from './expansion';
 import { transformTree } from './transformTree';
 import type { TreeRowData } from './transformTree';
 
@@ -116,7 +117,8 @@ export default defineComponent({
       expandedKeys.value = expandedKeys.value.filter((key) => key !== data.id);
     };
 
-    const hasExpanded = computed(() => expandedKeys.value.length > 0);
+    // 收起父节点后子节点的 key 会留在清单里（保住状态），但它不可见，不能算「已展开」
+    const hasExpanded = computed(() => hasVisibleExpandedNode(treeData.value, expandedKeys.value));
 
     const toggleExpansion = () => {
       // 收起只能逐个节点做：`default-expanded-keys` 是「展开」清单，清空它并不会收起已展开的节点
@@ -343,6 +345,8 @@ export default defineComponent({
             />
           </div>
           <ElScrollbar class="flex-1 min-h-0 px-2 pb-3">
+            {/* auto-expand-parent 缺省 true：子节点 key 还在展开清单里时，
+                回填展开态会把父节点一起展开，父节点就永远收不起来。 */}
             <ElTree
               ref={treeRef}
               icon={<ArrowRightBold />}
@@ -354,6 +358,7 @@ export default defineComponent({
               draggable={true}
               props={treeProps}
               default-expanded-keys={expandedKeys.value}
+              auto-expand-parent={false}
               filter-node-method={filterNodeMethod}
               allow-drag={allowDrag}
               allow-drop={allowDrop}

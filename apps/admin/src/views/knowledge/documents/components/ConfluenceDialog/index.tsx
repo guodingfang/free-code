@@ -3,8 +3,9 @@ import type { PropType } from 'vue';
 import type { ModuleItem } from '@free-code/types';
 import { Button, Dialog } from '@free-code/ui';
 import { mutedClass } from '../../../styles';
+import { MODE_OPTIONS, type ConfluenceMode } from './constants';
 import { useConfluenceImport } from './composables/useConfluenceImport';
-import ModeSwitch from './components/ModeSwitch';
+import SegmentSwitch from '../SegmentSwitch';
 import PageForm from './components/PageForm';
 import SpaceForm from './components/SpaceForm';
 import SyncResult from './components/SyncResult';
@@ -35,11 +36,12 @@ export default defineComponent({
     const renderBody = () => (
       <div class="flex flex-col gap-4">
         {state.syncing.value ? null : (
-          <ModeSwitch
-            mode={state.mode.value}
+          <SegmentSwitch
+            options={MODE_OPTIONS}
+            value={state.mode.value}
             disabled={state.busy.value}
             onChange={(mode) => {
-              state.mode.value = mode;
+              state.mode.value = mode as ConfluenceMode;
               state.errorText.value = '';
             }}
           />

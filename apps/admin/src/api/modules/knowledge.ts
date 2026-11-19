@@ -10,7 +10,7 @@ export type KnowledgeDocType = 'requirement' | 'design' | 'metric' | 'other';
 export type KnowledgeStatus = 'draft' | 'active' | 'archived';
 export type KnowledgeSensitivity = 'public' | 'internal' | 'confidential';
 export type KnowledgeIngestStatus = 'pending' | 'chunked' | 'embedded' | 'failed';
-export type KnowledgeSourceType = 'manual' | 'api' | 'upload' | 'confluence';
+export type KnowledgeSourceType = 'manual' | 'api' | 'upload' | 'confluence' | 'yuque';
 export type KnowledgeChunkType = 'requirement' | 'metric_def' | 'acceptance' | 'table' | 'narrative';
 export type KnowledgeCalcMode = 'remote' | 'local' | 'metric_service';
 export type KnowledgeGranularity = 'day' | 'month' | 'year';
@@ -27,11 +27,11 @@ export interface DocumentItem {
   title: string;
   docType: KnowledgeDocType;
   sourceType: KnowledgeSourceType;
-  /** upload=原始文件名；confluence=pageId；manual / api 为 null */
+  /** upload=原始文件名；confluence=pageId；yuque=docId（语雀改标题会改 slug，docId 才稳定）；manual / api 为 null */
   sourceRef: string | null;
-  /** Confluence spaceKey，其他来源为 null */
+  /** confluence=spaceKey；yuque=namespace（如 odbrqo/iy538z）；其他来源为 null */
   sourceSpace: string | null;
-  /** upload=文件内容 hash 前 16 位；confluence=页面版本号 */
+  /** upload=文件内容 hash 前 16 位；confluence=页面版本号；yuque=content_updated_at */
   sourceVersion: string | null;
   moduleId: string | null;
   status: KnowledgeStatus;
@@ -125,7 +125,7 @@ export interface DocumentImportResult {
   errorMessage: string | null;
   sourceType: KnowledgeSourceType;
   sourceRef: string | null;
-  /** Confluence 来源为 spaceKey；upload / manual 为 null */
+  /** confluence=spaceKey；yuque=namespace；upload / manual 为 null */
   sourceSpace: string | null;
   sourceVersion: string | null;
   /** 内容未变化：没有创建新版本，version 为原版本号 */
@@ -218,6 +218,81 @@ export interface ConfluenceSyncResult {
   /** "pageId: 原因"，最多 50 条，已脱敏 */
   errors: string[];
   errorsTruncated: boolean;
+  jobId: string;
+  costMs: number;
+}
+
+/** 只读探测：不发起上游请求，也不返回 Cookie */
+export interface YuqueStatus {
+  /** 配置开关 */
+  enabled: boolean;
+  /** 必需配置齐备（base-url / cookie / host-allowlist / host 命中） */
+  configured: boolean;
+  /** configured=false 时的中文原因，可直接展示 */
+  reason: string | null;
+  baseUrlHost: string | null;
+  allowedHosts: string[];
+  /** 当前同步的知识库，可展示为「当前库」 */
+  namespace: string | null;
+  /** 未显式配置时为 null（同步时由服务端自动解析），不是错误 */
+  bookId: number | null;
+  /** 当前限定的目录节点；null 表示整库 */
+  tocRootUuid: string | null;
+}
+
+/** 三选一：docUrl 优先，其解析出的 namespace / slug 会覆盖请求里的同名字段 */
+export interface YuqueImportPayload {
+  docUrl?: string;
+  slug?: string;
+  docId?: string;
+  /** 传 docUrl 时忽略 */
+  namespace?: string;
+  moduleId?: string;
+  docType?: KnowledgeDocType;
+  tags?: string[];
+  sensitivity?: KnowledgeSensitivity;
+}
+
+export interface YuqueSyncPayload {
+  namespace?: string;
+  /** 只同步该目录节点子树；不传用服务端配置 */
+  tocRootUuid?: string;
+  /** 本次最多处理文档数，1–max-docs-per-sync（默认 200），超上限返回 1001 */
+  limit?: number;
+  /** 起始偏移，默认 0；续扫时取上一次响应的 nextStart，不要自己算 start + limit */
+  start?: number;
+  moduleId?: string;
+  docType?: KnowledgeDocType;
+  tags?: string[];
+  sensitivity?: KnowledgeSensitivity;
+  failFast?: boolean;
+  /** 分批续扫时服务端永远不归档，不要暴露给用户 */
+  archiveMissing?: boolean;
+}
+
+export interface YuqueSyncResult {
+  namespace: string;
+  bookId: number;
+  tocRootUuid: string | null;
+  /** 本次实际处理数（受 limit 约束） */
+  scanned: number;
+  /** 子树内文档总数，用来展示「已处理 N / 共 M」 */
+  total: number;
+  created: number;
+  updated: number;
+  unchanged: number;
+  /** 格式不支持 Markdown / 正文为空 */
+  skipped: number;
+  failed: number;
+  archived: number;
+  truncated: boolean;
+  nextStart: number | null;
+  /** "标题(slug): 原因"，最多 50 条 */
+  skips: string[];
+  /** 失败明细，最多 50 条，已脱敏 */
+  errors: string[];
+  /** skips / errors 是否被截断 */
+  detailsTruncated: boolean;
   jobId: string;
   costMs: number;
 }
@@ -613,6 +688,10 @@ const UPLOAD_TIMEOUT = 300_000;
 const CONFLUENCE_IMPORT_TIMEOUT = 180_000;
 /** 同步是同步接口：50 页全部命中上游 15s 超时的最坏耗时约 750s，按后端答复放大到 15 分钟 */
 export const CONFLUENCE_SYNC_TIMEOUT = 900_000;
+/** 语雀单篇导入实测 1–2 秒，留足上游首包与切块时间 */
+const YUQUE_IMPORT_TIMEOUT = 180_000;
+/** 语雀 sync limit=200 实测约 3 分钟/批；文档要求前端请求超时 ≥10 分钟 */
+export const YUQUE_SYNC_TIMEOUT = 900_000;
 
 export async function uploadDocumentApi(
   payload: DocumentUploadPayload,
@@ -660,6 +739,43 @@ export async function syncConfluenceSpaceApi(payload: ConfluenceSyncPayload) {
 
 export function getConfluenceStatusApi() {
   return requestClient.get<ConfluenceStatus>('/knowledge/documents/confluence/status');
+}
+
+export async function importYuqueDocApi(payload: YuqueImportPayload) {
+  return unwrapBody(
+    requestClient.post<ApiResponse<DocumentImportResult>>('/knowledge/documents/yuque/import', payload, {
+      responseReturn: 'body',
+      timeout: YUQUE_IMPORT_TIMEOUT,
+    }),
+  );
+}
+
+export async function syncYuqueApi(payload: YuqueSyncPayload) {
+  return unwrapBody(
+    requestClient.post<ApiResponse<YuqueSyncResult>>('/knowledge/documents/yuque/sync', payload, {
+      responseReturn: 'body',
+      timeout: YUQUE_SYNC_TIMEOUT,
+    }),
+  );
+}
+
+export function getYuqueStatusApi() {
+  return requestClient.get<YuqueStatus>('/knowledge/documents/yuque/status');
+}
+
+/** 1205 = 语雀不可用（未启用 / 缺配置 / host 不在白名单）：置灰入口，不引导重试 */
+export function isYuqueUnavailableError(error: unknown): boolean {
+  return error instanceof ApiError && error.code === 1205;
+}
+
+/** 1206 = 语雀上游失败（Cookie 过期、限流、超时）：可重试 */
+export function isYuqueUpstreamError(error: unknown): boolean {
+  return error instanceof ApiError && error.code === 1206;
+}
+
+/** 1103 = 同一知识库已有同步任务在跑 */
+export function isYuqueConflictError(error: unknown): boolean {
+  return error instanceof ApiError && error.code === 1103;
 }
 
 /**

@@ -114,6 +114,8 @@ packages/internal/
 - 属性/样式/数据/事件编辑：RightPanel → `editorStore.editElementProps / editElementStyle / editElementApi / applyElementEventActions`
 - Header：保存、发布、页面体检、AI 助手开关；页面体检与运行自检的编排在 `apps/editor/src/runtime-check/`
 - 能力事件以组件 Schema 声明为准（`resolveCapabilityEvents`），不是元素条目里的快照
+- 大纲树（`PageTree`）展开态外置成 `expandedKeys`（ElTree 收到新 data 会重建内部 Node、丢掉展开态），并且必须 `auto-expand-parent={false}`：该属性缺省 true，只要子节点 key 还在清单里，回填展开态就会把父节点一起展开，导致「父节点收起后立刻弹开」。工具栏的展开/收起按「可见展开态」判断（`hasVisibleExpandedNode`），不能用 keys 长度——收起父节点后子节点 key 仍留在清单里（用于保留状态）
+- 顶栏 `Header/components/LayerSwitcher`：存在弹框层时出现，主页面 ⇄ 弹框/抽屉层快捷切换，语义与左栏「页面层」一致（`switchLayer` + 选中该层 + `schemaRevision++`），不用先切左栏 Tab
 
 ## 组件系统（packages/components/）
 
@@ -171,7 +173,7 @@ export default {
 
 存量页面在加载边界统一归一：`setPageData` 走 `normalizePageData`（`modules/pageNormalize.ts`），兼容旧 `children` 树 / 字符串型子节点引用、旧 `sourceType: 'dataSource'`、对象形态的 `events/variables/dicts/apis` 集合，并把条目内嵌的整棵子树剥离一次，首次保存即落库为扁平结构。渲染器快照在 `publishedPageSnapshot.ts` 做同样收敛。归一只发生在入口（`setPageData` / 发布快照 / `dict.seed` / `variable.syncVariables` / `setApis`），不要放进 `setElements` 这类热路径。
 
-**撤销/重做**：`editorStore` 维护 `_historyPast/_historyFuture` 快照栈（elements + elementsMap 深拷贝），上限 50，支持 `jumpToHistory` 与 Ctrl+Z / Ctrl+Shift+Z。
+**撤销/重做**：`editorStore` 维护 `_historyPast/_historyFuture` 快照栈（elements + elementsMap + apis + overlays + 页面级资产 variables/dicts/config/events，见 `PageAssetsSnapshot`），上限 50，支持 `jumpToHistory` 与 Ctrl+Z / Ctrl+Shift+Z。
 
 ## 渲染链路
 
@@ -234,7 +236,9 @@ RendererRoot (packages/renderer)
 
 - 颜色唯一来源 `packages/ui/src/Themes/tokenCatalog.ts`，themeState 计算后内联到 `<html>`
 - 组件自身 `config.style` 由组件内联应用；`scopeCss / scopeStyle` 目前只做编辑与存储，**运行时渲染器不消费**（别以为写了会生效）
+- **`style` 是渲染真值、`scopeStyle` 是样式面板的表单副本**，两者必须同步：新建组件（`addElement` / `addChildElements`）与 `applyPageSchema` 都会做 `scopeStyle = { ...scopeStyle, ...style }`；面板取值走 `resolvePanelStyle()`（style + scopeStyle 合并）。只读 scopeStyle 时，AI 生成 / 接口导入的条目内边距、外边距在面板里是空的，而且面板第一次写回（`style = { ...formData, ...parseStyle(scopeCss) }`）会把 `style` 整份覆盖掉
 - 样式集（style sets）通过 `styleSets / styleSetIds` 注入，主题作用域由 `renderThemeScope` 提供
+- 页面级 `styleSetIds` 是三态：内部 `undefined` 跟随模块 / `[]` 不使用 / `string[]` 覆盖；**保存时 `buildPageSnapshot` 必须把跟随模块发成 `null`**——后端对 schema 字段按「缺省 = 保留旧值」处理，`JSON.stringify` 会丢掉 `undefined` 键，不发 `null` 就会出现「切回跟随模块保存后仍是旧数组」。同一条也适用于 `overlays`（一直随快照发送，无层时 `[]`）
 - ECharts 主题由 `packages/plugins/src/echarts/theme.ts` 从当前作用域 token 现算，`useECharts` 按主题指纹重建实例（切亮暗 / 换样式集即时生效）；`themes/*.json` 只在没有 ThemeProvider 时兜底
 
 ## 页面体检（packages/page-inspector）
@@ -252,12 +256,74 @@ RendererRoot (packages/renderer)
 
 `packages/ai` 导出 `AiChat / AiChatPanel / AiMarkdown / AiMessageItem / AiResultCard / AiInlineAssistant / useAiGenerate / configureAiRuntime` 以及 `scenes`、`drafts`、`json`、`mockRequest`、`stream`。
 
-- 编辑器 AI 助手入口：`apps/editor/src/ai/assistant/`（`AiAssistantDialog` + `useAiAssistant`），上下文由 `buildAiPageContextSchema` 构造（页面 Schema + 选中元素 + 组件目录 + `AI_SCHEMA_CONTRACT`）
-- 页面上下文 **≤128KB**，超限后端的 `1001` 会拒绝
-- 场景 `page_modify` 返回**完整 PageSchema**；带 `selectedElementId` 时前端按子树合并（`applyScopedPageSchema`），可以只回增量
-- 流式契约：`POST {baseURL}/api/ai/chat/stream`，SSE 顺序 `meta → (reasoning|delta)* → ping* → done | error`；ping 15s；客户端空闲超时 `max(30s, heartbeat*3)`（默认 45s）；同一用户同时只能有一条流
-- **输出上限**：当前上游模型 `completionTokens` 封顶 12288，`finishReason: "length"` 时 `result.type` 降级为 `raw`、`truncated: true`，前端禁止一键应用。改整个页面时如果预算被 reasoning 吃掉就会截断——这是模型侧限制，不是网络中断
-- 编辑器关闭弹框 / 切页面 / 卸载时会主动停流
+**编辑器里的「AI 助手」弹框只有 Agent 一种形态（对话式）**：生成页面与修改页面都走 `/api/agent/**`。旧的 free-ai 对话（`AiChat` + P1 规划 + `applyScopedPageSchema` 子树合并）已从编辑器移除，`apps/editor/src/ai/{applyScope,pageSchema,registry}.ts` 与 `useAiAssistant` / `useAiConversations` / `prompts.ts` 一并删除；`@free-code/ai` 包本身与 `/ai` 演示路由仍保留，组件手册 / PageVar 等内联助手（`AiInlineAssistant`）继续用包内能力。
+
+- 编辑器实际在用的入口：`apps/editor/src/ai/agent/`（见下节）；`apps/editor/src/ai/diagnose/` 的体检诊断助手仍走 free-ai
+- 仍适用的 free-ai 约定：`POST {baseURL}/api/ai/chat/stream`，SSE 顺序 `meta → (reasoning|delta)* → ping* → done | error`；ping 15s；空闲超时 `max(30s, heartbeat*3)`（默认 45s）；同一用户同时只能有一条流
+- **输出上限**：上游模型 `completionTokens` 封顶 12288，`finishReason: "length"` 时 `result.type` 降级为 `raw`、`truncated: true`，禁止一键应用。改整个页面时预算被 reasoning 吃掉就会截断——模型侧限制，不是网络中断
+
+### Agent 服务（`/api/agent/**`，编排层）
+
+Agent（后端 `free-agent`）是编辑器的页面生成 / 修改引擎：「目标 → 规划 → 生成 PageSchema → 应用到画布」，落库与发布复用编辑器已有的保存 / 发布。
+
+- **弹框只有一个形态**：`apps/editor/src/ai/assistant/AiAssistantDialog.tsx` 只渲染 `AgentPanel`（`AgentPanelLoader` 按需 `import()`，见本节末的加载陷阱），对话式布局 = 左栏会话 + 中间消息流 + 底部输入框
+- 传输层在 `packages/ai/src/agent/`（`@free-code/ai/agent`，**不进桶入口**）：类型 / `normalize`（snake_case → camelCase 唯一入口）/ `labels`（工具名与错误码）/ `stream`。SSE 必须 `fetch` + `ReadableStream`（POST + Bearer，EventSource 两样都不支持），复用聊天流的 `SseBlockParser`
+- 事件：`run.started → step.completed* → ping* → run.completed | run.failed`；**`ping` 每 15s 一帧用于续期空闲超时**（`stream.ts` 显式吞掉、不当业务事件），任一帧都重置计时
+- **只设空闲超时（240s），不设总超时**：实测整页生成 205–261s，网关侧已把 `/api/agent/**` 超时放宽到 600s；客户端再加一个「整轮 240s」总超时会把成功的长任务掐成「连接中断」。`run.failed` 是正常终止事件（不抛错），流断开时用 `GET /runs/{id}` 对账
+- **`run.completed` 与 `run.failed` 都直接下发完整 Run**（含 `steps` / `result`）：`applyEvent` 见 run 里有 steps 或 result 就直接用，只有旧版片段（`{ id, status }`）才回落 `hydrateRun`
+  - 业务体在 `data.data.<run>`（平台信封套 Agent 信封），`resolveRunPayload` 最多剥三层、也兼容 Run 挂在 `run` 下 —— 少剥一层就会「有错误信息、没有步骤」
+  - 失败原因取值看 **code 由哪层信封持有**：内层带非零 code 用内层 `message`（真实原因），否则用外层。搞反会把平台信封的「成功」当成失败原因
+- **SSE 的 `data:` 行是平台信封 `{ code, message, data }`**：业务字段在 `data` 里，`code !== 0` 非成功。解析在 `agent/stream.ts` 的 `unwrapEnvelope`，同时兼容早期直接下发业务字段的形状
+- `run.failed`：code/message 直接读信封；`data` 是完整 AgentRun（失败态仍可展示目标与已执行步骤）。runId 依次取 `data.runId` / `data.run_id` / 信封外层 `runId` / `run.id` —— 后端已显式带 runId，`run.id` 只是兜底
+- **`run.result` 契约（`agent/result.ts`）**：新版把契约放在 `result.agent = { kind, summary, artifacts }` 下（旧字段 `result.schema` / `result.plan` / `result.citations` 作为兼容并列保留，会自动合并进 artifacts）；旧版直接把 `{ kind, summary, artifacts }` 或裸 schema 摊在 result 上，也支持。`kind` 是稳定枚举 `page / search / components / metrics / plan / page_draft / page_modify / noop`；`summary` 的字段按 kind 而变（`pageName / blockCount / blockNames / topLevelElementCount / validated / errorCount / warningCount / diffCount / total / returned / fallback / confidence / sectionCount / citationCount …`），`normalizeSummary` 是唯一归一入口，会话消息的 `summary` 复用它，卡片按它选渲染器；`summary` 是稳定字段（列表只返回这一半，避免 Redis 膨胀）；`artifacts` 随工具变化且**只在详情接口返回**。旧版本直接下发裸 schema / plan / citations 的形状会自动归一并进 `artifacts`，调用点只认 `AgentResult`
+- **页面结构的三种形状**（`agent/result.ts` 的 `resolvePageSchema`）：标准页面（顶层 `elements` 数组）、`{ root: { elements, elementsMap } }`、**单个根节点**（`{ id, type, elements }` 没有数组）。单根节点必须先摊平成 `[root]`，否则 `normalizePageData` 会当成空页面。摊平后 `artifacts.schema` 恒为元素数组，原始形状记在 `artifacts.schemaShape`
+- **应用到画布 = 整页替换**：`artifacts.schema` 经 `normalizePageData`（与页面加载同一套归一）后写进 `editorStore.applyPageSchema`，带上 `variables / dicts / config / events / overlays / styleSetIds` 且 `replaceApis: true`。变量与字典是页面的一部分（表达式 `{{ variables.x }}`、字典绑定的下拉缺了就渲染成空/原文），配置决定 env 与拦截器，所以必须一起写；`apis` 整份替换，否则旧接口会继续 autoLoad。写入顺序同 `setPageData`：配置 → 变量 → 字典 → 结构 → 数据源
+- **撤销要能整组回退**：`HistorySnapshot` 已扩到 `variables / dicts / config / events`（`PageAssetsSnapshot`），否则恢复的元素树会引用到已撤销的变量
+- `applyPageSchema` 仍支持只给 `elements/elementsMap/apis` 的调用（apis「缺 id 才补」、页面级资产不动），但编辑器里已经没有这种调用方
+- **`summary.topLevelElementCount` 是「顶层 elements 数量」**（生成的页面只有一个 `PageContainer`，实测就是 **1**）：**绝不能拿它当组件数**，否则界面显示「1 个组件」。组件总数用 `countSchemaElements(schema)` 递归算；页面结构用 `blockCount` / `blockNames` 表达（`normalizeSummary` 也不会拿递归数去补这个字段，两种口径不能混进同一个 key）。原名 `elementCount`，后端已改名且**历史数据全量迁移**，所以不做 `?? elementCount` 回退
+- **校验是三元态，不是布尔**：`page_draft` 与 `page_modify` **走同一个校验器、都下发 `artifacts.validation`**（结构 `{ validated, errors, warnings, catalogCoverage }`，errors/warnings 每项 `{ code, severity, target, message }`，展示层只取 `message`）；`validated === true/false` 才代表通过/未通过，而**校验关闭时 `validated` / `errorCount` / `warningCount` / `artifacts.validation` 会整体缺省**——缺省 ≠ 未通过，也不能把计数补成 0。展示层遇到缺省时不渲染「结构校验 / 错误警告」两行，只补一句「本次运行未开启结构校验」
+- `page_modify` 的 `diff` 另有「查看改动明细」（按新增 / 修改 / 删除分组列元素名与类型）
+- **应用按钮要 `status === 'succeeded'`**：失败 / 取消的运行即使残留 schema 也不给覆盖画布（`AgentResultView` 里显式判断）
+- **`warnings` 的位置分 kind**：`plan` 在 `summary.warnings`（数组）；`page_draft` / `page_modify` 在 `artifacts.validation.warnings`，`summary` 里只有 `warningCount`（数字）。**两处不会同时有**，按 kind 读即可（别统一读 `summary.warnings`，否则页面草稿拿不到明细）
+- **不能应用时不许静默隐藏**：结果卡片按 `run.steps` 区分——只做过 `get_page` / 检索的运行标「没有生成页面草稿」，按钮文案降级为「载入到画布」；识别不到结构时给出具体原因（不是空一块）
+- **写页面只有一条路径**：生成 → 「应用到画布」→ 编辑器顶栏「保存 / 发布」。前端不调后端的 `approve` / `publish`（两个接口仍在契约里，但同一次修改会有两条写入路径，页面名与版本指针会被两边各写一次）。`run.approvalRequired` / `savedPageId` / `published` 只随 Run 记录，不驱动任何操作
+- **页面上下文显式可选**：默认「独立生成」只传 `goal` + `mode: 'auto'`（不强制整页生成，查询才不被白跑）；用户选「基于当前页」才带 `pageId` + **首轮**画布快照 `pageSchema` + `mode: 'modify'`
+- **`pageSchema` 只在会话首轮传**：后续轮次由后端用上一轮结果，传旧快照会把上一轮改动覆盖掉。会话一旦建立，`pageId` 由后端固定（`AgentComposer` 的上下文切换随之锁死），切到别的页面的会话也不会错用当前路由的 `pageId`（`boundPageId`）
+- **`/agent/stream` 请求体已定案**：`{ goal, pageId?, conversationId?, mode, pageSchema? }` —— 与 `/runs` 完全同构，多轮与快速路径都走 stream
+- **`mode` 是严格枚举**（传空串或其它值 → HTTP 422 + code 1001，不会当 auto）：只能是 `auto / create / modify`，**不传也行**。拼装时绝不能写 `mode: mode ?? ''`。当前取值：有页面上下文 → `modify`；**无上下文 → `auto`**（不是 `create`）——`create` 会**一定**走整页生成，把「指标口径是什么」这类纯查询白跑 200 秒；`auto` 让后端按动词判，生成类表述（含「我想看营收情况」）仍会走 generate_page
+- **`baseVersion` 前端暂不传**：它只用于 approve 的版本冲突校验，编辑器还没记录工作副本 version，传错只会制造假冲突
+- **失败文案读 `run.error`**：`agentFailureText(errorMessage, run.error)` 与 `agentAssistantReply`（`agent/reply.ts`）是唯一口径——流事件只有 code/message，打开历史失败 Run 或对账拿到 `failed` 时没有流文案，只读 `answer` 会一片空白
+- **不在前端重试 plan**：上游瞬时故障由后端自动重试一次；`retryable` 只用于提示用户手动重发，不要写自动重试逻辑
+- **AI 并发上限 3**（`packages/ai/src/concurrency.ts`，`AI_MAX_CONCURRENT`）：闸门挂在 `streamAiChatEvents` 与 `streamAgentRunEvents` 的最外层，所以**所有** AI 入口（Agent 运行 + 8 处 `AiInlineAssistant` + 体检诊断）共用额度，新增入口不用各写守卫。超限时**不发请求**、直接抛 `AiStreamApiError`（code 429），释放放在 `finally`，重复释放安全
+  - 后端也有同一个上限（HTTP 429 + code 1200，名额与 free-ai 的 `max-streams-per-user` 共享）：闸门在进入 Agent 循环**之前**，超限不创建 Run、也不产生任何 SSE 事件，前端收到的是普通 JSON。`isAgentConcurrencyError` 认 `status === 429`，给「当前有 3 个 AI 任务在跑，请等待或取消其中一个」这句可操作文案——**不能落成「规划或生成失败」**，那会让人以为是自己描述有问题
+  - 因为名额共享，3 个 Agent 同时 run 时其内部 `generate_page` 仍可能撞上 free-ai 的 1200；那种情况走 `run.failed`，文案取后端 `error`
+  - 闸门必须在 token / aborted 等早退之后、`try` 之前申请：早退在 try 外，先占用会漏释放（额度越用越少）
+  - Agent 面板发消息前先 `aiAvailableSlots() === 0` 预判并 toast——否则会先建出一个空会话再失败
+- `page_modify` 结果带 `artifacts.diff`（`{ added, removed, modified }`），结果卡片显示 `+n / ~n / -n` 改动计数；`modify_page` 与 `generate_page` 一样算「生成动作」（判只读时不能只看 `generate_page`）
+- 应用前有二次确认（`ElMessageBox`）：会整页覆盖画布、会连带写入哪些资产（变量 / 字典 / 弹框层 / 样式集）、以及「应用 ≠ 落库，要按顶栏保存」。路由上没有 `pageId` 时额外警告应用后无法保存；画布有未保存修改时（`@/composables/pageDirty` 的 `isPageDirty`，基线在 `applyEditorBootstrap` / 保存成功后刷新）在开始「基于当前页」任务时先提示一次
+- **弹框内面板的按需加载不能用 `defineAsyncComponent` 的 `errorComponent`**：Vue 3 只给它 `error` 一个 prop（`retry / fail / attempts` 只传给 `onError` 回调），错误组件里声明的 `retry` 永远是空实现 → 按钮点了没反应。改为 `AgentPanelLoader`（`ai/assistant/AiAssistantDialog.tsx`）自己管状态：`loadChunkWithRetry`（`panelLoader.ts`，失败自动重试 1 次）→ 仍失败才渲染带**真实错误原文**的 `AgentLoadError`，其「重新加载」是再次 `import()`
+  - JSX 里 `<component is={x} />` **不是**动态组件（babel-plugin-jsx 不做特判，会渲染成字面量 `<component>` 元素），已加载的组件必须用 `h(x)` 渲染
+  - dev 下 chunk 编译失败会被 Vite 的 HMR overlay 盖住，看不到这个错误块；它真正覆盖的是「chunk 取不到」（网络抖动 / 重新部署后旧 hash）
+- 弹框常驻挂载（首次打开才加载，之后只切 `modelValue`）：关闭 AI 助手不会卸载 Agent 面板，正在跑的 SSE 不会被中断
+- **多轮会话**：会话是历史单位。`POST /agent/conversations`（`{title?, pageId?}`）新建，`/conversations/list` 列表，`GET /conversations/{id}` 取 `{ conversation, messages }`；发起 Run / SSE 带 `conversationId`，后端读最近 10 条消息 + 上一轮 PageSchema 作为基线。首轮才建会话（标题取 goal 前 40 字），建不出来降级成单轮运行
+- 会话详情不带 Run 结果：用 `conversation.lastRunId` 再 `GET /runs/{id}` 拿最新一轮的 `result.artifacts`（否则打开历史会话时无法「应用到画布」）
+- **历史轮次自带摘要**：`messages[]` 有 `run_id` / `kind` / `summary` / `run_status`，可先渲染一句结论；升级前的消息没有这些字段，回退到只显示 `content`
+- **打开会话时自动补每轮结果**：只有摘要会退化成「已生成页面草稿…校验通过」一句话，结构 / 引用 / 校验明细都看不到。`collectTurnRunIds`（`agent/turnRuns.ts`）从新到旧挑最近 `AUTO_TURN_LOAD_LIMIT`（8）轮、跳过正在实时渲染的那一轮（`liveRunId`，否则同一份结果渲染两遍），`prefetchTurnRuns` 串行 `GET /runs/{id}` 填 `turnRuns`；更老的与失败的留「查看 / 重新加载这一轮结果」按钮，失败原因（如 Run 已过期）就地显示
+  - 有完整结果时**不再显示摘要条**：结果卡片本身带页名 / 组件 / 区块 / 校验，两条并排等于把同一组数字说两遍
+  - 串行而非并发：一次打十几个详情请求既浪费也会把会话列表接口挤掉；中途切走要提前 return，否则无主数据会写进新视图的 `turnRuns`
+- **`last_run_status`**（仅会话详情返回）用于预判要不要轮询：`openRun(runId, expectedStatus)` 在详情已是终态时不再起轮询
+- **引用结构**（文档 §23）：`{ chunkId, documentId, documentTitle, headingPath, version, reason, snippet }`，`snippet` 是压平截断后的命中正文——引用行靠它才有内容，只有 `chunkId` 时回退「切块 N」
+- 结果卡片除计数外还给**页面结构大纲**（`buildSchemaOutline`，缩进列表 + 插槽名 + 类型，默认折叠、限 60 节点），否则「N 个组件 / 校验=true」看不出到底生成了什么；层级靠三件事表达：每层 13px 缩进 + 层间引导竖线（必须 `border-border-strong`，浅色 line 在 subtle 底上看不见）+ 顶层加粗/深层变淡，容器 `max-h-[300px]` 内滚（大页面会撑爆卡片），超过 60 行时提示剩余数量
+- **`streaming` 与 `isRunning` 是两件事**：`isRunning` 只看 Run 状态（历史 Run 可能长期停在 `running`），`streaming` 才是本地 SSE 在跑。切会话 / 新建 / 发消息的守卫、输入框与取消按钮都按 `streaming` 判——按 `isRunning` 判会让「打开一个停在 running 的历史会话」把整个面板锁死（点别的会话没反应）
+- **多会话并发**：`useAgentRun.ts` 只导出 `createAgentRunSession()`（单轮状态机，不碰生命周期），`useAgentRuns.ts` 按 `conversationId` 持有多个实例（key 为空串 = 建会话失败的单轮运行，挂在「新会话」视图上）。每个实例一个 `effectScope`，`drop` / `disposeAll` 时连内部 `watch` 一起回收，互不干扰
+  - 面板只认「当前会话的实例」：`currentSession = runs.peek(activeConversationId)`，所以切会话天然只是换渲染目标，**不会 abort**（abort 会让后端把 Run 收尾成 `cancelled`）
+  - 同一会话内仍是一轮一轮来（`currentStreaming` 挡住第二次发送）；不同会话可以同时跑，总量受 3 个全局额度约束
+  - 切走时把消息存进 `messageCache[conversationId]`，回来才不会丢刚发的那句；`pendingTurns` 也按会话记，收尾时才知道要不要补气泡
+  - 一轮结束时若用户正在看别的会话，`onSettled(conversationId, phase)` 里 `ElMessage.info` 提示；会话列表里每个在跑的会话各标一个呼吸点（`runningIds`）
+- **轮询有上限**（`MAX_POLL_MS` = 5 分钟）：Run 可能因为流被中断长期停在 `running`，无限轮询会让面板永远「执行中」。超时 / 404 时停轮询并给「刷新状态」按钮（`refreshRun`），文案区分「本地执行 / 后台同步 / 已停止同步」（`agentRunningHint`）
+- 取消只对活跃 SSE 有效（`POST /runs/{id}/cancel` + abort）；普通 `POST /runs` 无 runId 不可取消，所以 UI 只走 SSE。只有切页 / 卸载编辑器（面板 `onBeforeUnmount`）才断本地流，后台 Run 仍可从「会话」里找回（Run 保留 30 天）
+- **cancel 返回 409 = 任务已结束**：真实终态可能是 `succeeded` / `failed`，`cancel()` 会静默 `refreshRun` 对账，不能把一次成功的运行显示成「已取消」
+- 编辑器落点：`apps/editor/src/ai/agent/`（`AgentPanel` + `AgentConversationRail` + `AgentMessageList` + `useAgentRun` 状态机 + `useAgentConversations`），接口在 `apps/editor/src/api/modules/agent.ts`。**该模块走深导入，不进 `api/index.ts` 桶**：桶导出会把 `@free-code/ai/agent` 的 normalize 拽进首屏共享 api chunk。对接文档 `docs/Agent前端对接-完整版.md`
 
 ## 接口契约（packages/contract）
 
@@ -302,6 +368,13 @@ RendererRoot (packages/renderer)
 - `apps/editor/src/style/tailwind.css` — editor Tailwind v4 入口（只引 theme + utilities，**不引 preflight**；语义 token 映射到运行时 CSS 变量）
 - `apps/admin/src/style/tailwind.css` — admin Tailwind v4 入口（分层模型同 editor，`@source '../'` 扫 admin 源码）
 - `packages/icons/src/index.ts` — `RenderIcon` + 重导出 `lucide-vue-next`
+- `packages/ui/src/Form` — `FormList` / `FormItem`：`schemaItem.hint` 会在 label 后渲染问号图标 + 悬浮提示。**字段说明优先用它，不要在控件下面堆小字**（小字会挤掉控件宽度、把弹框显得脏）
+- **知识库外部文档来源**（`apps/admin/src/views/knowledge`）：Confluence 与语雀是**两个独立入口**，各自探测 `/…/status`、各自判可用（`confluenceAvailability.ts` / `yuqueAvailability.ts`）。配置项完全不同（token vs cookie），合成一个「外部文档源」开关会让一方故障连带锁死另一方
+  - 语雀同步**必须自动续扫**：`truncated=true` 时拿 `nextStart` 继续，绝不能自己算 `start + limit`（跳过篇目不计入偏移，手算会错位）。`scanned` 是**单批**处理数，进度要跨批累加，`mergeYuqueBatch` 就是这个累加器（`YuqueDialog/yuqueSyncProgress.ts`，有单测）
+  - `code=0` 不等于全部成功：`failed>0` 才挂错误态；`skipped`（语雀的数据表/电子表格/白板）是能力边界，**不能染成红色**；`archived>0` 才提归档，且分批续扫永远不归档（服务端条件要求 `start===0 && !truncated && failed===0`）
+  - 语雀来源列只展示 `语雀 · namespace`，**不做跳转**：`sourceRef` 存的是稳定 docId，但拼原文 URL 需要 slug，后端还没落 `source_slug`
+  - 纯计算模块（如同步累加器）不要 `import type … from '@/api'`：测试侧 `@/*` 指向 editor，会解析失败并把整条 editor 依赖拖进 `typecheck:tests`
+- `packages/ui/src/General/Pagination.tsx` — 列表分页统一用它（内部 `v-model:current-page` / `v-model:page-size`）。**不要在 JSX 里手写 `<ElPagination currentPage>` 再配 `onCurrent-change`**：EP 2.14 的 `assertValidUsage` 只认 `onUpdate:currentPage` / `onUpdate:current-page` / `onCurrentChange`（`pageSize` 同理），名字对不上就 `return null` —— 整块渲染成 `<!---->`、只在 console 留一条 debugWarn，表现是「列表只有第一页、也没有翻页条」
 
 ## 生产构建分块
 
@@ -349,6 +422,7 @@ RendererRoot (packages/renderer)
 - **editor 里 Element Plus 内部节点覆盖** → 普通 CSS 类，集中在 `apps/editor/src/style/element-plus-skin.css`（不进入任何 `@layer`，类名从 `views/editor/styles/editorUi.ts` 导出）
 - **admin 的视图层（`apps/admin/src/views`）** → 与 editor 同一套 Tailwind 规范（`apps/admin/src/style/tailwind.css`，`cn()` 在 `apps/admin/src/utils/cn.ts`）；`views` 下不使用 Emotion
 - **admin 的 Element Plus / 外壳覆盖** → 组件级细节 `apps/admin/src/style/element-plus.scss`；外壳与 EP 全局密度/皮肤 `apps/admin/src/style/admin-shell.scss`。后者由 `index.scss` 按 `sidebar → admin-shell → dark` 顺序 `@use`，必须晚于 `sidebar.scss`、早于 `dark.scss`，**不要把外壳规则挪进 `element-plus.scss`**。`reset.scss` 整份在 `@layer base` 内，且 `tailwind.css` 必须是 `main.ts` 的第一个样式导入
+- **详情弹框里的分页列表**（`DocumentDetailDialog` 的切块 / 待建指标 / 版本）：分页条是**固定页脚**，不能跟着列表滚。做法是给 `DetailDialog` 传 `tableBody`（正文变成不滚动的 flex 列）+ 面板内部滚动区 `panelScrollClass` + 页脚 `pagerBarClass`；面板根要 `flex h-full min-h-0 flex-col`，否则 `h-full` 在滚动父级里会塌。翻页后用 `usePagedScroll` 复位面板内部滚动——父级 `scrollToTop` 够不到内层滚动区
 - **真正由运行时数据决定的尺寸/位置** → 原生 `style` 对象（如画布宽度 `pageWidth`），不为此引入 Emotion
 - **被拖进画布的组件（`packages/components` 等渲染链）** → 保持原样，只用原生 `style` 对象或 Emotion，**不引入 Tailwind**
 - **共享包（ui / renderer / ai / flow / page-inspector 等）与 renderer app** → 只用原生 `style` 对象或 Emotion，**不引入 Tailwind**
@@ -381,10 +455,18 @@ RendererRoot (packages/renderer)
 
 ## 文档索引（docs/）
 
-| 文件                                | 内容                                                                                                                                                                           |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `项目全景梳理.md`                   | 当前代码全景：规模、依赖方向、应用/包职责、端到端链路、风险清单（先读这份）                                                                                                    |
-| `learning-guide.md`                 | 新人导读：心智模型、数据模型、渲染链路、常见坑                                                                                                                                 |
-| `quality-and-testing.md`            | 质量门禁、测试布局、注释与死代码规范、pre-commit 清单                                                                                                                          |
-| `对接与设计参考.md`                 | 22 篇旧文档的合并版：AI 流式 / 知识库 / 任务中心 / 权限与审计 / 多环境部署 / 启动聚合等后端契约，样式集、乾坤子应用、FreeRender 性能、结构脚本、自动加载、出参写变量等设计专题 |
-| `新能源陕西子应用低代码复刻计划.md` | 新能源陕西子应用扫描结论、能力差距、组件/动作扩展、分波次迁移与验收计划                                                                                                        |
+| 文件                                       | 内容                                                                                                                                                                                        |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `项目全景梳理.md`                          | 当前代码全景：规模、依赖方向、应用/包职责、端到端链路、风险清单（先读这份）                                                                                                                 |
+| `learning-guide.md`                        | 新人导读：心智模型、数据模型、渲染链路、常见坑                                                                                                                                              |
+| `quality-and-testing.md`                   | 质量门禁、测试布局、注释与死代码规范、pre-commit 清单                                                                                                                                       |
+| `对接与设计参考.md`                        | 22 篇旧文档的合并版：AI 流式 / 知识库 / 任务中心 / 权限与审计 / 多环境部署 / 启动聚合等后端契约，样式集、乾坤子应用、FreeRender 性能、结构脚本、自动加载、出参写变量等设计专题              |
+| `Agent前端对接-完整版.md`                  | **当前权威版本**（含 2026-11-17 更新）：`topLevelElementCount` 改名、两种 kind 都有 `validation`、`mode` 严格枚举、空闲/总超时区分、429 并发上限 3、引用与 warnings、联调自测清单、实测耗时 |
+| `前端对接-Agent服务.md`                    | 上一版契约（字段细节更细，结论已被完整版覆盖）                                                                                                                                              |
+| `后端待确认清单.md`                        | **16 项已全部答复**（2026-11-19），现为结论索引：问题 → 结论 → 前端落点；含两个部署态跟进项（重启 gateway、Nacos 双实例）                                                                   |
+| `后端确认答复-语雀与Agent待确认清单.md`    | 后端对 16 项的逐条答复（标注 `[代码]/[实测]/[配置]`），含「与清单结论不同的 5 条」与 Nacos 双实例的排查说明                                                                                 |
+| `后端配合清单-Agent.md`                    | Agent 专项历史记录：已闭环项与上一轮的修复过程，未闭环项已收进 `后端待确认清单.md`                                                                                                          |
+| `后端配合清单-页面弹框层与页面级样式集.md` | 弹框/抽屉层 `overlays` 与页面级 `styleSetIds` 的 schema 契约与验收基线；后端已闭环（2026-11-18），含「缺省 = 保留旧值」下前端必须发 `null` 的约定、8 点白名单回归清单                       |
+| `前端待办-知识库三页改造(1).md`            | 知识库三页（文档 / 组件 / 页面索引）的改造待办与验收点                                                                                                                                      |
+| `前端对接-知识库语雀导入.md`               | 语雀作为外部文档来源的契约：`/yuque/status`、`/yuque/import`、`/yuque/sync`，`skipped`/`detailsTruncated` 与 Confluence 的差异、1205/1206 错误码、分批续扫的归档陷阱、联调清单              |
+| `新能源陕西子应用低代码复刻计划.md`        | 新能源陕西子应用扫描结论、能力差距、组件/动作扩展、分波次迁移与验收计划                                                                                                                     |

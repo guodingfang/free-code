@@ -25,6 +25,12 @@ import { confirmAction, confirmAndRemove, confirmDanger } from '@/utils/confirm'
 import type { DocumentFormMode } from '../../DocumentFormDialog';
 import { SECTION_META, type DocumentSectionKey } from '../constants';
 
+/**
+ * 详情面板默认每页条数。切块动辄上百条、每条还有大段正文，
+ * 10 条一页既翻得碎，也容易被误读成「只有 10 条」。
+ */
+const DETAIL_PAGE_SIZE = 20;
+
 interface UseDocumentDetailOptions {
   visible: () => boolean;
   documentId: () => string;
@@ -59,7 +65,7 @@ export function useDocumentDetail(options: UseDocumentDetailOptions) {
     list: [] as DocumentChunk[],
     total: 0,
     page: 1,
-    pageSize: 10,
+    pageSize: DETAIL_PAGE_SIZE,
     loading: false,
     version: undefined as number | undefined,
   });
@@ -76,7 +82,7 @@ export function useDocumentDetail(options: UseDocumentDetailOptions) {
     list: [] as MetricSuggestionVO[],
     total: 0,
     page: 1,
-    pageSize: 10,
+    pageSize: DETAIL_PAGE_SIZE,
     loading: false,
   });
   const suggestionRebuilding = ref(false);
@@ -98,6 +104,8 @@ export function useDocumentDetail(options: UseDocumentDetailOptions) {
     if (!item) return '';
     if (item.sourceType === 'upload') return item.sourceRef || '';
     if (item.sourceType === 'confluence') return [item.sourceSpace, item.sourceRef].filter(Boolean).join(' / ');
+    // 语雀只有 namespace 可展示：docId 在 sourceRef 里，但没有 slug 拼不出原文链接
+    if (item.sourceType === 'yuque') return item.sourceSpace || '';
     return '';
   });
 
@@ -319,6 +327,25 @@ export function useDocumentDetail(options: UseDocumentDetailOptions) {
     loadSuggestions();
   };
 
+  /** 换每页条数等同于回到第一页：否则 page 会超出新的总页数，界面直接空掉 */
+  const changeChunkPageSize = (size: number) => {
+    chunkState.pageSize = size;
+    chunkState.page = 1;
+    loadChunks();
+  };
+
+  const changeSuggestionPageSize = (size: number) => {
+    suggestionState.pageSize = size;
+    suggestionState.page = 1;
+    loadSuggestions();
+  };
+
+  const changeVersionPageSize = (size: number) => {
+    versionState.pageSize = size;
+    versionState.page = 1;
+    loadVersions();
+  };
+
   const handleReindex = async () => {
     if (!detail.value) return;
     const confirmed = await confirmAction('重建会删除该版本现有切块并按原文重新切块，版本号不变。继续？', {
@@ -446,8 +473,11 @@ export function useDocumentDetail(options: UseDocumentDetailOptions) {
     toggleChunk,
     copyChunk,
     changeVersionPage,
+    changeVersionPageSize,
     changeChunkPage,
+    changeChunkPageSize,
     changeSuggestionPage,
+    changeSuggestionPageSize,
     handleReindex,
     handleRebuildEmbedding,
     handleRebuildSuggestions,

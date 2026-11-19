@@ -1,9 +1,12 @@
 import { defineComponent } from 'vue';
 import type { PropType } from 'vue';
-import { ElEmpty, ElPagination, ElTag } from 'element-plus';
+import { ElEmpty, ElTag } from 'element-plus';
 import type { MetricSuggestionVO } from '@/api';
 import { metricConfidenceLevel } from '../../../../constants';
 import { mutedClass } from '../../../../styles';
+import { panelScrollClass } from '@/style/detail-layout';
+import DetailPager from './DetailPager';
+import { usePagedScroll } from './usePagedScroll';
 
 export default defineComponent({
   name: 'DocumentSuggestionsPanel',
@@ -12,14 +15,19 @@ export default defineComponent({
     loading: { type: Boolean, default: false },
     total: { type: Number, default: 0 },
     page: { type: Number, default: 1 },
-    pageSize: { type: Number, default: 10 },
+    pageSize: { type: Number, default: 20 },
     currentVersion: { type: Number, default: 0 },
   },
-  emits: ['pageChange'],
+  emits: ['pageChange', 'pageSizeChange'],
   setup(props, { emit }) {
+    const scrollRef = usePagedScroll(
+      () => props.page,
+      () => props.pageSize,
+    );
+
     return () => (
-      <div class="flex flex-col gap-3">
-        <div v-loading={props.loading} class="flex flex-col gap-2">
+      <div class="flex h-full min-h-0 flex-col gap-3">
+        <div ref={scrollRef} v-loading={props.loading} class={[panelScrollClass, 'flex flex-col gap-2']}>
           {props.list.map((item) => {
             const level = metricConfidenceLevel(item.confidence);
             return (
@@ -50,15 +58,13 @@ export default defineComponent({
             <ElEmpty description="暂无待建指标，上传或重新抽取后自动识别" />
           ) : null}
         </div>
-        <div class="flex justify-end">
-          <ElPagination
-            currentPage={props.page}
-            pageSize={props.pageSize}
-            total={props.total}
-            layout="total, prev, pager, next"
-            onCurrent-change={(page: number) => emit('pageChange', page)}
-          />
-        </div>
+        <DetailPager
+          page={props.page}
+          total={props.total}
+          pageSize={props.pageSize}
+          onPageChange={(page: number) => emit('pageChange', page)}
+          onPageSizeChange={(size: number) => emit('pageSizeChange', size)}
+        />
       </div>
     );
   },

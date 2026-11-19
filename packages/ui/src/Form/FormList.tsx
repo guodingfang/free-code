@@ -1,8 +1,9 @@
 import { defineComponent, nextTick, ref, type PropType } from 'vue';
-import { ElForm, ElFormItem } from 'element-plus';
+import { ElForm, ElFormItem, ElTooltip } from 'element-plus';
 import type { FormInstance } from 'element-plus';
 import { css } from '@emotion/css';
 import { omit } from 'lodash-es';
+import { CircleHelp } from '@free-code/icons';
 import { FormItem } from './FormItem';
 import type { FormSchemaItem } from './types';
 
@@ -26,6 +27,41 @@ const groupClass = css({
     marginBottom: '18px',
   },
 });
+
+const hintIconClass = css({
+  display: 'inline-flex',
+  alignItems: 'center',
+  marginLeft: 4,
+  color: 'var(--foreground-color-secondary)',
+  cursor: 'help',
+  '&:hover': { color: 'var(--foreground-color)' },
+});
+
+/** 标签 + 问号提示：小字说明收进悬浮层，避免占掉控件宽度、把表单显得很脏 */
+const FieldLabel = defineComponent({
+  name: 'FormFieldLabel',
+  props: {
+    label: { type: String, default: '' },
+    hint: { type: String, default: '' },
+  },
+  setup(props) {
+    return () => (
+      <span class="inline-flex items-center">
+        <span>{props.label}</span>
+        {props.hint ? (
+          <ElTooltip content={props.hint} placement="top" showAfter={150}>
+            <span class={hintIconClass} aria-label={props.hint}>
+              <CircleHelp size={12} />
+            </span>
+          </ElTooltip>
+        ) : null}
+      </span>
+    );
+  },
+});
+
+const labelSlots = (item: FormSchemaItem) =>
+  item.hint ? { label: () => <FieldLabel label={item.label || ''} hint={item.hint} /> } : undefined;
 
 const getRules = (item: FormSchemaItem): any[] => {
   let rules: any[] = [];
@@ -103,6 +139,7 @@ export const FormList = defineComponent({
             prop={item.value}
             rules={getRules(item)}
             style={{ width: item.width || props.itemWidth }}
+            v-slots={labelSlots(item)}
           >
             {slots[item.value] ? (
               slots[item.value]!()
@@ -124,6 +161,7 @@ export const FormList = defineComponent({
                 label={index === 0 ? item.label : ''}
                 prop={child.value}
                 rules={getRules(child)}
+                v-slots={labelSlots(index === 0 ? { ...child, label: item.label || child.label } : child)}
               >
                 <FormItem class="form-item" form={props.modelValue} props={{ ...omit(child, ['width']) }} />
               </ElFormItem>,

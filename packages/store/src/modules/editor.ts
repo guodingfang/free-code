@@ -8,6 +8,8 @@ import {
   ApiTransform,
   type Action,
   type EffectConfig,
+  type PageDictRef,
+  type PageVariable,
 } from '@free-code/types';
 import { usePageStore } from './page';
 import { useDataStore } from './data';
@@ -18,7 +20,16 @@ import { findNodeById, removeNodeFromTree, insertAfter, swapSibling, collectDesc
 import { cloneElementTree, writeEntryTree, toEntry, toLightTree } from './editor/cloneUtils';
 import { applyCopyValue, canApplyCopyValue, type CopyValueChange } from './editor/copyValues';
 
-export interface HistorySnapshot {
+/** 页面级资产：只回退元素树会让恢复的结构引用到已撤销的变量 / 字典，必须一起进快照 */
+export interface PageAssetsSnapshot {
+  variables: PageVariable[];
+  dicts: PageDictRef[];
+  /** PageConfig 带 CSSProperties，会让 pinia 的 store 类型推断去引用 csstype；这里只要求结构可还原 */
+  config: Record<string, any>;
+  events: Array<{ name: string; value: string }>;
+}
+
+export interface HistorySnapshot extends PageAssetsSnapshot {
   label: string;
   elements: ComItemType[];
   elementsMap: Record<string, ComponentEntryType>;
@@ -27,12 +38,39 @@ export interface HistorySnapshot {
   activeLayerId: string | null;
 }
 
-/** AI 閹煎瓨姊婚弫銈夋儍閸曨垬鈧妫冮姀銏㈡尝闁哄瀚哥槐鎵磼閹惧鈧?+ 闁瑰吀绀侀柦鈺呭极閻楀牆绁?+ 闂傚洠鍋撻悷鏇氱劍閺屽﹥鏅堕悙鍨暠闁规亽鍎辫ぐ娑氣偓瑙勭煯缁犵喖鏁嶉崼鐔峰闁告瑱绲借ぐ褎鏅堕悙鎵憹闁衡偓閻у摜绀?*/
+function capturePageAssets(): PageAssetsSnapshot {
+  const pageStore = usePageStore();
+  return {
+    // state 里这两项声明成可选，快照统一收成数组，回退时不再需要判空
+    variables: cloneDeep(pageStore.variables || []),
+    dicts: cloneDeep(pageStore.dicts || []),
+    config: cloneDeep(pageStore.config) as unknown as Record<string, any>,
+    events: cloneDeep(pageStore.events),
+  };
+}
+
+function restorePageAssets(snapshot: PageAssetsSnapshot) {
+  const pageStore = usePageStore();
+  pageStore.setPageConfig(snapshot.config);
+  pageStore.setVariables(snapshot.variables);
+  pageStore.setDicts(snapshot.dicts);
+  pageStore.events = cloneDeep(snapshot.events);
+}
+
+/** 应用整页草稿：只给 elements/elementsMap 是「改写结构」，带上页面级资产就是「整页替换」 */
 export interface ApplyPageSchemaPayload {
   elements: ComItemType[];
   elementsMap: Record<string, ComponentEntryType>;
   apis?: Record<string, ApiDefinition>;
-  /** 閻忕偐鍋撻梺顔哄妼缁ㄦ煡鎮介妸锔筋槯濞ｅ洦绻勯弳鈧梺顐㈩槷閼垫垿宕楅崘顏嗩槺闁挎稑鐗婇弳锝嗐亜闂堟稓瀹夐柣顫妺缁旀潙顕ョ€ｎ偆顏哥紒宀€灏ㄧ槐?*/
+  variables?: PageVariable[];
+  dicts?: PageDictRef[];
+  config?: unknown;
+  events?: Array<{ name: string; value: string }>;
+  overlays?: PageOverlay[];
+  /** null = 跟随模块（清空页面级）；缺省 = 不动现有选择 */
+  styleSetIds?: string[] | null;
+  /** true = 用这份 apis 整份替换（整页草稿）；缺省只在缺 id 时补齐（AI 改写结构） */
+  replaceApis?: boolean;
   keepSelection?: boolean;
 }
 
@@ -138,6 +176,7 @@ export const useEditorStore = defineStore('editor', {
         apis: cloneDeep(pageStore.apis || {}),
         overlays: cloneDeep(pageStore.overlays),
         activeLayerId: pageStore.activeLayerId,
+        ...capturePageAssets(),
       });
       if (this._historyPast.length > 50) this._historyPast.shift();
       this._historyFuture = [];
@@ -154,6 +193,7 @@ export const useEditorStore = defineStore('editor', {
         apis: cloneDeep(pageStore.apis || {}),
         overlays: cloneDeep(pageStore.overlays),
         activeLayerId: pageStore.activeLayerId,
+        ...capturePageAssets(),
       });
       const snapshot = this._historyPast.pop()!;
       pageStore.elements = snapshot.elements;
@@ -171,6 +211,7 @@ export const useEditorStore = defineStore('editor', {
         pageStore.mainElements = snapshot.elements;
         pageStore.mainElementsMap = snapshot.elementsMap;
       }
+      restorePageAssets(snapshot);
       useDataStore().syncApis(pageStore.apis);
       this._undoing = false;
       this.schemaRevision += 1;
@@ -187,6 +228,7 @@ export const useEditorStore = defineStore('editor', {
         apis: cloneDeep(pageStore.apis || {}),
         overlays: cloneDeep(pageStore.overlays),
         activeLayerId: pageStore.activeLayerId,
+        ...capturePageAssets(),
       });
       const snapshot = this._historyFuture.pop()!;
       pageStore.elements = snapshot.elements;
@@ -204,6 +246,7 @@ export const useEditorStore = defineStore('editor', {
         pageStore.mainElements = snapshot.elements;
         pageStore.mainElementsMap = snapshot.elementsMap;
       }
+      restorePageAssets(snapshot);
       useDataStore().syncApis(pageStore.apis);
       this._undoing = false;
       this.schemaRevision += 1;
@@ -224,6 +267,7 @@ export const useEditorStore = defineStore('editor', {
           apis: cloneDeep(pageStore.apis || {}),
           overlays: cloneDeep(pageStore.overlays),
           activeLayerId: pageStore.activeLayerId,
+          ...capturePageAssets(),
         },
         ...removed,
         ...this._historyFuture,
@@ -246,26 +290,57 @@ export const useEditorStore = defineStore('editor', {
         pageStore.mainElements = pageStore.elements;
         pageStore.mainElementsMap = pageStore.elementsMap;
       }
+      restorePageAssets(snapshot);
       useDataStore().syncApis(pageStore.apis);
       this._undoing = false;
       this.schemaRevision += 1;
     },
 
-    /** 閹煎瓨姊婚弫?AI 濡炪倗鏁诲鎵磼閹惧鈧垶鏁嶅顓熸濞达絾鎸诲ù娑㈠箲?elements + elementsMap闁挎稑鏈敮鎾矗閿濆懎娑у褏鍋樼粭澶愬绩闁稓鐟濋柛鎺斿缁遍亶宕楅崼鐔奉€為柛妯烘瑜板爼鏁嶇仦鑲╃憹闁煎浜滄慨鈺傜┍濠靛棛鎽犻柕?*/
-    applyPageSchema({ elements, elementsMap, apis, keepSelection = false }: ApplyPageSchemaPayload) {
+    /**
+     * 应用一份页面内容。只给 elements/elementsMap/apis 时是「改写结构」（AI 对话）；
+     * 带上 variables/dicts/config/overlays 时是「整页替换」（Agent 草稿），顺序与 setPageData 一致：
+     * 配置 → 变量 → 字典 → 结构 → 数据源，autoLoad 发出时才读得到新的 env / 变量。
+     */
+    applyPageSchema(payload: ApplyPageSchemaPayload) {
+      const { elements, elementsMap, apis, variables, dicts, config, events, overlays, styleSetIds } = payload;
+      const { replaceApis = false, keepSelection = false } = payload;
       const pageStore = usePageStore();
       this._captureHistory('operation');
+
+      // 整页替换先切回主页面：否则会写进正在编辑的弹框层，主页面还是旧的
+      if (overlays) pageStore.switchLayer(null);
+      if (config !== undefined) pageStore.setPageConfig(config);
+      if (variables) pageStore.setVariables(variables);
+      if (dicts) pageStore.setDicts(dicts);
+      if (events) pageStore.events = events;
+      if (styleSetIds !== undefined) pageStore.setPageStyleSetIds(styleSetIds);
+
+      // 与 addElement 同一套对齐：渲染读 config.style，样式面板读 config.scopeStyle。
+      // AI / 导入的条目只带 style，不对齐的话面板显示为空，且面板第一次写回会把 style 覆盖掉。
+      Object.values(elementsMap).forEach((entry) => {
+        if (entry?.config) entry.config.scopeStyle = { ...entry.config.scopeStyle, ...entry.config.style };
+      });
+
       pageStore.elements = elements;
       pageStore.elementsMap = elementsMap;
-      if (apis && Object.keys(apis).length) {
-        const merged: Record<string, ApiDefinition> = { ...(pageStore.apis || {}) };
-        Object.keys(apis).forEach((apiId) => {
-          if (!merged[apiId]) merged[apiId] = apis[apiId];
-        });
-        // setApis 闁告艾鏈鍌炲触鐏炵虎鍔?dataStore闁挎稑鏈弻濠冩櫠閻愬灚鐣?autoLoad 闁规亽鍎辫ぐ娑欏濮橆厼鐦婚柟顖ｅ灟缁躲儵骞掗幒妤佇曢柛鏃傚Ь濞?
-        pageStore.setApis(merged);
+      if (overlays) {
+        pageStore.overlays = overlays;
+        pageStore.activeLayerId = null;
+        pageStore.mainElements = elements;
+        pageStore.mainElementsMap = elementsMap;
       }
-      // 閻忕偐鍋撻梺顔哄妼缁ㄦ煡鎮介妸銈囩闁伙絾鐟╅埀顒€顦懙鎴﹀箑娓氬﹦绀夊ù锝呮鐞氼偊宕圭€ｎ亜璁查柤瀹犳閸戯紕鎮锛や線宕圭€ｎ偅鏆柟鍝勵檧缁辨繈骞愭径瀣厐闁哄绱曞ú浼村礆闁垮鐓€
+
+      if (apis && (replaceApis || Object.keys(apis).length)) {
+        // 改写结构时保留页面已有接口（组件可能仍在引用）；整页替换时以草稿为准，避免旧 autoLoad 继续发请求
+        const nextApis: Record<string, ApiDefinition> = replaceApis ? { ...apis } : { ...(pageStore.apis || {}) };
+        if (!replaceApis) {
+          Object.keys(apis).forEach((apiId) => {
+            if (!nextApis[apiId]) nextApis[apiId] = apis[apiId];
+          });
+        }
+        pageStore.setApis(nextApis);
+      }
+
       const kept = keepSelection && this.selectedElement ? elementsMap[this.selectedElement.id] : null;
       this.selectedElement = kept ? { id: kept.id, type: kept.type } : null;
       this.isUpdateToolbar = !this.isUpdateToolbar;

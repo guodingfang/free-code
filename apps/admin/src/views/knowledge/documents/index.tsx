@@ -6,6 +6,7 @@ import LinkIcon from '~icons/lucide/link-2';
 import Plus from '~icons/lucide/plus';
 import Trash2 from '~icons/lucide/trash-2';
 import UploadIcon from '~icons/lucide/upload';
+import BookMarked from '~icons/lucide/book-marked';
 import {
   deleteDocumentApi,
   getDocumentListApi,
@@ -53,11 +54,19 @@ import {
   confluenceUnavailableReason,
   loadConfluenceStatus,
 } from '../confluenceAvailability';
+import {
+  loadYuqueStatus,
+  YUQUE_UNAVAILABLE_HINT,
+  yuqueStatus,
+  yuqueUnavailable,
+  yuqueUnavailableReason,
+} from '../yuqueAvailability';
 import { descriptionTextClass, tagListClass } from '../styles';
 import ConfluenceDialog from './components/ConfluenceDialog';
 import DocumentDetailDialog from './components/DocumentDetailDialog';
 import DocumentFormDialog from './components/DocumentFormDialog';
 import DocumentUploadDialog from './components/DocumentUploadDialog';
+import YuqueDialog from './components/YuqueDialog';
 
 export default defineComponent({
   name: 'KnowledgeDocuments',
@@ -99,12 +108,15 @@ export default defineComponent({
     });
 
     onMounted(() => {
+      // 两个外部来源各自探测、各自判断是否可用：任一方配置故障不应连带锁死另一方
       void loadConfluenceStatus();
+      void loadYuqueStatus();
     });
 
     const formVisible = ref(false);
     const uploadVisible = ref(false);
     const confluenceVisible = ref(false);
+    const yuqueVisible = ref(false);
     const detailVisible = ref(false);
     const detailDocumentId = ref('');
 
@@ -234,20 +246,28 @@ export default defineComponent({
             </ElTag>
           ),
           sourceType: ({ row }: any) => {
-            // 文件上传显示原文件名，Confluence 显示「空间 / pageId」；两者都允许重名，不能当唯一键
+            // 文件上传显示原文件名，Confluence 显示「空间 / pageId」，语雀显示知识库 namespace；
+            // 三种外部来源都允许重名，不能当唯一键
             const detail =
               row.sourceType === 'upload'
                 ? row.sourceRef
                 : row.sourceType === 'confluence'
                   ? [row.sourceSpace, row.sourceRef].filter(Boolean).join(' / ')
-                  : '';
+                  : row.sourceType === 'yuque'
+                    ? row.sourceSpace
+                    : '';
+            // 语雀没有「打开原文」链接（缺 source_slug），只能把 docId 与内容版本放在悬停里
+            const hover =
+              row.sourceType === 'yuque'
+                ? [row.sourceRef ? `docId ${row.sourceRef}` : '', row.sourceVersion || ''].filter(Boolean).join(' · ')
+                : detail;
             return (
               <div class="flex min-w-0 flex-col gap-0.5">
                 <ElTag size="small" type={SOURCE_TYPE_TAG[row.sourceType] || 'info'} class="self-start!">
                   {SOURCE_TYPE_LABEL[row.sourceType] || row.sourceType || '—'}
                 </ElTag>
                 {detail ? (
-                  <span class={descriptionTextClass} title={detail}>
+                  <span class={descriptionTextClass} title={hover}>
                     {detail}
                   </span>
                 ) : null}
@@ -316,6 +336,21 @@ export default defineComponent({
                     </Button>
                   </span>
                 </ElTooltip>
+                <ElTooltip
+                  content={yuqueUnavailableReason.value || YUQUE_UNAVAILABLE_HINT}
+                  disabled={!yuqueUnavailable.value}
+                >
+                  <span>
+                    <Button
+                      disabled={yuqueUnavailable.value}
+                      title={yuqueStatus.value?.namespace ? `当前库：${yuqueStatus.value.namespace}` : ''}
+                      onClick={() => (yuqueVisible.value = true)}
+                    >
+                      <BookMarked />
+                      语雀导入
+                    </Button>
+                  </span>
+                </ElTooltip>
                 <Button type="primary" onClick={() => (formVisible.value = true)}>
                   <Plus />
                   新建文档
@@ -340,6 +375,12 @@ export default defineComponent({
               />
               <ConfluenceDialog
                 v-model={confluenceVisible.value}
+                modules={modules.value}
+                tagOptions={tagOptions.value}
+                onSaved={documentList.load}
+              />
+              <YuqueDialog
+                v-model={yuqueVisible.value}
                 modules={modules.value}
                 tagOptions={tagOptions.value}
                 onSaved={documentList.load}

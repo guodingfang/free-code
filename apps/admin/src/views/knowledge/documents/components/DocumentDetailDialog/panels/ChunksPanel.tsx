@@ -1,6 +1,6 @@
 import { defineComponent } from 'vue';
 import type { PropType } from 'vue';
-import { ElEmpty, ElPagination, ElTag } from 'element-plus';
+import { ElEmpty, ElTag } from 'element-plus';
 import type { DocumentChunk } from '@/api';
 import { Button } from '@free-code/ui';
 import {
@@ -10,6 +10,9 @@ import {
   EMBEDDING_CHUNK_STATUS_TAG,
 } from '../../../../constants';
 import { monoTextClass, mutedClass } from '../../../../styles';
+import { panelScrollClass } from '@/style/detail-layout';
+import DetailPager from './DetailPager';
+import { usePagedScroll } from './usePagedScroll';
 
 export default defineComponent({
   name: 'DocumentChunksPanel',
@@ -18,14 +21,19 @@ export default defineComponent({
     loading: { type: Boolean, default: false },
     total: { type: Number, default: 0 },
     page: { type: Number, default: 1 },
-    pageSize: { type: Number, default: 10 },
+    pageSize: { type: Number, default: 20 },
     expandedIds: { type: Object as PropType<Set<string>>, required: true },
   },
-  emits: ['pageChange', 'toggle', 'copy'],
+  emits: ['pageChange', 'pageSizeChange', 'toggle', 'copy'],
   setup(props, { emit }) {
+    const scrollRef = usePagedScroll(
+      () => props.page,
+      () => props.pageSize,
+    );
+
     return () => (
-      <div class="flex flex-col gap-3">
-        <div v-loading={props.loading} class="flex flex-col gap-2">
+      <div class="flex h-full min-h-0 flex-col gap-3">
+        <div ref={scrollRef} v-loading={props.loading} class={[panelScrollClass, 'flex flex-col gap-2']}>
           {props.list.map((chunk) => {
             const expanded = props.expandedIds.has(chunk.id);
             const longText = chunk.textLen > 280 || chunk.text.length > 280;
@@ -81,15 +89,13 @@ export default defineComponent({
           })}
           {!props.list.length && !props.loading ? <ElEmpty description="暂无切块" /> : null}
         </div>
-        <div class="flex justify-end">
-          <ElPagination
-            currentPage={props.page}
-            pageSize={props.pageSize}
-            total={props.total}
-            layout="total, prev, pager, next"
-            onCurrent-change={(page: number) => emit('pageChange', page)}
-          />
-        </div>
+        <DetailPager
+          page={props.page}
+          total={props.total}
+          pageSize={props.pageSize}
+          onPageChange={(page: number) => emit('pageChange', page)}
+          onPageSizeChange={(size: number) => emit('pageSizeChange', size)}
+        />
       </div>
     );
   },

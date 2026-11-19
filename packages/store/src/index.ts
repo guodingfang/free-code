@@ -1,5 +1,7 @@
 export { storeRequestClient } from './request';
 export { usePageStore } from './modules/page';
+export { normalizePageData } from './modules/pageNormalize';
+export type { NormalizedPageData } from './modules/pageNormalize';
 export type { ModuleContext } from './modules/page';
 export { useEditorStore } from './modules/editor';
 export type { CopyValueChange } from './modules/editor/copyValues';

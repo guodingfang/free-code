@@ -14,6 +14,8 @@ export default defineConfig({
       vue: fileURLToPath(
         new URL('./packages/components/node_modules/vue/dist/vue.runtime.esm-bundler.js', import.meta.url),
       ),
+      // editor 的 `@/` 源码别名：测 editor 内部模块（如 ai/agent 的会话管理器）时需要
+      '@/': fileURLToPath(new URL('./apps/editor/src/', import.meta.url)),
     },
   },
   test: {

@@ -20,17 +20,21 @@ describe('normalizeVariableDraft', () => {
           { name: 'loading', type: 'boolean', defaultValue: '1' },
           { name: 'searchParams', type: 'object', defaultValue: '{"size":20}' },
           { name: 'query', type: 'array', defaultValue: [1, 2] },
+          { name: 'when', type: 'date', defaultValue: 'x' },
         ],
       },
       EXISTING,
     );
 
     const items = (parsed.value as any).items;
-    expect(items).toHaveLength(4);
+    expect(items).toHaveLength(5);
     expect(items[0].variable).toEqual({ name: 'page', type: 'number', defaultValue: 2, description: '' });
     expect(items[1].variable.defaultValue).toBe(true);
     expect(items[2].variable.defaultValue).toEqual({ size: 20 });
-    expect(items[3].variable).toEqual({ name: 'query', type: 'string', defaultValue: '[1,2]', description: '' });
+    // 数组是页面变量的合法类型，不再回落成字符串
+    expect(items[3].variable).toEqual({ name: 'query', type: 'array', defaultValue: [1, 2], description: '' });
+    // 真正不支持的类型才回落 string
+    expect(items[4].variable).toEqual({ name: 'when', type: 'string', defaultValue: 'x', description: '' });
     expect(parsed.warnings?.join('；')).toContain('已存在');
     expect(parsed.warnings?.join('；')).toContain('已按 string 处理');
   });

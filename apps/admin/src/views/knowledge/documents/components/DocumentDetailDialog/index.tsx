@@ -27,6 +27,9 @@ import DocumentLinkDialog from '../DocumentLinkDialog';
 import DocumentUploadDialog from '../DocumentUploadDialog';
 import { useDocumentDetail } from './composables/useDocumentDetail';
 import type { DocumentSectionKey } from './constants';
+
+/** 这些分区把分页条当固定页脚：正文区不整体滚动，由面板内部滚动 */
+const FIXED_FOOTER_SECTIONS = new Set<DocumentSectionKey>(['chunks', 'suggestions', 'versions']);
 import ChunksPanel from './panels/ChunksPanel';
 import ContentPanel from './panels/ContentPanel';
 import LinksPanel from './panels/LinksPanel';
@@ -185,6 +188,7 @@ export default defineComponent({
               pageSize={state.versionState.pageSize}
               currentVersion={detail.currentVersion?.version ?? 0}
               onPageChange={state.changeVersionPage}
+              onPageSizeChange={state.changeVersionPageSize}
               onShowChunks={state.showChunksOf}
             />
           );
@@ -198,6 +202,7 @@ export default defineComponent({
               pageSize={state.chunkState.pageSize}
               expandedIds={state.expandedChunkIds.value}
               onPageChange={state.changeChunkPage}
+              onPageSizeChange={state.changeChunkPageSize}
               onToggle={state.toggleChunk}
               onCopy={state.copyChunk}
             />
@@ -232,6 +237,7 @@ export default defineComponent({
               pageSize={state.suggestionState.pageSize}
               currentVersion={detail.currentVersion?.version ?? 0}
               onPageChange={state.changeSuggestionPage}
+              onPageSizeChange={state.changeSuggestionPageSize}
             />
           );
         default:
@@ -243,6 +249,8 @@ export default defineComponent({
       <>
         <DetailDialog
           modelValue={props.modelValue}
+          /* 切块 / 待建指标 / 版本自己管滚动与固定页脚，正文区不能再套一层滚动 */
+          tableBody={FIXED_FOOTER_SECTIONS.has(state.activeSection.value)}
           title={state.title.value}
           sections={state.sections.value}
           activeKey={state.activeSection.value}
@@ -343,7 +351,6 @@ export default defineComponent({
           v-model={state.formVisible.value}
           mode={state.formMode.value}
           document={state.detail.value}
-          currentVersion={state.detail.value?.currentVersion?.version ?? 0}
           modules={props.modules}
           tagOptions={props.tagOptions}
           onSaved={state.handleSaved}

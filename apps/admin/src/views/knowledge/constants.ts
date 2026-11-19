@@ -80,12 +80,13 @@ export const INGEST_STATUS_TAG: Record<string, TagType> = {
   failed: 'danger',
 };
 
-/** 文档来源：upload 显示文件名，confluence 显示空间 / pageId，manual 与 api 只显示来源名 */
+/** 文档来源：upload 显示文件名，confluence 显示空间 / pageId，yuque 显示知识库 namespace */
 export const SOURCE_TYPE_LABEL: Record<string, string> = {
   manual: '手动导入',
   api: '接口导入',
   upload: '文件上传',
   confluence: 'Confluence',
+  yuque: '语雀',
 };
 
 export const SOURCE_TYPE_TAG: Record<string, TagType> = {
@@ -93,6 +94,7 @@ export const SOURCE_TYPE_TAG: Record<string, TagType> = {
   api: 'primary',
   upload: 'success',
   confluence: 'warning',
+  yuque: 'success',
 };
 
 /** 列表筛选：单值，不传 = 全部（见对接文档 §5） */
@@ -357,6 +359,8 @@ export const TASK_TYPE_LABEL: Record<string, string> = {
   document_reindex: '文档重建',
   embedding_rebuild: '向量重建',
   page_index_rebuild: '页面索引重建',
+  /** 后端自建（前端不 enqueue），只用于任务列表展示与筛选 */
+  yuque_sync: '语雀同步',
 };
 
 /** 颜色按后端约定：蓝 / 橙 / 绿 / 红 / 灰 */
@@ -400,6 +404,9 @@ export const taskColumns: ITableColumn[] = [
   { field: 'updatedAt', title: '更新时间', minWidth: 130, slots: { default: 'updatedAt' } },
   { field: 'action', title: '操作', width: 140, fixed: 'right', slots: { default: 'action' } },
 ];
+
+/** 详情面板可选的每页条数：切块动辄上百条，10 条一页翻起来太碎 */
+export const DETAIL_PAGE_SIZES = [20, 50, 100];
 
 /** 文档 ACL 只有两档：edit 同时包含查看（见 P2 权限改动清单 3.1） */
 export const DOCUMENT_ACL_OPTIONS: AclPermissionOption[] = [

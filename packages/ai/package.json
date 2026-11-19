@@ -16,7 +16,10 @@
     "./drafts": "./src/drafts/index.ts",
     "./assistant": "./src/assistant/index.ts",
     "./runtime": "./src/assistant/runtime.ts",
-    "./chat": "./src/chat/index.ts"
+    "./chat": "./src/chat/index.ts",
+    "./markdown": "./src/chat/components/AiMarkdown.tsx",
+    "./agent": "./src/agent/index.ts",
+    "./concurrency": "./src/concurrency.ts"
   },
   "scripts": {
     "typecheck": "vue-tsc --noEmit",

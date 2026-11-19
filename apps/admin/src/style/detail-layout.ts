@@ -82,3 +82,19 @@ export const detailMonoValueClass = 'min-w-0 truncate font-mono text-[11px] lead
 /** 详情里的复制按钮：图标按钮比一行「复制」文字更省空间（EP 样式未分层，尺寸/颜色需 `!`） */
 export const copyIconButtonClass =
   'inline-flex size-6! shrink-0 cursor-pointer items-center justify-center rounded-base! border-0! bg-transparent! p-0! text-foreground-secondary! transition-colors hover:bg-primary/12! hover:text-primary!';
+
+/**
+ * 分页条：粘在滚动区底部。
+ * 详情面板的滚动容器是父级（`px-6 py-5`），把分页放在列表末尾时，一页 10 条长文本
+ * 要滚到底才看得见翻页，用户会以为「只能加载 10 条」。
+ */
+/**
+ * 分页条：面板自己滚（`tableBody` 布局）时作为固定页脚，始终可见。
+ * 不能用 `position: sticky` —— 长列表里它初始就在视口下方，用户要先滚到底才看得到，
+ * 正是「以为只能加载 10 条」的来源。
+ */
+export const pagerBarClass =
+  'shrink-0 flex flex-wrap items-center justify-end gap-2 border-t border-border-light px-1 pt-2.5';
+
+/** 面板内滚动区：撑满剩余高度，只有它滚，页脚不动 */
+export const panelScrollClass = 'min-h-0 flex-1 overflow-auto';

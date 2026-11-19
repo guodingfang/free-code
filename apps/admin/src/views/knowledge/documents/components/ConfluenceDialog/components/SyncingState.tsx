@@ -22,7 +22,7 @@ export default defineComponent({
         <span class={mutedClass}>
           已用时 {formatElapsed(props.elapsed)}，本次最多扫描 {props.limit} 页
         </span>
-        <span class={fieldHintClass}>同步是同步接口，可能需要几分钟；请保持弹窗打开</span>
+        <span class={fieldHintClass}>同步是同步接口，可能需要几分钟；中途关闭页面可能收不到本次结果</span>
       </div>
     );
   },

@@ -7,11 +7,13 @@ import {
   onMounted,
   onUnmounted,
   ref,
+  watch,
 } from 'vue';
 import type { PageInspectorLocatePayload } from '@free-code/page-inspector';
 import { useEditorStore, usePageStore } from '@free-code/store';
 import BrandSection from './components/BrandSection';
 import PageStats from './components/PageStats';
+import LayerSwitcher from './components/LayerSwitcher';
 import HeaderActions from './components/HeaderActions';
 import PublishDialog from './components/PublishDialog';
 import type { DiagnoseTarget } from '@/ai/diagnose/AiDiagnoseAssistant';
@@ -55,6 +57,16 @@ export default defineComponent({
       get: () => editorStore.aiAssistantOpen,
       set: (value: boolean) => editorStore.setAiAssistantOpen(value),
     });
+    // 首次打开才挂载（保住懒加载），之后只切 modelValue：关掉弹框不销毁 Agent 面板，
+    // 正在跑的 SSE 与步骤时间线会保留，重新打开能直接续看。
+    const assistantMounted = ref(false);
+    watch(
+      assistantVisible,
+      (visible) => {
+        if (visible) assistantMounted.value = true;
+      },
+      { immediate: true },
+    );
     const inspectorVisible = ref(false);
     const diagnoseVisible = ref(false);
     const diagnoseAnchor = ref<HTMLElement | null>(null);
@@ -104,7 +116,11 @@ export default defineComponent({
             无层级 CSS 会压过 Tailwind utilities；这里不需要 EP 的任何默认值 */}
         <header data-editor-header class={headerClass}>
           <BrandSection pageId={pageId} onOpenInspector={() => (inspectorVisible.value = true)} />
-          <PageStats />
+          {/* 页面统计与页面层切换放一组：两者都是「当前编辑对象」的快捷入口 */}
+          <div class="flex items-center gap-2 min-w-0">
+            <PageStats />
+            <LayerSwitcher />
+          </div>
           <HeaderActions
             pageId={pageId}
             saving={saving.value}
@@ -124,7 +140,7 @@ export default defineComponent({
           loading={publishing.value}
           onConfirm={handlePublish}
         />
-        {assistantVisible.value ? (
+        {assistantMounted.value ? (
           <AiAssistantDialog
             modelValue={assistantVisible.value}
             onUpdate:modelValue={(value: boolean) => (assistantVisible.value = value)}

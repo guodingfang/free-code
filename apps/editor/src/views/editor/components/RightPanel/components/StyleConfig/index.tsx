@@ -5,6 +5,7 @@ import { parseStyle } from '@free-code/utils';
 import StyleRender from './Render';
 import StyleSetSelector from './StyleSetSelector';
 import EffectConfig from './EffectConfig';
+import { resolvePanelStyle } from './utils';
 
 const syncStyle = (
   editorStore: ReturnType<typeof useEditorStore>,
@@ -53,6 +54,10 @@ export default defineComponent({
     // 既不进撤销历史，也让人分不清「本地未保存」和「已落库」
     const cloneFormData = (source?: CSSProperties): CSSProperties => ({ ...(source || {}) });
 
+    /** 选中对象（元素 / 页面）当前的可见样式：渲染真值 style 与面板副本 scopeStyle 合并 */
+    const panelSource = () =>
+      resolvePanelStyle(editorStore.selectedElement?.id ? editorStore.selectElementMap?.config : pageStore.config);
+
     watch(
       () => editorStore.selectedElement,
       () => {
@@ -61,12 +66,12 @@ export default defineComponent({
           const storedCss = editorStore.selectElementMap?.config.scopeCss || '';
           componentStyle.scopeCss = storedCss || placeholder;
           autoScopeCss = storedCss ? '' : placeholder;
-          componentStyle.formData = cloneFormData(editorStore.selectElementMap?.config.scopeStyle);
+          componentStyle.formData = cloneFormData(panelSource());
         } else {
           const storedCss = pageStore.config.scopeCss || '';
           componentStyle.scopeCss = storedCss || '/* 请在此处添加样式*/\n.freeCode {\n\n}';
           autoScopeCss = storedCss ? '' : componentStyle.scopeCss;
-          componentStyle.formData = cloneFormData(pageStore.config.scopeStyle);
+          componentStyle.formData = cloneFormData(panelSource());
         }
         syncedCss = componentStyle.scopeCss;
       },
@@ -79,9 +84,7 @@ export default defineComponent({
     watch(
       () => componentStyle.formData,
       () => {
-        const targetId = editorStore.selectedElement?.id || '';
-        const storedStyle =
-          (targetId ? editorStore.selectElementMap?.config.scopeStyle : pageStore.config.scopeStyle) || {};
+        const storedStyle = panelSource();
         // 选中回填也会触发一次深 watcher：与已存值一致说明不是用户编辑，
         // 不拦下来会让「单纯点一下组件」也产生一条历史记录
         if (JSON.stringify(storedStyle) === JSON.stringify(componentStyle.formData)) return;

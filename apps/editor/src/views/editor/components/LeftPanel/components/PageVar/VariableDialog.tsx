@@ -1,27 +1,60 @@
-import { computed, defineAsyncComponent, defineComponent, reactive, ref, watch } from 'vue';
+import { computed, defineAsyncComponent, defineComponent, nextTick, reactive, ref, watch } from 'vue';
 import type { PropType } from 'vue';
+import { ElInput, ElInputNumber, ElSwitch } from 'element-plus';
+import type { InputInstance } from 'element-plus';
 import { Button, Dialog } from '@free-code/ui';
 import { FormList } from '@free-code/ui/Form';
 import type { FormSchemaItem } from '@free-code/ui/Form';
 import { usePageStore } from '@free-code/store';
 import type { PageVariable } from '@free-code/types';
-import {
-  VARIABLE_TYPE_OPTIONS,
-  coerceVariableValue,
-  emptyVariableValueText,
-  initVariableValueText,
-} from '@free-code/utils';
+import { PAGE_VARIABLE_TYPE_OPTIONS } from '@free-code/utils';
 import type { VariableValueType } from '@free-code/utils';
+import {
+  emptyDraftValue,
+  fromDraftValue,
+  isJsonValueType,
+  toDraftValue,
+  validateDraftValue,
+  type VariableDraftValue,
+} from './variableValue';
 
 /** monaco 静态依赖（dev 下单文件 17MB+）首屏用不到，第一次真正渲染编辑器时才下载 */
 const CodeEditor = defineAsyncComponent(() =>
   import('@free-code/ui/src/CodeEditor').then((module) => module.CodeEditor),
 );
 
-const createEmpty = (): PageVariable => ({ name: '', defaultValue: '', type: 'string', description: '' });
+interface VariableDraft {
+  name: string;
+  type: VariableValueType;
+  defaultValue: VariableDraftValue;
+  description: string;
+}
+
+const createEmpty = (): VariableDraft => ({
+  name: '',
+  type: 'string',
+  defaultValue: emptyDraftValue('string'),
+  description: '',
+});
+
+/** 控件说明统一走 label 后的问号提示，控件下方不再放小字：小字会挤掉宽度、把弹框显得脏 */
+const VALUE_HINT: Record<VariableValueType, string> = {
+  string: '任意文本；空字符串也是一个有效默认值',
+  number: '只能输入数字；留空表示不设置默认值',
+  boolean: '开关切换 true / false，事件与显隐条件里可直接判断',
+  object: 'JSON 对象，如 {"page":1}；保存前会校验格式',
+  array: 'JSON 数组，如 ["a","b"]；保存前会校验格式',
+};
+
+const jsonEditorWrapClass = 'w-full overflow-hidden rounded-md border border-border-light bg-background';
+
+const switchRowClass = 'flex items-center gap-2 h-8';
+
+const readonlyNoteClass = 'text-[11px] leading-4 text-muted-foreground';
 
 /**
- * 变量新增 / 编辑弹框：draft 仅新增预填；保存逻辑（类型转换 / 重命名 / upsert）内聚。
+ * 变量新增 / 编辑弹框：类型决定默认值控件（文本 / 数字框 / 开关 / JSON 编辑器），
+ * 保存时按类型收敛成真实值。draft 仅新增预填；取消不会写库。
  */
 export default defineComponent({
   name: 'VariableDialog',
@@ -36,70 +69,65 @@ export default defineComponent({
   setup(props, { emit }) {
     const pageStore = usePageStore();
     const formRef = ref<{ validate: () => Promise<any> }>();
-    const draft = reactive<PageVariable>(createEmpty());
+    const nameInputRef = ref<InputInstance>();
+    const form = reactive<VariableDraft>(createEmpty());
     const editingName = ref<string | null>(null); // 正在编辑的原变量名（新建为 null）
 
-    // 切换变量类型时重置默认值，保证与控件类型匹配
-    const onTypeChange = (value: any) => {
-      draft.type = value;
-      draft.defaultValue = emptyVariableValueText(value as VariableValueType);
+    const typeHint = computed(
+      () =>
+        PAGE_VARIABLE_TYPE_OPTIONS.find((item: { value: VariableValueType }) => item.value === form.type)?.hint || '',
+    );
+
+    /** 切类型：换一个与控件匹配的空值，别把上一种类型的值带过去 */
+    const onTypeChange = (value: VariableValueType) => {
+      form.type = value;
+      form.defaultValue = emptyDraftValue(value);
     };
 
-    /** 默认值控件随类型切换：string/number 用输入框，boolean 用下拉，object 用 CodeEditor 插槽渲染 */
-    const schema = computed<FormSchemaItem[]>(() => {
-      let defaultValueItem: FormSchemaItem;
-      switch (draft.type) {
-        case 'boolean':
-          defaultValueItem = {
-            value: 'defaultValue',
-            label: '默认值',
-            type: 'select',
-            options: [
-              { value: 'true', label: 'true' },
-              { value: 'false', label: 'false' },
-            ],
-          };
-          break;
-        case 'object':
-          // 无 type：FormItem 不渲染，由 defaultValue 具名插槽渲染 CodeEditor
-          defaultValueItem = { value: 'defaultValue', label: '默认值', placeholder: '默认值（JSON 对象）' };
-          break;
-        default:
-          defaultValueItem = {
-            value: 'defaultValue',
-            label: '默认值',
-            type: 'input',
-            placeholder: draft.type === 'number' ? '默认值（数字）' : '默认值（字符串）',
-          };
-      }
-      return [
-        {
-          value: 'name',
-          label: '变量名',
-          type: 'input',
-          required: true,
-          placeholder: '变量名（如 keyword）',
-          props: { disabled: props.readonly },
+    /** 默认值一栏的校验：JSON 形态、数字合法性都在这里拦，避免存进一个坏值 */
+    const valueRules = computed(() => [
+      {
+        trigger: ['blur', 'change'],
+        validator: (_rule: unknown, _value: unknown, callback: (error?: Error) => void) => {
+          const error = validateDraftValue(form.defaultValue, form.type);
+          callback(error ? new Error(error) : undefined);
         },
-        {
-          value: 'type',
-          label: '类型',
-          type: 'select',
-          required: true,
-          options: VARIABLE_TYPE_OPTIONS,
-          change: onTypeChange,
-          props: { disabled: props.readonly },
-        },
-        { ...defaultValueItem, props: { ...defaultValueItem.props, disabled: props.readonly } },
-        {
-          value: 'description',
-          label: '备注',
-          type: 'textarea',
-          placeholder: '备注（可选）',
-          props: { disabled: props.readonly },
-        },
-      ];
-    });
+      },
+    ]);
+
+    const schema = computed<FormSchemaItem[]>(() => [
+      {
+        value: 'name',
+        label: '变量名',
+        type: 'input',
+        required: true,
+        hint: '字母 / 数字 / 下划线，不以数字开头。事件与表达式里用 {{ variables.名称 }} 引用，改名不会自动更新已有引用',
+      },
+      {
+        value: 'type',
+        label: '类型',
+        type: 'radio-button',
+        required: true,
+        hint: typeHint.value,
+        options: PAGE_VARIABLE_TYPE_OPTIONS,
+        change: onTypeChange,
+        props: { disabled: props.readonly },
+      },
+      {
+        // 控件由 defaultValue 插槽提供；这里只保留 label / 提示 / 校验规则
+        value: 'defaultValue',
+        label: '默认值',
+        hint: VALUE_HINT[form.type],
+        rules: valueRules.value,
+      },
+      {
+        value: 'description',
+        label: '备注',
+        type: 'textarea',
+        hint: '可选，显示在变量列表与事件参数的说明里',
+        props: { rows: 2, maxlength: 200, disabled: props.readonly },
+      },
+    ]);
 
     const title = computed(() => {
       if (props.readonly) return '查看变量';
@@ -110,15 +138,16 @@ export default defineComponent({
       // 草稿只在新增时预填：editingName 留空，保存走 upsert 而不是「改名」
       const source = props.data || props.draft;
       if (source) {
-        Object.assign(draft, {
+        const type = (source.type || 'string') as VariableValueType;
+        Object.assign(form, {
           name: source.name,
-          defaultValue: initVariableValueText(source.defaultValue, source.type || 'string'),
-          type: source.type || 'string',
+          type,
+          defaultValue: toDraftValue(source.defaultValue, type),
           description: source.description || '',
         });
         editingName.value = props.data ? props.data.name : null;
       } else {
-        Object.assign(draft, createEmpty());
+        Object.assign(form, createEmpty());
         editingName.value = null;
       }
     };
@@ -126,7 +155,11 @@ export default defineComponent({
     watch(
       () => props.modelValue,
       (visible) => {
-        if (visible) init();
+        if (!visible) return;
+        init();
+        void nextTick(() => {
+          if (!props.readonly) nameInputRef.value?.focus();
+        });
       },
     );
 
@@ -138,11 +171,12 @@ export default defineComponent({
       } catch {
         return;
       }
+      // 校验通过后再收敛：JSON 类此时一定可解析
       const variable: PageVariable = {
-        name: draft.name.trim(),
-        defaultValue: coerceVariableValue(String(draft.defaultValue ?? ''), draft.type),
-        type: draft.type,
-        description: draft.description || '',
+        name: form.name.trim(),
+        defaultValue: fromDraftValue(form.defaultValue, form.type),
+        type: form.type,
+        description: form.description || '',
       };
       if (editingName.value && editingName.value !== variable.name) pageStore.removeVariable(editingName.value);
       pageStore.upsertVariable(variable);
@@ -151,12 +185,88 @@ export default defineComponent({
       close();
     };
 
+    const renderName = () => (
+      <ElInput
+        ref={nameInputRef}
+        class="font-mono"
+        modelValue={form.name}
+        onUpdate:modelValue={(value: string) => (form.name = value)}
+        placeholder="如 keyword、searchParams"
+        maxlength={40}
+        disabled={props.readonly}
+        clearable
+        onKeydown={(event: Event | KeyboardEvent) => {
+          const keyboardEvent = event as KeyboardEvent;
+          if (keyboardEvent.key !== 'Enter' || keyboardEvent.isComposing) return;
+          event.preventDefault();
+          if (!props.readonly) void save();
+        }}
+      />
+    );
+
+    const renderValueEditor = () => {
+      const disabled = props.readonly;
+
+      if (form.type === 'number') {
+        return (
+          <ElInputNumber
+            modelValue={typeof form.defaultValue === 'number' ? form.defaultValue : undefined}
+            onUpdate:modelValue={(value: number | undefined) => (form.defaultValue = value)}
+            controlsPosition="right"
+            disabled={disabled}
+            placeholder="留空表示不设默认值"
+            style={{ width: '100%' }}
+          />
+        );
+      }
+
+      if (form.type === 'boolean') {
+        return (
+          <div class={switchRowClass}>
+            <ElSwitch
+              modelValue={form.defaultValue === true}
+              onUpdate:modelValue={(value: boolean | string | number) => (form.defaultValue = value === true)}
+              disabled={disabled}
+              activeText="true"
+              inactiveText="false"
+            />
+          </div>
+        );
+      }
+
+      if (isJsonValueType(form.type)) {
+        return (
+          <div class={jsonEditorWrapClass}>
+            <CodeEditor
+              class="w-full"
+              height="168px"
+              language="json"
+              modelValue={typeof form.defaultValue === 'string' ? form.defaultValue : ''}
+              readOnly={disabled}
+              showFormat
+              onUpdate:modelValue={(value: string) => (form.defaultValue = value)}
+            />
+          </div>
+        );
+      }
+
+      return (
+        <ElInput
+          modelValue={typeof form.defaultValue === 'string' ? form.defaultValue : ''}
+          onUpdate:modelValue={(value: string) => (form.defaultValue = value)}
+          disabled={disabled}
+          clearable
+          placeholder="默认值（字符串）"
+        />
+      );
+    };
+
     return () => (
       <Dialog
         modelValue={props.modelValue}
         onUpdate:modelValue={(value: boolean) => emit('update:modelValue', value)}
         title={title.value}
-        width="460px"
+        width="480px"
         align-center
         v-slots={{
           footer: () =>
@@ -170,21 +280,19 @@ export default defineComponent({
             ),
         }}
       >
-        <FormList
-          ref={formRef}
-          modelValue={draft}
-          schema={schema.value}
-          v-slots={{
-            // object 类型时用 CodeEditor 渲染默认值（具名插槽会整体替换 FormItem）
-            ...(draft.type === 'object'
-              ? {
-                  defaultValue: () => (
-                    <CodeEditor class="w-full" height="120px" language="json" v-model={draft.defaultValue} />
-                  ),
-                }
-              : {}),
-          }}
-        />
+        <div class="flex flex-col gap-2">
+          <FormList
+            ref={formRef}
+            modelValue={form}
+            schema={schema.value}
+            labelPosition="top"
+            labelWidth="auto"
+            v-slots={{ name: renderName, defaultValue: renderValueEditor }}
+          />
+          {props.readonly ? (
+            <p class={readonlyNoteClass}>该变量引用自模块，需到模块资产里修改，页面侧只能查看。</p>
+          ) : null}
+        </div>
       </Dialog>
     );
   },

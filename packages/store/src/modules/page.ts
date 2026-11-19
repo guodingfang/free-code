@@ -226,7 +226,11 @@ export const usePageStore = defineStore('page', {
       }
     },
 
-    /** 保存真值：主页面 + overlays；编辑镜像/mainElements 等运行时字段不落库 */
+    /**
+     * 保存真值：主页面 + overlays；编辑镜像/mainElements 等运行时字段不落库。
+     * `styleSetIds` 显式发 null：后端「缺省 = 保留旧值」（灰度期旧编辑器不发这个键），
+     * 只有 null 才能表达「切回跟随模块」，内部状态仍用 undefined 表示三态。
+     */
     buildPageSnapshot(): Record<string, any> {
       this.syncActiveLayer();
       const state = this.$state as unknown as Record<string, any>;
@@ -236,6 +240,7 @@ export const usePageStore = defineStore('page', {
         elements: this.mainElements,
         elementsMap: this.mainElementsMap,
         overlays: this.overlays,
+        styleSetIds: this.styleSetIds ?? null,
       };
     },
 
@@ -336,9 +341,9 @@ export const usePageStore = defineStore('page', {
       variableStore.syncVariables(this.variables);
     },
 
-    /** 三态写入：undefined 跟随模块 / [] 不使用 / string[] 覆盖 */
-    setPageStyleSetIds(styleSetIds?: string[]) {
-      this.styleSetIds = styleSetIds === undefined ? undefined : styleSetIds.map(String);
+    /** 三态写入：undefined / null 跟随模块、[] 不使用、string[] 覆盖（后端把 null 当跟随模块） */
+    setPageStyleSetIds(styleSetIds?: string[] | null) {
+      this.styleSetIds = styleSetIds == null ? undefined : styleSetIds.map(String);
     },
 
     upsertVariable(variable: PageVariable) {
@@ -587,6 +592,27 @@ export const usePageStore = defineStore('page', {
 
     setPageName(name: string) {
       this.pageName = name;
+    },
+
+    /** 整份替换页面级配置（导入 / 应用整页草稿）：请求配置必须跟着换，autoLoad 才按新 env 发 */
+    setPageConfig(config: unknown) {
+      this.config = resolvePageConfig(config);
+      useDataStore().setRequestConfig(this.config.props);
+    },
+
+    /** 整批替换页面字典：先清掉旧本地条目，避免运行时 store 残留上一份字典 */
+    setDicts(dicts: PageDictRef[]) {
+      this.dicts = asArray<PageDictRef>(dicts);
+      const dictStore = useDictStore();
+      localDictTypes.forEach((dictType) => dictStore.remove(dictType));
+      localDictTypes.clear();
+      // seed 先占 loading 占位：否则 ensureLoaded 会拿 /dicts/list 的第一条覆盖正确结果
+      dictStore.seed(this.dicts);
+      this.dicts.forEach((dictItem) => {
+        if (dictItem.items !== undefined && dictItem.source?.mode !== 'reference') {
+          localDictTypes.add(dictItem.dictType);
+        }
+      });
     },
 
     /** L2 拦截器 / env 变更必须重放已加载数据源；apiPrefix 逐字符触发、不重放。 */
