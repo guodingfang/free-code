@@ -1,10 +1,19 @@
 import { computed, defineComponent, PropType, ref, watch, watchEffect } from 'vue';
 import { Tabs, TabPaneProps } from '@free-code/ui/src/Tabs';
 import { useEditorStore, usePageStore } from '@free-code/store';
-import { PropsConfig, StyleConfig, EventConfig, ApiConfig, PageInfo, OverlaySetting } from './components';
+import {
+  PropsConfig,
+  StyleConfig,
+  EventConfig,
+  ApiConfig,
+  PageInfo,
+  OverlaySetting,
+  CompositeAssetInfo,
+} from './components';
 import { PanelHeader } from './components/common';
 import { panelTabsClass } from '../../styles/editorUi';
 import { resolveCapabilityEvents } from '@/utils/componentEvents';
+import { isCompositeEditing } from '@/composables/compositeEditing';
 
 const pageTabs: TabPaneProps[] = [
   { label: '页面信息', name: 'pageInfo', component: PageInfo },
@@ -37,9 +46,13 @@ export default defineComponent({
     // 组件新增事件后仍要能配置（见 resolveCapabilityEvents）
     const hasEvents = computed(() => resolveCapabilityEvents(editorStore.selectElementMap).length > 0);
 
+    // 组合组件 content 不含页面样式：没选中组件时只给资产信息，写了也不会落库
+    const compositeTabs: TabPaneProps[] = [{ label: '组件信息', name: 'composite', component: CompositeAssetInfo }];
+
     const tabList = computed(() => {
       if (editorStore.selectedElement?.type === 'Overlay') return overlayTabs;
       if (!editorStore.selectedElement) {
+        if (isCompositeEditing()) return compositeTabs;
         return pageStore.activeLayerId ? overlayTabs : pageTabs;
       }
       const tabs: TabPaneProps[] = [

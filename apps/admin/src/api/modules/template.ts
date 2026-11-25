@@ -54,11 +54,13 @@ export async function createTemplateApi(data: TemplateApi.CreateDTO): Promise<Te
   return requestClient.post<TemplateApi.TemplateVO>('/templates/create', data);
 }
 
-export async function updateTemplateApi(
-  id: string,
-  partial: Omit<TemplateApi.UpdateDTO, 'id' | 'name'>,
-): Promise<TemplateItem> {
+/** 部分更新可用；名称必填的老约定仍在文档里，调用方通常把 name 一起带上 */
+export async function updateTemplateApi(id: string, partial: Omit<TemplateApi.UpdateDTO, 'id'>): Promise<TemplateItem> {
   return requestClient.post<TemplateApi.TemplateVO>('/templates/update', { id, ...partial });
+}
+
+export async function getTemplateDetailApi(id: string): Promise<TemplateApi.TemplateVO | null> {
+  return requestClient.get<TemplateApi.TemplateVO | null>('/templates/detail', { params: { id } });
 }
 
 /** 删除模板 */

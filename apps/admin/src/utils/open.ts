@@ -26,6 +26,16 @@ export function openEditor(pageId: string) {
   void openWithTicket(`${editorUrl}/editor?pageId=${pageId}`, () => ticketFor('editor'));
 }
 
+/** 组合组件内容编辑：画布载入资产 content，保存写回组件而不是页面 */
+export function openCompositeEditor(componentId: string) {
+  void openWithTicket(`${editorUrl}/editor?compositeId=${componentId}`, () => ticketFor('editor'));
+}
+
+/** 模板编辑：画布载入模板 schema，保存写回模板而不是页面 */
+export function openTemplateEditor(templateId: string) {
+  void openWithTicket(`${editorUrl}/editor?templateId=${templateId}`, () => ticketFor('editor'));
+}
+
 /**
  * 对外分享返回值不含票据（60s 一次性，复制必失效）；prod 省略 env 保持匿名读取行为。
  */

@@ -37,6 +37,12 @@ export default defineComponent({
   setup() {
     const {
       pageId,
+      compositeEditing,
+      templateEditing,
+      currentComposite,
+      currentTemplate,
+      handleExitComposite,
+      handleExitTemplate,
       saving,
       publishing,
       publishDialogVisible,
@@ -115,7 +121,15 @@ export default defineComponent({
         {/* 用原生 header 而不是 ElHeader：EP 会给 .el-header 内置 60px 高 / 20px 内边距，
             无层级 CSS 会压过 Tailwind utilities；这里不需要 EP 的任何默认值 */}
         <header data-editor-header class={headerClass}>
-          <BrandSection pageId={pageId} onOpenInspector={() => (inspectorVisible.value = true)} />
+          <BrandSection
+            pageId={pageId}
+            compositeName={currentComposite.value?.name || ''}
+            compositeCode={currentComposite.value?.code || ''}
+            compositeEditing={compositeEditing.value}
+            templateName={currentTemplate.value?.name || ''}
+            templateEditing={templateEditing.value}
+            onOpenInspector={() => (inspectorVisible.value = true)}
+          />
           {/* 页面统计与页面层切换放一组：两者都是「当前编辑对象」的快捷入口 */}
           <div class="flex items-center gap-2 min-w-0">
             <PageStats />
@@ -123,7 +137,11 @@ export default defineComponent({
           </div>
           <HeaderActions
             pageId={pageId}
+            compositeEditing={compositeEditing.value}
+            templateEditing={templateEditing.value}
             saving={saving.value}
+            onExitComposite={handleExitComposite}
+            onExitTemplate={handleExitTemplate}
             publishing={publishing.value}
             previewEnvs={previewEnvs.value}
             onPreview={handlePreview}

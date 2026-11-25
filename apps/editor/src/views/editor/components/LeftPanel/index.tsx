@@ -1,4 +1,4 @@
-import { computed, defineComponent, ref } from 'vue';
+import { computed, defineComponent, ref, watch } from 'vue';
 import { ElMessage } from 'element-plus';
 import { SetUp, DataAnalysis, MessageBox, Link, Operation, Coin, Setting, Files } from '@element-plus/icons-vue';
 import { PanelLeftClose, RefreshCw, BookOpen } from '@free-code/icons';
@@ -19,6 +19,7 @@ import { cn } from '@/utils/cn';
 import { LEFT_PANEL_TABS } from '@/config/leftPanel';
 import { HANDBOOK_URL } from '@/config/appUrls';
 import { ensureStyleSetCatalog } from '@/composables/useStyleSetCatalog';
+import { isCompositeEditing } from '@/composables/compositeEditing';
 import { leftRailClass } from '../../styles/editorUi';
 
 export default defineComponent({
@@ -29,7 +30,7 @@ export default defineComponent({
   setup(props, { emit }) {
     const editorStore = useEditorStore();
     const pageStore = usePageStore();
-    const tabList: TabPaneProps[] = [
+    const pageTabs: TabPaneProps[] = [
       { label: '组件仓库', lazy: true, name: LEFT_PANEL_TABS.elements, icon: SetUp, component: ElementStore },
       { label: '页面大纲', lazy: true, name: LEFT_PANEL_TABS.outline, icon: DataAnalysis, component: PageTree },
       { label: '页面层', lazy: true, name: LEFT_PANEL_TABS.layers, icon: Files, component: PageLayers },
@@ -39,8 +40,17 @@ export default defineComponent({
       { label: '页面字典', lazy: true, name: LEFT_PANEL_TABS.dicts, icon: Coin, component: PageDicts },
       { label: '设置', lazy: true, name: LEFT_PANEL_TABS.settings, icon: Setting, component: PageSetting },
     ];
+    /** 组合组件 content 只存结构：接口 / 变量 / 字典 / 页面层 / 设置写了也不落库，不展示 */
+    const compositeTabNames = new Set<string>([
+      LEFT_PANEL_TABS.elements,
+      LEFT_PANEL_TABS.outline,
+      LEFT_PANEL_TABS.pageJson,
+    ]);
+    const tabList = computed(() =>
+      isCompositeEditing() ? pageTabs.filter((tab) => compositeTabNames.has(String(tab.name))) : pageTabs,
+    );
     const currentTabLabel = computed(() => {
-      return tabList.find((tab) => tab.name === editorStore.leftPanelTab)?.label;
+      return tabList.value.find((tab) => tab.name === editorStore.leftPanelTab)?.label;
     });
     const handleShowOpen = () => {
       emit('toggleOpen', true);
@@ -64,6 +74,17 @@ export default defineComponent({
       }
     };
 
+    // 资产编辑模式只有三个 Tab：从页面带过来的接口 / 变量页签要回到组件仓库
+    watch(
+      tabList,
+      (list) => {
+        if (!list.some((tab) => tab.name === editorStore.leftPanelTab)) {
+          editorStore.leftPanelTab = list[0]?.name as string;
+        }
+      },
+      { immediate: true },
+    );
+
     const openHandbook = () => {
       window.open(HANDBOOK_URL, '_blank', 'noopener');
     };
@@ -80,7 +101,7 @@ export default defineComponent({
           v-model={editorStore.leftPanelTab}
           onTabClick={handleShowOpen}
           tabPosition="left"
-          options={tabList}
+          options={tabList.value}
           v-slots={{
             paneHeader: () => (
               <PanelHeader title={currentTabLabel.value}>

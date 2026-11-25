@@ -13,6 +13,9 @@ import Editor from './components/Editor';
 import { useEditorStore } from '@free-code/store';
 import { dismissAppLoading } from '@free-code/utils';
 import { bootstrapEditor } from '@/composables/editorBootstrap';
+import { bootstrapCompositeEditor, isCompositeEditing } from '@/composables/compositeEditing';
+import { bootstrapTemplateEditor, isTemplateEditing } from '@/composables/templateEditing';
+import { isPageDirty } from '@/composables/pageDirty';
 import { cn } from '@/utils/cn';
 import { editorSurfaceClass } from './styles/editorUi';
 
@@ -31,6 +34,14 @@ export default defineComponent({
       document.documentElement.classList.remove('editor-fullscreen');
       if (isFullscreen.value) void exitFullscreen();
     });
+    // 组合组件内容只存在内存里，没有页面那样的工作副本兜底：关标签前必须拦一次
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      if ((!isCompositeEditing() && !isTemplateEditing()) || !isPageDirty()) return;
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    onMounted(() => window.addEventListener('beforeunload', handleBeforeUnload));
+    onBeforeUnmount(() => window.removeEventListener('beforeunload', handleBeforeUnload));
     // 画布宽度放在视图层：全屏切换会重建三栏布局，状态不能跟着 Editor 一起重置
     const pageWidth = ref<number>(1200);
     const handleChangePageWidth = (width?: number) => {
@@ -49,17 +60,28 @@ export default defineComponent({
     onMounted(() => {
       // 先收整页 loading，画布用局部骨架兜住空窗；数据请求在入口已并行开始
       dismissAppLoading();
+      // compositeId = 编辑组合组件内容；templateId = 编辑页面模板；
+      // 两者都是「画布载入资产、保存写回资产」，只有普通页面走工作副本
+      const compositeId = route.query.compositeId as string | undefined;
+      const templateId = route.query.templateId as string | undefined;
       const pageId = route.query.pageId as string | undefined;
-      bootstrapEditor(pageId)
-        .then((payload) => {
-          // 指定了 pageId 却拿不到工作副本（回落演示数据或连演示数据都没有）时才提示
-          if (pageId && (!payload || payload.source === 'demo')) {
-            ElMessage.warning('页面加载失败，使用演示数据');
-          }
-        })
-        .finally(() => {
-          bootstrapping.value = false;
-        });
+      const boot = compositeId
+        ? bootstrapCompositeEditor(compositeId).then((component) => {
+            if (!component) ElMessage.warning('组合组件加载失败');
+          })
+        : templateId
+          ? bootstrapTemplateEditor(templateId).then((template) => {
+              if (!template) ElMessage.warning('模板加载失败');
+            })
+          : bootstrapEditor(pageId).then((payload) => {
+              // 指定了 pageId 却拿不到工作副本（回落演示数据或连演示数据都没有）时才提示
+              if (pageId && (!payload || payload.source === 'demo')) {
+                ElMessage.warning('页面加载失败，使用演示数据');
+              }
+            });
+      boot.finally(() => {
+        bootstrapping.value = false;
+      });
     });
     const renderEditor = () => (
       <div class="relative w-full h-full">

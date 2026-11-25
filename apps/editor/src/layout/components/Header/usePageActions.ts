@@ -1,11 +1,25 @@
 import { computed, onMounted, ref, toRaw } from 'vue';
 import { useRoute } from 'vue-router';
-import { ElMessage } from 'element-plus';
+import { ElMessage, ElMessageBox } from 'element-plus';
 import { openWithTicket } from '@free-code/utils/authTicket';
 import { PAGE_ENV_LABELS, PAGE_ENVS, resolvePreviewEnvs } from '@free-code/types';
 import type { PageEnv, PageVersionRecord, PreviewEnv } from '@free-code/types';
 import { usePageStore, useUserStore } from '@free-code/store';
 import { getPageVersionsApi, publishPageApi, savePageSchemaApi } from '@/api';
+import { isPageDirty, markPageClean } from '@/composables/pageDirty';
+import { reportAdoptionOnSave } from '@/ai/agent/adoptionReporter';
+import {
+  currentComposite,
+  isCompositeEditing,
+  leaveCompositeEditing,
+  saveCompositeContent,
+} from '@/composables/compositeEditing';
+import {
+  currentTemplate,
+  isTemplateEditing,
+  leaveTemplateEditing,
+  saveTemplateContent,
+} from '@/composables/templateEditing';
 
 /** 预览跳转 renderer（管理端同源路径经 vite proxy；独立启动走环境变量配置的绝对地址） */
 const rendererBase = (import.meta.env.VITE_RENDERER_URL as string) || 'http://192.168.9.123:9540';
@@ -24,6 +38,12 @@ export const usePageActions = () => {
   const userStore = useUserStore();
   const route = useRoute();
   const pageId = (route.query.pageId as string) || '';
+  /** 组合组件内容编辑：画布是组件资产而不是页面，保存 / 发布语义都要换 */
+  const compositeEditing = computed(() => isCompositeEditing());
+  /** 模板编辑：画布是模板 schema，保存写回模板，同样没有发布 */
+  const templateEditing = computed(() => isTemplateEditing());
+  /** 两者都是「资产编辑」：都没有工作副本 / 发布 / 预览，保存写回各自资源 */
+  const assetEditing = computed(() => compositeEditing.value || templateEditing.value);
 
   const saving = ref(false);
   const publishing = ref(false);
@@ -67,17 +87,38 @@ export const usePageActions = () => {
     void loadVersions();
   });
 
-  /** 保存：序列化画布真值写回工作副本 */
+  /** 保存：组合组件内容编辑模式写回资产 content，否则序列化画布真值写回页面工作副本 */
   const handleSave = async () => {
-    if (!pageId || saving.value) return;
+    if (saving.value) return;
     saving.value = true;
     try {
+      if (isTemplateEditing()) {
+        const saved = await saveTemplateContent();
+        if (saved) ElMessage.success('已保存模板');
+        // 后端原文靠 errorMessageResponseInterceptor 提示，这里只是兜底文案
+        else ElMessage.error('保存失败');
+        return;
+      }
+      if (isCompositeEditing()) {
+        const saved = await saveCompositeContent();
+        if (saved) ElMessage.success('已保存组件内容');
+        // 后端原文靠 errorMessageResponseInterceptor 提示，这里只是兜底文案
+        else ElMessage.error('保存失败');
+        return;
+      }
+      if (!pageId) return;
       const schema = JSON.parse(JSON.stringify(toRaw(pageStore.buildPageSnapshot())));
       // moduleName 来自 modules/detail 的只读展示字段，不写回页面 JSON：
       // 落库只会有模块改名后留下的旧名字。
       delete schema.moduleName;
       const meta = await savePageSchemaApi({ pageId, schema });
-      if (meta) ElMessage.success('已保存');
+      if (meta) {
+        // 采用率埋点：必须在 markPageClean 之前读快照，否则基线被刷新后判不出有没有改过
+        void reportAdoptionOnSave();
+        // 保存成功即刷新脏基线：Agent 写当前页前的「有未保存修改」提示依赖它
+        markPageClean();
+        ElMessage.success('已保存');
+      }
       // 后端原文要靠 preset-interceptors 的失败判定修好后由 errorMessageResponseInterceptor 弹出，
       // 这里只是兜底文案
       else ElMessage.error('保存失败');
@@ -90,14 +131,14 @@ export const usePageActions = () => {
 
   /** 打开发布弹窗：目标环境在弹窗里选，打开时刷新一次指针（别处可能刚发过） */
   const openPublishDialog = () => {
-    if (!pageId || publishing.value) return;
+    if (isCompositeEditing() || !pageId || publishing.value) return;
     publishDialogVisible.value = true;
     void loadVersions();
   };
 
   /** 发布：版本 +1 + 快照，只挪目标环境指针，其它环境不动 */
   const handlePublish = async (env: PageEnv) => {
-    if (!pageId || publishing.value) return;
+    if (isCompositeEditing() || !pageId || publishing.value) return;
     publishing.value = true;
     try {
       const published = await publishPageApi(pageId, env);
@@ -117,15 +158,64 @@ export const usePageActions = () => {
 
   /** 预览带票据打开 renderer；env=dev 是工作副本，其余环境只有版本指针指向时才可选。 */
   const handlePreview = (env: PreviewEnv = 'dev') => {
-    if (!pageId) return;
+    if (isCompositeEditing() || !pageId) return;
     const envQuery = env === 'prod' ? '' : `&env=${env}`;
     void openWithTicket(`${rendererBase}/renderer?pageId=${pageId}${envQuery}`, () =>
       userStore.requestTicket('renderer'),
     );
   };
 
+  /**
+   * 退出内容编辑：未保存的改动没有落库，先确认；页面是从管理端新标签打开的，优先直接关窗，
+   * 直接粘地址进来的场景下 close 被忽略，回退到编辑器首页。
+   */
+  /** 退出模板编辑：模板没有工作副本，未保存改动必须确认 */
+  const handleExitTemplate = async () => {
+    if (!isTemplateEditing()) return;
+    if (isPageDirty()) {
+      try {
+        await ElMessageBox.confirm('模板有未保存的修改，确定退出吗？', '退出编辑', {
+          type: 'warning',
+          confirmButtonText: '放弃修改并退出',
+          cancelButtonText: '继续编辑',
+        });
+      } catch {
+        return;
+      }
+    }
+    leaveTemplateEditing();
+    window.close();
+  };
+
+  const handleExitComposite = async () => {
+    if (!isCompositeEditing()) return;
+    if (isPageDirty()) {
+      try {
+        await ElMessageBox.confirm('组合组件内容有未保存的修改，确定退出吗？', '退出编辑', {
+          type: 'warning',
+          confirmButtonText: '放弃修改并退出',
+          cancelButtonText: '继续编辑',
+        });
+      } catch {
+        return;
+      }
+    }
+    leaveCompositeEditing();
+    window.close();
+    // 同一路由只改 query 不会重挂视图、bootstrap 不会重跑，画布会留着组件内容：
+    // 关窗被浏览器忽略时整页回到编辑器首页
+    window.location.assign('/editor');
+  };
+
   return {
     pageId,
+    compositeEditing,
+    templateEditing,
+    assetEditing,
+    currentComposite,
+    currentTemplate,
+    handleExitComposite,
+    handleExitTemplate,
     saving,
     publishing,
     publishDialogVisible,

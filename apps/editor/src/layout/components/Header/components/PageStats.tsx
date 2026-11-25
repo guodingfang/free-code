@@ -12,7 +12,8 @@ const statsClass = 'flex items-center gap-0.5 p-0.75 rounded-lg bg-background-su
 const statClass =
   'inline-flex items-center gap-1.5 h-6.5 px-2.5 border-none rounded-md bg-transparent text-foreground-secondary font-[inherit] text-[12px] whitespace-nowrap cursor-pointer transition-[background-color,color] duration-150 hover:bg-background-white hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus';
 
-const statValueClass = 'font-semibold text-foreground-emphasis tabular-nums';
+/** 数值定宽：计数变化（主页面 ⇄ 空弹框层）不能改变统计条宽度 */
+const statValueClass = 'inline-block min-w-3.5 text-left font-semibold text-foreground-emphasis tabular-nums';
 
 /** 当前处于「页面」态（未选中任何组件）时的选中样式 */
 const statActiveClass = 'bg-background-white text-primary shadow-token-sm hover:text-primary';

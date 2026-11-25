@@ -4,6 +4,7 @@ import type {
   ComponentCreateParams,
   ComponentListResult,
   ComponentStatus,
+  ComponentUpdateParams,
   ComponentVO,
 } from '@free-code/types';
 import { requestClient } from '@/api/request';
@@ -90,5 +91,17 @@ export async function getPublishedComponentsApi(query: ComponentApi.ListQuery): 
 /** 存为组件；`null` = 后端没给实体（见 api/request.ts） */
 export async function createComponentApi(payload: ComponentCreateParams): Promise<ComponentVO | null> {
   const component = await requestClient.post<ComponentApi.PgComponent | null>('/components/create', payload);
+  return component ? toComponentItem(component) : null;
+}
+
+/** 详情带 content 快照：组合组件内容编辑模式靠它把资产载入画布 */
+export async function getComponentDetailApi(id: string): Promise<ComponentVO | null> {
+  const component = await requestClient.get<ComponentApi.PgComponent | null>('/components/detail', { params: { id } });
+  return component ? toComponentItem(component) : null;
+}
+
+/** 组合组件内容写回：`/components/update` 是整份更新，元数据要原样带上，否则被置空 */
+export async function updateComponentApi(payload: ComponentUpdateParams): Promise<ComponentVO | null> {
+  const component = await requestClient.post<ComponentApi.PgComponent | null>('/components/update', payload);
   return component ? toComponentItem(component) : null;
 }

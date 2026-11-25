@@ -1,7 +1,7 @@
 import { defineComponent } from 'vue';
 import type { PropType } from 'vue';
 import { ElDropdown, ElDropdownItem, ElDropdownMenu, ElTooltip } from 'element-plus';
-import { ChevronDown, Eye, Palette, Rocket, Save, Sparkles } from '@free-code/icons';
+import { ChevronDown, Eye, LogOut, Palette, Rocket, Save, Sparkles } from '@free-code/icons';
 import { Button, IconButton } from '@free-code/ui/src/General';
 import { ThemesPopover } from '@free-code/ui/src/Themes';
 import { PREVIEW_ENV_LABELS, PREVIEW_ENVS } from '@free-code/types';
@@ -36,12 +36,37 @@ export default defineComponent({
       type: Array as PropType<PreviewEnv[]>,
       default: () => ['dev'],
     },
+    /** 组合组件内容编辑：只有「保存（写回资产）」与「退出」，没有页面预览 / 发布 */
+    compositeEditing: { type: Boolean, default: false },
+    /** 模板编辑：与组合组件同构，保存写回模板 */
+    templateEditing: { type: Boolean, default: false },
   },
-  emits: ['preview', 'save', 'publish', 'openAssistant'],
+  emits: ['preview', 'save', 'publish', 'openAssistant', 'exitComposite', 'exitTemplate'],
   setup(props, { emit }) {
     return () => (
       <div class={actionsClass}>
-        {props.pageId ? (
+        {/* 资产编辑（组合组件 / 模板）：没有工作副本、没有发布与预览，只有保存与退出 */}
+        {props.compositeEditing || props.templateEditing ? (
+          <>
+            <ElTooltip
+              content={props.templateEditing ? '保存模板（Ctrl / Cmd + S）' : '保存组件内容（Ctrl / Cmd + S）'}
+              placement="bottom"
+              show-after={300}
+            >
+              <Button icon={Save} loading={props.saving} onClick={() => emit('save')}>
+                保存
+              </Button>
+            </ElTooltip>
+            <Button
+              icon={LogOut}
+              onClick={() => (props.templateEditing ? emit('exitTemplate') : emit('exitComposite'))}
+            >
+              退出编辑
+            </Button>
+            <span class={dividerClass} />
+          </>
+        ) : null}
+        {!props.compositeEditing && !props.templateEditing && props.pageId ? (
           <>
             {/* 预览按环境分：dev 读当前工作副本，test / pre / prod 读各自发布快照 */}
             <ElDropdown trigger="click" onCommand={(env: string) => emit('preview', env as PreviewEnv)}>

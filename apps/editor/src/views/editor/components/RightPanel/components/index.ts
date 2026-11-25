@@ -4,3 +4,4 @@ export { default as EventConfig } from './EventConfig';
 export { default as OverlaySetting } from './OverlaySetting';
 export { default as ApiConfig } from './ApiConfig';
 export { default as PageInfo } from './PageInfo';
+export { default as CompositeAssetInfo } from './CompositeAssetInfo';

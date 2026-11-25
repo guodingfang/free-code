@@ -8,5 +8,6 @@ export * from './modules/dataSource';
 export * from './modules/dict';
 export * from './modules/page';
 export * from './modules/styleSet';
+export * from './modules/template';
 export * from './modules/system';
 export * from './modules/variable';
