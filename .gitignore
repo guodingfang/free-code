@@ -17,7 +17,8 @@ dist-ssr
 .turbo
 
 # Logs
-logs
+# 只锚定根目录 /logs：裸 `logs` 会连 apps/admin/src/views/logs 这类源码目录一起忽略
+/logs
 *.log
 npm-debug.log*
 yarn-debug.log*
@@ -52,3 +53,6 @@ Desktop.ini
 # TypeScript
 *.tsbuildinfo
 next-env.d.ts
+
+# 联调用的临时登录落地页（内含 token，绝不能提交）
+__seed*.html

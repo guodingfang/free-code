@@ -8,13 +8,13 @@
 
 ## 0. 先看这几条（与清单结论不同的）
 
-| # | 前端理解 | 实际 | 影响 |
-| --- | --- | --- | --- |
-| 1 | 网关可能 60s 截断 | knowledge 路由原本**没有显式超时**（默认不限）；本轮已显式设为 **600s** | 无需前端改，重启网关后生效 |
-| 2 | 锁粒度不明 | **单次请求**持有，每批返回即释放 | 前端自动续扫**不会**撞 1103，逻辑不用改 |
-| 3 | 客户端断开可能中断 | **会继续跑完**（同步 Controller，Tomcat 线程内执行，断开不打断已运行线程） | 「请保持弹窗打开」的说法不准确，见 §3 |
-| 12 | `summary.warnings` | **分 kind 而异**：`plan` 有 `summary.warnings`；`page_draft` 只有 `summary.warningCount`，明细在 `artifacts.validation.warnings` | 前端按 kind 读，否则 `page_draft` 拿不到明细 |
-| 14 | `run.failed` 不带 `steps` | **已带完整 run**（含 `steps`），结构 `{code,message,data:{...run, runId}}` | 若前端读 `data.steps` 会拿不到——run 在 **`data.data`** |
+| #   | 前端理解                  | 实际                                                                                                                             | 影响                                                   |
+| --- | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| 1   | 网关可能 60s 截断         | knowledge 路由原本**没有显式超时**（默认不限）；本轮已显式设为 **600s**                                                          | 无需前端改，重启网关后生效                             |
+| 2   | 锁粒度不明                | **单次请求**持有，每批返回即释放                                                                                                 | 前端自动续扫**不会**撞 1103，逻辑不用改                |
+| 3   | 客户端断开可能中断        | **会继续跑完**（同步 Controller，Tomcat 线程内执行，断开不打断已运行线程）                                                       | 「请保持弹窗打开」的说法不准确，见 §3                  |
+| 12  | `summary.warnings`        | **分 kind 而异**：`plan` 有 `summary.warnings`；`page_draft` 只有 `summary.warningCount`，明细在 `artifacts.validation.warnings` | 前端按 kind 读，否则 `page_draft` 拿不到明细           |
+| 14  | `run.failed` 不带 `steps` | **已带完整 run**（含 `steps`），结构 `{code,message,data:{...run, runId}}`                                                       | 若前端读 `data.steps` 会拿不到——run 在 **`data.data`** |
 
 **另外发现一个会误导联调的环境问题**，见文末 §17：Nacos 里有**两个** free-knowledge 实例，配置不一致，约一半请求会落到没有语雀配置的那台。表现是「语雀功能时好时坏」。这不是代码问题，但会让前端误判。
 
@@ -28,17 +28,18 @@
 
 改动前，三条路由的超时是：
 
-| 路由 | 改动前 | 改动后 |
-| --- | --- | --- |
-| `/api/ai/**` | `response-timeout: 240_000` | 不变 |
-| `/api/agent/**` | `response-timeout: agentResponseTimeoutMs`（默认 600000） | 不变 |
-| `/api/knowledge/**` | **无 metadata** | **`knowledge.response-timeout-ms`（默认 600000）** |
+| 路由                | 改动前                                                    | 改动后                                             |
+| ------------------- | --------------------------------------------------------- | -------------------------------------------------- |
+| `/api/ai/**`        | `response-timeout: 240_000`                               | 不变                                               |
+| `/api/agent/**`     | `response-timeout: agentResponseTimeoutMs`（默认 600000） | 不变                                               |
+| `/api/knowledge/**` | **无 metadata**                                           | **`knowledge.response-timeout-ms`（默认 600000）** |
 
 **改动前不代表会被截断**：`[配置]` free-gateway 的 `application.yml` 里没有 `spring.cloud.gateway.httpclient.response-timeout` 全局项，Spring Cloud Gateway 未配置时对响应时长不设限。但它依赖「没人加全局配置」这个前提，且 Netty 层的默认值不是契约。
 
 **本轮已改**：给 knowledge 路由加显式 `response-timeout`，默认 600000ms，可用 `knowledge.response-timeout-ms` 调整。与 Agent 同宽。
 
 **前端可放心**：`timeout: 900_000` 保持即可；服务端上限 600s（10 分钟）。
+
 > 若单批要跑更久，把 `KNOWLEDGE_YUQUE_MAX_DOCS` 与网关 `knowledge.response-timeout-ms` 一起调大。
 
 **需要做的**：重启 [free-gateway](D:\work\fx-project\free\free-code\free-gateway) 使新配置生效（当前运行中的 8080 还是旧代码，行为等同于「不限」，不会立刻坏）。
@@ -74,6 +75,7 @@ finally { releaseLock(...) } ← 方法返回前释放
 **核实** `[代码]` `DocumentController.syncYuque` 是普通同步 Controller 方法，没有 `SseEmitter` / `@Async` / `DeferredResult`。
 
 含义：
+
 - 业务逻辑在 Tomcat 请求线程内同步执行；
 - 客户端断开只影响「响应写回失败」，**不会中断已在线程里跑的逻辑**；
 - 所以关掉弹窗/浏览器后，服务端仍会把这一批跑完、入库、写 `rq_job`。
@@ -86,6 +88,7 @@ finally { releaseLock(...) } ← 方法返回前释放
 > 改为：「同步在服务端继续执行，可关闭页面，稍后到任务记录查看进度」
 
 **注意**：这不是「后台任务」，只是「不被打断」。所以：
+
 - 关掉后无法取消（见 §8）
 - 关掉后前端无法拿到本批的 `created/skipped` 明细，只能看任务记录
 
@@ -135,6 +138,7 @@ if (archiveMissing && start == 0 && failed == 0 && !truncated) {
 分批续扫必然 `start>0` 或 `truncated=true`，所以**永远不触发**。「新能源」子树 374 篇 > 默认上限 200，默认配置下确实不可用。
 
 **本轮决定：不修代码，保持「前端不暴露 `archiveMissing`」**。理由：
+
 - 改成「最后一批触发归档」需要服务端跨请求记住本轮 `seenDocumentIds`（Redis 或 DB），是独立工作量，且要处理「中途放弃」「并发两轮」等边界；
 - 语雀侧删文档频率低，人工删的成本可接受。
 
@@ -151,6 +155,7 @@ if (archiveMissing && start == 0 && failed == 0 && !truncated) {
 当前设计：`sourceRef = docId`（稳定），`sourceSpace = namespace`。拼原文 URL 需 slug：`https://{baseUrl}/{namespace}/{slug}`。
 
 **不加的理由**：
+
 - 需要 DB 迁移 + VO/Converter 改动 + 回填历史 349 篇；
 - 首页价值是「跳原文」，可以先让用户从语雀侧找。
 
@@ -164,11 +169,11 @@ if (archiveMissing && start == 0 && failed == 0 && !truncated) {
 
 **核实** `[代码]` 三处都是 `Math.min(Math.max(pageSize,1), 上限)`，**超限不报错，静默压到上限**：
 
-| 接口 | 上限 | 默认 | 代码位置 |
-| --- | --- | --- | --- |
-| `POST /documents/chunks` | **200** | 20 | `DocumentServiceImpl#listChunks` L483 |
-| `POST /documents/versions` | **100** | 20 | `DocumentServiceImpl#listVersions` L499 |
-| `POST /metrics/suggestions/list` | **100** | 20 | `MetricSuggestionServiceImpl#list` L62 |
+| 接口                             | 上限    | 默认 | 代码位置                                |
+| -------------------------------- | ------- | ---- | --------------------------------------- |
+| `POST /documents/chunks`         | **200** | 20   | `DocumentServiceImpl#listChunks` L483   |
+| `POST /documents/versions`       | **100** | 20   | `DocumentServiceImpl#listVersions` L499 |
+| `POST /metrics/suggestions/list` | **100** | 20   | `MetricSuggestionServiceImpl#list` L62  |
 
 **前端开的 20/50/100 三个值都安全**，不需要按接口分别限制。
 
@@ -194,11 +199,11 @@ if (archiveMissing && start == 0 && failed == 0 && !truncated) {
 
 **核实** `[代码]` `free_agent/agent/service.py` 的 `_page_summary` 与 `graph.py` 的 `_summarize_plan`：
 
-| kind | warnings 在哪 |
-| --- | --- |
-| `plan` | **`result.agent.summary.warnings`**（数组，plan 的 warnings 原样透传） |
-| `page_draft` | **`result.agent.artifacts.validation.warnings`**（数组）；`summary` 里只有 `warningCount`（数字） |
-| `page_modify` | 同 `page_draft` |
+| kind          | warnings 在哪                                                                                     |
+| ------------- | ------------------------------------------------------------------------------------------------- |
+| `plan`        | **`result.agent.summary.warnings`**（数组，plan 的 warnings 原样透传）                            |
+| `page_draft`  | **`result.agent.artifacts.validation.warnings`**（数组）；`summary` 里只有 `warningCount`（数字） |
+| `page_modify` | 同 `page_draft`                                                                                   |
 
 **重要**：**不会出现「同一批警告两处都有」** —— `page_draft` 的 `summary` 里没有 `warnings` 数组，只有计数。
 
@@ -206,11 +211,11 @@ if (archiveMissing && start == 0 && failed == 0 && !truncated) {
 
 ```ts
 function readWarnings(agent) {
-  const summary = agent.summary ?? {}
-  const artifacts = agent.artifacts ?? {}
-  if (Array.isArray(summary.warnings)) return summary.warnings      // kind=plan
-  if (Array.isArray(artifacts.validation?.warnings)) return artifacts.validation.warnings  // page_draft / page_modify
-  return []
+  const summary = agent.summary ?? {};
+  const artifacts = agent.artifacts ?? {};
+  if (Array.isArray(summary.warnings)) return summary.warnings; // kind=plan
+  if (Array.isArray(artifacts.validation?.warnings)) return artifacts.validation.warnings; // page_draft / page_modify
+  return [];
 }
 ```
 
@@ -245,6 +250,7 @@ elif "list_components" in tools:
 前端**只能**：禁用按钮 + 阻塞提示。等它跑完。
 
 **中长期方案**（与 §3 一起做才有意义）：把同步改成「提交后台任务 + 轮询进度」。这会同时解决：
+
 - 可取消
 - 关页面不影响、进度可查
 - 归档可在任务内部跨批累计 `seenDocumentIds`（顺带修 §6）
@@ -336,8 +342,8 @@ GET  /conversations/{id}
 
 ## 五、本轮后端已改的内容
 
-| 改动 | 文件 | 生效条件 |
-| --- | --- | --- |
+| 改动                                         | 文件                                                                                                                      | 生效条件              |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | --------------------- |
 | knowledge 路由显式 `response-timeout=600000` | [RouteConfig.java](D:\work\fx-project\free\free-code\free-gateway\src\main\java\com\free\gateway\config\RouteConfig.java) | **重启 free-gateway** |
 
 其余 15 项均为「确认现状 + 前端调整读取方式」，后端不改。
@@ -355,15 +361,16 @@ GET  /conversations/{id}
 
 网关与 free-ai 用 LoadBalancer **轮询**，所以约 **50% 的请求会落到 8094**：
 
-| 现象 | 原因 |
-| --- | --- |
-| `yuque/status` 时好时坏（`enabled:false` vs `true`） | 轮询到 8094 |
-| AI 生成页面「有时完全不引语雀需求」 | free-ai 调 8094 的 `/internal/knowledge/retrieve` → 1002 → 降级为无引用 |
-| `GET /documents/list` 数据看起来一致 | 两个实例连同一个 MySQL/Mongo，数据相同 |
+| 现象                                                 | 原因                                                                    |
+| ---------------------------------------------------- | ----------------------------------------------------------------------- |
+| `yuque/status` 时好时坏（`enabled:false` vs `true`） | 轮询到 8094                                                             |
+| AI 生成页面「有时完全不引语雀需求」                  | free-ai 调 8094 的 `/internal/knowledge/retrieve` → 1002 → 降级为无引用 |
+| `GET /documents/list` 数据看起来一致                 | 两个实例连同一个 MySQL/Mongo，数据相同                                  |
 
 **这不是代码 bug，是部署态冲突。** 但它会让「功能时好时坏」，很容易被误判成后端回归。
 
 **建议**（二选一）：
+
 1. **只保留一个 free-knowledge 实例**（推荐）：停掉 8094，或让启动 8094 的那一路改端口且不注册 Nacos；
 2. 如果必须多实例：**配置必须一致**（把语雀与 `KNOWLEDGE_INTERNAL_TOKEN` 写进共享的 Nacos 配置，而不是各自用环境变量）。
 

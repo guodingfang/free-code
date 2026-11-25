@@ -369,6 +369,12 @@ Agent（后端 `free-agent`）是编辑器的页面生成 / 修改引擎：「�
 - `apps/admin/src/style/tailwind.css` — admin Tailwind v4 入口（分层模型同 editor，`@source '../'` 扫 admin 源码）
 - `packages/icons/src/index.ts` — `RenderIcon` + 重导出 `lucide-vue-next`
 - `packages/ui/src/Form` — `FormList` / `FormItem`：`schemaItem.hint` 会在 label 后渲染问号图标 + 悬浮提示。**字段说明优先用它，不要在控件下面堆小字**（小字会挤掉控件宽度、把弹框显得脏）
+- **图片识别分两个完全不同的能力**（`docs/前端对接-图片识别.md`），不要混：
+  - **A · OCR 入库**（`/api/knowledge/**`）：图片/扫描件 → 文字进知识库。上传弹框加 `ocr`（auto/force/off）与 `async` 两个 part；`ocrPending=true` 时留在弹框轮询 `tasks/detail`（3s / 上限 5 分钟），成功再刷新文档。图片走 OCR 只出文字、**丢布局**，不能当生成页面的素材 —— UI 上必须讲清，否则用户会拿 UI 截图去 OCR 再抱怨 AI 生成不对
+  - **B · AI 看图**（`/api/ai/images/**` + `/api/agent/stream` 的 `imageIds`）：截图给模型看，**不进 PageSchema**，7 天过期。编辑器落点 `ai/agent/useAgentImages.ts` + `AgentImageStrip.tsx`，发送后清空
+  - **二进制接口一律走 `fetchAuthenticatedBlob`**（`packages/utils/src/authenticatedBlob.ts`）：网关只认 `Authorization` 头，`<img src>` 带不上，未认证时返回的是 **HTTP 200 + JSON `{code:1002}`**，只表现为破图。所以必须 `fetch` → `blob` → `createObjectURL`，并且**按 `blob.type` 判是不是图片**（`res.ok` 是 true）；用完 `revokeBlobUrl`
+  - **Agent 的错误码与 free-ai 不同**：`imageIds` 超 4 张是 **HTTP 422 + code 1001**（明细在 `data[]`，没有 `message`，`stream.ts` 的 `preflightMessage` 负责拼可读原因）；图片过期被包成 **`run.failed` + code 1200**，真实码只在 message 前缀 `1100: …`，所以按文本判断，不要用 `code === 1100`
+  - 纯校验/计算模块（`uploadFile.ts`、`pageCount.ts`、`aiImageLimits.ts`）不要 import `@/api`：测试侧 `@/*` 指向 editor，会把整条 editor 依赖拖进 `typecheck:tests`
 - **知识库外部文档来源**（`apps/admin/src/views/knowledge`）：Confluence 与语雀是**两个独立入口**，各自探测 `/…/status`、各自判可用（`confluenceAvailability.ts` / `yuqueAvailability.ts`）。配置项完全不同（token vs cookie），合成一个「外部文档源」开关会让一方故障连带锁死另一方
   - 语雀同步**必须自动续扫**：`truncated=true` 时拿 `nextStart` 继续，绝不能自己算 `start + limit`（跳过篇目不计入偏移，手算会错位）。`scanned` 是**单批**处理数，进度要跨批累加，`mergeYuqueBatch` 就是这个累加器（`YuqueDialog/yuqueSyncProgress.ts`，有单测）
   - `code=0` 不等于全部成功：`failed>0` 才挂错误态；`skipped`（语雀的数据表/电子表格/白板）是能力边界，**不能染成红色**；`archived>0` 才提归档，且分批续扫永远不归档（服务端条件要求 `start===0 && !truncated && failed===0`）
@@ -455,18 +461,20 @@ Agent（后端 `free-agent`）是编辑器的页面生成 / 修改引擎：「�
 
 ## 文档索引（docs/）
 
-| 文件                                       | 内容                                                                                                                                                                                        |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `项目全景梳理.md`                          | 当前代码全景：规模、依赖方向、应用/包职责、端到端链路、风险清单（先读这份）                                                                                                                 |
-| `learning-guide.md`                        | 新人导读：心智模型、数据模型、渲染链路、常见坑                                                                                                                                              |
-| `quality-and-testing.md`                   | 质量门禁、测试布局、注释与死代码规范、pre-commit 清单                                                                                                                                       |
-| `对接与设计参考.md`                        | 22 篇旧文档的合并版：AI 流式 / 知识库 / 任务中心 / 权限与审计 / 多环境部署 / 启动聚合等后端契约，样式集、乾坤子应用、FreeRender 性能、结构脚本、自动加载、出参写变量等设计专题              |
-| `Agent前端对接-完整版.md`                  | **当前权威版本**（含 2026-11-17 更新）：`topLevelElementCount` 改名、两种 kind 都有 `validation`、`mode` 严格枚举、空闲/总超时区分、429 并发上限 3、引用与 warnings、联调自测清单、实测耗时 |
-| `前端对接-Agent服务.md`                    | 上一版契约（字段细节更细，结论已被完整版覆盖）                                                                                                                                              |
-| `后端待确认清单.md`                        | **16 项已全部答复**（2026-11-19），现为结论索引：问题 → 结论 → 前端落点；含两个部署态跟进项（重启 gateway、Nacos 双实例）                                                                   |
-| `后端确认答复-语雀与Agent待确认清单.md`    | 后端对 16 项的逐条答复（标注 `[代码]/[实测]/[配置]`），含「与清单结论不同的 5 条」与 Nacos 双实例的排查说明                                                                                 |
-| `后端配合清单-Agent.md`                    | Agent 专项历史记录：已闭环项与上一轮的修复过程，未闭环项已收进 `后端待确认清单.md`                                                                                                          |
-| `后端配合清单-页面弹框层与页面级样式集.md` | 弹框/抽屉层 `overlays` 与页面级 `styleSetIds` 的 schema 契约与验收基线；后端已闭环（2026-11-18），含「缺省 = 保留旧值」下前端必须发 `null` 的约定、8 点白名单回归清单                       |
-| `前端待办-知识库三页改造(1).md`            | 知识库三页（文档 / 组件 / 页面索引）的改造待办与验收点                                                                                                                                      |
-| `前端对接-知识库语雀导入.md`               | 语雀作为外部文档来源的契约：`/yuque/status`、`/yuque/import`、`/yuque/sync`，`skipped`/`detailsTruncated` 与 Confluence 的差异、1205/1206 错误码、分批续扫的归档陷阱、联调清单              |
-| `新能源陕西子应用低代码复刻计划.md`        | 新能源陕西子应用扫描结论、能力差距、组件/动作扩展、分波次迁移与验收计划                                                                                                                     |
+| 文件                                       | 内容                                                                                                                                                                                                                  |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `项目全景梳理.md`                          | 当前代码全景：规模、依赖方向、应用/包职责、端到端链路、风险清单（先读这份）                                                                                                                                           |
+| `learning-guide.md`                        | 新人导读：心智模型、数据模型、渲染链路、常见坑                                                                                                                                                                        |
+| `quality-and-testing.md`                   | 质量门禁、测试布局、注释与死代码规范、pre-commit 清单                                                                                                                                                                 |
+| `对接与设计参考.md`                        | 22 篇旧文档的合并版：AI 流式 / 知识库 / 任务中心 / 权限与审计 / 多环境部署 / 启动聚合等后端契约，样式集、乾坤子应用、FreeRender 性能、结构脚本、自动加载、出参写变量等设计专题                                        |
+| `Agent前端对接-完整版.md`                  | **当前权威版本**（含 2026-11-17 更新）：`topLevelElementCount` 改名、两种 kind 都有 `validation`、`mode` 严格枚举、空闲/总超时区分、429 并发上限 3、引用与 warnings、联调自测清单、实测耗时                           |
+| `后端待确认清单.md`                        | **16 项已全部答复**（2026-11-19），现为结论索引：问题 → 结论 → 前端落点；含两个部署态跟进项（重启 gateway、Nacos 双实例）                                                                                             |
+| `后端确认答复-语雀与Agent待确认清单.md`    | 后端对 16 项的逐条答复（标注 `[代码]/[实测]/[配置]`），含「与清单结论不同的 5 条」与 Nacos 双实例的排查说明                                                                                                           |
+| `后端配合清单-页面弹框层与页面级样式集.md` | 弹框/抽屉层 `overlays` 与页面级 `styleSetIds` 的 schema 契约与验收基线；后端已闭环（2026-11-18），含「缺省 = 保留旧值」下前端必须发 `null` 的约定、8 点白名单回归清单                                                 |
+| `前端待办-知识库三页改造.md`               | 知识库三页（文档 / 组件 / 页面索引）的改造待办与验收点                                                                                                                                                                |
+| `前端对接-图片识别.md`                     | 图片识别两块能力：OCR 入库（`ocr`/`async` 两个 part、异步任务轮询、原页预览、页码溯源）与 AI 看图（`images/upload` + 三接口 `imageIds`，§3.8 专讲 Agent）；11 条已知坑（二进制接口、SSE Accept 头、pageCount 缺省等） |
+| `后端配合清单-会话图片.md`                 | Agent 会话消息缺图片字段：需在 `messages[]` 回 `images[]`（imageId / filename / expiresAt 等），否则刷新后图片丢失；另含「多轮是否沿用图片上下文」的产品定夺项                                                        |
+| `前端对接-知识库语雀导入.md`               | 语雀作为外部文档来源的契约：`/yuque/status`、`/yuque/import`、`/yuque/sync`，`skipped`/`detailsTruncated` 与 Confluence 的差异、1205/1206 错误码、分批续扫的归档陷阱、联调清单                                        |
+| `生成质量-实施清单.md`                     | `/admin/ai-quality` 改造的**当前权威 spec**（4 页签 / 采用率埋点 / 跑评测任务 / 建议队列 / 规则试跑 / 变体 A/B）；含空值规则、恒定结构、`scene=page_` 陷阱                                                            |
+| `生成质量-后端答复与运维.md`               | 后端对确认清单的逐条答复 + 部署运维记录：`X-Trace-Id` 打通采用率、`ai:eval:run` 权限 SQL、runner 计划任务、`estimate` 不支持 `mode=ab` 等实测结论                                                                     |
+| `新能源陕西子应用低代码复刻计划.md`        | 新能源陕西子应用扫描结论、能力差距、组件/动作扩展、分波次迁移与验收计划                                                                                                                                               |

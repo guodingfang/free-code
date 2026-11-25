@@ -3,11 +3,11 @@
 > 本文档合并了此前的「前端改动清单」「接口对接」「后端处置说明」三份内容，是**唯一需要阅读的版本**。
 > 所有结论均在网关 `http://192.168.9.147:8080` 上实测。
 >
-> | 项 | 值 |
-> |---|---|
-> | 文档版本 | 2026-11-17 |
-> | 服务 | `free-agent`（Python），经 `free-gateway:8080` 暴露 |
-> | 前端入口 | `/api/agent/**` |
+> | 项       | 值                                                  |
+> | -------- | --------------------------------------------------- |
+> | 文档版本 | 2026-11-17                                          |
+> | 服务     | `free-agent`（Python），经 `free-gateway:8080` 暴露 |
+> | 前端入口 | `/api/agent/**`                                     |
 
 ---
 
@@ -55,11 +55,17 @@ data: {"code": 0, "message": "ok", "data": {}}
 ```ts
 // 收到任何帧都重置空闲计时器；ping 不渲染
 switch (event) {
-  case 'run.started': /* ... */ break;
-  case 'step.completed': /* ... */ break;
-  case 'ping': armIdle(); break;        // ← 新增，然后 continue
-  case 'run.completed': /* ... */ break;
-  case 'run.failed': /* ... */ break;
+  case 'run.started':
+    /* ... */ break;
+  case 'step.completed':
+    /* ... */ break;
+  case 'ping':
+    armIdle();
+    break; // ← 新增，然后 continue
+  case 'run.completed':
+    /* ... */ break;
+  case 'run.failed':
+    /* ... */ break;
 }
 ```
 
@@ -117,7 +123,7 @@ if (msg.summary?.pageName) {
     warnings: msg.summary.warningCount,
   });
 } else {
-  renderText(msg.content);   // 旧消息或非页面类结果
+  renderText(msg.content); // 旧消息或非页面类结果
 }
 ```
 
@@ -128,10 +134,10 @@ if (msg.summary?.pageName) {
 `kind` 现在是 **8 个**：`page / search / components / metrics / plan /
 page_draft / page_modify / noop`。
 
-| kind | artifacts.schema | artifacts.diff | artifacts.validation |
-|---|---|---|---|
-| `page_draft`（整页生成） | 有 | 无 | 有 |
-| `page_modify`（局部修改） | 有 | **有** | 有 |
+| kind                      | artifacts.schema | artifacts.diff | artifacts.validation |
+| ------------------------- | ---------------- | -------------- | -------------------- |
+| `page_draft`（整页生成）  | 有               | 无             | 有                   |
+| `page_modify`（局部修改） | 有               | **有**         | 有                   |
 
 ```ts
 const canApply = ['page_draft', 'page_modify'].includes(kind);
@@ -215,12 +221,12 @@ SSE 的每个 `data` 也是同一信封。业务成败优先看 `code`，不要�
 
 Agent 是异步长任务，**优先用 SSE**；普通 `POST /runs` 可能因前端/网关超时被中断。
 
-| 步骤 | 典型耗时 |
-|---|---|
-| `plan_page` | 15–25 秒 |
-| `confirm_plan` | < 1 秒 |
+| 步骤            | 典型耗时  |
+| --------------- | --------- |
+| `plan_page`     | 15–25 秒  |
+| `confirm_plan`  | < 1 秒    |
 | `generate_page` | 60–120 秒 |
-| `modify_page` | 20–60 秒 |
+| `modify_page`   | 20–60 秒  |
 
 上游瞬时故障时后端自动重试 **1 次**（仅 `plan_page` / `confirm_plan` / `modify_page`），
 单个 step 最坏可能翻倍。SSE 空闲超时请设 **≥ 240 秒**，并用 `ping` 续期。
@@ -234,42 +240,42 @@ Python 只做编排与状态；权限、ACL、数据、写页面都在 Java。
 
 ### 2.6 本文档相对上一版的变更
 
-| 变更 | 影响 | 章节 |
-|---|---|---|
-| SSE 新增 `ping`（15s） | **必须处理** | §1.1 / §5.3 |
-| `run.completed` 直接给完整 Run | 可省一次 GET | §1.2 |
-| 会话消息新增 `kind`/`summary`/`run_status` | 历史可直接渲染 | §1.3 / §8.3 |
-| 会话详情新增 `last_run_status` | 可预判是否轮询 | §8.4 |
-| `kind` 新增 `page_modify` | 修改也要能"应用到画布" | §1.4 / §9.3 |
-| `page_modify` 现在也带 `artifacts.validation` | 两种 kind 都可展示校验 | §1.4 / §9.2 |
-| `summary.elementCount` → `topLevelElementCount` | **字段改名**，历史数据已迁移 | §1.3 / §9.4 |
-| 无校验时不下发 `validated/errorCount/warningCount` | 不要按 0 处理 | §1.4 / §9.4 |
-| 引用新增 `snippet`/`headingPath`/`documentId` | 引用行不再空白 | §11.2 |
-| `pageId` 无命中时回退全库检索 | `warnings` 有新文案，必须展示 | §11.3 |
-| 生成结果为空判 `failed` | 不再"成功但空白" | §12 |
-| 断开/取消/崩溃有明确终态 | 不再永远 `running` | §5.6 |
-| 上游瞬时故障自动重试 1 次 | step 可翻倍，`detail` 有标记 | §5.7 |
-| 身份改为信任网关注入头 | **前端不用改** | §2.2 |
-| **`mode` 变成严格枚举** | **传其它值/空串直接 422** | §4 |
-| **网关超时 240s → 600s** | 前端总超时也要跟着放宽 | §5.5 |
-| 单用户并发上限 3（429） | 需处理 429 + code 1200 | §15 |
+| 变更                                               | 影响                          | 章节        |
+| -------------------------------------------------- | ----------------------------- | ----------- |
+| SSE 新增 `ping`（15s）                             | **必须处理**                  | §1.1 / §5.3 |
+| `run.completed` 直接给完整 Run                     | 可省一次 GET                  | §1.2        |
+| 会话消息新增 `kind`/`summary`/`run_status`         | 历史可直接渲染                | §1.3 / §8.3 |
+| 会话详情新增 `last_run_status`                     | 可预判是否轮询                | §8.4        |
+| `kind` 新增 `page_modify`                          | 修改也要能"应用到画布"        | §1.4 / §9.3 |
+| `page_modify` 现在也带 `artifacts.validation`      | 两种 kind 都可展示校验        | §1.4 / §9.2 |
+| `summary.elementCount` → `topLevelElementCount`    | **字段改名**，历史数据已迁移  | §1.3 / §9.4 |
+| 无校验时不下发 `validated/errorCount/warningCount` | 不要按 0 处理                 | §1.4 / §9.4 |
+| 引用新增 `snippet`/`headingPath`/`documentId`      | 引用行不再空白                | §11.2       |
+| `pageId` 无命中时回退全库检索                      | `warnings` 有新文案，必须展示 | §11.3       |
+| 生成结果为空判 `failed`                            | 不再"成功但空白"              | §12         |
+| 断开/取消/崩溃有明确终态                           | 不再永远 `running`            | §5.6        |
+| 上游瞬时故障自动重试 1 次                          | step 可翻倍，`detail` 有标记  | §5.7        |
+| 身份改为信任网关注入头                             | **前端不用改**                | §2.2        |
+| **`mode` 变成严格枚举**                            | **传其它值/空串直接 422**     | §4          |
+| **网关超时 240s → 600s**                           | 前端总超时也要跟着放宽        | §5.5        |
+| 单用户并发上限 3（429）                            | 需处理 429 + code 1200        | §15         |
 
 ---
 
 ## 3. 接口总览
 
-| 方法 | 路径 | 用途 | 现状 |
-|---|---|---|---|
-| POST | `/api/agent/conversations` | 新建会话 | 使用 |
-| POST | `/api/agent/conversations/list` | 会话列表 | 使用 |
-| GET | `/api/agent/conversations/{id}` | 会话详情与消息 | 使用 |
-| POST | `/api/agent/stream` | SSE 实时执行 | **主入口** |
-| GET | `/api/agent/runs/{id}` | 查询 Run（对账/回看） | 使用 |
-| POST | `/api/agent/runs` | 同步执行 | 备用（有超时风险） |
-| POST | `/api/agent/runs/list` | Run 历史 | 可选（已改用会话） |
-| POST | `/api/agent/runs/{id}/approve` | 确认并保存页面 | 当前不用 |
-| POST | `/api/agent/runs/{id}/publish` | 发布页面 | 当前不用 |
-| POST | `/api/agent/runs/{id}/cancel` | 取消 SSE | 使用 |
+| 方法 | 路径                            | 用途                  | 现状               |
+| ---- | ------------------------------- | --------------------- | ------------------ |
+| POST | `/api/agent/conversations`      | 新建会话              | 使用               |
+| POST | `/api/agent/conversations/list` | 会话列表              | 使用               |
+| GET  | `/api/agent/conversations/{id}` | 会话详情与消息        | 使用               |
+| POST | `/api/agent/stream`             | SSE 实时执行          | **主入口**         |
+| GET  | `/api/agent/runs/{id}`          | 查询 Run（对账/回看） | 使用               |
+| POST | `/api/agent/runs`               | 同步执行              | 备用（有超时风险） |
+| POST | `/api/agent/runs/list`          | Run 历史              | 可选（已改用会话） |
+| POST | `/api/agent/runs/{id}/approve`  | 确认并保存页面        | 当前不用           |
+| POST | `/api/agent/runs/{id}/publish`  | 发布页面              | 当前不用           |
+| POST | `/api/agent/runs/{id}/cancel`   | 取消 SSE              | 使用               |
 
 ---
 
@@ -289,14 +295,14 @@ Python 只做编排与状态；权限、ACL、数据、写页面都在 Java。
 }
 ```
 
-| 字段 | 必填 | 说明 |
-|---|---|---|
-| `goal` | **是** | 1–4000 字符 |
-| `pageId` | 否 | 当前页面；有则先读页面，并把 Schema 作为生成上下文 |
-| `pageSchema` | 否 | 编辑器**未保存**的 Schema；首轮传一次即可 |
-| `baseVersion` | 否 | 仅 `approve` 校验用，`/runs` 与 `/stream` 不校验 |
-| `mode` | 否 | **只能是** `auto`（默认）/ `create` / `modify`，见 §13 |
-| `conversationId` | 否 | 有则启用多轮上下文，见 §8 |
+| 字段             | 必填   | 说明                                                   |
+| ---------------- | ------ | ------------------------------------------------------ |
+| `goal`           | **是** | 1–4000 字符                                            |
+| `pageId`         | 否     | 当前页面；有则先读页面，并把 Schema 作为生成上下文     |
+| `pageSchema`     | 否     | 编辑器**未保存**的 Schema；首轮传一次即可              |
+| `baseVersion`    | 否     | 仅 `approve` 校验用，`/runs` 与 `/stream` 不校验       |
+| `mode`           | 否     | **只能是** `auto`（默认）/ `create` / `modify`，见 §13 |
+| `conversationId` | 否     | 有则启用多轮上下文，见 §8                              |
 
 ⚠️ **`mode` 是严格枚举**（2026-11-17 起）：传其它值、或传空字符串 `""`，接口直接返回
 **HTTP 422 + `code=1001`**，不会按 `auto` 处理。
@@ -397,21 +403,21 @@ while (true) {
     switch (event) {
       case 'run.started':
         armIdle();
-        runId = data.runId;            // 用于后续 cancel / 对账
+        runId = data.runId; // 用于后续 cancel / 对账
         conversationId ||= data.conversationId;
         break;
       case 'step.completed':
         armIdle();
-        appendStep(data);              // { index, tool, status, detail, latency_ms }
+        appendStep(data); // { index, tool, status, detail, latency_ms }
         break;
       case 'ping':
-        armIdle();                     // ← 必须，否则长任务被判断线
+        armIdle(); // ← 必须，否则长任务被判断线
         break;
       case 'run.completed':
-        finish(toAgentRun(data));      // data 就是完整 AgentRun
+        finish(toAgentRun(data)); // data 就是完整 AgentRun
         break;
       case 'run.failed':
-        finish(toAgentRun(data));      // 同时展示 envelope.message
+        finish(toAgentRun(data)); // 同时展示 envelope.message
         break;
     }
   }
@@ -532,12 +538,12 @@ P1  取消按钮要可用（§11），让用户能主动放弃
 
 ### 5.6 断开、取消与终态
 
-| 触发方式 | status | error |
-|---|---|---|
-| 前端断开 SSE（关弹框/切页/abort） | `cancelled` | `客户端断开连接` |
-| 调 `POST /runs/{id}/cancel` | `cancelled` | `运行已取消` |
-| 服务进程崩溃 | `failed`（读取时对账，10 分钟后） | `运行中断：服务重启或连接中断，请重新发起` |
-| 业务/上游失败 | `failed` | 具体原因，**保证非空** |
+| 触发方式                          | status                            | error                                      |
+| --------------------------------- | --------------------------------- | ------------------------------------------ |
+| 前端断开 SSE（关弹框/切页/abort） | `cancelled`                       | `客户端断开连接`                           |
+| 调 `POST /runs/{id}/cancel`       | `cancelled`                       | `运行已取消`                               |
+| 服务进程崩溃                      | `failed`（读取时对账，10 分钟后） | `运行中断：服务重启或连接中断，请重新发起` |
+| 业务/上游失败                     | `failed`                          | 具体原因，**保证非空**                     |
 
 ```ts
 // 断流后一次 GET 对账即可，不会一直 running
@@ -560,16 +566,16 @@ null              → 一次成功
 
 ### 5.8 步骤类型
 
-| tool | 中文 | 说明 |
-|---|---|---|
-| `get_page` | 查询页面 | 带 `pageId` 时第一步 |
-| `search_knowledge` | 知识检索 | 目标含"先检索/先查"时 |
-| `list_components` | 组件目录 | 问"有哪些组件" |
-| `list_metrics` | 指标定义 | 问"指标口径/有哪些指标" |
-| `plan_page` | 生成规划 | 复杂任务先规划 |
-| `confirm_plan` | 确认规划 | 内部一步，< 1 秒 |
-| `generate_page` | 生成页面 | 整页生成，60–120 秒 |
-| `modify_page` | 修改页面 | 局部修改，20–60 秒 |
+| tool               | 中文     | 说明                    |
+| ------------------ | -------- | ----------------------- |
+| `get_page`         | 查询页面 | 带 `pageId` 时第一步    |
+| `search_knowledge` | 知识检索 | 目标含"先检索/先查"时   |
+| `list_components`  | 组件目录 | 问"有哪些组件"          |
+| `list_metrics`     | 指标定义 | 问"指标口径/有哪些指标" |
+| `plan_page`        | 生成规划 | 复杂任务先规划          |
+| `confirm_plan`     | 确认规划 | 内部一步，< 1 秒        |
+| `generate_page`    | 生成页面 | 整页生成，60–120 秒     |
+| `modify_page`      | 修改页面 | 局部修改，20–60 秒      |
 
 前端按 `tool` 展示中文名；未知 `tool` 原样显示即可（后端可能新增）。
 
@@ -790,13 +796,13 @@ GET /api/agent/conversations/{id}
 }
 ```
 
-| 字段 | 说明 |
-|---|---|
-| `messages[].run_id` | 该条消息所属 Run，可回看当轮 `artifacts.schema` |
-| `messages[].kind` | 同 `run.result.agent.kind`，仅 assistant 有 |
-| `messages[].summary` | 该轮结果摘要快照，**无需再 GET 即可渲染气泡** |
-| `messages[].run_status` | 该轮终态，可区分成功/失败/中断 |
-| `last_run_status` | 最近一轮状态；`null` 表示还没有 Run |
+| 字段                    | 说明                                            |
+| ----------------------- | ----------------------------------------------- |
+| `messages[].run_id`     | 该条消息所属 Run，可回看当轮 `artifacts.schema` |
+| `messages[].kind`       | 同 `run.result.agent.kind`，仅 assistant 有     |
+| `messages[].summary`    | 该轮结果摘要快照，**无需再 GET 即可渲染气泡**   |
+| `messages[].run_status` | 该轮终态，可区分成功/失败/中断                  |
+| `last_run_status`       | 最近一轮状态；`null` 表示还没有 Run             |
 
 `content` 本身已是可读的一句话（含页名、区块名、校验结论），
 即使不处理 `summary` 也能读懂历史。
@@ -812,7 +818,7 @@ const detail = await getConversationApi(id);
 if (detail.last_run_status === 'running') {
   startPolling(detail.conversation.last_run_id);
 } else {
-  renderReadonly(detail);   // 省掉一次 Run 探测
+  renderReadonly(detail); // 省掉一次 Run 探测
 }
 ```
 
@@ -875,10 +881,10 @@ noop           没产生结果
 
 ### 9.2 page_draft / page_modify 差异
 
-| kind | artifacts.schema | artifacts.diff | artifacts.validation |
-|---|---|---|---|
-| `page_draft` | 有 | 无 | 有（结构与引用校验） |
-| `page_modify` | 有 | **有** | 有（同一套校验器） |
+| kind          | artifacts.schema | artifacts.diff | artifacts.validation |
+| ------------- | ---------------- | -------------- | -------------------- |
+| `page_draft`  | 有               | 无             | 有（结构与引用校验） |
+| `page_modify` | 有               | **有**         | 有（同一套校验器）   |
 
 `diff` 结构：
 
@@ -1020,13 +1026,13 @@ plan_page → confirm_plan → generate_page
 }
 ```
 
-| 字段 | 说明 |
-|---|---|
-| `reason` | 模型给出的命中理由 |
-| `snippet` | 命中正文，压平空白后截断到 **241 字**（含 `…`） |
-| `documentId` | 文档 ID，可用于跳文档详情 |
-| `headingPath` | 章节路径，适合做次级标题 |
-| `version` | 文档版本 |
+| 字段          | 说明                                            |
+| ------------- | ----------------------------------------------- |
+| `reason`      | 模型给出的命中理由                              |
+| `snippet`     | 命中正文，压平空白后截断到 **241 字**（含 `…`） |
+| `documentId`  | 文档 ID，可用于跳文档详情                       |
+| `headingPath` | 章节路径，适合做次级标题                        |
+| `version`     | 文档版本                                        |
 
 推荐布局：
 
@@ -1050,11 +1056,11 @@ plan_page → confirm_plan → generate_page
 
 对应 `warnings` 文案：
 
-| 文案 | 含义 |
-|---|---|
-| `该页面未关联知识文档，已改用全库检索补充引用` | 回退成功，引用来自全库，相关度可能略低 |
-| `未检索到相关知识文档，本次规划仅依据资源清单，字段名需人工核对` | **无任何文档依据，字段名是推测的** |
-| `知识检索不可用（…），本次规划不含文档引用` | 检索服务异常 |
+| 文案                                                             | 含义                                   |
+| ---------------------------------------------------------------- | -------------------------------------- |
+| `该页面未关联知识文档，已改用全库检索补充引用`                   | 回退成功，引用来自全库，相关度可能略低 |
+| `未检索到相关知识文档，本次规划仅依据资源清单，字段名需人工核对` | **无任何文档依据，字段名是推测的**     |
+| `知识检索不可用（…），本次规划不含文档引用`                      | 检索服务异常                           |
 
 ⚠️ 前两种容易混但含义完全不同：一个是"换了范围找到了"，一个是"根本没有"。
 
@@ -1074,9 +1080,9 @@ plan_page → confirm_plan → generate_page
 
 页面动作返回"成功"但产物不可用时，后端会判 `failed`，不会出现"成功但空白"：
 
-| 情况 | status | error |
-|---|---|---|
-| schema 缺失 | `failed` | `页面生成结果缺失，请调整描述后重试` |
+| 情况            | status   | error                                |
+| --------------- | -------- | ------------------------------------ |
+| schema 缺失     | `failed` | `页面生成结果缺失，请调整描述后重试` |
 | `elements` 为空 | `failed` | `页面生成结果为空，请调整描述后重试` |
 
 此时 `approval_required` 强制为 `false`，前端不应出现"应用到画布"。
@@ -1115,7 +1121,7 @@ mode=auto   → 由后端判断（默认）
 建议前端显式传 `mode`，减少歧义：
 
 ```ts
-const mode = pageId ? 'modify' : 'create';   // 从编辑器发起 vs 新建
+const mode = pageId ? 'modify' : 'create'; // 从编辑器发起 vs 新建
 ```
 
 ---
@@ -1165,17 +1171,17 @@ free-ai 会落自己的会话与 Plan 草稿（Mongo free_ai），不影响页�
 
 ## 15. 错误码
 
-| HTTP | 业务 code | 场景 |
-|---|---|---|
-| 401 | 1002 | 缺少 Authorization / 无法识别用户身份 |
-| 429 | 1200 | 单用户并发 Agent 任务已达上限（默认 **3** 个），等其中一个结束再试 |
-| 404 | 1100 | Run 或会话不存在，或不属于当前用户 |
-| 409 | 1200 | 无可取消任务（已结束，按成功处理即可） |
-| 400 | 1200 | 没有可保存 Schema / 未保存草稿 / 版本冲突 |
-| 422 | 1001 | 请求体校验失败（如 `goal` 为空） |
-| 200 | 1200 | 规划/生成上游失败（在 `error` 字段） |
-| 200 | 1003 | Java 权限不足（在 `error` 字段） |
-| 200 | 5000 | Java 工具内部错误（在 `error` 字段） |
+| HTTP | 业务 code | 场景                                                               |
+| ---- | --------- | ------------------------------------------------------------------ |
+| 401  | 1002      | 缺少 Authorization / 无法识别用户身份                              |
+| 429  | 1200      | 单用户并发 Agent 任务已达上限（默认 **3** 个），等其中一个结束再试 |
+| 404  | 1100      | Run 或会话不存在，或不属于当前用户                                 |
+| 409  | 1200      | 无可取消任务（已结束，按成功处理即可）                             |
+| 400  | 1200      | 没有可保存 Schema / 未保存草稿 / 版本冲突                          |
+| 422  | 1001      | 请求体校验失败（如 `goal` 为空）                                   |
+| 200  | 1200      | 规划/生成上游失败（在 `error` 字段）                               |
+| 200  | 1003      | Java 权限不足（在 `error` 字段）                                   |
+| 200  | 5000      | Java 工具内部错误（在 `error` 字段）                               |
 
 前端必须读响应 body 的 `code/message`，不要只看 HTTP 状态码。
 
@@ -1236,18 +1242,18 @@ const needsPolling = run.status === 'running';
 
 给前端省时间——这些**没变**：
 
-| 项 | 说明 |
-|---|---|
-| 接口路径 | 全部未变 |
-| 响应信封 `{code,message,data}` | 未变，`responseReturn:'data'` 继续有效 |
-| SSE 帧解析方式 | `fetch` + `ReadableStream`，未变 |
-| SSE 事件名 | 仍是 `run.started/step.completed/ping/run.completed/run.failed` |
-| `run.failed` 的 runId | `data.runId` 继续有效（同时保留 `data.id`） |
-| `pageId` 语义 | 未变 |
-| 取消接口 | 未变，409 视为已结束 |
-| `approve` / `publish` | 保留未删 |
-| 身份头 | 仍只发 `Authorization`，不要发 `X-User-Id` |
-| 多轮基线 | 仍在服务端继承上一轮 Schema，前端只需首轮传 `pageSchema` |
+| 项                             | 说明                                                            |
+| ------------------------------ | --------------------------------------------------------------- |
+| 接口路径                       | 全部未变                                                        |
+| 响应信封 `{code,message,data}` | 未变，`responseReturn:'data'` 继续有效                          |
+| SSE 帧解析方式                 | `fetch` + `ReadableStream`，未变                                |
+| SSE 事件名                     | 仍是 `run.started/step.completed/ping/run.completed/run.failed` |
+| `run.failed` 的 runId          | `data.runId` 继续有效（同时保留 `data.id`）                     |
+| `pageId` 语义                  | 未变                                                            |
+| 取消接口                       | 未变，409 视为已结束                                            |
+| `approve` / `publish`          | 保留未删                                                        |
+| 身份头                         | 仍只发 `Authorization`，不要发 `X-User-Id`                      |
+| 多轮基线                       | 仍在服务端继承上一轮 Schema，前端只需首轮传 `pageSchema`        |
 
 ⚠️ 但有 **3 处必须确认**（不算"改代码"，但不确认会出问题）：
 
