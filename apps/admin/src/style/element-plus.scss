@@ -242,3 +242,16 @@
   max-width: 280px;
   line-height: 1.6;
 }
+
+/**
+ * 页签式页面（PageTabs）：页签头是这张卡片的「圆角顶」，紧随其下的列表面板是「卡身」。
+ *
+ * 两者纵向间距为 0，但面板自带 `rounded-xl` + 上边框 —— 上圆角会在接缝两侧露出页面底色，
+ * 上边框又会和页签头的 1px 底边叠成 2px。所以这里把面板的上圆角与上边框都去掉，
+ * 让它和页签头拼成一张完整的卡片。
+ */
+.el-tabs__content .admin-list-panel {
+  border-top-width: 0;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}

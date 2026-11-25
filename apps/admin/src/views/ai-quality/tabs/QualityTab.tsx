@@ -1,0 +1,219 @@
+import { computed, defineComponent, onMounted, ref, watch } from 'vue';
+import Gauge from '~icons/lucide/gauge';
+import RefreshCw from '~icons/lucide/refresh-cw';
+import Sparkles from '~icons/lucide/sparkles';
+import TriangleAlert from '~icons/lucide/triangle-alert';
+import { getGrowthSummaryApi, getGrowthTrendApi, type GrowthSummary, type GrowthTrend } from '@/api';
+import { Button, TabPanelPage } from '@free-code/ui';
+import EmptyState from '@/components/EmptyState';
+import { ListPanel, countChipClass, countChipValueClass } from '@/components/list';
+import GrowthTrendPanel from '../components/GrowthTrendPanel';
+import RangePicker from '../components/RangePicker';
+import { switchQualityTab, type QualityTabKey } from './activeTab';
+import AttributionPanel from '../components/panels/AttributionPanel';
+import DiagnosticsFold from '../components/panels/DiagnosticsFold';
+import IssuePathsPanel from '../components/panels/IssuePathsPanel';
+import KnowledgePanel from '../components/panels/KnowledgePanel';
+import NotCollectedHint from '../components/panels/NotCollectedHint';
+import OutcomeBreakdown from '../components/panels/OutcomeBreakdown';
+import { CONCEPT_HELP } from '../concepts';
+import { formatScore, toPercent } from '../utils';
+import { panelFooterTipClass, panelSectionClass, tabChipWarnClass } from '../styles';
+import { cn } from '@/utils/cn';
+
+/**
+ * 质量（原「成长趋势」）。
+ *
+ * 口径要点：
+ * - `sampleCount` 是**尝试数**（含失败），所以要配一个「成功率」；
+ * - 「零错率」改叫「结构合法率」——它度量的不是请求成功，是结构校验通过；
+ * - 「平均自修轮数」换成「一次成型率」：轮数读不出结论，比率能读出来；
+ * - 采用率 `reported === 0` 时显示「未采集」，**不能显示 0%**（会被读成质量灾难）；
+ * - 空态用 `sampleCount === 0` 判定，比率字段为 `null` 时不要当 0。
+ */
+export default defineComponent({
+  name: 'AiQualityQualityTab',
+  setup() {
+    const days = ref(7);
+    const summary = ref<GrowthSummary | null>(null);
+    const trend = ref<GrowthTrend | null>(null);
+    const loading = ref(false);
+
+    const hasSamples = computed(() => (summary.value?.sampleCount ?? 0) > 0);
+
+    /** 页签跳转走路由 query，与 index.tsx 的监听共用一条路径 */
+    const goTab = (tab: QualityTabKey) => switchQualityTab(tab);
+
+    const load = async () => {
+      loading.value = true;
+      try {
+        // 概览与趋势互不阻塞：趋势失败不该让指标条整块空着
+        const [summaryResult, trendResult] = await Promise.allSettled([
+          getGrowthSummaryApi(days.value),
+          getGrowthTrendApi(Math.max(days.value, 30)),
+        ]);
+        summary.value = summaryResult.status === 'fulfilled' ? summaryResult.value : null;
+        trend.value = trendResult.status === 'fulfilled' ? trendResult.value : null;
+      } finally {
+        loading.value = false;
+      }
+    };
+
+    onMounted(load);
+    watch(days, load);
+
+    const ratioText = (value: number | null | undefined) => (value == null ? '—' : `${toPercent(value)}`);
+
+    const adoptionCollected = computed(() => (summary.value?.adoption.reported ?? 0) > 0);
+
+    /**
+     * 这里**不放**「生成次数 / 成功率 / 结构合法率 / 采用率」——
+     * 那是总览的职责（当前值一屏给结论）。质量页回答「在变好还是变坏」，
+     * 所以只保留趋势图 + 归因 + 知识传导 + 诊断。
+     *
+     * 唯一保留的当前值是「一次成型率」：它是这次改版新加的指标，
+     * 且没有对应趋势图，放这里作为趋势的注解。
+     */
+    const headline = computed(() => {
+      const item = summary.value;
+      if (!item) return null;
+      return {
+        firstPassRate: item.firstPassRate,
+        sampleCount: item.sampleCount,
+        successRate: item.successRate,
+      };
+    });
+
+    const diagnostics = computed(() => {
+      const item = summary.value;
+      if (!item) return [];
+      return [
+        {
+          key: 'warnings',
+          label: '平均告警',
+          value: item.avgWarnings == null ? '—' : formatScore(item.avgWarnings),
+          hint: '警告不阻断应用，但提示结构或字段可能有问题',
+        },
+        {
+          key: 'propType',
+          label: '类型问题率',
+          value: ratioText(item.propTypeRate),
+          hint: '出现 PROP_TYPE（属性类型写错）的比例',
+        },
+        {
+          key: 'repair',
+          label: '平均自修轮数',
+          value: item.avgRepairRounds == null ? '—' : formatScore(item.avgRepairRounds),
+          hint: '偏高说明模型对组件契约遵循度不足',
+        },
+      ];
+    });
+
+    return () => (
+      <TabPanelPage>
+        <ListPanel title="质量" description="线上真实用户生成的质量走势，不是黄金集评测" icon={Sparkles}>
+          {{
+            badge: () => (
+              <span class={countChipClass}>
+                近 {summary.value?.windowDays ?? days.value} 天 ·{' '}
+                <span class={countChipValueClass}>{summary.value?.sampleCount ?? 0}</span> 次生成
+              </span>
+            ),
+            actions: () => (
+              <>
+                {summary.value?.fingerprintChanged ? (
+                  <span class={tabChipWarnClass}>
+                    <TriangleAlert class="size-3" />
+                    生成条件已变更
+                  </span>
+                ) : null}
+                <RangePicker modelValue={days.value} onUpdate:modelValue={(value: number) => (days.value = value)} />
+                <Button disabled={loading.value} onClick={load}>
+                  <RefreshCw class={cn('size-3.5', loading.value && 'animate-spin')} />
+                  刷新
+                </Button>
+              </>
+            ),
+            default: () =>
+              hasSamples.value ? (
+                <>
+                  {/* 不放当前值卡：那是「总览」的职责。这里只保留一条变化摘要 */}
+                  <section class="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-1 border-b border-border-light px-5 py-2.5 text-[11.5px] leading-4 text-foreground-secondary">
+                    <span>
+                      窗口内{' '}
+                      <span class="font-semibold tabular-nums text-foreground-emphasis">
+                        {headline.value?.sampleCount ?? 0}
+                      </span>{' '}
+                      次生成
+                    </span>
+                    <span>
+                      成功率{' '}
+                      <span class="font-semibold tabular-nums text-foreground-emphasis">
+                        {headline.value?.successRate == null ? '—' : `${toPercent(headline.value.successRate)}%`}
+                      </span>
+                    </span>
+                    <span>
+                      一次成型率{' '}
+                      <span class="font-semibold tabular-nums text-foreground-emphasis">
+                        {headline.value?.firstPassRate == null ? '—' : `${toPercent(headline.value.firstPassRate)}%`}
+                      </span>
+                    </span>
+                    <span class="text-foreground-disabled">当前值看「总览」；这里看变化与归因</span>
+                  </section>
+
+                  <div class={panelSectionClass}>
+                    <div class="flex flex-col gap-4">
+                      <GrowthTrendPanel trend={trend.value} loading={loading.value} />
+
+                      {adoptionCollected.value ? null : (
+                        <NotCollectedHint text="采用率还没有数据：编辑器保存时会自动上报，需要真实用户走一次「AI 生成 → 应用到画布 → 保存」。" />
+                      )}
+
+                      <div class="grid grid-cols-1 gap-4 xl:grid-cols-2">
+                        <OutcomeBreakdown
+                          outcomes={summary.value!.outcomes}
+                          failureCount={summary.value!.failureCount}
+                        />
+                        <AttributionPanel
+                          attribution={summary.value!.attribution}
+                          structureRate={summary.value!.structureRate}
+                          successCount={summary.value!.successCount}
+                          onJump={goTab}
+                        />
+                      </div>
+
+                      <div class="grid grid-cols-1 gap-4 xl:grid-cols-2">
+                        <IssuePathsPanel items={summary.value!.topIssuePaths} onJump={goTab} />
+                        <KnowledgePanel knowledge={summary.value!.knowledge} />
+                      </div>
+
+                      <DiagnosticsFold items={diagnostics.value} />
+                    </div>
+                  </div>
+
+                  <div class={panelFooterTipClass}>
+                    <span class="inline-flex items-center gap-1">
+                      <Gauge class="size-3.5" />
+                      只看页面类场景（scene=page_）；评测流量默认排除
+                    </span>
+                    <span>
+                      生成条件指纹{' '}
+                      <span class="font-mono text-foreground-secondary">{summary.value?.fingerprint || '—'}</span>
+                    </span>
+                    <span>一个指标如果连续两个月不变，它就已经不是指标——要么删、要么降级为诊断</span>
+                  </div>
+                </>
+              ) : loading.value ? null : (
+                <div class="flex flex-1 items-center justify-center py-16">
+                  <EmptyState
+                    description="窗口内没有生成记录"
+                    hint="质量数据来自线上真实生成，需要用户实际用过 AI 生成后才会有点。这不是服务异常。"
+                  />
+                </div>
+              ),
+          }}
+        </ListPanel>
+      </TabPanelPage>
+    );
+  },
+});

@@ -1,5 +1,3 @@
-import type { AiEvalApi } from '@/api';
-
 /** 0–1 比值转百分数，保留一位小数；非法值落 0 */
 export function toPercent(rate: number): number {
   const value = Number(rate);
@@ -12,12 +10,5 @@ export function formatScore(score: number): string {
   return Number.isFinite(value) ? value.toFixed(3) : '—';
 }
 
-/** X 轴标签：`11-11 run3`；格式对不上时原样显示 runId，不猜后端写法 */
-export function toRunLabel(point: AiEvalApi.DriftTrendPoint): string {
-  const date = String(point.generatedAt ?? '').slice(5, 10);
-  const run =
-    String(point.runId ?? '')
-      .split('-')
-      .pop() ?? '';
-  return date && run ? `${date} ${run}` : point.runId;
-}
+/** 趋势图标签：见 `runLabel.ts`（纯模块，不依赖 `@/api`，便于单测） */
+export { isSameRunDay, toRunLabel } from './runLabel';

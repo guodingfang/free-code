@@ -8,8 +8,20 @@ import { cn } from '@/utils/cn';
 import ConceptHint from './ConceptHint';
 import PanelCard from './PanelCard';
 import { CONCEPT_HELP } from '../concepts';
-import { formatScore, toPercent, toRunLabel } from '../utils';
+import { formatScore, isSameRunDay, toPercent, toRunLabel } from '../utils';
 import { chartOverlayClass, summaryCellClass, summaryLabelClass, summaryRowClass, summaryValueClass } from '../styles';
+
+/**
+ * 该基线是否跑过应用烟测。
+ *
+ * 判定看 `applyTotal === 0`，**不能**只看 `applyRate === 0`：
+ * 「0 条可应用」与「根本没跑烟测」都会得到 0.0，只有总条数能区分。
+ * 老库点位没有 `applyTotal`，才回退到 `applyRate > 0`。
+ */
+function hasApplyData(point: AiEvalApi.DriftTrendPoint): boolean {
+  if (typeof point.applyTotal === 'number') return point.applyTotal > 0;
+  return point.applyRate > 0;
+}
 
 /**
  * 漂移趋势：Schema / 应用通过率与平均漂移分；通过率用百分比轴，漂移分 0–1 单独一条轴。
@@ -22,6 +34,8 @@ export default defineComponent({
   },
   setup(props) {
     const latest = computed(() => props.points[props.points.length - 1]);
+    /** 同一天多次运行时 x 轴只显示时分，否则「11-21 14:57」「11-21 15:03」也挤 */
+    const sameDay = computed(() => isSameRunDay(props.points));
 
     const summaryItems = computed(() => [
       { label: '基线次数', value: String(props.points.length), unit: '次', help: CONCEPT_HELP.baseline },
@@ -42,6 +56,17 @@ export default defineComponent({
     const { containerRef } = useECharts(() => ({
       tooltip: {
         trigger: 'axis',
+        // x 轴标签已截断成时分，完整 runId 放这里
+        formatter: (params: any) => {
+          const list = Array.isArray(params) ? params : [params];
+          const index = list[0]?.dataIndex ?? 0;
+          const point = props.points[index];
+          const head = point ? `${point.runId}` : '';
+          const rows = list
+            .filter((item: any) => item.value !== null && item.value !== undefined)
+            .map((item: any) => `${item.marker}${item.seriesName}：${item.value}`);
+          return [head, ...rows].join('<br/>');
+        },
         backgroundColor: 'var(--background-color-white)',
         borderColor: 'var(--border-color-light)',
         textStyle: { color: 'var(--foreground-color)' },
@@ -56,11 +81,11 @@ export default defineComponent({
         icon: 'circle',
         textStyle: { color: 'var(--foreground-color-secondary)', fontSize: 11 },
       },
-      grid: { left: 8, right: 8, top: 34, bottom: 4, containLabel: true },
+      grid: { left: 16, right: 28, top: 34, bottom: 4, containLabel: true },
       xAxis: {
         type: 'category',
         boundaryGap: false,
-        data: props.points.map((point) => toRunLabel(point)),
+        data: props.points.map((point) => toRunLabel(point, sameDay.value)),
         axisLine: { lineStyle: { color: 'var(--border-color-light)' } },
         axisTick: { show: false },
         axisLabel: { color: 'var(--foreground-color-secondary)', fontSize: 10, hideOverlap: true },
@@ -99,12 +124,14 @@ export default defineComponent({
         {
           name: '应用通过率',
           type: 'line',
+          // 没跑应用烟测的点必须是 null：画成 0 会被读成「应用通过率长期为 0」
+          connectNulls: false,
           smooth: true,
-          showSymbol: false,
+          showSymbol: true,
           symbolSize: 6,
           lineStyle: { width: 2, color: 'var(--success-color)' },
           itemStyle: { color: 'var(--success-color)' },
-          data: props.points.map((point) => toPercent(point.applyRate)),
+          data: props.points.map((point) => (hasApplyData(point) ? toPercent(point.applyRate) : null)),
         },
         {
           name: '平均漂移分',

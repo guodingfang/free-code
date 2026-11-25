@@ -1,6 +1,12 @@
 import type { RequestClientOptions } from '@free-code/request';
-import { RequestClient, defaultResponseInterceptor, errorMessageResponseInterceptor } from '@free-code/request';
+import {
+  RequestClient,
+  businessEnvelopeOf,
+  defaultResponseInterceptor,
+  errorMessageResponseInterceptor,
+} from '@free-code/request';
 import { ElMessage } from 'element-plus';
+import { ApiError } from './apiEnvelope';
 import { formatAccessToken, getAccessToken, installAuthRefresh, shouldSilenceAuthExpiredError } from './authRefresh';
 
 /**
@@ -79,6 +85,24 @@ export function createPlatformRequestClient(options: PlatformRequestClientOption
       else ElMessage.error(text);
     }),
   );
+
+  /**
+   * 把「带业务信封的失败」转成 `ApiError`，调用点才能按 `code` 分支。
+   * 必须注册在 `errorMessageResponseInterceptor` 之后：提示已由它发过，这里只补业务码。
+   * 少了这一步 `error instanceof ApiError` 恒为 false，「1100 → 从列表移除」等分支走不到。
+   */
+  client.addResponseInterceptor({
+    rejected: (error: any) => {
+      const envelope = businessEnvelopeOf(error);
+      if (!envelope) return Promise.reject(error);
+      /**
+       * ⚠️ 第三个参数（原始信封）**不能传**：`ApiError.response` 一旦有值，
+       * `RequestClient.request` 的 catch 会把它当 axios 响应解包成 `.response.data`，
+       * 于是业务码与文案全丢，调用方只拿到 `null`。
+       */
+      return Promise.reject(new ApiError(envelope.code, envelope.message));
+    },
+  });
 
   return client;
 }
