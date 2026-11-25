@@ -72,7 +72,17 @@ describe('runtimeSortStorageKey', () => {
 describe('read / write snapshot', () => {
   it('round-trips placements for the same scope', () => {
     expect(writeRuntimeSortSnapshot(KEY, snapshot())).toBe(true);
-    expect(readRuntimeSortSnapshot(KEY, 'sibling')).toEqual(snapshot().placements);
+    // 读取结构现在是「位置 + 隐藏 + 内部覆盖」，位置部分与写入一致
+    expect(readRuntimeSortSnapshot(KEY, 'sibling')).toEqual({
+      placements: snapshot().placements,
+      hiddenIds: [],
+      props: null,
+    });
+  });
+
+  it('隐藏项与位置覆盖相互独立：只有隐藏也能读回', () => {
+    expect(writeRuntimeSortSnapshot(KEY, { ...snapshot(), placements: {}, hidden: ['a'] } as any)).toBe(true);
+    expect(readRuntimeSortSnapshot(KEY, 'sibling')).toEqual({ placements: null, hiddenIds: ['a'], props: null });
   });
 
   it('refuses an empty key', () => {

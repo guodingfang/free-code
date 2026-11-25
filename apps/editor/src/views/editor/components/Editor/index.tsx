@@ -175,6 +175,7 @@ export default defineComponent({
             背景点阵跟随画布：间距乘 zoom、原点对齐 pan，视觉上和画布是同一张「纸」 */}
         <div
           ref={viewport.stageRef}
+          data-canvas-stage=""
           class={cn(
             'relative flex-1 min-h-0 overflow-hidden bg-background',
             viewport.isPointerPressed.value ? 'select-none' : '',

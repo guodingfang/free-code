@@ -7,7 +7,20 @@ export interface RuntimeSortSnapshot {
   scope: RuntimeSortScope;
   savedAt: number;
   placements: RuntimeSortPlacements;
+  /** 访客隐藏的组件 id；缺省 = 没有隐藏项（兼容旧快照） */
+  hidden?: string[];
+  /** 访客对图表系列 / 表格列的顺序与显隐覆盖；缺省 = 没有（兼容旧快照） */
+  props?: unknown;
 }
+
+/** 本地快照解析结果：位置覆盖 + 隐藏集合 + 组件内部覆盖，三者可独立存在 */
+export interface RuntimeSortLocalState {
+  placements: RuntimeSortPlacements | null;
+  hiddenIds: string[];
+  props: unknown;
+}
+
+const MAX_HIDDEN = 2000;
 
 const MAX_SNAPSHOT_BYTES = 2 * 1024 * 1024;
 const MAX_PLACEMENTS = 20000;
@@ -57,11 +70,23 @@ function readPlacements(raw: unknown): RuntimeSortPlacements | null {
   return placements;
 }
 
+/** 隐藏集合校验：只认非空字符串，超量或结构不对直接丢弃（不影响位置覆盖） */
+function readHiddenIds(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  const result: string[] = [];
+  for (const item of raw) {
+    if (typeof item !== 'string' || !item) continue;
+    result.push(item);
+    if (result.length >= MAX_HIDDEN) break;
+  }
+  return result;
+}
+
 /**
  * 读取并校验本地覆盖。scope 不一致时直接删掉：自由调整留下的跨父级位置
  * 在同层级模式下没有意义，留着只会在切回来时把布局弄乱。
  */
-export function readRuntimeSortSnapshot(key: string, scope: RuntimeSortScope): RuntimeSortPlacements | null {
+export function readRuntimeSortSnapshot(key: string, scope: RuntimeSortScope): RuntimeSortLocalState | null {
   const storage = getLocalStorage();
   if (!storage || !key) return null;
   let raw: string | null;
@@ -101,7 +126,16 @@ export function readRuntimeSortSnapshot(key: string, scope: RuntimeSortScope): R
     clearRuntimeSortSnapshot(key);
     return null;
   }
-  return Object.keys(placements).length ? placements : null;
+  const hiddenIds = readHiddenIds(snapshot.hidden);
+  const props = snapshot.props ?? null;
+  // 只有隐藏 / 只有内部覆盖，也都是有效状态：三者互不依赖
+  const hasPropsOverride = Boolean(props && Object.keys(props as object).length);
+  if (!Object.keys(placements).length && !hiddenIds.length && !hasPropsOverride) return null;
+  return {
+    placements: Object.keys(placements).length ? placements : null,
+    hiddenIds,
+    props: hasPropsOverride ? props : null,
+  };
 }
 
 export function writeRuntimeSortSnapshot(key: string, snapshot: RuntimeSortSnapshot): boolean {

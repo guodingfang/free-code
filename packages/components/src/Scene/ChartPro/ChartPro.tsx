@@ -10,6 +10,7 @@ import {
   resolveAnimationProps,
   resolveApiOverlay,
   resolveSeriesDelay,
+  resolveItemVisible,
 } from '../../Charts/utils';
 import ChartApiOverlay from '../../Charts/ChartApiOverlay';
 import { resolveChartRootStyle } from '../../Charts/chartStyle';
@@ -35,6 +36,13 @@ export default defineComponent<ComponentType & { componentRef: any }>({
       let grids = safeArray(configProps.grids);
       const list = extractListLoose(apiData, dataField);
 
+      // 接口返回里承载「数据项显隐」的字段：静态开关优先于它，两者合并判定见下
+      const configField = (configProps.configField || '') as string;
+      const configData =
+        configField && apiData && typeof apiData === 'object' && !Array.isArray(apiData)
+          ? (apiData[configField] as Record<string, any> | undefined)
+          : undefined;
+
       if (hasApi) {
         // TablePro 式：配置了 field 的系列按 API 记录填数，无 field 保留静态
         grids = grids.map((grid: any) => ({ ...grid, series: fillSeriesFromRows(grid.series, list || []) }));
@@ -42,22 +50,15 @@ export default defineComponent<ComponentType & { componentRef: any }>({
         if (Array.isArray(list) && xField) {
           xAxis = list.map((row: any) => row?.[xField]).filter((value: any) => value !== undefined && value !== null);
         }
-        // 系列动态显隐：从 API 数据中读取 configField 指定的字段，过滤 visible: false 的系列
-        const configField = (configProps.configField || '') as string;
-        const configData =
-          configField && apiData && typeof apiData === 'object' && !Array.isArray(apiData)
-            ? apiData[configField]
-            : undefined;
-        if (configData && typeof configData === 'object') {
-          grids = grids.map((grid: any) => ({
-            ...grid,
-            series: safeArray(grid.series).filter((series: any) => {
-              const seriesConfig = configData[series.field];
-              return !seriesConfig || seriesConfig.visible !== false;
-            }),
-          }));
-        }
       }
+
+      // 显隐必须**无条件**执行：没有接口时静态开关照样要生效（configData 为空即跟随静态）
+      grids = grids.map((grid: any) => ({
+        ...grid,
+        series: safeArray(grid.series).filter((item: any) =>
+          resolveItemVisible(item, configData ? configData[item.field] : undefined),
+        ),
+      }));
 
       const chartData = (grids || []).map((grid: any) => ({
         title: grid.title || undefined,

@@ -102,6 +102,16 @@ export interface EditorState {
   _undoing: boolean;
 }
 
+/** 原地挪动数组元素；越界 / 同位置返回 false（调用方据此跳过写入与历史快照） */
+function moveItemInPlace(list: any[], from: number, to: number): boolean {
+  if (!Number.isInteger(from) || !Number.isInteger(to)) return false;
+  if (from === to) return false;
+  if (from < 0 || to < 0 || from >= list.length || to >= list.length) return false;
+  const [moved] = list.splice(from, 1);
+  list.splice(to, 0, moved);
+  return true;
+}
+
 export const useEditorStore = defineStore('editor', {
   state: (): EditorState => {
     return {
@@ -729,6 +739,110 @@ export const useEditorStore = defineStore('editor', {
     },
 
     /** 濠㈣泛绉撮崺妤冪磼閸曨亝顐介柨娑樼墦缁垳鎷嬮妶鍜佹Щ闁告帟娉涚紞瀣礈瀹ュ鍋撴径澶庡幀闁汇劌瀚哥槐姘舵晬瀹€鍐闁搞儳鍋為弻濠囨嚍閸屾粌浠?id */
+    /**
+     * ChartPro 系列拖拽排序：一次手势只记一条历史。
+     *
+     * 必须由**拖拽开始时**调一次，不能放进 reorder 里 ——
+     * hover 型拖拽每穿越一行就调一次 reorder，逐次记历史会把撤销栈刷爆。
+     */
+    /** TablePro 列拖拽排序：与图表系列同语义，一次手势一条历史 */
+    captureTableColumnsDrag() {
+      this._captureHistory('operation');
+    },
+
+    /** 调整 TablePro 列顺序 */
+    reorderTableColumns(elementId: string, from: number, to: number): boolean {
+      const pageStore = usePageStore();
+      const columns = pageStore.elementsMap?.[elementId]?.config?.props?.columns;
+      if (!Array.isArray(columns)) return false;
+      if (!moveItemInPlace(columns, from, to)) return false;
+      this.isUpdateProps = !this.isUpdateProps;
+      return true;
+    },
+
+    /** 设置 TablePro 某列的固定位置（同侧再点一次取消固定） */
+    setTableColumnFixed(elementId: string, index: number, fixed: 'left' | 'right'): boolean {
+      const pageStore = usePageStore();
+      const columns = pageStore.elementsMap?.[elementId]?.config?.props?.columns;
+      if (!Array.isArray(columns)) return false;
+      const column = columns[index];
+      if (!column || typeof column !== 'object') return false;
+      this._captureHistory('operation');
+      const next = column.fixed === fixed ? '' : fixed;
+      if (next) column.fixed = next;
+      else delete column.fixed;
+      this.isUpdateProps = !this.isUpdateProps;
+      return true;
+    },
+
+    /** 切换 TablePro 某列的静态显隐（三态：未设置 = 跟随接口 configField） */
+    toggleTableColumnVisible(elementId: string, index: number): boolean {
+      const pageStore = usePageStore();
+      const columns = pageStore.elementsMap?.[elementId]?.config?.props?.columns;
+      if (!Array.isArray(columns)) return false;
+      const column = columns[index];
+      if (!column || typeof column !== 'object') return false;
+      this._captureHistory('operation');
+      column.visible = column.visible === false;
+      this.isUpdateProps = !this.isUpdateProps;
+      return true;
+    },
+
+    captureChartSeriesDrag() {
+      this._captureHistory('operation');
+    },
+
+    /**
+     * 切换 ChartPro 某条系列的静态显隐。
+     *
+     * 三态：未设置 = 跟随接口 configField；true/false = 强制显示/隐藏（压过接口）。
+     * 这里只做 true/false 切换，运行时按 `resolveSeriesVisible` 的优先级判定。
+     */
+    toggleChartSeriesVisible(elementId: string, gridIndex: number, seriesIndex: number): boolean {
+      const pageStore = usePageStore();
+      const grids = pageStore.elementsMap?.[elementId]?.config?.props?.grids;
+      if (!Array.isArray(grids)) return false;
+      const series = grids[gridIndex]?.series;
+      if (!Array.isArray(series)) return false;
+      const item = series[seriesIndex];
+      if (!item || typeof item !== 'object') return false;
+      this._captureHistory('operation');
+      item.visible = item.visible === false;
+      this.isUpdateProps = !this.isUpdateProps;
+      return true;
+    },
+
+    /**
+     * 调整图表之间的顺序（拖动浮层里的分组头）。
+     *
+     * 与系列排序同一份 `config.props.grids`，画布按数组顺序从上到下渲染。
+     */
+    reorderChartGrids(elementId: string, from: number, to: number): boolean {
+      const pageStore = usePageStore();
+      const grids = pageStore.elementsMap?.[elementId]?.config?.props?.grids;
+      if (!Array.isArray(grids)) return false;
+      if (!moveItemInPlace(grids, from, to)) return false;
+      this.isUpdateProps = !this.isUpdateProps;
+      return true;
+    },
+
+    /**
+     * 把某个图表的系列从 from 挪到 to。
+     *
+     * 只改 `config.props.grids`，不 bump `schemaRevision`：
+     * 画布 `useECharts` 走 `watch(getOption)` 深层读取 grids，挪完自动重绘。
+     */
+    reorderChartSeries(elementId: string, gridIndex: number, from: number, to: number): boolean {
+      const pageStore = usePageStore();
+      const grids = pageStore.elementsMap?.[elementId]?.config?.props?.grids;
+      if (!Array.isArray(grids)) return false;
+      const series = grids[gridIndex]?.series;
+      if (!Array.isArray(series)) return false;
+      if (!moveItemInPlace(series, from, to)) return false;
+      this.isUpdateProps = !this.isUpdateProps;
+      return true;
+    },
+
     copyElement(elementId?: string): string | null {
       const pageStore = usePageStore();
       const sourceId = elementId ?? this.selectedElement?.id;

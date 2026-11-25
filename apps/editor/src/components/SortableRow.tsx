@@ -18,12 +18,20 @@ export const SortableRow = defineComponent({
     /** 是否可拖（多选模式下禁用，避免与勾选冲突） */
     draggable: { type: Boolean, default: false },
     onReorder: { type: Function as PropType<(from: number, to: number) => void>, required: true },
+    /**
+     * 拖拽开始时回调一次（用于记一条历史）。
+     * 撤销快照必须挂在这里，不能挂在 onReorder 上：hover 型拖拽每穿越一行就调一次 onReorder。
+     */
+    onDragStart: { type: Function as PropType<() => void>, default: undefined },
   },
   setup(props, { slots }) {
     const [collect, drag] = useDrag(() => ({
       type: props.type,
       canDrag: () => props.draggable,
-      item: () => ({ index: props.index }),
+      item: () => {
+        props.onDragStart?.();
+        return { index: props.index };
+      },
       collect: (monitor) => ({ isDragging: monitor.isDragging() }),
     }));
     const [, drop] = useDrop(() => ({

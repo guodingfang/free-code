@@ -1,3 +1,9 @@
+/**
+ * 选中框 / 悬停框：只负责画元素外框。
+ *
+ * 浮动条本身已迁到 @free-code/ui 的 CanvasToolBar（Emotion + fixed 定位），
+ * editor 与 renderer 共用同一套摆放规则，这里不再重复定位逻辑。
+ */
 .toolbar-box {
   position: absolute;
   z-index: 999; // Modal 为 1000，避免遮挡属性面板里的弹框
@@ -13,10 +19,6 @@
     width 0.15s,
     height 0.15s;
 
-  .tool-bar {
-    display: none;
-  }
-
   &.hover {
     border: 1px dashed color-mix(in srgb, var(--primary-color) 60%, transparent);
   }
@@ -24,83 +26,41 @@
   &.selected {
     border: 2px solid var(--primary-color);
     background-color: color-mix(in srgb, var(--primary-color) 6%, transparent);
-
-    .tool-bar {
-      position: absolute;
-      right: -2px;
-      top: -34px;
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      height: 30px;
-      padding: 0 4px 0 8px;
-      // 悬浮操作条常驻显示：底色取「主题色的浅色版」（主色混进当前表面），
-      // 但文字/图标不能再用中性灰 —— 灰字压在主色底上会糊成一片，
-      // 所以整套前景色也走同一色调（主色混进前景色），浅深主题下都能读清
-      border: 1px solid color-mix(in srgb, var(--primary-color) 26%, transparent);
-      border-radius: 8px;
-      background: color-mix(in srgb, var(--primary-color) 10%, var(--background-color));
-      color: color-mix(in srgb, var(--primary-color) 80%, var(--foreground-color));
-      box-shadow: var(--shadow-md);
-      white-space: nowrap;
-      pointer-events: auto;
-
-      .tool-name {
-        max-width: 132px;
-        margin-right: 2px;
-        overflow: hidden;
-        font-size: 11px;
-        line-height: 16px;
-        color: color-mix(in srgb, var(--primary-color) 55%, var(--foreground-color));
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-
-      .tool-actions {
-        display: inline-flex;
-        align-items: center;
-        gap: 2px;
-
-        // AI 入口：用完整主色，和「上移/下移/复制/删除」这套同色系操作区分开
-        .tool-ai-icon {
-          display: inline-flex;
-          color: var(--primary-color);
-        }
-
-        // IconButton 自带「灰字 + 中性 hover」，盖在主色底上偏浑浊；
-        // 这里用更高权重换同色系：常态继承操作条文字色，hover/按下用主色透明层
-        button:not(:disabled) {
-          color: inherit;
-
-          &:hover {
-            background: color-mix(in srgb, var(--primary-color) 12%, transparent);
-            color: inherit;
-          }
-
-          &:active {
-            background: color-mix(in srgb, var(--primary-color) 18%, transparent);
-            color: inherit;
-          }
-        }
-      }
-
-      // 选中元素贴近画布顶部时，工具栏翻到元素下方
-      &.first {
-        top: auto;
-        bottom: -34px;
-      }
-
-      // 工具栏宽于选中元素时（元素过窄）：默认的 right 对齐会让它向左溢出元素左边界，
-      // 改为左对齐向右溢出。right 必须置 auto —— 否则 left/right 同时生效，
-      // 宽度为 auto 的绝对定位盒子会被两侧拉伸到元素宽度，不再是内容宽度。
-      &.align-left {
-        right: auto;
-        left: -2px;
-      }
-    }
   }
 
   &.hidden {
     display: none;
+  }
+}
+
+/**
+ * 浮动条里的按钮组：底色来自 CanvasToolBar，这里只处理「主色底上的图标色」。
+ *
+ * IconButton 自带「灰字 + 中性 hover」，盖在主色底上偏浑浊；
+ * 用更高权重换同色系：常态继承操作条文字色，hover/按下用主色透明层。
+ */
+.canvas-tool-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+
+  // AI 入口：用完整主色，和「上移/下移/复制/删除」这套同色系操作区分开
+  .tool-ai-icon {
+    display: inline-flex;
+    color: var(--primary-color);
+  }
+
+  button:not(:disabled) {
+    color: inherit;
+
+    &:hover {
+      background: color-mix(in srgb, var(--primary-color) 12%, transparent);
+      color: inherit;
+    }
+
+    &:active {
+      background: color-mix(in srgb, var(--primary-color) 18%, transparent);
+      color: inherit;
+    }
   }
 }

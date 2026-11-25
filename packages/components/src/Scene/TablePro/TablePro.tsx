@@ -3,6 +3,7 @@ import type { ComponentType } from '@free-code/types';
 import { BaseComponent } from '../../Abstract';
 import { VxeGridWrap, TableGrid } from '@free-code/plugins/vxe-grid';
 import { extractListStrict } from '../shared/apiData';
+import { resolveItemVisible } from '../../Charts/utils';
 
 export default defineComponent<ComponentType & { componentRef: any }>({
   props: {
@@ -36,8 +37,9 @@ export default defineComponent<ComponentType & { componentRef: any }>({
       return Number.isFinite(value) && value > 0 ? value : undefined;
     });
 
-    // 原始列配置：visible: false 映射为 hidden: true（VxeGridWrap 按 hidden 过滤）
-    // configField 返回对象时，按 { [field]: { visible?: boolean } } 控制显隐
+    // 原始列配置：visible: false 映射为 hidden: true（VxeGridWrap 按 hidden 过滤）。
+    // 显隐走与其他 Scene 组件同一个三态判定：列上的静态开关优先于接口 configField，
+    // 否则用户在画布上手动打开的列会被接口数据压回去。
     const rawColumns = computed(() => {
       // 结构脚本理论上只会产出数组（非数组已在 resolveConfig 回落），这里再兜一层防止页面数据被手改；
       // null / 标量项来自用户脚本，不能让它们进到投影里抛错
@@ -57,7 +59,7 @@ export default defineComponent<ComponentType & { componentRef: any }>({
           sortable: column.sortable || false,
           fixed: column.fixed || undefined,
           type: column.type || undefined,
-          hidden: columnConfig?.visible === false || column.visible === false,
+          hidden: !resolveItemVisible(column, columnConfig),
         };
       });
     });

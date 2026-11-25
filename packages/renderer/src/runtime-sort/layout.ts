@@ -511,3 +511,45 @@ export function buildSortOutline(elements: ComItemType[], rules: RuntimeSortRule
   const hasSortableList = Object.values(lists).some((ids) => ids.length >= 2);
   return { rootIds: lists.root ?? [], items, lists, hasSortableList };
 }
+
+/**
+ * 剔除访客隐藏的节点（连同子树）。
+ *
+ * 返回新树；没有隐藏项时原样返回，避免无意义的重复渲染。
+ * 隐藏只影响渲染，不改页面数据。
+ */
+export function filterHiddenElements(elements: ComItemType[], hidden: ReadonlySet<string>): ComItemType[] {
+  if (!hidden.size) return elements;
+  const walk = (list: ComItemType[]): ComItemType[] => {
+    const result: ComItemType[] = [];
+    for (const node of list) {
+      if (hidden.has(node.id)) continue;
+      const children = node.elements ? walk(node.elements) : node.elements;
+      const slots = node.slots?.length
+        ? node.slots.map((slotEntry) =>
+            slotEntry.elements ? { ...slotEntry, elements: walk(slotEntry.elements) } : slotEntry,
+          )
+        : node.slots;
+      result.push({ ...node, elements: children, slots });
+    }
+    return result;
+  };
+  return walk(elements);
+}
+
+/** 收集树里所有节点 id（含插槽子节点），用于判断浮层可选中范围 */
+export function collectLayoutIds(elements: ComItemType[]): string[] {
+  const ids: string[] = [];
+  const walk = (list: ComItemType[]) => {
+    for (const node of list) {
+      if (!node?.id) continue;
+      ids.push(node.id);
+      if (node.elements?.length) walk(node.elements);
+      for (const slotEntry of node.slots ?? []) {
+        if (slotEntry?.elements?.length) walk(slotEntry.elements);
+      }
+    }
+  };
+  walk(elements ?? []);
+  return ids;
+}

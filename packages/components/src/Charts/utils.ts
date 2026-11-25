@@ -108,6 +108,8 @@ export function applySeriesColor(item: any): any {
   const color = rest.color;
   delete rest.color;
   delete rest.field;
+  // visible 是面板的显隐开关，不是 ECharts 系列选项：过滤发生在 buildChartSeries，别透传
+  delete rest.visible;
   if (!color) return rest;
   return {
     ...rest,
@@ -136,25 +138,43 @@ export interface ChartSeriesBuildOptions {
 /**
  * 折线 / 柱状 / 条形系列构建：类型、Y 轴、堆叠组都要真正生效。
  */
+/**
+ * 数据项显隐（图表系列 / 表格列共用）：**静态开关优先于接口字段**。
+ *
+ * - `visible === false` → 隐藏（即使接口 configField 说显示）
+ * - `visible === true`  → 显示（即使接口 configField 说隐藏）
+ * - 未设置 → 跟随接口 configField（`{ [field]: { visible: false } }`）
+ *
+ * 三态是必要的：只做「任一为 false 就隐藏」的话，用户手动打开开关会被接口数据压回去。
+ */
+export function resolveItemVisible(item: any, configEntry?: any): boolean {
+  if (item?.visible === false) return false;
+  if (item?.visible === true) return true;
+  return !configEntry || configEntry.visible !== false;
+}
+
 export function buildChartSeries(series: unknown, configProps: any, options: ChartSeriesBuildOptions): any[] {
   const secondaryIndexKey = options.valueAxis === 'x' ? 'xAxisIndex' : 'yAxisIndex';
   const staggerDelay = resolveSeriesDelay(configProps?.stagger);
-  return objectItems(series).map((item: any, index: number) => {
-    const base = applySeriesColor(item);
-    // 面板字段不是 ECharts 选项：yAxis 已经换成轴索引，别再原样传给 series
-    delete base.yAxis;
-    const type = item.type === 'bar' || item.type === 'line' ? item.type : options.defaultType;
-    // 系列填了堆叠组就按组名堆，留空则沿用图表级「堆叠」开关（存量的全量堆叠）
-    const stack = item.stack || (configProps?.stack ? 'total' : '');
-    return {
-      ...base,
-      type,
-      [secondaryIndexKey]: item.yAxis === 'right' ? 1 : 0,
-      ...(stack ? { stack } : {}),
-      ...(type === 'line' && options.lineExtra ? options.lineExtra() : {}),
-      animationDelay: staggerDelay(index),
-    };
-  });
+  // 静态隐藏的系列直接不进 ECharts：null 占位会让图例残留一条空项
+  return objectItems(series)
+    .filter((item: any) => item.visible !== false)
+    .map((item: any, index: number) => {
+      const base = applySeriesColor(item);
+      // 面板字段不是 ECharts 选项：yAxis 已经换成轴索引，别再原样传给 series
+      delete base.yAxis;
+      const type = item.type === 'bar' || item.type === 'line' ? item.type : options.defaultType;
+      // 系列填了堆叠组就按组名堆，留空则沿用图表级「堆叠」开关（存量的全量堆叠）
+      const stack = item.stack || (configProps?.stack ? 'total' : '');
+      return {
+        ...base,
+        type,
+        [secondaryIndexKey]: item.yAxis === 'right' ? 1 : 0,
+        ...(stack ? { stack } : {}),
+        ...(type === 'line' && options.lineExtra ? options.lineExtra() : {}),
+        animationDelay: staggerDelay(index),
+      };
+    });
 }
 
 /** 有没有系列用到第二个数值轴：没有就保持单轴，免得白多一条刻度和分隔线 */

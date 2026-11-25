@@ -1,4 +1,4 @@
-import { defineAsyncComponent, defineComponent, PropType, watchEffect } from 'vue';
+import { computed, defineAsyncComponent, defineComponent, PropType, watchEffect } from 'vue';
 import type {
   ComItemType,
   ComponentEntryType,
@@ -16,6 +16,7 @@ import type { ComponentLoader, ComponentConfig } from '@free-code/components/cor
 import { ThemeProvider } from '@free-code/ui/src/Themes/ThemeProvider';
 import { usePageStore, useDictStore } from '@free-code/store';
 import { useRuntimeSort } from './runtime-sort/useRuntimeSort';
+import { collectLayoutIds } from './runtime-sort/layout';
 import OverlayHost from './OverlayHost';
 
 // 关闭的页面不加载抽屉：入口只有开启排序的页面才需要
@@ -83,6 +84,30 @@ export default defineComponent({
       pageStore.setElements(runtimeSort.layoutElements.value, runtimeSort.layoutElementsMap.value);
     });
 
+    /**
+     * 可选中集合 = 当前（已应用覆盖、已剔除隐藏）树里的节点。
+     * 隐藏项不在 DOM 里，所以只能从面板恢复，不能靠点画布找回。
+     */
+    const selectableIds = computed(() => new Set(collectLayoutIds(runtimeSort.layoutElements.value)));
+
+    const typeOf = (id: string) => props.elementsMap?.[id]?.type || '';
+
+    /** 取组件当前的 props（已被内部覆盖应用过，所以面板看到的是访客当前所见） */
+    const propsOf = (id: string) => {
+      const entry = runtimeSort.layoutElementsMap.value?.[id];
+      return (entry?.config?.props as Record<string, any>) ?? null;
+    };
+
+    const nameOf = (id: string) => {
+      const entry = props.elementsMap?.[id];
+      if (!entry) return id;
+      return entry.name || entry.type || id;
+    };
+
+    /** 与执行上下移共用同一份边界判定，避免出现「按钮可点但没反应」 */
+    const canMoveUp = (id: string) => runtimeSort.canMoveByOffset(id, -1);
+    const canMoveDown = (id: string) => runtimeSort.canMoveByOffset(id, 1);
+
     const renderThemeScope = (styleSetId: string, content: any, key: any) => (
       <ThemeProvider key={key} styleSetIds={[styleSetId]}>
         {content}
@@ -110,16 +135,37 @@ export default defineComponent({
           effectsEnabled={props.effectsEnabled}
           renderThemeScope={renderThemeScope}
         />
-        {runtimeSort.enabled.value && runtimeSort.outline.value.hasSortableList ? (
+        {runtimeSort.enabled.value ? (
           <RuntimeSortDock
             key={`${props.pageId ?? ''}:${props.pageEnv ?? ''}`}
-            scope={runtimeSort.scope.value}
-            outline={runtimeSort.outline.value}
             status={runtimeSort.status.value}
             canUndo={runtimeSort.canUndo.value}
             hasOverride={runtimeSort.hasOverride.value}
-            moveElement={runtimeSort.moveElement}
-            moveByOffset={runtimeSort.moveByOffset}
+            hiddenItems={runtimeSort.hiddenItems.value}
+            selectableIds={selectableIds.value}
+            nameOf={nameOf}
+            canMoveUp={canMoveUp}
+            canMoveDown={canMoveDown}
+            onMoveUp={(id: string) => void runtimeSort.moveByOffset(id, -1)}
+            onMoveDown={(id: string) => void runtimeSort.moveByOffset(id, 1)}
+            onHide={(id: string) => runtimeSort.toggleHidden(id)}
+            typeOf={typeOf}
+            propsOf={propsOf}
+            chartOverrideOf={(id: string) => runtimeSort.propOverrides.value.chart[id]}
+            tableOverrideOf={(id: string) => runtimeSort.propOverrides.value.table[id]}
+            onChartOrder={(id: string, gridIndex: number, order: number[]) =>
+              runtimeSort.setChartSeriesOrder(id, gridIndex, order)
+            }
+            onChartHidden={(id: string, gridIndex: number, hidden: number[]) =>
+              runtimeSort.setChartSeriesHidden(id, gridIndex, hidden)
+            }
+            onTableOrder={(id: string, order: number[]) => runtimeSort.setTableColumnOrder(id, order)}
+            onTableHidden={(id: string, hidden: number[]) => runtimeSort.setTableColumnHidden(id, hidden)}
+            onTableFixed={(id: string, index: number, side: 'left' | 'right' | '') =>
+              runtimeSort.setTableColumnFixed(id, index, side)
+            }
+            onShow={(id: string) => runtimeSort.showHidden(id)}
+            onShowAll={() => runtimeSort.showAllHidden()}
             undo={runtimeSort.undo}
             reset={runtimeSort.reset}
           />

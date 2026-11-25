@@ -1,5 +1,6 @@
 import { ElColorPicker, ElInput, ElSelect, ElTooltip } from 'element-plus';
-import { Plus, Trash2 } from '@free-code/icons';
+import { Eye, EyeOff, Plus, Trash2 } from '@free-code/icons';
+import { cn } from '@/utils/cn';
 import { useEditorStore } from '@free-code/store';
 import { DragHandle, SortableRow } from '@/components/SortableRow';
 import {
@@ -25,6 +26,10 @@ const fieldGridClass = 'grid grid-cols-2 gap-2';
 
 /** 接口字段已接管取数时，静态数据只是兜底，弱化到不抢注意力 */
 const staleStaticDataClass = 'opacity-60';
+
+/** 显隐开关：与卡片头其它图标同等权重，隐藏态用禁用色 */
+const visibilityButtonClass =
+  'inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded border-0 bg-transparent p-0 text-foreground-secondary transition-colors hover:bg-background-hover hover:text-foreground';
 
 export default ({ formData }: { formData: any }) => {
   const editorStore = useEditorStore();
@@ -55,6 +60,19 @@ export default ({ formData }: { formData: any }) => {
     series.splice(seriesIndex, 1);
   };
 
+  /**
+   * 显隐开关：直接改 `formData.series[i].visible`。
+   *
+   * 本组件被两种形状复用（ChartPro 传单个 grid，折线 / 柱状 / 条形传整个 props），
+   * 共同点是 `series` 都是同一份响应式数组，就地写就能同步到画布，不必区分外层。
+   * 三态（未设置 = 跟随接口 configField）由运行时 `resolveSeriesVisible` 判定。
+   */
+  const toggleVisible = (index: number) => {
+    const item = series[index];
+    if (!item) return;
+    item.visible = item.visible === false;
+  };
+
   const handleReorder = (from: number, to: number) => {
     if (from === to) return;
     const [moved] = series.splice(from, 1);
@@ -70,7 +88,33 @@ export default ({ formData }: { formData: any }) => {
             <div class={cardClass}>
               <div class={cardHeaderClass}>
                 <DragHandle drag={drag} />
-                <span class={cardTitleClass} title={item.name || `系列 ${index + 1}`}>
+                <ElTooltip
+                  content={
+                    item.visible === false
+                      ? '已隐藏：点击显示该系列'
+                      : item.visible === true
+                        ? '强制显示中（优先于接口配置字段）：点击隐藏'
+                        : '显示中（跟随接口配置字段）：点击隐藏'
+                  }
+                  placement="top"
+                >
+                  <button
+                    type="button"
+                    class={visibilityButtonClass}
+                    aria-label={item.visible === false ? '显示该系列' : '隐藏该系列'}
+                    onClick={() => toggleVisible(index)}
+                  >
+                    {item.visible === false ? (
+                      <EyeOff size={13} strokeWidth={1.9} />
+                    ) : (
+                      <Eye size={13} strokeWidth={1.9} />
+                    )}
+                  </button>
+                </ElTooltip>
+                <span
+                  class={cn(cardTitleClass, item.visible === false ? 'text-foreground-disabled line-through' : '')}
+                  title={item.name || `系列 ${index + 1}`}
+                >
                   {item.name || `系列 ${index + 1}`}
                 </span>
                 <ElTooltip content="删除系列" placement="top">
