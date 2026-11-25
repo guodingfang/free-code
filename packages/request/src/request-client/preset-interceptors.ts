@@ -243,6 +243,52 @@ export const authenticateResponseInterceptor = ({
   };
 };
 
+/**
+ * 带业务信封的失败响应：平台约定 HTTP 恒 200，但网关层（路由不可达 / 上游超时）
+ * 仍可能直接回 4xx，且 free-agent 曾在 2026-11 前回真实 4xx。
+ *
+ * 只要 body 是 `{ code, message, data }` 就按业务码处理 —— 按状态码给通用文案会把
+ * 参数校验说成「服务器内部错误」，也拿不到调用点需要的 code。
+ */
+export interface BusinessEnvelopeError {
+  code: number;
+  message: string;
+}
+
+/** 只有「响应体是信封形状」才认；413 空 body、网关 HTML 页都不算 */
+export function businessEnvelopeOf(error: any): BusinessEnvelopeError | null {
+  const data = error?.response?.data;
+  if (!data || typeof data !== 'object') return null;
+  const code = Number((data as { code?: unknown }).code);
+  if (!Number.isFinite(code) || code === 0) return null;
+  const message =
+    typeof (data as { message?: unknown }).message === 'string' ? (data as { message: string }).message : '';
+  return { code, message };
+}
+
+/** 业务码表：只在后端 message 不是中文时兜底（现在 agent 已本地化，正常走不到这里） */
+const BUSINESS_CODE_MESSAGES: Record<number, string> = {
+  1001: '请求参数不合法，请检查后重试',
+  1002: '登录已失效，请重新登录',
+  1003: '权限未同步，请重新登录后重试',
+  1004: '当前账号没有该操作权限，请联系管理员',
+  1100: '资源不存在或无权访问',
+  1200: '操作未通过校验，请检查后重试',
+  5000: '服务内部错误，请稍后重试',
+};
+
+const CJK_PATTERN = /[\u4e00-\u9fff]/;
+
+/**
+ * 4xx 业务失败的展示文案：**含中文的 message 优先**（后端本地化了就用它），
+ * 否则回落到码表 —— 不能把 `conversation not found` 这种英文原文直接弹给用户。
+ */
+export function businessErrorMessage(envelope: BusinessEnvelopeError): string {
+  const message = envelope.message.trim();
+  if (message && CJK_PATTERN.test(message)) return message;
+  return BUSINESS_CODE_MESSAGES[envelope.code] || message || '操作未通过校验，请稍后重试';
+}
+
 export const errorMessageResponseInterceptor = (makeErrorMessage?: MakeErrorMessageFn): ResponseInterceptorConfig => {
   return {
     rejected: (error: any) => {
@@ -260,6 +306,13 @@ export const errorMessageResponseInterceptor = (makeErrorMessage?: MakeErrorMess
       if (errMsg) {
         makeErrorMessage?.(errMsg, error);
 
+        return Promise.reject(error);
+      }
+
+      // 业务信封优先：HTTP 4xx 也可能是合法业务响应（free-agent），先按码给中文
+      const envelope = businessEnvelopeOf(error);
+      if (envelope) {
+        makeErrorMessage?.(businessErrorMessage(envelope), error);
         return Promise.reject(error);
       }
 

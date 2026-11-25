@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  KNOWLEDGE_UPLOAD_FORMAT_TEXT,
   KNOWLEDGE_UPLOAD_MAX_BYTES,
+  KNOWLEDGE_UPLOAD_SIZE_TEXT,
   knowledgeFileExtension,
   validateKnowledgeUploadFile,
 } from '../../apps/admin/src/views/knowledge/documents/uploadFile';
@@ -13,6 +15,21 @@ describe('knowledgeFileExtension', () => {
 
   it('returns an empty string without a dot', () => {
     expect(knowledgeFileExtension('README')).toBe('');
+  });
+});
+
+describe('KNOWLEDGE_UPLOAD_FORMAT_TEXT', () => {
+  it('lists every accepted format once, with readable names', () => {
+    expect(KNOWLEDGE_UPLOAD_FORMAT_TEXT).toBe('Markdown / TXT / PDF / DOCX 与图片（PNG / JPG / BMP / TIFF）');
+    expect(KNOWLEDGE_UPLOAD_FORMAT_TEXT.match(/Markdown/g)).toHaveLength(1);
+  });
+
+  it('states the size limit in MB', () => {
+    expect(KNOWLEDGE_UPLOAD_SIZE_TEXT).toBe('50MB');
+  });
+
+  it('is reused by the rejection message so copy cannot drift', () => {
+    expect(validateKnowledgeUploadFile({ name: 'a.html', size: 1024 })).toBe(`仅支持 ${KNOWLEDGE_UPLOAD_FORMAT_TEXT}`);
   });
 });
 

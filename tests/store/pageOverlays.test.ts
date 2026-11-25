@@ -73,4 +73,20 @@ describe('page overlay layers', () => {
     expect(snapshot.mainElements).toBeUndefined();
     expect(snapshot.activeLayerId).toBeUndefined();
   });
+
+  // 后端「缺省 = 保留旧值」：跟随模块必须显式发 null，否则切回跟随模块保存后仍是旧数组
+  it('serializes follow-module style sets as null, not a missing key', () => {
+    setActivePinia(createPinia());
+    const store = usePageStore();
+    store.setPageStyleSetIds(['12', '13']);
+
+    expect(store.buildPageSnapshot().styleSetIds).toEqual(['12', '13']);
+
+    store.setPageStyleSetIds([]);
+    expect(store.buildPageSnapshot().styleSetIds).toEqual([]);
+
+    store.setPageStyleSetIds(null);
+    expect(store.styleSetIds).toBeUndefined();
+    expect(store.buildPageSnapshot().styleSetIds).toBeNull();
+  });
 });

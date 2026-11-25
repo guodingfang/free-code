@@ -108,6 +108,8 @@ function normalizeTree(rawElements: unknown, rawElementsMap: unknown) {
 
     const rawName = node.name ?? entry?.name;
     const name = typeof rawName === 'string' || typeof rawName === 'number' ? rawName : type;
+    // name 只写在树里、map 里缺失时回填：树只存结构，名称属于数据，Tool 等读的是 map
+    if (storedEntry && (storedEntry.name == null || storedEntry.name === '')) storedEntry.name = name;
     const elements = childrenOf(node)
       .map((child) => walk(child, id, depth + 1))
       .filter((child): child is ComItemType => !!child);

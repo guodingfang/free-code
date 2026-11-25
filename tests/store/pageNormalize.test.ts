@@ -164,3 +164,41 @@ describe('contract', () => {
     expect(raw).toEqual(snapshot);
   });
 });
+
+describe('name 从树回填到 elementsMap', () => {
+  it('map 里缺 name 时用树上的 name 补齐（Agent 生成的结构就是这样）', () => {
+    const data = normalizePageData({
+      // Agent 只把 name 写在树里，map 条目没有 name
+      elements: [
+        {
+          id: 'el_pc',
+          type: 'PageContainer',
+          name: 'PageContainer',
+          elements: [{ id: 'el_card', type: 'CardPro', name: '营收卡片', elements: [] }],
+        },
+      ],
+      elementsMap: {
+        el_pc: { id: 'el_pc', type: 'PageContainer' },
+        el_card: { id: 'el_card', type: 'CardPro' },
+      },
+    });
+    expect(data.elementsMap.el_card.name).toBe('营收卡片');
+    expect(data.elementsMap.el_pc.name).toBe('PageContainer');
+  });
+
+  it('map 已有 name 时不覆盖（数据表是名称真值）', () => {
+    const data = normalizePageData({
+      elements: [{ id: 'a', type: 'Text', name: '树上的名字' }],
+      elementsMap: { a: { id: 'a', type: 'Text', name: '表里的名字' } },
+    });
+    expect(data.elementsMap.a.name).toBe('表里的名字');
+  });
+
+  it('树和 map 都没有 name 时回落到 type，不留空（否则浮动条只剩图标）', () => {
+    const data = normalizePageData({
+      elements: [{ id: 'a', type: 'DataCard' }],
+      elementsMap: { a: { id: 'a', type: 'DataCard' } },
+    });
+    expect(data.elementsMap.a.name).toBe('DataCard');
+  });
+});
