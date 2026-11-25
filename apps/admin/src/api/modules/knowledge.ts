@@ -1,6 +1,6 @@
-import type { ApiContract, ApiResponse } from '@free-code/types';
+import type { ApiContract, ApiResponse, ComponentCapabilityVO } from '@free-code/types';
 import type { AxiosProgressEvent } from 'axios';
-import { ApiError, isApiResponse, unwrap } from '@free-code/utils';
+import { ApiError, isApiResponse, resolveApiUrl, unwrap } from '@free-code/utils';
 import { requestClient } from '@/api/request';
 import type { WirePage } from '../normalize';
 import { withTotal } from '../normalize';
@@ -60,6 +60,10 @@ export interface DocumentVersion {
   chunkerVersion: string;
   ingestStatus: KnowledgeIngestStatus;
   errorMessage: string | null;
+  /** 页数；非 OCR 文档为 null */
+  pageCount: number | null;
+  /** true 才有「查看原页」；非 OCR 文档没有原件 */
+  hasOriginal: boolean | null;
   operatorId: string | null;
   operator: string | null;
   createdAt: string;
@@ -76,6 +80,9 @@ export interface DocumentChunk {
   truncated: boolean;
   metricCodes: string[];
   embeddingStatus: string;
+  /** OCR 文档才有：该切块覆盖的页区间（1 起）；非 OCR 文档为 null */
+  pageStart: number | null;
+  pageEnd: number | null;
 }
 
 export interface DocumentPageLink {
@@ -130,6 +137,12 @@ export interface DocumentImportResult {
   sourceVersion: string | null;
   /** 内容未变化：没有创建新版本，version 为原版本号 */
   unchanged: boolean;
+  /** 异步 OCR 任务 id；同步路径为 null */
+  taskId: string | null;
+  /** true 表示正文还在识别中，需轮询 taskId；同步路径为 false / null */
+  ocrPending: boolean | null;
+  /** 页数；**目前只有异步路径有值**，同步 OCR 为 null（用 chunks 最大 pageEnd 兜底） */
+  pageCount: number | null;
 }
 
 export interface DocumentListQuery {
@@ -144,16 +157,6 @@ export interface DocumentListQuery {
   keyword?: string;
   tag?: string;
   ownerId?: string;
-}
-
-export interface DocumentImportPayload {
-  title: string;
-  moduleId?: string | null;
-  docType?: KnowledgeDocType;
-  tags?: string[];
-  sensitivity?: KnowledgeSensitivity;
-  contentMd: string;
-  documentId?: string;
 }
 
 export interface DocumentUpdatePayload {
@@ -176,6 +179,10 @@ export interface DocumentUploadPayload {
   docType?: KnowledgeDocType;
   sensitivity?: KnowledgeSensitivity;
   tags?: string[];
+  /** auto（默认）/ force / off；图片与扫描件才会用到 */
+  ocr?: KnowledgeOcrMode;
+  /** true 强制走异步 OCR，缺省按页数自动判断 */
+  async?: boolean;
 }
 
 export interface ConfluenceImportPayload {
@@ -220,6 +227,30 @@ export interface ConfluenceSyncResult {
   errorsTruncated: boolean;
   jobId: string;
   costMs: number;
+}
+
+/** OCR 三档：auto 走文本层优先、force 强制识别、off 禁用并用图片报 1203 */
+export type KnowledgeOcrMode = 'auto' | 'force' | 'off';
+
+/** OCR 可用性探测：进上传页拉一次即可（后端结果缓存 30 秒） */
+export interface OcrStatus {
+  enabled: boolean;
+  configured: boolean;
+  /** 引擎可达性；false 时入口也要置灰 */
+  reachable: boolean;
+  engine: string | null;
+  version: string | null;
+  model: string | null;
+  /** 不可用原因，可直接做 tooltip */
+  reason: string | null;
+  maxPages: number;
+  /** 超过这个页数的扫描件会自动转异步 */
+  maxSyncPages: number;
+  maxImageBytes: number;
+  minConfidence: number;
+  dpi: number;
+  /** false 时没有页码溯源（切块 pageStart 为空） */
+  pageMarkers: boolean;
 }
 
 /** 只读探测：不发起上游请求，也不返回 Cookie */
@@ -441,6 +472,9 @@ export interface SearchHit {
   metricCodes: string[];
   sensitivity: KnowledgeSensitivity;
   score: number;
+  /** OCR 文档才有：命中位置的起始页 / 结束页（1 起） */
+  pageNo: number | null;
+  pageEnd: number | null;
 }
 
 export interface SearchResult {
@@ -459,6 +493,8 @@ export interface SearchResult {
     headingPath: string;
     snippet: string;
     score: number;
+    /** OCR 文档才有：起始页（1 起） */
+    pageNo: number | null;
   }>;
   /** 降级或无命中：hybrid + vectorUsed=false = 已退回关键词 */
   fallback: boolean;
@@ -558,20 +594,7 @@ export interface PageIndexRebuildResult {
 export type ComponentSource = 'system' | 'business' | 'composite' | string;
 
 /** 列表刻意不返回契约明细（体积），详情再拉 */
-export interface ComponentCapabilityItem {
-  id: string;
-  type: string;
-  name: string | null;
-  groupName: string | null;
-  source: ComponentSource | null;
-  semanticDesc: string | null;
-  useWhen: string | null;
-  childTypes: string[];
-  schemaVersion: string | null;
-  schemaSource: 'derived' | 'registry' | 'manual' | null;
-  confidence: number | null;
-  syncedAt: string | null;
-}
+export type ComponentCapabilityItem = ComponentCapabilityVO;
 
 export interface PropDescriptor {
   path: string[];
@@ -672,10 +695,6 @@ export async function getDocumentListApi(query: DocumentListQuery) {
   return withTotal(page);
 }
 
-export function importDocumentApi(payload: DocumentImportPayload) {
-  return requestClient.post<DocumentImportResult>('/knowledge/documents/import', payload);
-}
-
 /**
  * 上传 / Confluence 用 body 模式自行判 code：这两个场景要按业务码分流（1201 不可用、同步部分成功等），
  * 走默认 data 模式会先被全局拦截器弹一条通用报错，前端拿不到「静默失败」的机会。
@@ -709,6 +728,9 @@ export async function uploadDocumentApi(
         docType: payload.docType,
         sensitivity: payload.sensitivity,
         tags: payload.tags,
+        // 不传 ocr 后端按 auto 处理；async=true 强制异步，缺省按页数自动判断
+        ocr: payload.ocr,
+        async: payload.async,
       },
       {
         responseReturn: 'body',
@@ -735,6 +757,21 @@ export async function syncConfluenceSpaceApi(payload: ConfluenceSyncPayload) {
       timeout: CONFLUENCE_SYNC_TIMEOUT,
     }),
   );
+}
+
+export function getOcrStatusApi() {
+  return requestClient.get<OcrStatus>('/knowledge/documents/ocr/status');
+}
+
+/**
+ * 原页预览地址：不传 page 返回原件（PDF / 图片），传 page（1 起）返回该页 JPEG。
+ * 二进制接口、不走信封，也不支持 query 传 token —— 必须用 `fetchAuthenticatedBlob`。
+ */
+export function documentOriginalUrl(payload: { documentId: string; version?: number; page?: number }): string {
+  const params = new URLSearchParams({ id: payload.documentId });
+  if (payload.version != null) params.set('version', String(payload.version));
+  if (payload.page != null) params.set('page', String(payload.page));
+  return resolveApiUrl(`/knowledge/documents/original?${params.toString()}`);
 }
 
 export function getConfluenceStatusApi() {

@@ -26,7 +26,7 @@ export default defineComponent({
           <DetailStatGrid
             items={[
               { label: '契约版本', value: item.schemaVersion || '—' },
-              { label: '置信度', value: typeof item.confidence === 'number' ? item.confidence.toFixed(2) : '—' },
+              { label: '契约来源', value: SCHEMA_SOURCE_LABEL[item.schemaSource || ''] || '无契约' },
               { label: '子组件', value: item.childTypes?.length ?? 0 },
               { label: '同步时间', value: item.syncedAt || '—' },
             ]}
@@ -59,7 +59,6 @@ export default defineComponent({
                     </ElTag>
                   ),
                 },
-                { label: '契约来源', value: SCHEMA_SOURCE_LABEL[item.schemaSource || ''] || item.schemaSource || '—' },
                 { label: '契约版本', value: item.schemaVersion || '—' },
                 { label: '同步时间', value: item.syncedAt || '—' },
               ]}

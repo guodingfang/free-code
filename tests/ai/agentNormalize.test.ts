@@ -106,6 +106,11 @@ describe('toAgentConversation', () => {
       lastRunId: null,
       createdAt: '2026-11-16T03:00:21Z',
       updatedAt: '2026-11-16T03:00:21Z',
+      // 存量会话读出来就带默认值，前端不需要 `??` 兜底
+      archived: false,
+      deleted: false,
+      deletedAt: null,
+      groupId: null,
     });
   });
 
@@ -178,7 +183,13 @@ describe('toAgentConversationDetail · 消息 runId', () => {
       conversation: { id: 'c1' },
       messages: [{ role: 'assistant', content: '已完成' }],
     });
-    expect(detail?.messages[0]).toEqual({ id: '', role: 'assistant', content: '已完成', createdAt: '' });
+    expect(detail?.messages[0]).toEqual({
+      id: '',
+      role: 'assistant',
+      content: '已完成',
+      createdAt: '',
+      images: [],
+    });
   });
 });
 
@@ -227,7 +238,14 @@ describe('会话消息与详情 · 2026-11 新增字段', () => {
       conversation: { id: 'c1' },
       messages: [{ role: 'assistant', content: '旧的摘要', run_id: 'r0' }],
     });
-    expect(detail?.messages[0]).toEqual({ id: '', role: 'assistant', content: '旧的摘要', createdAt: '', runId: 'r0' });
+    expect(detail?.messages[0]).toEqual({
+      id: '',
+      role: 'assistant',
+      content: '旧的摘要',
+      createdAt: '',
+      runId: 'r0',
+      images: [],
+    });
     expect(detail?.lastRunStatus).toBeUndefined();
   });
 
@@ -240,5 +258,61 @@ describe('会话消息与详情 · 2026-11 新增字段', () => {
     expect(detail?.messages[0].kind).toBeUndefined();
     expect(detail?.messages[0].runStatus).toBeUndefined();
     expect(detail?.lastRunStatus).toBeUndefined();
+  });
+});
+
+describe('消息里的参考图', () => {
+  const detailWith = (images: unknown) =>
+    toAgentConversationDetail({
+      conversation: { id: 'c1' },
+      messages: [{ role: 'user', content: '按这张图生成', images }],
+    });
+
+  it('按驼峰解析（与消息其它下划线字段不同），元数据齐全时全部保留', () => {
+    const detail = detailWith([
+      {
+        imageId: 'img-1',
+        filename: 'uimock.png',
+        contentType: 'image/png',
+        size: '46144',
+        width: 1100,
+        height: 620,
+        expiresAt: '2026-11-27 08:53:10',
+      },
+    ]);
+    expect(detail?.messages[0].images?.[0]).toEqual({
+      imageId: 'img-1',
+      filename: 'uimock.png',
+      contentType: 'image/png',
+      size: '46144',
+      width: 1100,
+      height: 620,
+      expiresAt: '2026-11-27 08:53:10',
+    });
+  });
+
+  it('元数据缺失、只有 imageId 也能渲染（不塞空字段）', () => {
+    const detail = detailWith([{ imageId: 'img-2' }]);
+    expect(detail?.messages[0].images).toEqual([{ imageId: 'img-2' }]);
+  });
+
+  it('不带图的轮次是空数组，不产生额外字段', () => {
+    const detail = detailWith([]);
+    expect(detail?.messages[0].images).toEqual([]);
+  });
+
+  it('字段整体缺省时也归一成空数组', () => {
+    const detail = detailWith(undefined);
+    expect(detail?.messages[0].images).toEqual([]);
+  });
+
+  it('没有 imageId 的条目丢掉：取不到图，留着只会是空格子', () => {
+    const detail = detailWith([{ filename: 'a.png' }, { imageId: 'img-3' }]);
+    expect(detail?.messages[0].images).toEqual([{ imageId: 'img-3' }]);
+  });
+
+  it('数字型 imageId / size 转成字符串，width 为 0 不写入', () => {
+    const detail = detailWith([{ imageId: 123456, size: 88, width: 0 }]);
+    expect(detail?.messages[0].images?.[0]).toEqual({ imageId: '123456', size: '88' });
   });
 });

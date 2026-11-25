@@ -24,7 +24,7 @@ export default defineComponent({
     pageSize: { type: Number, default: 20 },
     expandedIds: { type: Object as PropType<Set<string>>, required: true },
   },
-  emits: ['pageChange', 'pageSizeChange', 'toggle', 'copy'],
+  emits: ['pageChange', 'pageSizeChange', 'toggle', 'copy', 'openPage'],
   setup(props, { emit }) {
     const scrollRef = usePagedScroll(
       () => props.page,
@@ -52,6 +52,18 @@ export default defineComponent({
                     </ElTag>
                   ) : null}
                   <span class={monoTextClass}>{chunk.headingPath || '—'}</span>
+                  {chunk.pageStart != null ? (
+                    <Button
+                      link
+                      type="primary"
+                      title="在原页中查看这一段"
+                      onClick={() => emit('openPage', chunk.pageStart as number)}
+                    >
+                      {chunk.pageEnd != null && chunk.pageEnd !== chunk.pageStart
+                        ? `第 ${chunk.pageStart}-${chunk.pageEnd} 页`
+                        : `第 ${chunk.pageStart} 页`}
+                    </Button>
+                  ) : null}
                   <span class={mutedClass}>{chunk.textLen} 字符</span>
                   {chunk.truncated ? (
                     <ElTag size="small" type="warning">

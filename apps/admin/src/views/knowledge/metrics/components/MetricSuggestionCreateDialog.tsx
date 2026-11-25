@@ -1,6 +1,7 @@
-import { computed, defineComponent, reactive, ref, watch } from 'vue';
+import { computed, defineAsyncComponent, defineComponent, reactive, ref, watch } from 'vue';
 import type { PropType } from 'vue';
 import { ElInput, ElMessage, ElOption, ElSelect } from 'element-plus';
+import Dices from '~icons/lucide/dices';
 import { Button, Dialog } from '@free-code/ui';
 import {
   createMetricFromSuggestionApi,
@@ -10,8 +11,21 @@ import {
   type MetricSuggestionVO,
 } from '@/api';
 import { CALC_MODE_OPTIONS, GRANULARITY_OPTIONS } from '../../constants';
-import { dividerClass, formGridClass, mutedClass } from '../../styles';
+import {
+  dividerClass,
+  formGridClass,
+  mutedClass,
+  segmentGroupClass,
+  segmentItemActiveClass,
+  segmentItemClass,
+  segmentItemIdleClass,
+} from '../../styles';
+import { cn } from '@/utils/cn';
 import Field from '../../components/Field';
+import { METRIC_CODE_PATTERN, createRandomMetricCode } from '../metricCode';
+
+/** 证据片段与口径预览共用 md-editor 异步 chunk（调用方懒加载，不进列表首屏） */
+const MarkdownPreview = defineAsyncComponent(() => import('../../components/MarkdownPreview'));
 
 /** 一键创建：名称 / 单位 / 口径按证据预填，编码留空由后端生成 M{id} */
 export default defineComponent({
@@ -23,6 +37,7 @@ export default defineComponent({
   emits: ['update:modelValue', 'created', 'stale'],
   setup(props, { emit }) {
     const submitting = ref(false);
+    const definitionView = ref<'edit' | 'preview'>('edit');
     const form = reactive({
       name: '',
       code: '',
@@ -47,6 +62,7 @@ export default defineComponent({
         form.calcMode = 'remote';
         form.granularity = '';
         form.dimensions = [];
+        definitionView.value = 'edit';
       },
     );
 
@@ -56,7 +72,7 @@ export default defineComponent({
         return false;
       }
       const code = form.code.trim().toUpperCase();
-      if (code && !/^[A-Z0-9_-]{1,64}$/.test(code)) {
+      if (code && !METRIC_CODE_PATTERN.test(code)) {
         ElMessage.warning('指标编码只能包含 A-Z、0-9、_、-，长度 1–64');
         return false;
       }
@@ -107,6 +123,33 @@ export default defineComponent({
       }
     };
 
+    const renderViewSwitch = () => (
+      <div class={segmentGroupClass} role="tablist">
+        {(
+          [
+            { value: 'edit', label: '编辑' },
+            { value: 'preview', label: '预览' },
+          ] as const
+        ).map((option) => (
+          <Button
+            key={option.value}
+            link
+            role="tab"
+            aria-selected={definitionView.value === option.value}
+            class={cn(
+              segmentItemClass,
+              definitionView.value === option.value ? segmentItemActiveClass : segmentItemIdleClass,
+            )}
+            onClick={() => {
+              definitionView.value = option.value;
+            }}
+          >
+            {option.label}
+          </Button>
+        ))}
+      </div>
+    );
+
     return () => (
       <Dialog
         modelValue={props.modelValue}
@@ -119,13 +162,15 @@ export default defineComponent({
           default: () => (
             <div class={formGridClass}>
               {props.suggestion ? (
-                <div class="col-span-full flex flex-col gap-1 rounded-base border border-border-light bg-background-subtle/40 px-4 py-3">
+                <div class="col-span-full flex flex-col gap-1.5 rounded-base border border-border-light bg-background-subtle/40 px-4 py-3">
                   <span class="text-[12px] leading-5 text-foreground-secondary">
                     来源：{props.suggestion.documentTitle || props.suggestion.documentId}
                     {props.suggestion.frequency ? ` · 正文出现 ${props.suggestion.frequency} 次` : ''}
                   </span>
                   {props.suggestion.definitionSnippet ? (
-                    <span class="text-[12px] leading-5 text-foreground">{props.suggestion.definitionSnippet}</span>
+                    <div class="max-h-[180px] overflow-auto">
+                      <MarkdownPreview modelValue={props.suggestion.definitionSnippet} />
+                    </div>
                   ) : null}
                 </div>
               ) : null}
@@ -134,14 +179,30 @@ export default defineComponent({
                 <ElInput v-model={form.name} maxlength={100} placeholder="如 不良贷款率" />
               </Field>
               <Field label="指标编码" hint="留空由后端生成 M{候选ID}">
-                <ElInput
-                  v-model={form.code}
-                  maxlength={64}
-                  placeholder="如 M001"
-                  onInput={(value: string) => {
-                    form.code = value.toUpperCase();
-                  }}
-                />
+                {{
+                  extra: () => (
+                    <Button
+                      link
+                      size="small"
+                      onClick={() => {
+                        form.code = createRandomMetricCode();
+                      }}
+                    >
+                      <Dices class="size-3.5" />
+                      随机生成
+                    </Button>
+                  ),
+                  default: () => (
+                    <ElInput
+                      v-model={form.code}
+                      maxlength={64}
+                      placeholder="如 M001"
+                      onInput={(value: string) => {
+                        form.code = value.toUpperCase();
+                      }}
+                    />
+                  ),
+                }}
               </Field>
               <Field label="单位" hint={props.suggestion?.unitHint ? '按证据猜测，可修改' : '未识别，可留空'}>
                 <ElInput v-model={form.unit} maxlength={20} placeholder="如 %" />
@@ -164,7 +225,21 @@ export default defineComponent({
               <div class={['col-span-full', dividerClass]} />
 
               <Field label="指标口径" full hint="默认取证据片段，建议补齐计算公式与统计范围">
-                <ElInput v-model={form.definition} type="textarea" rows={4} maxlength={2000} />
+                {{
+                  extra: renderViewSwitch,
+                  default: () =>
+                    definitionView.value === 'edit' ? (
+                      <ElInput v-model={form.definition} type="textarea" rows={4} maxlength={2000} />
+                    ) : form.definition.trim() ? (
+                      <div class="max-h-[240px] min-h-[104px] overflow-auto rounded-base border border-border-light bg-background-subtle/40 px-4 py-3">
+                        <MarkdownPreview modelValue={form.definition} />
+                      </div>
+                    ) : (
+                      <div class="flex min-h-[104px] items-center justify-center rounded-base border border-border-light bg-background-subtle/40 px-4 py-3 text-[12px] leading-5 text-foreground-secondary">
+                        暂无口径内容，切回「编辑」填写
+                      </div>
+                    ),
+                }}
               </Field>
               <Field label="维度" full hint="自由字符串，最多 20 个，输入后回车创建">
                 <ElSelect

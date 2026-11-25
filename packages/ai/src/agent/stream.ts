@@ -97,6 +97,26 @@ function resolveRunPayload(data: unknown): unknown {
 }
 
 /**
+ * 流开始前失败的兜底文案。
+ * Agent 路由的参数校验失败是 **HTTP 422**，明细在 `data: [{ type, loc, msg }]`、
+ * 没有 `message`；直接展示「HTTP 422」用户完全不知道哪一项超限（典型是 imageIds 超过 4 张）。
+ */
+function preflightMessage(data: unknown, status: number): string {
+  const items = Array.isArray(data) ? data : [];
+  const detail = items
+    .map((item) => {
+      const record = asRecord(item);
+      const location = Array.isArray(record.loc) ? record.loc.join('.') : '';
+      const text = typeof record.msg === 'string' ? record.msg : '';
+      return [location, text].filter(Boolean).join('：');
+    })
+    .filter(Boolean);
+  if (detail.length) return `请求参数不合法（${detail.join('；')}）`;
+  if (status === 422) return '请求参数不合法，请检查输入后重试';
+  return `Agent 请求失败（HTTP ${status}）`;
+}
+
+/**
  * `run.failed`：信封给 code/message，`data` 是完整 AgentRun（可继续展示目标与步骤）。
  * 后端在失败事件里显式带 runId；`data` 不在 `data` 里时也接受信封外层，最后才回落 Run 自身 id。
  * message 原样保留（可能为空），由展示层结合 code 决定最终文案。
@@ -188,9 +208,13 @@ export async function* streamAgentRunEvents(
     const contentType = response.headers.get('content-type') ?? '';
 
     if (!contentType.includes('text/event-stream')) {
-      const envelope = (await response.json().catch(() => null)) as { code?: number; message?: string } | null;
+      const envelope = (await response.json().catch(() => null)) as {
+        code?: number;
+        message?: string;
+        data?: unknown;
+      } | null;
       if (!response.ok) {
-        throw fail(envelope?.message || `Agent 请求失败（HTTP ${response.status}）`, {
+        throw fail(envelope?.message || preflightMessage(envelope?.data, response.status), {
           code: envelope?.code ?? response.status,
           stage: 'preflight',
           status: response.status,

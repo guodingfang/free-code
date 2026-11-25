@@ -6,10 +6,11 @@ import 'md-editor-v3/lib/style.css';
 import './markdown-editor.css';
 
 /**
- * 文档原文预览：只在「原文」分区打开时经 defineAsyncComponent 加载，与正文编辑器共用 md-editor 异步 chunk。
+ * 知识库通用 Markdown 预览：md-editor 体积大，调用方一律用 `defineAsyncComponent` 加载，
+ * 与正文编辑器共用同一个异步 chunk。
  */
 export default defineComponent({
-  name: 'MarkdownBodyPreview',
+  name: 'KnowledgeMarkdownPreview',
   props: {
     modelValue: { type: String, default: '' },
   },

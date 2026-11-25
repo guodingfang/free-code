@@ -12,9 +12,7 @@ import {
   getDocumentVersionsApi,
   getLinksApi,
   getMetricSuggestionListApi,
-  rebuildEmbeddingApi,
   rebuildMetricSuggestionsApi,
-  reindexDocumentApi,
   type DocumentChunk,
   type DocumentDetail,
   type DocumentVersion,
@@ -22,8 +20,10 @@ import {
   type MetricSuggestionVO,
 } from '@/api';
 import { confirmAction, confirmAndRemove, confirmDanger } from '@/utils/confirm';
+import { submitKnowledgeTask } from '../../../../submitTask';
 import type { DocumentFormMode } from '../../DocumentFormDialog';
 import { SECTION_META, type DocumentSectionKey } from '../constants';
+import { resolvePageCount } from '../../../pageCount';
 
 /**
  * 详情面板默认每页条数。切块动辄上百条、每条还有大段正文，
@@ -53,6 +53,9 @@ export function useDocumentDetail(options: UseDocumentDetailOptions) {
   /** 切块正文默认折叠，长文本按需展开 */
   const expandedChunkIds = ref<Set<string>>(new Set());
   const embeddingRebuilding = ref(false);
+  /** 原页预览：只有 OCR 文档才有原件（currentVersion.hasOriginal） */
+  const originalVisible = ref(false);
+  const originalPage = ref(0);
 
   const versionState = reactive({
     list: [] as DocumentVersion[],
@@ -94,6 +97,27 @@ export function useDocumentDetail(options: UseDocumentDetailOptions) {
   const linkKind = ref<'page' | 'metric'>('page');
 
   const title = computed(() => detail.value?.title || '文档详情');
+
+  /** OCR 解析出的文档：parserVersion 形如 `ocr-v1-xxxxxxxx` */
+  const isOcrDocument = computed(() => Boolean(detail.value?.currentVersion?.parserVersion?.startsWith('ocr-v1-')));
+
+  /**
+   * 「共 N 页」：同步 OCR 的 `pageCount` 是 null，退回用当前页切块的 pageEnd 最大值兜底；
+   * 两处都没有就不显示页数，而不是显示 0。
+   */
+  const pageCount = computed(() =>
+    resolvePageCount(
+      detail.value?.currentVersion?.pageCount,
+      chunkState.list.map((chunk) => chunk.pageEnd),
+    ),
+  );
+
+  const canViewOriginal = computed(() => detail.value?.currentVersion?.hasOriginal === true);
+
+  const openOriginal = (page = 0) => {
+    originalPage.value = page;
+    originalVisible.value = true;
+  };
 
   const moduleName = (id: string | null | undefined) =>
     id ? options.modules().find((module) => module.id === id)?.name || id : '全局';
@@ -227,6 +251,7 @@ export function useDocumentDetail(options: UseDocumentDetailOptions) {
       detail.value = await getDocumentDetailApi(options.documentId());
       versionState.page = 1;
       chunkState.page = 1;
+      originalVisible.value = false;
       suggestionState.page = 1;
       chunkState.version = detail.value?.currentVersion?.version;
       if (contentState.version == null) contentState.version = detail.value?.currentVersion?.version;
@@ -354,9 +379,14 @@ export function useDocumentDetail(options: UseDocumentDetailOptions) {
     });
     if (!confirmed) return;
     try {
-      const result = await reindexDocumentApi(detail.value.id, detail.value.currentVersion?.version);
-      ElMessage.success(`重建完成：${result.chunkCount} 个切块`);
-      loadDetail();
+      await submitKnowledgeTask(
+        {
+          taskType: 'document_reindex',
+          bizId: detail.value.id,
+          payload: { version: detail.value.currentVersion?.version },
+        },
+        { successText: '已提交重建任务' },
+      );
       options.onChanged();
     } catch {
       /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
@@ -375,10 +405,14 @@ export function useDocumentDetail(options: UseDocumentDetailOptions) {
     if (!confirmed) return;
     embeddingRebuilding.value = true;
     try {
-      const result = await rebuildEmbeddingApi({ documentId: detail.value.id, version, force: true });
-      if (result.failed > 0) ElMessage.warning(`向量重建完成，但 ${result.failed} 个切块失败`);
-      else ElMessage.success(`向量重建完成：${result.embedded} 个切块`);
-      loadChunks();
+      await submitKnowledgeTask(
+        {
+          taskType: 'embedding_rebuild',
+          bizId: detail.value.id,
+          payload: { documentId: detail.value.id, version, force: true },
+        },
+        { successText: '已提交向量重建任务' },
+      );
     } catch {
       /* 传输层错误已由 errorMessageResponseInterceptor 提示 */
     } finally {
@@ -453,6 +487,12 @@ export function useDocumentDetail(options: UseDocumentDetailOptions) {
     suggestionState,
     expandedChunkIds,
     embeddingRebuilding,
+    originalVisible,
+    originalPage,
+    pageCount,
+    isOcrDocument,
+    canViewOriginal,
+    openOriginal,
     suggestionRebuilding,
     formVisible,
     formMode,

@@ -70,6 +70,11 @@ export interface AgentStartPayload {
    */
   baseVersion?: number;
   mode?: AgentRunMode;
+  /**
+   * 参考图 id（先调 `POST /api/ai/images/upload` 拿）。最多 4 个；超过后端回 HTTP 422 + code 1001。
+   * 图片会传给本轮每一次生成类工具调用，token 成本随之上升；不传 / 空数组时行为与接入前一致。
+   */
+  imageIds?: string[];
 }
 
 /** 多轮会话；`lastRunId` 是最近一轮，打开会话时用它取回完整 Run（含 result.artifacts） */
@@ -80,9 +85,56 @@ export interface AgentConversation {
   lastRunId: string | null;
   createdAt: string;
   updatedAt: string;
+  /** 已归档：默认列表不返回，要 `includeArchived: true` 才看得到 */
+  archived: boolean;
+  /** 软删标记；列表与详情都取不到，但 Redis 里仍保留 30 天 */
+  deleted: boolean;
+  deletedAt: string | null;
+  /** 所属分组；`null` = 未分组 */
+  groupId: string | null;
+}
+
+/** 会话分组：用户私有、一级、无嵌套；顺序由 `sortOrder` 决定（后端已排好序） */
+export interface AgentConversationGroup {
+  id: string;
+  name: string;
+  sortOrder: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AgentConversationGroupListResult {
+  list: AgentConversationGroup[];
+  total: number;
+}
+
+/** 删除分组的返回：绝不级联删会话，只把组内会话移回未分组 */
+export interface AgentConversationGroupDeleteResult {
+  id: string;
+  deleted: boolean;
+  /** 被移回「未分组」的会话 id：本地要把它们的 `groupId` 清空 */
+  movedConversationIds: string[];
 }
 
 /** 会话消息：后端只保证 role + content；assistant 消息另外带该轮结果的摘要快照 */
+/**
+ * 消息里携带的参考图元数据。
+ *
+ * ⚠️ 后端这条字段是**驼峰**（`imageId` / `expiresAt`），而消息其它字段仍是下划线
+ * （`run_id` / `created_at`）——形状与 `/api/ai/images/detail` 一致。
+ * 元数据缺失时只有 `imageId`，所以除它之外全部可选。
+ */
+export interface AgentMessageImage {
+  imageId: string;
+  filename?: string;
+  contentType?: string;
+  size?: string;
+  width?: number;
+  height?: number;
+  /** yyyy-MM-dd HH:mm:ss；图片只保留 7 天，过期后取不到图 */
+  expiresAt?: string;
+}
+
 export interface AgentConversationMessage {
   id: string;
   role: 'user' | 'assistant' | string;
@@ -96,6 +148,8 @@ export interface AgentConversationMessage {
   summary?: AgentResultSummary;
   /** 该轮终态：历史里直接区分成功 / 失败 / 中断 */
   runStatus?: AgentRunStatus;
+  /** 该轮参考图；不带图的轮次是空数组（或缺省），两种情况都要能渲染 */
+  images?: AgentMessageImage[];
 }
 
 export interface AgentConversationDetail {
@@ -111,6 +165,10 @@ export interface AgentConversationDetail {
 export interface AgentConversationListQuery {
   page?: number;
   pageSize?: number;
+  /** 只看某个分组；不传 = 全部（含未分组）。传不存在的分组返回空列表而非报错 */
+  groupId?: string;
+  /** 默认 false：归档会话不返回 */
+  includeArchived?: boolean;
 }
 
 export interface AgentConversationListResult {
@@ -123,6 +181,7 @@ export interface AgentConversationListResult {
 export interface AgentConversationCreatePayload {
   title?: string;
   pageId?: string | null;
+  groupId?: string | null;
 }
 
 export interface AgentRunStarted {

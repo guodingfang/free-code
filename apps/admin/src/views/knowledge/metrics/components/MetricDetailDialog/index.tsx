@@ -8,7 +8,7 @@ import type { ModuleItem } from '@free-code/types';
 import { Button } from '@free-code/ui';
 import DetailDialog from '@/components/DetailDialog';
 import { hasAuth } from '@/router/utils/auth';
-import type { MetricItem } from '@/api';
+import type { LinkItem, MetricItem } from '@/api';
 import { codeChipClass } from '@/style/detail-layout';
 import { CALC_MODE_LABEL, STATUS_LABEL, STATUS_TAG } from '../../../constants';
 import { copyIconButtonClass, mutedClass } from '../../../styles';
@@ -29,7 +29,7 @@ export default defineComponent({
     refreshKey: { type: Number, default: 0 },
     modules: { type: Array as PropType<ModuleItem[]>, default: () => [] },
   },
-  emits: ['update:modelValue', 'changed', 'edit'],
+  emits: ['update:modelValue', 'changed', 'edit', 'openDocument'],
   setup(props, { emit }) {
     const state = useMetricDetail({
       visible: () => props.modelValue,
@@ -99,6 +99,7 @@ export default defineComponent({
               loading={state.linksLoading.value}
               canManage={canManage}
               onUnbind={state.handleUnbind}
+              onOpenDocument={(link: LinkItem) => emit('openDocument', link)}
             />
           );
         default:

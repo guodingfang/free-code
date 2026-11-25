@@ -1,10 +1,11 @@
 import { defineComponent, PropType } from 'vue';
 import { ChevronRight } from '@free-code/icons';
-import type { AgentConversationMessage, AgentResultSummary, AgentRun } from '@free-code/ai/agent';
+import type { AgentConversationMessage, AgentMessageImage, AgentResultSummary, AgentRun } from '@free-code/ai/agent';
 import { AGENT_STATUS_LABELS } from '@free-code/ai/agent';
 import AiMarkdown from '@free-code/ai/markdown';
 import { cn } from '@/utils/cn';
 import { statusDotClass, toggleClass } from './styles';
+import AgentBubbleImage from './AgentBubbleImage';
 
 const wrapClass = 'flex flex-col gap-6';
 
@@ -13,7 +14,7 @@ const rowClass = 'flex min-w-0';
 const userRowClass = 'flex justify-end min-w-0';
 
 const userBubbleClass =
-  'max-w-[82%] rounded-2xl rounded-tr-md bg-primary/10 px-3.5 py-2 text-[13px] leading-[1.7] text-foreground whitespace-pre-wrap break-words';
+  'max-w-full rounded-2xl rounded-tr-md bg-primary/10 px-3.5 py-2 text-[13px] leading-[1.7] text-foreground whitespace-pre-wrap break-words';
 
 const bodyClass = 'min-w-0 flex-1';
 
@@ -41,9 +42,22 @@ const KIND_LABELS: Record<string, string> = {
 
 const turnResultClass = 'mt-3';
 
+/** 气泡内的参考图：与气泡同侧右对齐，点开是大图 */
+const bubbleImagesClass = 'mb-1.5 flex flex-wrap justify-end gap-1.5';
+
 const turnHintClass = 'mt-1.5 text-[11.5px] leading-4 text-foreground-disabled';
 
 const turnErrorClass = 'text-[11px] leading-4 text-danger';
+
+/**
+ * 气泡里的图片：历史轮次来自后端 `messages[].images`（只有 imageId 与可选元数据），
+ * 刚发送的那一轮带本地 `previewUrl`（objectURL，由面板持有并负责 revoke）。
+ */
+export interface BubbleImage extends AgentMessageImage {
+  previewUrl?: string;
+}
+
+export type DisplayMessage = Omit<AgentConversationMessage, 'images'> & { images?: BubbleImage[] };
 
 /**
  * 会话消息：用户气泡右对齐，助手不套气泡（Markdown 需要整行宽度才好读）。
@@ -52,7 +66,7 @@ const turnErrorClass = 'text-[11px] leading-4 text-danger';
 export default defineComponent({
   name: 'AgentMessageList',
   props: {
-    messages: { type: Array as PropType<AgentConversationMessage[]>, default: () => [] },
+    messages: { type: Array as PropType<DisplayMessage[]>, default: () => [] },
     /** 已取回的历史轮次 Run（message.runId → Run）；打开会话时会自动补齐 */
     turnRuns: { type: Object as PropType<Record<string, AgentRun>>, default: () => ({}) },
     /** 正在拉取的轮次（可同时有多条） */
@@ -63,7 +77,7 @@ export default defineComponent({
     liveRunId: { type: String, default: '' },
     applying: { type: Boolean, default: false },
   },
-  emits: ['inspectTurn'],
+  emits: ['inspectTurn', 'previewImage'],
   setup(props, { slots, emit }) {
     /**
      * 历史消息自带 `kind` + `summary` 快照（文档 §17），不请求 Run 也能渲染结论；
@@ -112,9 +126,28 @@ export default defineComponent({
             const key = message.id || `${message.role}-${index}`;
 
             if (isUser) {
+              const attached = message.images ?? [];
               return (
                 <div key={key} class={userRowClass}>
-                  <p class={userBubbleClass}>{message.content}</p>
+                  <div class="flex max-w-[82%] min-w-0 flex-col items-end">
+                    {attached.length ? (
+                      <div class={bubbleImagesClass}>
+                        {attached.map((image, imageIndex) => (
+                          <AgentBubbleImage
+                            key={image.imageId || `local-${imageIndex}`}
+                            imageId={image.imageId}
+                            previewUrl={image.previewUrl}
+                            filename={image.filename}
+                            width={image.width}
+                            height={image.height}
+                            expiresAt={image.expiresAt}
+                            onPreview={(preview) => emit('previewImage', preview)}
+                          />
+                        ))}
+                      </div>
+                    ) : null}
+                    <p class={userBubbleClass}>{message.content}</p>
+                  </div>
                 </div>
               );
             }

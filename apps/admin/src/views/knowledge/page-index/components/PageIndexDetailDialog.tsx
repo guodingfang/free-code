@@ -23,8 +23,7 @@ export default defineComponent({
     pageId: { type: String, default: '' },
     modules: { type: Array as PropType<ModuleItem[]>, default: () => [] },
     rebuilding: { type: Boolean, default: false },
-    /** 外部重建完成后 +1，让仍打开的详情重新取数 */
-    refreshKey: { type: Number, default: 0 },
+    canRebuild: { type: Boolean, default: true },
   },
   emits: ['update:modelValue', 'rebuild'],
   setup(props, { emit }) {
@@ -51,7 +50,7 @@ export default defineComponent({
     };
 
     watch(
-      () => [props.modelValue, props.pageId, props.refreshKey] as const,
+      () => [props.modelValue, props.pageId] as const,
       ([visible]) => {
         if (!visible || !props.pageId) return;
         detail.value = null;
@@ -207,22 +206,23 @@ export default defineComponent({
               ) : null}
             </div>
           ),
-          footer: () => (
-            <div class="flex items-center justify-end gap-2">
-              <Button plain loading={props.rebuilding} disabled={!detail.value} onClick={() => emit('rebuild', true)}>
-                强制重建
-              </Button>
-              <Button
-                type="primary"
-                plain
-                loading={props.rebuilding}
-                disabled={!detail.value}
-                onClick={() => emit('rebuild', false)}
-              >
-                重建索引
-              </Button>
-            </div>
-          ),
+          footer: () =>
+            props.canRebuild ? (
+              <div class="flex items-center justify-end gap-2">
+                <Button plain loading={props.rebuilding} disabled={!detail.value} onClick={() => emit('rebuild', true)}>
+                  强制重建
+                </Button>
+                <Button
+                  type="primary"
+                  plain
+                  loading={props.rebuilding}
+                  disabled={!detail.value}
+                  onClick={() => emit('rebuild', false)}
+                >
+                  重建索引
+                </Button>
+              </div>
+            ) : undefined,
         }}
       </Dialog>
     );

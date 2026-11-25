@@ -7,8 +7,12 @@ import { AGENT_RUN_STATUSES } from './types';
 import type {
   AgentConversation,
   AgentConversationDetail,
+  AgentConversationGroup,
+  AgentConversationGroupDeleteResult,
+  AgentConversationGroupListResult,
   AgentConversationListResult,
   AgentConversationMessage,
+  AgentMessageImage,
   AgentRun,
   AgentRunStatus,
   AgentStep,
@@ -126,6 +130,19 @@ export interface AgentConversationWire {
   last_run_id?: string | number | null;
   created_at?: string | null;
   updated_at?: string | null;
+  /** 存量会话读出来就带默认值，前端不需要 `??` 兜底；这里仍按缺省 false/null 处理更稳 */
+  archived?: boolean | null;
+  deleted?: boolean | null;
+  deleted_at?: string | null;
+  group_id?: string | number | null;
+}
+
+export interface AgentConversationGroupWire {
+  id?: string | number | null;
+  name?: string | null;
+  sort_order?: number | string | null;
+  created_at?: string | null;
+  updated_at?: string | null;
 }
 
 export interface AgentConversationMessageWire {
@@ -140,6 +157,19 @@ export interface AgentConversationMessageWire {
   summary?: Record<string, unknown> | null;
   run_status?: string | null;
   runStatus?: string | null;
+  /** 该轮参考图：**驼峰**（与 /api/ai/images/detail 一致），不带图时是 `[]` */
+  images?: AgentMessageImageWire[] | null;
+}
+
+/** 元数据缺失时只有 imageId，其余字段都可能没有 */
+export interface AgentMessageImageWire {
+  imageId?: string | number | null;
+  filename?: string | null;
+  contentType?: string | null;
+  size?: string | number | null;
+  width?: number | string | null;
+  height?: number | string | null;
+  expiresAt?: string | null;
 }
 
 export interface AgentConversationListWire {
@@ -159,6 +189,82 @@ export function toAgentConversation(raw: AgentConversationWire | null | undefine
     lastRunId: toNullableId(raw?.last_run_id),
     createdAt: toText(raw?.created_at),
     updatedAt: toText(raw?.updated_at) || toText(raw?.created_at),
+    archived: raw?.archived === true,
+    deleted: raw?.deleted === true,
+    deletedAt: toText(raw?.deleted_at) || null,
+    groupId: toNullableId(raw?.group_id),
+  };
+}
+
+/**
+ * 消息里的参考图：**只以 `imageId` 为准**，元数据可能整体缺失。
+ * 缺 `imageId` 的条目直接丢掉——没有 id 取不到图，留着只会渲染成空格子。
+ */
+export function toAgentMessageImages(raw: AgentMessageImageWire[] | null | undefined): AgentMessageImage[] {
+  if (!Array.isArray(raw)) return [];
+  const images: AgentMessageImage[] = [];
+  for (const item of raw) {
+    const imageId = toId(item?.imageId);
+    if (!imageId) continue;
+    const filename = toText(item?.filename);
+    const contentType = toText(item?.contentType);
+    const size = item?.size == null ? '' : String(item.size);
+    const width = toNumber(item?.width);
+    const height = toNumber(item?.height);
+    const expiresAt = toText(item?.expiresAt);
+    images.push({
+      imageId,
+      ...(filename ? { filename } : {}),
+      ...(contentType ? { contentType } : {}),
+      ...(size ? { size } : {}),
+      ...(width > 0 ? { width } : {}),
+      ...(height > 0 ? { height } : {}),
+      ...(expiresAt ? { expiresAt } : {}),
+    });
+  }
+  return images;
+}
+
+export function toAgentConversationGroup(
+  raw: AgentConversationGroupWire | null | undefined,
+): AgentConversationGroup | null {
+  const id = toId(raw?.id);
+  if (!id) return null;
+  return {
+    id,
+    name: toText(raw?.name),
+    sortOrder: toNumber(raw?.sort_order),
+    createdAt: toText(raw?.created_at),
+    updatedAt: toText(raw?.updated_at) || toText(raw?.created_at),
+  };
+}
+
+/** 分组列表：`list` 已按 sort_order 升序，前端直接用数组顺序渲染 */
+export function toAgentConversationGroupList(
+  raw: Record<string, unknown> | null | undefined,
+): AgentConversationGroupListResult {
+  const source = raw?.list;
+  const list = Array.isArray(source)
+    ? source
+        .map((item) => toAgentConversationGroup(item as AgentConversationGroupWire))
+        .filter((item): item is AgentConversationGroup => item !== null)
+    : [];
+  return { list, total: toNumber(raw?.total) || list.length };
+}
+
+/** 删除分组：后端只把组内会话移回未分组，返回被移动的 id 供本地清 groupId */
+export function toAgentConversationGroupDeleteResult(
+  raw: Record<string, unknown> | null | undefined,
+): AgentConversationGroupDeleteResult | null {
+  const id = toId(raw?.id);
+  if (!id) return null;
+  const moved = raw?.movedConversationIds;
+  return {
+    id,
+    deleted: raw?.deleted === true,
+    movedConversationIds: Array.isArray(moved)
+      ? moved.map((item) => toId(item)).filter((item): item is string => Boolean(item))
+      : [],
   };
 }
 
@@ -191,6 +297,8 @@ export function toAgentConversationMessage(
     ...(kind ? { kind } : {}),
     ...(summary ? { summary } : {}),
     ...(runStatus ? { runStatus } : {}),
+    // 不带图的轮次后端给 `[]`：保留空数组，前端不需要区分「没图」与「字段缺失」
+    images: toAgentMessageImages(raw.images),
   };
 }
 

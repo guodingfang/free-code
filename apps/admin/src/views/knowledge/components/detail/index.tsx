@@ -2,7 +2,7 @@ import { defineComponent } from 'vue';
 import { ElTag } from 'element-plus';
 import DetailDialog from '@/components/DetailDialog';
 import { codeChipClass } from '@/style/detail-layout';
-import { COMPONENT_SOURCE_LABEL, COMPONENT_SOURCE_TAG, SCHEMA_SOURCE_LABEL } from '../../constants';
+import { COMPONENT_SOURCE_LABEL, COMPONENT_SOURCE_TAG, SCHEMA_SOURCE_LABEL, SCHEMA_SOURCE_TAG } from '../../constants';
 import { useComponentDetail } from './composables/useComponentDetail';
 import type { ComponentSectionKey } from './constants';
 import JsonPanel from './panels/JsonPanel';
@@ -83,11 +83,16 @@ export default defineComponent({
                     <ElTag size="small" type={COMPONENT_SOURCE_TAG[state.detail.value.source] || 'info'}>
                       {COMPONENT_SOURCE_LABEL[state.detail.value.source] || state.detail.value.source}
                     </ElTag>
-                    {state.detail.value.schemaSource ? (
-                      <ElTag size="small" type={state.detail.value.schemaSource === 'derived' ? 'warning' : 'success'}>
-                        {SCHEMA_SOURCE_LABEL[state.detail.value.schemaSource] || state.detail.value.schemaSource}
-                      </ElTag>
-                    ) : null}
+                    <ElTag
+                      size="small"
+                      type={
+                        state.detail.value.schemaSource
+                          ? SCHEMA_SOURCE_TAG[state.detail.value.schemaSource] || 'info'
+                          : 'info'
+                      }
+                    >
+                      {SCHEMA_SOURCE_LABEL[state.detail.value.schemaSource || ''] || '无契约'}
+                    </ElTag>
                   </>
                 ) : null}
               </div>
@@ -96,9 +101,6 @@ export default defineComponent({
                   <span class={codeChipClass}>{state.detail.value.type}</span>
                   {state.detail.value.groupName ? <span>分组：{state.detail.value.groupName}</span> : null}
                   <span>契约 {state.detail.value.schemaVersion || '—'}</span>
-                  {typeof state.detail.value.confidence === 'number' ? (
-                    <span>置信度 {state.detail.value.confidence.toFixed(2)}</span>
-                  ) : null}
                 </div>
               ) : null}
             </div>

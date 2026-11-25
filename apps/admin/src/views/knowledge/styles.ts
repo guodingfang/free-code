@@ -10,6 +10,12 @@ export const requiredMarkClass = 'text-danger';
 
 export const fieldHintClass = 'text-[11px] leading-4 text-foreground-secondary';
 
+/** 上传格式说明：格式 / 体积是硬约束，必须常驻可见，不能只挂在标签问号里 */
+export const uploadRuleClass =
+  'flex flex-col gap-1 rounded-base border border-border-light bg-background-subtle/40 px-3.5 py-2.5 text-[11.5px] leading-4.5 text-foreground-secondary';
+export const uploadRuleRowClass = 'flex items-start gap-1.5';
+export const uploadRuleIconClass = 'mt-0.5 size-3.5 shrink-0';
+
 export const fullRowClass = 'col-span-full';
 
 export const codeTextareaClass = '[&_textarea]:font-mono! [&_textarea]:text-xs! [&_textarea]:leading-[1.6]!';

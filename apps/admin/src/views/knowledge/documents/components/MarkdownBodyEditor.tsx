@@ -3,7 +3,7 @@ import type { CSSProperties } from 'vue';
 import { MdEditor, type Themes, type ToolbarNames } from 'md-editor-v3';
 import { useTheme } from '@free-code/ui';
 import 'md-editor-v3/lib/style.css';
-import './markdown-editor.css';
+import '../../components/markdown-editor.css';
 
 // 工具栏不含 fullscreen：它会在点击时从 CDN 拉 screenfull；pageFullscreen 用组件自身的页面内全屏。
 const TOOLBARS: ToolbarNames[] = [

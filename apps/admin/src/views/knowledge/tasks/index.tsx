@@ -1,15 +1,21 @@
 import { computed, defineComponent, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, watch } from 'vue';
-import { ElMessage } from 'element-plus';
+import { useRouter } from 'vue-router';
+import { ElMessage, ElMessageBox, ElTag } from 'element-plus';
 import Ban from '~icons/lucide/ban';
 import CircleCheck from '~icons/lucide/circle-check';
 import CircleX from '~icons/lucide/circle-x';
 import Clock from '~icons/lucide/clock';
+import FileText from '~icons/lucide/file-text';
+import Hourglass from '~icons/lucide/hourglass';
+import LayoutList from '~icons/lucide/layout-list';
 import ListTodo from '~icons/lucide/list-todo';
 import LoaderCircle from '~icons/lucide/loader-circle';
 import RefreshCw from '~icons/lucide/refresh-cw';
+import SquareTerminal from '~icons/lucide/square-terminal';
 import Trash2 from '~icons/lucide/trash-2';
+import TriangleAlert from '~icons/lucide/triangle-alert';
 import { useUserStore } from '@free-code/store';
-import { Button, Page } from '@free-code/ui';
+import { Button, Dialog, Page } from '@free-code/ui';
 import {
   cancelTaskApi,
   cleanupTasksApi,
@@ -37,7 +43,7 @@ import {
   type RowAction,
 } from '@/components/list';
 import { store } from '@/store';
-import { confirmAction, confirmDanger } from '@/utils/confirm';
+import { confirmAction } from '@/utils/confirm';
 import { cn } from '@/utils/cn';
 import {
   TASK_STAGE_LABEL,
@@ -46,6 +52,7 @@ import {
   TASK_STATUS_TAG,
   TASK_TYPE_LABEL,
   TASK_TYPE_OPTIONS,
+  taskStageLabel,
   taskColumns,
 } from '../constants';
 import TaskDetailDialog from './components/TaskDetailDialog';
@@ -56,13 +63,16 @@ import {
   progressRowClass,
   progressTrackClass,
   progressValueClass,
+  statAlertValueClass,
   statBodyClass,
   statCardClass,
   statChipClass,
   statGridClass,
   statLabelClass,
+  statStaticCardClass,
   statValueClass,
 } from './styles';
+import { detailPreClass, sectionTitleClass } from '../styles';
 
 const POLL_INTERVAL_MS = 5000;
 const ACTIVE_STATUSES = new Set(['queued', 'running']);
@@ -83,6 +93,32 @@ const STAT_ITEMS = [
   { key: 'cancelled', label: '已取消', icon: Ban, chipClass: 'bg-background-subtle text-foreground-secondary' },
 ] as const;
 
+const ALERT_TONES = {
+  wait: { warningAt: 600, chip: 'bg-warning/10 text-warning', value: 'text-warning' },
+  failure: { dangerAt: 20, chip: 'bg-danger/10 text-danger', value: 'text-danger' },
+} as const;
+
+const ENQUEUE_EXAMPLE = `# 文档重建（业务页提交任务的同一接口）
+curl -X POST "$BASE/api/knowledge/tasks/enqueue" \\
+  -H "Authorization: Bearer $TOKEN" \\
+  -H "Content-Type: application/json" \\
+  -d '{"taskType":"document_reindex","bizId":"<documentId>","payload":{"version":1}}'
+
+# 页面索引重建
+curl -X POST "$BASE/api/knowledge/tasks/enqueue" \\
+  -H "Authorization: Bearer $TOKEN" \\
+  -H "Content-Type: application/json" \\
+  -d '{"taskType":"page_index_rebuild","bizId":"<pageId>","moduleId":10}'`;
+
+/** 积压时长按「人话」给：600 秒阈值下最常看到的是分钟级 */
+function formatWait(seconds: number): string {
+  if (!seconds) return '—';
+  if (seconds < 60) return `${seconds} 秒`;
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return `${minutes} 分 ${seconds % 60} 秒`;
+  return `${Math.floor(minutes / 60)} 小时 ${minutes % 60} 分`;
+}
+
 const FILTER_FIELDS: ListFilterField[] = [
   { key: 'taskType', type: 'select', placeholder: '全部任务类型', width: 168, options: TASK_TYPE_OPTIONS },
   { key: 'status', type: 'select', placeholder: '全部状态', width: 136, options: TASK_STATUS_OPTIONS },
@@ -100,6 +136,11 @@ const progressToneClass = (status: string): string => {
 export default defineComponent({
   name: 'KnowledgeTasks',
   setup() {
+    const router = useRouter();
+    const userStore = useUserStore(store);
+    /** 提交 / 取消 / 重试 / 清理都是 manage；只有「详情」属于 view */
+    const canManage = computed(() => userStore.hasActionPermission('knowledge:task:manage'));
+
     const emptyStats = (): KnowledgeTaskStats => ({
       total: 0,
       queued: 0,
@@ -107,6 +148,11 @@ export default defineComponent({
       succeeded: 0,
       failed: 0,
       cancelled: 0,
+      oldestQueuedAt: '',
+      oldestQueuedWaitSeconds: 0,
+      succeeded24h: 0,
+      failed24h: 0,
+      failureRate24h: 0,
     });
     const stats = ref<KnowledgeTaskStats>(emptyStats());
 
@@ -130,6 +176,36 @@ export default defineComponent({
     };
 
     const hasActive = computed(() => taskList.list.value.some((task) => ACTIVE_STATUSES.has(task.status)));
+
+    const alertCards = computed(() => {
+      const backlog = stats.value.oldestQueuedWaitSeconds;
+      const failureRate = stats.value.failureRate24h;
+      return [
+        {
+          key: 'wait',
+          label: '最早等待',
+          icon: Hourglass,
+          value: formatWait(backlog),
+          chipClass: ALERT_TONES.wait.chip,
+          valueClass: backlog > ALERT_TONES.wait.warningAt ? ALERT_TONES.wait.value : 'text-foreground-emphasis',
+          title: stats.value.oldestQueuedAt
+            ? `最早排队任务提交于 ${stats.value.oldestQueuedAt}`
+            : '当前没有排队中的任务',
+        },
+        {
+          key: 'failure',
+          label: '24h 失败率',
+          icon: TriangleAlert,
+          value: `${failureRate.toFixed(1)}%`,
+          chipClass: ALERT_TONES.failure.chip,
+          valueClass:
+            failureRate > ALERT_TONES.failure.dangerAt ? ALERT_TONES.failure.value : 'text-foreground-emphasis',
+          title: `24h 成功 ${stats.value.succeeded24h} 个、失败 ${stats.value.failed24h} 个`,
+        },
+      ];
+    });
+
+    const exampleVisible = ref(false);
 
     let pollTimer: number | undefined;
     let polling = false;
@@ -223,18 +299,32 @@ export default defineComponent({
       }
     };
 
-    // 清理接口只对平台管理员开放（actionPermissions 通配符），没有更好的权限码可判
-    const canCleanup = useUserStore(store).hasActionPermission('*');
-
     const cleanup = async () => {
-      const confirmed = await confirmDanger(
-        '将清理 7 天前已结束（成功 / 失败 / 已取消）的任务记录，排队中与运行中的任务不受影响。',
-        { title: '清理历史任务', confirmText: '清理' },
-      );
-      if (!confirmed) return;
+      let days: number;
+      try {
+        const { value } = await ElMessageBox.prompt(
+          '清理 N 天前成功 / 已取消的任务记录。失败任务按独立的保留期清理（默认 90 天），不跟这里的天数走；排队中与运行中的任务不受影响。',
+          '清理历史任务',
+          {
+            inputValue: '7',
+            inputPlaceholder: '天数（1–365）',
+            inputValidator: (input: string) => {
+              const parsed = Number(input);
+              return (Number.isInteger(parsed) && parsed >= 1 && parsed <= 365) || '天数需为 1–365 的整数';
+            },
+            confirmButtonText: '清理',
+            cancelButtonText: '取消',
+            confirmButtonClass: 'el-button--danger',
+            type: 'warning',
+          },
+        );
+        days = Number(value);
+      } catch {
+        return;
+      }
       cleaning.value = true;
       try {
-        const removed = await cleanupTasksApi(7);
+        const removed = await cleanupTasksApi(days);
         ElMessage.success(removed > 0 ? `已清理 ${removed} 条任务` : '没有可清理的任务');
         await loadAll({ silent: true });
       } catch {
@@ -246,6 +336,7 @@ export default defineComponent({
 
     const rowActions = (row: KnowledgeTaskItem): RowAction[] => {
       const actions: RowAction[] = [{ key: 'detail', label: '详情', type: 'default', onClick: () => openDetail(row) }];
+      if (!canManage.value) return actions;
       if (row.status === 'queued' || row.status === 'running') {
         actions.push(
           row.cancelRequested
@@ -324,6 +415,17 @@ export default defineComponent({
               </span>
             </button>
           ))}
+          {alertCards.value.map((card) => (
+            <div key={card.key} class={statStaticCardClass} title={card.title}>
+              <span class={cn(statChipClass, card.chipClass)}>
+                <card.icon class="size-4" />
+              </span>
+              <span class={statBodyClass}>
+                <span class={statLabelClass}>{card.label}</span>
+                <span class={cn(statAlertValueClass, card.valueClass)}>{card.value}</span>
+              </span>
+            </div>
+          ))}
         </div>
 
         <ListPanel
@@ -334,6 +436,9 @@ export default defineComponent({
           {{
             badge: () => (
               <>
+                <ElTag size="small" type="info">
+                  内部
+                </ElTag>
                 <span class={countChipClass}>
                   共 <span class={countChipValueClass}>{stats.value.total}</span> 个任务
                 </span>
@@ -347,7 +452,7 @@ export default defineComponent({
             ),
             actions: () => (
               <>
-                {canCleanup ? (
+                {canManage.value ? (
                   <Button loading={cleaning.value} onClick={cleanup}>
                     <Trash2 />
                     清理历史
@@ -423,7 +528,7 @@ export default defineComponent({
                     );
                   },
                   stage: ({ row }: { row: KnowledgeTaskItem }) => (
-                    <ChipText value={row.status === 'queued' ? '等待执行' : TASK_STAGE_LABEL[row.stage] || row.stage} />
+                    <ChipText value={row.status === 'queued' ? '等待执行' : taskStageLabel(row.stage)} />
                   ),
                   attempts: ({ row }: { row: KnowledgeTaskItem }) => (
                     <span class="text-[12px] tabular-nums text-foreground">
@@ -438,7 +543,29 @@ export default defineComponent({
                   updatedAt: ({ row }: { row: KnowledgeTaskItem }) => <DateTimeText value={row.updatedAt} />,
                   action: ({ row }: { row: KnowledgeTaskItem }) => <RowActions actions={rowActions(row)} />,
                   empty: () => (
-                    <EmptyState description="暂无任务" hint="调整筛选条件，或在业务页面发起导入 / 重建任务" />
+                    <EmptyState
+                      description="当前没有任务"
+                      hint="页面索引重建、文档导入 / 重建索引、文档级向量重建已接入队列；上传新文件与模块级向量重建仍是同步接口，不会产生任务记录。"
+                    >
+                      {{
+                        action: () => (
+                          <div class="flex flex-wrap items-center justify-center gap-2">
+                            <Button onClick={() => (exampleVisible.value = true)}>
+                              <SquareTerminal />
+                              查看接口示例
+                            </Button>
+                            <Button onClick={() => router.push('/admin/knowledge/documents')}>
+                              <FileText />
+                              去文档管理
+                            </Button>
+                            <Button onClick={() => router.push('/admin/knowledge/page-index')}>
+                              <LayoutList />
+                              去页面索引
+                            </Button>
+                          </div>
+                        ),
+                      }}
+                    </EmptyState>
                   ),
                 }}
               />
@@ -447,6 +574,27 @@ export default defineComponent({
         </ListPanel>
 
         <TaskDetailDialog v-model={detailVisible.value} task={detailTask.value} />
+
+        <Dialog
+          modelValue={exampleVisible.value}
+          title="接口示例"
+          width="640px"
+          appendToBody
+          onUpdate:modelValue={(value: boolean) => (exampleVisible.value = value)}
+        >
+          {{
+            default: () => (
+              <div class="flex flex-col gap-2">
+                <p class="text-[12px] leading-5 text-foreground-secondary">
+                  与任务中心页面用的是同一个接口；不传 idempotencyKey 时，同 taskType + bizId + payload
+                  重复提交不会新建。
+                </p>
+                <span class={sectionTitleClass}>curl</span>
+                <pre class={detailPreClass}>{ENQUEUE_EXAMPLE}</pre>
+              </div>
+            ),
+          }}
+        </Dialog>
       </Page>
     );
   },

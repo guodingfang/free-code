@@ -318,11 +318,26 @@ export const COMPONENT_SOURCE_TAG: Record<string, TagType> = {
   composite: 'warning',
 };
 
+/** confidence 是死字段（derived 恒为 0.3），契约可信度只能由 schemaSource 表达 */
 export const SCHEMA_SOURCE_LABEL: Record<string, string> = {
-  derived: '自动派生',
-  registry: '注册表',
+  derived: '机器派生',
+  registry: '注册表导入',
   manual: '人工维护',
 };
+
+export const SCHEMA_SOURCE_TAG: Record<string, TagType> = {
+  derived: 'info',
+  registry: 'primary',
+  manual: 'success',
+};
+
+export const SCHEMA_SOURCE_HINT: Record<string, string> = {
+  derived: '由组件描述符自动派生，字段未经人工确认',
+  registry: '来自组件注册表',
+  manual: '已人工确认，sync 不会覆盖',
+};
+
+export const SCHEMA_SOURCE_EMPTY_HINT = 'composite 组件无描述符';
 
 export const pageIndexColumns: ITableColumn[] = [
   { field: 'pageName', title: '页面', minWidth: 260, align: 'left', slots: { default: 'pageName' } },
@@ -357,6 +372,7 @@ export const jobColumns: ITableColumn[] = [
 export const TASK_TYPE_LABEL: Record<string, string> = {
   document_import: '文档导入',
   document_reindex: '文档重建',
+  document_ocr: 'OCR 识别',
   embedding_rebuild: '向量重建',
   page_index_rebuild: '页面索引重建',
   /** 后端自建（前端不 enqueue），只用于任务列表展示与筛选 */
@@ -381,13 +397,34 @@ export const TASK_STATUS_TAG: Record<string, TagType> = {
 };
 
 export const TASK_STAGE_LABEL: Record<string, string> = {
+  running: '运行中',
   importing: '导入中',
   reindexing: '重建中',
   embedding: '向量化',
   indexing: '索引中',
   finalizing: '收尾',
   done: '完成',
+  cancelled: '已取消',
 };
+
+/**
+ * OCR 任务的 stage 带进度（`ocr:preparing` → `ocr:3/8` → `ocr:finalizing`），
+ * 直接查表查不到；这里拆前缀，纯数字的进度段原样保留（`文字识别 3/8`）。
+ */
+const OCR_STAGE_TEXT: Record<string, string> = {
+  preparing: '准备中',
+  chunking: '切块中',
+  finalizing: '收尾中',
+};
+
+export function taskStageLabel(stage: string): string {
+  if (!stage) return '—';
+  if (stage.startsWith('ocr:')) {
+    const detail = stage.slice(4);
+    return `文字识别·${OCR_STAGE_TEXT[detail] || detail}`;
+  }
+  return TASK_STAGE_LABEL[stage] || stage;
+}
 
 export const TASK_STATUS_OPTIONS = Object.entries(TASK_STATUS_LABEL).map(([value, label]) => ({ value, label }));
 export const TASK_TYPE_OPTIONS = Object.entries(TASK_TYPE_LABEL).map(([value, label]) => ({ value, label }));

@@ -1,5 +1,6 @@
 import { defineComponent, ref } from 'vue';
 import type { PropType } from 'vue';
+import { useRouter } from 'vue-router';
 import Gauge from '~icons/lucide/gauge';
 import Pencil from '~icons/lucide/pencil';
 import Plus from '~icons/lucide/plus';
@@ -30,6 +31,7 @@ import {
   type KnowledgeCalcMode,
   type KnowledgeGranularity,
   type KnowledgeStatus,
+  type LinkItem,
   type MetricItem,
 } from '@/api';
 import {
@@ -51,6 +53,7 @@ export default defineComponent({
   },
   setup(props) {
     const canManage = hasAuth('knowledge:metric:manage');
+    const router = useRouter();
     const metricList = useListQuery<
       MetricItem,
       { keyword: string; moduleId: string; status: KnowledgeStatus | ''; calcMode: KnowledgeCalcMode | '' }
@@ -95,6 +98,12 @@ export default defineComponent({
         remove: () => deleteMetricApi(row.id),
         onSuccess: metricList.load,
       });
+
+    /** 文档详情在文档管理页，带 query 跳过去由那边自动开详情弹框 */
+    const openLinkedDocument = (link: LinkItem) => {
+      detailVisible.value = false;
+      router.push({ path: '/admin/knowledge/documents', query: { documentId: link.targetId } });
+    };
 
     return () => (
       <TabPanelPage>
@@ -228,6 +237,7 @@ export default defineComponent({
                 modules={props.modules}
                 onChanged={metricList.load}
                 onEdit={(metric: MetricItem) => openEdit(metric)}
+                onOpenDocument={openLinkedDocument}
               />
             </>
           ),

@@ -1,9 +1,8 @@
 import { defineComponent, ref } from 'vue';
-import { ElMessage } from 'element-plus';
 import FileStack from '~icons/lucide/file-stack';
 import FileText from '~icons/lucide/file-text';
 import RefreshCw from '~icons/lucide/refresh-cw';
-import { getPageIndexListApi, rebuildPageIndexApi, type PageIndexItem } from '@/api';
+import { getPageIndexListApi, type PageIndexItem } from '@/api';
 import { Button } from '@free-code/ui';
 import {
   ClampText,
@@ -17,7 +16,9 @@ import {
   useListQuery,
 } from '@/components/list';
 import { useModuleOptions } from '@/composables/useModuleOptions';
+import { hasAuth } from '@/router/utils/auth';
 import { confirmDanger } from '@/utils/confirm';
+import { submitKnowledgeTask } from '../submitTask';
 import { pageIndexColumns } from '../constants';
 import PageIndexDetailDialog from './components/PageIndexDetailDialog';
 
@@ -32,17 +33,19 @@ export default defineComponent({
       pageSize: 20,
     });
 
+    /** 入队同时要 knowledge:ops:manage（重建）与 knowledge:task:manage（提交任务） */
+    const canRebuild = hasAuth('knowledge:ops:manage') && hasAuth('knowledge:task:manage');
+
     const rebuildingPageId = ref('');
     const detailVisible = ref(false);
     const detailPageId = ref('');
-    const detailRefreshKey = ref(0);
 
     const openDetail = (row: PageIndexItem) => {
       detailPageId.value = row.pageId;
       detailVisible.value = true;
     };
 
-    const rebuild = async (pageId: string, force: boolean) => {
+    const rebuild = async (pageId: string, force: boolean, moduleId?: string | null) => {
       if (force) {
         const confirmed = await confirmDanger(
           '强制重建会无视 schema 哈希直接覆盖索引，仅在确认页面已变化但索引没跟上时使用。',
@@ -52,21 +55,25 @@ export default defineComponent({
       }
       rebuildingPageId.value = pageId;
       try {
-        const result = await rebuildPageIndexApi({ pageId, force });
-        if (result.changed) {
-          ElMessage.success(`已重建索引，组件数 ${result.componentCount ?? '—'}`);
-        } else {
-          ElMessage.info('页面 schema 未变化，索引保持原样');
-        }
-        if (detailVisible.value && detailPageId.value === pageId) {
-          detailRefreshKey.value += 1;
-        }
-        pageIndexList.load();
+        await submitKnowledgeTask(
+          {
+            taskType: 'page_index_rebuild',
+            bizId: pageId,
+            ...(moduleId ? { moduleId } : {}),
+            payload: { force },
+          },
+          { successText: '已提交页面索引重建任务' },
+        );
       } catch {
         /* 页面未发布 / free-page 不可达等业务错误已由提示拦截器展示 */
       } finally {
         if (rebuildingPageId.value === pageId) rebuildingPageId.value = '';
       }
+    };
+
+    const rebuildDetail = (force: boolean) => {
+      const moduleId = pageIndexList.list.value.find((item) => item.pageId === detailPageId.value)?.moduleId;
+      void rebuild(detailPageId.value, force, moduleId);
     };
 
     return () => (
@@ -122,13 +129,17 @@ export default defineComponent({
             <RowActions
               actions={[
                 { key: 'detail', label: '详情', onClick: () => openDetail(row) },
-                {
-                  key: 'rebuild',
-                  label: '重建',
-                  type: 'default',
-                  loading: rebuildingPageId.value === row.pageId,
-                  onClick: () => rebuild(row.pageId, false),
-                },
+                ...(canRebuild
+                  ? [
+                      {
+                        key: 'rebuild',
+                        label: '重建',
+                        type: 'default' as const,
+                        loading: rebuildingPageId.value === row.pageId,
+                        onClick: () => rebuild(row.pageId, false, row.moduleId),
+                      },
+                    ]
+                  : []),
               ]}
             />
           ),
@@ -147,8 +158,8 @@ export default defineComponent({
               pageId={detailPageId.value}
               modules={modules.value}
               rebuilding={rebuildingPageId.value === detailPageId.value}
-              refreshKey={detailRefreshKey.value}
-              onRebuild={(force: boolean) => rebuild(detailPageId.value, force)}
+              canRebuild={canRebuild}
+              onRebuild={rebuildDetail}
             />
           ),
         }}

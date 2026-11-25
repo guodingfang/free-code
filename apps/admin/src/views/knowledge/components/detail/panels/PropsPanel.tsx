@@ -71,12 +71,12 @@ export default defineComponent({
               <div class="flex flex-wrap gap-1">
                 {row.binding ? (
                   <ElTag size="small" type="primary">
-                    接数据
+                    绑定数据源字段
                   </ElTag>
                 ) : null}
                 {row.opaque ? (
                   <ElTag size="small" type="warning">
-                    未知控件
+                    不可静态校验
                   </ElTag>
                 ) : null}
                 {!row.binding && !row.opaque ? <span class={mutedClass}>—</span> : null}

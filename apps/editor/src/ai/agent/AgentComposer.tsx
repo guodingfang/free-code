@@ -3,6 +3,8 @@ import { ElTooltip } from 'element-plus';
 import { ArrowUp, Square } from '@free-code/icons';
 import { cn } from '@/utils/cn';
 import { metaClass } from './styles';
+import AgentImageStrip from './AgentImageStrip';
+import type { AgentAttachedImage } from './useAgentImages';
 
 const wrapClass = 'shrink-0 bg-background px-6 pb-4 pt-1';
 
@@ -52,8 +54,11 @@ export default defineComponent({
     currentPageId: { type: String, default: '' },
     /** 已有会话：模式与上下文已由会话固定，不能再切 */
     locked: { type: Boolean, default: false },
+    /** 参考图（仅本轮的上下文，发送后清空） */
+    images: { type: Array as PropType<AgentAttachedImage[]>, default: () => [] },
+    imagesUploading: { type: Boolean, default: false },
   },
-  emits: ['update:goal', 'update:taskMode', 'send', 'cancel'],
+  emits: ['update:goal', 'update:taskMode', 'send', 'cancel', 'addImages', 'removeImage', 'previewImage'],
   setup(props, { emit }) {
     const textareaRef = ref<HTMLTextAreaElement | null>(null);
 
@@ -89,12 +94,25 @@ export default defineComponent({
     };
 
     const lockedTitle = '会话已绑定页面上下文；要换上下文请新建会话';
-    const sendDisabled = computed(() => !props.goal.trim());
+    // 带图时可以只发一句很短的目标，但空目标仍然不允许：后端 goal 必填
+    const sendDisabled = computed(() => !props.goal.trim() || props.imagesUploading);
 
     return () => (
       <div class={wrapClass}>
         <div class={innerClass}>
           <div class={composerClass}>
+            {props.images.length || !props.running ? (
+              <div class="px-2.5 pt-2.5">
+                <AgentImageStrip
+                  images={props.images}
+                  uploading={props.imagesUploading}
+                  disabled={props.running}
+                  onAdd={(files: File[]) => emit('addImages', files)}
+                  onRemove={(imageId: string) => emit('removeImage', imageId)}
+                  onPreview={(image: AgentAttachedImage) => emit('previewImage', image)}
+                />
+              </div>
+            ) : null}
             <textarea
               ref={textareaRef}
               class={textareaClass}

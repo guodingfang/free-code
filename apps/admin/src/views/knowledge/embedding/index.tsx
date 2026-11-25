@@ -15,6 +15,7 @@ import {
 import { Button, Page } from '@free-code/ui';
 import { ListPanel, countChipClass, countChipValueClass, mutedClass } from '@/components/list';
 import { useModuleOptions } from '@/composables/useModuleOptions';
+import { hasAuth } from '@/router/utils/auth';
 import { cn } from '@/utils/cn';
 import { confirmAction, confirmDanger } from '@/utils/confirm';
 import { sectionHintClass, sectionTitleClass } from '../styles';
@@ -38,6 +39,9 @@ export default defineComponent({
     const probe = ref<EmbeddingProbeResult | null>(null);
     const probing = ref(false);
     let lastProbeAt = 0;
+
+    /** 重建会真实调用上游、消耗额度：后端按 knowledge:ops:manage 收口 */
+    const canOperate = hasAuth('knowledge:ops:manage');
 
     const rebuildForm = reactive({ moduleId: '', force: false });
     const rebuilding = ref(false);
@@ -331,7 +335,7 @@ export default defineComponent({
                   {renderStatus()}
                   <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
                     {renderProbe()}
-                    {renderRebuild()}
+                    {canOperate ? renderRebuild() : null}
                   </div>
                 </div>
               </div>

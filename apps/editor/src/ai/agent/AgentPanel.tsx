@@ -1,24 +1,37 @@
-import { computed, defineComponent, nextTick, onMounted, ref, watch } from 'vue';
+import { computed, defineComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { ElMessage, ElMessageBox } from 'element-plus';
-import type { AgentConversationMessage, AgentRun } from '@free-code/ai/agent';
+import type {
+  AgentConversation,
+  AgentConversationGroup,
+  AgentConversationMessage,
+  AgentRun,
+} from '@free-code/ai/agent';
 import { extractAgentSchema } from '@free-code/ai/agent';
+import { ApiError } from '@free-code/utils';
 import { AI_MAX_CONCURRENT, aiAvailableSlots } from '@free-code/ai/concurrency';
 import { getAgentRunApi } from '@/api/modules/agent';
+import { revokeBlobUrl } from '@free-code/utils';
 import { normalizePageData, useEditorStore, usePageStore } from '@free-code/store';
 import type { ComItemType, ComponentEntryType } from '@free-code/types';
 import { cn } from '@/utils/cn';
 import { isPageDirty } from '@/composables/pageDirty';
 import AgentComposer from './AgentComposer';
-import AgentConversationRail from './AgentConversationRail';
-import AgentMessageList from './AgentMessageList';
+import AgentConversationRail, { type ConversationGroupCommand } from './AgentConversationRail';
+import type { ConversationMenuCommand } from './AgentConversationItem';
+import AgentMessageList, { type BubbleImage, type DisplayMessage } from './AgentMessageList';
+import AgentImagePreview, { type PreviewableImage } from './AgentImagePreview';
+import AgentMoveDialog from './AgentMoveDialog';
+import { clearImagePreviewCache } from './AgentBubbleImage';
 import AgentResultView from './AgentResultView';
 import AgentRunView from './AgentRunView';
 import AgentWelcome from './AgentWelcome';
 import { truncateText } from './format';
 import { agentAssistantReply, looksLikeFailureMessage } from './reply';
-import { useAgentConversations } from './useAgentConversations';
+import { useAgentConversations, type AgentConversationView } from './useAgentConversations';
 import { collectTurnRunIds } from './turnRuns';
+import { markAgentApplied } from './adoptionReporter';
+import { useAgentImages, type AgentAttachedImage } from './useAgentImages';
 import { useAgentRuns } from './useAgentRuns';
 import type { AgentPhase, AgentTaskMode } from './useAgentRun';
 
@@ -28,7 +41,7 @@ const titleOf = (goal: string) => goal.replace(/\s+/g, ' ').trim().slice(0, 40);
 /** 单轮运行（建会话失败）挂在「新会话」这个视图上：key 用空串 */
 const SINGLE_TURN_KEY = '';
 
-const scrollClass = 'flex-1 min-h-0 overflow-y-auto px-6';
+const scrollClass = 'flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-6 editor-thin-scroll';
 
 /** 对话列宽：太宽时 Markdown 行长难读，太窄又放不下表格/代码 */
 const columnClass = 'mx-auto flex w-full max-w-[760px] flex-col py-6';
@@ -57,7 +70,7 @@ export default defineComponent({
     const conversations = useAgentConversations();
 
     const activeConversationId = ref('');
-    const messages = ref<AgentConversationMessage[]>([]);
+    const messages = ref<DisplayMessage[]>([]);
     const goalDraft = ref('');
     const taskModeDraft = ref<AgentTaskMode>('create');
     const applying = ref(false);
@@ -75,7 +88,7 @@ export default defineComponent({
      * 运行中切到别的会话不会中止流，但服务端此时还没有这一轮的用户消息，
      * 回来时必须用本地缓存，否则刚发的那句会消失。
      */
-    const messageCache = ref<Record<string, AgentConversationMessage[]>>({});
+    const messageCache = ref<Record<string, DisplayMessage[]>>({});
     /** 每一轮是否还没收尾（按会话记）：收尾时才补助手气泡 */
     const pendingTurns = ref<Record<string, boolean>>({});
 
@@ -91,12 +104,19 @@ export default defineComponent({
     /** 会话一旦建立，页面上下文已由后端固定；再切模式会和会话基线打架 */
     const contextLocked = computed(() => Boolean(activeConversationId.value));
 
-    const appendMessage = (role: 'user' | 'assistant', content: string) => {
+    const appendMessage = (role: 'user' | 'assistant', content: string, images?: BubbleImage[]) => {
       const text = content.trim();
-      if (!text) return;
+      // 只发图不打字也要能显示气泡，所以有图时允许空文案
+      if (!text && !images?.length) return;
       messages.value = [
         ...messages.value,
-        { id: `${role}-${messages.value.length}`, role, content: text, createdAt: '' },
+        {
+          id: `${role}-${messages.value.length}`,
+          role,
+          content: text,
+          createdAt: '',
+          ...(images?.length ? { images } : {}),
+        },
       ];
     };
 
@@ -141,7 +161,61 @@ export default defineComponent({
       scrollToBottom();
     };
 
-    const runs = useAgentRuns({ onSettled: settleTurn });
+    /**
+     * 参考图只属于「下一轮」：发出去就清空，不跟着会话留存。
+     * 图片 7 天过期，留在输入区只会让人以为还在。
+     */
+    const imageAttachment = useAgentImages();
+
+    /**
+     * 附件转气泡图：把 `imageId` 一起带上。
+     * 本轮用本地 objectURL 直接显示；万一本地预览丢了，还能按 id 回源取图。
+     */
+    const toDisplayImages = (images: AgentAttachedImage[]): BubbleImage[] =>
+      images.map((image) => ({
+        imageId: image.imageId,
+        ...(image.previewUrl ? { previewUrl: image.previewUrl } : {}),
+        filename: image.filename,
+        width: image.width,
+        height: image.height,
+        expiresAt: image.expiresAt,
+      }));
+
+    /** 放大预览：输入区的缩略图与气泡里的图共用同一个弹框 */
+    const previewImage = ref<PreviewableImage | null>(null);
+    const openImagePreview = (image: PreviewableImage) => {
+      previewImage.value = image;
+    };
+
+    /**
+     * 发给消息气泡的图片 URL 归面板所有：输入区 detach 之后不再 revoke，
+     * 否则气泡里的缩略图会立刻变成破图。这里统一登记，面板卸载时回收。
+     */
+    const attachedImageUrls = new Set<string>();
+    const adoptImages = (images: AgentAttachedImage[]) => {
+      images.forEach((image) => {
+        if (image.previewUrl) attachedImageUrls.add(image.previewUrl);
+      });
+    };
+    onBeforeUnmount(() => {
+      // 气泡图缓存也要回收：否则一整个编辑器会话里会攒住几十个 blob
+      clearImagePreviewCache();
+      attachedImageUrls.forEach((url) => revokeBlobUrl(url));
+      attachedImageUrls.clear();
+    });
+
+    const runs = useAgentRuns({
+      onSettled: settleTurn,
+      // 后端只保留 7 天：失效就摘掉缩略图，否则用户会带着已死的 id 反复重试
+      onImagesExpired: () => imageAttachment.clear(),
+    });
+
+    /**
+     * 当前打开会话是否已归档。
+     * 归档只是「从默认列表隐藏」，不该让会话变成只读：用户在这里继续提问时
+     * 会先自动取消归档，否则会话会停在一个「列表里找不到、又发不出去」的状态。
+     */
+    const activeArchived = ref(false);
 
     /** 当前视图的会话运行实例：没有跑过就是 undefined（不主动创建，避免每次点击都建实例） */
     const currentSession = computed(() => runs.peek(activeConversationId.value));
@@ -191,6 +265,7 @@ export default defineComponent({
       messageCache.value = { ...messageCache.value, [activeConversationId.value]: messages.value };
       releaseIdleSession(activeConversationId.value);
       activeConversationId.value = SINGLE_TURN_KEY;
+      activeArchived.value = false;
       boundPageId.value = '';
       messages.value = [];
       turnRuns.value = {};
@@ -198,6 +273,227 @@ export default defineComponent({
       turnErrors.value = {};
       taskModeDraft.value = 'create';
       runs.peek(SINGLE_TURN_KEY)?.reset();
+    };
+
+    /* ─────────────── 会话整理 ─────────────── */
+
+    const moveVisible = ref(false);
+    const moveTarget = ref<AgentConversation | null>(null);
+    const movingConversation = ref(false);
+
+    /**
+     * 整理类操作的统一收尾。
+     *
+     * 失败提示已由请求层按业务码统一弹过（中文，不会把后端的英文原文抛给用户），
+     * 这里**不再重复 toast**，只做本地状态修正：1100 = 会话已不存在，从列表里移除。
+     */
+    const runConversationAction = async (
+      action: () => Promise<unknown>,
+      options: { notFoundId?: string; successText?: string } = {},
+    ): Promise<boolean> => {
+      try {
+        await action();
+        if (options.successText) ElMessage.success(options.successText);
+        return true;
+      } catch (error) {
+        const code = error instanceof ApiError ? error.code : null;
+        if (code === 1100 && options.notFoundId) {
+          conversations.removeLocal(options.notFoundId);
+          if (activeConversationId.value === options.notFoundId) dropActiveConversation();
+        }
+        return false;
+      }
+    };
+
+    /** 清空右侧对话区（删除 / 失联的当前会话）：与「新建会话」不同，不占用新会话视图 */
+    const dropActiveConversation = () => {
+      const droppedId = activeConversationId.value;
+      const cached = messageCache.value;
+      if (droppedId) {
+        const next = { ...cached };
+        delete next[droppedId];
+        messageCache.value = next;
+        releaseIdleSession(droppedId);
+      }
+      activeConversationId.value = SINGLE_TURN_KEY;
+      activeArchived.value = false;
+      boundPageId.value = '';
+      messages.value = [];
+      turnRuns.value = {};
+      loadingTurnIds.value = [];
+      turnErrors.value = {};
+      taskModeDraft.value = 'create';
+    };
+
+    const handleSetView = async (view: AgentConversationView) => {
+      if (view === conversations.view.value) return;
+      await conversations.applyFilter({ view });
+    };
+
+    const handleConversationCommand = async (command: ConversationMenuCommand, target: AgentConversation) => {
+      if (command === 'rename') {
+        try {
+          const { value } = await ElMessageBox.prompt('', '重命名会话', {
+            inputValue: target.title || '',
+            inputPlaceholder: '1–200 个字符',
+            confirmButtonText: '保存',
+            cancelButtonText: '取消',
+            // 空白串直接拦住，不浪费一次请求（后端也会返回 1001）
+            inputValidator: (input: string) => {
+              const text = (input ?? '').trim();
+              if (!text) return '标题不能为空';
+              if (text.length > 200) return '标题不能超过 200 个字符';
+              return true;
+            },
+          });
+          const title = String(value ?? '').trim();
+          if (!title || title === target.title) return;
+          // 只替换标题、不重排：后端刻意不刷新 updatedAt 就是为了让改名不把会话顶到最上面
+          await runConversationAction(() => conversations.rename(target.id, title), {
+            notFoundId: target.id,
+            successText: '已重命名',
+          });
+        } catch {
+          // 取消输入不算失败
+        }
+        return;
+      }
+
+      if (command === 'archive' || command === 'unarchive') {
+        const archived = command === 'archive';
+        const ok = await runConversationAction(() => conversations.setArchived(target.id, archived), {
+          notFoundId: target.id,
+        });
+        if (!ok) return;
+        if (activeConversationId.value === target.id) activeArchived.value = archived;
+        ElMessage.success(archived ? '已归档，可在「已归档」里找回' : '已取消归档');
+        return;
+      }
+
+      if (command === 'move') {
+        moveTarget.value = target;
+        moveVisible.value = true;
+        return;
+      }
+
+      if (command === 'delete') {
+        try {
+          await ElMessageBox.confirm(
+            `「${target.title || '未命名会话'}」将从列表移除，会话消息不再显示。\n删除不影响历史 Run，但该会话里的对话无法再打开。`,
+            '删除会话',
+            {
+              type: 'warning',
+              confirmButtonText: '删除',
+              cancelButtonText: '取消',
+              confirmButtonClass: 'el-button--danger',
+            },
+          );
+        } catch {
+          return;
+        }
+        const ok = await runConversationAction(() => conversations.remove(target.id), {
+          notFoundId: target.id,
+          successText: '已删除',
+        });
+        // 删掉的是当前打开的会话：右侧要回到空状态，否则会停在一个已消失的会话上
+        if (ok && activeConversationId.value === target.id) dropActiveConversation();
+      }
+    };
+
+    const handleMoveConfirm = async (groupId: string | null) => {
+      const target = moveTarget.value;
+      if (!target || movingConversation.value) return;
+      movingConversation.value = true;
+      try {
+        const ok = await runConversationAction(() => conversations.move(target.id, groupId), {
+          notFoundId: target.id,
+          successText: '已移动',
+        });
+        if (ok) moveVisible.value = false;
+      } finally {
+        movingConversation.value = false;
+      }
+    };
+
+    const handleCreateGroup = async () => {
+      try {
+        const { value } = await ElMessageBox.prompt('', '新建分组', {
+          inputPlaceholder: '1–50 个字符',
+          confirmButtonText: '创建',
+          cancelButtonText: '取消',
+          inputValidator: (input: string) => {
+            const text = (input ?? '').trim();
+            if (!text) return '分组名不能为空';
+            if (text.length > 50) return '分组名不能超过 50 个字符';
+            return true;
+          },
+        });
+        const name = String(value ?? '').trim();
+        if (!name) return;
+        const created = await runConversationAction(() => conversations.createGroup(name));
+        if (created) ElMessage.success('分组已创建');
+      } catch {
+        // 取消不算失败
+      }
+    };
+
+    const handleGroupCommand = async (command: ConversationGroupCommand, group: AgentConversationGroup) => {
+      // 「只看该分组」不再由点名字触发，统一收进下拉
+      if (command === 'only') {
+        await conversations.applyFilter({ groupId: group.id });
+        return;
+      }
+      if (command === 'showAll') {
+        await conversations.applyFilter({ groupId: '' });
+        return;
+      }
+
+      if (command === 'rename') {
+        try {
+          const { value } = await ElMessageBox.prompt('', `重命名分组「${group.name}」`, {
+            inputValue: group.name,
+            inputPlaceholder: '1–50 个字符',
+            confirmButtonText: '保存',
+            cancelButtonText: '取消',
+            inputValidator: (input: string) => {
+              const text = (input ?? '').trim();
+              if (!text) return '分组名不能为空';
+              if (text.length > 50) return '分组名不能超过 50 个字符';
+              return true;
+            },
+          });
+          const name = String(value ?? '').trim();
+          if (!name || name === group.name) return;
+          const ok = await runConversationAction(() => conversations.renameGroup(group.id, name), {
+            successText: '已重命名',
+          });
+          if (!ok) return;
+        } catch {
+          // 取消不算失败
+        }
+        return;
+      }
+
+      if (command === 'delete') {
+        try {
+          await ElMessageBox.confirm(
+            `分组「${group.name}」将被删除，组内会话会移到「未分组」，不会被删除。`,
+            '删除分组',
+            {
+              type: 'warning',
+              confirmButtonText: '删除',
+              cancelButtonText: '取消',
+              confirmButtonClass: 'el-button--danger',
+            },
+          );
+        } catch {
+          return;
+        }
+        const ok = await runConversationAction(() => conversations.removeGroup(group.id), {
+          successText: '分组已删除，组内会话已移到未分组',
+        });
+        if (!ok) return;
+      }
     };
 
     const handleSelectConversation = async (conversationId: string) => {
@@ -211,6 +507,7 @@ export default defineComponent({
         return;
       }
       activeConversationId.value = detail.conversation.id;
+      activeArchived.value = detail.conversation.archived;
       boundPageId.value = detail.conversation.pageId || '';
       // 这个会话之前跑过（或正在跑）：用本地缓存，服务端还没有这一轮的消息
       messages.value = messageCache.value[detail.conversation.id] ?? detail.messages;
@@ -243,6 +540,7 @@ export default defineComponent({
       });
       if (!created) return SINGLE_TURN_KEY;
       activeConversationId.value = created.id;
+      activeArchived.value = false;
       boundPageId.value = created.pageId || '';
       return created.id;
     };
@@ -311,11 +609,23 @@ export default defineComponent({
         ElMessage.warning('当前画布有未保存的修改，Agent 以画布快照为基线，建议先保存以便回退');
       }
 
+      // 归档会话继续提问：先取消归档，让它回到「会话」列表里，否则用户会找不到这条会话
+      if (activeConversationId.value && activeArchived.value) {
+        const unarchived = await conversations.setArchived(activeConversationId.value, false);
+        if (!unarchived) return;
+        activeArchived.value = false;
+      }
+
       const isFirstTurn = !activeConversationId.value;
+      // 先取快照再清空：上传是异步的，清早了本轮就带不上图
+      const imageIds = [...imageAttachment.imageIds.value];
+      // 先 detach 再发：图片要挂到气泡上，不能随输入区一起被清掉
+      const attachedImages = imageAttachment.detach();
+      adoptImages(attachedImages);
       const conversationId = await ensureConversation(goal);
       // 建会话成功后 key 变了，重新取一次实例
       const session = runs.ensure(conversationId);
-      appendMessage('user', goal);
+      appendMessage('user', goal, attachedImages.length ? toDisplayImages(attachedImages) : undefined);
       pendingTurns.value = { ...pendingTurns.value, [conversationId]: true };
       goalDraft.value = '';
       scrollToBottom();
@@ -327,6 +637,7 @@ export default defineComponent({
         conversationId: conversationId || undefined,
         // 基线快照只在首轮传：后续轮次由后端用上一轮结果，传旧快照会覆盖掉
         ...(isFirstTurn && taskModeDraft.value === 'update' ? { pageSchema: pageStore.buildPageSnapshot() } : {}),
+        ...(imageIds.length ? { imageIds } : {}),
       });
       scrollToBottom();
     };
@@ -394,6 +705,8 @@ export default defineComponent({
           // 整页草稿：旧接口全部作废，留着只会继续 autoLoad 发请求
           replaceApis: true,
         });
+        // 采用率埋点：记下「本次应用来自哪一轮」，保存成功时才真正上报
+        if (currentPageId.value && target?.id) markAgentApplied(target.id);
         ElMessage.success(
           currentPageId.value
             ? '已应用到画布，按顶栏「保存」落库；Ctrl+Z 可撤销'
@@ -417,6 +730,8 @@ export default defineComponent({
 
     onMounted(() => {
       void conversations.refresh();
+      // 分组与会话并行拉：分组失败不阻塞会话列表
+      void conversations.loadGroups();
     });
 
     return () => {
@@ -424,18 +739,31 @@ export default defineComponent({
       return (
         <div class="flex h-full min-h-0 bg-background">
           <AgentConversationRail
-            items={conversations.items.value}
-            total={conversations.total.value}
+            items={conversations.visibleItems.value}
+            total={conversations.visibleTotal.value}
             loading={conversations.loading.value}
             loadMoreLoading={conversations.loadMoreLoading.value}
             hasMore={conversations.hasMore.value}
             activeId={activeConversationId.value}
+            groups={conversations.groups.value}
+            view={conversations.view.value}
+            groupId={conversations.groupId.value}
             runningIds={runs.runningIds.value}
             createDisabled={runs.isStreaming(SINGLE_TURN_KEY)}
             onSelect={(conversationId: string) => void handleSelectConversation(conversationId)}
             onCreate={resetConversation}
             onRefresh={() => void conversations.refresh()}
             onLoadMore={() => void conversations.loadMore()}
+            onSetView={(view: AgentConversationView) => void handleSetView(view)}
+            onSetGroup={(groupId: string) => void conversations.applyFilter({ groupId })}
+            onCommand={(command: ConversationMenuCommand, target: AgentConversation) =>
+              void handleConversationCommand(command, target)
+            }
+            onGroupCommand={(command: ConversationGroupCommand, group: AgentConversationGroup) =>
+              void handleGroupCommand(command, group)
+            }
+            onCreateGroup={() => void handleCreateGroup()}
+            onReorder={(ids: string[]) => void conversations.reorderGroups(ids)}
           />
           <div class="flex flex-1 flex-col min-w-0 min-h-0">
             <div ref={scrollRef} class={scrollClass}>
@@ -453,6 +781,7 @@ export default defineComponent({
                     liveRunId={session?.activeRunId.value ?? ''}
                     applying={applying.value}
                     onInspectTurn={(runId: string) => void loadTurnRun(runId)}
+                    onPreviewImage={(image: PreviewableImage) => openImagePreview(image)}
                   >
                     {{
                       live: session
@@ -496,12 +825,26 @@ export default defineComponent({
               canUpdate={canUpdate.value}
               currentPageId={effectivePageId.value || currentPageId.value}
               locked={contextLocked.value}
+              images={imageAttachment.images.value}
+              imagesUploading={imageAttachment.uploading.value}
+              onAddImages={(files: File[]) => void imageAttachment.add(files)}
+              onRemoveImage={(imageId: string) => imageAttachment.remove(imageId)}
+              onPreviewImage={(image: PreviewableImage) => openImagePreview(image)}
               onUpdate:goal={(value: string) => (goalDraft.value = value)}
               onUpdate:taskMode={(value: AgentTaskMode) => (taskModeDraft.value = value)}
               onSend={() => void handleSend()}
               onCancel={() => void currentSession.value?.cancel()}
             />
           </div>
+          <AgentImagePreview image={previewImage.value} onClose={() => (previewImage.value = null)} />
+          <AgentMoveDialog
+            modelValue={moveVisible.value}
+            conversation={moveTarget.value}
+            groups={conversations.groups.value}
+            submitting={movingConversation.value}
+            onUpdate:modelValue={(value: boolean) => (moveVisible.value = value)}
+            onConfirm={(groupId: string | null) => void handleMoveConfirm(groupId)}
+          />
         </div>
       );
     };

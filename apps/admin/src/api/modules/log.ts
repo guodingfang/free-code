@@ -4,18 +4,9 @@ import { withTotal } from '../normalize';
 import { requestClient } from '@/api/request';
 
 export namespace LogApi {
-  /** 后端 LogVO（快照 #/components/schemas/LogVO）：比域类型 LogItem 多一个 `ip`，其余同形 */
-  export interface LogVO {
-    id: string;
-    operator: string;
-    operatorId: string | null;
-    action: string;
-    actionLabel: string;
-    targetType: string;
-    targetId: string;
-    detail: string;
+  /** 后端 LogVO（#/components/schemas/LogVO）：LogItem 的结构 + 必填 `ip` */
+  export interface LogVO extends LogItem {
     ip: string;
-    createdAt: string;
   }
 
   /** 后端 LogListDTO */
@@ -27,6 +18,6 @@ export namespace LogApi {
   }
 }
 
-export async function getLogListApi(params: LogApi.ListQuery): Promise<ListResult<LogItem>> {
+export async function getLogListApi(params: LogApi.ListQuery): Promise<ListResult<LogApi.LogVO>> {
   return withTotal(await requestClient.post<WirePage<LogApi.LogVO>>('/logs/list', params));
 }

@@ -47,6 +47,8 @@ export default defineComponent({
     detail: { type: Object as PropType<DocumentDetail>, required: true },
     moduleName: { type: Function as PropType<(id: string | null | undefined) => string>, required: true },
     sourceDetail: { type: String, default: '' },
+    isOcr: { type: Boolean, default: false },
+    pageCount: { type: Number, default: undefined },
   },
   setup(props) {
     return () => {
@@ -92,6 +94,8 @@ export default defineComponent({
               {props.detail.sourceVersion
                 ? renderInfoItem('来源版本', props.detail.sourceVersion, { mono: true })
                 : null}
+              {props.isOcr ? renderInfoItem('解析方式', 'OCR 文字识别（无布局信息）') : null}
+              {props.pageCount != null ? renderInfoItem('页数', `${props.pageCount} 页`) : null}
               {renderInfoItem('负责人', props.detail.ownerName || '—')}
               {renderInfoItem('创建时间', props.detail.createdAt)}
               {renderInfoItem('更新时间', props.detail.updatedAt)}

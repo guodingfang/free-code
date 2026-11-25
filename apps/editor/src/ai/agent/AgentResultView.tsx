@@ -33,7 +33,7 @@ const OUTLINE_MAX_DEPTH = 6;
 
 /** 长结构不能把结果卡片撑到几千像素：超出内滚动，行数本身另有 60 行上限 */
 const outlineClass =
-  'max-h-[300px] overflow-y-auto rounded-lg border border-border-light bg-background-subtle px-2 py-1.5';
+  'max-h-[300px] overflow-y-auto overflow-x-hidden rounded-lg border border-border-light bg-background-subtle px-2 py-1.5 editor-thin-scroll';
 
 const outlineRowClass = 'flex items-stretch min-w-0 h-[20px]';
 

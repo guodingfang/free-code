@@ -41,11 +41,15 @@ export interface AgentStartOptions {
    * **只在会话首轮传**：后续轮次若再传，会把上一轮已生成的结构覆盖掉。
    */
   pageSchema?: unknown;
+  /** 参考图 id（最多 4 个）；空数组不传，保持与接入前一致 */
+  imageIds?: string[];
 }
 
 export interface AgentRunSessionOptions {
   /** 到达终态（succeeded / failed / cancelled）时回调，用于补回复气泡、刷新会话列表 */
   onSettled?: (phase: AgentPhase) => void;
+  /** 参考图失效（后端 1100 被包成 1200）：让面板清掉缩略图并提示重传 */
+  onImagesExpired?: () => void;
 }
 
 export type AgentRunSession = ReturnType<typeof createAgentRunSession>;
@@ -171,7 +175,13 @@ export function createAgentRunSession(options: AgentRunSessionOptions = {}) {
         if (full) run.value = full;
         phase.value = 'failed';
         // 信封给了 code 但没给 message 时按码表兜底；Run 自身的 error 字段也算后端原文
-        errorMessage.value = agentErrorMessage(event.data.code, event.data.message || full?.error || carried?.error);
+        const failureText = agentErrorMessage(event.data.code, event.data.message || full?.error || carried?.error);
+        if (/1100/.test(failureText) || failureText.includes('过期')) {
+          errorMessage.value = '参考图已失效（图片只保留 7 天），请重新上传后再试';
+          options.onImagesExpired?.();
+          break;
+        }
+        errorMessage.value = failureText;
         break;
       }
     }
@@ -205,7 +215,14 @@ export function createAgentRunSession(options: AgentRunSessionOptions = {}) {
       errorMessage.value = agentConcurrencyMessage();
       return;
     }
-    errorMessage.value = streamError?.message || (error instanceof Error ? error.message : 'Agent 运行失败');
+    const raw = streamError?.message || (error instanceof Error ? error.message : '');
+    // Agent 把下游的 1100 统一包成 1200，真实码只在 message 前缀里（`1100: 图片不存在或已过期…`）
+    if (/1100/.test(raw) || raw.includes('过期')) {
+      errorMessage.value = '参考图已失效（图片只保留 7 天），请重新上传后再试';
+      options.onImagesExpired?.();
+      return;
+    }
+    errorMessage.value = raw || 'Agent 运行失败';
   }
 
   async function start(options: AgentStartOptions) {
@@ -252,6 +269,7 @@ export function createAgentRunSession(options: AgentRunSessionOptions = {}) {
           ...(options.conversationId ? { conversationId: options.conversationId } : {}),
           // 首轮画布快照：后端按「上一轮结果 > 请求快照 > 读 pageId」的优先级取基线
           ...(startedPageId.value && options.pageSchema ? { pageSchema: options.pageSchema } : {}),
+          ...(options.imageIds?.length ? { imageIds: options.imageIds } : {}),
           mode,
         },
         {

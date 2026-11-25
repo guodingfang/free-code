@@ -2,6 +2,7 @@ import { defineComponent, ref } from 'vue';
 import type { PropType } from 'vue';
 import { ElOption, ElSelect, ElTag } from 'element-plus';
 import Lock from '~icons/lucide/lock';
+import FileImage from '~icons/lucide/file-image';
 import Pencil from '~icons/lucide/pencil';
 import Plus from '~icons/lucide/plus';
 import RefreshCw from '~icons/lucide/refresh-cw';
@@ -31,6 +32,7 @@ import type { DocumentSectionKey } from './constants';
 /** 这些分区把分页条当固定页脚：正文区不整体滚动，由面板内部滚动 */
 const FIXED_FOOTER_SECTIONS = new Set<DocumentSectionKey>(['chunks', 'suggestions', 'versions']);
 import ChunksPanel from './panels/ChunksPanel';
+import OriginalDialog from './panels/OriginalDialog';
 import ContentPanel from './panels/ContentPanel';
 import LinksPanel from './panels/LinksPanel';
 import OverviewPanel from './panels/OverviewPanel';
@@ -67,12 +69,22 @@ export default defineComponent({
       if (!state.detail.value) return null;
       switch (state.activeSection.value) {
         case 'overview':
-          return canUpdate ? (
-            <Button onClick={() => state.openForm('edit')}>
-              <Pencil />
-              编辑元数据
-            </Button>
-          ) : null;
+          return (
+            <>
+              {state.canViewOriginal.value ? (
+                <Button onClick={() => state.openOriginal(0)}>
+                  <FileImage />
+                  查看原件
+                </Button>
+              ) : null}
+              {canUpdate ? (
+                <Button onClick={() => state.openForm('edit')}>
+                  <Pencil />
+                  编辑元数据
+                </Button>
+              ) : null}
+            </>
+          );
         case 'versions':
           return (
             <>
@@ -176,7 +188,13 @@ export default defineComponent({
       switch (state.activeSection.value) {
         case 'overview':
           return (
-            <OverviewPanel detail={detail} moduleName={state.moduleName} sourceDetail={state.sourceDetail.value} />
+            <OverviewPanel
+              detail={detail}
+              moduleName={state.moduleName}
+              sourceDetail={state.sourceDetail.value}
+              isOcr={state.isOcrDocument.value}
+              pageCount={state.pageCount.value ?? undefined}
+            />
           );
         case 'versions':
           return (
@@ -205,6 +223,7 @@ export default defineComponent({
               onPageSizeChange={state.changeChunkPageSize}
               onToggle={state.toggleChunk}
               onCopy={state.copyChunk}
+              onOpenPage={(page: number) => state.openOriginal(page)}
             />
           );
         case 'content':
@@ -347,6 +366,13 @@ export default defineComponent({
           revoke={revokeDocumentAclApi}
         />
 
+        <OriginalDialog
+          v-model={state.originalVisible.value}
+          documentId={props.documentId}
+          version={state.detail.value?.currentVersion?.version}
+          page={state.originalPage.value}
+          pageCount={state.pageCount.value ?? 0}
+        />
         <DocumentFormDialog
           v-model={state.formVisible.value}
           mode={state.formMode.value}

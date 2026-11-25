@@ -15,7 +15,7 @@ export default defineComponent({
     loading: { type: Boolean, default: false },
     canManage: { type: Boolean, default: true },
   },
-  emits: ['unbind'],
+  emits: ['unbind', 'openDocument'],
   setup(props, { emit }) {
     return () => (
       <DetailGridPanel
@@ -28,9 +28,17 @@ export default defineComponent({
       >
         {{
           targetName: ({ row }: { row: LinkItem }) => (
-            <div class="flex flex-col gap-0.5">
-              <span>{row.targetName || row.targetId}</span>
-              <span class={mutedClass}>{row.targetId}</span>
+            <div class="flex min-w-0 flex-col gap-0.5">
+              <span
+                class="block max-w-full cursor-pointer truncate transition-colors hover:text-primary"
+                title={row.targetName || row.targetId}
+                onClick={() => emit('openDocument', row)}
+              >
+                {row.targetName || row.targetId}
+              </span>
+              <span class={[mutedClass, 'block max-w-full truncate']} title={row.targetId}>
+                {row.targetId}
+              </span>
             </div>
           ),
           linkType: ({ row }: { row: LinkItem }) => LINK_TYPE_LABEL[row.linkType] || row.linkType,

@@ -387,3 +387,61 @@ describe('并发超限 429', () => {
     expect(failure?.message).toContain('上限');
   });
 });
+
+describe('流前校验失败（HTTP 422）', () => {
+  it('从 data 明细里提取可读原因，而不是只说「HTTP 422」', async () => {
+    const fetchImpl = (async () => ({
+      ok: false,
+      status: 422,
+      headers: new Headers({ 'content-type': 'application/json' }),
+      json: async () => ({
+        code: 1001,
+        data: [{ type: 'too_long', loc: ['body', 'imageIds'], msg: '最多 4 张参考图' }],
+      }),
+      body: null,
+    })) as unknown as typeof fetch;
+
+    const failure = await (async () => {
+      try {
+        for await (const _event of streamAgentRunEvents(
+          { goal: '按图生成', imageIds: ['a', 'b', 'c', 'd', 'e'] },
+          { accessToken: 'token', fetchImpl },
+        )) {
+          // 不该收到事件
+        }
+        return null;
+      } catch (error) {
+        return error as AiStreamApiError;
+      }
+    })();
+
+    expect(failure?.code).toBe(1001);
+    expect(failure?.status).toBe(422);
+    expect(failure?.message).toContain('body.imageIds');
+    expect(failure?.message).toContain('最多 4 张参考图');
+    expect(failure?.message).not.toBe('Agent 请求失败（HTTP 422）');
+  });
+
+  it('422 但没带明细时给参数校验的通用文案', async () => {
+    const fetchImpl = (async () => ({
+      ok: false,
+      status: 422,
+      headers: new Headers({ 'content-type': 'application/json' }),
+      json: async () => ({ code: 1001 }),
+      body: null,
+    })) as unknown as typeof fetch;
+
+    const failure = await (async () => {
+      try {
+        for await (const _event of streamAgentRunEvents({ goal: 'g' }, { accessToken: 'token', fetchImpl })) {
+          // 不该收到事件
+        }
+        return null;
+      } catch (error) {
+        return error as AiStreamApiError;
+      }
+    })();
+
+    expect(failure?.message).toContain('参数不合法');
+  });
+});

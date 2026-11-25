@@ -1,10 +1,11 @@
 import { defineComponent, ref } from 'vue';
-import { ElMessage, ElTag } from 'element-plus';
+import { ElMessage, ElTag, ElTooltip } from 'element-plus';
 import Blocks from '~icons/lucide/blocks';
 import Box from '~icons/lucide/box';
 import RefreshCw from '~icons/lucide/refresh-cw';
 import { getKnowledgeComponentListApi, syncComponentsApi, type ComponentCapabilityItem } from '@/api';
 import { Button } from '@free-code/ui';
+import EmptyState from '@/components/EmptyState';
 import {
   ClampText,
   DateTimeText,
@@ -12,15 +13,21 @@ import {
   MutedText,
   RowActions,
   RowTitle,
+  countChipClass,
+  countChipValueClass,
   mutedClass,
-  meterFillClass,
-  meterRowClass,
-  meterTrackClass,
-  meterValueClass,
   useListQuery,
   versionChipClass,
 } from '@/components/list';
-import { COMPONENT_SOURCE_LABEL, SCHEMA_SOURCE_LABEL, componentColumns } from '../constants';
+import { hasAuth } from '@/router/utils/auth';
+import {
+  COMPONENT_SOURCE_LABEL,
+  SCHEMA_SOURCE_EMPTY_HINT,
+  SCHEMA_SOURCE_HINT,
+  SCHEMA_SOURCE_LABEL,
+  SCHEMA_SOURCE_TAG,
+  componentColumns,
+} from '../constants';
 import ComponentDetailDialog from './detail';
 
 const SOURCE_OPTIONS = Object.entries(COMPONENT_SOURCE_LABEL).map(([value, label]) => ({ value, label }));
@@ -38,16 +45,15 @@ const SOURCE_DOT: Record<string, string> = {
   composite: 'bg-warning',
 };
 
-/** 置信度刻度条按档着色：高置信一眼看出可信，低置信提醒需要复核 */
-function confidenceFillClass(confidence: number): string {
-  if (confidence >= 0.8) return 'bg-success';
-  if (confidence >= 0.5) return 'bg-primary';
-  return 'bg-warning';
+/** 1200 = 未同步到任何组件（free-page 不可达 / 组件未发布），文案要指到排查方向 */
+function syncErrorCode(error: unknown): unknown {
+  return (error as { response?: { data?: { code?: unknown } } } | undefined)?.response?.data?.code;
 }
 
 export default defineComponent({
   name: 'KnowledgeComponents',
   setup() {
+    const canSync = hasAuth('knowledge:ops:manage');
     const syncing = ref(false);
     const detailVisible = ref(false);
     const detailType = ref('');
@@ -70,11 +76,13 @@ export default defineComponent({
       try {
         const result = await syncComponentsApi();
         ElMessage.success(
-          `同步完成：拉取 ${result.fetched}，新增 ${result.created}，更新 ${result.updated}，跳过 ${result.skipped}`,
+          `同步完成：拉取 ${result.fetched}，新增 ${result.created}，更新 ${result.updated}，跳过 ${result.skipped}，含契约 ${result.withContract}`,
         );
         componentList.search();
-      } catch {
-        /* free-page 不可达等业务错误已由提示拦截器展示 */
+      } catch (error) {
+        if (syncErrorCode(error) === 1200) {
+          ElMessage.warning('未同步到任何组件，请确认 free-page 已启动且组件已发布');
+        }
       } finally {
         syncing.value = false;
       }
@@ -83,7 +91,7 @@ export default defineComponent({
     return () => (
       <ListPage
         title="组件能力"
-        description="组件契约清单，列表不含明细，打开详情时按需拉取"
+        description="free-page 组件注册表的物化副本：发布组件后需要手动同步才会更新；列表不含契约明细，打开详情时按需拉取"
         icon={Blocks}
         count={componentList.pagination.total}
         countLabel="个组件"
@@ -135,51 +143,67 @@ export default defineComponent({
           ),
           semanticDesc: ({ row }: any) => <ClampText value={row.semanticDesc} />,
           schemaVersion: ({ row }: any) => {
-            const confidence = typeof row.confidence === 'number' ? Math.min(1, Math.max(0, row.confidence)) : null;
+            const source = row.schemaSource as string | null;
             return (
-              <span class="flex flex-col items-start gap-1.5">
-                <span class="flex flex-wrap items-center gap-1">
-                  {row.schemaVersion ? (
-                    <span class={versionChipClass}>v{row.schemaVersion}</span>
-                  ) : (
-                    <MutedText value="无契约版本" />
-                  )}
-                  {row.schemaSource ? (
-                    <ElTag size="small" type={row.schemaSource === 'derived' ? 'warning' : 'success'}>
-                      {SCHEMA_SOURCE_LABEL[row.schemaSource] || row.schemaSource}
-                    </ElTag>
-                  ) : null}
-                </span>
-                {confidence !== null ? (
-                  <span class={meterRowClass} title={`置信度 ${confidence.toFixed(2)}`}>
-                    <span class={meterTrackClass}>
-                      <span
-                        class={[meterFillClass, confidenceFillClass(confidence)]}
-                        style={{ width: `${Math.round(confidence * 100)}%` }}
-                      />
-                    </span>
-                    <span class={meterValueClass}>置信度 {confidence.toFixed(2)}</span>
-                  </span>
-                ) : null}
-              </span>
+              <div class="flex flex-wrap items-center gap-1">
+                {row.schemaVersion ? (
+                  <span class={versionChipClass}>v{row.schemaVersion}</span>
+                ) : (
+                  <MutedText value="无契约版本" />
+                )}
+                <ElTooltip content={source ? SCHEMA_SOURCE_HINT[source] : SCHEMA_SOURCE_EMPTY_HINT} placement="top">
+                  <ElTag size="small" type={source ? SCHEMA_SOURCE_TAG[source] || 'info' : 'info'}>
+                    {source ? SCHEMA_SOURCE_LABEL[source] || source : '无契约'}
+                  </ElTag>
+                </ElTooltip>
+              </div>
             );
           },
           syncedAt: ({ row }: any) => <DateTimeText value={row.syncedAt} />,
           action: ({ row }: any) => (
             <RowActions actions={[{ key: 'detail', label: '详情', onClick: () => openDetail(row) }]} />
           ),
+          empty: () => (
+            <EmptyState
+              description="组件能力目录为空"
+              hint="这里是 free-page 组件注册表的物化副本，需要主动同步才会出现数据。"
+            >
+              {{
+                action: () =>
+                  canSync ? (
+                    <Button loading={syncing.value} onClick={handleSync}>
+                      同步组件能力
+                    </Button>
+                  ) : (
+                    <span class={mutedClass}>同步需要 knowledge:ops:manage 权限</span>
+                  ),
+              }}
+            </EmptyState>
+          ),
         }}
       >
         {{
+          badge: () => (
+            <>
+              <ElTag size="small" type="info">
+                内部
+              </ElTag>
+              <span class={countChipClass}>
+                共 <span class={countChipValueClass}>{componentList.pagination.total}</span> 个组件
+              </span>
+            </>
+          ),
           actions: () => (
             <>
               <Button loading={componentList.loading.value} onClick={componentList.load}>
                 <RefreshCw />
                 刷新
               </Button>
-              <Button type="primary" loading={syncing.value} onClick={handleSync}>
-                同步组件能力
-              </Button>
+              {canSync ? (
+                <Button type="primary" loading={syncing.value} onClick={handleSync}>
+                  同步组件能力
+                </Button>
+              ) : null}
             </>
           ),
           default: () => <ComponentDetailDialog v-model={detailVisible.value} componentType={detailType.value} />,

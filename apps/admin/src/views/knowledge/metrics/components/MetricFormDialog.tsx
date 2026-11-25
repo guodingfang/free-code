@@ -1,6 +1,7 @@
 import { computed, defineComponent, reactive, ref, watch } from 'vue';
 import type { PropType } from 'vue';
 import { ElInput, ElMessage, ElOption, ElSelect } from 'element-plus';
+import Dices from '~icons/lucide/dices';
 import type { ModuleItem } from '@free-code/types';
 import { Button, Dialog } from '@free-code/ui';
 import {
@@ -20,6 +21,7 @@ import Field from '../../components/Field';
 import { LazyCodeEditor } from '@/components/code/lazyCodeEditor';
 import CalcModePicker from './CalcModePicker';
 import DataSourceBindDialog from './DataSourceBindDialog';
+import { METRIC_CODE_PATTERN, createRandomMetricCode } from '../metricCode';
 
 export default defineComponent({
   name: 'MetricFormDialog',
@@ -109,7 +111,7 @@ export default defineComponent({
         ElMessage.warning('请填写指标编码');
         return false;
       }
-      if (!/^[A-Z0-9_-]{1,64}$/.test(form.code.trim().toUpperCase())) {
+      if (!METRIC_CODE_PATTERN.test(form.code.trim().toUpperCase())) {
         ElMessage.warning('指标编码只能包含 A-Z、0-9、_、-，长度 1–64');
         return false;
       }
@@ -226,15 +228,32 @@ export default defineComponent({
                   required
                   hint={isEdit.value ? '编码创建后不可修改' : 'A-Z、0-9、_、-，长度 1–64'}
                 >
-                  <ElInput
-                    v-model={form.code}
-                    disabled={isEdit.value}
-                    maxlength={64}
-                    placeholder="如 M001"
-                    onInput={(value: string) => {
-                      form.code = value.toUpperCase();
-                    }}
-                  />
+                  {{
+                    extra: () =>
+                      isEdit.value ? null : (
+                        <Button
+                          link
+                          size="small"
+                          onClick={() => {
+                            form.code = createRandomMetricCode();
+                          }}
+                        >
+                          <Dices class="size-3.5" />
+                          随机生成
+                        </Button>
+                      ),
+                    default: () => (
+                      <ElInput
+                        v-model={form.code}
+                        disabled={isEdit.value}
+                        maxlength={64}
+                        placeholder="如 M001"
+                        onInput={(value: string) => {
+                          form.code = value.toUpperCase();
+                        }}
+                      />
+                    ),
+                  }}
                 </Field>
                 <Field label="指标名称" required>
                   <ElInput v-model={form.name} maxlength={100} placeholder="如 中长期贷款余额" />

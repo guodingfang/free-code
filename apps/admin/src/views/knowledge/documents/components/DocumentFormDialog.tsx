@@ -4,13 +4,13 @@ import { ElInput, ElMessage, ElOption, ElSelect } from 'element-plus';
 import type { ModuleItem } from '@free-code/types';
 import { Button, Dialog } from '@free-code/ui';
 import {
-  importDocumentApi,
   updateDocumentApi,
   type DocumentItem,
   type KnowledgeDocType,
   type KnowledgeSensitivity,
   type KnowledgeStatus,
 } from '@/api';
+import { submitKnowledgeTask } from '../../submitTask';
 import { DOC_TYPE_LABEL, SENSITIVITY_LABEL, STATUS_OPTIONS } from '../../constants';
 import { dividerClass, fieldHintClass, formGridClass, mutedClass } from '../../styles';
 import Field from '../../components/Field';
@@ -35,8 +35,6 @@ export default defineComponent({
     modelValue: { type: Boolean, default: false },
     mode: { type: String as PropType<DocumentFormMode>, default: 'create' },
     document: { type: Object as PropType<DocumentFormSource | null>, default: null },
-    /** 追加版本时用来判断后端是否因内容未变而返回旧版本 */
-    currentVersion: { type: Number, default: 0 },
     modules: { type: Array as PropType<ModuleItem[]>, default: () => [] },
     tagOptions: { type: Array as PropType<string[]>, default: () => [] },
   },
@@ -138,23 +136,22 @@ export default defineComponent({
           });
           ElMessage.success('已保存');
         } else {
-          const result = await importDocumentApi({
-            title: form.title.trim(),
-            ...(form.moduleId ? { moduleId: form.moduleId } : {}),
-            docType: form.docType,
-            tags,
-            sensitivity: form.sensitivity,
-            contentMd: form.contentMd,
-            ...(isAppend.value && props.document ? { documentId: props.document.id } : {}),
-          });
-          if (isAppend.value && (result.unchanged || result.version === props.currentVersion)) {
-            // 正文与历史版本一致时后端复用旧版本，不会生成 v+1
-            ElMessage.info(`内容未变化，仍为 v${result.version}`);
-          } else if (result.ingestStatus === 'failed') {
-            ElMessage.warning(`已保存 v${result.version}，但切块失败：${result.errorMessage || '未知原因'}`);
-          } else {
-            ElMessage.success(`已保存 v${result.version}，切块 ${result.chunkCount} 个`);
-          }
+          // 导入 / 追加都改成队列任务：切片与向量化由执行器完成，页面只能拿到任务号
+          await submitKnowledgeTask(
+            {
+              taskType: 'document_import',
+              ...(isAppend.value && props.document ? { bizId: props.document.id } : {}),
+              payload: {
+                title: form.title.trim(),
+                contentMd: form.contentMd,
+                docType: form.docType,
+                sensitivity: form.sensitivity,
+                tags,
+                ...(form.moduleId ? { moduleId: form.moduleId } : {}),
+              },
+            },
+            { successText: isAppend.value ? '已提交版本导入任务' : '已提交文档导入任务' },
+          );
         }
         emit('saved');
         emit('update:modelValue', false);

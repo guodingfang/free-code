@@ -14,6 +14,8 @@ export type AgentRunSessions = Record<string, AgentRunSession>;
 export interface UseAgentRunsOptions {
   /** 任一会话到达终态时回调（补回复气泡、刷新列表、提示不在场的那一轮） */
   onSettled?: (conversationId: string, phase: AgentPhase) => void;
+  /** 参考图失效：面板清缩略图并提示重传 */
+  onImagesExpired?: () => void;
 }
 
 export function useAgentRuns(options: UseAgentRunsOptions = {}) {
@@ -37,6 +39,7 @@ export function useAgentRuns(options: UseAgentRunsOptions = {}) {
     const session = scope.run(() =>
       createAgentRunSession({
         onSettled: (phase) => options.onSettled?.(conversationId, phase),
+        ...(options.onImagesExpired ? { onImagesExpired: options.onImagesExpired } : {}),
       }),
     ) as AgentRunSession;
     scopes.set(conversationId, scope);

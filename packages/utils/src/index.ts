@@ -21,6 +21,8 @@ export {
 } from './authRefresh';
 export type { AuthExpiredDetail, AuthExpiredHandler, AuthExpiredReason } from './authRefresh';
 export { readTicketFromHash, takeTicketFromHash, clearTicketFromHash, openWithTicket } from './authTicket';
+export { BlobFetchError, fetchAuthenticatedBlob, resolveApiUrl, revokeBlobUrl } from './authenticatedBlob';
+export type { AuthenticatedBlobResult } from './authenticatedBlob';
 export { hexToRgb, rgbToHex, getDarkColor, getLightColor, mixColor } from './color';
 export { createId } from './createId';
 export { parseStyle } from './parseStyle';

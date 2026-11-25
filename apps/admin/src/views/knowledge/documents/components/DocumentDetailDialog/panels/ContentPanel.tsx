@@ -12,7 +12,7 @@ import {
 } from '../../../../styles';
 
 /** 原文预览与正文编辑器共用 md-editor 异步 chunk，只在「原文」分区渲染时加载 */
-const MarkdownBodyPreview = defineAsyncComponent(() => import('../../MarkdownBodyPreview'));
+const MarkdownPreview = defineAsyncComponent(() => import('../../../../components/MarkdownPreview'));
 
 export default defineComponent({
   name: 'DocumentContentPanel',
@@ -55,7 +55,7 @@ export default defineComponent({
         <div v-loading={props.loading}>
           {props.text ? (
             props.view === 'preview' ? (
-              <MarkdownBodyPreview modelValue={props.text} />
+              <MarkdownPreview modelValue={props.text} />
             ) : (
               <pre class={[detailPreClass, 'max-h-none!']}>{props.text}</pre>
             )
