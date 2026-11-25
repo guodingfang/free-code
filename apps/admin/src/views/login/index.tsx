@@ -6,6 +6,7 @@ import Lock from '~icons/lucide/lock';
 import { useUserStore } from '@free-code/store';
 import { Button } from '@free-code/ui';
 import { usePermissionStoreHook } from '@/store/modules/permission';
+import { markUserInfoFetched } from '@/utils/auth';
 
 export default defineComponent({
   name: 'Login',
@@ -25,6 +26,7 @@ export default defineComponent({
       loading.value = true;
       try {
         await userStore.login(form.value.username, form.value.password);
+        markUserInfoFetched();
         // 登录后按最新 permissions 重建菜单（静态路由 + 菜单管理记录）
         await usePermissionStoreHook().refreshMenus();
         const redirect = (route.query.redirect as string) || '/admin/dashboard';

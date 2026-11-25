@@ -2,7 +2,8 @@ import axios from 'axios';
 import type { App } from 'vue';
 
 let config: object = {};
-const { VITE_PUBLIC_PATH } = import.meta.env;
+/** 静态资源前缀：漏配时按根路径拼，否则会请求 `undefinedplatform-config.json` 导致首屏挂起 */
+const PUBLIC_PATH = import.meta.env.VITE_PUBLIC_PATH || '/';
 
 const setConfig = (nextConfig?: unknown) => {
   config = Object.assign(config, nextConfig);
@@ -31,7 +32,7 @@ export const getPlatformConfig = async (app: App): Promise<undefined> => {
   app.config.globalProperties.$config = getConfig();
   return axios({
     method: 'get',
-    url: `${VITE_PUBLIC_PATH}platform-config.json`,
+    url: `${PUBLIC_PATH}platform-config.json`,
   })
     .then(({ data: config }) => {
       let $config = app.config.globalProperties.$config;

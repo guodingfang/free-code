@@ -107,6 +107,7 @@ export default defineComponent({
                         schema={state.schemaData.value}
                         loading={state.detailLoading.value}
                         isSystemLike={state.isSystemLike.value}
+                        componentId={props.component?.id || ''}
                       />
                     ) : (
                       <BasicPanel form={state.form} />

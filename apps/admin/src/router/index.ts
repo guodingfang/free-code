@@ -7,6 +7,7 @@ import { usePermissionStoreHook } from '@/store/modules/permission';
 import { store } from '@/store';
 import { useUserStore } from '@free-code/store';
 import { isUrl, openLink, cloneDeep, isAllEmpty } from '@pureadmin/utils';
+import { isUserInfoStale, markUserInfoFetched } from '@/utils/auth';
 import { ascending, getHistoryMode, handleAliveRoute, formatTwoStageRoutes, formatFlatteningRoutes } from './utils';
 import { type Router, type RouteRecordRaw, type RouteComponent, createRouter } from 'vue-router';
 
@@ -105,10 +106,21 @@ router.beforeEach(async (to: ToRouteType, _from, next) => {
     if (!userStore.userInfo) {
       try {
         await userStore.fetchUserInfo();
+        markUserInfoFetched();
         await usePermissionStoreHook().refreshMenus();
       } catch {
         next({ path: '/login', query: { redirect: to.fullPath } });
         return;
+      }
+    } else if (isUserInfoStale()) {
+      // 后端权限缓存 2h、只在登录 / `/auth/user` 时刷新：挂机久了按钮会误报 1003，
+      // 这里按 30min 静默重拉一次，失败不拦导航（真正的失效由 1002 / 1003 收尾）
+      try {
+        await userStore.fetchUserInfo();
+        markUserInfoFetched();
+        await usePermissionStoreHook().refreshMenus();
+      } catch {
+        /* 传输层错误已提示；继续导航，后续请求命中 1002 / 1003 时再收尾 */
       }
     }
     // 菜单权限校验：meta.menuCode 无权限 → 403

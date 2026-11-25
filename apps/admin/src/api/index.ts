@@ -2,6 +2,7 @@
 export * from './modules/auth';
 export * from './modules/ai';
 export * from './modules/aiEval';
+export * from './modules/aiQuality';
 export * from './modules/component';
 export * from './modules/dashboard';
 export * from './modules/dataSource';

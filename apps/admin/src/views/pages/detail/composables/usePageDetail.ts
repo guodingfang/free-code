@@ -292,10 +292,11 @@ export function usePageDetail(pageId: string) {
     }),
   );
 
-  /** undefined = 跟随模块，[] = 显式不使用；空状态文案区分这两种语义 */
+  /** null / 缺省 = 跟随模块，[] = 显式不使用；空状态文案区分这两种语义 */
   const styleSetHint = computed(() => {
-    if (schema.value?.styleSetIds === undefined) return STYLE_SET_FOLLOW_MODULE_HINT;
-    return schema.value.styleSetIds.length ? '' : STYLE_SET_NONE_HINT;
+    const ids = schema.value?.styleSetIds;
+    if (!Array.isArray(ids)) return STYLE_SET_FOLLOW_MODULE_HINT;
+    return ids.length ? '' : STYLE_SET_NONE_HINT;
   });
 
   const structureRows = computed(() => {

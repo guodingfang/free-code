@@ -12,6 +12,7 @@ export * from './env';
 export * from './microApp';
 export * from './pageEnv';
 export * from './runtimeSort';
+export * from './knowledge';
 export interface IDragTarget {
   icon?: string;
   name: string;
@@ -800,8 +801,11 @@ export interface PageSchema {
   variables?: PageVariable[];
   /** 页面字典随页面 JSON 保存；缺省当空数组，引用模式（无 items）运行时按来源模块拉取 */
   dicts?: PageDictRef[];
-  /** 页面级样式集；undefined 跟随模块，[] 表示不使用 */
-  styleSetIds?: string[];
+  /**
+   * 页面级样式集三态：`null` / 缺省跟随模块，`[]` 不使用，数组覆盖。
+   * 保存必须发 `null`（后端「缺省 = 保留旧值」，缺省表达不了「切回跟随模块」）。
+   */
+  styleSetIds?: string[] | null;
   elements: ComItemType[];
   elementsMap: Record<string, ComponentEntryType>;
   /** 独立弹框 / 抽屉层；缺省视为没有 */
@@ -861,6 +865,8 @@ export interface LogItem {
   targetType: string;
   targetId: string;
   detail?: string;
+  /** 后端 LogVO 必带，历史数据可能缺失 */
+  ip?: string;
   createdAt: string;
 }
 

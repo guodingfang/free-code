@@ -1,22 +1,17 @@
 import { type RouterHistory, createWebHistory, createWebHashHistory } from 'vue-router';
 
-function getHistoryMode(routerHistory): RouterHistory {
-  const historyMode = routerHistory.split(',');
-  const leftMode = historyMode[0];
-  const rightMode = historyMode[1];
-  if (historyMode.length === 1) {
-    if (leftMode === 'hash') {
-      return createWebHashHistory('');
-    } else if (leftMode === 'h5') {
-      return createWebHistory('');
-    }
-  } else if (historyMode.length === 2) {
-    if (leftMode === 'hash') {
-      return createWebHashHistory(rightMode);
-    } else if (leftMode === 'h5') {
-      return createWebHistory(rightMode);
-    }
+/**
+ * 缺省 h5：`VITE_ROUTER_HISTORY` 漏配时返回 undefined 会让 createRouter 直接抛错、首屏白屏。
+ */
+function getHistoryMode(routerHistory?: string): RouterHistory {
+  const [leftMode, rightMode] = (routerHistory || 'h5').split(',');
+  if (leftMode === 'hash') {
+    return rightMode ? createWebHashHistory(rightMode) : createWebHashHistory('');
   }
+  if (leftMode === 'h5') {
+    return rightMode ? createWebHistory(rightMode) : createWebHistory('');
+  }
+  return createWebHistory('');
 }
 
 export { getHistoryMode };

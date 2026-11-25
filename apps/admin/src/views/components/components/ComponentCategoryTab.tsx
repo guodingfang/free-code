@@ -1,6 +1,7 @@
 import { defineComponent } from 'vue';
 import type { Component } from 'vue';
 import Boxes from '~icons/lucide/boxes';
+import Layers from '~icons/lucide/layers';
 import Pencil from '~icons/lucide/pencil';
 import Power from '~icons/lucide/power';
 import PowerOff from '~icons/lucide/power-off';
@@ -28,6 +29,7 @@ import { componentColumns, componentStatusOptions } from '../tableColumns';
 import { childTypesSummary, resolveComponentIcon } from '../utils';
 import ComponentFormDialog from './ComponentFormDialog';
 import ChildTypesDialog from './ChildTypesDialog';
+import { openCompositeEditor } from '@/utils/open';
 
 const STATUS_ACTION_ICONS: Record<string, any> = {
   enable: Power,
@@ -137,6 +139,16 @@ function createComponentCategoryTab(category: ComponentCategory) {
                             <RowActions
                               actions={[
                                 { key: 'edit', label: '编辑', icon: Pencil, onClick: () => components.openEdit(row) },
+                                ...(category === 'composite'
+                                  ? [
+                                      {
+                                        key: 'content',
+                                        label: '编辑内容',
+                                        icon: Layers,
+                                        onClick: () => openCompositeEditor(row.id),
+                                      },
+                                    ]
+                                  : []),
                                 ...components.statusActions(row).map((item) => ({
                                   key: item.key,
                                   label: item.label,
