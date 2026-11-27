@@ -6,9 +6,11 @@ import Info from '~icons/lucide/info';
 import RefreshCw from '~icons/lucide/refresh-cw';
 import Gauge from '~icons/lucide/gauge';
 import {
+  getGrowthSummaryApi,
   getQualityOverviewApi,
   getRegressionLatestApi,
   type AiEvalApi,
+  type GrowthSummary,
   type HealthLevel,
   type QualityOverview,
 } from '@/api';
@@ -50,6 +52,15 @@ export default defineComponent({
      * breaking / driftCases / gatePassed —— 那几个字段随结构漂移一起废弃了。
      */
     const regression = ref<AiEvalApi.RegressionLatest | null>(null);
+    /**
+     * 采用率/覆盖率单独取近 1 天。
+     *
+     * 埋点 2026-11-27 才上线，长窗口的被 `successCount` 里的历史样本稀释：
+     * 同一份数据 days=1 是 87.5%、days=7 是 2.7%。覆盖率衡量「埋点现在跑得怎么样」，
+     * 只有短窗口有信息量；放在 7/30 天上会让用户以为埋点没接上。
+     * 整张卡共用同一窗口，`adoptedRate × reportingCoverage` 的派生关系才成立。
+     */
+    const adoptionDaily = ref<GrowthSummary | null>(null);
     const loading = ref(false);
     /** 最近一次「人工触发评测」的结果提示，用于解释 reused=true */
     const loadingTip = ref('');
@@ -59,12 +70,14 @@ export default defineComponent({
     const load = async () => {
       loading.value = true;
       try {
-        const [overviewResult, regressionResult] = await Promise.allSettled([
+        const [overviewResult, regressionResult, adoptionResult] = await Promise.allSettled([
           getQualityOverviewApi(days.value),
           getRegressionLatestApi(1),
+          getGrowthSummaryApi(1),
         ]);
         overview.value = overviewResult.status === 'fulfilled' ? overviewResult.value : null;
         regression.value = regressionResult.status === 'fulfilled' ? regressionResult.value : null;
+        adoptionDaily.value = adoptionResult.status === 'fulfilled' ? adoptionResult.value : null;
       } finally {
         loading.value = false;
         loadingTip.value = '';
@@ -79,23 +92,19 @@ export default defineComponent({
     const evalInfo = computed(() => overview.value?.eval ?? null);
     const pending = computed(() => overview.value?.pending ?? null);
 
-    const adoptionCollected = computed(() => (growth.value?.adoption.reported ?? 0) > 0);
-    /**
-     * 上报覆盖率低时，采用率只代表很小的样本。
-     *
-     * 后端 2026-11-27 把 adoptedRate 的分母从「总生成数」改成「已上报数」，
-     * 于是一天只有 7 次上报时也会显示 100% —— 不标出覆盖率就是误导。
-     */
-    const adoptionCoverage = computed(() => growth.value?.adoption.reportingCoverage ?? null);
+    /** 近 24 小时的 adoption；拿不到时回退当前窗口，至少能显示个数 */
+    const adoption = computed(() => adoptionDaily.value?.adoption ?? growth.value?.adoption ?? null);
+    const adoptionCollected = computed(() => (adoption.value?.reported ?? 0) > 0);
+    const adoptionCoverage = computed(() => adoption.value?.reportingCoverage ?? null);
     const adoptionThin = computed(() => adoptionCoverage.value != null && adoptionCoverage.value < 0.1);
     /**
      * 「全部成功生成中的采用占比」= adoptedRate × reportingCoverage。
      *
      * 后端明确：口径只有一个（adoptedRate，分母 reported），这个派生值**不是**另一个口径，
-     * 所以不能也叫「采用率」，文案必须写全。
+     * 所以不能也叫「采用率」，文案必须写全。两个因子必须来自同一窗口，否则乘出来无意义。
      */
     const adoptionShare = computed(() => {
-      const ad = growth.value?.adoption;
+      const ad = adoption.value;
       if (!ad || ad.adoptedRate == null || ad.reportingCoverage == null) return null;
       return ad.adoptedRate * ad.reportingCoverage;
     });
@@ -127,16 +136,16 @@ export default defineComponent({
         },
         {
           key: 'adoption',
-          label: '采用率',
-          value: adoptionCollected.value ? `${toPercent(item.adoption.adoptedRate ?? 0)}` : '未采集',
+          label: '采用率（近 24 小时）',
+          value: adoptionCollected.value ? `${toPercent(adoption.value?.adoptedRate ?? 0)}` : '未采集',
           unit: adoptionCollected.value ? '%' : '',
           // 分母是「已上报数」而不是总生成数：样本少时 100% 会被误读，必须标出来源。
           // 覆盖率可能为 null（reported=0 时后端统一返回 null），此时不编造 0%。
           hint: !adoptionCollected.value
             ? '还没接埋点，不是 0%'
             : adoptionThin.value
-              ? `仅 ${item.adoption.reported} 次上报 · 全部生成中占 ${toPercent(adoptionShare.value ?? 0)}%`
-              : `基于 ${item.adoption.reported} 次上报`,
+              ? `仅 ${adoption.value?.reported ?? 0} 次上报 · 全部生成中占 ${toPercent(adoptionShare.value ?? 0)}%`
+              : `基于 ${adoption.value?.reported ?? 0} 次上报 · 覆盖 ${toPercent(adoptionCoverage.value ?? 0)}% 的成功生成`,
           tone: adoptionThin.value ? ('warn' as const) : undefined,
         },
       ];
