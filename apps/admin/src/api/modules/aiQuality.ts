@@ -79,7 +79,10 @@ export interface GrowthAdoption {
   /** 已上报样本里的采纳比例（分母是 `reported`，不是总生成数） */
   adoptedRate: number | null;
   asIsRate: number | null;
-  /** 上报覆盖率 = reported / sampleCount；低时说明「采用率」只基于少量样本 */
+  /**
+   * 上报覆盖率 = `reported / successCount`（分母是**成功生成数**，失败/取消的没有产物可应用）。
+   * 实测：sample=8 / success=7 / reported=6 → 0.8571（6/7，不是 6/8）。
+   */
   reportingCoverage: number | null;
 }
 

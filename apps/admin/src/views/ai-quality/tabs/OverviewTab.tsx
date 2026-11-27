@@ -121,7 +121,7 @@ export default defineComponent({
           unit: adoptionCollected.value ? '%' : '',
           // 分母是「已上报数」而不是总生成数：必须带上覆盖率，否则 100% 会被误读
           hint: adoptionCollected.value
-            ? `基于 ${item.adoption.reported} 次上报，覆盖 ${toPercent(item.adoption.reportingCoverage ?? 0)}% 的生成`
+            ? `基于 ${item.adoption.reported} 次上报，覆盖 ${toPercent(item.adoption.reportingCoverage ?? 0)}% 的成功生成`
             : '还没接埋点，不是 0%',
           tone: adoptionThin.value ? ('warn' as const) : undefined,
         },
