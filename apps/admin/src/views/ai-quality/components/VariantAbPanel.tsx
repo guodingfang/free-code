@@ -3,14 +3,19 @@ import { ElMessage, ElMessageBox } from 'element-plus';
 import CircleAlert from '~icons/lucide/circle-alert';
 import FlaskConical from '~icons/lucide/flask-conical';
 import { Button } from '@free-code/ui';
-import { getActiveCaseSetApi, getEvalTaskApi, startEvalRunApi, type EvalTask } from '@/api';
+import {
+  getActiveCaseSetApi,
+  getEvalCostEstimateApi,
+  getEvalTaskApi,
+  startEvalRunApi,
+  type EvalCostEstimate,
+  type EvalTask,
+} from '@/api';
 import { cn } from '@/utils/cn';
 import { stageTextCoversCase } from '../taskLabel';
 
 /** A/B 至少 5 条用例：少于 5 条时两臂差异只反映模型随机性 */
 const AB_MIN_CASES = 5;
-/** 单次生成的 token 估算（与后端 estimate 同口径） */
-const TOKENS_PER_GENERATION = 18_000;
 const POLL_RUNNING_MS = 5000;
 /** 没有 runner 领取时降到 15 秒 */
 const POLL_QUEUED_MS = 15_000;
@@ -110,15 +115,28 @@ export default defineComponent({
         ElMessage.warning(blockedReason.value);
         return;
       }
-      const count = caseCount.value;
-      // estimate 接口不接受 mode=ab（实测仍按 struct 口径返回），成本按「用例数 × 两臂」自算
-      const generations = count * 2;
+      /*
+       * 成本一律问后端：`mode=ab` 现在返回两臂口径（generations 已含 ×2），
+       * 前端不要再自己乘「用例数 × 2」，否则接口一改口径就会对不上。
+       */
+      let estimate: EvalCostEstimate | null;
+      try {
+        estimate = await getEvalCostEstimateApi({ repeat: 1, mode: 'ab' });
+      } catch {
+        // 拿不到成本就不发起：不知道要烧多少 token 时不该让人点下去
+        estimate = null;
+      }
+      if (!estimate) {
+        ElMessage.warning('成本预告获取失败，请稍后重试');
+        return;
+      }
+      const perArm = Math.max(1, Math.round(estimate.generations / (estimate.arms || 2)));
       try {
         await ElMessageBox.confirm(
           `会把变体跑两臂对比：\n` +
-            `· 基线臂：变体不注入，${count} 次生成\n` +
-            `· 候选臂：变体注入，${count} 次生成\n` +
-            `共约 ${generations} 次生成、${generations} 分钟、约 ${generations * TOKENS_PER_GENERATION} tokens。\n` +
+            `· 基线臂：变体不注入，约 ${perArm} 次生成\n` +
+            `· 候选臂：变体注入，约 ${perArm} 次生成\n` +
+            `共约 ${estimate.generations} 次生成、${estimate.minutes} 分钟、约 ${Math.round(estimate.tokens / 1000)} 千 tokens（±50%）。\n` +
             `跑完按阈值自动裁决（采纳 / 淘汰），期间不能发起其它评测。`,
           '发起变体 A/B',
           { type: 'warning', confirmButtonText: '开始', cancelButtonText: '取消' },

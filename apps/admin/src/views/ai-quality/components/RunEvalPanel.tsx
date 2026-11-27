@@ -131,7 +131,8 @@ export default defineComponent({
       estimating.value = true;
       let estimate: EvalCostEstimate | null;
       try {
-        estimate = await getEvalCostEstimateApi(1);
+        // 带上 mode：full 模式 needsBrowser 为 true，ab 模式 generations 已含两臂
+        estimate = await getEvalCostEstimateApi({ repeat: 1, mode });
       } catch {
         // 成本预告失败就不发起：宁可让人重试，也不要在不知道花多少 token 的情况下开跑
         estimate = null;
@@ -139,9 +140,14 @@ export default defineComponent({
         estimating.value = false;
       }
       if (!estimate) return;
-      // tokens 是估算值（18k × 条数），误差按 ±50% 看，不要写成精确数
+      // tokens 是估算值（18k × 次数），误差按 ±50% 看，不要写成精确数
       const costLine = `将生成 ${estimate.generations} 次页面，约 ${estimate.minutes} 分钟、约 ${Math.round(estimate.tokens / 1000)} 千 tokens（±50%）。`;
-      const modeLine = mode === 'full' ? '浏览器烟测需要 runner 所在机器有 Chrome。' : '结构模式不需要浏览器。';
+      // needsBrowser 与 note 都由后端给，不自己按 mode 猜文案
+      const modeLine = estimate.note
+        ? `${estimate.note}。`
+        : estimate.needsBrowser
+          ? '浏览器烟测需要 runner 所在机器有 Chrome。'
+          : '结构模式不需要浏览器。';
       try {
         await ElMessageBox.confirm(
           `${costLine}${modeLine}\n期间不能重复发起（同一时刻只允许一个评测任务）。`,

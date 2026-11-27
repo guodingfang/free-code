@@ -379,13 +379,18 @@ const TASK_STAGES: EvalTaskStage[] = [
 ];
 
 export interface EvalCostEstimate {
+  /** 总生成次数；`mode=ab` 时已含两臂（= 用例数 × 2 × repeat） */
   generations: number;
-  /** ⚠️ 后端返回字符串（如 "11"），这里已转成 number */
+  /** 预计分钟数。2026-11-27 起后端返回数字（早期是字符串，归一仍兼容） */
   minutes: number;
-  /** 估算值（18_000 × 条数），误差按 ±50% 看，不要当精确数展示 */
+  /** 估算值（18_000 × 次数），误差按 ±50% 看，不要当精确数展示 */
   tokens: number;
   mode: EvalRunMode;
   needsBrowser: boolean;
+  /** 两臂模式（`mode=ab`）为 2，其余为 1 或缺失 */
+  arms: number;
+  /** 后端给的说明文案（如 A/B 两臂的解释），可直接展示 */
+  note: string;
 }
 
 export interface EvalTask {
@@ -471,9 +476,20 @@ export function toEvalTask(raw: unknown): EvalTask | null {
   };
 }
 
-export async function getEvalCostEstimateApi(repeat = 1): Promise<EvalCostEstimate | null> {
+/**
+ * 成本预告。
+ *
+ * **必须传 `mode`**：`mode=ab` 返回的是两臂口径（`generations` 已含 ×2），
+ * 前端不要再自己乘。早期该接口忽略 mode、只按 struct 返回，所以有过一段自算逻辑。
+ */
+export async function getEvalCostEstimateApi(
+  options: { repeat?: number; mode?: EvalRunMode } = {},
+): Promise<EvalCostEstimate | null> {
   const raw = await requestClient.get<Record<string, unknown> | null>('/ai/eval/runs/estimate', {
-    params: { repeat },
+    params: {
+      repeat: options.repeat ?? 1,
+      ...(options.mode ? { mode: options.mode } : {}),
+    },
   });
   if (!raw) return null;
   return {
@@ -482,6 +498,8 @@ export async function getEvalCostEstimateApi(repeat = 1): Promise<EvalCostEstima
     tokens: toNumber(raw.tokens),
     mode: toRunMode(raw.mode),
     needsBrowser: raw.needsBrowser === true,
+    arms: toNumber(raw.arms) || 1,
+    note: toText(raw.note),
   };
 }
 
