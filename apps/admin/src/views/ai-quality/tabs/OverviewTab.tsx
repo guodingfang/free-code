@@ -80,6 +80,14 @@ export default defineComponent({
     const pending = computed(() => overview.value?.pending ?? null);
 
     const adoptionCollected = computed(() => (growth.value?.adoption.reported ?? 0) > 0);
+    /**
+     * 上报覆盖率低时，采用率只代表很小的样本。
+     *
+     * 后端 2026-11-27 把 adoptedRate 的分母从「总生成数」改成「已上报数」，
+     * 于是一天只有 7 次上报时也会显示 100% —— 不标出覆盖率就是误导。
+     */
+    const adoptionCoverage = computed(() => growth.value?.adoption.reportingCoverage ?? null);
+    const adoptionThin = computed(() => adoptionCoverage.value != null && adoptionCoverage.value < 0.1);
 
     const kpis = computed(() => {
       const item = growth.value;
@@ -111,7 +119,11 @@ export default defineComponent({
           label: '采用率',
           value: adoptionCollected.value ? `${toPercent(item.adoption.adoptedRate ?? 0)}` : '未采集',
           unit: adoptionCollected.value ? '%' : '',
-          hint: adoptionCollected.value ? 'AI 结果被真正采用的比例' : '还没接埋点，不是 0%',
+          // 分母是「已上报数」而不是总生成数：必须带上覆盖率，否则 100% 会被误读
+          hint: adoptionCollected.value
+            ? `基于 ${item.adoption.reported} 次上报，覆盖 ${toPercent(item.adoption.reportingCoverage ?? 0)}% 的生成`
+            : '还没接埋点，不是 0%',
+          tone: adoptionThin.value ? ('warn' as const) : undefined,
         },
       ];
     });
@@ -201,7 +213,14 @@ export default defineComponent({
                           {item.label}
                         </span>
                         <div class="flex items-baseline gap-1">
-                          <span class={cn(kpiStripValueClass, 'text-foreground-emphasis')}>{item.value}</span>
+                          <span
+                            class={cn(
+                              kpiStripValueClass,
+                              item.tone === 'warn' ? 'text-warning' : 'text-foreground-emphasis',
+                            )}
+                          >
+                            {item.value}
+                          </span>
                           {item.unit ? (
                             <span class="text-[11.5px] leading-4 text-foreground-secondary">{item.unit}</span>
                           ) : null}

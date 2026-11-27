@@ -64,15 +64,23 @@ export interface GrowthOutcomes {
   cancelled: number;
 }
 
-/** 采用率：`reported === 0` 表示「还没接埋点」，不是「没人用」 */
+/**
+ * 采用率：`reported === 0` 表示「还没接埋点」，不是「没人用」。
+ *
+ * ⚠️ 2026-11-27 后端改了口径：`adoptedRate` / `asIsRate` 的分母从**总生成数**改成
+ * **已上报数**（`reported`）。所以「采用率 100%」可能只代表 7 次上报里有 7 次采纳，
+ * 而同期可能发生过 295 次生成 —— 必须配合 `reportingCoverage` 一起看。
+ */
 export interface GrowthAdoption {
   reported: number;
   asIsCount: number;
   editedCount: number;
   discardedCount: number;
-  /** 未采集时为 null，不要显示 0% */
+  /** 已上报样本里的采纳比例（分母是 `reported`，不是总生成数） */
   adoptedRate: number | null;
   asIsRate: number | null;
+  /** 上报覆盖率 = reported / sampleCount；低时说明「采用率」只基于少量样本 */
+  reportingCoverage: number | null;
 }
 
 /** 问题归因六桶：`counts` 恒存在；`evidence` 只含出现过的桶 */
@@ -174,6 +182,7 @@ function toAdoption(raw: unknown): GrowthAdoption {
     discardedCount: toNumber(source.discardedCount),
     adoptedRate: toNumberOrNull(source.adoptedRate),
     asIsRate: toNumberOrNull(source.asIsRate),
+    reportingCoverage: toNumberOrNull(source.reportingCoverage),
   };
 }
 

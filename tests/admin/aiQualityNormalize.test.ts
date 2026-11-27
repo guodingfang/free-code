@@ -194,3 +194,29 @@ describe('stage 契约（后端 2026-11-26 拆成 stage + stageText）', () => {
     expect(toEvalTask({ taskId: 't1', hint: '等待 runner' })?.hint).toBe('等待 runner');
   });
 });
+
+describe('adoption 口径（2026-11-27 后端口径变更）', () => {
+  it('保留 reportingCoverage：采用率的分母是「已上报数」，必须带覆盖率', () => {
+    const summary = toGrowthSummaryFrom({
+      sampleCount: 295,
+      adoption: {
+        reported: 7,
+        asIsCount: 0,
+        editedCount: 7,
+        discardedCount: 0,
+        adoptedRate: 1,
+        asIsRate: 0,
+        reportingCoverage: 0.0238,
+      },
+    });
+    expect(summary.adoption.reportingCoverage).toBe(0.0238);
+    expect(summary.adoption.reported).toBe(7);
+    // 100% 采纳但只覆盖 2.4% 的生成：这两个数必须能同时拿到
+    expect(summary.adoption.adoptedRate).toBe(1);
+  });
+
+  it('老后端没有 reportingCoverage 时为 null（不是 0）', () => {
+    const summary = toGrowthSummaryFrom({ adoption: { reported: 0, adoptedRate: null, asIsRate: null } });
+    expect(summary.adoption.reportingCoverage).toBeNull();
+  });
+});
