@@ -88,6 +88,17 @@ export default defineComponent({
      */
     const adoptionCoverage = computed(() => growth.value?.adoption.reportingCoverage ?? null);
     const adoptionThin = computed(() => adoptionCoverage.value != null && adoptionCoverage.value < 0.1);
+    /**
+     * 「全部成功生成中的采用占比」= adoptedRate × reportingCoverage。
+     *
+     * 后端明确：口径只有一个（adoptedRate，分母 reported），这个派生值**不是**另一个口径，
+     * 所以不能也叫「采用率」，文案必须写全。
+     */
+    const adoptionShare = computed(() => {
+      const ad = growth.value?.adoption;
+      if (!ad || ad.adoptedRate == null || ad.reportingCoverage == null) return null;
+      return ad.adoptedRate * ad.reportingCoverage;
+    });
 
     const kpis = computed(() => {
       const item = growth.value;
@@ -119,10 +130,13 @@ export default defineComponent({
           label: '采用率',
           value: adoptionCollected.value ? `${toPercent(item.adoption.adoptedRate ?? 0)}` : '未采集',
           unit: adoptionCollected.value ? '%' : '',
-          // 分母是「已上报数」而不是总生成数：必须带上覆盖率，否则 100% 会被误读
-          hint: adoptionCollected.value
-            ? `基于 ${item.adoption.reported} 次上报，覆盖 ${toPercent(item.adoption.reportingCoverage ?? 0)}% 的成功生成`
-            : '还没接埋点，不是 0%',
+          // 分母是「已上报数」而不是总生成数：样本少时 100% 会被误读，必须标出来源。
+          // 覆盖率可能为 null（reported=0 时后端统一返回 null），此时不编造 0%。
+          hint: !adoptionCollected.value
+            ? '还没接埋点，不是 0%'
+            : adoptionThin.value
+              ? `仅 ${item.adoption.reported} 次上报 · 全部生成中占 ${toPercent(adoptionShare.value ?? 0)}%`
+              : `基于 ${item.adoption.reported} 次上报`,
           tone: adoptionThin.value ? ('warn' as const) : undefined,
         },
       ];

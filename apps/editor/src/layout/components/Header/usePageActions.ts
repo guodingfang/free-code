@@ -114,7 +114,7 @@ export const usePageActions = () => {
       const meta = await savePageSchemaApi({ pageId, schema });
       if (meta) {
         // 采用率埋点：必须在 markPageClean 之前读快照，否则基线被刷新后判不出有没有改过
-        void reportAdoptionOnSave();
+        void reportAdoptionOnSave(pageId);
         // 保存成功即刷新脏基线：Agent 写当前页前的「有未保存修改」提示依赖它
         markPageClean();
         ElMessage.success('已保存');

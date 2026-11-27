@@ -16,6 +16,8 @@ export type AdoptionAction = 'asIs' | 'edited' | 'discarded';
 export interface PendingAdoption {
   /** Agent 的 run id：后端通过 X-Trace-Id 把它写进生成指标，能精确命中那一轮 */
   runId: string;
+  /** 应用在哪个页面上：保存别的页面时不能把这条报上去 */
+  pageId: string;
   /** 应用那一刻的整页快照：保存时逐字节比较即可判定有没有改过 */
   appliedSnapshot: string;
 }
@@ -38,8 +40,13 @@ export interface ApplyTransition {
  * 同一 runId 重复应用不产生上报（用户可能点两次应用，那不是丢弃）；
  * 换了 runId 才把上一版按 `discarded` 报掉 —— 这正是「重新生成」的语义。
  */
-export function planAgentApplied(previous: PendingAdoption | null, runId: string, snapshot: string): ApplyTransition {
-  const pending: PendingAdoption = { runId, appliedSnapshot: snapshot };
+export function planAgentApplied(
+  previous: PendingAdoption | null,
+  runId: string,
+  pageId: string,
+  snapshot: string,
+): ApplyTransition {
+  const pending: PendingAdoption = { runId, pageId, appliedSnapshot: snapshot };
   if (!previous || previous.runId === runId) return { report: null, pending };
   return { report: { runId: previous.runId, action: 'discarded' }, pending };
 }
@@ -49,8 +56,16 @@ export function planAgentApplied(previous: PendingAdoption | null, runId: string
  *
  * 与「应用那一刻」的快照一致 → asIs（原样采用）；否则 edited。
  * **调用方必须在刷新脏基线之前调用**，否则比的是保存后的快照，永远判成 asIs。
+ *
+ * 返回 null 表示这条记录不属于当前页面（用户换了页面），不能上报 ——
+ * 否则会把 A 页面的采用结果挂到 B 页面的生成上。
  */
-export function planAdoptionOnSave(pending: PendingAdoption, currentSnapshot: string): AdoptionReport {
+export function planAdoptionOnSave(
+  pending: PendingAdoption,
+  pageId: string,
+  currentSnapshot: string,
+): AdoptionReport | null {
+  if (pending.pageId !== pageId) return null;
   return {
     runId: pending.runId,
     action: currentSnapshot === pending.appliedSnapshot ? 'asIs' : 'edited',

@@ -706,7 +706,7 @@ export default defineComponent({
           replaceApis: true,
         });
         // 采用率埋点：记下「本次应用来自哪一轮」，保存成功时才真正上报
-        if (currentPageId.value && target?.id) markAgentApplied(target.id);
+        if (currentPageId.value && target?.id) markAgentApplied(target.id, currentPageId.value);
         ElMessage.success(
           currentPageId.value
             ? '已应用到画布，按顶栏「保存」落库；Ctrl+Z 可撤销'

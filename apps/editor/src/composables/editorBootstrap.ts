@@ -4,6 +4,7 @@ import { getDemoPageApi, getSettingsApi, primeSettings } from '@/api';
 import { ensureStyleSetCatalog, primeStyleSetCatalog } from '@/composables/useStyleSetCatalog';
 import { takePageBootstrap } from './editorBootstrapPrefetch';
 import { markPageClean } from './pageDirty';
+import { resetAdoptionTracking } from '@/ai/agent/adoptionReporter';
 
 /** 编辑器启动数据：有 pageId 走聚合接口，失败或无 pageId 回落 `/demo`。 */
 export interface EditorBootstrap {
@@ -115,6 +116,11 @@ export function applyEditorBootstrap(payload: EditorBootstrap) {
 }
 
 export async function bootstrapEditor(pageId?: string): Promise<EditorBootstrap | null> {
+  /*
+   * 画布马上要被服务端版本覆盖，之前「应用到画布」的待上报记录已失去意义：
+   * 保留它会让「重开同一页面后保存」被误判成 edited（画布与当时的快照必然不同）。
+   */
+  resetAdoptionTracking();
   const payload = await loadEditorBootstrap(pageId);
   if (payload) applyEditorBootstrap(payload);
   return payload;
