@@ -40,8 +40,10 @@ export interface AiStreamRequest extends AiStreamSceneRequest {
 
 export interface AiStreamMeta {
   conversationId: string;
+  /** 用户那条消息的 id；`user` 前缀用来与助手消息区分（唯一需要记的约定） */
   userMessageId: string;
-  assistantMessageId: string;
+  /** 助手那条消息的 id；与 `done` / `error` 同名同值 */
+  messageId: string;
   scene: string;
   model: string;
   promptVersion: string;
@@ -113,7 +115,7 @@ export interface AiStreamErrorPayload {
   message: string;
   retryable: boolean;
   conversationId?: string;
-  assistantMessageId?: string;
+  messageId?: string;
   /** 已收到并保存了部分内容 */
   partial: boolean;
 }

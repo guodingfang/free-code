@@ -223,11 +223,11 @@ function startSse(request, response, body) {
   };
   request.on('close', finish);
 
-  const assistantMessageId = `assistant-${Date.now().toString(36)}`;
+  const messageId = `assistant-${Date.now().toString(36)}`;
   send('meta', {
     conversationId,
     userMessageId: `user-${Date.now().toString(36)}`,
-    assistantMessageId,
+    messageId,
     scene,
     model: 'mock-model',
     promptVersion: 'mock',
@@ -261,7 +261,7 @@ function startSse(request, response, body) {
     later(520, () => {
       send('done', {
         conversationId,
-        messageId: assistantMessageId,
+        messageId,
         finishReason: 'stop',
         content: '模型输出了无法解析的内容（mock）',
         result: {
@@ -287,7 +287,7 @@ function startSse(request, response, body) {
       if (index >= 200) {
         send('done', {
           conversationId,
-          messageId: assistantMessageId,
+          messageId,
           finishReason: 'stop',
           content: '',
           result: { type: 'full', schema, explanation, warnings: [], parseOk: true, validated: false },
@@ -312,7 +312,7 @@ function startSse(request, response, body) {
   later(900, () => {
     send('done', {
       conversationId,
-      messageId: assistantMessageId,
+      messageId,
       finishReason: 'stop',
       content: JSON.stringify(schema),
       result: { type: 'full', schema, explanation, warnings: [], parseOk: true, validated: false },
@@ -340,7 +340,7 @@ function startSse(request, response, body) {
       });
       conversationMessages[conversationId] = [
         {
-          id: `user-${assistantMessageId}`,
+          id: `user-${messageId}`,
           role: 'user',
           scene,
           content: message,
@@ -365,7 +365,7 @@ function startSse(request, response, body) {
           completedAt: null,
         },
         {
-          id: assistantMessageId,
+          id: messageId,
           role: 'assistant',
           scene,
           content: JSON.stringify(schema),

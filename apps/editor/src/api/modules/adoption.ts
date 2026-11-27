@@ -1,4 +1,5 @@
 import { requestClient } from '@/api/request';
+import type { AdoptionAction } from '@/ai/agent/adoptionPlan';
 
 /**
  * 采用率上报（`POST /api/ai/quality/adoption`）。
@@ -9,7 +10,7 @@ import { requestClient } from '@/api/request';
  * 走深导入、不进 `api/index.ts` 桶：只有 AI 面板的保存路径用它。
  */
 
-export type AdoptionAction = 'asIs' | 'edited' | 'discarded';
+export type { AdoptionAction } from '@/ai/agent/adoptionPlan';
 
 export interface AdoptionPayload {
   /** Agent 的 run id（后端也接受 traceId 别名） */

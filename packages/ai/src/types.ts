@@ -79,7 +79,7 @@ export interface AiChatPlanSession {
 /** 先规划后生成：返回 null 表示本次不走规划（调用方按普通流处理） */
 export type AiChatPlanRequest = (
   content: string,
-  context: { signal: AbortSignal; assistantMessageId: string },
+  context: { signal: AbortSignal; messageId: string },
 ) => Promise<AiChatPlanSession | null>;
 
 /** 用户在 Plan 卡片上补充问题答案 / 其他要求后发起的再规划 */
@@ -95,7 +95,7 @@ export interface AiChatReplanPayload {
 
 export type AiChatReplanRequest = (
   payload: AiChatReplanPayload,
-  context: { signal: AbortSignal; assistantMessageId: string },
+  context: { signal: AbortSignal; messageId: string },
 ) => Promise<AiChatPlanSession | null>;
 
 export interface AiChatMessage {
@@ -125,7 +125,7 @@ export interface AiChatMessage {
   /** 会话历史回放的消息：不提供「应用」入口 */
   historical?: boolean;
   conversationId?: string;
-  assistantMessageId?: string;
+  messageId?: string;
 
   /** P1：本条消息对应的规划；确认后才开始生成 */
   plan?: PagePlanVO;
@@ -142,7 +142,7 @@ export type AiChatRequest = (content: string, signal: AbortSignal) => Promise<st
 /** 新流式回复源：调用方组装真实请求，组件不关心传输细节 */
 export type AiChatStreamRequest = (
   content: string,
-  context: { signal: AbortSignal; assistantMessageId: string },
+  context: { signal: AbortSignal; messageId: string },
 ) => AsyncIterable<AiStreamEvent>;
 
 export interface AiChatPromptItem {

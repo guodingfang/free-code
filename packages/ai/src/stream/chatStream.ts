@@ -85,7 +85,7 @@ export async function* streamAiChatEvents(
     new AiStreamApiError(message, {
       partial,
       conversationId: meta?.conversationId,
-      assistantMessageId: meta?.assistantMessageId,
+      messageId: meta?.messageId,
       ...extra,
     });
 
@@ -208,7 +208,7 @@ export async function* streamAiChatEvents(
             stage: 'stream',
             retryable: error.retryable,
             conversationId: error.conversationId ?? meta?.conversationId,
-            assistantMessageId: error.assistantMessageId ?? meta?.assistantMessageId,
+            messageId: error.messageId ?? meta?.messageId,
           });
         }
         // 未知事件忽略，保持向后兼容

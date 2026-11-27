@@ -216,7 +216,7 @@ export default defineComponent({
       message.loading = false;
       if (message.plan) message.planState = 'generated';
       message.conversationId = done.conversationId || message.conversationId;
-      message.assistantMessageId = done.messageId || message.assistantMessageId;
+      message.messageId = done.messageId || message.messageId;
       if (done.reasoningChars) message.reasoningChars = done.reasoningChars;
 
       const isRaw = result.parseOk === false || result.type === 'raw';
@@ -272,7 +272,7 @@ export default defineComponent({
       message.error = apiError?.partial ? `${baseError}（已生成部分内容）` : baseError;
       message.errorRetryable = apiError?.retryable ?? false;
       message.conversationId = apiError?.conversationId || message.conversationId;
-      message.assistantMessageId = apiError?.assistantMessageId || message.assistantMessageId;
+      message.messageId = apiError?.messageId || message.messageId;
       emit('error', error);
     };
 
@@ -292,7 +292,7 @@ export default defineComponent({
             case 'meta': {
               const meta: AiStreamMeta = event.data;
               assistant.conversationId = meta.conversationId;
-              assistant.assistantMessageId = meta.assistantMessageId;
+              assistant.messageId = meta.messageId;
               emit('meta', meta);
               break;
             }
@@ -336,7 +336,7 @@ export default defineComponent({
     const runStream = async (content: string, assistant: AiChatMessage) => {
       const request = props.streamRequest;
       if (!request) return;
-      await runIterator((signal) => request(content, { signal, assistantMessageId: String(assistant.id) }), assistant);
+      await runIterator((signal) => request(content, { signal, messageId: String(assistant.id) }), assistant);
     };
 
     /** P1：先拿规划，用户确认后才开始生成 */
@@ -349,7 +349,7 @@ export default defineComponent({
       try {
         const session = await request(content, {
           signal: controller.signal,
-          assistantMessageId: String(assistant.id),
+          messageId: String(assistant.id),
         });
         if (controller.signal.aborted || statusOf(assistant) === 'cancelled') return;
         if (!session) throw new Error('AI 未返回规划结果，请重试');
@@ -452,7 +452,7 @@ export default defineComponent({
       try {
         const session = await request(payload, {
           signal: controller.signal,
-          assistantMessageId: String(assistant.id),
+          messageId: String(assistant.id),
         });
         if (controller.signal.aborted || statusOf(assistant) === 'cancelled') return;
         if (!session) throw new Error('AI 未返回规划结果，请重试');

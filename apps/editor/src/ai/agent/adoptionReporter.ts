@@ -1,39 +1,24 @@
 /**
  * 采用率埋点：把「AI 结果被应用到画布」与「用户随后保存」关联起来。
  *
- * 三条规则（来自后端答复 §1.5 / §1.6）：
- * 1. 只有**真的保存成功**才上报 asIs / edited —— 只应用不保存什么都不报（用户可能还在改）；
- * 2. 判定 asIs 还是 edited 用**应用那一刻**的页面快照做基线，不能用 pageDirty 的保存基线
- *    （后者在应用之前就记下了，应用本身就会让它变脏）；
- * 3. 关掉 AI 面板**不算丢弃**；只有「换了一版重新应用 / 显式丢弃」才报 discarded。
- *
- * 埋点是旁路：任何失败都静默，绝不影响保存流程。
+ * 规则在 `adoptionPlan.ts`（纯函数，可单测）；这里只做两件事：
+ * 读页面快照、发请求。埋点是旁路 —— 任何失败都静默，绝不影响保存流程。
  */
 
-import { reportAdoptionSafe, type AdoptionAction } from '@/api/modules/adoption';
+import { reportAdoptionSafe } from '@/api/modules/adoption';
 import { serializePageSnapshot } from '@/composables/pageDirty';
-
-interface PendingAdoption {
-  runId: string;
-  /** 应用那一刻的整页快照：保存时逐字节比较即可判定有没有改过 */
-  appliedSnapshot: string;
-}
+import { planAdoptionOnSave, planAgentApplied, type AdoptionAction, type PendingAdoption } from './adoptionPlan';
 
 let pending: PendingAdoption | null = null;
 
-/**
- * 记录一次「应用到画布」。
- *
- * 若此前已有一份未保存的应用记录（用户换了一版重新应用），
- * 上一版按 `discarded` 上报——这正是「重新生成」的语义。
- */
+/** 记录一次「应用到画布」；换了一版重新应用时把上一版按 discarded 报掉 */
 export function markAgentApplied(runId: string): void {
   if (!runId) return;
-  const previous = pending;
-  if (previous && previous.runId !== runId) {
-    void reportAdoptionSafe({ runId: previous.runId, action: 'discarded' });
+  const transition = planAgentApplied(pending, runId, serializePageSnapshot());
+  pending = transition.pending;
+  if (transition.report) {
+    void reportAdoptionSafe({ runId: transition.report.runId, action: transition.report.action });
   }
-  pending = { runId, appliedSnapshot: serializePageSnapshot() };
 }
 
 /**
@@ -46,9 +31,7 @@ export async function reportAdoptionOnSave(): Promise<AdoptionAction | null> {
   if (!current) return null;
   pending = null;
 
-  // 与「应用那一刻」的整页快照比较：一致 = 原样采用
-  const unchanged = serializePageSnapshot() === current.appliedSnapshot;
-  const action: AdoptionAction = unchanged ? 'asIs' : 'edited';
-  await reportAdoptionSafe({ runId: current.runId, action });
-  return action;
+  const report = planAdoptionOnSave(current, serializePageSnapshot());
+  await reportAdoptionSafe({ runId: report.runId, action: report.action });
+  return report.action;
 }

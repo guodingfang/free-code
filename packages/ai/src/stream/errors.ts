@@ -25,7 +25,7 @@ export interface AiStreamApiErrorOptions {
   partial?: boolean;
   truncated?: boolean;
   conversationId?: string;
-  assistantMessageId?: string;
+  messageId?: string;
   cause?: unknown;
 }
 
@@ -37,7 +37,7 @@ export class AiStreamApiError extends Error {
   readonly partial: boolean;
   readonly truncated: boolean;
   readonly conversationId?: string;
-  readonly assistantMessageId?: string;
+  readonly messageId?: string;
   readonly cause?: unknown;
 
   constructor(message: string, options: AiStreamApiErrorOptions = {}) {
@@ -50,7 +50,7 @@ export class AiStreamApiError extends Error {
     this.partial = options.partial ?? false;
     this.truncated = options.truncated ?? false;
     this.conversationId = options.conversationId;
-    this.assistantMessageId = options.assistantMessageId;
+    this.messageId = options.messageId;
     this.cause = options.cause;
   }
 }

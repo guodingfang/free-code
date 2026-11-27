@@ -33,7 +33,7 @@ const request = {
 const meta = {
   conversationId: 'c1',
   userMessageId: 'u1',
-  assistantMessageId: 'a1',
+  messageId: 'a1',
   scene: 'page_modify',
   model: 'mock',
   promptVersion: 'v1',
