@@ -634,25 +634,21 @@ export interface QualityHealth {
   issues: QualityHealthIssue[];
 }
 
-/** 最近一次评测的摘要；`applyAvailable` 是判断「应用烟测跑没跑」的唯一正确依据 */
+/**
+ * 最近一次评测的摘要。
+ *
+ * 只保留「哪一次、覆盖多少」：可用率与结构通过率改从
+ * `/ai/eval/regression/latest` 取 —— `schemaRate` / `broken` / `gatePassed` /
+ * `apply*` 随结构漂移一起废弃，继续展示会显示早就没人更新的旧数。
+ */
 export interface QualityEvalSummary {
   hasRun: boolean;
   runId: string | null;
   generatedAt: string | null;
-  schemaRate: number | null;
-  applyRate: number | null;
-  applyTotal: number;
-  /** 新增字段：`false` 表示没跑应用烟测，此时 applyRate 仍是 0（历史包袱），必须用它判断 */
-  applyAvailable: boolean;
-  gatePassed: boolean;
   totalCases: number;
   caseSetSize: number;
   /** 本次用例数 / 用例集总数；1 表示跑的是子集 */
   coverage: number;
-  driftCases: number;
-  breaking: number;
-  driftMissing: boolean;
-  alert: { enabled: boolean; configured: boolean };
 }
 
 export interface QualityRecentTask {
@@ -663,6 +659,8 @@ export interface QualityRecentTask {
   done: number;
   progress: number;
   stage: string;
+  /** 阶段中文文案（可含动态内容）；极老数据为 null */
+  stageText: string;
   runId: string | null;
   error: string | null;
   createdAt: string | null;
@@ -703,6 +701,7 @@ export function toQualityTask(raw: unknown): QualityRecentTask | null {
     done: toNumber(source.done),
     progress: toNumber(source.progress),
     stage: toText(source.stage),
+    stageText: toText(source.stageText),
     runId: toText(source.runId) || null,
     error: toText(source.error) || null,
     createdAt: toText(source.createdAt) || null,
@@ -711,23 +710,13 @@ export function toQualityTask(raw: unknown): QualityRecentTask | null {
 
 function toEvalSummary(raw: unknown): QualityEvalSummary {
   const source = (raw ?? {}) as Record<string, unknown>;
-  const alert = (source.alert ?? {}) as Record<string, unknown>;
   return {
     hasRun: source.hasRun === true,
     runId: toText(source.runId) || null,
     generatedAt: toText(source.generatedAt) || null,
-    schemaRate: toNumberOrNull(source.schemaRate),
-    applyRate: toNumberOrNull(source.applyRate),
-    applyTotal: toNumber(source.applyTotal),
-    applyAvailable: source.applyAvailable === true,
-    gatePassed: source.gatePassed === true,
     totalCases: toNumber(source.totalCases),
     caseSetSize: toNumber(source.caseSetSize),
     coverage: toNumberOrNull(source.coverage) ?? 0,
-    driftCases: toNumber(source.driftCases),
-    breaking: toNumber(source.breaking),
-    driftMissing: source.driftMissing === true,
-    alert: { enabled: alert.enabled === true, configured: alert.configured === true },
   };
 }
 
@@ -781,7 +770,8 @@ export interface AdoptionPayload {
    */
   runId?: string;
   conversationId?: string;
-  assistantMessageId?: string;
+  /** 助手消息 id（后端自 2026-11-26 统一叫 messageId，旧名仅输入容忍） */
+  messageId?: string;
   action: AdoptionAction;
   /** 可选：改动比例（0~1）。暂不传也能用 */
   editedRatio?: number;
@@ -791,7 +781,7 @@ export interface AdoptionResult {
   updated: boolean;
   reason?: string;
   adoption: AdoptionAction | null;
-  assistantMessageId?: string | null;
+  messageId?: string | null;
   traceId?: string | null;
 }
 
@@ -808,7 +798,7 @@ export async function reportAdoptionApi(payload: AdoptionPayload): Promise<Adopt
     updated: raw.updated === true,
     reason: toText(raw.reason) || undefined,
     adoption: (toText(raw.adoption) || null) as AdoptionAction | null,
-    assistantMessageId: toText(raw.assistantMessageId) || null,
+    messageId: toText(raw.messageId) || null,
     traceId: toText(raw.traceId) || null,
   };
 }

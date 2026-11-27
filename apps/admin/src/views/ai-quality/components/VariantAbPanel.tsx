@@ -5,6 +5,7 @@ import FlaskConical from '~icons/lucide/flask-conical';
 import { Button } from '@free-code/ui';
 import { getActiveCaseSetApi, getEvalTaskApi, startEvalRunApi, type EvalTask } from '@/api';
 import { cn } from '@/utils/cn';
+import { stageTextCoversCase } from '../taskLabel';
 
 /** A/B 至少 5 条用例：少于 5 条时两臂差异只反映模型随机性 */
 const AB_MIN_CASES = 5;
@@ -47,14 +48,18 @@ export default defineComponent({
       return '';
     });
 
-    const stageText = computed(() => {
+    /**
+     * 阶段描述：**优先用后端 `stageText`** —— A/B 的动态信息全在里面
+     * （「臂A（基线，不注入）」「裁决：adopt」），自己按 status 造句会把它丢掉。
+     */
+    const stageLabel = computed(() => {
       const current = task.value;
       if (!current) return '';
       if (current.status === 'queued') return current.runnerOnline ? '已入队，等待开始' : '还没有 runner 领取任务';
       if (current.status === 'succeeded') return '已完成';
       if (current.status === 'failed') return '失败';
       if (current.status === 'cancelled') return '已取消';
-      return '运行中';
+      return current.stageText || '运行中';
     });
 
     let timer: ReturnType<typeof setTimeout> | null = null;
@@ -169,12 +174,12 @@ export default defineComponent({
           {task.value ? (
             <div class="flex flex-col gap-1">
               <div class="flex flex-wrap items-center gap-2 text-[11px] leading-4 text-foreground-secondary">
-                <span class="tabular-nums text-foreground-emphasis">{stageText.value}</span>
+                <span class="tabular-nums text-foreground-emphasis">{stageLabel.value}</span>
                 {/* total 是「用例数 × 两臂」，所以文案是「次生成」而不是「条用例」 */}
                 <span class="tabular-nums">
                   第 {task.value.done} / {task.value.total} 次生成
                 </span>
-                {task.value.currentCase ? (
+                {task.value.currentCase && !stageTextCoversCase(task.value.stageText || '', task.value.currentCase) ? (
                   <span class="rounded bg-background-active px-1.5 py-px font-mono text-[10.5px]">
                     {task.value.currentCase}
                   </span>

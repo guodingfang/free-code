@@ -34,7 +34,7 @@ const caseColumns: ITableColumn[] = [
 ];
 
 /**
- * 评测用例：基线漂移的结论（稳定 / 破坏性）只有知道「拿哪些用例测的」才有意义。
+ * 评测用例：可用率回归的结论只有知道「拿哪些用例测的」才有意义。
  *
  * 这个页签回答三个问题：当前生效版本是什么、每条用例在测什么（完整 expect 断言）、
  * 以及哪些失败是**已知缺口**、不算 bug。
@@ -95,7 +95,7 @@ export default defineComponent({
       const target = versions.value.find((item) => item.version === version);
       try {
         await ElMessageBox.confirm(
-          `切换后，后续评测与生成注入都会以「${version}」（${target?.sampleCount ?? '?'} 条用例）为基线。\n旧基线记录不会删除，仍可在基线漂移里查看。`,
+          `切换后，后续评测与生成注入都会以「${version}」（${target?.sampleCount ?? '?'} 条用例）为基线。\n历史 run 不会删除，仍可在可用率回归里查看。`,
           '切换生效用例集',
           { type: 'warning', confirmButtonText: '确认切换', cancelButtonText: '取消' },
         );
@@ -118,7 +118,7 @@ export default defineComponent({
       <TabPanelPage>
         <ListPanel
           title="评测用例"
-          description="基线漂移的结论只有知道「拿哪些用例测的」才有意义；这里能看到每条用例的完整断言"
+          description="可用率回归的结论只有知道「拿哪些用例测的」才有意义；这里能看到每条用例的完整断言"
           icon={ClipboardList}
         >
           {{

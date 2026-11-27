@@ -4,7 +4,7 @@ export function toPercent(rate: number): number {
   return Number.isFinite(value) ? Math.round(value * 1000) / 10 : 0;
 }
 
-/** 漂移分固定三位小数 */
+/** 固定三位小数：告警数 / 自修轮数这类小数值 */
 export function formatScore(score: number): string {
   const value = Number(score);
   return Number.isFinite(value) ? value.toFixed(3) : '—';

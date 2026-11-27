@@ -1,4 +1,3 @@
-import type { DriftStatus as DriftStatusVO } from '@free-code/types';
 import { requestClient } from '@/api/request';
 
 /**
@@ -6,92 +5,79 @@ import { requestClient } from '@/api/request';
  * 四个接口都只读；`latest` / `detail` 在没有数据时返回 `data: null`。
  */
 export namespace AiEvalApi {
-  export interface DriftCaseSummary {
-    caseId: string;
-    driftScore: number;
-    breaking: number;
-    effectiveBreaking: number;
-    allowedBreaking: boolean;
-    warnings: number;
-    stable: boolean;
-    passed: boolean;
-  }
+  /**
+   * 口径版本：**只用来判断相等**，不是版本号大小。
+   * 历史上有 3 / 2 / 缺字段（按 1 处理）；相邻两点口径不同就不可比（见 `crossMetricVersion`）。
+   */
+  export const REGRESSION_METRIC_VERSION = 2;
 
-  export interface DriftRunSummary {
+  /**
+   * 一次可用率回归的汇总。
+   *
+   * 迁移前的 run（metricVersion=1）没有 usable 字段，此时 `usable` / `usableRate` /
+   * `observationGaps` 为 `null` —— 那是「当时没测这个指标」，不是「可用率 0」。
+   */
+  export interface RegressionPoint {
     runId: string;
-    /** 只读磁盘的旧 run 可能没有生成时间 */
     generatedAt: string | null;
-    /** 数据来源：mongo（已发布入库）/ files（只读磁盘） */
-    source?: string;
-    /** true = 这次评测没跑漂移（首次无基线 / --drift=false），此时 stable/breaking/avgDriftScore 恒为 0 */
-    driftMissing?: boolean;
-    schemaPassed: number;
-    schemaTotal: number;
-    schemaRate: number;
-    applyPassed: number;
-    applyTotal: number;
-    applyRate: number;
-    gatePassed: boolean;
-    stable: number;
-    breaking: number;
-    knownBreaking: number;
-    warningCases: number;
-    /** 本次跑的用例总数（含没参与漂移比较的） */
+    /** 可用（结构合法 + 有数据来源 + 真渲染通过）的用例数 */
+    usable: number | null;
     totalCases: number;
+    usableRate: number | null;
+    /** 结构校验通过的用例数；`schemaValid/totalCases` 才是「结构通过率」 */
+    schemaValid: number | null;
+    metricVersion: number;
+    /** 渲染了但得不出结论的条数（评测环境没有业务后端）——不是失败 */
+    renderInconclusive: number;
+    /** 观察项条数（组件选型 / 接口 / 字段），不影响成败 */
+    observationGaps: number | null;
+  }
+
+  export interface RegressionLatest {
+    /** 按 runId 正序，可直接画线 */
+    points: RegressionPoint[];
+    metricVersion: number;
+    latest: RegressionPoint | null;
+    previous: RegressionPoint | null;
+    /** 相邻两次口径不同 → 趋势要断开，且不画 delta */
+    crossMetricVersion: boolean;
+    /** 本次 - 上次的可用率差；口径不同或任一侧无数据时为 null */
+    delta: number | null;
+    /** 退步的用例 id（上次可用、这次不可用） */
+    regressed: string[];
+    /** 修好的用例 id（上次不可用、这次可用） */
+    fixed: string[];
+    /** 两次共同测过的用例数：`regressed` 只在这个交集里比 */
+    comparableCases: number;
     /**
-     * 参与漂移比较的用例数。
-     * `stable` / `breaking` 只覆盖这些用例，所以「稳定 N / 分母」的**分母必须是它**，
-     * 用 `totalCases` 会把比例稀释成看起来很差。老库数据没有该字段，回退 `totalCases`。
+     * `true` = 两次跑的用例集不一致，比较可能没意义。
+     * 此时「0 条退步」不能读成健康，必须把 `note` 显示出来。
      */
-    driftCases?: number | null;
-    avgDriftScore: number;
-  }
-
-  export interface DriftRunLatest extends DriftRunSummary {
-    cases: DriftCaseSummary[];
-  }
-
-  export interface DriftTrendPoint {
-    runId: string;
-    generatedAt: string | null;
-    schemaRate: number;
-    applyRate: number;
-    stable: number;
-    breaking: number;
-    avgDriftScore: number;
-    /** 应用烟测的用例数：`0` = 没跑烟测（不是「跑了全失败」） */
-    applyTotal?: number | null;
-    totalCases?: number | null;
-    /** 参与漂移比较的用例数 */
-    driftCases?: number | null;
+    partialComparison: boolean;
+    /** 后端给的中文说明（退步明细 / 只比了 N 条），可直接展示 */
+    note: string | null;
   }
 
   /**
-   * 评测产物目录状态：`hint` 非空就是「还没有 run」的中文原因，直接拿来当空状态说明。
-   * `runCommand` 由后端下发（脚本路径会变，前端不要硬编码）。
+   * 渲染结论，来自「真渲染」而不是结构校验。
+   * `not_run` 与 `null` 都表示**没验证过**，不能显示成失败。
    */
-  export type DriftStatus = DriftStatusVO & { runCommand?: string | null };
+  export type RenderStatus = 'not_run' | 'passed' | 'inconclusive' | 'failed';
 
-  /** 评测告警：enabled:false / configured:false 是默认状态，不是配置异常 */
-  export interface EvalAlertConfig {
-    enabled: boolean;
-    configured: boolean;
-  }
-
-  export interface DriftChange {
-    kind: string;
-    detail: string;
-    severity: string;
-  }
-
-  export interface DriftCaseDetail {
-    runId: string;
-    caseId: string;
-    driftScore: number;
-    stable: boolean;
-    breaking: DriftChange[];
-    warnings: DriftChange[];
-    info: DriftChange[];
+  export interface RegressionCase {
+    id: string;
+    usable: boolean;
+    schemaValid: boolean;
+    /** 观察项：组件选型 / 具体接口 / 字段名，不影响成败 */
+    observations: string[];
+    /** 所有没达标的检查项，**含观察项** */
+    failed: string[];
+    /**
+     * 真正的硬失败项（后端已按判定口径算好，**不要**再手算 `failed - observations`）。
+     * 老 run 缺该字段时后端做了同样口径的兜底。
+     */
+    failedHardChecks: string[];
+    renderStatus: RenderStatus | null;
   }
 }
 
@@ -99,75 +85,85 @@ export namespace AiEvalApi {
  * 看板接口必须有超时：任一请求挂起会让整页永远停在「正在同步」，
  * 用户既看不到数据也看不到失败，只能刷新页面。
  */
-const DRIFT_TIMEOUT = 20_000;
+const EVAL_TIMEOUT = 20_000;
 
-const emptyStatus = (): AiEvalApi.DriftStatus => ({
-  root: '',
-  exists: false,
-  readable: false,
-  source: 'none',
-  runCount: 0,
-  mongoRunCount: 0,
-  diskRunCount: 0,
-  ignoredCount: 0,
-  latestRunId: null,
-  latestGeneratedAt: null,
-  hint: null,
-  runCommand: null,
-});
-
-export async function getDriftStatusApi(): Promise<AiEvalApi.DriftStatus> {
-  const data = await requestClient.get<AiEvalApi.DriftStatus | null>('/ai/eval/drift/status', {
-    timeout: DRIFT_TIMEOUT,
-  });
-  const status = data ? { ...emptyStatus(), ...data } : emptyStatus();
-  // 旧版后端没有 source / 两个 count：显式兜底，别让 undefined 覆盖掉默认值
+function toRegressionPoint(raw: unknown): AiEvalApi.RegressionPoint | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const source = raw as Record<string, unknown>;
+  const runId = toText(source.runId);
+  if (!runId) return null;
   return {
-    ...status,
-    source: status.source || 'none',
-    mongoRunCount: Number(status.mongoRunCount) || 0,
-    diskRunCount: Number(status.diskRunCount) || 0,
+    runId,
+    generatedAt: toText(source.generatedAt) || null,
+    // 老 run 没有 usable / usableRate：保持 null，「没测」与「0」必须能区分
+    usable: toNumberOrNull(source.usable),
+    totalCases: toNumber(source.totalCases),
+    usableRate: toNumberOrNull(source.usableRate),
+    schemaValid: toNumberOrNull(source.schemaValid),
+    // 缺字段按 1 处理（迁移前的口径）
+    metricVersion: toNumber(source.metricVersion) || 1,
+    renderInconclusive: toNumber(source.renderInconclusive),
+    observationGaps: toNumberOrNull(source.observationGaps),
   };
 }
 
-export async function getEvalAlertConfigApi(): Promise<AiEvalApi.EvalAlertConfig> {
-  const data = await requestClient.get<Partial<AiEvalApi.EvalAlertConfig> | null>('/ai/eval/alert/config', {
-    timeout: DRIFT_TIMEOUT,
-  });
-  return { enabled: Boolean(data?.enabled), configured: Boolean(data?.configured) };
+/** 可用率回归：最近 N 次评测的可用率 + 退步 / 修复用例 */
+export async function getRegressionLatestApi(limit = 20): Promise<AiEvalApi.RegressionLatest> {
+  const raw =
+    (await requestClient.get<Record<string, unknown> | null>('/ai/eval/regression/latest', {
+      params: { limit },
+      timeout: EVAL_TIMEOUT,
+    })) ?? {};
+  const points = Array.isArray(raw.points) ? raw.points : [];
+  return {
+    points: points
+      .map((item) => toRegressionPoint(item))
+      .filter((item): item is AiEvalApi.RegressionPoint => item !== null),
+    metricVersion: toNumber(raw.metricVersion) || AiEvalApi.REGRESSION_METRIC_VERSION,
+    latest: toRegressionPoint(raw.latest),
+    previous: toRegressionPoint(raw.previous),
+    crossMetricVersion: raw.crossMetricVersion === true,
+    delta: toNumberOrNull(raw.delta),
+    regressed: Array.isArray(raw.regressed) ? raw.regressed.map((item) => toText(item)) : [],
+    fixed: Array.isArray(raw.fixed) ? raw.fixed.map((item) => toText(item)) : [],
+    comparableCases: toNumber(raw.comparableCases),
+    partialComparison: raw.partialComparison === true,
+    note: toText(raw.note) || null,
+  };
 }
 
-export async function getDriftLatestApi(): Promise<AiEvalApi.DriftRunLatest | null> {
-  const data = await requestClient.get<AiEvalApi.DriftRunLatest | null>('/ai/eval/drift/latest', {
-    timeout: DRIFT_TIMEOUT,
-  });
-  if (!data) return null;
-  // 入库的 run 可能没有 cases（没存明细 / 未跑漂移）：渲染层直接读 .length 会崩整页
-  return { ...data, cases: Array.isArray(data.cases) ? data.cases : [] };
+const RENDER_STATUSES: AiEvalApi.RenderStatus[] = ['not_run', 'passed', 'inconclusive', 'failed'];
+
+function toRenderStatus(value: unknown): AiEvalApi.RenderStatus | null {
+  const text = toText(value);
+  return (RENDER_STATUSES as string[]).includes(text) ? (text as AiEvalApi.RenderStatus) : null;
 }
 
-/** 基线列表：按 generatedAt 倒序，只带汇总；`limit` 后端上限 100 */
-export async function getDriftRunsApi(limit = 20): Promise<AiEvalApi.DriftRunSummary[]> {
-  const data = await requestClient.get<AiEvalApi.DriftRunSummary[] | null>('/ai/eval/drift/runs', {
-    params: { limit },
+/** 单次 run 的逐用例结果 */
+export async function getRegressionCasesApi(runId: string): Promise<AiEvalApi.RegressionCase[]> {
+  const raw = await requestClient.get<Record<string, unknown> | null>('/ai/eval/regression/cases', {
+    params: { runId },
+    timeout: EVAL_TIMEOUT,
   });
-  return Array.isArray(data) ? data : [];
-}
-
-/** 趋势：按 runId 正序，可直接按返回顺序画线 */
-export async function getDriftTrendApi(limit = 20): Promise<AiEvalApi.DriftTrendPoint[]> {
-  const data = await requestClient.get<AiEvalApi.DriftTrendPoint[] | null>('/ai/eval/drift/trend', {
-    params: { limit },
-    timeout: DRIFT_TIMEOUT,
-  });
-  return Array.isArray(data) ? data : [];
-}
-
-export async function getDriftDetailApi(runId: string, caseId: string): Promise<AiEvalApi.DriftCaseDetail | null> {
-  const data = await requestClient.get<AiEvalApi.DriftCaseDetail | null>('/ai/eval/drift/detail', {
-    params: { runId, caseId },
-  });
-  return data ?? null;
+  const list = Array.isArray(raw?.list) ? (raw?.list as unknown[]) : [];
+  return list
+    .map((item) => {
+      const entry = (item ?? {}) as Record<string, unknown>;
+      const id = toText(entry.id);
+      if (!id) return null;
+      return {
+        id,
+        // 成败只看 usable；failed 里混着观察项，不能拿来判失败
+        usable: entry.usable === true,
+        schemaValid: entry.schemaValid === true,
+        observations: toTextArray(entry.observations),
+        failed: toTextArray(entry.failed),
+        // 老 run 没这个字段：回退到 failed 里能确定的部分由后端兜底，这里给空数组
+        failedHardChecks: toTextArray(entry.failedHardChecks),
+        renderStatus: toRenderStatus(entry.renderStatus),
+      };
+    })
+    .filter((item): item is AiEvalApi.RegressionCase => item !== null);
 }
 
 /* ───────────────────── 评测用例集（`/ai/eval/cases/*`） ───────────────────── */
@@ -247,6 +243,12 @@ const toNumber = (value: unknown): number => {
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : 0;
 };
+/** null / 缺字段 / 非数字都返回 null：「没测」与「0」在可用率上语义完全不同 */
+const toNumberOrNull = (value: unknown): number | null => {
+  if (value === null || value === undefined || value === '') return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+};
 
 function toCaseExpect(raw: Record<string, unknown> | null | undefined): AiEvalApi.EvalCaseExpect {
   const source = raw ?? {};
@@ -309,7 +311,7 @@ function toCaseSet(raw: Record<string, unknown> | null | undefined): AiEvalApi.E
 /** 当前生效的用例集（含完整 samples） */
 export async function getActiveCaseSetApi(): Promise<AiEvalApi.EvalCaseSet | null> {
   const data = await requestClient.get<Record<string, unknown> | null>('/ai/eval/cases/active', {
-    timeout: DRIFT_TIMEOUT,
+    timeout: EVAL_TIMEOUT,
   });
   return toCaseSet(data);
 }
@@ -317,7 +319,7 @@ export async function getActiveCaseSetApi(): Promise<AiEvalApi.EvalCaseSet | nul
 /** 历史版本列表，按更新时间倒序 */
 export async function listCaseSetsApi(): Promise<AiEvalApi.EvalCaseSetSummary[]> {
   const data = await requestClient.get<Record<string, unknown> | null>('/ai/eval/cases/list', {
-    timeout: DRIFT_TIMEOUT,
+    timeout: EVAL_TIMEOUT,
   });
   const list = Array.isArray(data?.list) ? (data?.list as Record<string, unknown>[]) : [];
   return list.map((item) => ({
@@ -333,7 +335,7 @@ export async function listCaseSetsApi(): Promise<AiEvalApi.EvalCaseSetSummary[]>
 export async function getCaseSetApi(version: string): Promise<AiEvalApi.EvalCaseSet | null> {
   const data = await requestClient.get<Record<string, unknown> | null>('/ai/eval/cases/detail', {
     params: { version },
-    timeout: DRIFT_TIMEOUT,
+    timeout: EVAL_TIMEOUT,
   });
   return toCaseSet(data);
 }
@@ -349,7 +351,14 @@ export async function activateCaseSetApi(version: string): Promise<void> {
 /* ───────────────────── 跑评测（任务制） ───────────────────── */
 
 export type EvalTaskStatus = 'queued' | 'running' | 'succeeded' | 'failed' | 'cancelled';
-export type EvalTaskStage = 'queued' | 'generate' | 'drift' | 'apply' | 'publish' | 'done';
+/**
+ * 运行阶段，**稳定枚举**（`GET /ai/eval/runs/stages` 下发同一份）。
+ *
+ * 没有 `drift` / `apply` / `publish`：那三步随结构漂移一起删除了，永远不会再产生。
+ * 给人看的文案在 `stageText`（可含动态内容，如「已完成 P2-G09」），不要拿它做逻辑判断。
+ */
+export type EvalTaskStage =
+  'queued' | 'generate' | 'render' | 'ab_baseline' | 'ab_candidate' | 'ab_decide' | 'done' | 'cancelled';
 /**
  * struct = 生成 + 结构校验 + 能力规则 + 漂移；
  * full = 再加浏览器烟测（需要 Chrome）；
@@ -358,7 +367,16 @@ export type EvalTaskStage = 'queued' | 'generate' | 'drift' | 'apply' | 'publish
 export type EvalRunMode = 'struct' | 'full' | 'ab';
 
 const TASK_STATUSES: EvalTaskStatus[] = ['queued', 'running', 'succeeded', 'failed', 'cancelled'];
-const TASK_STAGES: EvalTaskStage[] = ['queued', 'generate', 'drift', 'apply', 'publish', 'done'];
+const TASK_STAGES: EvalTaskStage[] = [
+  'queued',
+  'generate',
+  'render',
+  'ab_baseline',
+  'ab_candidate',
+  'ab_decide',
+  'done',
+  'cancelled',
+];
 
 export interface EvalCostEstimate {
   generations: number;
@@ -378,7 +396,10 @@ export interface EvalTask {
   done: number;
   /** 0–100 整数，直接绑进度条 */
   progress: number;
-  stage: EvalTaskStage;
+  /** 运行阶段；后端给了认不出的值时是 null（不要当 queued） */
+  stage: EvalTaskStage | null;
+  /** 给人看的阶段文案，可含动态内容（「已完成 P2-G09」「渲染 P2-G07」）；极老数据为 null */
+  stageText: string | null;
   runId: string | null;
   error: string | null;
   /** mode=ab 时是哪个变体 */
@@ -388,6 +409,8 @@ export interface EvalTask {
    * 没有它，长任务进度会长时间不动，用户会以为卡死。
    */
   currentCase: string | null;
+  /** 后端给的补充提示（如卡住原因），可直接展示 */
+  hint: string | null;
   createdAt: string | null;
   startedAt: string | null;
   finishedAt: string | null;
@@ -404,9 +427,16 @@ function toTaskStatus(value: unknown): EvalTaskStatus {
   return (TASK_STATUSES as string[]).includes(text) ? (text as EvalTaskStatus) : 'queued';
 }
 
-function toTaskStage(value: unknown): EvalTaskStage {
+/**
+ * stage 归一。
+ *
+ * 认不出来时**返回 null**，不要把未知值塞成 `queued`：
+ * 那会在 `render` / `ab_*` 这类新阶段上谎报「排队中」，比不显示更误导。
+ * 迁移前的老数据 `stage` 是中英混用的自由文本，后端读出时已归一，这里只是兜底。
+ */
+function toTaskStage(value: unknown): EvalTaskStage | null {
   const text = toText(value);
-  return (TASK_STAGES as string[]).includes(text) ? (text as EvalTaskStage) : 'queued';
+  return (TASK_STAGES as string[]).includes(text) ? (text as EvalTaskStage) : null;
 }
 
 function toRunMode(value: unknown): EvalRunMode {
@@ -428,10 +458,12 @@ export function toEvalTask(raw: unknown): EvalTask | null {
     done: toNumber(source.done),
     progress: toNumber(source.progress),
     stage: toTaskStage(source.stage),
+    stageText: toText(source.stageText) || null,
     runId: toText(source.runId) || null,
     error: toText(source.error) || null,
     variantId: toText(source.variantId) || null,
     currentCase: toText(source.currentCase) || null,
+    hint: toText(source.hint) || null,
     createdAt: toText(source.createdAt) || null,
     startedAt: toText(source.startedAt) || null,
     finishedAt: toText(source.finishedAt) || null,

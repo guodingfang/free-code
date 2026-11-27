@@ -5,7 +5,13 @@ import CircleX from '~icons/lucide/circle-x';
 import Info from '~icons/lucide/info';
 import RefreshCw from '~icons/lucide/refresh-cw';
 import Gauge from '~icons/lucide/gauge';
-import { getQualityOverviewApi, type HealthLevel, type QualityOverview } from '@/api';
+import {
+  getQualityOverviewApi,
+  getRegressionLatestApi,
+  type AiEvalApi,
+  type HealthLevel,
+  type QualityOverview,
+} from '@/api';
 import { Button, TabPanelPage } from '@free-code/ui';
 import EmptyState from '@/components/EmptyState';
 import { ListPanel, countChipClass, countChipValueClass } from '@/components/list';
@@ -39,6 +45,11 @@ export default defineComponent({
   setup() {
     const days = ref(7);
     const overview = ref<QualityOverview | null>(null);
+    /**
+     * 最近评测的结论取 `regression/latest`，不再用 `overview.eval` 里的
+     * breaking / driftCases / gatePassed —— 那几个字段随结构漂移一起废弃了。
+     */
+    const regression = ref<AiEvalApi.RegressionLatest | null>(null);
     const loading = ref(false);
     /** 最近一次「人工触发评测」的结果提示，用于解释 reused=true */
     const loadingTip = ref('');
@@ -48,7 +59,12 @@ export default defineComponent({
     const load = async () => {
       loading.value = true;
       try {
-        overview.value = await getQualityOverviewApi(days.value);
+        const [overviewResult, regressionResult] = await Promise.allSettled([
+          getQualityOverviewApi(days.value),
+          getRegressionLatestApi(1),
+        ]);
+        overview.value = overviewResult.status === 'fulfilled' ? overviewResult.value : null;
+        regression.value = regressionResult.status === 'fulfilled' ? regressionResult.value : null;
       } finally {
         loading.value = false;
         loadingTip.value = '';
@@ -99,6 +115,20 @@ export default defineComponent({
         },
       ];
     });
+
+    const latestRegression = computed(() => regression.value?.latest ?? null);
+
+    const usableRate = computed(() => latestRegression.value?.usableRate ?? null);
+
+    const structureRate = computed(() => {
+      const point = latestRegression.value;
+      if (!point?.schemaValid || !point.totalCases) return null;
+      return point.schemaValid / point.totalCases;
+    });
+
+    const regressedCount = computed(() => regression.value?.regressed.length ?? 0);
+    /** 两次用例集不一致时 0 条退步不代表健康，总览也不能只甩一个 0 */
+    const regressionUncomparable = computed(() => regression.value?.partialComparison === true);
 
     /** 覆盖度不足是最常见的「结论不可信」原因，单独算一句 */
     const coverageHint = computed(() => {
@@ -200,11 +230,16 @@ export default defineComponent({
                             <>
                               <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-[12px] leading-5 text-foreground-secondary">
                                 <span>
-                                  通过{' '}
+                                  可用率{' '}
                                   <span class="font-semibold tabular-nums text-foreground-emphasis">
-                                    {evalInfo.value.totalCases - evalInfo.value.breaking}
+                                    {usableRate.value == null ? '—' : `${toPercent(usableRate.value)}%`}
                                   </span>
-                                  /{evalInfo.value.totalCases}
+                                </span>
+                                <span>
+                                  结构通过率{' '}
+                                  <span class="font-semibold tabular-nums text-foreground-emphasis">
+                                    {structureRate.value == null ? '—' : `${toPercent(structureRate.value)}%`}
+                                  </span>
                                 </span>
                                 <span>
                                   覆盖{' '}
@@ -213,21 +248,30 @@ export default defineComponent({
                                   </span>
                                 </span>
                                 <span>
-                                  门槛
+                                  退步
                                   <span
                                     class={cn(
-                                      'ml-1 font-medium',
-                                      evalInfo.value.gatePassed ? 'text-success' : 'text-danger',
+                                      'ml-1 font-semibold tabular-nums',
+                                      regressedCount.value > 0 ? 'text-danger' : 'text-foreground-emphasis',
                                     )}
                                   >
-                                    {evalInfo.value.gatePassed ? '通过' : '未通过'}
+                                    {regressionUncomparable.value ? '—' : regressedCount.value}
                                   </span>
                                 </span>
                               </div>
                               <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] leading-4 text-foreground-disabled">
-                                <span>{toRunTimeLabel(evalInfo.value.generatedAt) || evalInfo.value.runId || '—'}</span>
-                                <span>应用烟测 {evalInfo.value.applyAvailable ? '已运行' : '未运行'}</span>
-                                {evalInfo.value.alert.enabled ? null : <span class="text-warning">评测告警未启用</span>}
+                                <span>
+                                  {toRunTimeLabel(latestRegression.value?.generatedAt ?? evalInfo.value.generatedAt) ||
+                                    latestRegression.value?.runId ||
+                                    evalInfo.value.runId ||
+                                    '—'}
+                                </span>
+                                {latestRegression.value && latestRegression.value.observationGaps
+                                  ? `观察项 ${latestRegression.value.observationGaps}（不影响成败）`
+                                  : null}
+                                {regressionUncomparable.value ? (
+                                  <span class="text-warning">本次与上次用例不同，无法比较退步</span>
+                                ) : null}
                               </div>
                               {coverageHint.value ? (
                                 <p class="m-0 flex items-start gap-1.5 text-[11px] leading-4 text-warning">
@@ -266,7 +310,8 @@ export default defineComponent({
                               <span class="text-primary">
                                 评测任务跑 {pending.value.activeTask.progress}%
                                 <span class="ml-1 text-[11px] text-foreground-disabled">
-                                  {pending.value.activeTask.stage}
+                                  {/* stageText 优先：stage 是英文枚举，直接显示会看到 ab_candidate 这种值 */}
+                                  {pending.value.activeTask.stageText || pending.value.activeTask.stage}
                                 </span>
                               </span>
                             ) : (

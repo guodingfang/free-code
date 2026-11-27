@@ -84,10 +84,10 @@ describe('评测任务归一化', () => {
     expect(task?.progress).toBe(36);
   });
 
-  it('未知状态回落 queued；未知 stage 回落 queued', () => {
+  it('未知 status 回落 queued；未知 stage 返回 null（不能谎报排队中）', () => {
     const task = toEvalTask({ taskId: 't1', status: 'weird', stage: 'weird' });
     expect(task?.status).toBe('queued');
-    expect(task?.stage).toBe('queued');
+    expect(task?.stage).toBeNull();
   });
 
   it('缺 taskId 返回 null（不产生无法取消的空任务）', () => {
@@ -150,5 +150,47 @@ describe('A/B 任务归一化', () => {
     const task = toEvalTask({ taskId: 't1', mode: 'struct' });
     expect(task?.variantId).toBeNull();
     expect(task?.currentCase).toBeNull();
+  });
+});
+
+describe('stage 契约（后端 2026-11-26 拆成 stage + stageText）', () => {
+  it('8 个合法 stage 全部认得（含 render 与 ab_*）', () => {
+    for (const stage of [
+      'queued',
+      'generate',
+      'render',
+      'ab_baseline',
+      'ab_candidate',
+      'ab_decide',
+      'done',
+      'cancelled',
+    ]) {
+      expect(toEvalTask({ taskId: 't1', stage })?.stage).toBe(stage);
+    }
+  });
+
+  it('已随漂移删除的 drift / apply / publish 不再被当成合法 stage', () => {
+    for (const stage of ['drift', 'apply', 'publish']) {
+      expect(toEvalTask({ taskId: 't1', stage })?.stage).toBeNull();
+    }
+  });
+
+  it('stageText 原样保留（含动态内容）', () => {
+    const task = toEvalTask({ taskId: 't1', stage: 'generate', stageText: '已完成 P2-G09' });
+    expect(task?.stageText).toBe('已完成 P2-G09');
+  });
+
+  it('stageText 缺省时是 null，不是空串', () => {
+    expect(toEvalTask({ taskId: 't1', stage: 'queued' })?.stageText).toBeNull();
+  });
+
+  it('stage=done 不代表成功：成败只看 status', () => {
+    const failed = toEvalTask({ taskId: 't1', stage: 'done', status: 'failed' });
+    expect(failed?.stage).toBe('done');
+    expect(failed?.status).toBe('failed');
+  });
+
+  it('hint 字段保留（后端给的卡住原因）', () => {
+    expect(toEvalTask({ taskId: 't1', hint: '等待 runner' })?.hint).toBe('等待 runner');
   });
 });

@@ -5,6 +5,7 @@ import Play from '~icons/lucide/play';
 import RefreshCw from '~icons/lucide/refresh-cw';
 import Square from '~icons/lucide/square';
 import { Button } from '@free-code/ui';
+import { stageTextCoversCase, taskStageLabel } from '../taskLabel';
 import {
   cancelEvalTaskApi,
   getEvalCostEstimateApi,
@@ -194,21 +195,7 @@ export default defineComponent({
       }
     };
 
-    /**
-     * 阶段文案。排队 / 完成这两态与状态标签是同义的，
-     * 同时显示会出现「排队中 · 排队中」，所以返回空串让调用方跳过。
-     */
-    const stageLabel = computed(() => {
-      const stage = task.value?.stage ?? '';
-      if (stage === 'queued' || stage === 'done') return '';
-      const map: Record<string, string> = {
-        generate: task.value?.mode === 'ab' ? '两臂生成中' : '生成中',
-        drift: '比对漂移',
-        apply: '应用校验',
-        publish: '发布结果',
-      };
-      return map[stage] || stage;
-    });
+    const stageLabel = computed(() => taskStageLabel(task.value));
 
     const statusTag = computed(() => {
       const status = task.value?.status;
@@ -282,7 +269,8 @@ export default defineComponent({
                   {task.value.done}/{task.value.total}
                   {task.value.mode === 'ab' ? ' 次生成' : ''}
                 </span>
-                {task.value.currentCase ? (
+                {/* stageText 往往已含用例 id（「渲染 P2-G07」），重复画会出现两遍同一个 id */}
+                {task.value.currentCase && !stageTextCoversCase(stageLabel.value, task.value.currentCase) ? (
                   <span class="rounded bg-background-active px-1.5 py-px font-mono text-[10px]">
                     {task.value.currentCase}
                   </span>
