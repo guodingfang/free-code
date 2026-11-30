@@ -3,7 +3,7 @@ import type { GrowthAttribution } from '@/api';
 import { cn } from '@/utils/cn';
 import { countChipClass, countChipValueClass } from '@/components/list';
 import { panelCardClass, panelDescClass, panelHeaderClass, panelHeaderMainClass, panelTitleClass } from '../../styles';
-import { barFillClass, barTrackClass, labelClass, rowClass, tinyClass, valueClass } from './text';
+import { barFillClass, barTrackClass, labelClass, tinyClass, valueClass } from './text';
 
 const ATTRIBUTION_BUCKETS = [
   { key: 'structure', label: '结构不合规', owner: '改提示词 / 加固校验', to: 'evolve' },
@@ -48,16 +48,20 @@ const AttributionPanel = defineComponent({
             问题样本 <span class={countChipValueClass}>{total.value}</span>
           </span>
         </header>
-        <div class="mt-3 flex flex-col gap-1.5">
+        {/*
+          用固定列宽的网格而不是 flex：flex 下 `w-full` 的条形轨道与 `flex-1` 的标签争空间，
+          每行轨道宽度会不一致；「去处理」只在部分行出现，又会把右侧计数挤到不同位置。
+        */}
+        <div class="mt-3 grid grid-cols-[minmax(0,1fr)_88px_20px_44px] items-center gap-x-2 gap-y-1.5">
           {total.value === 0 ? (
-            <p class={tinyClass}>窗口内没有校验问题，全部样本结构合法。</p>
+            <p class={cn(tinyClass, 'col-span-4')}>窗口内没有校验问题，全部样本结构合法。</p>
           ) : (
             rows.value.map((row) => (
-              <div key={row.key} class={rowClass}>
+              <>
                 <span class={labelClass} title={row.owner}>
                   {row.label}
                 </span>
-                <span class={cn(barTrackClass, 'max-w-[200px]')}>
+                <span class={barTrackClass}>
                   <span
                     class={cn(
                       barFillClass,
@@ -66,17 +70,20 @@ const AttributionPanel = defineComponent({
                     style={{ width: `${Math.max(row.ratio * 100, 2)}%` }}
                   />
                 </span>
-                <span class={valueClass}>{row.count}</span>
+                <span class={cn(valueClass, 'text-right')}>{row.count}</span>
                 {row.to && props.onJump ? (
                   <button
                     type="button"
-                    class="shrink-0 cursor-pointer border-0 bg-transparent p-0 text-[11px] text-primary"
+                    class="shrink-0 cursor-pointer border-0 bg-transparent p-0 text-right text-[11px] text-primary"
                     onClick={() => props.onJump?.(row.to)}
                   >
                     去处理
                   </button>
-                ) : null}
-              </div>
+                ) : (
+                  // 占位，保证没有「去处理」的行也停在同一列
+                  <span />
+                )}
+              </>
             ))
           )}
         </div>
