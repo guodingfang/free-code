@@ -26,6 +26,9 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
+# Build 分析产物（rollup-plugin-visualizer 的 stats.html），只在本机看
+stats.html
+
 # Test
 coverage
 
