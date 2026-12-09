@@ -100,7 +100,7 @@ export function createPlatformRequestClient(options: PlatformRequestClientOption
        * `RequestClient.request` 的 catch 会把它当 axios 响应解包成 `.response.data`，
        * 于是业务码与文案全丢，调用方只拿到 `null`。
        */
-      return Promise.reject(new ApiError(envelope.code, envelope.message));
+      return Promise.reject(new ApiError(envelope.code, envelope.message, undefined, envelope.data));
     },
   });
 

@@ -1,7 +1,8 @@
-import { defineComponent } from 'vue';
+import { defineComponent, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { ElTag } from 'element-plus';
 import FileStack from '~icons/lucide/file-stack';
+import GraduationCap from '~icons/lucide/graduation-cap';
 import FileText from '~icons/lucide/file-text';
 import Pencil from '~icons/lucide/pencil';
 import Plus from '~icons/lucide/plus';
@@ -14,8 +15,11 @@ import { ListPage, DateTimeText, MutedText, RowActions, RowTitle, StatusTag } fr
 import EmptyState from '@/components/EmptyState';
 import { hasAuth } from '@/router/utils/auth';
 import { openEditor } from '@/utils/open';
+import { openEvalCase } from '@/views/ai-quality/tabs/activeTab';
 import NewPageDialog from './components/NewPageDialog';
+import RegisterExamDialog from './components/RegisterExamDialog';
 import PublishDialog from './components/PublishDialog';
+import { useExamPages } from './composables/useExamPages';
 import { usePageList } from './composables/usePageList';
 import { PAGE_ENV_TAG, STATUS_LABEL, STATUS_OPTIONS, STATUS_TAG, pageColumns } from './constants';
 
@@ -24,6 +28,11 @@ export default defineComponent({
   setup() {
     const router = useRouter();
     const pageList = usePageList();
+    /** 哪些页面已经是题库里的题：入口要换成「查看」，不能让人重复登记（会被后端挡） */
+    const examPages = useExamPages();
+    /** 「登记为考题」：手搭页面也能当考题目，但要人补一句需求原文 */
+    const examVisible = ref(false);
+    const examTarget = ref<{ id: string; name: string }>({ id: '', name: '' });
 
     return () => (
       <ListPage
@@ -89,7 +98,42 @@ export default defineComponent({
                   auth: 'page:update',
                   onClick: () => openEditor(row.id),
                 },
-                { key: 'config', label: '配置', icon: Settings2, onClick: () => pageList.openDetail(row) },
+                {
+                  key: 'config',
+                  label: '页面详情',
+                  icon: Settings2,
+                  group: 'more',
+                  onClick: () => pageList.openDetail(row),
+                },
+                {
+                  // 已是一道题：给「查看」而不是「登记」（再登记会被后端 already_in_library 挡）
+                  key: 'examView',
+                  // 灰字会看着像「不可点」，这里必须明确是可点的入口
+                  label: '已是一道题 · 查看',
+                  icon: GraduationCap,
+                  group: 'more',
+                  title: `页面 ${row.id} 已收进题库（${examPages.caseIdOf(row.id) ?? ''}），点开看那道题`,
+                  visible: Boolean(examPages.caseIdOf(row.id)),
+                  onClick: () => {
+                    const caseId = examPages.caseIdOf(row.id);
+                    if (!caseId) return;
+                    openEvalCase(caseId);
+                    router.push('/admin/ai-quality');
+                  },
+                },
+                {
+                  key: 'exam',
+                  label: '登记为考题',
+                  icon: GraduationCap,
+                  group: 'more',
+                  // 只有能改这个页面的人才可能说清它的需求；跑评测另需 ai:eval:manage，后端会拦
+                  auth: 'page:update',
+                  visible: !examPages.caseIdOf(row.id),
+                  onClick: () => {
+                    examTarget.value = { id: String(row.id), name: String(row.name ?? '') };
+                    examVisible.value = true;
+                  },
+                },
                 {
                   key: 'publish',
                   label: '发布',
@@ -103,6 +147,8 @@ export default defineComponent({
                   label: '删除',
                   icon: Trash2,
                   type: 'danger',
+                  group: 'more',
+                  divided: true,
                   auth: 'page:delete',
                   onClick: () => pageList.remove(row),
                 },
@@ -146,6 +192,12 @@ export default defineComponent({
                   openEditor(id);
                   pageList.load();
                 }}
+              />
+              <RegisterExamDialog
+                v-model={examVisible.value}
+                pageId={examTarget.value.id}
+                pageName={examTarget.value.name}
+                onRegistered={() => void examPages.load()}
               />
               <PublishDialog
                 modelValue={pageList.publishDialogVisible.value}

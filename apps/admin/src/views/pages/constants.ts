@@ -31,5 +31,5 @@ export const pageColumns: ITableColumn[] = [
   },
   { field: 'createdAt', title: '创建时间', width: 130, slots: { default: 'createdAt' } },
   { field: 'updatedAt', title: '更新时间', width: 130, slots: { default: 'updatedAt' } },
-  { field: 'action', title: '操作', width: 248, fixed: 'right', slots: { default: 'action' } },
+  { field: 'action', title: '操作', width: 200, fixed: 'right', slots: { default: 'action' } },
 ];

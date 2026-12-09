@@ -25,12 +25,21 @@ export class ApiError extends Error {
   readonly code: number;
   /** 后端原始信封，便于调用点取 data（有些接口失败时也带 data） */
   readonly response?: ApiResponse<unknown>;
+  /**
+   * 失败响应里的 `data`（成功才走 `data` 返回，失败时它只能挂在这里）。
+   * 业务拒绝经常靠它给可操作信息，如 `already_in_library` 带的 `caseId`。
+   *
+   * ⚠️ 不能塞进 `response`：`RequestClient.request` 的 catch 一旦见 `.response` 就按 axios
+   * 响应去解包 `.response.data`，业务码与文案会整个丢掉。
+   */
+  readonly payload?: unknown;
 
-  constructor(code: number, message: string, response?: ApiResponse<unknown>) {
+  constructor(code: number, message: string, response?: ApiResponse<unknown>, payload?: unknown) {
     super(message);
     this.name = 'ApiError';
     this.code = code;
     this.response = response;
+    this.payload = payload;
   }
 }
 

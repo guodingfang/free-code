@@ -42,7 +42,14 @@ function promptRelogin() {
 export const requestClient = createPlatformRequestClient({
   responseReturn: 'data',
   notifyError: (text, error) => {
-    const code = (error as { response?: { data?: { code?: unknown } } } | undefined)?.response?.data?.code;
+    const body = (error as { response?: { data?: { code?: unknown; data?: { blocked?: unknown } } } } | undefined)
+      ?.response?.data;
+    const code = body?.code;
+    /**
+     * 登记考题时「这个页面已经是一道题」是业务拒绝，不是操作失败：
+     * 由登记弹框给可操作提示（带 caseId），这里不再叠一条红字。
+     */
+    if ((code === 1200 || code === String(1200)) && body?.data?.blocked === 'already_in_library') return;
     if (code === PERM_SYNC_CODE || code === String(PERM_SYNC_CODE)) {
       promptRelogin();
       return;

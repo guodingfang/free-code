@@ -253,6 +253,8 @@ export const authenticateResponseInterceptor = ({
 export interface BusinessEnvelopeError {
   code: number;
   message: string;
+  /** 失败信封里的 `data`：业务拒绝常靠它给可操作信息（如 already_in_library 带的 caseId） */
+  data?: unknown;
 }
 
 /** 只有「响应体是信封形状」才认；413 空 body、网关 HTML 页都不算 */
@@ -263,7 +265,7 @@ export function businessEnvelopeOf(error: any): BusinessEnvelopeError | null {
   if (!Number.isFinite(code) || code === 0) return null;
   const message =
     typeof (data as { message?: unknown }).message === 'string' ? (data as { message: string }).message : '';
-  return { code, message };
+  return { code, message, data: (data as { data?: unknown }).data };
 }
 
 /** 业务码表：只在后端 message 不是中文时兜底（现在 agent 已本地化，正常走不到这里） */

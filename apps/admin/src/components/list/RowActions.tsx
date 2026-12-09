@@ -1,5 +1,7 @@
 import { defineComponent, h } from 'vue';
 import type { Component, PropType, VNode } from 'vue';
+import { ElDropdown, ElDropdownItem, ElDropdownMenu } from 'element-plus';
+import ChevronDown from '~icons/lucide/chevron-down';
 import { Button } from '@free-code/ui';
 import { hasAuth } from '@/router/utils';
 import { cellActionClass } from './styles';
@@ -20,11 +22,16 @@ export interface RowAction {
   visible?: boolean;
   /** 权限码，等价于 v-auth；无权限时按钮整颗不渲染 */
   auth?: string;
-  onClick: (event: MouseEvent) => void;
+  /** 'more' 收进行尾「更多」菜单；缺省 inline，存量列表页不受影响 */
+  group?: 'inline' | 'more';
+  /** 「更多」里与上一项之间加分隔线，删除这类要隔开 */
+  divided?: boolean;
+  onClick: (event?: MouseEvent) => void;
 }
 
 /**
  * 行内操作组，默认拦截冒泡，避免点删除顺带打开详情。
+ * 低频 / 危险操作设 `group: 'more'` 收进「更多」，行内只留主操作。
  */
 export default defineComponent({
   name: 'AdminRowActions',
@@ -33,6 +40,12 @@ export default defineComponent({
     stopPropagation: { type: Boolean, default: true },
   },
   setup(props) {
+    const stop = (event: MouseEvent) => {
+      if (props.stopPropagation) event.stopPropagation();
+    };
+
+    const commandOf = (action: RowAction): string => action.key ?? action.label;
+
     const renderAction = (action: RowAction): VNode =>
       h(
         Button,
@@ -45,19 +58,62 @@ export default defineComponent({
           disabled: action.disabled,
           title: action.title,
           onClick: (event: MouseEvent) => {
-            if (props.stopPropagation) event.stopPropagation();
+            stop(event);
             action.onClick(event);
           },
         },
         { default: () => [action.icon ? h(action.icon) : null, action.label] },
       );
 
-    return () => (
-      <span class={cellActionClass} data-row-action="">
-        {props.actions
-          .filter((action) => action.visible !== false && (!action.auth || hasAuth(action.auth)))
-          .map(renderAction)}
-      </span>
-    );
+    const renderMore = (actions: RowAction[]): VNode =>
+      h(
+        ElDropdown,
+        {
+          key: '__more',
+          trigger: 'click',
+          onClick: stop,
+          onCommand: (command: string) => {
+            actions.find((action) => commandOf(action) === command)?.onClick();
+          },
+        },
+        {
+          default: () =>
+            h(
+              Button,
+              { size: 'small', link: true, type: 'primary', title: '更多操作' },
+              { default: () => ['更多', h(ChevronDown, { class: 'action-more-icon' })] },
+            ),
+          dropdown: () =>
+            h(ElDropdownMenu, null, () =>
+              actions.map((action) =>
+                h(
+                  ElDropdownItem,
+                  {
+                    key: commandOf(action),
+                    command: commandOf(action),
+                    divided: action.divided,
+                    disabled: action.disabled,
+                    class: action.type === 'danger' ? 'is-danger' : undefined,
+                  },
+                  { default: () => action.label },
+                ),
+              ),
+            ),
+        },
+      );
+
+    return () => {
+      const visible = props.actions.filter(
+        (action) => action.visible !== false && (!action.auth || hasAuth(action.auth)),
+      );
+      const inline = visible.filter((action) => action.group !== 'more');
+      const more = visible.filter((action) => action.group === 'more');
+      return (
+        <span class={cellActionClass} data-row-action="">
+          {inline.map(renderAction)}
+          {more.length ? renderMore(more) : null}
+        </span>
+      );
+    };
   },
 });

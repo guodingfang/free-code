@@ -13,12 +13,17 @@ const axiosError = (status: number, data: unknown) =>
 describe('businessEnvelopeOf · 识别「带业务信封的 4xx」', () => {
   it('agent 的 404 + { code:1100 } 认成业务失败', () => {
     const error = axiosError(404, { code: 1100, message: 'conversation not found', data: null });
-    expect(businessEnvelopeOf(error)).toEqual({ code: 1100, message: 'conversation not found' });
+    // data 也要带出来：业务拒绝靠它给可操作信息（如 already_in_library 的 caseId）
+    expect(businessEnvelopeOf(error)).toEqual({ code: 1100, message: 'conversation not found', data: null });
   });
 
   it('422 参数校验（code:1001 + data 明细）也算业务失败', () => {
     const error = axiosError(422, { code: 1001, message: '参数校验失败', data: [{ loc: ['body', 'title'] }] });
-    expect(businessEnvelopeOf(error)).toEqual({ code: 1001, message: '参数校验失败' });
+    expect(businessEnvelopeOf(error)).toEqual({
+      code: 1001,
+      message: '参数校验失败',
+      data: [{ loc: ['body', 'title'] }],
+    });
   });
 
   it('code 是字符串也认（后端偶有把 Long 序列化成字符串）', () => {
@@ -27,6 +32,19 @@ describe('businessEnvelopeOf · 识别「带业务信封的 4xx」', () => {
 
   it('code 为 0 不算失败', () => {
     expect(businessEnvelopeOf(axiosError(200, { code: 0, data: {} }))).toBeNull();
+  });
+
+  it('失败信封的 data 原样保留（成功才走 data，失败只能挂在这）', () => {
+    const error = axiosError(200, {
+      code: 1200,
+      message: '这个页面已经是一道题了',
+      data: { captured: false, blocked: 'already_in_library', caseId: 'C-1' },
+    });
+    expect(businessEnvelopeOf(error)?.data).toEqual({
+      captured: false,
+      blocked: 'already_in_library',
+      caseId: 'C-1',
+    });
   });
 
   it('413 空 body / 网关 HTML 页 / 无响应体都不是业务信封', () => {
