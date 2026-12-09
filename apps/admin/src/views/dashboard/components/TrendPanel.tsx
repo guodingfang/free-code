@@ -42,6 +42,7 @@ export default defineComponent({
 
     const { containerRef } = useECharts(() => ({
       tooltip: {
+        appendToBody: true,
         trigger: 'axis',
         backgroundColor: 'var(--background-color-white)',
         borderColor: 'var(--border-color-light)',

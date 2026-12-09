@@ -93,7 +93,7 @@ const scrollAreaClass = css({
     overscrollBehavior: 'contain',
   },
   '& > .el-scrollbar__wrap > .el-scrollbar__view': {
-    paddingRight: '8px',
+    paddingRight: '12px',
     paddingBottom: '8px',
   },
 });

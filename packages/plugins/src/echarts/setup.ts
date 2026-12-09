@@ -1,5 +1,5 @@
 import * as echarts from 'echarts/core';
-import { PieChart, LineChart, BarChart } from 'echarts/charts';
+import { PieChart, LineChart, BarChart, FunnelChart } from 'echarts/charts';
 import {
   TitleComponent,
   TooltipComponent,
@@ -17,6 +17,7 @@ echarts.use([
   PieChart,
   LineChart,
   BarChart,
+  FunnelChart,
   TitleComponent,
   TooltipComponent,
   LegendComponent,
