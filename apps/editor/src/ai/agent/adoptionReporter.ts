@@ -9,7 +9,7 @@
  * 只报首次的话那条记录永远是 `asIs`，会高估原样采用率。
  */
 
-import { reportAdoptionSafe } from '@/api/modules/adoption';
+import { reportAdoptionApi } from '@/api/modules/adoption';
 import { serializePageSnapshot } from '@/composables/pageDirty';
 import { planAdoptionOnSave, planAgentApplied, type AdoptionAction, type PendingAdoption } from './adoptionPlan';
 
@@ -21,7 +21,12 @@ export function markAgentApplied(runId: string, pageId: string): void {
   const transition = planAgentApplied(pending, runId, pageId, serializePageSnapshot());
   pending = transition.pending;
   if (transition.report) {
-    void reportAdoptionSafe({ runId: transition.report.runId, action: transition.report.action });
+    // discarded 只是「换了一版」，采集失败也不影响用户；吞掉错误即可
+    void reportAdoptionApi({
+      runId: transition.report.runId,
+      action: transition.report.action,
+      pageId: transition.report.pageId,
+    }).catch(() => undefined);
   }
 }
 
@@ -48,6 +53,32 @@ export async function reportAdoptionOnSave(pageId: string): Promise<AdoptionActi
     pending = null;
     return null;
   }
-  await reportAdoptionSafe({ runId: report.runId, action: report.action });
+  // pageId 必传：采集按 (messageId, pageId) 配对，缺了采不到样本
+  try {
+    const result = await reportAdoptionApi({
+      runId: report.runId,
+      action: report.action,
+      pageId: report.pageId,
+    });
+    warnCaptureOnce(result?.captureReason ?? null);
+  } catch {
+    // 埋点是旁路，失败不影响保存
+  }
   return report.action;
+}
+
+/** `no_pageId` 只提示一次：每次都弹会变成噪音，而用户只需要知道「这样采不到」 */
+let captureWarned = false;
+
+function warnCaptureOnce(reason: string | null): void {
+  if (!reason || captureWarned) return;
+  if (reason === 'no_pageId') {
+    captureWarned = true;
+    // 采集是旁路：只说一次（warn 不需要 eslint-disable）
+    console.warn('[adoption] 保存时未关联页面（no_pageId），本次未采集样本');
+  } else if (reason.startsWith('error:')) {
+    // 采集内部异常不打扰用户，只留日志
+
+    console.warn('[adoption] 采集异常', reason);
+  }
 }

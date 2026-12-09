@@ -22,7 +22,9 @@ describe('planAgentApplied · 应用到画布', () => {
   it('换了另一版重新应用：上一版按 discarded 报掉（这就是「重新生成」）', () => {
     const first = planAgentApplied(null, 'run-1', 'page-1', 'snapshot-a');
     const second = planAgentApplied(first.pending, 'run-2', 'page-1', 'snapshot-b');
-    expect(second.report).toEqual({ runId: 'run-1', action: 'discarded' });
+    // pageId 必带：采集按 (messageId, pageId) 配对，缺了采不到样本；
+    // 丢弃报的是上一版**所属页面**，不是当前页
+    expect(second.report).toEqual({ runId: 'run-1', action: 'discarded', pageId: 'page-1' });
     expect(second.pending.runId).toBe('run-2');
   });
 });
@@ -31,11 +33,19 @@ describe('planAdoptionOnSave · 保存成功', () => {
   const pending = { runId: 'run-1', pageId: 'page-1', appliedSnapshot: 'snapshot-a' };
 
   it('保存时画面与应用那一刻一致 → asIs（原样采用）', () => {
-    expect(planAdoptionOnSave(pending, 'page-1', 'snapshot-a')).toEqual({ runId: 'run-1', action: 'asIs' });
+    expect(planAdoptionOnSave(pending, 'page-1', 'snapshot-a')).toEqual({
+      runId: 'run-1',
+      action: 'asIs',
+      pageId: 'page-1',
+    });
   });
 
   it('保存时画面变了 → edited（改后采用）', () => {
-    expect(planAdoptionOnSave(pending, 'page-1', 'snapshot-b')).toEqual({ runId: 'run-1', action: 'edited' });
+    expect(planAdoptionOnSave(pending, 'page-1', 'snapshot-b')).toEqual({
+      runId: 'run-1',
+      action: 'edited',
+      pageId: 'page-1',
+    });
   });
 
   it('空白与内容都被当作精确比较（不做 trim / 归一）', () => {

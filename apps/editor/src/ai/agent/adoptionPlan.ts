@@ -25,6 +25,8 @@ export interface PendingAdoption {
 export interface AdoptionReport {
   runId: string;
   action: AdoptionAction;
+  /** 采集按 (messageId, pageId) 配对，缺 pageId 就采不到样本 */
+  pageId: string;
 }
 
 export interface ApplyTransition {
@@ -48,7 +50,8 @@ export function planAgentApplied(
 ): ApplyTransition {
   const pending: PendingAdoption = { runId, pageId, appliedSnapshot: snapshot };
   if (!previous || previous.runId === runId) return { report: null, pending };
-  return { report: { runId: previous.runId, action: 'discarded' }, pending };
+  // 上一版属于它自己的页面：丢弃要报到它被应用的那个页面上
+  return { report: { runId: previous.runId, action: 'discarded', pageId: previous.pageId }, pending };
 }
 
 /**
@@ -69,5 +72,6 @@ export function planAdoptionOnSave(
   return {
     runId: pending.runId,
     action: currentSnapshot === pending.appliedSnapshot ? 'asIs' : 'edited',
+    pageId: pending.pageId,
   };
 }

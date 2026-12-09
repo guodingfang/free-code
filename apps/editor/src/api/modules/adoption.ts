@@ -16,6 +16,11 @@ export interface AdoptionPayload {
   /** Agent 的 run id（后端也接受 traceId 别名） */
   runId: string;
   action: AdoptionAction;
+  /**
+   * 当前页面 id。**采集链路靠 (messageId, pageId) 把「AI 初稿」和「人改完的最终版」配对**，
+   * 缺了它采不到样本，也就没有候选、没有新题。
+   */
+  pageId?: string;
   /** 可选改动比例 0~1；暂不传也能用 */
   editedRatio?: number;
 }
@@ -25,6 +30,11 @@ export interface AdoptionResult {
   updated: boolean;
   reason?: string;
   adoption: AdoptionAction | null;
+  /** 这次有没有采到训练样本（旁路信息，不要弹错误框） */
+  captured: boolean;
+  sampleId: string | null;
+  /** captured=false 时的原因：no_pageId / page_not_found / error:* */
+  captureReason: string | null;
 }
 
 export async function reportAdoptionApi(payload: AdoptionPayload): Promise<AdoptionResult | null> {
@@ -35,6 +45,9 @@ export async function reportAdoptionApi(payload: AdoptionPayload): Promise<Adopt
     updated: raw.updated === true,
     reason: typeof raw.reason === 'string' ? raw.reason : undefined,
     adoption: action,
+    captured: raw.captured === true,
+    sampleId: typeof raw.sampleId === 'string' ? raw.sampleId : null,
+    captureReason: typeof raw.captureReason === 'string' ? raw.captureReason : null,
   };
 }
 
