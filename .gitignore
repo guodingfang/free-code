@@ -49,9 +49,9 @@ ehthumbs.db
 Desktop.ini
 
 # Env
-.env
-.env.*
-!.env.example
+# 约定（2026-12-09）：各 app 的 .env / .env.production / .env.local 一律入库——仓库私有、
+# 部署地址与联调账号就写在这里，改配置直接改文件，不靠本地覆盖。不要再写忽略规则，
+# 也不要对已提交的 .env 做 git rm --cached（会被当成「配置丢了」）。
 
 # TypeScript
 *.tsbuildinfo

@@ -406,6 +406,7 @@ Agent（后端 `free-agent`）是编辑器的页面生成 / 修改引擎：「�
 
 - **成败看响应体 `code`，不看 HTTP 状态码**：业务失败也返回 HTTP 200。信封 `ApiResponse<T> = { code, data, message }`，码表与解信封工具在 `packages/utils/src/apiEnvelope.ts`（`API_ERROR_MESSAGES` / `unwrap`）。
 - 接口契约以网关的 `/v3/api-docs` 为唯一事实来源，仓库里不留快照；用 `.claude/skills/api-spec-sync` 审计前端调用点与规格是否对得上。
+- **各 app 的 `.env*` 全部入库**（私有仓库约定，含部署地址与联调账号）：改网关 / 部署地址直接改文件。不要 `git rm --cached` 已提交的 `.env`，也不要把 `.env*` 加回 `.gitignore`。
 - 各 app 的 API client 放各自 `src/api/*`，函数签名与后端契约对齐。前后端形状不一致时在 api 边界 `normalize*`，不要改调用点。
 - 真实后端是准生产环境：探测只读、`pageSize: 1`、走 8080、凭据只从环境变量取，不要打印 token / 密码，也不要发 AI chat 这类写请求。
 

@@ -423,7 +423,7 @@ type ComponentEntryType = Omit<ComponentType, 'elements' | 'slots'> & {
 
 **为什么 deploy 只改指针**：同一份快照可被 test/pre/prod 同时指向。复制 Schema 会出现"三个环境各一份，改了一个另两个不知道"。
 
-> ⚠️ **一处需要以网关 `/v3/api-docs` 复核的语义**：后端文档把"产版本（publish）"与"挪环境指针（deploy）"描述为两步；但当前前端编辑器**只调** `POST /pages/publish {id, env}`，发布后靠 `versions[].envs` 解锁该环境的预览（说明 env 指针确实被移动了），管理端另有独立的 `POST /pages/deploy` 用于"把某个历史版本部署到环境"。仓库里的 `page-docs.json` 是较早的快照（`PageActionDTO` 还没有 `env`、也没有 `/pages/published|bootstrap|deploy`），不能作为依据。**结论：publish 至少支持带 env 一并部署；deploy 用于部署既有版本。以网关规格为准。**
+> ⚠️ **一处需要以网关 `/v3/api-docs` 复核的语义**：后端文档把"产版本（publish）"与"挪环境指针（deploy）"描述为两步；但当前前端编辑器**只调** `POST /pages/publish {id, env}`，发布后靠 `versions[].envs` 解锁该环境的预览（说明 env 指针确实被移动了），管理端另有独立的 `POST /pages/deploy` 用于"把某个历史版本部署到环境"。仓库里曾有一份 `page-docs.json` 快照，早已过期（`PageActionDTO` 还没有 `env`、也没有 `/pages/published|bootstrap|deploy`），已于 2026-12-09 从仓库删除。**结论：publish 至少支持带 env 一并部署；deploy 用于部署既有版本。以网关规格为准。**
 
 ### 2.10 全局数据约定（改表前必读）
 
@@ -1558,12 +1558,12 @@ docker compose up -d mysql redis mongo nacos     # 中间件
 python -m free_agent.main                        # Agent 8085
 ```
 
-| 项           | 值                                                                               |
-| ------------ | -------------------------------------------------------------------------------- |
-| 网关         | `http://192.168.9.147:8080`（准生产，只读探测、`pageSize:1`、不打印 token）      |
-| 前端代理     | 各 app `.env` 的 `VITE_PROXY_TARGET`，`.env.local` 覆盖                          |
-| 可达性       | 网关只在 `192.168.9.0/24` 网段可达（有线网卡）；纯 Wi-Fi 下代理会 502            |
-| 接口事实来源 | 网关 `/v3/api-docs`（仓库不留快照）；page 服务的 OpenAPI 快照见 `page-docs.json` |
+| 项           | 值                                                                          |
+| ------------ | --------------------------------------------------------------------------- |
+| 网关         | `http://192.168.9.147:8080`（准生产，只读探测、`pageSize:1`、不打印 token） |
+| 前端代理     | 各 app `.env` 的 `VITE_PROXY_TARGET`，`.env.local` 覆盖                     |
+| 可达性       | 网关只在 `192.168.9.0/24` 网段可达（有线网卡）；纯 Wi-Fi 下代理会 502       |
+| 接口事实来源 | 网关 `/v3/api-docs`（仓库不留快照；旧的 `page-docs.json` 已删除）           |
 
 ### 11.4 文档地图（按可信度分层）
 
