@@ -10,7 +10,7 @@ import { confirmAndRemove } from '@/utils/confirm';
 import { rememberPageMeta } from '../pageMetaCache';
 import type { PageEnvPointerRow } from '../envPointers';
 
-/** 页面管理：列表分页、搜索、模块选项；行内保留「配置 / 发布 / 删除」，其余操作进详情页 */
+/** 页面管理：列表分页、搜索、模块选项；行内只留「编辑 / 发布」，详情、考题登记与删除收进「更多」 */
 export const usePageList = () => {
   const router = useRouter();
 
