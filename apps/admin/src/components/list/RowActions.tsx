@@ -65,13 +65,12 @@ export default defineComponent({
         { default: () => [action.icon ? h(action.icon) : null, action.label] },
       );
 
+    // ElDropdown 把 click 声明成 emit，冒泡守卫靠外层 data-row-action 与 ListTable 的忽略选择器
     const renderMore = (actions: RowAction[]): VNode =>
       h(
         ElDropdown,
         {
-          key: '__more',
           trigger: 'click',
-          onClick: stop,
           onCommand: (command: string) => {
             actions.find((action) => commandOf(action) === command)?.onClick();
           },
