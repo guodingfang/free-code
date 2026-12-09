@@ -27,6 +27,7 @@ const point = (date: string, fingerprintHash: string): GrowthTrendPoint => ({
   successRate: 1,
   errorFreeRate: 1,
   structureRate: 1,
+  warningRate: 0,
   firstPassRate: 1,
   avgWarnings: 0,
   propTypeRate: 0,

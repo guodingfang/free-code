@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { isSameRunDay, toRunLabel, toRunTimeLabel } from '../../apps/admin/src/views/ai-quality/runLabel';
-import { countAssertions, expectGroups, expectLimits } from '../../apps/admin/src/views/ai-quality/caseAssertions';
+import {
+  countAssertions,
+  expectGroups,
+  expectLimits,
+  retiredKeysOf,
+} from '../../apps/admin/src/views/ai-quality/caseAssertions';
 
 /**
  * x 轴标签重叠的根因：老实现靠 `generatedAt` 取日期，入库前的 run 该字段为 null，
@@ -42,8 +47,8 @@ describe('用例断言统计', () => {
     forbiddenTypes: ['Button'],
     requiredApis: [{ urlContains: '/a/sum' }, { urlContains: '/a/details' }],
     requiredVariables: ['searchParams'],
-    maxWarnings: 0,
-    mustValidate: true,
+    maxErrors: 0,
+    forbidInventedApis: true,
   };
 
   it('分组只留有内容项，并按语义命名', () => {
@@ -67,16 +72,37 @@ describe('用例断言统计', () => {
   });
 
   it('数值门槛：0 是有效门槛，只有 undefined 才算没配', () => {
-    const limits = expectLimits({ maxErrors: 0, maxWarnings: undefined, mustApply: false });
+    const limits = expectLimits({ maxErrors: 0, minTableColumns: undefined, maxChartGrids: 2 });
     expect(limits).toEqual([
       { label: '错误数上限', value: '0' },
-      { label: '必须可应用', value: '否' },
+      { label: '图表网格上限', value: '2' },
+    ]);
+  });
+
+  it('新版键都认：requiredAnyTypes / childRules 进分组，列数与任一类型进门槛', () => {
+    expect(expectGroups({ requiredAnyTypes: ['ChartPro', 'TablePro'], childRules: ['Form>Input'] })).toEqual([
+      { key: 'requiredAnyTypes', label: '必须出现其中任一', values: ['ChartPro', 'TablePro'] },
+      { key: 'childRules', label: '父子结构规则', values: ['Form>Input'] },
+    ]);
+    expect(expectLimits({ minTableColumns: 4, maxTableColumns: 8, minAnyTypeCount: 1, maxAnyTypeCount: 3 })).toEqual([
+      { label: '表格列最少', value: '4' },
+      { label: '表格列最多', value: '8' },
+      { label: '任一类型最少', value: '1' },
+      { label: '任一类型最多', value: '3' },
     ]);
   });
 
   it('断言总数 = 列表项 + 门槛项', () => {
-    // 3 + 1 + 2 + 1 = 7 个列表项，+ 2 个门槛（maxWarnings / mustValidate）
+    // 3 + 1 + 2 + 1 = 7 个列表项，+ 2 个门槛（maxErrors / forbidInventedApis）
     expect(countAssertions(expect0)).toBe(9);
+  });
+
+  it('退役键被单独挑出来：它们不产生检查项，不能算进断言数', () => {
+    const source = { requiredTypes: ['Card'], capabilities: ['kpi'], maxWarnings: 0, mustApply: true };
+    expect(retiredKeysOf(source)).toEqual(['capabilities', 'maxWarnings', 'mustApply']);
+    // 断言数只按权威键算，退役键不算
+    expect(countAssertions({ requiredTypes: ['Card'] })).toBe(1);
+    expect(countAssertions({ capabilities: ['kpi'], maxWarnings: 0 } as any)).toBe(0);
   });
 
   it('空断言算 0，不抛错', () => {

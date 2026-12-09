@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { toGrowthSummaryFrom, toQualitySuggestion, toTrendPoint } from '../../apps/admin/src/api/modules/aiQuality';
+import { toGrowthSummaryFrom, toTrendPoint } from '../../apps/admin/src/api/modules/aiQuality';
 import { toEvalTask } from '../../apps/admin/src/api/modules/aiEval';
 
 /**
@@ -61,6 +61,14 @@ describe('growth summary 归一化', () => {
     expect(summary.sampleCount).toBe(286);
     expect(summary.sampleCount + 1).toBe(287);
   });
+
+  it('warningRate 与 structureRate 是两个口径：前者缺省时是 null，不能拿后者补', () => {
+    const summary = toGrowthSummaryFrom({ structureRate: 0.966 });
+    expect(summary.structureRate).toBe(0.966);
+    expect(summary.warningRate).toBeNull();
+
+    expect(toGrowthSummaryFrom({ warningRate: 0.355 }).warningRate).toBe(0.355);
+  });
 });
 
 describe('trend point 归一化', () => {
@@ -74,6 +82,11 @@ describe('trend point 归一化', () => {
 
   it('structureRate 缺失时回退 errorFreeRate', () => {
     expect(toTrendPoint({ errorFreeRate: 0.8 }).structureRate).toBe(0.8);
+  });
+
+  it('warningRate 与 structureRate 各自独立（缺失保持 null，不互相兜底）', () => {
+    const point = toTrendPoint({ date: '2026-12-01', successCount: 2, structureRate: 1 });
+    expect(point.warningRate).toBeNull();
   });
 });
 
@@ -101,33 +114,8 @@ describe('评测任务归一化', () => {
   });
 });
 
-describe('建议队列归一化', () => {
-  it('actionPayload 是 JSON 字符串，要解析成对象', () => {
-    const item = toQualitySuggestion({
-      id: 's1',
-      actionPayload: '{"action":"propose-variant"}',
-    });
-    expect(item?.actionPayload).toEqual({ action: 'propose-variant' });
-    expect(item?.actionPayloadRaw).toBe('{"action":"propose-variant"}');
-  });
-
-  it('actionPayload 非法 JSON 时给 null，但保留原文', () => {
-    const item = toQualitySuggestion({ id: 's1', actionPayload: 'not-json' });
-    expect(item?.actionPayload).toBeNull();
-    expect(item?.actionPayloadRaw).toBe('not-json');
-  });
-
-  it('未知 verdict 回落 unknown（不能让渲染层拿到没定义的样式键）', () => {
-    expect(toQualitySuggestion({ id: 's1', verdict: 'weird' })?.verdict).toBe('unknown');
-  });
-
-  it('缺 id 返回 null', () => {
-    expect(toQualitySuggestion({ title: 'x' })).toBeNull();
-  });
-});
-
-describe('A/B 任务归一化', () => {
-  it('variantId / currentCase 要保留（缺 currentCase 长任务会像卡死）', () => {
+describe('A/B 已下线后的任务归一化', () => {
+  it('历史 ab 任务按 struct 展示（不再有变体可指），currentCase 仍要保留', () => {
     const task = toEvalTask({
       taskId: 't1',
       mode: 'ab',
@@ -135,21 +123,18 @@ describe('A/B 任务归一化', () => {
       variantId: 'v-1',
       currentCase: '候选:P2-G05',
     });
-    expect(task?.mode).toBe('ab');
-    expect(task?.variantId).toBe('v-1');
+    expect(task?.mode).toBe('struct');
     expect(task?.currentCase).toBe('候选:P2-G05');
   });
 
-  it('mode 只认 struct / full / ab，其余回落 struct', () => {
-    expect(toEvalTask({ taskId: 't1', mode: 'ab' })?.mode).toBe('ab');
+  it('mode 只认 struct / full，其余回落 struct', () => {
     expect(toEvalTask({ taskId: 't1', mode: 'full' })?.mode).toBe('full');
+    expect(toEvalTask({ taskId: 't1', mode: 'ab' })?.mode).toBe('struct');
     expect(toEvalTask({ taskId: 't1', mode: 'weird' })?.mode).toBe('struct');
   });
 
-  it('普通任务没有 variantId / currentCase 时是 null，不是空串', () => {
-    const task = toEvalTask({ taskId: 't1', mode: 'struct' });
-    expect(task?.variantId).toBeNull();
-    expect(task?.currentCase).toBeNull();
+  it('没有 currentCase 时是 null，不是空串', () => {
+    expect(toEvalTask({ taskId: 't1', mode: 'struct' })?.currentCase).toBeNull();
   });
 });
 

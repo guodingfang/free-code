@@ -1,4 +1,4 @@
-import { computed, defineComponent, onMounted, ref } from 'vue';
+import { computed, defineComponent, onActivated, onDeactivated, onMounted, ref } from 'vue';
 import CircleCheck from '~icons/lucide/circle-check';
 import CircleAlert from '~icons/lucide/circle-alert';
 import CircleX from '~icons/lucide/circle-x';
@@ -7,11 +7,13 @@ import RefreshCw from '~icons/lucide/refresh-cw';
 import Gauge from '~icons/lucide/gauge';
 import {
   getGrowthSummaryApi,
+  getItemStatsApi,
   getQualityOverviewApi,
   getRegressionLatestApi,
   type AiEvalApi,
   type GrowthSummary,
   type HealthLevel,
+  type ItemStats,
   type QualityOverview,
 } from '@/api';
 import { Button, TabPanelPage } from '@free-code/ui';
@@ -60,7 +62,15 @@ export default defineComponent({
      * 只有短窗口有信息量；放在 7/30 天上会让用户以为埋点没接上。
      * 整张卡共用同一窗口，`adoptedRate × reportingCoverage` 的派生关系才成立。
      */
+    /**
+     * 与当前窗口同长的 growth/summary。
+     * `overview.growth` **不含 warningRate / avgWarnings / propTypeRate**（实测），
+     * 直接拿它渲染 KPI 条会让「警示率」永远显示「—」，所以单独取一份完整口径。
+     */
+    const windowGrowth = ref<GrowthSummary | null>(null);
     const adoptionDaily = ref<GrowthSummary | null>(null);
+    /** 自成长台账统计：总览的「待处理」以 items 为准，改进建议只是它的上游入口之一 */
+    const itemStats = ref<ItemStats | null>(null);
     const loading = ref(false);
     /** 最近一次「人工触发评测」的结果提示，用于解释 reused=true */
     const loadingTip = ref('');
@@ -70,14 +80,19 @@ export default defineComponent({
     const load = async () => {
       loading.value = true;
       try {
-        const [overviewResult, regressionResult, adoptionResult] = await Promise.allSettled([
-          getQualityOverviewApi(days.value),
-          getRegressionLatestApi(1),
-          getGrowthSummaryApi(1),
-        ]);
+        const [overviewResult, regressionResult, adoptionResult, itemStatsResult, growthResult] =
+          await Promise.allSettled([
+            getQualityOverviewApi(days.value),
+            getRegressionLatestApi(1),
+            getGrowthSummaryApi(1),
+            getItemStatsApi(),
+            getGrowthSummaryApi(days.value),
+          ]);
         overview.value = overviewResult.status === 'fulfilled' ? overviewResult.value : null;
         regression.value = regressionResult.status === 'fulfilled' ? regressionResult.value : null;
         adoptionDaily.value = adoptionResult.status === 'fulfilled' ? adoptionResult.value : null;
+        itemStats.value = itemStatsResult.status === 'fulfilled' ? itemStatsResult.value : null;
+        windowGrowth.value = growthResult.status === 'fulfilled' ? growthResult.value : null;
       } finally {
         loading.value = false;
         loadingTip.value = '';
@@ -85,10 +100,19 @@ export default defineComponent({
     };
 
     onMounted(load);
+    // 路由 keepAlive：从页面管理（登记为考题）切回来时待审候选数会变
+    let leftOnce = false;
+    onDeactivated(() => (leftOnce = true));
+    onActivated(() => {
+      if (!leftOnce) return;
+      leftOnce = false;
+      void load();
+    });
 
     const health = computed(() => overview.value?.health ?? null);
     const tone = computed(() => LEVEL_TONE[health.value?.level ?? 'warn']);
-    const growth = computed(() => overview.value?.growth ?? null);
+    /** 优先用完整口径（含警示率），拿不到再退回 overview 里那份 */
+    const growth = computed(() => windowGrowth.value ?? overview.value?.growth ?? null);
     const evalInfo = computed(() => overview.value?.eval ?? null);
     const pending = computed(() => overview.value?.pending ?? null);
 
@@ -129,10 +153,19 @@ export default defineComponent({
         },
         {
           key: 'structure',
-          label: '结构合法率',
+          label: '零校验错误率',
           value: item.structureRate == null ? '—' : `${toPercent(item.structureRate)}`,
           unit: item.structureRate == null ? '' : '%',
-          hint: '无校验错误的样本比例',
+          hint: 'errorCount = 0 的样本；只算 error，不算 warning',
+        },
+        {
+          key: 'warning',
+          label: '警示率',
+          value: item.warningRate == null ? '—' : `${toPercent(item.warningRate)}`,
+          unit: item.warningRate == null ? '' : '%',
+          // 与零校验错误率回答的是不同问题：契约类问题（PROP_TYPE / UNKNOWN_PROP）只是 warning
+          hint: `warningCount > 0 的样本；平均 ${item.avgWarnings == null ? '—' : formatScore(item.avgWarnings)} 条`,
+          tone: (item.warningRate ?? 0) >= 0.3 ? ('warn' as const) : undefined,
         },
         {
           key: 'adoption',
@@ -148,6 +181,19 @@ export default defineComponent({
               : `基于 ${adoption.value?.reported ?? 0} 次上报 · 覆盖 ${toPercent(adoptionCoverage.value ?? 0)}% 的成功生成`,
           tone: adoptionThin.value ? ('warn' as const) : undefined,
         },
+        {
+          key: 'magnitude',
+          // 它回答「人改了多少」，与通过率不可互相替代：改得少可能是懒得改，改得多可能是需求外扩展
+          label: '人工改动幅度',
+          value: magnitude.value && magnitude.value.median != null ? String(magnitude.value.median) : '—',
+          unit: magnitude.value && magnitude.value.median != null ? '处' : '',
+          hint: magnitude.value
+            ? magnitude.value.samples > 0
+              ? `中位数；p90 ${magnitude.value.p90 ?? '—'} 处 · ${magnitude.value.samples} 条成对样本（改动幅度小 ≠ 通过率高）`
+              : (magnitude.value.note ?? '没有可比对的样本，不是 0 处')
+            : '接口未返回该指标',
+          tone: magnitude.value && magnitude.value.samples === 0 ? ('warn' as const) : undefined,
+        },
       ];
     });
 
@@ -160,6 +206,9 @@ export default defineComponent({
       if (!point?.schemaValid || !point.totalCases) return null;
       return point.schemaValid / point.totalCases;
     });
+
+    /** 人工改动幅度：`samples=0` 时 median 为 null，不能显示成「0 处」 */
+    const magnitude = computed(() => growth.value?.aiEditMagnitude ?? null);
 
     const regressedCount = computed(() => regression.value?.regressed.length ?? 0);
     /** 两次用例集不一致时 0 条退步不代表健康，总览也不能只甩一个 0 */
@@ -277,16 +326,25 @@ export default defineComponent({
                                     {usableRate.value == null ? '—' : `${toPercent(usableRate.value)}%`}
                                   </span>
                                 </span>
+                                {/* 需求符合率是唯一回答「准不准」的数字，但只有接口真的返回时才展示：
+                                    null 可能是「本次没测」，也可能是该端点没带这个字段，不能替它下结论 */}
+                                {evalInfo.value.requirementRate == null ? null : (
+                                  <span>
+                                    需求符合率{' '}
+                                    <span class="font-semibold tabular-nums text-foreground-emphasis">
+                                      {toPercent(evalInfo.value.requirementRate)}%
+                                    </span>
+                                    {evalInfo.value.requirementTotal ? (
+                                      <span class="ml-1 text-[10.5px] text-foreground-disabled">
+                                        /{evalInfo.value.requirementTotal} 条断言
+                                      </span>
+                                    ) : null}
+                                  </span>
+                                )}
                                 <span>
-                                  结构通过率{' '}
+                                  评测结构通过率{' '}
                                   <span class="font-semibold tabular-nums text-foreground-emphasis">
                                     {structureRate.value == null ? '—' : `${toPercent(structureRate.value)}%`}
-                                  </span>
-                                </span>
-                                <span>
-                                  覆盖{' '}
-                                  <span class="font-semibold tabular-nums text-foreground-emphasis">
-                                    {Math.round(evalInfo.value.coverage * 100)}%
                                   </span>
                                 </span>
                                 <span>
@@ -311,6 +369,12 @@ export default defineComponent({
                                 {latestRegression.value && latestRegression.value.observationGaps
                                   ? `观察项 ${latestRegression.value.observationGaps}（不影响成败）`
                                   : null}
+                                {/* 覆盖率降权：它只说明有没有上报，不说明质量，放次要行 */}
+                                <span>
+                                  覆盖 {evalInfo.value.totalCases}/{evalInfo.value.caseSetSize} 条用例（
+                                  {Math.round(evalInfo.value.coverage * 100)}%）
+                                </span>
+
                                 {regressionUncomparable.value ? (
                                   <span class="text-warning">本次与上次用例不同，无法比较退步</span>
                                 ) : null}
@@ -343,11 +407,20 @@ export default defineComponent({
                           </div>
                           <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-[12px] leading-5 text-foreground-secondary">
                             <span>
+                              {/* 唯一的「待处理」口径：overview.pending.items（= items 里 status=pending 的条数） */}
                               <span class="font-semibold tabular-nums text-foreground-emphasis">
-                                {pending.value?.suggestions ?? 0}
+                                {pending.value?.items ?? '—'}
                               </span>{' '}
-                              条改进建议
+                              条待处理的项
                             </span>
+                            {(pending.value?.candidates ?? 0) > 0 ? (
+                              <span>
+                                <span class="font-semibold tabular-nums text-foreground-emphasis">
+                                  {pending.value?.candidates}
+                                </span>{' '}
+                                条待审候选题（在「评测 → 题库」）
+                              </span>
+                            ) : null}
                             {pending.value?.activeTask ? (
                               <span class="text-primary">
                                 评测任务跑 {pending.value.activeTask.progress}%
@@ -360,6 +433,15 @@ export default defineComponent({
                               <span class="text-foreground-disabled">当前没有评测任务在跑</span>
                             )}
                           </div>
+                          {itemStats.value ? (
+                            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] leading-4 text-foreground-disabled">
+                              <span>生效 {itemStats.value.counts.active} 条</span>
+                              <span>判断有效 {itemStats.value.verdicts.effective}</span>
+                              <span>观察中 {itemStats.value.verdicts.pending}</span>
+                              <span>不可度量 {itemStats.value.verdicts.unmeasurable}</span>
+                              {itemStats.value.enabled ? null : <span class="text-warning">注入已全局关闭</span>}
+                            </div>
+                          ) : null}
                           {pending.value?.recentTasks.length ? (
                             <div class="flex flex-col gap-0.5 text-[11px] leading-4 text-foreground-disabled">
                               {pending.value.recentTasks.slice(0, 2).map((task) => (
@@ -391,6 +473,9 @@ export default defineComponent({
                       生成 {growth.value?.sampleCount ?? 0} 次 · 成功率{' '}
                       {growth.value?.successRate == null ? '—' : `${toPercent(growth.value.successRate)}%`}
                       {growth.value?.avgWarnings == null ? '' : ` · 平均告警 ${formatScore(growth.value.avgWarnings)}`}
+                      {magnitude.value && magnitude.value.samples > 0
+                        ? ` · 人工改动中位数 ${magnitude.value.median ?? '—'} 处（改动幅度小 ≠ 通过率高：人可能懒得改；改动幅度大 ≠ 通过率低：人可能在需求外扩展）`
+                        : ''}
                     </span>
                   </div>
                 </>

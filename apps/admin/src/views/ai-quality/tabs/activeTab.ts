@@ -11,6 +11,24 @@ export type QualityTabKey = 'overview' | 'quality' | 'eval' | 'evolve';
 
 export const activeQualityTab = ref<QualityTabKey>('overview');
 
+/** 评测页内的分段（可用率回归 / 评测用例） */
+export type EvalSegmentKey = 'regression' | 'cases';
+
+export const activeEvalSegment = ref<EvalSegmentKey>('regression');
+
+/**
+ * 从别处跳进来时要打开的那道题（页面列表「已是一道题 · 查看」）。
+ * 题库页消费后清空，避免下次进来又弹一次。
+ */
+export const pendingFocusCaseId = ref('');
+
 export function switchQualityTab(key: QualityTabKey): void {
   activeQualityTab.value = key;
+}
+
+/** 跳到「评测 → 题库」并定位到某道题 */
+export function openEvalCase(caseId: string): void {
+  activeEvalSegment.value = 'cases';
+  pendingFocusCaseId.value = caseId;
+  activeQualityTab.value = 'eval';
 }

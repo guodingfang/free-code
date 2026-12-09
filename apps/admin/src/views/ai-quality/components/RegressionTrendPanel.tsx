@@ -64,6 +64,7 @@ export default defineComponent({
 
     const { containerRef } = useECharts(() => ({
       tooltip: {
+        appendToBody: true,
         trigger: 'axis',
         formatter: (params: any) => {
           const list = Array.isArray(params) ? params : [params];

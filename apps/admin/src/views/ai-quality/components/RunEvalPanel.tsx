@@ -123,15 +123,27 @@ export default defineComponent({
       }
     };
 
-    onMounted(loadRecent);
-    onBeforeUnmount(stopPolling);
+    /**
+     * 上一次预估的「不能发起」原因（空题库 / 规模未知）。
+     * 按钮直接按它置灰：点了才弹提示等于让人白点一次。
+     */
+    const blockedHint = ref('');
+
+    const refreshBlockedHint = async () => {
+      const estimate = await getEvalCostEstimateApi({ repeat: 1, mode: 'struct' }).catch(() => null);
+      blockedHint.value = estimate?.empty
+        ? estimate.emptyReason || '生效题库里没有可跑的题'
+        : estimate?.unknown
+          ? estimate.unknownReason || '读不到生效题库的可跑题数'
+          : '';
+    };
 
     const confirmAndStart = async (mode: EvalRunMode) => {
       if (starting.value || running.value) return;
       estimating.value = true;
       let estimate: EvalCostEstimate | null;
       try {
-        // 带上 mode：full 模式 needsBrowser 为 true，ab 模式 generations 已含两臂
+        // 带上 mode：full 模式 needsBrowser 为 true，成本预告口径也不同
         estimate = await getEvalCostEstimateApi({ repeat: 1, mode });
       } catch {
         // 成本预告失败就不发起：宁可让人重试，也不要在不知道花多少 token 的情况下开跑
@@ -140,8 +152,29 @@ export default defineComponent({
         estimating.value = false;
       }
       if (!estimate) return;
-      // tokens 是估算值（18k × 次数），误差按 ±50% 看，不要写成精确数
-      const costLine = `将生成 ${estimate.generations} 次页面，约 ${estimate.minutes} 分钟、约 ${Math.round(estimate.tokens / 1000)} 千 tokens（±50%）。`;
+
+      /**
+       * 空题库 / 规模未知：**都拦住**。
+       *
+       * `unknown` 的成因是后端读不到题库规模，而执行器同样要读题库 —— 放行只会让人先看到
+       * 「无法预估」、点确认、再吃一个 1200。所以在预估阶段就把原因给出来（文案由后端给）。
+       */
+      const blockedReason = estimate.empty
+        ? estimate.emptyReason || '生效题库里没有可跑的题：先建题库并加题（评测 → 题库），再开始评测。'
+        : estimate.unknown
+          ? estimate.unknownReason || '读不到生效题库的可跑题数，无法启动评测，请稍后重试。'
+          : '';
+      if (blockedReason) {
+        ElMessage.warning(blockedReason);
+        return;
+      }
+
+      /**
+       * 数字可信才走到这里。仍要判 null：`null > 30` 得 false，看着正常但语义是错的。
+       */
+      const costLine = `将生成 ${estimate.generations ?? '—'} 次页面，约 ${estimate.minutes ?? '—'} 分钟、约 ${
+        estimate.tokens == null ? '—' : Math.round(estimate.tokens / 1000)
+      } 千 tokens（±50%）。`;
       // needsBrowser 与 note 都由后端给，不自己按 mode 猜文案
       const modeLine = estimate.note
         ? `${estimate.note}。`
@@ -172,7 +205,7 @@ export default defineComponent({
         }
         await loadRecent();
       } catch (error: any) {
-        // 1200 = 已有运行中任务；错误提示已由请求层统一弹出，这里只补一次列表刷新
+        // 1200 = 已有运行中任务 / 空题库被拒；错误提示已由请求层统一弹出，这里只补一次列表刷新
         if (error?.code === 1200) await loadRecent();
       } finally {
         starting.value = false;
@@ -235,7 +268,8 @@ export default defineComponent({
               <Button
                 type="primary"
                 class="h-7! px-2.5! text-[11.5px]!"
-                disabled={starting.value || estimating.value || blockedByRunning.value}
+                disabled={starting.value || estimating.value || blockedByRunning.value || Boolean(blockedHint.value)}
+                title={blockedHint.value || undefined}
                 onClick={() => void confirmAndStart('struct')}
               >
                 <Play class="size-3" />
@@ -243,11 +277,18 @@ export default defineComponent({
               </Button>
               <Button
                 class="h-7! px-2.5! text-[11.5px]!"
-                disabled={starting.value || estimating.value || blockedByRunning.value || !fullSupported.value}
+                disabled={
+                  starting.value ||
+                  estimating.value ||
+                  blockedByRunning.value ||
+                  !fullSupported.value ||
+                  Boolean(blockedHint.value)
+                }
                 title={
-                  fullSupported.value
+                  blockedHint.value ||
+                  (fullSupported.value
                     ? '含浏览器烟测（需要 runner 机器有 Chrome）'
-                    : '还没有 runner 跑成功过 full 模式，暂不可用'
+                    : '还没有 runner 跑成功过 full 模式，暂不可用')
                 }
                 onClick={() => void confirmAndStart('full')}
               >
@@ -264,16 +305,9 @@ export default defineComponent({
               <ElTag size="small" type={statusTag.value.type}>
                 {statusTag.value.text}
               </ElTag>
-              {task.value.mode === 'ab' ? (
-                <ElTag size="small" type="info" effect="plain">
-                  变体 A/B
-                </ElTag>
-              ) : null}
               <span class="inline-flex items-center gap-2 text-[11px] leading-4 text-foreground-secondary">
-                {/* A/B 的 total 是「用例数 × 两臂」，说「条用例」会让人以为跑了两倍 */}
                 <span class="tabular-nums">
                   {task.value.done}/{task.value.total}
-                  {task.value.mode === 'ab' ? ' 次生成' : ''}
                 </span>
                 {/* stageText 往往已含用例 id（「渲染 P2-G07」），重复画会出现两遍同一个 id */}
                 {task.value.currentCase && !stageTextCoversCase(stageLabel.value, task.value.currentCase) ? (
@@ -315,7 +349,10 @@ export default defineComponent({
           <button
             type="button"
             class="inline-flex shrink-0 cursor-pointer items-center gap-1 border-0 bg-transparent p-0 text-[11px] text-primary"
-            onClick={() => void loadRecent()}
+            onClick={() => {
+              void loadRecent();
+              void refreshBlockedHint();
+            }}
           >
             <RefreshCw class={cn('size-3', running.value && 'animate-spin')} />
             刷新
@@ -323,6 +360,13 @@ export default defineComponent({
         </div>
 
         {/* 只在需要解释时占一行；正常运行时不出提示 */}
+        {blockedHint.value && !running.value ? (
+          <p class="m-0 flex items-start gap-1.5 text-[10.5px] leading-4 text-warning">
+            <CircleAlert class="mt-0.5 size-3 shrink-0" />
+            {blockedHint.value}
+          </p>
+        ) : null}
+
         {waitingRunner.value ? (
           <p class="m-0 flex items-start gap-1.5 text-[10.5px] leading-4 text-warning">
             <CircleAlert class="mt-0.5 size-3 shrink-0" />

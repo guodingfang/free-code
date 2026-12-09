@@ -1,30 +1,26 @@
 import { defineComponent, ref } from 'vue';
-import ComponentKnowledgeTab from './ComponentKnowledgeTab';
 import ExemplarTab from './ExemplarTab';
-import VariantTab from './VariantTab';
+import ItemsPanel from '../components/ItemsPanel';
 import Segment, { type SegmentItem } from '../components/Segment';
-import LessonsPanel from '../components/LessonsPanel';
-import SuggestionQueue from '../components/SuggestionQueue';
 
 const SEGMENTS: SegmentItem[] = [
-  // 规则台账是首屏主体：它决定模型下一轮被喂什么，是「改什么」的直接手段
-  { label: '规则台账', value: 'lessons' },
-  { label: '改进建议', value: 'suggestions' },
-  { label: '组件知识', value: 'components' },
+  // 台账是这一页的全部：所有能改生成行为的东西只有 /quality/items 一个来源
+  { label: '台账', value: 'items' },
+  // 范例池是知识语料（检索侧），由知识域维护
   { label: '范例池', value: 'exemplars' },
-  { label: '演进变体', value: 'variants' },
 ];
 
 /**
- * 自成长（规则台账 + 改善手段）。
+ * 自成长：我采纳了什么、它在不在生效。
  *
- * 分段放进面板标题位，各块共用一行标题 + 操作。
- * 「规则台账」是主体：其余三块是管理视图（契约 / 语料 / prompt 变体），按需切换。
+ * 主体是 items 台账的三段式（待处理 → 生效 → 已停用）；
+ * 「改进建议」已随 `/quality/suggestions/*` 下线；「候选」按产物归属挪到「评测 → 题库」
+ * （候选的产物是题，消费方是判分器；自成长只管规则）。组件知识与演进变体（A/B）也已删除。
  */
 export default defineComponent({
   name: 'AiQualityEvolveTab',
   setup() {
-    const segment = ref('lessons');
+    const segment = ref('items');
 
     const segmentSlot = () => (
       <Segment
@@ -37,15 +33,11 @@ export default defineComponent({
 
     return () => (
       <div class="flex h-full min-h-0 flex-col gap-2">
-        {segment.value === 'lessons' ? (
-          <LessonsPanel titleExtra={segmentSlot} />
-        ) : segment.value === 'suggestions' ? (
-          <SuggestionQueue titleExtra={segmentSlot} />
+        {segment.value === 'items' ? (
+          <ItemsPanel titleExtra={segmentSlot} />
         ) : (
           <div class="flex min-h-0 flex-1 flex-col">
-            {segment.value === 'components' ? <ComponentKnowledgeTab titleExtra={segmentSlot} /> : null}
-            {segment.value === 'exemplars' ? <ExemplarTab titleExtra={segmentSlot} /> : null}
-            {segment.value === 'variants' ? <VariantTab titleExtra={segmentSlot} /> : null}
+            <ExemplarTab titleExtra={segmentSlot} />
           </div>
         )}
       </div>

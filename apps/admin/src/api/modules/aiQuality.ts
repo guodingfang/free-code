@@ -1,13 +1,14 @@
 import { requestClient } from '@/api/request';
+import { ITEM_STATUSES, type ItemStatus } from './aiItems';
 
 /**
- * 「生成质量」页 A~D 四个页签的数据层。
+ * 「生成质量」页（总览 / 质量 / 评测 / 自成长）的数据层。
  *
  * 三条与直觉不符的契约（都实测确认过）：
  * 1. 部分计数是**字符串**（后端把 Long 序列化成字符串），归一化在这里统一转成 number；
  * 2. `growth/trend` 返回 `{ windowDays, sampleCount, points[], fingerprintChanged }`，
  *    不是裸数组，点内字段是 `fingerprintHash`；
- * 3. `variant/detail` 的 `baselineMetric` / `candidateMetric` / `delta` 是 **JSON 字符串**。
+ * 3. 点集**只含有样本的日期**：缺失的那天不是 0，画图必须断开而不是补零。
  */
 
 /** 计数字段兼容 number / string；解析不出数值时给 0 */
@@ -110,6 +111,42 @@ export interface GrowthKnowledge {
   noExemplarGroupSize: number;
 }
 
+/**
+ * 人工改动幅度（`ai_gen_samples.diff.magnitude` 的中位数）。
+ *
+ * 只统计「有 AI 初稿 + 配对可信 + 非评测流量」的样本：手工登记的页面没有初稿，
+ * `magnitude` 恒 0，算进来会把中位数压成 0（显示成「人几乎没改」）。
+ */
+export interface AiEditMagnitude {
+  /** 参与统计的样本数；0 时 `median` / `p90` 为 null */
+  samples: number;
+  /** 被排除的样本数 */
+  skipped: number;
+  median: number | null;
+  p90: number | null;
+  /** samples=0 时给原因，直接展示 */
+  note: string | null;
+}
+
+/**
+ * 高频校验问题的一行。
+ *
+ * 两种口径（页面展示用 `topIssuePaths`，挖掘用稳定签名）：
+ * - `topIssuePaths` 的 `item` 里带元素 id（`/elementsMap/el_chart_qty/...`），每次生成都变，
+ *   同一类问题会裂成很多行、每行 count 都是 1；
+ * - `topIssueSignatures` 的 `item` 是 `错误码|组件|属性路径`，稳定、可跨生成聚簇。
+ */
+export interface IssuePathRow {
+  item: string;
+  count: number;
+  /** 已有规则覆盖（跨元素 id 按「错误码 + 属性路径」匹配） */
+  covered: boolean;
+  /** 覆盖它那条规则的状态；没覆盖时为 null */
+  itemStatus: ItemStatus | null;
+  /** 仅签名版有：规则项的主键，覆盖判断零猜测 */
+  dedupKey: string;
+}
+
 export interface GrowthSummary {
   windowDays: number;
   /** 尝试数（含失败）。`0` 时整页空态 */
@@ -120,10 +157,12 @@ export interface GrowthSummary {
   successRate: number | null;
   /** 窗口起点；无数据为 null */
   since: string | null;
-  /** 零校验错误比例 0~1；分母是**成功样本** */
+  /** 零校验错误比例 0~1；分母是**成功样本**（只算 errorCount，不算 warning） */
   errorFreeRate: number | null;
   /** `errorFreeRate` 的语义化别名（后端同值返回两个名字），新代码优先用它 */
   structureRate: number | null;
+  /** 警示率：成功样本中 `warningCount > 0` 的占比。PROP_TYPE / UNKNOWN_PROP 都是 warning */
+  warningRate: number | null;
   /** 一次成型率：无修复、无 parse 重试 */
   firstPassRate: number | null;
   avgWarnings: number | null;
@@ -137,7 +176,15 @@ export interface GrowthSummary {
   adoption: GrowthAdoption;
   attribution: GrowthAttribution;
   knowledge: GrowthKnowledge;
-  topIssuePaths: Array<{ item: string; count: number }>;
+  topIssuePaths: IssuePathRow[];
+  /**
+   * 稳定签名版的高频问题（同一类问题聚成一行，`count` 才是真实频次）。
+   * 只统计 12-01 之后带 `issueSignatures` 的埋点，所以可能比 `topIssuePaths` 少；
+   * 展示层优先用它，为空时回退到路径版。
+   */
+  topIssueSignatures: IssuePathRow[];
+  /** 人工改动幅度；老接口没有这一段时为 null */
+  aiEditMagnitude: AiEditMagnitude | null;
 }
 
 export interface GrowthTrendPoint {
@@ -150,6 +197,8 @@ export interface GrowthTrendPoint {
   /** 以下四个比率在当日 successCount=0 时为 null → **画图必须断线，不要画成 0** */
   errorFreeRate: number | null;
   structureRate: number | null;
+  /** 警示率：`warningCount > 0` 的样本占比；与零校验错误率是**两个不同的问题** */
+  warningRate: number | null;
   firstPassRate: number | null;
   avgWarnings: number | null;
   propTypeRate: number | null;
@@ -228,11 +277,23 @@ function toKnowledge(raw: unknown): GrowthKnowledge {
   };
 }
 
-function toIssuePaths(raw: unknown): Array<{ item: string; count: number }> {
+function toItemStatus(value: unknown): ItemStatus | null {
+  const text = toText(value);
+  return (ITEM_STATUSES as string[]).includes(text) ? (text as ItemStatus) : null;
+}
+
+function toIssuePaths(raw: unknown): IssuePathRow[] {
   return Array.isArray(raw)
     ? raw.map((item) => {
         const entry = (item ?? {}) as Record<string, unknown>;
-        return { item: toText(entry.item), count: toNumber(entry.count) };
+        return {
+          item: toText(entry.item),
+          count: toNumber(entry.count),
+          // 老响应没有这两个字段：缺省按「未覆盖」处理，按钮保持可点
+          covered: entry.covered === true,
+          itemStatus: toItemStatus(entry.itemStatus),
+          dedupKey: toText(entry.dedupKey),
+        };
       })
     : [];
 }
@@ -256,6 +317,7 @@ export function toGrowthSummaryFrom(input: unknown): GrowthSummary {
     errorFreeRate: toNumberOrNull(raw.errorFreeRate),
     // 与 errorFreeRate 同值；后端一处缺失时互相兜底
     structureRate: toNumberOrNull(raw.structureRate) ?? toNumberOrNull(raw.errorFreeRate),
+    warningRate: toNumberOrNull(raw.warningRate),
     firstPassRate: toNumberOrNull(raw.firstPassRate),
     avgWarnings: toNumberOrNull(raw.avgWarnings),
     propTypeRate: toNumberOrNull(raw.propTypeRate),
@@ -267,6 +329,21 @@ export function toGrowthSummaryFrom(input: unknown): GrowthSummary {
     attribution: toAttribution(raw.attribution),
     knowledge: toKnowledge(raw.knowledge),
     topIssuePaths: toIssuePaths(raw.topIssuePaths),
+    topIssueSignatures: toIssuePaths(raw.topIssueSignatures),
+    aiEditMagnitude: toAiEditMagnitude(raw.aiEditMagnitude),
+  };
+}
+
+function toAiEditMagnitude(raw: unknown): AiEditMagnitude | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const source = raw as Record<string, unknown>;
+  return {
+    samples: toNumber(source.samples),
+    skipped: toNumber(source.skipped),
+    // 没有样本时后端给 null：不能补成 0，那会被读成「人几乎没改」
+    median: toNumberOrNull(source.median),
+    p90: toNumberOrNull(source.p90),
+    note: toText(source.note) || null,
   };
 }
 
@@ -294,6 +371,7 @@ export function toTrendPoint(input: unknown): GrowthTrendPoint {
     successRate: toNumberOrNull(point.successRate),
     errorFreeRate: toNumberOrNull(point.errorFreeRate),
     structureRate: toNumberOrNull(point.structureRate) ?? toNumberOrNull(point.errorFreeRate),
+    warningRate: toNumberOrNull(point.warningRate),
     firstPassRate: toNumberOrNull(point.firstPassRate),
     avgWarnings: toNumberOrNull(point.avgWarnings),
     propTypeRate: toNumberOrNull(point.propTypeRate),
@@ -322,79 +400,7 @@ export async function getGrowthTrendApi(
   };
 }
 
-/* ───────────────────────── B · 组件知识 ───────────────────────── */
-
-export interface ComponentKnowledgeStats {
-  /** 组件总数（后端返回字符串） */
-  componentCount: number;
-  avgConfidence: number;
-  withUseWhenCount: number;
-  withSemanticDescCount: number;
-  /** useWhen 覆盖率 0~1；当前 0 = 待人工补全，不是缺陷 */
-  useWhenCoverage: number;
-}
-
-export interface ObservationStats {
-  observationCount: number;
-  componentCount: number;
-  /** 累计样本数（后端返回字符串） */
-  sampleTotal: number;
-  /** 偏差条数，与 conflicts 列表长度一致 */
-  conflictCount: number;
-}
-
-export interface KnowledgeConflict {
-  componentType: string;
-  propPath: string;
-  declaredType: string;
-  observedType: string;
-  sampleCount: number;
-  /** 各类型出现次数，如 `{ boolean: 17 }` */
-  typeCounts: Record<string, number>;
-  /** 系统判断建议（该改契约还是该改提示词），原样展示 */
-  hint: string;
-}
-
-export async function getComponentKnowledgeStatsApi(): Promise<ComponentKnowledgeStats> {
-  const raw = (await requestClient.get<Record<string, unknown> | null>('/knowledge/components/knowledge/stats')) ?? {};
-  return {
-    componentCount: toNumber(raw.componentCount),
-    avgConfidence: toNumberOrNull(raw.avgConfidence) ?? 0,
-    withUseWhenCount: toNumber(raw.withUseWhenCount),
-    withSemanticDescCount: toNumber(raw.withSemanticDescCount),
-    useWhenCoverage: toNumberOrNull(raw.useWhenCoverage) ?? 0,
-  };
-}
-
-export async function getObservationStatsApi(): Promise<ObservationStats> {
-  const raw =
-    (await requestClient.get<Record<string, unknown> | null>('/knowledge/components/observations/stats')) ?? {};
-  return {
-    observationCount: toNumber(raw.observationCount),
-    componentCount: toNumber(raw.componentCount),
-    sampleTotal: toNumber(raw.sampleTotal),
-    conflictCount: toNumber(raw.conflictCount),
-  };
-}
-
-export async function getKnowledgeConflictsApi(minSamples = 3): Promise<KnowledgeConflict[]> {
-  const list =
-    (await requestClient.get<Record<string, unknown>[] | null>('/knowledge/components/knowledge/conflicts', {
-      params: { minSamples },
-    })) ?? [];
-  return list.map((item) => ({
-    componentType: toText(item.componentType),
-    propPath: toText(item.propPath),
-    declaredType: toText(item.declaredType),
-    observedType: toText(item.observedType),
-    sampleCount: toNumber(item.sampleCount),
-    typeCounts:
-      item.typeCounts && typeof item.typeCounts === 'object' ? (item.typeCounts as Record<string, number>) : {},
-    hint: toText(item.hint),
-  }));
-}
-
-/* ───────────────────────── C · 范例池 ───────────────────────── */
+/* ───────────────────────── B · 范例池 ───────────────────────── */
 
 export interface ExemplarStats {
   /** 池子大小 */
@@ -460,173 +466,6 @@ export async function setExemplarEnabledApi(payload: { id: string; enabled: bool
   await requestClient.post('/knowledge/exemplars/set-enabled', payload);
 }
 
-/* ───────────────────────── D · 演进变体 ───────────────────────── */
-
-export type VariantStatus = 'draft' | 'testing' | 'adopted' | 'rejected' | 'retired';
-
-export const VARIANT_STATUS_ORDER: VariantStatus[] = ['draft', 'testing', 'adopted', 'rejected', 'retired'];
-
-export interface VariantStats {
-  counts: Record<VariantStatus, number>;
-  total: number;
-  /** false = 全局注入开关关闭，已采纳变体也不会注入 */
-  injectEnabled: boolean;
-}
-
-export interface VariantItem {
-  id: string;
-  scope: string;
-  content: string;
-  status: VariantStatus;
-  reason: string;
-  version: number;
-  decidedBy: string;
-  createdAt: string;
-  decidedAt: string | null;
-  lastEvaluatedAt: string | null;
-}
-
-export interface VariantMetric {
-  errorCount: number;
-  warningCount: number;
-  caseCount: number;
-  invalid?: number;
-  failed?: number;
-}
-
-export interface VariantDetail extends VariantItem {
-  /** 后端的 JSON 字符串，已解析；解析失败为 null（原文保留在 rawMetric） */
-  baselineMetric: VariantMetric | null;
-  candidateMetric: VariantMetric | null;
-  delta: { errorDelta: number; warningDelta: number } | null;
-  /** 解析失败时的原文，用于降级展示 */
-  rawMetric: { baseline: string; candidate: string; delta: string };
-}
-
-function toVariantStatus(value: unknown): VariantStatus {
-  const text = toText(value);
-  return (VARIANT_STATUS_ORDER as string[]).includes(text) ? (text as VariantStatus) : 'draft';
-}
-
-function toVariantItem(raw: Record<string, unknown>): VariantItem {
-  return {
-    id: toText(raw.id),
-    scope: toText(raw.scope),
-    content: toText(raw.content),
-    status: toVariantStatus(raw.status),
-    reason: toText(raw.reason),
-    version: toNumber(raw.version),
-    decidedBy: toText(raw.decidedBy),
-    createdAt: toText(raw.createdAt),
-    decidedAt: toText(raw.decidedAt) || null,
-    lastEvaluatedAt: toText(raw.lastEvaluatedAt) || null,
-  };
-}
-
-export async function getVariantStatsApi(): Promise<VariantStats> {
-  const raw = (await requestClient.get<Record<string, unknown> | null>('/ai/eval/variant/stats')) ?? {};
-  const countsRaw = (raw.counts ?? {}) as Record<string, unknown>;
-  const counts = {} as Record<VariantStatus, number>;
-  VARIANT_STATUS_ORDER.forEach((status) => {
-    counts[status] = toNumber(countsRaw[status]);
-  });
-  return {
-    counts,
-    total: toNumber(raw.total),
-    injectEnabled: raw.injectEnabled !== false,
-  };
-}
-
-export async function listVariantsApi(status?: VariantStatus): Promise<VariantItem[]> {
-  const raw =
-    (await requestClient.get<Record<string, unknown> | null>('/ai/eval/variant/list', {
-      params: status ? { status } : {},
-    })) ?? {};
-  const list = Array.isArray(raw.list) ? raw.list : [];
-  return list.map((item) => toVariantItem((item ?? {}) as Record<string, unknown>));
-}
-
-/**
- * 变体详情归一化。
- *
- * `detail` / `decide` / `propose` 三个接口**都回传完整对象**（含三个指标），
- * 列表接口则不回 —— 这是设计。所以三处必须共用这一个入口，
- * 否则「详情里有指标、裁决后指标消失」，看起来像数据被丢了。
- *
- * 指标既是结构化对象（新）也可能是 JSON 字符串（旧），`parseMetricJson` 两种都认。
- */
-export function toVariantDetail(raw: unknown): VariantDetail | null {
-  if (!raw || typeof raw !== 'object') return null;
-  const source = raw as Record<string, unknown>;
-  const baseline = parseMetricJson(source.baselineMetric);
-  const candidate = parseMetricJson(source.candidateMetric);
-  const delta = parseMetricJson(source.delta);
-  return {
-    ...toVariantItem(source),
-    baselineMetric: toMetric(baseline.parsed),
-    candidateMetric: toMetric(candidate.parsed),
-    delta: delta.parsed
-      ? {
-          errorDelta: toNumber(delta.parsed.errorDelta),
-          warningDelta: toNumber(delta.parsed.warningDelta),
-        }
-      : null,
-    rawMetric: { baseline: baseline.raw, candidate: candidate.raw, delta: delta.raw },
-  };
-}
-
-export async function getVariantDetailApi(id: string): Promise<VariantDetail | null> {
-  const raw = await requestClient.get<Record<string, unknown> | null>('/ai/eval/variant/detail', { params: { id } });
-  return toVariantDetail(raw);
-}
-
-function toMetric(value: Record<string, number> | null): VariantMetric | null {
-  if (!value) return null;
-  return {
-    errorCount: toNumber(value.errorCount),
-    warningCount: toNumber(value.warningCount),
-    caseCount: toNumber(value.caseCount),
-    ...(value.invalid === undefined ? {} : { invalid: toNumber(value.invalid) }),
-    ...(value.failed === undefined ? {} : { failed: toNumber(value.failed) }),
-  };
-}
-
-/** 提出候选：不直接生效，进 draft 等待裁决 */
-export async function proposeVariantApi(payload: {
-  scope: string;
-  content: string;
-  reason: string;
-}): Promise<VariantDetail | null> {
-  const raw = await requestClient.post<Record<string, unknown> | null>('/ai/eval/variant/propose', payload);
-  return toVariantDetail(raw);
-}
-
-/**
- * 人工裁决（直接生效，不经过验证）。
- *
- * ⚠️ `adopt` 会**立即注入所有生产生成**。想先验证请走 A/B（`runs/start` 的 `mode: 'ab'`），
- * 由后端跑两臂后自动裁决。
- */
-export async function decideVariantApi(payload: {
-  id: string;
-  action: 'adopt' | 'reject' | 'retire' | 'test';
-}): Promise<VariantDetail | null> {
-  const raw = await requestClient.post<Record<string, unknown> | null>('/ai/eval/variant/decide', payload);
-  return toVariantDetail(raw);
-}
-
-/* ───────────────────── 组件知识 · 运维 ───────────────────── */
-
-/**
- * 按真实生成观测修正组件契约。
- *
- * ⚠️ 这是**唯一会真改系统行为**的调用：它会覆盖契约派生结果，影响后续所有页面生成。
- * 调用方必须二次确认，并把「将处理多少条偏差」写清楚。
- */
-export async function reconcileComponentKnowledgeApi(minSamples = 10): Promise<void> {
-  await requestClient.post('/knowledge/components/knowledge/reconcile', null, { params: { minSamples } });
-}
-
 /* ───────────────────── 总览 ───────────────────── */
 
 export type HealthLevel = 'good' | 'warn' | 'bad';
@@ -661,6 +500,12 @@ export interface QualityEvalSummary {
   caseSetSize: number;
   /** 本次用例数 / 用例集总数；1 表示跑的是子集 */
   coverage: number;
+  /**
+   * 需求符合率：通过的「需求类断言条数」/ 断言总条数。
+   * **null = 这次没测需求断言**（老 run / 纯结构用例集），不是 0。
+   */
+  requirementRate: number | null;
+  requirementTotal: number;
 }
 
 export interface QualityRecentTask {
@@ -679,8 +524,17 @@ export interface QualityRecentTask {
 }
 
 export interface QualityPending {
-  /** ⚠️ 后端返回字符串（Long 序列化），这里已转成 number */
-  suggestions: number;
+  /**
+   * items 里 `status=pending` 的条数 —— 唯一的「待处理」口径。
+   * `null` = 后端没取到（服务异常），与「真的是 0 条」必须分开，展示成「—」。
+   * ⚠️ 正常情况下是字符串（Long 序列化），这里已转成 number。
+   */
+  items: number | null;
+  /**
+   * 待审**候选题**数（另一条链路，在「评测 → 题库」顶部）。
+   * 与 `items` 不是一回事：`items` 是规则项，投放给 prompt；候选是题，给判分器。
+   */
+  candidates: number | null;
   activeTask: QualityRecentTask | null;
   recentTasks: QualityRecentTask[];
 }
@@ -729,6 +583,8 @@ function toEvalSummary(raw: unknown): QualityEvalSummary {
     totalCases: toNumber(source.totalCases),
     caseSetSize: toNumber(source.caseSetSize),
     coverage: toNumberOrNull(source.coverage) ?? 0,
+    requirementRate: toNumberOrNull(source.requirementRate),
+    requirementTotal: toNumber(source.requirementTotal),
   };
 }
 
@@ -761,7 +617,8 @@ export async function getQualityOverviewApi(days = 7): Promise<QualityOverview |
     growth: toGrowthSummaryFrom(data.growth),
     eval: toEvalSummary(data.eval),
     pending: {
-      suggestions: toNumber(pending.suggestions),
+      items: toNumberOrNull(pending.items),
+      candidates: toNumberOrNull(pending.candidates),
       activeTask: toQualityTask(pending.activeTask),
       recentTasks: recentTasks
         .map((item) => toQualityTask(item))
@@ -822,121 +679,4 @@ export async function reportAdoptionSafe(payload: AdoptionPayload): Promise<void
   } catch {
     // 埋点是旁路，静默失败
   }
-}
-
-/* ───────────────────── 建议队列 ───────────────────── */
-
-export type SuggestionStatus = 'pending' | 'accepted' | 'ignored';
-export type SuggestionVerdict = 'pending' | 'effective' | 'no_effect' | 'worse' | 'unknown';
-
-export interface QualitySuggestion {
-  id: string;
-  type: string;
-  title: string;
-  evidence: string;
-  action: string;
-  /** ⚠️ 后端的 JSON **字符串**，已在这里解析；解析失败为 null */
-  actionPayload: Record<string, unknown> | null;
-  actionPayloadRaw: string;
-  targetDimension: string;
-  baselineValue: number | null;
-  effectValue: number | null;
-  effectDelta: number | null;
-  verdict: SuggestionVerdict;
-  status: SuggestionStatus;
-  createdAt: string | null;
-  decidedAt: string | null;
-  decidedBy: string | null;
-  effectDueAt: string | null;
-  effectCheckedAt: string | null;
-}
-
-const SUGGESTION_STATUSES: SuggestionStatus[] = ['pending', 'accepted', 'ignored'];
-const SUGGESTION_VERDICTS: SuggestionVerdict[] = ['pending', 'effective', 'no_effect', 'worse', 'unknown'];
-
-function toSuggestionStatus(value: unknown): SuggestionStatus {
-  const text = toText(value);
-  return (SUGGESTION_STATUSES as string[]).includes(text) ? (text as SuggestionStatus) : 'pending';
-}
-
-function toSuggestionVerdict(value: unknown): SuggestionVerdict {
-  const text = toText(value);
-  return (SUGGESTION_VERDICTS as string[]).includes(text) ? (text as SuggestionVerdict) : 'unknown';
-}
-
-export function toQualitySuggestion(raw: unknown): QualitySuggestion | null {
-  if (!raw || typeof raw !== 'object') return null;
-  const source = raw as Record<string, unknown>;
-  const id = toText(source.id);
-  if (!id) return null;
-  const actionPayloadRaw = toText(source.actionPayload);
-  const parsed = actionPayloadRaw ? parseMetricJson(actionPayloadRaw) : { parsed: null, raw: '' };
-  return {
-    id,
-    type: toText(source.type),
-    title: toText(source.title),
-    evidence: toText(source.evidence),
-    action: toText(source.action),
-    actionPayload: (parsed.parsed as Record<string, unknown> | null) ?? null,
-    actionPayloadRaw,
-    targetDimension: toText(source.targetDimension),
-    baselineValue: toNumberOrNull(source.baselineValue),
-    effectValue: toNumberOrNull(source.effectValue),
-    effectDelta: toNumberOrNull(source.effectDelta),
-    verdict: toSuggestionVerdict(source.verdict),
-    status: toSuggestionStatus(source.status),
-    createdAt: toText(source.createdAt) || null,
-    decidedAt: toText(source.decidedAt) || null,
-    decidedBy: toText(source.decidedBy) || null,
-    effectDueAt: toText(source.effectDueAt) || null,
-    effectCheckedAt: toText(source.effectCheckedAt) || null,
-  };
-}
-
-export async function listSuggestionsApi(
-  status: SuggestionStatus | '' = 'pending',
-): Promise<{ list: QualitySuggestion[]; total: number }> {
-  const raw =
-    (await requestClient.get<Record<string, unknown> | null>('/ai/quality/suggestions', {
-      params: status ? { status } : {},
-    })) ?? {};
-  const list = Array.isArray(raw.list) ? raw.list : [];
-  return {
-    list: list.map((item) => toQualitySuggestion(item)).filter((item): item is QualitySuggestion => item !== null),
-    total: toNumber(raw.total),
-  };
-}
-
-export interface SuggestionStats {
-  counts: Record<SuggestionStatus, number>;
-  verdicts: Record<SuggestionVerdict, number>;
-}
-
-export async function getSuggestionStatsApi(): Promise<SuggestionStats> {
-  const raw = (await requestClient.get<Record<string, unknown> | null>('/ai/quality/suggestions/stats')) ?? {};
-  // ⚠️ counts 的值后端返回字符串、verdicts 是 number：统一转数值
-  const counts = toCountMap(raw.counts);
-  const verdicts = toCountMap(raw.verdicts);
-  return {
-    counts: {
-      pending: counts.pending ?? 0,
-      accepted: counts.accepted ?? 0,
-      ignored: counts.ignored ?? 0,
-    },
-    verdicts: {
-      pending: verdicts.pending ?? 0,
-      effective: verdicts.effective ?? 0,
-      no_effect: verdicts.no_effect ?? 0,
-      worse: verdicts.worse ?? 0,
-      unknown: verdicts.unknown ?? 0,
-    },
-  };
-}
-
-export async function generateSuggestionsApi(days = 7): Promise<void> {
-  await requestClient.post('/ai/quality/suggestions/generate', { days });
-}
-
-export async function decideSuggestionApi(payload: { id: string; action: 'accept' | 'ignore' }): Promise<void> {
-  await requestClient.post('/ai/quality/suggestions/decide', payload);
 }

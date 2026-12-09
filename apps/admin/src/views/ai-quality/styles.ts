@@ -37,42 +37,11 @@ export const factMonoClass = 'min-w-0 truncate text-right font-mono text-[11px] 
 /** 用例表格容器：ListTable 要一个确定高度才能内部滚动 */
 export const caseTableWrapClass = 'h-[440px] min-h-0';
 
-/** 详情弹框里的变更分组 */
-/* ==================== 新增页签（成长趋势 / 组件知识 / 范例池 / 演进变体） ==================== */
-
-/** 页签内的行容器：与 §contentClass 同款，页签自己也可能要分组 */
-/** 时间范围切换：三档胶囊 */
-/** 状态徽标（变体状态机 / 偏差严重度共用）：颜色由调用方按语义选 */
-export const stateBadgeBase =
-  'inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-[1px] text-[11px] font-medium leading-4.5';
-
-/** 偏差对照：声明 → 实际 */
-export const compareRowClass = 'flex items-center gap-1.5 text-[12px]';
-export const declaredTypeClass =
-  'rounded bg-background-subtle px-1.5 py-px font-mono text-[11px] text-foreground-secondary';
-export const observedTypeClass = 'rounded bg-warning/10 px-1.5 py-px font-mono text-[11px] font-medium text-warning';
-export const arrowClass = 'text-foreground-disabled';
-
-/** 行下方的系统建议：弱化但仍可读 */
-export const hintLineClass = 'mt-1 text-[11px] leading-4 text-foreground-secondary';
-
-/** 检索结果 / 变体列表的卡片行 */
+/** 列表卡片行（范例检索结果等）：弱边框 + 悬停反馈 */
 export const resultRowClass =
   'flex flex-col gap-2 rounded-base border border-border-light bg-background p-3.5 transition-colors';
 
-/** 变体正文：一段提示词片段，等宽更好读 */
-export const variantContentClass =
-  'rounded-base bg-background-subtle/50 px-2.5 py-2 font-mono text-[11.5px] leading-5 text-foreground whitespace-pre-wrap wrap-break-word';
-
-/** 指标对照表：左右两臂 + 差值 */
-export const metricGridClass = 'grid grid-cols-3 gap-2';
-export const metricCellClass = 'flex flex-col gap-0.5 rounded-base bg-background-subtle/60 px-3 py-2';
 export const metricLabelClass = 'text-[11px] leading-4 text-foreground-secondary';
-export const metricValueClass = 'text-[15px] font-semibold leading-5 tabular-nums text-foreground-emphasis';
-
-/** 权限不足 / 功能关闭的提示条（比 noticeClass 更弱） */
-export const inlineNoticeClass =
-  'flex flex-wrap items-center gap-2 rounded-base border border-warning/30 bg-warning/[0.08] px-3 py-2 text-[11.5px] leading-4.5 text-foreground';
 
 /** 需要干预的事实用 warn / danger 胶囊，挂在页头 badge 旁，不占独立一行 */
 export const tabChipWarnClass =

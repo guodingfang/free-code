@@ -1,12 +1,14 @@
 import { computed, defineComponent, onMounted, ref, watch } from 'vue';
+import { ElMessage } from 'element-plus';
 import Gauge from '~icons/lucide/gauge';
 import RefreshCw from '~icons/lucide/refresh-cw';
 import Sparkles from '~icons/lucide/sparkles';
 import TriangleAlert from '~icons/lucide/triangle-alert';
-import { getGrowthSummaryApi, getGrowthTrendApi, type GrowthSummary, type GrowthTrend } from '@/api';
+import { getGrowthSummaryApi, getGrowthTrendApi, refreshItemsApi, type GrowthSummary, type GrowthTrend } from '@/api';
 import { Button, TabPanelPage } from '@free-code/ui';
 import EmptyState from '@/components/EmptyState';
 import { ListPanel, countChipClass, countChipValueClass } from '@/components/list';
+import { hasAuth } from '@/router/utils/auth';
 import GrowthTrendPanel from '../components/GrowthTrendPanel';
 import RangePicker from '../components/RangePicker';
 import { switchQualityTab, type QualityTabKey } from './activeTab';
@@ -26,7 +28,8 @@ import { cn } from '@/utils/cn';
  *
  * 口径要点：
  * - `sampleCount` 是**尝试数**（含失败），所以要配一个「成功率」；
- * - 「零错率」改叫「结构合法率」——它度量的不是请求成功，是结构校验通过；
+ * - 「零校验错误率」（原「结构合法率」）度量的不是请求成功，是结构校验通过；
+ * - 契约类问题（PROP_TYPE / UNKNOWN_PROP）是 warning 不是 error，所以还要看「警示率」；
  * - 「平均自修轮数」换成「一次成型率」：轮数读不出结论，比率能读出来；
  * - 采用率 `reported === 0` 时显示「未采集」，**不能显示 0%**（会被读成质量灾难）；
  * - 空态用 `sampleCount === 0` 判定，比率字段为 `null` 时不要当 0。
@@ -38,6 +41,9 @@ export default defineComponent({
     const summary = ref<GrowthSummary | null>(null);
     const trend = ref<GrowthTrend | null>(null);
     const loading = ref(false);
+    /** 汇入自成长：挖掘失败签名 → items 候选（写操作，需要 manage 权限） */
+    const importing = ref(false);
+    const canManage = computed(() => hasAuth('ai:eval:manage'));
 
     const hasSamples = computed(() => (summary.value?.sampleCount ?? 0) > 0);
 
@@ -50,7 +56,8 @@ export default defineComponent({
         // 概览与趋势互不阻塞：趋势失败不该让指标条整块空着
         const [summaryResult, trendResult] = await Promise.allSettled([
           getGrowthSummaryApi(days.value),
-          getGrowthTrendApi(Math.max(days.value, 30)),
+          // 趋势必须跟页面上的时间范围一致：选「近 7 天」却画 30 天，等于把标题和图表说成两件事
+          getGrowthTrendApi(days.value),
         ]);
         summary.value = summaryResult.status === 'fulfilled' ? summaryResult.value : null;
         trend.value = trendResult.status === 'fulfilled' ? trendResult.value : null;
@@ -62,12 +69,43 @@ export default defineComponent({
     onMounted(load);
     watch(days, load);
 
+    const importIntoGrowth = async () => {
+      if (importing.value) return;
+      importing.value = true;
+      try {
+        // 挖掘窗口跟随页面上的时间范围：看着 7 天的图却把 30 天的失败汇进去，对不上号
+        const result = await refreshItemsApi(days.value);
+        if (!result) return;
+        /**
+         * 这次操作**只产规则项**（`scope=rules`），不产候选题 —— 两条链路都叫「候选」是历史遗留。
+         * 另外挖掘是**去重**的：同一个失败签名已经在台账里就只归正证据，不会重复新建，
+         * 所以「面板上有问题」不等于「汇入会有新增」。
+         */
+        const head =
+          result.created > 0
+            ? `新增 ${result.created} 条待处理规则，在「台账 → 待处理」里等人确认后才注入`
+            : result.clusters > 0
+              ? `这次触及 ${result.clusters} 个失败签名，它们在台账里都已经有规则了（本次归正 ${result.refreshed} 条证据），同一签名不会重复新建`
+              : `近 ${result.windowDays} 天没有失败签名，没有可汇入的内容`;
+        const pending = result.pendingAfter == null ? '' : `；待处理规则项共 ${result.pendingAfter} 条`;
+        const candidates =
+          result.candidatesAfter != null && result.candidatesAfter > 0
+            ? `。另有 ${result.candidatesAfter} 条候选题待审，在「评测 → 候选」`
+            : '';
+        if (result.created > 0) ElMessage.success(`${head}${pending}${candidates}。`);
+        // 没有新增时说「信息」而不是「成功」：避免看起来像什么都没发生
+        else ElMessage.info(`${head}${pending}${candidates}。`);
+      } finally {
+        importing.value = false;
+      }
+    };
+
     const ratioText = (value: number | null | undefined) => (value == null ? '—' : `${toPercent(value)}`);
 
     const adoptionCollected = computed(() => (summary.value?.adoption.reported ?? 0) > 0);
 
     /**
-     * 这里**不放**「生成次数 / 成功率 / 结构合法率 / 采用率」——
+     * 这里**不放**「生成次数 / 成功率 / 零校验错误率 / 采用率」——
      * 那是总览的职责（当前值一屏给结论）。质量页回答「在变好还是变坏」，
      * 所以只保留趋势图 + 归因 + 知识传导 + 诊断。
      *
@@ -111,7 +149,7 @@ export default defineComponent({
 
     return () => (
       <TabPanelPage>
-        <ListPanel title="质量" description="线上真实用户生成的质量走势，不是黄金集评测" icon={Sparkles}>
+        <ListPanel title="质量" description="线上真实用户生成的质量走势，不是评测" icon={Sparkles}>
           {{
             badge: () => (
               <span class={countChipClass}>
@@ -183,7 +221,13 @@ export default defineComponent({
                       </div>
 
                       <div class="grid grid-cols-1 gap-4 xl:grid-cols-2">
-                        <IssuePathsPanel items={summary.value!.topIssuePaths} onJump={goTab} />
+                        <IssuePathsPanel
+                          items={summary.value!.topIssuePaths}
+                          signatures={summary.value!.topIssueSignatures}
+                          onJump={goTab}
+                          onImport={canManage.value ? () => void importIntoGrowth() : undefined}
+                          importing={importing.value}
+                        />
                         <KnowledgePanel knowledge={summary.value!.knowledge} />
                       </div>
 

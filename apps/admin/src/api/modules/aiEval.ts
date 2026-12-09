@@ -177,25 +177,45 @@ export namespace AiEvalApi {
     urlContains: string;
   }
 
+  /**
+   * 断言：**只有这 20 个键有效**（`GET /cases/keys` 是权威清单）。
+   *
+   * `capabilities` / `minSelectOptions` / `requiredStyleKeys` / `maxWarnings` **已退役**：
+   * 写了不报错，但不产生任何检查项 —— 等于假断言。所以它们不进类型，
+   * 由 `extra` 兜住并在展示层显性标出「已退役」。
+   */
   export interface EvalCaseExpect {
+    /* usability */
+    maxErrors?: number;
+    forbidInventedApis?: boolean;
+    /* observation */
     requiredTypes: string[];
+    requiredAnyTypes: string[];
     forbiddenTypes: string[];
+    childRules: string[];
     requiredApis: EvalCaseRequiredApi[];
     requiredDataSources: string[];
     requiredDicts: string[];
     requiredVariables: string[];
-    requiredMetrics: string[];
     requiredFields: string[];
     requiredSeriesTypes: string[];
     forbiddenSeriesTypes: string[];
     minDataCards?: number;
     maxDataCards?: number;
-    minSelectOptions?: number;
+    minTableColumns?: number;
+    maxTableColumns?: number;
     maxChartGrids?: number;
-    maxErrors?: number;
-    maxWarnings?: number;
-    mustApply?: boolean;
-    mustValidate?: boolean;
+    minAnyTypeCount?: number;
+    maxAnyTypeCount?: number;
+  }
+
+  /** 题目来源：`sample` 从真实协作样本派生，`manual` 人手登记 */
+  export type EvalCaseSource = 'sample' | 'manual';
+
+  /** 题目的来路：这题是哪条样本 / 哪个候选变来的 */
+  export interface EvalCaseProvenance {
+    sampleId: string | null;
+    candidateId: string | null;
   }
 
   export interface EvalCaseSample {
@@ -206,11 +226,28 @@ export namespace AiEvalApi {
     moduleId: string;
     prompt: string;
     expect: EvalCaseExpect;
+    /** expect 里认不出的键（多为已退役键）：展示层要提示「不产生检查项」 */
+    unknownExpectKeys: Record<string, unknown>;
+    /** 每条断言为什么这么要求 */
+    expectNotes: Record<string, string>;
+    source: EvalCaseSource;
+    provenance: EvalCaseProvenance;
+    /** 题目状态：`active` 参与评测，`disabled` 不跑 */
+    status: string;
+    setVersion: string;
+    createdBy: string;
+    createdAt: string;
+    updatedAt: string;
   }
 
   /** 版本列表项：只有汇总，不含 samples */
   export interface EvalCaseSetSummary {
     version: string;
+    purpose: string;
+    /** 有效题目数（可能小于 totalCases：有被禁用的） */
+    caseCount: number;
+    totalCases: number;
+    /** 旧字段：等于 caseCount，保留兼容 */
     sampleCount: number;
     active: boolean;
     importedBy: string;
@@ -224,7 +261,10 @@ export namespace AiEvalApi {
     purpose: string;
     active: boolean;
     sampleCount: number;
+    caseCount: number;
+    totalCases: number;
     importedBy: string;
+    createdAt: string;
     updatedAt: string;
     /** 评测运行环境：模块、基础页面、前端地址 */
     environment: Record<string, string>;
@@ -233,6 +273,40 @@ export namespace AiEvalApi {
     /** 已知缺口：解释「为什么某些失败不算 bug」，必须展示 */
     knownGaps: string[];
     samples: EvalCaseSample[];
+  }
+
+  /** 题库健康度：单题的 verdict 由后端按样本量判（<3 次一律 healthy，不下结论） */
+  export type CaseVerdict = 'healthy' | 'too_easy' | 'too_hard' | 'stale';
+
+  export interface CaseHealthItem {
+    caseId: string;
+    caseName: string;
+    runs: number;
+    passed: number;
+    passRate: number | null;
+    requirementRate: number | null;
+    lastFailingAt: string | null;
+    verdict: CaseVerdict;
+  }
+
+  export interface CaseHealth {
+    windowDays: number;
+    summary: {
+      total: number;
+      healthy: number;
+      tooEasy: number;
+      tooHard: number;
+      stale: number;
+      hints: string[];
+    };
+    cases: CaseHealthItem[];
+  }
+
+  /** 断言键 → 效力（usability 影响可用率，observation 只观察） */
+  export interface CaseKeys {
+    keys: Record<string, string>;
+    active: string;
+    disabled: string;
   }
 }
 
@@ -250,34 +324,89 @@ const toNumberOrNull = (value: unknown): number | null => {
   return Number.isFinite(parsed) ? parsed : null;
 };
 
-function toCaseExpect(raw: Record<string, unknown> | null | undefined): AiEvalApi.EvalCaseExpect {
+/** 权威的 20 个断言键：认不出的键不进 expect，收进 unknownExpectKeys 供展示层提示 */
+const KNOWN_EXPECT_KEYS = [
+  'maxErrors',
+  'forbidInventedApis',
+  'requiredTypes',
+  'requiredAnyTypes',
+  'forbiddenTypes',
+  'childRules',
+  'minDataCards',
+  'maxDataCards',
+  'minTableColumns',
+  'maxTableColumns',
+  'maxChartGrids',
+  'minAnyTypeCount',
+  'maxAnyTypeCount',
+  'requiredApis',
+  'requiredDataSources',
+  'requiredDicts',
+  'requiredVariables',
+  'requiredFields',
+  'requiredSeriesTypes',
+  'forbiddenSeriesTypes',
+] as const;
+
+function toCaseExpect(raw: Record<string, unknown> | null | undefined): {
+  expect: AiEvalApi.EvalCaseExpect;
+  unknownExpectKeys: Record<string, unknown>;
+} {
   const source = raw ?? {};
   const apis = Array.isArray(source.requiredApis) ? source.requiredApis : [];
-  return {
+  const expect: AiEvalApi.EvalCaseExpect = {
     requiredTypes: toTextArray(source.requiredTypes),
+    requiredAnyTypes: toTextArray(source.requiredAnyTypes),
     forbiddenTypes: toTextArray(source.forbiddenTypes),
+    childRules: toTextArray(source.childRules),
     requiredApis: apis
       .map((item) => ({ urlContains: toText((item as Record<string, unknown>)?.urlContains) }))
       .filter((item) => item.urlContains),
     requiredDataSources: toTextArray(source.requiredDataSources),
     requiredDicts: toTextArray(source.requiredDicts),
     requiredVariables: toTextArray(source.requiredVariables),
-    requiredMetrics: toTextArray(source.requiredMetrics),
     requiredFields: toTextArray(source.requiredFields),
     requiredSeriesTypes: toTextArray(source.requiredSeriesTypes),
     forbiddenSeriesTypes: toTextArray(source.forbiddenSeriesTypes),
     ...(source.minDataCards === undefined ? {} : { minDataCards: toNumber(source.minDataCards) }),
     ...(source.maxDataCards === undefined ? {} : { maxDataCards: toNumber(source.maxDataCards) }),
-    ...(source.minSelectOptions === undefined ? {} : { minSelectOptions: toNumber(source.minSelectOptions) }),
+    ...(source.minTableColumns === undefined ? {} : { minTableColumns: toNumber(source.minTableColumns) }),
+    ...(source.maxTableColumns === undefined ? {} : { maxTableColumns: toNumber(source.maxTableColumns) }),
     ...(source.maxChartGrids === undefined ? {} : { maxChartGrids: toNumber(source.maxChartGrids) }),
+    ...(source.minAnyTypeCount === undefined ? {} : { minAnyTypeCount: toNumber(source.minAnyTypeCount) }),
+    ...(source.maxAnyTypeCount === undefined ? {} : { maxAnyTypeCount: toNumber(source.maxAnyTypeCount) }),
     ...(source.maxErrors === undefined ? {} : { maxErrors: toNumber(source.maxErrors) }),
-    ...(source.maxWarnings === undefined ? {} : { maxWarnings: toNumber(source.maxWarnings) }),
-    ...(typeof source.mustApply === 'boolean' ? { mustApply: source.mustApply } : {}),
-    ...(typeof source.mustValidate === 'boolean' ? { mustValidate: source.mustValidate } : {}),
+    ...(typeof source.forbidInventedApis === 'boolean' ? { forbidInventedApis: source.forbidInventedApis } : {}),
+  };
+  const unknownExpectKeys: Record<string, unknown> = {};
+  Object.entries(source).forEach(([key, value]) => {
+    if ((KNOWN_EXPECT_KEYS as readonly string[]).includes(key)) return;
+    if (value === undefined || value === null) return;
+    unknownExpectKeys[key] = value;
+  });
+  return { expect, unknownExpectKeys };
+}
+
+function toProvenance(raw: unknown): AiEvalApi.EvalCaseProvenance {
+  const source = (raw ?? {}) as Record<string, unknown>;
+  return {
+    sampleId: toText(source.sampleId) || null,
+    candidateId: toText(source.candidateId) || null,
   };
 }
 
-function toCaseSample(raw: Record<string, unknown>): AiEvalApi.EvalCaseSample {
+function toCaseSource(value: unknown): AiEvalApi.EvalCaseSource {
+  return toText(value) === 'sample' ? 'sample' : 'manual';
+}
+
+export function toCaseSample(raw: Record<string, unknown>): AiEvalApi.EvalCaseSample {
+  const { expect, unknownExpectKeys } = toCaseExpect(raw.expect as Record<string, unknown> | undefined);
+  const notes = (raw.expectNotes ?? {}) as Record<string, unknown>;
+  const expectNotes: Record<string, string> = {};
+  Object.entries(notes).forEach(([key, value]) => {
+    const text = toText(value);
+    if (text) expectNotes[key] = text;
+  });
   return {
     id: toText(raw.id),
     name: toText(raw.name),
@@ -285,25 +414,42 @@ function toCaseSample(raw: Record<string, unknown>): AiEvalApi.EvalCaseSample {
     scene: toText(raw.scene),
     moduleId: toText(raw.moduleId),
     prompt: toText(raw.prompt),
-    expect: toCaseExpect(raw.expect as Record<string, unknown> | undefined),
+    expect,
+    unknownExpectKeys,
+    expectNotes,
+    source: toCaseSource(raw.source),
+    provenance: toProvenance(raw.provenance),
+    status: toText(raw.status) || 'active',
+    setVersion: toText(raw.setVersion),
+    createdBy: toText(raw.createdBy),
+    createdAt: toText(raw.createdAt),
+    updatedAt: toText(raw.updatedAt),
   };
 }
 
 function toCaseSet(raw: Record<string, unknown> | null | undefined): AiEvalApi.EvalCaseSet | null {
   if (!raw) return null;
   const samples = Array.isArray(raw.samples) ? raw.samples : [];
-  const knownGaps = Array.isArray(raw.knownGaps) ? raw.knownGaps : [];
+  const knownGaps = raw.knownGaps;
   return {
     version: toText(raw.version),
     purpose: toText(raw.purpose),
     active: raw.active === true,
     // 详情接口不返回 sampleCount，用 samples 长度兜底
     sampleCount: toNumber(raw.sampleCount) || samples.length,
+    caseCount:
+      toNumber(raw.caseCount) ||
+      samples.filter((item) => toText((item as Record<string, unknown>)?.status) !== 'disabled').length,
+    totalCases: toNumber(raw.totalCases) || samples.length,
     importedBy: toText(raw.importedBy),
+    createdAt: toText(raw.createdAt),
     updatedAt: toText(raw.updatedAt),
     environment: (raw.environment as Record<string, string>) ?? {},
     judging: (raw.judging as Record<string, string>) ?? {},
-    knownGaps: toTextArray(knownGaps),
+    // 实测 knownGaps 可能是对象形态：按值转成文案数组，不要假设一定是数组
+    knownGaps: Array.isArray(knownGaps)
+      ? toTextArray(knownGaps)
+      : Object.entries((knownGaps ?? {}) as Record<string, unknown>).map(([key, value]) => `${key}：${toText(value)}`),
     samples: samples.map((item) => toCaseSample((item ?? {}) as Record<string, unknown>)),
   };
 }
@@ -322,14 +468,142 @@ export async function listCaseSetsApi(): Promise<AiEvalApi.EvalCaseSetSummary[]>
     timeout: EVAL_TIMEOUT,
   });
   const list = Array.isArray(data?.list) ? (data?.list as Record<string, unknown>[]) : [];
-  return list.map((item) => ({
-    version: toText(item.version),
-    sampleCount: toNumber(item.sampleCount),
-    active: item.active === true,
-    importedBy: toText(item.importedBy),
-    createdAt: toText(item.createdAt),
-    updatedAt: toText(item.updatedAt),
-  }));
+  return list.map((item) => {
+    // caseCount / totalCases 是字符串（Long 序列化）；sampleCount 是旧字段，缺省用 caseCount 兜底
+    const caseCount = toNumber(item.caseCount) || toNumber(item.sampleCount);
+    return {
+      version: toText(item.version),
+      purpose: toText(item.purpose),
+      caseCount,
+      totalCases: toNumber(item.totalCases) || caseCount,
+      sampleCount: toNumber(item.sampleCount) || caseCount,
+      active: item.active === true,
+      importedBy: toText(item.importedBy),
+      createdAt: toText(item.createdAt),
+      updatedAt: toText(item.updatedAt),
+    };
+  });
+}
+
+/** 题库里的题目列表（按版本 + 状态）；不含详情里的 environment / judging */
+export async function listCasesApi(
+  version: string,
+  status: '' | 'active' | 'disabled' = '',
+): Promise<AiEvalApi.EvalCaseSample[]> {
+  const data = await requestClient.get<Record<string, unknown> | null>('/ai/eval/cases/cases', {
+    params: { version, status },
+    timeout: EVAL_TIMEOUT,
+  });
+  const list = Array.isArray(data?.list) ? (data?.list as Record<string, unknown>[]) : [];
+  return list.map((item) => toCaseSample(item));
+}
+
+/** 单题详情：与列表同形（多返回 expectNotes / provenance） */
+export async function getCaseApi(id: string): Promise<AiEvalApi.EvalCaseSample | null> {
+  const data = await requestClient.get<Record<string, unknown> | null>('/ai/eval/cases/case', {
+    params: { id },
+    timeout: EVAL_TIMEOUT,
+  });
+  return data ? toCaseSample(data) : null;
+}
+
+/** 启用 / 禁用题目：禁用的题不参与评测，但不删（历史 run 仍可比） */
+export async function setCaseStatusApi(
+  id: string,
+  status: 'active' | 'disabled',
+): Promise<AiEvalApi.EvalCaseSample | null> {
+  const data = await requestClient.post<Record<string, unknown> | null>('/ai/eval/cases/status', { id, status });
+  return data ? toCaseSample(data) : null;
+}
+
+/**
+ * 建题库版本。`activate` 会把它设成生效版本 —— 后续所有评测与生成注入都以它为准，
+ * 调用方必须二次确认。
+ */
+export async function createCaseSetApi(payload: {
+  version: string;
+  purpose: string;
+  activate: boolean;
+}): Promise<AiEvalApi.EvalCaseSet | null> {
+  const data = await requestClient.post<Record<string, unknown> | null>('/ai/eval/cases/sets', payload);
+  return toCaseSet(data);
+}
+
+/**
+ * 删题库版本。
+ *
+ * 后端会拒绝两种：正在生效（`1200`，先切别的版本）、版本下还有题且没带 `force`
+ * （`1200`，带 `force=true` 才能连题一起删）。调用方按 message 区分，别笼统报错。
+ */
+export async function deleteCaseSetApi(
+  version: string,
+  force = false,
+): Promise<{ version: string; deleted: boolean; deletedCases: number } | null> {
+  const data = await requestClient.post<Record<string, unknown> | null>('/ai/eval/cases/sets/delete', null, {
+    params: { version, force },
+  });
+  if (!data) return null;
+  return {
+    version: toText(data.version),
+    deleted: data.deleted === true,
+    deletedCases: toNumber(data.deletedCases),
+  };
+}
+
+/** 题库健康度：发现「永远通过 / 永远不过 / 从没跑过」的题 */
+export async function getCaseHealthApi(days = 30): Promise<AiEvalApi.CaseHealth | null> {
+  const data = await requestClient.get<Record<string, unknown> | null>('/ai/eval/cases/health', {
+    params: { days },
+    timeout: EVAL_TIMEOUT,
+  });
+  if (!data) return null;
+  const summary = (data.summary ?? {}) as Record<string, unknown>;
+  const cases = Array.isArray(data.cases) ? data.cases : [];
+  return {
+    windowDays: toNumber(data.windowDays) || days,
+    summary: {
+      total: toNumber(summary.total),
+      healthy: toNumber(summary.healthy),
+      tooEasy: toNumber(summary.tooEasy),
+      tooHard: toNumber(summary.tooHard),
+      stale: toNumber(summary.stale),
+      hints: toTextArray(summary.hints),
+    },
+    cases: cases.map((item) => {
+      const entry = (item ?? {}) as Record<string, unknown>;
+      return {
+        caseId: toText(entry.caseId),
+        caseName: toText(entry.caseName),
+        runs: toNumber(entry.runs),
+        passed: toNumber(entry.passed),
+        passRate: toNumberOrNull(entry.passRate),
+        requirementRate: toNumberOrNull(entry.requirementRate),
+        lastFailingAt: toText(entry.lastFailingAt) || null,
+        verdict: toCaseVerdict(entry.verdict),
+      };
+    }),
+  };
+}
+
+function toCaseVerdict(value: unknown): AiEvalApi.CaseVerdict {
+  const text = toText(value);
+  return text === 'too_easy' || text === 'too_hard' || text === 'stale' ? text : 'healthy';
+}
+
+/** 断言键的权威清单（键 → usability / observation）；写题表单的补全用它 */
+export async function getCaseKeysApi(): Promise<AiEvalApi.CaseKeys | null> {
+  const data = await requestClient.get<Record<string, unknown> | null>('/ai/eval/cases/keys');
+  if (!data) return null;
+  const keys = (data.keys ?? {}) as Record<string, unknown>;
+  const result: Record<string, string> = {};
+  Object.entries(keys).forEach(([key, value]) => {
+    result[key] = toText(value);
+  });
+  return {
+    keys: result,
+    active: toText(data.active) || 'active',
+    disabled: toText(data.disabled) || 'disabled',
+  };
 }
 
 export async function getCaseSetApi(version: string): Promise<AiEvalApi.EvalCaseSet | null> {
@@ -359,12 +633,15 @@ export type EvalTaskStatus = 'queued' | 'running' | 'succeeded' | 'failed' | 'ca
  */
 export type EvalTaskStage =
   'queued' | 'generate' | 'render' | 'ab_baseline' | 'ab_candidate' | 'ab_decide' | 'done' | 'cancelled';
+// ab_* 只用于展示历史任务（A/B 已下线），新任务不会再产生这些阶段
 /**
  * struct = 生成 + 结构校验 + 能力规则 + 漂移；
- * full = 再加浏览器烟测（需要 Chrome）；
- * ab = 变体两臂对比（基线臂不注入 / 候选臂注入），必须带 variantId 且用例 ≥ 5。
+ * full = 再加浏览器烟测（需要 Chrome）。
+ *
+ * 变体 A/B（旧 `ab`）已移除：`runs/start` 不再接受 `mode=ab`，
+ * 判别不出两种提示词的差异（11 条题时 1 条 = 9pt，同题三轮会 4/11、9/11、7/11 波动）。
  */
-export type EvalRunMode = 'struct' | 'full' | 'ab';
+export type EvalRunMode = 'struct' | 'full';
 
 const TASK_STATUSES: EvalTaskStatus[] = ['queued', 'running', 'succeeded', 'failed', 'cancelled'];
 const TASK_STAGES: EvalTaskStage[] = [
@@ -378,19 +655,36 @@ const TASK_STAGES: EvalTaskStage[] = [
   'cancelled',
 ];
 
+/**
+ * 成本预告。**三态**（`unknown` / `empty` / 正常），不要把它们混成「数字偏大」：
+ *
+ * | 情况 | 返回 |
+ * |---|---|
+ * | 正常 | `generations / minutes / tokens` 有值 |
+ * | 读不到规模 | 三者 `null` + `unknown=true` + `unknownReason`（**开始按钮仍可点**，执行时会按真实内容跑） |
+ * | 题库空 | 三者 `null`？不 —— 后端给 `generations=0`，并置 `empty=true` + `emptyReason`（**开始按钮要禁用**，后端会拒绝） |
+ */
 export interface EvalCostEstimate {
-  /** 总生成次数；`mode=ab` 时已含两臂（= 用例数 × 2 × repeat） */
-  generations: number;
-  /** 预计分钟数。2026-11-27 起后端返回数字（早期是字符串，归一仍兼容） */
-  minutes: number;
-  /** 估算值（18_000 × 次数），误差按 ±50% 看，不要当精确数展示 */
-  tokens: number;
+  /** 总生成次数；`unknown` 时为 null */
+  generations: number | null;
+  /** 预计分钟数；`unknown` 时为 null */
+  minutes: number | null;
+  /** 估算值（18_000 × 次数）；`unknown` 时为 null。误差按 ±50% 看，不要当精确数展示 */
+  tokens: number | null;
   mode: EvalRunMode;
   needsBrowser: boolean;
-  /** 两臂模式（`mode=ab`）为 2，其余为 1 或缺失 */
+  /** 臂数（历史两臂模式为 2），当前恒为 1 */
   arms: number;
-  /** 后端给的说明文案（如 A/B 两臂的解释），可直接展示 */
+  /** 后端给的说明文案，可直接展示 */
   note: string;
+  /** 读不到题库规模：数字不可信，但**可以发起**（执行时按真实内容跑） */
+  unknown: boolean;
+  /** 读不到时的原因，直接展示 */
+  unknownReason: string;
+  /** 题库里没有可跑的题：**不能发起**，后端会拒绝 */
+  empty: boolean;
+  /** 题库为空时的原因，直接展示 */
+  emptyReason: string;
 }
 
 export interface EvalTask {
@@ -407,10 +701,8 @@ export interface EvalTask {
   stageText: string | null;
   runId: string | null;
   error: string | null;
-  /** mode=ab 时是哪个变体 */
-  variantId: string | null;
   /**
-   * 当前正在跑哪一条（A/B 时形如 `基线:P2-G05` / `候选:P2-G05`）。
+   * 当前正在跑哪一条（形如 `P2-G05`；历史 A/B 任务会是 `基线:P2-G05`）。
    * 没有它，长任务进度会长时间不动，用户会以为卡死。
    */
   currentCase: string | null;
@@ -445,9 +737,8 @@ function toTaskStage(value: unknown): EvalTaskStage | null {
 }
 
 function toRunMode(value: unknown): EvalRunMode {
-  const text = toText(value);
-  if (text === 'full' || text === 'ab') return text;
-  return 'struct';
+  // 历史 ab 任务按 struct 展示：它已经不会再被发起，保留一个假枚举只会误导调用方
+  return toText(value) === 'full' ? 'full' : 'struct';
 }
 
 export function toEvalTask(raw: unknown): EvalTask | null {
@@ -466,7 +757,6 @@ export function toEvalTask(raw: unknown): EvalTask | null {
     stageText: toText(source.stageText) || null,
     runId: toText(source.runId) || null,
     error: toText(source.error) || null,
-    variantId: toText(source.variantId) || null,
     currentCase: toText(source.currentCase) || null,
     hint: toText(source.hint) || null,
     createdAt: toText(source.createdAt) || null,
@@ -479,8 +769,7 @@ export function toEvalTask(raw: unknown): EvalTask | null {
 /**
  * 成本预告。
  *
- * **必须传 `mode`**：`mode=ab` 返回的是两臂口径（`generations` 已含 ×2），
- * 前端不要再自己乘。早期该接口忽略 mode、只按 struct 返回，所以有过一段自算逻辑。
+ * **必须传 `mode`**：不同模式的 generation 次数不同，前端不要自己乘。
  */
 export async function getEvalCostEstimateApi(
   options: { repeat?: number; mode?: EvalRunMode } = {},
@@ -492,14 +781,19 @@ export async function getEvalCostEstimateApi(
     },
   });
   if (!raw) return null;
+  // 三者可能是 null（unknown / empty）：不能 toNumber 补成 0，那会被读成「跑 0 次也要 0 分钟」
   return {
-    generations: toNumber(raw.generations),
-    minutes: toNumber(raw.minutes),
-    tokens: toNumber(raw.tokens),
+    generations: toNumberOrNull(raw.generations),
+    minutes: toNumberOrNull(raw.minutes),
+    tokens: toNumberOrNull(raw.tokens),
     mode: toRunMode(raw.mode),
     needsBrowser: raw.needsBrowser === true,
     arms: toNumber(raw.arms) || 1,
     note: toText(raw.note),
+    unknown: raw.unknown === true,
+    unknownReason: toText(raw.unknownReason),
+    empty: raw.empty === true,
+    emptyReason: toText(raw.emptyReason),
   };
 }
 
@@ -508,8 +802,6 @@ export interface StartEvalRunPayload {
   /** 空数组 = 全量用例集 */
   caseIds?: string[];
   repeat?: number;
-  /** mode=ab 必填；缺了后端返回 1001 */
-  variantId?: string;
 }
 
 export interface StartEvalRunResult {
@@ -523,7 +815,6 @@ export async function startEvalRunApi(payload: StartEvalRunPayload): Promise<Sta
     mode: payload.mode,
     caseIds: payload.caseIds ?? [],
     repeat: payload.repeat ?? 1,
-    ...(payload.variantId ? { variantId: payload.variantId } : {}),
   });
   return { task: toEvalTask(raw), reused: raw?.reused === true };
 }
@@ -548,107 +839,4 @@ export async function listEvalTasksApi(limit = 5): Promise<EvalTask[]> {
  */
 export async function cancelEvalTaskApi(taskId: string): Promise<void> {
   await requestClient.post(`/ai/eval/runs/${encodeURIComponent(taskId)}/cancel`);
-}
-
-/* ───────────────────── 能力规则 ───────────────────── */
-
-export interface CapabilityRuleSet {
-  version: string;
-  /** mongo = 库里正式版本；bootstrap = 内置兜底 */
-  source: string;
-  active: boolean;
-  /** 能力标签清单（如 filter / kpi / trend / table） */
-  capabilities: string[];
-  rules: Record<string, unknown> | null;
-  note: string;
-  updatedAt: string | null;
-  updatedBy: string | null;
-}
-
-function toCapabilityRuleSet(raw: unknown): CapabilityRuleSet | null {
-  if (!raw || typeof raw !== 'object') return null;
-  const source = raw as Record<string, unknown>;
-  const version = toText(source.version);
-  if (!version) return null;
-  return {
-    version,
-    source: toText(source.source) || 'none',
-    active: source.active === true,
-    capabilities: Array.isArray(source.capabilities) ? source.capabilities.map((item) => toText(item)) : [],
-    rules: (source.rules as Record<string, unknown> | undefined) ?? null,
-    note: toText(source.note),
-    updatedAt: toText(source.updatedAt) || null,
-    updatedBy: toText(source.updatedBy) || null,
-  };
-}
-
-export async function getActiveCapabilityRulesApi(): Promise<CapabilityRuleSet | null> {
-  const raw = await requestClient.get<Record<string, unknown> | null>('/ai/eval/capability-rules/active');
-  return toCapabilityRuleSet(raw);
-}
-
-export async function listCapabilityRulesApi(): Promise<CapabilityRuleSet[]> {
-  const raw = await requestClient.get<Record<string, unknown> | null>('/ai/eval/capability-rules/list');
-  const list = Array.isArray(raw?.list) ? (raw?.list as unknown[]) : [];
-  return list.map((item) => toCapabilityRuleSet(item)).filter((item): item is CapabilityRuleSet => item !== null);
-}
-
-/** 动词白名单：后端返回 `{ list: [...] }` 的字符串数组，用于下拉 */
-export async function getCapabilityVerbsApi(): Promise<string[]> {
-  const raw = await requestClient.get<Record<string, unknown> | null>('/ai/eval/capability-rules/verbs');
-  return Array.isArray(raw?.list) ? (raw?.list as unknown[]).map((item) => toText(item)) : [];
-}
-
-export interface CapabilityDryRunCase {
-  caseId: string;
-  capabilities: string[];
-  /** 最近一次 run 的通过结果；取不到为 null */
-  before: string | null;
-  after: string;
-  changed: boolean;
-}
-
-export interface CapabilityDryRunResult {
-  version: string;
-  baselineRunId: string | null;
-  /** 参与试跑的用例数（声明了 capabilities 的） */
-  total: number;
-  /** 新规则下不通过的条数 */
-  affected: number;
-  /** 从通过变失败 —— 最需要人看的一类 */
-  regressions: number;
-  cases: CapabilityDryRunCase[];
-}
-
-/**
- * 规则试跑：**零 token、秒级**，不跑生成，只拿历史 schema 重新判一遍。
- * `baselineRunId` 传 `'latest'` 或省略都取最新。
- */
-export async function dryRunCapabilityRulesApi(payload: {
-  version?: string;
-  baselineRunId?: string;
-}): Promise<CapabilityDryRunResult | null> {
-  const raw = await requestClient.post<Record<string, unknown> | null>('/ai/eval/capability-rules/dry-run', {
-    ...(payload.version ? { version: payload.version } : {}),
-    ...(payload.baselineRunId ? { baselineRunId: payload.baselineRunId } : {}),
-  });
-  if (!raw) return null;
-  const cases = Array.isArray(raw.cases) ? raw.cases : [];
-  return {
-    version: toText(raw.version),
-    baselineRunId: toText(raw.baselineRunId) || null,
-    total: toNumber(raw.total),
-    affected: toNumber(raw.affected),
-    regressions: toNumber(raw.regressions),
-    cases: cases.map((item) => {
-      const entry = (item ?? {}) as Record<string, unknown>;
-      return {
-        caseId: toText(entry.caseId),
-        capabilities: Array.isArray(entry.capabilities) ? entry.capabilities.map((cap) => toText(cap)) : [],
-        before: toText(entry.before) || null,
-        after: toText(entry.after),
-        changed: entry.changed === true,
-      };
-    }),
-  };
 }
