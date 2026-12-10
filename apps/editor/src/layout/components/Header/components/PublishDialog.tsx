@@ -24,7 +24,7 @@ type VersionMode = PageVersionBump | 'custom';
 /** 环境卡：把「当前部署 + 发布到」合成一份信息，省掉一次心算 */
 const envCardClass = 'relative block cursor-pointer';
 const envCardBodyClass =
-  'flex h-full flex-col gap-1 rounded-base border border-border-light bg-background-subtle/40 px-3 py-2.5 transition-colors peer-checked:border-primary peer-checked:bg-primary/10 peer-focus-visible:ring-2 peer-focus-visible:ring-primary/40';
+  'box-border flex h-full flex-col justify-center gap-1 rounded-base border border-border-light bg-background-subtle/40 px-3 py-2.5 transition-colors peer-checked:border-primary peer-checked:bg-primary/10 peer-focus-visible:ring-2 peer-focus-visible:ring-primary/40';
 
 /**
  * 发布弹窗：发布 = 生成新版本并把**一个**环境指针指过去，所以这里必须先选目标环境。
