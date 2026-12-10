@@ -93,10 +93,13 @@ export default defineComponent({
     const typeOf = (id: string) => props.elementsMap?.[id]?.type || '';
 
     /** 取组件当前的 props（已被内部覆盖应用过，所以面板看到的是访客当前所见） */
-    const propsOf = (id: string) => {
-      const entry = runtimeSort.layoutElementsMap.value?.[id];
-      return (entry?.config?.props as Record<string, any>) ?? null;
-    };
+    /**
+     * 面板展示用的 props：**脚本产出**（不含访客覆盖）。
+     *
+     * 直接读 `config.props` 是脚本的输入，脚本启用时会与画面对不上；
+     * 访客覆盖由面板自己按下标叠上去，这里再应用一遍会双重排序。
+     */
+    const propsOf = (id: string) => runtimeSort.scriptedPropsOf(id);
 
     const nameOf = (id: string) => {
       const entry = props.elementsMap?.[id];
@@ -128,6 +131,7 @@ export default defineComponent({
           registry={props.registry}
           effectsEnabled={props.effectsEnabled}
           renderThemeScope={renderThemeScope}
+          displayOverrideOf={runtimeSort.displayOverrideOf}
         />
         <OverlayHost
           overlays={props.overlays}
@@ -155,6 +159,14 @@ export default defineComponent({
             tableOverrideOf={(id: string) => runtimeSort.propOverrides.value.table[id]}
             onChartOrder={(id: string, gridIndex: number, order: number[]) =>
               runtimeSort.setChartSeriesOrder(id, gridIndex, order)
+            }
+            onChartGroupOrder={(id: string, order: number[]) => runtimeSort.setChartGroupOrderByIndex(id, order)}
+            propListOverrideOf={(id: string, listKey: string) => runtimeSort.propOverrides.value.lists?.[id]?.[listKey]}
+            onPropListOrder={(id: string, listKey: string, order: number[]) =>
+              runtimeSort.setPropListOrder(id, listKey, order)
+            }
+            onPropListHidden={(id: string, listKey: string, hidden: number[]) =>
+              runtimeSort.setPropListHidden(id, listKey, hidden)
             }
             onChartHidden={(id: string, gridIndex: number, hidden: number[]) =>
               runtimeSort.setChartSeriesHidden(id, gridIndex, hidden)

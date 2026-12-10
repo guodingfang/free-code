@@ -25,7 +25,8 @@ export const SortableRow = defineComponent({
     onDragStart: { type: Function as PropType<() => void>, default: undefined },
   },
   setup(props, { slots }) {
-    const [collect, drag] = useDrag(() => ({
+    // preview 连接到整行：握把只负责「起拖」，拖拽图像是整行（否则只有一个小握把跟着鼠标）
+    const [collect, drag, preview] = useDrag(() => ({
       type: props.type,
       canDrag: () => props.draggable,
       item: () => {
@@ -43,10 +44,18 @@ export const SortableRow = defineComponent({
         }
       },
     }));
-    const attachDrop = (element: any) => drop(element);
+    // 同一节点既是落点也是拖拽预览；只在节点真正变化时连接，
+    // 每次渲染都重连 preview 会让拖拽图像反复重建（表现为闪）。
+    let attachedRow: any = null;
+    const attachRow = (element: any) => {
+      if (!element || element === attachedRow) return;
+      attachedRow = element;
+      drop(element);
+      preview(element);
+    };
     return () => (
-      <div ref={attachDrop} style={{ opacity: collect.value.isDragging ? 0.4 : 1 }}>
-        {slots.default?.({ drag })}
+      <div ref={attachRow} style={{ opacity: collect.value.isDragging ? 0.4 : 1 }}>
+        {slots.default?.({ drag, isDragging: collect.value.isDragging })}
       </div>
     );
   },

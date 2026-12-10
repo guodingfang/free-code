@@ -107,9 +107,12 @@ function reorderRows(rows: OrderRow[], order?: number[]): OrderRow[] {
 }
 
 /** 图表系列：每个图表一节 */
-export function chartOrderSections(grids: unknown, override: OrderOverride = {}): OrderSection[] {
+export function chartOrderSections(
+  grids: unknown,
+  override: OrderOverride & { sectionOrder?: number[] } = {},
+): OrderSection[] {
   if (!Array.isArray(grids)) return [];
-  return grids.flatMap((grid, gridIndex) => {
+  const sections = grids.flatMap((grid, gridIndex) => {
     if (!grid || typeof grid !== 'object') return [];
     const series = safeArray(grid.series);
     const hidden = new Set(override.hidden?.[gridIndex] ?? []);
@@ -134,6 +137,20 @@ export function chartOrderSections(grids: unknown, override: OrderOverride = {})
       },
     ];
   });
+  // 分组顺序：`sectionOrder` 是原始下标；越界/重复忽略，未出现的按原序补在末尾
+  if (!override.sectionOrder?.length) return sections;
+  const used = new Set<number>();
+  const ordered: OrderSection[] = [];
+  for (const index of override.sectionOrder) {
+    const hit = sections.find((section) => section.gridIndex === index);
+    if (!hit || used.has(index)) continue;
+    used.add(index);
+    ordered.push(hit);
+  }
+  sections.forEach((section) => {
+    if (!used.has(section.gridIndex)) ordered.push(section);
+  });
+  return ordered;
 }
 
 /** 表格列：扁平一列 */

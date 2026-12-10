@@ -10,6 +10,11 @@ export interface ChartSeriesOverride {
   gridOrder: number[][];
   /** 每个图表里被隐藏的系列（原始下标） */
   hidden: number[][];
+  /**
+   * **图表之间**的顺序（原始下标）。
+   * 注意别和 `gridOrder` 混：那个是「每个图表内的系列顺序」。
+   */
+  chartGroupOrder?: number[];
 }
 
 export interface TableColumnOverride {
@@ -25,6 +30,8 @@ export interface TableColumnOverride {
 export interface PropOverrides {
   chart: Record<string, ChartSeriesOverride>;
   table: Record<string, TableColumnOverride>;
+  /** 其余内部有序列表（数据项 / 描述条目 / 步骤…）；键是 `ORDERABLE_LISTS` 的 key */
+  lists?: Record<string, Record<string, { order: number[]; hidden: number[] }>>;
 }
 
 export const EMPTY_PROP_OVERRIDES: PropOverrides = { chart: {}, table: {} };
@@ -57,7 +64,12 @@ export function readPropOverrides(raw: unknown): PropOverrides {
       const entry = value as Record<string, unknown>;
       if (!Array.isArray(entry.gridOrder) || !Array.isArray(entry.hidden)) continue;
       if (!entry.gridOrder.every(isIndexArray) || !entry.hidden.every(isIndexArray)) continue;
-      result.chart[id] = { gridOrder: entry.gridOrder as number[][], hidden: entry.hidden as number[][] };
+      const chartGroupOrder = isIndexArray(entry.chartGroupOrder) ? (entry.chartGroupOrder as number[]) : undefined;
+      result.chart[id] = {
+        gridOrder: entry.gridOrder as number[][],
+        hidden: entry.hidden as number[][],
+        ...(chartGroupOrder ? { chartGroupOrder } : {}),
+      };
     }
   }
 
@@ -73,6 +85,24 @@ export function readPropOverrides(raw: unknown): PropOverrides {
         ...(readFixedMap(entry.fixed) ? { fixed: readFixedMap(entry.fixed)! } : {}),
       };
     }
+  }
+
+  // 其余内部有序列表：可选；结构不对就整条丢弃
+  const lists = source.lists;
+  if (lists && typeof lists === 'object' && !Array.isArray(lists)) {
+    const read: Record<string, Record<string, { order: number[]; hidden: number[] }>> = {};
+    for (const [id, perElement] of Object.entries(lists as Record<string, unknown>)) {
+      if (!id || !perElement || typeof perElement !== 'object' || Array.isArray(perElement)) continue;
+      const entryLists: Record<string, { order: number[]; hidden: number[] }> = {};
+      for (const [listKey, value] of Object.entries(perElement as Record<string, unknown>)) {
+        if (!listKey || !value || typeof value !== 'object') continue;
+        const entry = value as Record<string, unknown>;
+        if (!isIndexArray(entry.order) || !isIndexArray(entry.hidden)) continue;
+        entryLists[listKey] = { order: entry.order as number[], hidden: entry.hidden as number[] };
+      }
+      if (Object.keys(entryLists).length) read[id] = entryLists;
+    }
+    if (Object.keys(read).length) result.lists = read;
   }
 
   return result;
@@ -265,4 +295,22 @@ export function setTableFixed(
     hidden: [...(override?.hidden ?? [])],
     fixed,
   };
+}
+
+/** 图表之间的顺序（访客本机）；传空数组表示恢复页面原始顺序 */
+export function setChartGroupOrder(override: ChartSeriesOverride | undefined, order: number[]): ChartSeriesOverride {
+  const base: ChartSeriesOverride = override ?? { gridOrder: [], hidden: [] };
+  return {
+    gridOrder: base.gridOrder.map((item) => [...item]),
+    hidden: base.hidden.map((item) => [...item]),
+    ...(order.length ? { chartGroupOrder: [...order] } : {}),
+  };
+}
+
+/** 是否存在任何「组件内部」覆盖（列 / 系列 / 通用列表）；判断「有没有调整」的唯一口径 */
+export function hasPropOverrides(overrides: PropOverrides | undefined): boolean {
+  if (!overrides) return false;
+  if (Object.keys(overrides.chart ?? {}).length) return true;
+  if (Object.keys(overrides.table ?? {}).length) return true;
+  return Object.keys(overrides.lists ?? {}).length > 0;
 }

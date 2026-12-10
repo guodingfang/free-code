@@ -10,6 +10,7 @@ export * from './effect';
 export * from './theme';
 export * from './env';
 export * from './microApp';
+export * from './orderable';
 export * from './pageEnv';
 export * from './runtimeSort';
 export * from './knowledge';
@@ -87,6 +88,40 @@ export type ComponentEntryType<T = any> = Omit<ComponentType<T>, 'elements' | 's
   slots?: never;
 };
 
+/** 表格列展示覆盖：键是列的业务键（field / title），不是下标 —— 脚本换列时不会错位 */
+export interface TableColumnView {
+  /** 顺序；未列出的新列追加末尾 */
+  order?: string[];
+  /** 隐藏；键消失只是暂时用不上，仍然保留在存储里 */
+  hidden?: string[];
+  /** 固定；空串表示显式取消固定 */
+  fixed?: Record<string, 'left' | 'right' | ''>;
+}
+
+/** 图表系列展示覆盖：按图表分组（grid）分别记 */
+export interface ChartGridView {
+  /** 图表分组顺序，键是 grid 的 title */
+  gridOrder?: string[];
+  /** gridKey → 系列顺序 */
+  seriesOrder?: Record<string, string[]>;
+  /** gridKey → 被隐藏的系列 */
+  hidden?: Record<string, string[]>;
+}
+
+/**
+ * 展示覆盖：在结构脚本**之后**应用。
+ * 脚本产出什么就给什么排序/显隐，而不是去改脚本的输入字段（那样会被脚本整体覆盖）。
+ */
+export interface DisplayOverride {
+  table?: TableColumnView;
+  chart?: ChartGridView;
+  /**
+   * 其余「组件内部有序列表」的覆盖（数据项 / 描述条目 / 步骤 / 列表项…）。
+   * 键是 `ORDERABLE_LISTS` 里的 `key`，值是按键（不是下标）的顺序与隐藏。
+   */
+  lists?: Record<string, { order?: string[]; hidden?: string[] }>;
+}
+
 export interface ConfigType<T = any> {
   props: T;
   scopeCss: string;
@@ -100,6 +135,8 @@ export interface ConfigType<T = any> {
   styleSetId?: string;
   /** 顺序即效果层叠加顺序 */
   effects?: EffectConfig[];
+  /** 列/系列的顺序与显隐；在结构脚本之后应用，脚本启用时同样生效 */
+  displayOverride?: DisplayOverride;
 }
 
 export interface ApiConfig {

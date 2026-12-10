@@ -1,6 +1,7 @@
 import type { ComponentEntryType, ConfigType, ApiRef, PropBinding, DictEntry } from '@free-code/types';
 import { isPropBinding } from '@free-code/types';
-import { resolveExpressions } from '@free-code/utils';
+import { applyChartView, applyColumnView, resolveExpressions } from '@free-code/utils';
+import { applyListView, listKeysOf, ORDERABLE_LISTS } from '@free-code/types';
 import { buildExpressionContext, useDictStore } from '@free-code/store';
 import { cloneDeep, get } from 'lodash-es';
 import { applyTransforms } from './transform';
@@ -59,6 +60,26 @@ export function resolveConfig(mapItem: ComponentEntryType | undefined, dataStore
   config.props = resolveBindingsDeep(config.props, baseContext, dictStore);
 
   applyStructureScripts(config, { columnsScript, gridsScript, columnsScriptEnabled, gridsScriptEnabled }, baseContext);
+
+  // 展示覆盖必须落在结构脚本**之后**：脚本会整体替换 props.columns / props.grids，
+  // 提前应用（改脚本输入）会被脚本产出覆盖掉 —— 这正是「开脚本就不能排序」的根因。
+  const view = config.displayOverride;
+  if (view) {
+    if (view.table)
+      config.props = { ...config.props, columns: applyColumnView((config.props as any)?.columns, view.table) };
+    if (view.chart) config.props = { ...config.props, grids: applyChartView((config.props as any)?.grids, view.chart) };
+    // 其余内部有序列表（数据项 / 描述条目 / 步骤…）：按键应用顺序与隐藏
+    if (view.lists) {
+      const defs = ORDERABLE_LISTS[mapItem?.type ?? ''] ?? [];
+      defs.forEach((def) => {
+        const listView = view.lists?.[def.key];
+        const list = (config.props as any)?.[def.prop];
+        if (!listView || !Array.isArray(list)) return;
+        const keys = listKeysOf(def, config.props as any);
+        config.props = { ...config.props, [def.prop]: applyListView(list, listView, keys) };
+      });
+    }
+  }
 
   return config;
 }

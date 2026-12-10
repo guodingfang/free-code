@@ -10,6 +10,9 @@ import {
   type EffectConfig,
   type PageDictRef,
   type PageVariable,
+  type ChartGridView,
+  type DisplayOverride,
+  type TableColumnView,
 } from '@free-code/types';
 import { usePageStore } from './page';
 import { useDataStore } from './data';
@@ -748,6 +751,72 @@ export const useEditorStore = defineStore('editor', {
     /** TablePro 列拖拽排序：与图表系列同语义，一次手势一条历史 */
     captureTableColumnsDrag() {
       this._captureHistory('operation');
+    },
+
+    /**
+     * 通用「内部有序列表」写入口：props 上的任意有序数组（数据项 / 描述条目 / 步骤…）。
+     *
+     * 这类列表没有结构脚本会覆盖它们，直接改 props 即可，画布走 `isUpdateProps` 重绘。
+     * 表格列 / 图表系列另有专用方法（它们要同时处理脚本与展示覆盖）。
+     */
+    reorderPropList(elementId: string, prop: string, from: number, to: number): boolean {
+      const pageStore = usePageStore();
+      const list = pageStore.elementsMap?.[elementId]?.config?.props?.[prop];
+      if (!Array.isArray(list)) return false;
+      if (!moveItemInPlace(list, from, to)) return false;
+      this.isUpdateProps = !this.isUpdateProps;
+      return true;
+    },
+
+    /** 切换有序列表某项的静态显隐（三态：未设置 = 跟随数据源） */
+    togglePropListItemVisible(elementId: string, prop: string, index: number): boolean {
+      const pageStore = usePageStore();
+      const list = pageStore.elementsMap?.[elementId]?.config?.props?.[prop];
+      if (!Array.isArray(list)) return false;
+      const item = list[index];
+      if (!item || typeof item !== 'object') return false;
+      this._captureHistory('operation');
+      item.visible = item.visible === false;
+      this.isUpdateProps = !this.isUpdateProps;
+      return true;
+    },
+
+    /**
+     * 写列 / 系列的展示覆盖（**键**格式，整体替换）。
+     *
+     * 结构脚本会整体替换 `props.columns / grids`，直接改它们等于白改。
+     * 覆盖由 `resolveConfig` 在脚本**之后**应用，所以脚本启用时排序/显隐同样有效。
+     * 历史由调用方在操作开始时 `capture*Drag` 记一次，这里不重复记。
+     */
+    setTableView(elementId: string, view: TableColumnView | null): boolean {
+      return this._patchDisplayOverride(elementId, 'table', view ?? undefined);
+    },
+
+    setChartView(elementId: string, view: ChartGridView | null): boolean {
+      return this._patchDisplayOverride(elementId, 'chart', view ?? undefined);
+    },
+
+    _patchDisplayOverride(
+      elementId: string,
+      key: 'table' | 'chart',
+      value: TableColumnView | ChartGridView | undefined,
+    ): boolean {
+      const pageStore = usePageStore();
+      const entry = pageStore.elementsMap?.[elementId];
+      if (!entry?.config) return false;
+      const next: DisplayOverride = { ...(entry.config.displayOverride ?? {}) };
+      if (value) {
+        if (key === 'table') next.table = value as TableColumnView;
+        else next.chart = value as ChartGridView;
+      } else {
+        delete next[key];
+      }
+      entry.config = {
+        ...entry.config,
+        ...(Object.keys(next).length ? { displayOverride: next } : { displayOverride: undefined }),
+      };
+      this.isUpdateProps = !this.isUpdateProps;
+      return true;
     },
 
     /** 调整 TablePro 列顺序 */

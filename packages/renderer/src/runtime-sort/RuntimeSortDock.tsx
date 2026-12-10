@@ -1,22 +1,41 @@
 import { computed, defineComponent, onBeforeUnmount, onMounted, ref, watch, type PropType } from 'vue';
 import { cx } from '@emotion/css';
-import { CheckCircle2, EyeOff, MousePointer2, Paintbrush, RotateCcw, Undo2, X } from '@free-code/icons';
+import {
+  CheckCircle2,
+  ChevronDown,
+  EyeOff,
+  Minus,
+  MousePointer2,
+  Paintbrush,
+  RotateCcw,
+  Undo2,
+  X,
+} from '@free-code/icons';
 import type { RuntimeSortSaveStatus } from './useRuntimeSort';
 import RuntimeSortTool from './RuntimeSortTool';
 import {
   CanvasOrderPanel,
   chartOrderSections,
   columnOrderRows,
-  isStructureScriptLocked,
+  findOrderableList,
+  listRows,
   moveIndex,
 } from '@free-code/ui/src/CanvasTool';
 import type { ChartSeriesOverride, TableColumnOverride } from './propOverrides';
 import {
+  adjustingBarClass,
+  adjustingBarTextClass,
+  collapseChevronClass,
+  collapseRowClass,
   fabClass,
   fabDraggingClass,
   fabIconClass,
+  fabAdjustingClass,
+  fabIconAdjustingClass,
   fabLabelClass,
+  finishButtonClass,
   panelClass,
+  primaryButtonClass,
   headerClass,
   headerIconClass,
   headerMainClass,
@@ -27,7 +46,6 @@ import {
   moduleCardClass,
   moduleHeaderClass,
   moduleTitleClass,
-  moduleHintClass,
   sectionTitleClass,
   countChipClass,
   hiddenRowClass,
@@ -41,13 +59,8 @@ import {
   featureMainClass,
   featureTitleClass,
   featureDescClass,
-  switchClass,
-  switchOnClass,
-  switchKnobClass,
-  switchKnobOnClass,
   inlineActionsClass,
   smallButtonClass,
-  activeHintClass,
   hiddenListClass,
   emptyClass,
   footerClass,
@@ -103,6 +116,23 @@ export default defineComponent({
       type: Function as PropType<(id: string) => TableColumnOverride | undefined>,
       required: true,
     },
+    onChartGroupOrder: {
+      type: Function as PropType<(id: string, order: number[]) => void>,
+      required: true,
+    },
+    /** 通用内部有序列表的访客覆盖（下标格式） */
+    propListOverrideOf: {
+      type: Function as PropType<(id: string, listKey: string) => { order: number[]; hidden: number[] } | undefined>,
+      required: true,
+    },
+    onPropListOrder: {
+      type: Function as PropType<(id: string, listKey: string, order: number[]) => void>,
+      required: true,
+    },
+    onPropListHidden: {
+      type: Function as PropType<(id: string, listKey: string, hidden: number[]) => void>,
+      required: true,
+    },
     onChartOrder: {
       type: Function as PropType<(id: string, gridIndex: number, order: number[]) => void>,
       required: true,
@@ -125,12 +155,27 @@ export default defineComponent({
   setup(props) {
     const open = ref(false);
     const adjusting = ref(false);
+    /** 「已隐藏组件」默认收起：多数时候是 0 条，展开只为恢复 */
+    const hiddenExpanded = ref(false);
     /** 当前打开内部排序面板的组件：同一次会话内只可能有一个 */
-    const orderTarget = ref<{ id: string; kind: 'chart' | 'table' } | null>(null);
+    /**
+     * 当前打开内部排序面板的组件 + 列表 key。
+     *
+     * key 来自 `@free-code/ui` 的注册表（'chart' 是图表多节的特例，其余是 ORDERABLE_LISTS 的 key），
+     * 这样新增组件不用改这里。
+     */
+    const orderTarget = ref<{ id: string; kind: string } | null>(null);
 
-    const openOrder = (id: string, kind: 'chart' | 'table') => {
+    const openOrder = (id: string, kind: string) => {
       orderTarget.value = { id, kind };
     };
+
+    /** 当前打开的是注册表里的哪个列表（'chart' 之外） */
+    const activeListDef = computed(() =>
+      orderTarget.value && orderTarget.value.kind !== 'chart'
+        ? findOrderableList(props.typeOf(orderTarget.value.id), orderTarget.value.kind)
+        : undefined,
+    );
 
     /**
      * 换选中项就收起内部排序面板。
@@ -146,33 +191,44 @@ export default defineComponent({
       return target ? props.propsOf(target.id) : null;
     });
 
-    /** 结构脚本接管时，访客改顺序也不会生效 */
-    const orderScriptLocked = computed(() => {
-      const target = orderTarget.value;
-      const current = orderProps.value;
-      if (!target || !current) return false;
-      return target.kind === 'chart'
-        ? isStructureScriptLocked(current, 'gridsScript', 'gridsScriptEnabled')
-        : isStructureScriptLocked(current, 'columnsScript', 'columnsScriptEnabled');
-    });
-
     /** 当前顺序（原始下标）；表格与图表第 0 节都走这里 */
+    const isFlat = () => orderTarget.value?.kind !== 'chart';
+
     const currentOrder = (sectionIndex: number): number[] =>
-      orderTarget.value?.kind === 'table'
-        ? orderRows().map((row) => row.index)
+      isFlat()
+        ? (activeListDef.value ? orderListRows() : orderRows()).map((row) => row.index)
         : (orderSections()[sectionIndex]?.rows.map((row) => row.index) ?? []);
 
-    const currentHidden = (sectionIndex: number): number[] =>
-      orderTarget.value?.kind === 'table'
-        ? ((orderTarget.value && props.tableOverrideOf(orderTarget.value.id)?.hidden) ?? [])
-        : ((orderTarget.value && props.chartOverrideOf(orderTarget.value.id)?.hidden[sectionIndex]) ?? []);
+    const currentHidden = (sectionIndex: number): number[] => {
+      const target = orderTarget.value;
+      if (!target) return [];
+      if (activeListDef.value) {
+        return props.propListOverrideOf(target.id, activeListDef.value.key)?.hidden ?? [];
+      }
+      if (target.kind === 'table') return props.tableOverrideOf(target.id)?.hidden ?? [];
+      return props.chartOverrideOf(target.id)?.hidden[sectionIndex] ?? [];
+    };
+
+    /** 分组换序：面板给的是**节位置**，换成「原始下标」再落盘 */
+    const reorderGroups = (from: number, to: number) => {
+      const target = orderTarget.value;
+      if (!target) return;
+      const sectionsNow = orderSections();
+      const current = sectionsNow.map((section) => section.gridIndex);
+      if (from === to || from < 0 || to < 0 || from >= current.length || to >= current.length) return;
+      const next = [...current];
+      const [moved] = next.splice(from, 1);
+      next.splice(to, 0, moved);
+      props.onChartGroupOrder(target.id, next);
+    };
 
     /** 拖拽 / 上下按钮最终都落成「新的原始下标顺序」 */
     const reorderOrdered = (sectionIndex: number, from: number, to: number) => {
       const target = orderTarget.value;
       if (!target) return;
       const next = moveIndex(currentOrder(sectionIndex), from, to);
-      if (target.kind === 'table') props.onTableOrder(target.id, next);
+      if (activeListDef.value) props.onPropListOrder(target.id, activeListDef.value.key, next);
+      else if (target.kind === 'table') props.onTableOrder(target.id, next);
       else props.onChartOrder(target.id, sectionIndex, next);
     };
 
@@ -189,7 +245,8 @@ export default defineComponent({
       if (!target) return;
       const current = currentHidden(sectionIndex);
       const next = current.includes(index) ? current.filter((item) => item !== index) : [...current, index];
-      if (target.kind === 'table') props.onTableHidden(target.id, next);
+      if (activeListDef.value) props.onPropListHidden(target.id, activeListDef.value.key, next);
+      else if (target.kind === 'table') props.onTableHidden(target.id, next);
       else props.onChartHidden(target.id, sectionIndex, next);
     };
 
@@ -198,12 +255,23 @@ export default defineComponent({
       const target = orderTarget.value;
       const current = orderProps.value;
       if (!target || !current) return [];
-      if (target.kind === 'table') return [];
+      if (target.kind !== 'chart') return [];
       const override = props.chartOverrideOf(target.id);
       return chartOrderSections(current.grids, {
         order: override?.gridOrder,
         hidden: override?.hidden,
+        sectionOrder: override?.chartGroupOrder,
       });
+    };
+
+    /** 通用内部列表（数据项 / 描述条目 / 步骤…）：直接按访客覆盖摊成行 */
+    const orderListRows = () => {
+      const target = orderTarget.value;
+      const def = activeListDef.value;
+      const current = orderProps.value;
+      if (!target || !def || !current) return [];
+      const override = props.propListOverrideOf(target.id, def.key);
+      return listRows(def, current, { order: override?.order, hidden: override?.hidden });
     };
 
     /** 表格：扁平列 */
@@ -301,18 +369,35 @@ export default defineComponent({
         }
         return;
       }
-      // 没拖动才算点击
-      if (!moved) openPanel();
+      // 没拖动才算点击：入口逻辑统一在 onFabClick（一次进入调整）
+      // 这里不再 openPanel()，否则 pointerup 先打开面板、click 又被当成「已打开」而什么都不做
     };
 
+    /**
+     * 点悬浮入口**一次**就进入调整模式：打开面板 + 立刻可点选组件。
+     *
+     * 原来要先开面板、再拨「布局调整」开关，两步才用得上；这个开关没有第二种用途，去掉。
+     */
+    /**
+     * 点悬浮入口**一次**就进入调整模式（面板 + 可点选组件）。
+     *
+     * 拖动过的不算点击；面板已打开时不再重复开。
+     */
     const onFabClick = () => {
-      // 位置更新与点击都走 pointerup，click 只用于键盘触发的场景
-      if (!moved && !open.value) openPanel();
-      moved = false;
+      if (moved) return;
+      if (open.value) return;
+      // 已在调整中只是把面板收起来过：点一下收回面板，不必重新开始
+      if (adjusting.value) openPanel();
+      else startAdjusting();
     };
 
     const openPanel = () => {
       open.value = true;
+    };
+
+    const startAdjusting = () => {
+      open.value = true;
+      adjusting.value = true;
     };
 
     watch(open, (value) => {
@@ -326,8 +411,20 @@ export default defineComponent({
     });
 
     /** 「调整布局」是面板里的一项能力，由开关控制，不再和入口绑定 */
-    const toggleAdjusting = () => {
-      adjusting.value = !adjusting.value;
+    /** 结束调整：收起浮动条，回到只读浏览 */
+    const finishAdjusting = () => {
+      adjusting.value = false;
+      open.value = false;
+    };
+
+    /**
+     * 收起面板但**保持调整中**。
+     *
+     * 面板固定在右下角 380px，挡住的组件就点不到了；只留一颗「调整中」小胶囊，
+     * 页面才真正可点。
+     */
+    const minimizePanel = () => {
+      open.value = false;
     };
 
     const closePanel = () => {
@@ -342,7 +439,17 @@ export default defineComponent({
 
     const onKeydown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
-      if (open.value) closePanel();
+      // 逐层退出：排序面板 → 定制面板 → 调整模式
+      if (orderTarget.value) {
+        orderTarget.value = null;
+        return;
+      }
+      if (open.value) {
+        if (adjusting.value) minimizePanel();
+        else closePanel();
+        return;
+      }
+      if (adjusting.value) finishAdjusting();
     };
 
     onMounted(() => window.addEventListener('keydown', onKeydown));
@@ -361,31 +468,41 @@ export default defineComponent({
             onHide={props.onHide}
             typeOf={props.typeOf}
             onOpenOrder={openOrder}
+            propsOf={props.propsOf}
             onSelectedChange={handleSelectedChange}
           >
             {{
               // 面板挂在浮动条内部：位置由条的摆放决定，不再固定在视口角落
-              orderPanel: (anchor: { align: 'left' | 'right'; flipDown: boolean }) =>
-                orderTarget.value && orderProps.value ? (
+              orderPanel: (anchor: { align: 'left' | 'right'; flipDown: boolean }) => {
+                const target = orderTarget.value;
+                if (!target || !orderProps.value) return null;
+                const isChart = target.kind === 'chart';
+                const def = activeListDef.value;
+                return (
                   <CanvasOrderPanel
-                    title={orderTarget.value.kind === 'chart' ? '图表数据排序' : '表格列排序'}
+                    title={isChart ? '图表数据排序' : (def?.label ?? '排序')}
                     anchor={anchor}
-                    flat={orderTarget.value.kind === 'table'}
-                    sections={orderSections()}
-                    rows={orderRows()}
-                    // 列固定同样可改，但只落访客本机，不回写页面数据
-                    showFixed={orderTarget.value.kind === 'table'}
-                    scriptLocked={orderScriptLocked.value}
-                    canDisableScript={false}
-                    emptyText={orderTarget.value.kind === 'chart' ? '这个图表还没有数据系列' : '这个表格还没有列'}
+                    flat={!isChart}
+                    sections={isChart ? orderSections() : []}
+                    rows={isChart ? [] : def ? orderListRows() : orderRows()}
+                    // 列固定只对表格列有意义，且只落访客本机
+                    showFixed={def?.key === 'table'}
+                    // 访客看不懂内部字段名（cap / dnap），只给名称与类型
+                    showField={false}
+                    showVisible={isChart || Boolean(def?.toggleHidden) || def?.key === 'table'}
+                    // 覆盖在结构脚本之后应用，脚本启用时同样可排
+                    scriptLocked={false}
+                    emptyText={isChart ? '这个图表还没有数据系列' : '这里还没有可排序的项'}
                     onReorder={(sectionIndex: number, from: number, to: number) =>
                       reorderOrdered(sectionIndex, from, to)
                     }
+                    onReorderSection={isChart ? (from, to) => reorderGroups(from, to) : undefined}
                     onToggleVisible={(sectionIndex: number, index: number) => toggleOrdered(sectionIndex, index)}
                     onToggleFixed={(index: number, side: 'left' | 'right') => toggleColumnFixed(index, side)}
                     onClose={() => (orderTarget.value = null)}
                   />
-                ) : null,
+                );
+              },
             }}
           </RuntimeSortTool>
         ) : null}
@@ -407,35 +524,29 @@ export default defineComponent({
                 <h2 class={titleClass}>页面定制</h2>
                 <p class={subtitleClass}>只影响你自己的浏览器，不改动页面内容</p>
               </div>
-              <button type="button" class={closeButtonClass} aria-label="关闭" title="关闭" onClick={closePanel}>
-                <X size={16} />
+              <button
+                type="button"
+                class={closeButtonClass}
+                aria-label={adjusting.value ? '收起' : '关闭'}
+                title={adjusting.value ? '收起（保持调整中）' : '关闭'}
+                onClick={adjusting.value ? minimizePanel : closePanel}
+              >
+                {adjusting.value ? <Minus size={16} /> : <X size={16} />}
               </button>
             </header>
 
             <div class={bodyClass}>
-              {/* 模块一：布局调整（后续每个可定制能力按同样结构再加一块） */}
-              <section class={moduleCardClass}>
-                <div class={moduleHeaderClass}>
-                  <span class={cx(featureIconClass, adjusting.value ? featureIconActiveClass : '')}>
-                    <MousePointer2 size={15} />
-                  </span>
-                  <div class={featureMainClass}>
-                    <div class={featureTitleClass}>布局调整</div>
+              {/* 状态条：调整中一眼可见，且「完成」就在旁边（原来要靠开关反向关闭） */}
+              {adjusting.value ? (
+                <>
+                  <div class={adjustingBarClass}>
+                    <MousePointer2 size={14} />
+                    <span class={adjustingBarTextClass}>调整中 · 点页面上的组件</span>
+                    <button type="button" class={finishButtonClass} title="结束调整（Esc）" onClick={finishAdjusting}>
+                      <CheckCircle2 size={12} />
+                      完成
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    class={cx(switchClass, adjusting.value ? switchOnClass : '')}
-                    role="switch"
-                    aria-checked={adjusting.value}
-                    aria-label="布局调整"
-                    title={adjusting.value ? '关闭布局调整' : '开启布局调整'}
-                    onClick={toggleAdjusting}
-                  >
-                    <span class={cx(switchKnobClass, adjusting.value ? switchKnobOnClass : '')} />
-                  </button>
-                </div>
-                <p class={moduleHintClass}>开启后在页面上点选组件，调整顺序、显隐或组件内部的数据排序。</p>
-                {adjusting.value ? (
                   <div class={inlineActionsClass}>
                     <button
                       type="button"
@@ -457,58 +568,87 @@ export default defineComponent({
                       <RotateCcw size={13} />
                       恢复原始
                     </button>
-                    <span class={activeHintClass}>
-                      <CheckCircle2 size={12} />
-                      调整中
-                    </span>
                   </div>
-                ) : null}
-              </section>
+                </>
+              ) : (
+                <button type="button" class={primaryButtonClass} onClick={startAdjusting}>
+                  <MousePointer2 size={14} />
+                  开始调整布局
+                </button>
+              )}
 
-              {/* 模块二：已隐藏组件 */}
+              {/* 已隐藏组件：默认收起，只在需要恢复时才展开（面板不再被一个空列表占半屏） */}
               <section class={moduleCardClass}>
-                <div class={moduleHeaderClass}>
+                <button
+                  type="button"
+                  class={collapseRowClass}
+                  aria-expanded={hiddenExpanded.value}
+                  onClick={() => (hiddenExpanded.value = !hiddenExpanded.value)}
+                >
                   <span class={featureIconClass}>
                     <EyeOff size={15} />
                   </span>
-                  <div class={featureMainClass}>
-                    <div class={featureTitleClass}>
+                  <span class={featureMainClass}>
+                    <span class={featureTitleClass}>
                       已隐藏组件
                       <span class={countChipClass}>{props.hiddenItems.length}</span>
-                    </div>
-                  </div>
+                    </span>
+                  </span>
                   {props.hiddenItems.length > 1 ? (
-                    <button type="button" class={smallButtonClass} title="全部恢复显示" onClick={props.onShowAll}>
+                    <span
+                      class={restoreButtonClass}
+                      role="button"
+                      tabindex={0}
+                      title="全部恢复显示"
+                      onClick={(event: MouseEvent) => {
+                        event.stopPropagation();
+                        props.onShowAll();
+                      }}
+                      onKeydown={(event: KeyboardEvent) => {
+                        if (event.key !== 'Enter' && event.key !== ' ') return;
+                        event.preventDefault();
+                        event.stopPropagation();
+                        props.onShowAll();
+                      }}
+                    >
                       全部恢复
-                    </button>
+                    </span>
                   ) : null}
-                </div>
+                  <span
+                    class={collapseChevronClass}
+                    style={{ transform: hiddenExpanded.value ? 'rotate(180deg)' : 'none' }}
+                  >
+                    <ChevronDown size={14} />
+                  </span>
+                </button>
 
-                {props.hiddenItems.length ? (
-                  <div class={hiddenListClass}>
-                    {props.hiddenItems.map((item) => (
-                      <div key={item.id} class={hiddenRowClass}>
-                        <span class={hiddenNameClass} title={item.name}>
-                          {item.name}
-                        </span>
-                        <span class={hiddenTypeClass}>{item.typeLabel}</span>
-                        <button
-                          type="button"
-                          class={restoreButtonClass}
-                          title="恢复显示"
-                          onClick={() => props.onShow(item.id)}
-                        >
-                          恢复
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <p class={emptyClass}>
-                    <EyeOff size={13} style={{ marginTop: '2px', flexShrink: 0 }} />
-                    还没有隐藏的组件。开启布局调整后选中组件，用浮动条里的隐藏即可。
-                  </p>
-                )}
+                {hiddenExpanded.value ? (
+                  props.hiddenItems.length ? (
+                    <div class={hiddenListClass}>
+                      {props.hiddenItems.map((item) => (
+                        <div key={item.id} class={hiddenRowClass}>
+                          <span class={hiddenNameClass} title={item.name}>
+                            {item.name}
+                          </span>
+                          <span class={hiddenTypeClass}>{item.typeLabel}</span>
+                          <button
+                            type="button"
+                            class={restoreButtonClass}
+                            title="恢复显示"
+                            onClick={() => props.onShow(item.id)}
+                          >
+                            恢复
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p class={emptyClass}>
+                      <EyeOff size={13} style={{ marginTop: '2px', flexShrink: 0 }} />
+                      还没有隐藏的组件。调整时选中组件，用浮动条里的隐藏即可。
+                    </p>
+                  )
+                ) : null}
               </section>
             </div>
 
@@ -524,19 +664,19 @@ export default defineComponent({
           <button
             ref={fabRef}
             type="button"
-            class={fabDragging.value ? cx(fabClass, fabDraggingClass) : fabClass}
+            class={cx(fabClass, adjusting.value ? fabAdjustingClass : '', fabDragging.value ? fabDraggingClass : '')}
             style={fabStyle.value}
-            title="页面定制（可拖动）"
+            title={adjusting.value ? '调整中（点开面板）' : '页面定制（可拖动）'}
             aria-label="页面定制"
             onPointerdown={onFabPointerDown}
             onPointermove={onFabPointerMove}
             onPointerup={onFabPointerUp}
             onClick={onFabClick}
           >
-            <span class={fabIconClass}>
-              <Paintbrush size={13} />
+            <span class={cx(fabIconClass, adjusting.value ? fabIconAdjustingClass : '')}>
+              {adjusting.value ? <MousePointer2 size={13} /> : <Paintbrush size={13} />}
             </span>
-            <span class={fabLabelClass}>页面定制</span>
+            <span class={fabLabelClass}>{adjusting.value ? '调整中 · 继续' : '页面定制'}</span>
           </button>
         )}
       </div>

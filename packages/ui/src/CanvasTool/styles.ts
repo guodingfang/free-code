@@ -165,13 +165,32 @@ export const panelBodyClass = css({
   minHeight: 0,
   overflowY: 'auto',
   padding: '8px',
+  // 拖动时内容高度会变，滚动条出现/消失会造成布局抖动：用 stable 预留它的位置
+  scrollbarGutter: 'stable',
+  // 默认滚动条在深色滑块下就是一条粗黑线，这里统一成细的、和面板同色系
+  scrollbarWidth: 'thin',
+  scrollbarColor: `var(--border-color-strong, #d4d4d8) transparent`,
+  '&::-webkit-scrollbar': { width: '6px', height: '6px' },
+  '&::-webkit-scrollbar-track': { background: 'transparent' },
+  '&::-webkit-scrollbar-thumb': {
+    borderRadius: '999px',
+    background: 'var(--border-color-strong, #d4d4d8)',
+  },
+  '&::-webkit-scrollbar-thumb:hover': {
+    background: 'var(--foreground-color-disabled, #a1a1aa)',
+  },
+});
+
+export const sectionBlockClass = css({
+  // 相邻分组之间留出间距；用相邻选择器而不是 marginTop，第一组不会顶出一截
+  '& + &': { marginTop: '10px' },
 });
 
 export const sectionTitleClass = css({
   display: 'flex',
   alignItems: 'center',
   gap: '4px',
-  padding: '0 2px',
+  padding: '0 2px 2px',
   fontWeight: 600,
   color: text,
 });
@@ -182,8 +201,8 @@ export const rowClass = css({
   display: 'flex',
   alignItems: 'center',
   gap: '6px',
-  marginTop: '3px',
-  padding: '4px 6px',
+  marginTop: '4px',
+  padding: '5px 6px',
   border: `1px solid ${borderLight}`,
   borderRadius: '6px',
   background: surface,
@@ -192,7 +211,18 @@ export const rowClass = css({
   ...boxSizing,
 });
 
-export const rowDraggingClass = css({ opacity: 0.45 });
+/**
+ * 正在被拖的那一行：虚线主色边框 + 轻微抬升。
+ *
+ * 不在这里设 opacity：dnd 包装（SortableRow）自己会把整行压到 0.4，
+ * 两处叠加会淡到看不清。
+ */
+export const rowDraggingClass = css({
+  // 只留一个虚线主色框：拖动中整行已被 dnd 压到 0.4，再叠背景色块会显得脏
+  borderStyle: 'dashed',
+  borderColor: primary,
+  cursor: 'grabbing',
+});
 
 export const rowNameClass = css({
   flex: 1,
@@ -212,6 +242,8 @@ export const rowChipClass = css({
   maxWidth: '80px',
   overflow: 'hidden',
   textOverflow: 'ellipsis',
+  // 必须有 nowrap：只有 ellipsis 时会折行（表达式被挤成三行，把行高撑起来）
+  whiteSpace: 'nowrap',
   padding: '0 4px',
   borderRadius: '3px',
   background: 'var(--background-color-subtle, #f4f4f5)',

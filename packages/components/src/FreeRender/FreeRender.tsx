@@ -1,6 +1,6 @@
 import { defineComponent, PropType, watch, watchEffect, withDirectives } from 'vue';
 import type { VNode } from 'vue';
-import type { ComItemType, ComponentEntryType, ComponentSlotDef } from '@free-code/types';
+import type { ComItemType, ComponentEntryType, ComponentSlotDef, DisplayOverride } from '@free-code/types';
 import { omit } from 'lodash-es';
 import { useDataStore, useDictStore } from '@free-code/store';
 import { resolveConfig, collectApiIds, collectDictTypes } from './resolveConfig';
@@ -37,6 +37,16 @@ export default defineComponent({
       type: Function as PropType<(styleSetId: string, content: VNode, key: string) => VNode>,
       default: undefined,
     },
+    /**
+     * 外部展示覆盖（运行时排序条的访客调整）。
+     *
+     * 合并进 `config.displayOverride` 后由 `resolveConfig` 在**结构脚本之后**应用 ——
+     * 直接改 `config.props.columns / grids` 会被脚本产出整体覆盖，脚本启用时等于没改。
+     */
+    displayOverrideOf: {
+      type: Function as PropType<(elementId: string) => DisplayOverride | undefined>,
+      default: undefined,
+    },
   },
   setup(props) {
     const dataStore = useDataStore();
@@ -54,7 +64,13 @@ export default defineComponent({
 
     // 每元素一个 config computed：见 configCache.ts 的说明。读取发生在 renderElement 内，
     // 依赖因此落在当前渲染它的 effect 上，而不是整棵树的公共 computed。
-    const configCache = createConfigCache((elementId) => resolveConfig(props.elementsMap[elementId], dataStore));
+    const configCache = createConfigCache((elementId) => {
+      const entry = props.elementsMap[elementId];
+      const view = props.displayOverrideOf?.(elementId);
+      if (!entry || !view) return resolveConfig(entry, dataStore);
+      // 访客覆盖是最后一层，只在本机生效，不进页面数据
+      return resolveConfig({ ...entry, config: { ...entry.config, displayOverride: view } }, dataStore);
+    });
 
     // 结构变化后清掉已删除元素的缓存；未删除的保留，避免无谓重算
     watch(

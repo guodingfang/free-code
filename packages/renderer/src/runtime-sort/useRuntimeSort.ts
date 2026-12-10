@@ -1,7 +1,16 @@
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
-import { componentCatalog, configRegistry, type ComponentConfig } from '@free-code/components/core';
+import { componentCatalog, configRegistry, resolveConfig, type ComponentConfig } from '@free-code/components/core';
+import { useDataStore } from '@free-code/store';
+import { ORDERABLE_LISTS, listKeysOf } from '@free-code/types';
+import { migrateChartOverride, migrateColumnOverride } from '@free-code/utils';
 import { resolveRuntimeSortConfig } from '@free-code/types';
-import type { ComItemType, ComponentEntryType, PageConfigProps, RuntimeSortScope } from '@free-code/types';
+import type {
+  ComItemType,
+  ComponentEntryType,
+  DisplayOverride,
+  PageConfigProps,
+  RuntimeSortScope,
+} from '@free-code/types';
 import { RUNTIME_SORT_HISTORY_LIMIT, RUNTIME_SORT_SAVE_DELAY } from './constants';
 import {
   applyRuntimeSortPlacements,
@@ -16,9 +25,10 @@ import {
   type RuntimeSortPlacements,
 } from './layout';
 import {
-  applyChartOverride,
   applyTableOverride,
+  hasPropOverrides,
   readPropOverrides,
+  setChartGroupOrder,
   setChartHidden,
   setChartOrder,
   setTableFixed,
@@ -73,7 +83,7 @@ export function useRuntimeSort(source: RuntimeSortSource) {
   const placements = shallowRef<RuntimeSortPlacements | null>(null);
   const hiddenIds = shallowRef<string[]>([]);
   /** 图表系列 / 表格列的顺序与显隐（访客本机） */
-  const propOverrides = shallowRef<PropOverrides>({ ...EMPTY_PROP_OVERRIDES, chart: {}, table: {} });
+  const propOverrides = shallowRef<PropOverrides>({ ...EMPTY_PROP_OVERRIDES, chart: {}, table: {}, lists: {} });
   /** 一次操作 = 一份快照；位置与隐藏一起回退，否则撤销会让两者错位 */
   const history = ref<Array<{ placements: RuntimeSortPlacements | null; hiddenIds: string[]; props: PropOverrides }>>(
     [],
@@ -88,7 +98,7 @@ export function useRuntimeSort(source: RuntimeSortSource) {
   ) => {
     placements.value = state?.placements ?? null;
     hiddenIds.value = state?.hiddenIds ?? [];
-    propOverrides.value = state?.props ? readPropOverrides(state.props) : { chart: {}, table: {} };
+    propOverrides.value = state?.props ? readPropOverrides(state.props) : { chart: {}, table: {}, lists: {} };
   };
 
   const initialState = loadState();
@@ -105,29 +115,77 @@ export function useRuntimeSort(source: RuntimeSortSource) {
   const layoutElements = computed(() =>
     enabled.value ? filterHiddenElements(sortedElements.value, hiddenSet.value) : source.elements,
   );
-  const layoutElementsMap = computed(() => {
-    const base =
-      layoutElements.value === source.elements
-        ? source.elementsMap
-        : deriveLayoutElementsMap(source.elementsMap, layoutElements.value);
-    const { chart, table } = propOverrides.value;
-    const chartIds = Object.keys(chart);
-    const tableIds = Object.keys(table);
-    if (!chartIds.length && !tableIds.length) return base;
-    // 只替换被覆盖的条目：其余保持原对象，避免整棵树重渲染
-    const next = { ...base };
-    for (const id of chartIds) {
-      const entry = next[id];
-      if (entry?.config?.props)
-        next[id] = { ...entry, config: { ...entry.config, props: applyChartOverride(entry.config.props, chart[id]) } };
+  const layoutElementsMap = computed(() =>
+    layoutElements.value === source.elements
+      ? source.elementsMap
+      : deriveLayoutElementsMap(source.elementsMap, layoutElements.value),
+  );
+
+  /**
+   * 结构脚本**产出**后的 props（不含访客覆盖）。
+   *
+   * 排序条的面板必须基于它：脚本启用时 `config.props.columns / grids` 只是脚本的输入，
+   * 拿它展示会和画面对不上。剥离 `displayOverride` 再解析，否则外面再应用一次就成了双重应用。
+   */
+  const scriptedPropsOf = (id: string): Record<string, any> | null => {
+    const entry = source.elementsMap?.[id];
+    if (!entry?.config) return null;
+    const { displayOverride: _ignored, ...configWithoutView } = entry.config;
+    try {
+      return (
+        (resolveConfig({ ...entry, config: configWithoutView }, useDataStore() as any)?.props as Record<string, any>) ??
+        null
+      );
+    } catch {
+      // resolveConfig 内部已回落可视化配置，这里只兜底不抛
+      return (entry.config.props as Record<string, any>) ?? null;
     }
-    for (const id of tableIds) {
-      const entry = next[id];
-      if (entry?.config?.props)
-        next[id] = { ...entry, config: { ...entry.config, props: applyTableOverride(entry.config.props, table[id]) } };
-    }
-    return next;
-  });
+  };
+
+  /**
+   * 本机覆盖（历史格式：**原始下标**）→ 按**键**的展示覆盖。
+   *
+   * 翻译基于脚本产出，所以「脚本按年度换列」时不会把隐藏/排序套到别的列上。
+   */
+  const displayOverrideOf = (id: string): DisplayOverride | undefined => {
+    const { table, chart } = propOverrides.value;
+    const tableViewRaw = table?.[id];
+    const chartViewRaw = chart?.[id];
+    const listOverride = propOverrides.value.lists?.[id];
+    // 数据卡片这类组件只有列表覆盖，没有 chart/table —— 这里不能提前返回
+    if (!tableViewRaw && !chartViewRaw && !listOverride) return undefined;
+    const scripted = scriptedPropsOf(id);
+    if (!scripted) return undefined;
+    const tableView = tableViewRaw ? migrateColumnOverride(tableViewRaw, scripted.columns) : undefined;
+    // 图表覆盖含三块：分组顺序（chartGroupOrder）、每组系列顺序（gridOrder）、每组隐藏（hidden）
+    const chartView = chartViewRaw ? migrateChartOverride(chartViewRaw, scripted.grids) : undefined;
+
+    // 其余内部有序列表：下标 → 键（键来自同一份注册表，脚本换项也不会错位）
+    const listViews: Record<string, { order?: string[]; hidden?: string[] }> = {};
+    const entry = source.elementsMap?.[id];
+    (entry ? (ORDERABLE_LISTS[entry.type] ?? []) : []).forEach((def) => {
+      const raw = propOverrides.value.lists?.[id]?.[def.key];
+      if (!raw) return;
+      const keys = listKeysOf(def, scripted);
+      const pick = (indexes: number[] | undefined): string[] | undefined => {
+        const picked = (indexes ?? [])
+          .filter((index) => Number.isInteger(index) && index >= 0 && index < keys.length)
+          .map((index) => keys[index]);
+        return picked.length ? picked : undefined;
+      };
+      const order = pick(raw.order);
+      const hidden = pick(raw.hidden);
+      if (!order && !hidden) return;
+      listViews[def.key] = { ...(order ? { order } : {}), ...(hidden ? { hidden } : {}) };
+    });
+
+    if (!tableView && !chartView && !Object.keys(listViews).length) return undefined;
+    return {
+      ...(tableView ? { table: tableView } : {}),
+      ...(chartView ? { chart: chartView } : {}),
+      ...(Object.keys(listViews).length ? { lists: listViews } : {}),
+    };
+  };
 
   let pendingWrite: PendingWrite | null = null;
   let saveTimer: ReturnType<typeof setTimeout> | null = null;
@@ -145,9 +203,11 @@ export function useRuntimeSort(source: RuntimeSortSource) {
     const pending = pendingWrite;
     pendingWrite = null;
     if (!pending) return;
-    const hasProps = Object.keys(pending.props.chart).length > 0 || Object.keys(pending.props.table).length > 0;
     const hasAny =
-      Boolean(pending.placements && Object.keys(pending.placements).length) || pending.hiddenIds.length > 0 || hasProps;
+      Boolean(pending.placements && Object.keys(pending.placements).length) ||
+      pending.hiddenIds.length > 0 ||
+      // 只改了列/系列/内部列表也算有覆盖，否则会误判成「无调整」而把快照清掉
+      hasPropOverrides(pending.props);
     if (!pending.key) {
       if (hasAny) status.value = 'memory';
       return;
@@ -247,17 +307,15 @@ export function useRuntimeSort(source: RuntimeSortSource) {
     history.value = history.value.slice(0, -1);
     placements.value = previous ? clonePlacements(previous.placements) : null;
     hiddenIds.value = previous ? [...previous.hiddenIds] : [];
-    propOverrides.value = previous ? previous.props : { chart: {}, table: {} };
+    propOverrides.value = previous ? previous.props : { chart: {}, table: {}, lists: {} };
   };
 
   const reset = () => {
-    const hasProps =
-      Object.keys(propOverrides.value.chart).length > 0 || Object.keys(propOverrides.value.table).length > 0;
-    if (!placements.value && !hiddenIds.value.length && !hasProps) return;
+    if (!placements.value && !hiddenIds.value.length && !hasPropOverrides(propOverrides.value)) return;
     pushHistory();
     placements.value = null;
     hiddenIds.value = [];
-    propOverrides.value = { chart: {}, table: {} };
+    propOverrides.value = { chart: {}, table: {}, lists: {} };
   };
 
   const patchChart = (id: string, next: (current: ReturnType<typeof readPropOverrides>['chart'][string]) => any) => {
@@ -279,6 +337,32 @@ export function useRuntimeSort(source: RuntimeSortSource) {
   };
 
   /** 图表系列排序 / 显隐：都落在这份本机覆盖里，不回写页面 */
+  /** 通用内部列表（数据项 / 描述条目 / 步骤…）的顺序与显隐 */
+  const setPropList = (
+    id: string,
+    listKey: string,
+    mutate: (current: { order: number[]; hidden: number[] }) => { order: number[]; hidden: number[] },
+  ) => {
+    if (!enabled.value || !id) return;
+    pushHistory();
+    const all = propOverrides.value.lists ?? {};
+    const perElement = all[id] ?? {};
+    propOverrides.value = {
+      ...propOverrides.value,
+      lists: { ...all, [id]: { ...perElement, [listKey]: mutate(perElement[listKey] ?? { order: [], hidden: [] }) } },
+    };
+  };
+
+  const setPropListOrder = (id: string, listKey: string, order: number[]) =>
+    setPropList(id, listKey, (current) => ({ order, hidden: [...current.hidden] }));
+
+  const setPropListHidden = (id: string, listKey: string, hidden: number[]) =>
+    setPropList(id, listKey, (current) => ({ order: [...current.order], hidden }));
+
+  /** 图表之间的顺序（访客本机）：与「每个图表内的系列顺序」是两件事 */
+  const setChartGroupOrderByIndex = (id: string, order: number[]) =>
+    patchChart(id, (current) => setChartGroupOrder(current, order));
+
   const setChartSeriesOrder = (id: string, gridIndex: number, order: number[]) =>
     patchChart(id, (current) => setChartOrder(current, gridIndex, order));
 
@@ -340,7 +424,10 @@ export function useRuntimeSort(source: RuntimeSortSource) {
     status,
     canUndo: computed(() => history.value.length > 0),
     hasOverride: computed(
-      () => (!!placements.value && Object.keys(placements.value).length > 0) || hiddenIds.value.length > 0,
+      () =>
+        (!!placements.value && Object.keys(placements.value).length > 0) ||
+        hiddenIds.value.length > 0 ||
+        hasPropOverrides(propOverrides.value),
     ),
     moveElement,
     moveByOffset,
@@ -349,8 +436,13 @@ export function useRuntimeSort(source: RuntimeSortSource) {
     showHidden,
     showAllHidden,
     propOverrides,
+    scriptedPropsOf,
+    displayOverrideOf,
     setChartSeriesOrder,
     setChartSeriesHidden,
+    setChartGroupOrderByIndex,
+    setPropListOrder,
+    setPropListHidden,
     setTableColumnOrder,
     setTableColumnHidden,
     setTableColumnFixed,

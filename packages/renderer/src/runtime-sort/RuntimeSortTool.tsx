@@ -1,6 +1,7 @@
 import { computed, defineComponent, nextTick, onBeforeUnmount, onMounted, ref, type PropType } from 'vue';
 import { css } from '@emotion/css';
-import { ArrowDown, ArrowUp, Columns3, EyeOff, ListTree } from '@free-code/icons';
+import { ArrowDown, ArrowUp, EyeOff, ListTree } from '@free-code/icons';
+import { orderableListsOf } from '@free-code/ui/src/CanvasTool';
 import { CanvasToolBar, barButtonClass } from '@free-code/ui/src/CanvasTool';
 import type { AnchorRect } from '@free-code/ui/src/CanvasTool';
 
@@ -59,7 +60,9 @@ export default defineComponent({
     onMoveDown: { type: Function as PropType<(id: string) => void>, required: true },
     onHide: { type: Function as PropType<(id: string) => void>, required: true },
     typeOf: { type: Function as PropType<(id: string) => string>, required: true },
-    onOpenOrder: { type: Function as PropType<(id: string, kind: 'chart' | 'table') => void>, required: true },
+    onOpenOrder: { type: Function as PropType<(id: string, key: string) => void>, required: true },
+    /** 取某个组件「脚本产出后」的 props，用来判断有哪些内部列表可排 */
+    propsOf: { type: Function as PropType<(id: string) => Record<string, any> | null>, required: true },
     /**
      * 选中项变化（含清空）。
      * 内部排序浮层挂在 Dock 上，靠这个回调在切选中项时收起，
@@ -171,6 +174,11 @@ export default defineComponent({
 
     const selectedType = computed(() => (selectedId.value ? props.typeOf(selectedId.value) : ''));
 
+    /** 当前选中组件里值得给入口的内部有序列表（与编辑器同一份注册表） */
+    const orderableListEntries = computed(() =>
+      selectedId.value ? orderableListsOf(selectedType.value, props.propsOf(selectedId.value)) : [],
+    );
+
     return () => (
       <div {...{ [OWN_ATTR]: '' }}>
         {hoverRect.value && hoverId.value !== selectedId.value ? (
@@ -222,18 +230,19 @@ export default defineComponent({
                   <ListTree size={14} />
                 </button>
               ) : null,
-              selectedType.value === 'TablePro' ? (
+              /* 注册表驱动：任何组件只要有内部有序列表就给入口（与编辑器同一份定义） */
+              ...orderableListEntries.value.map((def, index) => (
                 <button
-                  key="table"
+                  key={`list-${def.key}-${index}`}
                   type="button"
                   class={barButtonClass}
-                  title="表格列排序"
-                  aria-label="表格列排序"
-                  onClick={() => props.onOpenOrder(selectedId.value, 'table')}
+                  title={def.label}
+                  aria-label={def.label}
+                  onClick={() => props.onOpenOrder(selectedId.value, def.key)}
                 >
-                  <Columns3 size={14} />
+                  <ListTree size={14} />
                 </button>
-              ) : null,
+              )),
               <button
                 key="hide"
                 type="button"

@@ -28,10 +28,10 @@ export const safeBottom = 'calc(24px + env(safe-area-inset-bottom, 0px))';
 /* ───────────────────── 悬浮入口 ───────────────────── */
 
 /**
- * 悬浮入口：小巧胶囊，可拖动。
+ * 悬浮入口：常驻小胶囊，可拖动。
  *
- * 尺寸刻意收紧（28px 高、图标 13px）：它是常驻层，太大就会挡住页面内容。
- * 位置由拖动决定并存本地，避免用户挪开后又弹回原处。
+ * 视觉上收成「图标徽标 + 文字」两段：徽标给主色底，让它在深浅背景下都有清晰锚点，
+ * 而不是一坨纯白小方块贴在页角。玻璃感的半透明底让它在图片 / 图表上也压得住。
  */
 export const fabClass = css({
   position: 'fixed',
@@ -39,41 +39,74 @@ export const fabClass = css({
   display: 'inline-flex',
   alignItems: 'center',
   justifyContent: 'center',
-  gap: '5px',
-  height: '28px',
-  padding: '0 10px',
+  gap: '7px',
+  height: '34px',
+  padding: '0 13px 0 6px',
   border: `1px solid ${border}`,
   borderRadius: '999px',
-  background: surface,
+  // 半透明 + 背景模糊：压在深色图表上也读得清，不像一块实心贴纸
+  background: `color-mix(in srgb, ${surface} 86%, transparent)`,
+  backdropFilter: 'blur(10px) saturate(1.4)',
+  WebkitBackdropFilter: 'blur(10px) saturate(1.4)',
   color: textSecondary,
-  boxShadow: 'var(--shadow-md, 0 4px 12px rgba(0, 0, 0, 0.08))',
+  boxShadow: '0 6px 20px rgba(0, 0, 0, 0.14), 0 1px 3px rgba(0, 0, 0, 0.08)',
   cursor: 'grab',
   fontFamily: 'inherit',
   fontSize: '12px',
-  fontWeight: 500,
+  fontWeight: 600,
+  letterSpacing: '0.01em',
   lineHeight: '1',
   userSelect: 'none',
   ...boxSizing,
-  transition: 'box-shadow 0.16s ease, background-color 0.16s ease, color 0.16s ease',
-  '&:hover': { background: hover, color: textStrong },
+  transition: 'box-shadow 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.18s ease',
+  '&:hover': {
+    color: textStrong,
+    borderColor: `color-mix(in srgb, ${primary} 45%, ${border})`,
+    transform: 'translateY(-1px)',
+    boxShadow: '0 10px 26px rgba(0, 0, 0, 0.18), 0 2px 6px rgba(0, 0, 0, 0.1)',
+  },
+  '&:active': { transform: 'translateY(0)' },
   '&:focus-visible': { outline: `2px solid ${primary}`, outlineOffset: '2px' },
-  '@media (max-width: 640px)': { width: '28px', padding: '0', gap: '0' },
+  '@media (max-width: 640px)': { width: '34px', padding: '0', gap: '0' },
   '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
+});
+
+/** 调整中：徽标换成实底主色，整颗胶囊带主色描边，状态一眼看出 */
+export const fabAdjustingClass = css({
+  color: textStrong,
+  borderColor: `color-mix(in srgb, ${primary} 45%, ${border})`,
 });
 
 /** 拖动中：提升层级并换成抓取光标，避免手松开前被 hover 态干扰 */
 export const fabDraggingClass = css({
   cursor: 'grabbing',
+  transform: 'none',
   boxShadow: 'var(--shadow-lg, 0 12px 32px rgba(0, 0, 0, 0.16))',
   transition: 'none',
 });
 
+/** 图标徽标：主色浅底 + 主色图标；调整中反色，给按钮一个视觉重心 */
 export const fabIconClass = css({
   display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  flexShrink: 0,
+  width: '24px',
+  height: '24px',
+  borderRadius: '999px',
+  background: `color-mix(in srgb, ${primary} 14%, transparent)`,
   color: primary,
 });
 
-export const fabLabelClass = css({ '@media (max-width: 640px)': { display: 'none' } });
+export const fabIconAdjustingClass = css({
+  background: primary,
+  color: primaryForeground,
+});
+
+export const fabLabelClass = css({
+  whiteSpace: 'nowrap',
+  '@media (max-width: 640px)': { display: 'none' },
+});
 
 /* ───────────────────── 面板 ───────────────────── */
 
@@ -166,14 +199,19 @@ export const bodyClass = css({
 });
 
 /** 模块卡：每个可定制能力一块，后续新增模块直接追加同结构即可 */
+/**
+ * 面板内的分区：**不画边框**。
+ *
+ * 面板自己已经有一层边框 + 阴影，内部再套卡片就是双重描边，视觉很闷；
+ * 用细分隔线 + 内边距分区更轻。
+ */
 export const moduleCardClass = css({
   display: 'flex',
   flexDirection: 'column',
-  gap: '10px',
-  padding: '12px',
-  borderRadius: '10px',
-  border: `1px solid ${borderLight}`,
-  background: surface,
+  gap: '8px',
+  paddingTop: '10px',
+  borderTop: `1px solid ${borderLight}`,
+  '&:first-of-type': { paddingTop: 0, borderTop: 'none' },
 });
 
 export const moduleHeaderClass = css({
@@ -324,6 +362,92 @@ export const featureDescClass = css({
 });
 
 /** 开关：44×24 轨道 + 18 圆点，开启时用主色 */
+/* ───────────────────── 主操作 / 状态条 ───────────────────── */
+
+/** 主按钮：进入调整模式的唯一入口（不再要用户先找开关） */
+export const primaryButtonClass = css({
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  gap: '6px',
+  width: '100%',
+  height: '36px',
+  padding: '0 14px',
+  border: 0,
+  borderRadius: '9px',
+  background: primary,
+  color: primaryForeground,
+  cursor: 'pointer',
+  fontFamily: 'inherit',
+  fontSize: '13px',
+  fontWeight: 600,
+  ...boxSizing,
+  transition: 'background-color 0.14s ease, transform 0.1s ease',
+  '&:hover': { background: 'color-mix(in srgb, black 8%, var(--primary-color, #3185dc))' },
+  '&:active': { transform: 'translateY(1px)' },
+  '&:focus-visible': { outline: `2px solid ${primary}`, outlineOffset: '2px' },
+});
+
+/** 调整中的状态条：一眼看出在调整，且带「完成」出口 */
+export const adjustingBarClass = css({
+  display: 'flex',
+  alignItems: 'center',
+  gap: '8px',
+  padding: '8px 10px',
+  borderRadius: '9px',
+  border: `1px solid color-mix(in srgb, ${primary} 35%, transparent)`,
+  background: `color-mix(in srgb, ${primary} 8%, transparent)`,
+  color: primary,
+  fontSize: '12px',
+  fontWeight: 600,
+  ...boxSizing,
+});
+
+export const adjustingBarTextClass = css({ flex: 1, minWidth: 0 });
+
+/** 状态条里的「完成」：次要但显眼，避免用户找不到出口 */
+export const finishButtonClass = css({
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: '4px',
+  height: '24px',
+  padding: '0 10px',
+  border: 0,
+  borderRadius: '6px',
+  background: primary,
+  color: primaryForeground,
+  cursor: 'pointer',
+  fontFamily: 'inherit',
+  fontSize: '12px',
+  fontWeight: 600,
+  ...boxSizing,
+  '&:hover': { background: 'color-mix(in srgb, black 8%, var(--primary-color, #3185dc))' },
+  '&:focus-visible': { outline: `2px solid ${primary}`, outlineOffset: '1px' },
+});
+
+/** 折叠区标题按钮（已隐藏组件）：点开才展开列表，默认收起省版面 */
+export const collapseRowClass = css({
+  display: 'flex',
+  alignItems: 'center',
+  gap: '8px',
+  width: '100%',
+  padding: '0',
+  border: 0,
+  background: 'transparent',
+  color: text,
+  cursor: 'pointer',
+  fontFamily: 'inherit',
+  fontSize: '13px',
+  textAlign: 'left',
+  ...boxSizing,
+});
+
+export const collapseChevronClass = css({
+  display: 'inline-flex',
+  color: textDisabled,
+  transition: 'transform 0.16s ease',
+});
+
 export const switchClass = css({
   position: 'relative',
   flexShrink: 0,

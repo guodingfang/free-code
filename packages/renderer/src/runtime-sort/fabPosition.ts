@@ -7,8 +7,9 @@
 
 export const FAB_STORAGE_KEY = 'free-code:runtime-sort:fab';
 export const FAB_MARGIN = 8;
-export const FAB_WIDTH = 100;
-export const FAB_HEIGHT = 28;
+/** 与 `fabClass` 的实际尺寸保持一致：拖动夹取要用它算边界 */
+export const FAB_WIDTH = 108;
+export const FAB_HEIGHT = 34;
 
 export interface FabPoint {
   x: number;

@@ -12,18 +12,34 @@ import {
 import { getBoundingClientRect } from '@/utils/editor';
 import { confirmDelete } from '@/utils/confirm';
 import { ElMessageBox } from 'element-plus';
-import { useEditorStore } from '@free-code/store';
+import { useDataStore, useEditorStore } from '@free-code/store';
+import { resolveConfig } from '@free-code/components/core';
+import {
+  applyChartView,
+  applyColumnView,
+  columnKeysOf,
+  columnsHiddenIndexes,
+  gridKeysOf,
+  gridsHiddenIndexes,
+  seriesKeysOf,
+} from '@free-code/utils';
+import type { ChartGridView, TableColumnView } from '@free-code/types';
 import { IconButton } from '@free-code/ui';
-import { ArrowUp, ArrowDown, Columns3, Copy, ListTree, Sparkles, Trash2 } from '@free-code/icons';
+import { ArrowUp, ArrowDown, Copy, ListTree, Sparkles, Trash2 } from '@free-code/icons';
 import {
   CanvasOrderPanel,
   CanvasToolBar,
   chartOrderSections,
   columnOrderRows,
+  listKeysOf,
+  listRows,
+  orderableListsOf,
   type AnchorBounds,
   type AnchorRect,
+  type OrderableListDef,
 } from '@free-code/ui/src/CanvasTool';
-import { hasSortableSeries, isChartSeriesScriptLocked } from '@/utils/chartSeries';
+import { hasSortableSeries } from '@/utils/chartSeries';
+import { SortableRow } from '@/components/SortableRow';
 import { tableColumnRows } from '@/utils/tableColumns';
 import './index.scss';
 
@@ -57,117 +73,284 @@ export default defineComponent({
     const isLayerSelected = computed(() => editorStore.selectedElement?.type === 'Overlay');
     const showSelectedBox = computed(() => Boolean(editorStore.selectedElement) && !isLayerSelected.value);
 
+    const dataStore = useDataStore();
+
     /**
-     * ChartPro 且至少一个图表有 ≥2 个系列时才给排序入口：
-     * 单个系列没有顺序可言，多一个常驻图标只是噪声。
+     * 结构脚本**产出**后的 props（不含展示覆盖）。
+     *
+     * 脚本启用时 `config.props.columns / grids` 只是脚本的输入，拿它展示会和画布对不上。
+     * 必须剥离 `displayOverride` 再解析：`resolveConfig` 会应用它，否则外面再应用一次就成了双重排序。
      */
+    const scriptedProps = computed<Record<string, any> | null>(() => {
+      const entry = editorStore.selectElementMap;
+      const raw = (entry?.config?.props as Record<string, any> | undefined) ?? null;
+      if (!entry?.config) return null;
+      const hasScript =
+        (Boolean(String(raw?.columnsScript ?? '').trim()) && raw?.columnsScriptEnabled !== false) ||
+        (Boolean(String(raw?.gridsScript ?? '').trim()) && raw?.gridsScriptEnabled !== false);
+      if (!hasScript) return raw;
+      const { displayOverride: _ignored, ...configWithoutView } = entry.config;
+      try {
+        const resolved = resolveConfig({ ...entry, config: configWithoutView }, dataStore as any);
+        return (resolved?.props as Record<string, any>) ?? raw;
+      } catch {
+        return raw;
+      }
+    });
+
+    /** 脚本是否接管：决定拖动写「原 props」还是写「展示覆盖」 */
+    const tableScriptActive = computed(() => {
+      const props = editorStore.selectElementMap?.config?.props as Record<string, any> | undefined;
+      return Boolean(String(props?.columnsScript ?? '').trim()) && props?.columnsScriptEnabled !== false;
+    });
+
+    const chartScriptActive = computed(() => {
+      const props = editorStore.selectElementMap?.config?.props as Record<string, any> | undefined;
+      return Boolean(String(props?.gridsScript ?? '').trim()) && props?.gridsScriptEnabled !== false;
+    });
+
+    const tableViewValue = computed<TableColumnView | undefined>(
+      () => editorStore.selectElementMap?.config?.displayOverride?.table,
+    );
+    const chartViewValue = computed<ChartGridView | undefined>(
+      () => editorStore.selectElementMap?.config?.displayOverride?.chart,
+    );
+
+    /**
+     * 面板展示的列表：脚本接管时是「产出 + 顺序/固定覆盖」。
+     *
+     * **不传 hidden**：那一层会把隐藏项直接滤掉，面板里就再也点不回来了；
+     * 隐藏态交给 `columnsHiddenIndexes / gridsHiddenIndexes` 转成行上的灰态。
+     */
+    const shownColumns = computed<any[]>(() =>
+      tableScriptActive.value
+        ? applyColumnView(scriptedProps.value?.columns, {
+            order: tableViewValue.value?.order,
+            fixed: tableViewValue.value?.fixed,
+          })
+        : ((scriptedProps.value?.columns as any[]) ?? []),
+    );
+    const shownGrids = computed<any[]>(() => {
+      if (!chartScriptActive.value) return (scriptedProps.value?.grids as any[]) ?? [];
+      const view = chartViewValue.value;
+      return applyChartView(scriptedProps.value?.grids, {
+        ...(view?.gridOrder ? { gridOrder: view.gridOrder } : {}),
+        ...(view?.seriesOrder ? { seriesOrder: view.seriesOrder } : {}),
+      });
+    });
+
+    /** 面板行上的隐藏态（下标） */
+    const hiddenColumnIndexes = computed(() => columnsHiddenIndexes(shownColumns.value, tableViewValue.value));
+    const hiddenGridIndexes = computed(() => gridsHiddenIndexes(shownGrids.value, chartViewValue.value));
+
+    const selectedType = computed(() => editorStore.selectedElement?.type ?? '');
+
+    /** 当前选中组件里所有值得给入口的「内部有序列表」（注册表驱动，新增组件不用改这里） */
+    const orderableDefs = computed<OrderableListDef[]>(() => orderableListsOf(selectedType.value, scriptedProps.value));
+
+    /** 当前打开的是哪个列表：'' = 收起；'chart' = 图表多节；其余是注册表里的 key */
+    const activeOrderKey = ref('');
+
+    const activeListDef = computed(() => orderableDefs.value.find((def) => def.key === activeOrderKey.value));
+
+    /**
+     * 扁平列表面板行：表格列在脚本接管时要叠加「顺序/固定」覆盖，其余直接读 props。
+     *
+     * 都不传 hidden（会滤掉隐藏项，面板里就点不回来了），隐藏态用行上的 visible 表示。
+     */
+    const activeListRows = computed(() => {
+      const def = activeListDef.value;
+      if (!def) return [];
+      if (def.key === 'table' && tableScriptActive.value) {
+        return listRows(def, {
+          [def.prop]: applyColumnView(scriptedProps.value?.columns, {
+            order: tableViewValue.value?.order,
+            fixed: tableViewValue.value?.fixed,
+          }),
+        });
+      }
+      return listRows(def, scriptedProps.value);
+    });
+
+    /** ChartPro 且至少一个图表有 ≥2 个系列时才给排序入口 */
     const chartProps = computed<Record<string, any> | null>(() => {
       if (editorStore.selectedElement?.type !== 'ChartPro') return null;
-      const props = editorStore.selectElementMap?.config?.props;
+      const props = scriptedProps.value;
       if (!props || !hasSortableSeries(props.grids)) return null;
       return props as Record<string, any>;
     });
 
-    const scriptLocked = computed(() => (chartProps.value ? isChartSeriesScriptLocked(chartProps.value) : false));
-
     /** TablePro 且列数 ≥2 才给列排序入口（单列没有顺序可言） */
     const tableProps = computed<Record<string, any> | null>(() => {
       if (editorStore.selectedElement?.type !== 'TablePro') return null;
-      const props = editorStore.selectElementMap?.config?.props;
-      if (!props || tableColumnRows(props.columns).length < 2) return null;
+      const props = scriptedProps.value;
+      if (!props || columnOrderRows(props.columns).length < 2) return null;
       return props as Record<string, any>;
     });
 
-    const tableScriptLocked = computed(() => {
-      const props = tableProps.value;
-      if (!props) return false;
-      const script = String(props.columnsScript ?? '').trim();
-      return Boolean(script) && props.columnsScriptEnabled !== false;
-    });
+    /** 同一时间只可能打开一个列表（选中项唯一） */
+    const closeOrderPanel = () => (activeOrderKey.value = '');
 
-    /** 两个浮层共用一处状态：同一时间只可能有一个生效（选中项唯一） */
-    const tablePanelOpen = ref(false);
-
-    const seriesPanelOpen = ref(false);
-
-    const closeSeriesPanel = () => {
-      seriesPanelOpen.value = false;
-      tablePanelOpen.value = false;
+    /** 点同一个图标收起、点另一个切换 */
+    const toggleOrderPanel = (key: string) => {
+      activeOrderKey.value = activeOrderKey.value === key ? '' : key;
     };
 
     const onKeydown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && (seriesPanelOpen.value || tablePanelOpen.value)) closeSeriesPanel();
+      if (event.key === 'Escape' && activeOrderKey.value) closeOrderPanel();
     };
     window.addEventListener('keydown', onKeydown);
     onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
 
-    /**
-     * 结构脚本接管数据时排序无效，这里就地关掉脚本。
-     * 必须确认：关闭后画布改用静态图表配置，可能与脚本当前渲染的结果不同。
-     */
-    const disableScript = async () => {
-      const props = chartProps.value;
-      if (!props) return;
-      const ok = await ElMessageBox.confirm(
-        '关闭后，画布改用「图表数据」里的静态配置，可能与脚本当前渲染的结果不同。\n脚本源码会保留，可随时在右侧面板重新启用。\n是否关闭脚本以启用拖拽排序？',
-        '关闭结构脚本',
-        { type: 'warning', confirmButtonText: '关闭脚本', cancelButtonText: '取消' },
-      );
-      if (!ok) return;
-      editorStore.captureChartSeriesDrag();
-      props.gridsScriptEnabled = false;
-      editorStore.editElementProps(props);
+    /** 在展示顺序上挪一位，返回整份键顺序 */
+    const moveKeys = (keys: string[], from: number, to: number): string[] => {
+      if (from === to || from < 0 || to < 0 || from >= keys.length || to >= keys.length) return keys;
+      const next = [...keys];
+      const [moved] = next.splice(from, 1);
+      next.splice(to, 0, moved);
+      return next;
     };
 
+    /** 写列覆盖（整体替换）；只由调用方在 `capture*Drag` 之后调用 */
+    const writeTableView = (mutate: (next: TableColumnView, columns: any[]) => void) => {
+      const elementId = editorStore.selectedElement?.id;
+      const columns = shownColumns.value;
+      if (!elementId || !columns.length) return;
+      const next: TableColumnView = {
+        order: [...(tableViewValue.value?.order ?? columnKeysOf(columns))],
+        hidden: [...(tableViewValue.value?.hidden ?? [])],
+        fixed: { ...(tableViewValue.value?.fixed ?? {}) },
+      };
+      mutate(next, columns);
+      editorStore.setTableView(elementId, next);
+    };
+
+    const writeChartView = (mutate: (next: ChartGridView, grids: any[]) => void) => {
+      const elementId = editorStore.selectedElement?.id;
+      const grids = shownGrids.value;
+      if (!elementId || !grids.length) return;
+      const next: ChartGridView = {
+        gridOrder: [...(chartViewValue.value?.gridOrder ?? gridKeysOf(grids))],
+        seriesOrder: { ...(chartViewValue.value?.seriesOrder ?? {}) },
+        hidden: { ...(chartViewValue.value?.hidden ?? {}) },
+      };
+      mutate(next, grids);
+      editorStore.setChartView(elementId, next);
+    };
+
+    /** 脚本接管时写覆盖；未接管走原路径（直接改 props，画布即时生效） */
     const reorderSeries = (gridIndex: number, from: number, to: number) => {
       const elementId = editorStore.selectedElement?.id;
       if (!elementId) return;
-      editorStore.reorderChartSeries(elementId, gridIndex, from, to);
+      if (!chartScriptActive.value) {
+        editorStore.reorderChartSeries(elementId, gridIndex, from, to);
+        return;
+      }
+      writeChartView((next, grids) => {
+        const grid = grids[gridIndex];
+        const gridKey = gridKeysOf(grids)[gridIndex];
+        if (!grid || !gridKey) return;
+        next.seriesOrder = { ...next.seriesOrder, [gridKey]: moveKeys(seriesKeysOf(grid.series ?? []), from, to) };
+      });
     };
 
     const toggleSeriesVisible = (gridIndex: number, seriesIndex: number) => {
       const elementId = editorStore.selectedElement?.id;
       if (!elementId) return;
-      editorStore.toggleChartSeriesVisible(elementId, gridIndex, seriesIndex);
-    };
-
-    const reorderColumns = (from: number, to: number) => {
-      const elementId = editorStore.selectedElement?.id;
-      if (!elementId) return;
-      editorStore.reorderTableColumns(elementId, from, to);
-    };
-
-    const toggleColumnFixed = (index: number, fixed: 'left' | 'right') => {
-      const elementId = editorStore.selectedElement?.id;
-      if (!elementId) return;
-      editorStore.setTableColumnFixed(elementId, index, fixed);
-    };
-
-    const toggleColumnVisible = (index: number) => {
-      const elementId = editorStore.selectedElement?.id;
-      if (!elementId) return;
-      editorStore.toggleTableColumnVisible(elementId, index);
-    };
-
-    /** 表格列同样受结构脚本接管，给一个就地关闭入口 */
-    const disableTableScript = async () => {
-      const props = tableProps.value;
-      if (!props) return;
-      const ok = await ElMessageBox.confirm(
-        '关闭后，画布改用「表格列」里的静态配置，可能与脚本当前渲染的结果不同。\n脚本源码会保留，可随时在右侧面板重新启用。\n是否关闭脚本以启用列排序？',
-        '关闭结构脚本',
-        { type: 'warning', confirmButtonText: '关闭脚本', cancelButtonText: '取消' },
-      );
-      if (!ok) return;
-      editorStore.captureTableColumnsDrag();
-      props.columnsScriptEnabled = false;
-      editorStore.editElementProps(props);
+      if (!chartScriptActive.value) {
+        editorStore.toggleChartSeriesVisible(elementId, gridIndex, seriesIndex);
+        return;
+      }
+      writeChartView((next, grids) => {
+        const grid = grids[gridIndex];
+        const gridKey = gridKeysOf(grids)[gridIndex];
+        if (!grid || !gridKey) return;
+        const key = seriesKeysOf(grid.series ?? [])[seriesIndex];
+        if (!key) return;
+        const current = next.hidden?.[gridKey] ?? [];
+        next.hidden = {
+          ...next.hidden,
+          [gridKey]: current.includes(key) ? current.filter((item) => item !== key) : [...current, key],
+        };
+      });
     };
 
     const reorderGrids = (from: number, to: number) => {
       const elementId = editorStore.selectedElement?.id;
       if (!elementId) return;
-      editorStore.reorderChartGrids(elementId, from, to);
+      if (!chartScriptActive.value) {
+        editorStore.reorderChartGrids(elementId, from, to);
+        return;
+      }
+      writeChartView((next, grids) => {
+        next.gridOrder = moveKeys(gridKeysOf(grids), from, to);
+      });
+    };
+
+    /**
+     * 扁平列表拖动：表格列传 true 走「脚本 + 展示覆盖」那条路，
+     * 其余列表（数据项 / 描述条目 / 步骤…）没有脚本覆盖它们，直接改 props。
+     */
+    const reorderFlat = (def: OrderableListDef, from: number, to: number) => {
+      const elementId = editorStore.selectedElement?.id;
+      if (!elementId) return;
+      if (def.key === 'table') {
+        reorderColumns(from, to);
+        return;
+      }
+      editorStore.captureTableColumnsDrag();
+      editorStore.reorderPropList(elementId, def.prop, from, to);
+    };
+
+    const toggleFlatVisible = (def: OrderableListDef, index: number) => {
+      const elementId = editorStore.selectedElement?.id;
+      if (!elementId) return;
+      if (def.key === 'table') {
+        toggleColumnVisible(index);
+        return;
+      }
+      editorStore.togglePropListItemVisible(elementId, def.prop, index);
+    };
+
+    const reorderColumns = (from: number, to: number) => {
+      const elementId = editorStore.selectedElement?.id;
+      if (!elementId) return;
+      if (!tableScriptActive.value) {
+        editorStore.reorderTableColumns(elementId, from, to);
+        return;
+      }
+      writeTableView((next, columns) => {
+        next.order = moveKeys(columnKeysOf(columns), from, to);
+      });
+    };
+
+    const toggleColumnFixed = (index: number, fixed: 'left' | 'right') => {
+      const elementId = editorStore.selectedElement?.id;
+      if (!elementId) return;
+      if (!tableScriptActive.value) {
+        editorStore.setTableColumnFixed(elementId, index, fixed);
+        return;
+      }
+      writeTableView((next, columns) => {
+        const key = columnKeysOf(columns)[index];
+        if (!key) return;
+        next.fixed = { ...next.fixed, [key]: next.fixed?.[key] === fixed ? '' : fixed };
+      });
+    };
+
+    const toggleColumnVisible = (index: number) => {
+      const elementId = editorStore.selectedElement?.id;
+      if (!elementId) return;
+      if (!tableScriptActive.value) {
+        editorStore.toggleTableColumnVisible(elementId, index);
+        return;
+      }
+      writeTableView((next, columns) => {
+        const key = columnKeysOf(columns)[index];
+        if (!key) return;
+        const current = next.hidden ?? [];
+        next.hidden = current.includes(key) ? current.filter((item) => item !== key) : [...current, key];
+      });
     };
 
     const selectedRect = ref<ElementRect>({});
@@ -323,25 +506,27 @@ export default defineComponent({
                         placement="top"
                         onClick={(event: MouseEvent) => {
                           event.stopPropagation();
-                          seriesPanelOpen.value = !seriesPanelOpen.value;
+                          toggleOrderPanel('chart');
                         }}
                       >
                         <ListTree size={14} />
                       </IconButton>
                     ) : null}
-                    {tableProps.value ? (
+                    {/* 注册表驱动：任何组件只要有「内部有序列表」就出图标 */}
+                    {orderableDefs.value.map((def) => (
                       <IconButton
+                        key={def.key}
                         size={22}
-                        tip="表格列排序"
+                        tip={def.label}
                         placement="top"
                         onClick={(event: MouseEvent) => {
                           event.stopPropagation();
-                          tablePanelOpen.value = !tablePanelOpen.value;
+                          toggleOrderPanel(def.key);
                         }}
                       >
-                        <Columns3 size={14} />
+                        <ListTree size={14} />
                       </IconButton>
-                    ) : null}
+                    ))}
                     <IconButton
                       size={22}
                       tip="上移"
@@ -397,46 +582,53 @@ export default defineComponent({
                 ),
                 panel: (anchor: { align: 'left' | 'right'; flipDown: boolean }) => (
                   <>
-                    {tablePanelOpen.value && tableProps.value ? (
-                      <CanvasOrderPanel
-                        title="表格列排序"
-                        anchor={anchor}
-                        flat
-                        rows={columnOrderRows(tableProps.value.columns)}
-                        showFixed
-                        scriptLocked={tableScriptLocked.value}
-                        canDisableScript
-                        emptyText="这个表格还没有列"
-                        onReorder={(sectionIndex: number, from: number, to: number) => reorderColumns(from, to)}
-                        onToggleVisible={(_sectionIndex: number, index: number) => toggleColumnVisible(index)}
-                        onToggleFixed={(index: number, fixed: 'left' | 'right') => toggleColumnFixed(index, fixed)}
-                        onDragStart={() => editorStore.captureTableColumnsDrag()}
-                        onDisableScript={() => void disableTableScript()}
-                        onClose={closeSeriesPanel}
-                      />
-                    ) : null}
-                    {seriesPanelOpen.value && chartProps.value ? (
+                    {activeOrderKey.value === 'chart' && chartProps.value ? (
                       <CanvasOrderPanel
                         title="图表数据排序"
                         anchor={anchor}
-                        sections={chartOrderSections(chartProps.value.grids)}
-                        scriptLocked={scriptLocked.value}
-                        canDisableScript
+                        sections={chartOrderSections(shownGrids.value, { hidden: hiddenGridIndexes.value })}
+                        rowWrapper={SortableRow}
+                        dragTypePrefix="EDITOR_CHART_SERIES"
+                        // 排序/显隐写在结构脚本之后应用，脚本启用时同样可拖
+                        scriptLocked={false}
                         emptyText="这个图表还没有数据系列"
                         onReorder={(sectionIndex: number, from: number, to: number) =>
-                          editorStore.reorderChartSeries(editorStore.selectedElement?.id ?? '', sectionIndex, from, to)
+                          reorderSeries(sectionIndex, from, to)
                         }
                         onReorderSection={(from: number, to: number) => reorderGrids(from, to)}
                         onToggleVisible={(sectionIndex: number, index: number) =>
-                          editorStore.toggleChartSeriesVisible(
-                            editorStore.selectedElement?.id ?? '',
-                            sectionIndex,
-                            index,
-                          )
+                          toggleSeriesVisible(sectionIndex, index)
                         }
                         onDragStart={() => editorStore.captureChartSeriesDrag()}
-                        onDisableScript={() => void disableScript()}
-                        onClose={closeSeriesPanel}
+                        onClose={closeOrderPanel}
+                      />
+                    ) : null}
+                    {activeListDef.value ? (
+                      <CanvasOrderPanel
+                        title={activeListDef.value.label}
+                        anchor={anchor}
+                        flat
+                        rows={activeListRows.value}
+                        rowWrapper={SortableRow}
+                        dragTypePrefix={`EDITOR_LIST_${activeListDef.value.key}`}
+                        showFixed={Boolean(activeListDef.value.fixed)}
+                        showField={Boolean(activeListDef.value.field)}
+                        showVisible={Boolean(activeListDef.value.toggleHidden)}
+                        scriptLocked={false}
+                        emptyText="这个组件还没有可排序的项"
+                        onReorder={(_sectionIndex: number, from: number, to: number) =>
+                          reorderFlat(activeListDef.value!, from, to)
+                        }
+                        onToggleVisible={(_sectionIndex: number, index: number) =>
+                          toggleFlatVisible(activeListDef.value!, index)
+                        }
+                        onToggleFixed={
+                          activeListDef.value.fixed
+                            ? (index: number, fixed: 'left' | 'right') => toggleColumnFixed(index, fixed)
+                            : undefined
+                        }
+                        onDragStart={() => editorStore.captureTableColumnsDrag()}
+                        onClose={closeOrderPanel}
                       />
                     ) : null}
                   </>
