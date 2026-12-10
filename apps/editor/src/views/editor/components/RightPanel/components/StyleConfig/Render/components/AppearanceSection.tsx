@@ -2,7 +2,8 @@ import { defineComponent } from 'vue';
 import type { CSSProperties, PropType } from 'vue';
 import { ElInput, ElInputNumber, ElSelect } from 'element-plus';
 import { InputUnit } from '@free-code/ui/Form';
-import { Title, Field } from '../../../common';
+import { Field } from '../../../common';
+import CollapsibleSection from '../../../common/CollapsibleSection';
 import { rowClass } from '../../../common/panelUi';
 import ThemeColorInput from '../../ThemeColorInput';
 import { BORDER_STYLE_OPTIONS } from '../../constants';
@@ -19,8 +20,7 @@ export default defineComponent({
       const formData = props.formData;
 
       return (
-        <>
-          <Title label="外观" />
+        <CollapsibleSection title="外观" ownerKey="style">
           <div class={rowClass}>
             <Field label="背景色" inline>
               <ThemeColorInput
@@ -80,7 +80,7 @@ export default defineComponent({
               />
             </Field>
           </div>
-        </>
+        </CollapsibleSection>
       );
     };
   },

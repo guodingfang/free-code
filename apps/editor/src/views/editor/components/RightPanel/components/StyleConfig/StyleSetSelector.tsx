@@ -1,7 +1,8 @@
 import { computed, defineComponent } from 'vue';
 import { ElOption, ElSelect } from 'element-plus';
 import { useEditorStore, usePageStore } from '@free-code/store';
-import { Title, Field, rowClass } from '../common';
+import { Field, rowClass } from '../common';
+import CollapsibleSection from '../common/CollapsibleSection';
 import { useStyleSetCatalog } from '@/composables/useStyleSetCatalog';
 
 /**
@@ -34,8 +35,7 @@ export default defineComponent({
     };
 
     return () => (
-      <>
-        <Title label="样式集" />
+      <CollapsibleSection title="样式集" ownerKey="style">
         <div class={rowClass}>
           <Field inline label="元素样式集" hint={hint.value} note={currentStyleSetId.value ? '' : '继承页面'}>
             <ElSelect
@@ -54,7 +54,7 @@ export default defineComponent({
             </ElSelect>
           </Field>
         </div>
-      </>
+      </CollapsibleSection>
     );
   },
 });

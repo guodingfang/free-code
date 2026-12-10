@@ -1,7 +1,7 @@
 import { computed, defineAsyncComponent, defineComponent, ref, watch } from 'vue';
 import type { PropType } from 'vue';
 import { Code2, ChevronDown } from '@free-code/icons';
-import { Title } from '../../../common';
+import CollapsibleSection from '../../../common/CollapsibleSection';
 import { rowClass, hintClass, cardClass } from '../../../common/panelUi';
 import { cn } from '@/utils/cn';
 import { cssToggleClass } from '../styles';
@@ -35,8 +35,7 @@ export default defineComponent({
     );
 
     return () => (
-      <>
-        <Title label="自定义 CSS" />
+      <CollapsibleSection title="自定义 CSS" ownerKey="style">
         <div class={rowClass}>
           <div class={cardClass}>
             <button
@@ -74,7 +73,7 @@ export default defineComponent({
             只作用于当前组件；CSS 变量与样式面板共用同一套 token，保存时一并写入。
           </div>
         </div>
-      </>
+      </CollapsibleSection>
     );
   },
 });

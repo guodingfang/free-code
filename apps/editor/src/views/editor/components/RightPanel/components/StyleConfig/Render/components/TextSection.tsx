@@ -2,7 +2,8 @@ import { defineComponent } from 'vue';
 import type { CSSProperties, PropType } from 'vue';
 import { ElSelect } from 'element-plus';
 import { InputUnit } from '@free-code/ui/Form';
-import { Title, Field } from '../../../common';
+import { Field } from '../../../common';
+import CollapsibleSection from '../../../common/CollapsibleSection';
 import { rowClass } from '../../../common/panelUi';
 import ThemeColorInput from '../../ThemeColorInput';
 import { COLOR_TOKEN_OPTIONS, FONT_WEIGHT_OPTIONS } from '../constants';
@@ -19,8 +20,7 @@ export default defineComponent({
       const formData = props.formData;
 
       return (
-        <>
-          <Title label="文字" />
+        <CollapsibleSection title="文字" ownerKey="style">
           <div class={rowClass}>
             <Field label="文字颜色" inline>
               <ThemeColorInput
@@ -65,7 +65,7 @@ export default defineComponent({
               <InputUnit v-model={formData['letterSpacing']} />
             </Field>
           </div>
-        </>
+        </CollapsibleSection>
       );
     };
   },

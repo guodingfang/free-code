@@ -2,7 +2,8 @@ import { defineComponent } from 'vue';
 import type { CSSProperties, PropType } from 'vue';
 import { ElInputNumber, ElSelect } from 'element-plus';
 import { InputUnit } from '@free-code/ui/Form';
-import { Title, Field } from '../../../common';
+import { Field } from '../../../common';
+import CollapsibleSection from '../../../common/CollapsibleSection';
 import { rowClass } from '../../../common/panelUi';
 import BoxContainerInput from '../../BoxContainerInput';
 import DisplayInput from '../../DisplayInput';
@@ -42,8 +43,7 @@ export default defineComponent({
       });
 
       return (
-        <>
-          <Title label="布局" />
+        <CollapsibleSection title="布局" ownerKey="style">
           <DisplayInput formData={formData} />
           <div class={rowClass}>
             <Field label="宽度" inline>
@@ -128,7 +128,7 @@ export default defineComponent({
               />
             </Field>
           </div>
-        </>
+        </CollapsibleSection>
       );
     };
   },
