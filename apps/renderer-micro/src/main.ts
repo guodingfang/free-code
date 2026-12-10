@@ -7,6 +7,7 @@ import { MicroPropsKey } from '@/composables/useMicroProps';
 import { configureRuntime, resolveMicroProps } from '@/config/runtime';
 import { createMicroRouter } from '@/router';
 import type { MicroProps } from '@/types';
+import { applyGlobalTheme } from '@/composables/microTheme';
 import './style/message.css';
 
 interface MicroAppHandle {
@@ -16,7 +17,40 @@ interface MicroAppHandle {
 let handle: MicroAppHandle | null = null;
 let generation = 0;
 
+/** 父应用全局状态的退订句柄：重挂 / 卸载都要先退订，否则回调会随每次 mount 叠一层 */
+let unsubscribeGlobalState: (() => void) | null = null;
+
+/**
+ * 订阅父应用全局状态，把主题同步给子应用。
+ *
+ * `fireImmediately` 必须为 true：父应用只在主题**变化**时广播，子应用晚挂载就收不到当前值，
+ * 表现是刷新后子应用回到默认配色、再点一次父应用主题才跟上。
+ */
+function bindGlobalState(props: MicroProps): void {
+  unsubscribeGlobalState?.();
+  unsubscribeGlobalState = null;
+
+  const subscribe = props.onGlobalStateChange;
+  if (typeof subscribe !== 'function') return;
+
+  try {
+    subscribe((state) => applyGlobalTheme(state), true);
+  } catch (error) {
+    console.warn('[micro] 订阅父应用全局状态失败', error);
+    return;
+  }
+  unsubscribeGlobalState = () => {
+    try {
+      props.offGlobalStateChange?.();
+    } catch {
+      /* 父应用已卸载时退订可能抛，忽略 */
+    }
+  };
+}
+
 function teardown(): void {
+  unsubscribeGlobalState?.();
+  unsubscribeGlobalState = null;
   if (!handle) return;
   handle.dispose();
   handle = null;
@@ -59,6 +93,7 @@ async function mountApp(rawProps: MicroProps): Promise<void> {
 
   const props = resolveMicroProps(rawProps);
   configureRuntime(props);
+  bindGlobalState(props);
 
   const mounted = await createMicroApp(props);
   if (current !== generation) {

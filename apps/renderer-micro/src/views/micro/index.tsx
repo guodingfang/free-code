@@ -6,6 +6,7 @@ import { darkTokens, lightTokens } from '@free-code/ui/src/Themes/varConfig';
 import { isMicroAppEnabled, pickStyleSetIdForMode, resolveMicroAppThemeMode, type PageSchema } from '@free-code/types';
 import { useMicroProps } from '@/composables/useMicroProps';
 import { resolveMicroEnv } from '@/composables/microEnv';
+import { useGlobalTheme } from '@/composables/microTheme';
 
 type ViewState =
   | { status: 'loading' }
@@ -32,6 +33,11 @@ export default defineComponent({
   setup() {
     const route = useRoute();
     const micro = useMicroProps();
+    /**
+     * 父应用主题：页面配了 `microApp.themeMode` 时仍以页面为准（那是这个页面的显式意图），
+     * 没配才跟随父应用；都没有则回落到 `props.mode` 的亮色默认。
+     */
+    const parentTheme = useGlobalTheme();
     const state = ref<ViewState>({ status: 'loading' });
     let loadId = 0;
 
@@ -92,7 +98,7 @@ export default defineComponent({
       if (current.status === 'notice') return <div style={noticeStyle}>{current.text}</div>;
 
       const { page, module, styleSets, pageStyleSetIds } = current.runtime;
-      const mode = resolveMicroAppThemeMode(page.config, micro.mode);
+      const mode = resolveMicroAppThemeMode(page.config, parentTheme.value ?? micro.mode);
       const styleSetId = pickStyleSetIdForMode(styleSets, pageStyleSetIds, mode);
       const baseTokens = micro.baseTokens ?? (mode === 'dark' ? darkTokens : lightTokens);
 

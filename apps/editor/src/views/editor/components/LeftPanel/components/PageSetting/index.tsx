@@ -200,7 +200,7 @@ export default defineComponent({
                       <ElOption label="浅色" value="light" />
                       <ElOption label="深色" value="dark" />
                     </ElSelect>
-                    <span class={hintClass}>「跟随父应用」读父应用传入的 mode；父应用没传时按浅色。</span>
+                    <span class={hintClass}>「跟随父应用」读父应用广播的主题（乾坤全局状态的 state.theme）；父应用没广播时按浅色。</span>
                   </div>
                   <ElDescriptions column={1} border size="small">
                     <ElDescriptionsItem label="入口地址">
