@@ -1,8 +1,9 @@
 import { computed, defineComponent, ref, watch } from 'vue';
 import type { PropType } from 'vue';
 import { ElCheckbox, ElCheckboxGroup } from 'element-plus';
-import type { PageEnv, PageVersionRecord } from '@free-code/types';
+import type { PageEnv, PageVersionRecord, PageVersionValue } from '@free-code/types';
 import { PAGE_ENVS, PAGE_ENV_LABELS } from '@free-code/types';
+import { formatPageVersion, isSamePageVersion } from '@free-code/utils';
 import { Button, Dialog } from '@free-code/ui';
 import type { PageEnvPointerRow } from '../types';
 
@@ -26,10 +27,12 @@ export default defineComponent({
       if (visible) selected.value = [];
     });
 
-    const pointerVersion = (env: PageEnv): number | undefined =>
+    const pointerVersion = (env: PageEnv): PageVersionValue | undefined =>
       props.envPointers.find((pointer) => pointer.env === env)?.version;
 
-    const isCurrent = (env: PageEnv): boolean => props.record !== null && pointerVersion(env) === props.record.version;
+    // 指针与版本记录可能一边是整数一边是字符串，比较走归一
+    const isCurrent = (env: PageEnv): boolean =>
+      props.record !== null && isSamePageVersion(pointerVersion(env), props.record.version);
 
     // 部署成功后会重拉 versions：已指向该版本的环境从选择里移除，避免部分失败后整批重试
     watch(
@@ -54,7 +57,7 @@ export default defineComponent({
       return (
         <Dialog
           modelValue={props.modelValue}
-          title={version === undefined ? '部署版本' : `部署 v${version}`}
+          title={version === undefined ? '部署版本' : `部署 ${formatPageVersion(version)}`}
           width="540px"
           autoHeight
           contentHeight="70vh"
@@ -86,7 +89,7 @@ export default defineComponent({
                               ? '已指向该版本'
                               : current === undefined
                                 ? '未部署'
-                                : `当前 v${current}，将切换到 v${version}`}
+                                : `当前 ${formatPageVersion(current)}，将切换到 ${formatPageVersion(version)}`}
                           </span>
                         </div>
                       );
@@ -97,7 +100,9 @@ export default defineComponent({
                 {allCurrent.value ? (
                   <div class="text-xs text-foreground-secondary">该版本已部署到全部环境，无需重复部署。</div>
                 ) : selected.value.includes('prod') ? (
-                  <div class="text-xs text-warning">生产环境匿名可访问，部署后访客会立即看到 v{version}。</div>
+                  <div class="text-xs text-warning">
+                    生产环境匿名可访问，部署后访客会立即看到 {formatPageVersion(version)}。
+                  </div>
                 ) : null}
               </div>
             ),

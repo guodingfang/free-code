@@ -60,15 +60,8 @@ export const modulePageColumns: ITableColumn[] = [
   { field: 'name', title: '页面名称', minWidth: 150, align: 'left' },
   { field: 'description', title: '描述', minWidth: 140, align: 'left', slots: { default: 'description' } },
   { field: 'status', title: '状态', width: 84, slots: { default: 'status' } },
-  {
-    field: 'version',
-    title: '版本',
-    width: 70,
-    align: 'center',
-    formatter: ({ cellValue }: { cellValue?: number }) => (cellValue ? `v${cellValue}` : '—'),
-  },
-  // PageMeta.envs 已在列表接口返回，直接展示各环境指针
-  { field: 'publishInfo', title: '发布信息', minWidth: 150, align: 'left', slots: { default: 'publishInfo' } },
+  // 工作副本版本 + 各环境指针合成一格（PageMeta.envs 已在列表接口返回）
+  { field: 'version', title: '版本 / 发布', minWidth: 190, align: 'left', slots: { default: 'version' } },
   {
     field: 'author',
     title: '作者',

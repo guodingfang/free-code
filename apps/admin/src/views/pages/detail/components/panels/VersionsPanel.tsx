@@ -3,6 +3,7 @@ import type { PropType } from 'vue';
 import { ElTag } from 'element-plus';
 import type { PageEnv, PageVersionRecord } from '@free-code/types';
 import { PAGE_ENVS, PAGE_ENV_LABELS } from '@free-code/types';
+import { formatPageVersion } from '@free-code/utils';
 import DetailGridPanel from '@/components/DetailGridPanel';
 import { RowActions } from '@/components/list';
 import { PAGE_ENV_TAG } from '@/views/pages/constants';
@@ -30,7 +31,7 @@ export default defineComponent({
         v-slots={{
           version: ({ row }: any) => (
             <ElTag size="small" type="info">
-              v{row.version}
+              {formatPageVersion(row.version)}
             </ElTag>
           ),
           envs: ({ row }: any) => {

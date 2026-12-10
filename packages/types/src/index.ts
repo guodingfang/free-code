@@ -694,11 +694,17 @@ export interface MenuItem {
   updatedAt: string;
 }
 
+/**
+ * 页面版本号：后端当前是 int32（14），语义化版本落地后同名字段是字符串（1.0.14）。
+ * 域层保留原始值（部署 / 回滚要原样回传），展示一律走 @free-code/utils 的 formatPageVersion。
+ */
+export type PageVersionValue = number | string;
+
 /** 管理字段，与 PageSchema 分离 */
 /** publish 的规范化结果：只取新版本号，status / updatedAt 由调用方自行刷新。 */
 export interface PagePublishResult {
   /** 新版本号；响应里没有 page 时为 null */
-  version: number | null;
+  version: PageVersionValue | null;
 }
 
 export interface PageMeta {
@@ -711,7 +717,7 @@ export interface PageMeta {
   moduleName?: string | null;
   status: PageStatus;
   /** 工作副本当前版本号，不是线上版本 */
-  version: number;
+  version: PageVersionValue;
   author: string | null;
   authorId?: string | null;
   /** 各环境实际部署指针；仅 `/pages/list` 返回，单页操作为 null，未部署为 [] */
@@ -853,7 +859,7 @@ export interface PageSchema {
 export interface PageVersionRecord {
   id: string;
   pageId: string;
-  version: number;
+  version: PageVersionValue;
   operator: string | null;
   operatorId: string | null;
   remark: string | null;
@@ -866,7 +872,7 @@ export interface PageVersionRecord {
 export interface PageEnvPointer {
   pageId: string;
   env: PageEnv;
-  version: number;
+  version: PageVersionValue;
   operator: string | null;
   operatorId: string | null;
   deployedAt: string;
@@ -874,7 +880,7 @@ export interface PageEnvPointer {
 
 export interface PageDeployParams {
   id: string | number;
-  version: number;
+  version: PageVersionValue;
   env: PageEnv;
 }
 

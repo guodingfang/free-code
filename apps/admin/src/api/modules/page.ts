@@ -8,6 +8,7 @@ import type {
   PagePublishResult,
   PageSchema,
   PageVersionRecord,
+  PageVersionValue,
   TemplateItem,
 } from '@free-code/types';
 import { isPageEnv } from '@free-code/types';
@@ -23,7 +24,8 @@ export namespace PageApi {
     moduleId: string | null;
     moduleName?: string | null;
     status: string;
-    version: number;
+    /** 后端当前 int32；语义化版本落地后是 "1.0.14" 字符串 */
+    version: number | string;
     author: string | null;
     authorId?: string | null;
     /** 仅列表接口返回；单页操作为 null，未部署为 [] */
@@ -38,7 +40,7 @@ export namespace PageApi {
   export interface PageEnvVO {
     pageId: string;
     env: string;
-    version: number;
+    version: number | string;
     operator: string | null;
     operatorId?: string | null;
     deployedAt: string;
@@ -56,7 +58,7 @@ export namespace PageApi {
   export interface PageVersionVO {
     id: string;
     pageId: string;
-    version: number;
+    version: number | string;
     operator: string | null;
     operatorId?: string | null;
     remark: string | null;
@@ -70,7 +72,8 @@ function toEnvPointer(raw: PageApi.PageEnvVO): PageEnvPointer | null {
   return {
     pageId: String(raw.pageId),
     env: raw.env,
-    version: Number(raw.version),
+    // 原样保留：部署 / 回滚要把它回传给后端，转成数字会在语义化版本后变成 NaN
+    version: raw.version,
     operator: raw.operator ?? null,
     operatorId: raw.operatorId ?? null,
     deployedAt: raw.deployedAt,
@@ -123,12 +126,12 @@ export async function setPageModuleApi(pageId: string, moduleId: string | null):
 
 /**
  * 发布默认 prod，只移动该环境指针；响应是聚合快照，这里只取新版本号。
+ * `version` 是用户确认过的语义化版本号（1.0.15）；后端未接受时会返回它自己的版本号，由调用方比对。
  */
-export async function publishPageApi(pageId: string, env?: PageEnv): Promise<PagePublishResult> {
-  const data = await requestClient.post<PageApi.PublishVO | null>('/pages/publish', { id: pageId, env });
+export async function publishPageApi(pageId: string, env?: PageEnv, version?: string): Promise<PagePublishResult> {
+  const data = await requestClient.post<PageApi.PublishVO | null>('/pages/publish', { id: pageId, env, version });
   const raw = data?.page?.version;
-  const version = typeof raw === 'number' ? raw : typeof raw === 'string' && raw !== '' ? Number(raw) : null;
-  return { version: version !== null && Number.isFinite(version) ? version : null };
+  return { version: raw === null || raw === undefined || raw === '' ? null : raw };
 }
 
 /** 下线：传 env 只摘该环境指针；不传 = 下线全部环境（旧行为） */
@@ -176,7 +179,7 @@ export async function getPageVersionsApi(pageId: string): Promise<PageVersionRec
 }
 
 /** 响应是 untyped Map（形状未核实），沿用 PageMeta，视图只判成功 */
-export async function rollbackPageApi(pageId: string, version: number): Promise<PageMeta> {
+export async function rollbackPageApi(pageId: string, version: PageVersionValue): Promise<PageMeta> {
   return requestClient.post<PageMeta>('/pages/rollback', { id: pageId, version });
 }
 

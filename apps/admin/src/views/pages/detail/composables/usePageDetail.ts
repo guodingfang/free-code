@@ -9,11 +9,13 @@ import type {
   PageSchema,
   PageStatus,
   PageVersionRecord,
+  PageVersionValue,
   PreviewEnv,
   RequestInterceptors,
   StyleSet,
 } from '@free-code/types';
 import { createDefaultPageConfig, PAGE_ENVS, PAGE_ENV_LABELS } from '@free-code/types';
+import { describePublishVersion, formatPageVersion } from '@free-code/utils';
 import {
   copyPageApi,
   deployPageVersionApi,
@@ -199,7 +201,7 @@ export function usePageDetail(pageId: string) {
 
   const pageName = computed(() => schema.value?.pageName || meta.value?.name || '页面详情');
   const status = computed<PageStatus | null>(() => meta.value?.status ?? null);
-  const version = computed<number | null>(() => meta.value?.version ?? versions.value[0]?.version ?? null);
+  const version = computed<PageVersionValue | null>(() => meta.value?.version ?? versions.value[0]?.version ?? null);
   const author = computed(() => meta.value?.author || versions.value[0]?.operator || '—');
   const updatedAt = computed(() => meta.value?.updatedAt || versions.value[0]?.createdAt || '—');
 
@@ -310,11 +312,11 @@ export function usePageDetail(pageId: string) {
   const preview = (env: PreviewEnv = 'dev') => openPreview(pageId, env);
 
   /** 发布动作本身不再弹确认：目标环境在发布弹窗里选，确认按钮就是唯一出口 */
-  const publish = async (env: PageEnv) => {
+  const publish = async (env: PageEnv, version: string) => {
     const envLabel = PAGE_ENV_LABELS[env];
     publishing.value = true;
     try {
-      const published = await publishPageApi(pageId, env);
+      const published = await publishPageApi(pageId, env, version);
       // 响应是聚合快照：只保证新版本号，元信息用本地当前值补上发布后的已知状态
       if (meta.value) {
         setMeta({
@@ -323,11 +325,9 @@ export function usePageDetail(pageId: string) {
           version: published.version ?? meta.value.version,
         });
       }
-      ElMessage.success(
-        published.version === null
-          ? `发布成功，已部署到「${envLabel}」环境`
-          : `发布成功，v${published.version} 已部署到「${envLabel}」环境`,
-      );
+      const notice = describePublishVersion(version, published.version, envLabel);
+      if (notice.mismatch) ElMessage.warning(notice.text);
+      else ElMessage.success(notice.text);
       publishDialogVisible.value = false;
       await loadVersions();
     } catch {
@@ -377,7 +377,7 @@ export function usePageDetail(pageId: string) {
       }
       if (succeeded.length) {
         const labels = succeeded.map((env) => PAGE_ENV_LABELS[env]).join('、');
-        ElMessage.success(`v${record.version} 已部署到「${labels}」环境`);
+        ElMessage.success(`${formatPageVersion(record.version)} 已部署到「${labels}」环境`);
       }
       // 全部成功才关弹窗；部分失败时保留现场，便于对失败环境重试
       if (succeeded.length === envs.length) deployTarget.value = null;
@@ -469,16 +469,19 @@ export function usePageDetail(pageId: string) {
   };
 
   const rollback = async (record: PageVersionRecord) => {
-    const confirmed = await confirmAction(`确定回滚到 v${record.version} 吗？将覆盖当前工作副本并置为草稿。`, {
-      title: '版本回滚',
-      confirmText: '回滚',
-    });
+    const confirmed = await confirmAction(
+      `确定回滚到 ${formatPageVersion(record.version)} 吗？将覆盖当前工作副本并置为草稿。`,
+      {
+        title: '版本回滚',
+        confirmText: '回滚',
+      },
+    );
     if (!confirmed) return;
     try {
       await rollbackPageApi(pageId, record.version);
       // 回滚响应形状未核实，不拿它覆盖 meta；但状态必然回到草稿
       if (meta.value) setMeta({ ...meta.value, status: 'draft' });
-      ElMessage.success('已回滚到 v' + record.version);
+      ElMessage.success(`已回滚到 ${formatPageVersion(record.version)}`);
       await Promise.all([loadSchema(), loadVersions()]);
     } catch {
       /* 传输层错误已由 errorMessageResponseInterceptor 提示 */

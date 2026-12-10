@@ -9,7 +9,7 @@ import Plus from '~icons/lucide/plus';
 import Rocket from '~icons/lucide/rocket';
 import Settings2 from '~icons/lucide/settings-2';
 import Trash2 from '~icons/lucide/trash-2';
-import { PAGE_ENV_LABELS } from '@free-code/types';
+import type { PageEnv } from '@free-code/types';
 import { Button } from '@free-code/ui';
 import { ListPage, DateTimeText, MutedText, RowActions, RowTitle, StatusTag } from '@/components/list';
 import EmptyState from '@/components/EmptyState';
@@ -17,11 +17,12 @@ import { hasAuth } from '@/router/utils/auth';
 import { openEditor } from '@/utils/open';
 import { openEvalCase } from '@/views/ai-quality/tabs/activeTab';
 import NewPageDialog from './components/NewPageDialog';
+import PageVersionCell from './components/PageVersionCell';
 import RegisterExamDialog from './components/RegisterExamDialog';
 import PublishDialog from './components/PublishDialog';
 import { useExamPages } from './composables/useExamPages';
 import { usePageList } from './composables/usePageList';
-import { PAGE_ENV_TAG, STATUS_LABEL, STATUS_OPTIONS, STATUS_TAG, pageColumns } from './constants';
+import { STATUS_LABEL, STATUS_OPTIONS, STATUS_TAG, pageColumns } from './constants';
 
 export default defineComponent({
   name: 'PageManage',
@@ -72,22 +73,7 @@ export default defineComponent({
               <MutedText />
             ),
           status: ({ row }: any) => <StatusTag value={row.status} labels={STATUS_LABEL} types={STATUS_TAG} />,
-          version: ({ row }: any) => (
-            <span class="tabular-nums text-[12px] text-foreground-secondary">v{row.version}</span>
-          ),
-          publishInfo: ({ row }: any) => {
-            const pointers = row.envs ?? [];
-            if (!pointers.length) return <MutedText value="未发布" />;
-            return (
-              <span class="flex items-center gap-1 whitespace-nowrap">
-                {pointers.map((pointer: any) => (
-                  <ElTag key={pointer.env} size="small" type={PAGE_ENV_TAG[pointer.env] as any}>
-                    {PAGE_ENV_LABELS[pointer.env]} v{pointer.version}
-                  </ElTag>
-                ))}
-              </span>
-            );
-          },
+          version: ({ row }: any) => <PageVersionCell version={row.version} envs={row.envs} />,
           action: ({ row }: any) => (
             <RowActions
               actions={[
@@ -96,15 +82,9 @@ export default defineComponent({
                   label: '编辑',
                   icon: Pencil,
                   auth: 'page:update',
-                  onClick: () => openEditor(row.id),
+                  onClick: () => pageList.openEdit(row),
                 },
-                {
-                  key: 'config',
-                  label: '页面详情',
-                  icon: Settings2,
-                  group: 'more',
-                  onClick: () => pageList.openDetail(row),
-                },
+                { key: 'config', label: '详情', icon: Settings2, onClick: () => pageList.openDetail(row) },
                 {
                   // 已是一道题：给「查看」而不是「登记」（再登记会被后端 already_in_library 挡）
                   key: 'examView',
@@ -207,7 +187,7 @@ export default defineComponent({
                 onUpdate:modelValue={(value: boolean) => {
                   pageList.publishDialogVisible.value = value;
                 }}
-                onConfirm={pageList.publish}
+                onConfirm={(env: PageEnv, version: string) => pageList.publish(env, version)}
               />
             </>
           ),

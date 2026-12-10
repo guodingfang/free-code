@@ -4,6 +4,7 @@ import FileText from '~icons/lucide/file-text';
 import RefreshCw from '~icons/lucide/refresh-cw';
 import { getPageIndexListApi, type PageIndexItem } from '@/api';
 import { Button } from '@free-code/ui';
+import { formatPageVersion } from '@free-code/utils';
 import {
   ClampText,
   CountText,
@@ -119,7 +120,7 @@ export default defineComponent({
               <MutedText value="未发布" />
             ) : (
               <span class="text-[13px] font-semibold tabular-nums text-foreground-emphasis">
-                v{row.publishedVersion}
+                {formatPageVersion(row.publishedVersion)}
               </span>
             ),
           componentCount: ({ row }: any) => <CountText value={row.componentCount ?? 0} unit="个" />,

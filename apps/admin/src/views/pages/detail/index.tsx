@@ -4,6 +4,7 @@ import { Button, Card, Page } from '@free-code/ui';
 import AclDialog from '@/components/AclDialog';
 import DetailSectionNav from '@/components/DetailSectionNav';
 import EmptyState from '@/components/EmptyState';
+import type { PageEnv } from '@free-code/types';
 import { grantPageAclApi, getPageAclListApi, revokePageAclApi, type PageAclPermission } from '@/api';
 import { cn } from '@/utils/cn';
 import PageDetailHeader from './components/PageDetailHeader';
@@ -233,7 +234,7 @@ export default defineComponent({
                     onUpdate:modelValue={(value: boolean) => {
                       detail.publishDialogVisible.value = value;
                     }}
-                    onConfirm={detail.publish}
+                    onConfirm={(env: PageEnv, version: string) => detail.publish(env, version)}
                   />
 
                   <DeployVersionDialog

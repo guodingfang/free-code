@@ -555,7 +555,7 @@ export interface PageIndexItem {
   pageId: string;
   pageName: string;
   moduleId: string | null;
-  publishedVersion: number | null;
+  publishedVersion: number | string | null;
   schemaHash: string;
   summary: string;
   elementTypes: string[];
@@ -587,7 +587,7 @@ export interface PageIndexRebuildResult {
   changed: boolean;
   schemaHash?: string;
   componentCount?: number;
-  publishedVersion?: number;
+  publishedVersion?: number | string;
   lastIndexedAt?: string;
 }
 

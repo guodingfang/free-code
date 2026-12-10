@@ -1,16 +1,18 @@
 import { onActivated, onDeactivated, onMounted, onUnmounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { ElMessage } from 'element-plus';
+import { ElMessage, ElMessageBox } from 'element-plus';
 import type { PageEnv, PageMeta, PageStatus } from '@free-code/types';
 import { PAGE_ENV_LABELS } from '@free-code/types';
+import { describePublishVersion } from '@free-code/utils';
 import { getPageListApi, publishPageApi, softDeletePageApi } from '@/api';
 import { useListQuery } from '@/components/list';
 import { useModuleOptions } from '@/composables/useModuleOptions';
 import { confirmAndRemove } from '@/utils/confirm';
+import { openEditor } from '@/utils/open';
 import { rememberPageMeta } from '../pageMetaCache';
 import type { PageEnvPointerRow } from '../envPointers';
 
-/** 页面管理：列表分页、搜索、模块选项；行内只留「编辑 / 发布」，详情、考题登记与删除收进「更多」 */
+/** 页面管理：列表分页、搜索、模块选项；行内是「编辑 / 详情 / 发布」，考题登记与删除收进「更多」 */
 export const usePageList = () => {
   const router = useRouter();
 
@@ -29,6 +31,23 @@ export const usePageList = () => {
   const publishPointers = ref<PageEnvPointerRow[]>([]);
   const publishing = ref(false);
 
+  /**
+   * 打开编辑器会切到另一个应用（新标签页）：长列表里点错行代价不小，先确认一次。
+   * 必须在 `callback` 里同步开窗 —— await 之后浏览器会当成非用户手势，把新标签页拦掉。
+   */
+  const openEdit = (row: PageMeta) => {
+    void ElMessageBox.confirm(`是否打开编辑器编辑页面「${row.name}」？页面会在编辑器中以新标签页打开。`, '打开编辑器', {
+      type: 'warning',
+      confirmButtonText: '打开编辑器',
+      cancelButtonText: '取消',
+      callback: (action: string) => {
+        if (action === 'confirm') openEditor(row.id);
+      },
+    }).catch(() => {
+      /* 取消 / 关闭不是错误 */
+    });
+  };
+
   /** 详情页没有按 id 查元信息的接口，跳转前先把列表行缓存过去 */
   const openDetail = (row: PageMeta) => {
     rememberPageMeta(row);
@@ -42,18 +61,15 @@ export const usePageList = () => {
     publishDialogVisible.value = true;
   };
 
-  const publish = async (env: PageEnv) => {
+  const publish = async (env: PageEnv, version: string) => {
     const target = publishTarget.value;
     if (!target) return;
     publishing.value = true;
     try {
-      const published = await publishPageApi(String(target.id), env);
-      const envLabel = PAGE_ENV_LABELS[env];
-      ElMessage.success(
-        published.version === null
-          ? `发布成功，已部署到「${envLabel}」环境`
-          : `发布成功，v${published.version} 已部署到「${envLabel}」环境`,
-      );
+      const published = await publishPageApi(String(target.id), env, version);
+      const notice = describePublishVersion(version, published.version, PAGE_ENV_LABELS[env]);
+      if (notice.mismatch) ElMessage.warning(notice.text);
+      else ElMessage.success(notice.text);
       publishDialogVisible.value = false;
       await pageQuery.load();
     } catch {
@@ -103,6 +119,7 @@ export const usePageList = () => {
     publishTarget,
     publishPointers,
     publishing,
+    openEdit,
     openDetail,
     openPublish,
     publish,

@@ -24,7 +24,8 @@ export namespace PageApi {
     description: string;
     moduleId: string | null;
     status: string;
-    version: number;
+    /** 后端当前 int32；语义化版本落地后是 "1.0.14" 字符串 */
+    version: number | string;
     author: string;
     previewImg: string;
     deleted: number;
@@ -53,7 +54,7 @@ export namespace PageApi {
   export interface PageVersionVO {
     id: string;
     pageId: string;
-    version: number;
+    version: number | string;
     operator: string | null;
     operatorId?: string | null;
     remark: string | null;
@@ -90,12 +91,11 @@ export async function savePageSchemaApi(params: { pageId: string; schema: PageSc
   return meta ? toPageMeta(meta) : null;
 }
 
-/** 发布：版本 +1 + 快照；env 缺省 `prod`（后端默认）。响应是聚合快照，只收敛出新版本号 */
-export async function publishPageApi(pageId: string, env?: PageEnv): Promise<PagePublishResult> {
-  const data = await requestClient.post<PageApi.PublishVO | null>('/pages/publish', { id: pageId, env });
+/** 发布：生成新版本 + 快照；env 缺省 `prod`（后端默认）。`version` 是用户确认的语义化版本号 */
+export async function publishPageApi(pageId: string, env?: PageEnv, version?: string): Promise<PagePublishResult> {
+  const data = await requestClient.post<PageApi.PublishVO | null>('/pages/publish', { id: pageId, env, version });
   const raw = data?.page?.version;
-  const version = typeof raw === 'number' ? raw : typeof raw === 'string' && raw !== '' ? Number(raw) : null;
-  return { version: version !== null && Number.isFinite(version) ? version : null };
+  return { version: raw === null || raw === undefined || raw === '' ? null : raw };
 }
 
 export async function getDemoPageApi(): Promise<PageSchema | null> {

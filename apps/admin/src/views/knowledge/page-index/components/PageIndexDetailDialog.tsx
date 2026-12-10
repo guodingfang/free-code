@@ -3,6 +3,7 @@ import type { PropType } from 'vue';
 import { ElEmpty, ElMessage, ElTag } from 'element-plus';
 import type { ModuleItem } from '@free-code/types';
 import { Button, Dialog, copyText } from '@free-code/ui';
+import { formatPageVersion } from '@free-code/utils';
 import { DetailCopyValue, DetailInfoGrid, DetailStatGrid } from '@/components/DetailInfo';
 import { getPageIndexDetailApi, type PageIndexItem } from '@/api';
 import { codeChipClass } from '@/style/detail-layout';
@@ -88,7 +89,7 @@ export default defineComponent({
                       </ElTag>
                     ) : (
                       <ElTag size="small" type="success">
-                        已发布 v{detail.value.publishedVersion}
+                        已发布 {formatPageVersion(detail.value.publishedVersion)}
                       </ElTag>
                     )}
                   </>
@@ -113,7 +114,10 @@ export default defineComponent({
                       { label: '组件数', value: detail.value.componentCount ?? 0 },
                       {
                         label: '发布版本',
-                        value: detail.value.publishedVersion == null ? '未发布' : `v${detail.value.publishedVersion}`,
+                        value:
+                          detail.value.publishedVersion == null
+                            ? '未发布'
+                            : formatPageVersion(detail.value.publishedVersion),
                       },
                       { label: '引用资源', value: referenceCount.value },
                       { label: '最后索引', value: detail.value.lastIndexedAt || '—' },
@@ -174,7 +178,10 @@ export default defineComponent({
                         { label: '模块', value: moduleName(detail.value.moduleId) },
                         {
                           label: '发布版本',
-                          value: detail.value.publishedVersion == null ? '—' : `v${detail.value.publishedVersion}`,
+                          value:
+                            detail.value.publishedVersion == null
+                              ? '—'
+                              : formatPageVersion(detail.value.publishedVersion),
                         },
                         {
                           label: 'schema 哈希',

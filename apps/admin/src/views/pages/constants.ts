@@ -20,9 +20,8 @@ export const pageColumns: ITableColumn[] = [
   { field: 'moduleName', title: '归属模块', width: 116, slots: { default: 'moduleName' } },
   { field: 'description', title: '描述', minWidth: 150, align: 'left', slots: { default: 'description' } },
   { field: 'status', title: '状态', width: 82, slots: { default: 'status' } },
-  { field: 'version', title: '版本', width: 60, slots: { default: 'version' } },
-  // PageMeta 没有环境字段，由 usePageList 按行查 /pages/versions 后回填
-  { field: 'publishInfo', title: '发布信息', minWidth: 160, align: 'left', slots: { default: 'publishInfo' } },
+  // 开发（工作副本）+ 各环境指针压成一行：分两列时读不出哪个才是线上版本，分两行又会撑高行高
+  { field: 'version', title: '版本 / 发布', minWidth: 300, align: 'left', slots: { default: 'version' } },
   {
     field: 'author',
     title: '作者',
@@ -31,5 +30,5 @@ export const pageColumns: ITableColumn[] = [
   },
   { field: 'createdAt', title: '创建时间', width: 130, slots: { default: 'createdAt' } },
   { field: 'updatedAt', title: '更新时间', width: 130, slots: { default: 'updatedAt' } },
-  { field: 'action', title: '操作', width: 200, fixed: 'right', slots: { default: 'action' } },
+  { field: 'action', title: '操作', width: 270, fixed: 'right', slots: { default: 'action' } },
 ];

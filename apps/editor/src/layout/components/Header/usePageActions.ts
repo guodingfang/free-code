@@ -2,8 +2,9 @@ import { computed, onMounted, ref, toRaw } from 'vue';
 import { useRoute } from 'vue-router';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { openWithTicket } from '@free-code/utils/authTicket';
+import { describePublishVersion } from '@free-code/utils';
 import { PAGE_ENV_LABELS, PAGE_ENVS, resolvePreviewEnvs } from '@free-code/types';
-import type { PageEnv, PageVersionRecord, PreviewEnv } from '@free-code/types';
+import type { PageEnv, PageVersionRecord, PageVersionValue, PreviewEnv } from '@free-code/types';
 import { usePageStore, useUserStore } from '@free-code/store';
 import { getPageVersionsApi, publishPageApi, savePageSchemaApi } from '@/api';
 import { isPageDirty, markPageClean } from '@/composables/pageDirty';
@@ -27,7 +28,7 @@ const rendererBase = (import.meta.env.VITE_RENDERER_URL as string) || 'http://19
 /** 发布弹窗展示的「环境 → 当前版本」，由 versions[].envs 反推 */
 export interface PublishEnvPointer {
   env: PageEnv;
-  version: number;
+  version: PageVersionValue;
 }
 
 /**
@@ -66,12 +67,14 @@ export const usePageActions = () => {
   );
 
   /** 工作副本版本号（弹窗里的「下一版」提示用）；没发布过就是 null */
-  const latestVersion = computed<number | null>(() =>
-    versions.value.reduce<number | null>(
-      (max, version) => (max === null || version.version > max ? version.version : max),
+  // 按 createdAt 取最近一次发布，不能按版本号数值取最大 —— 语义化后 1.10.0 会小于 1.9.0
+  const latestVersion = computed<PageVersionValue | null>(() => {
+    const latest = versions.value.reduce<PageVersionRecord | null>(
+      (max, record) => (max === null || record.createdAt > max.createdAt ? record : max),
       null,
-    ),
-  );
+    );
+    return latest?.version ?? null;
+  });
 
   /** 版本记录取不到时保留上次结果：宁可少给选项，也不打开没部署过的环境。 */
   const loadVersions = async () => {
@@ -137,15 +140,14 @@ export const usePageActions = () => {
   };
 
   /** 发布：版本 +1 + 快照，只挪目标环境指针，其它环境不动 */
-  const handlePublish = async (env: PageEnv) => {
+  const handlePublish = async (env: PageEnv, version: string) => {
     if (isCompositeEditing() || !pageId || publishing.value) return;
     publishing.value = true;
     try {
-      const published = await publishPageApi(pageId, env);
-      const envLabel = PAGE_ENV_LABELS[env];
-      ElMessage.success(
-        published.version === null ? `已发布到${envLabel}环境` : `已发布 v${published.version} 到${envLabel}环境`,
-      );
+      const published = await publishPageApi(pageId, env, version);
+      const notice = describePublishVersion(version, published.version, PAGE_ENV_LABELS[env]);
+      if (notice.mismatch) ElMessage.warning(notice.text);
+      else ElMessage.success(notice.text);
       publishDialogVisible.value = false;
       // 新指针可能解锁该环境的预览菜单
       await loadVersions();

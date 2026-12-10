@@ -85,3 +85,18 @@ export {
 } from './collectionView';
 export type { DateHelpers } from './dateHelpers';
 export type { StorageReader } from './storage';
+export {
+  LEGACY_PAGE_VERSION_MAJOR_MINOR,
+  FIRST_PAGE_VERSION,
+  PAGE_VERSION_BUMPS,
+  normalizePageVersion,
+  bumpPageVersion,
+  planPageVersion,
+  isValidPageVersion,
+  cleanPageVersionInput,
+  comparePageVersion,
+  describePublishVersion,
+  formatPageVersion,
+  isSamePageVersion,
+} from './pageVersion';
+export type { PageVersionBump } from './pageVersion';

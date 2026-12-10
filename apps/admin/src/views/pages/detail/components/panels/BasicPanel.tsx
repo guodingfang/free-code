@@ -2,6 +2,7 @@ import { defineComponent } from 'vue';
 import type { PropType } from 'vue';
 import { ElOption, ElSelect, ElTag } from 'element-plus';
 import type { PageMeta, PageSchema } from '@free-code/types';
+import { formatPageVersion } from '@free-code/utils';
 import { Button } from '@free-code/ui';
 import { STATUS_LABEL, STATUS_TAG } from '@/views/pages/constants';
 import { formBodyClass } from '@/style/detail-layout';
@@ -67,7 +68,7 @@ export default defineComponent({
             </div>
 
             <div class="grid grid-cols-2 gap-3">
-              {renderMetaItem('版本', props.meta ? `v${props.meta.version}` : '')}
+              {renderMetaItem('版本', props.meta ? formatPageVersion(props.meta.version) : '')}
               {renderMetaItem('作者', props.meta?.author || '')}
               {renderMetaItem('创建时间', props.meta?.createdAt || '')}
               {renderMetaItem('更新时间', props.meta?.updatedAt || '')}
