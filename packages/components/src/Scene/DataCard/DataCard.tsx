@@ -30,7 +30,10 @@ export default defineComponent<ComponentType & { componentRef: any }>({
 
     const rows = computed<Array<{ label: any; value: any }>>(() => {
       if (!boundToApi.value) {
-        return Array.isArray(settings.value.dataList) ? settings.value.dataList : [];
+        // 静态条目按 visible === false 过滤（排序面板的隐藏）；接口数据行不受影响
+        return Array.isArray(settings.value.dataList)
+          ? settings.value.dataList.filter((item: any) => item?.visible !== false)
+          : [];
       }
       const list = apiData.value;
       if (!Array.isArray(list)) return [];

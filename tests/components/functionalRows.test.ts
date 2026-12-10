@@ -84,3 +84,32 @@ describe('resolveListRows', () => {
     expect(resolveListRows({ bound: true, apiData: { rows: 'text' }, dataField: 'rows', items: [] })).toEqual([]);
   });
 });
+
+describe('隐藏条目（排序面板的 visible=false）', () => {
+  it('仅过滤静态配置的条目', () => {
+    const items = [
+      { label: 'A', value: 1 },
+      { label: 'B', value: 2, visible: false },
+      { label: 'C', value: 3 },
+    ];
+    expect(resolveDescriptionItems(items, null).map((item) => item.label)).toEqual(['A', 'C']);
+  });
+
+  it('接口返回的数据行不受 visible 字段影响（那是业务字段，不是显隐开关）', () => {
+    const rows = resolveDescriptionItems([], { a: 1, visible: false });
+    expect(rows.map((item) => item.label)).toContain('visible');
+  });
+
+  it('列表静态条目同样过滤', () => {
+    const rows = resolveListRows({
+      bound: false,
+      apiData: null,
+      items: [{ title: 'X' }, { title: 'Y', visible: false }],
+    });
+    expect(rows.map((row) => row.title)).toEqual(['X']);
+  });
+
+  it('全部隐藏时返回空数组，不报错', () => {
+    expect(resolveDescriptionItems([{ label: 'A', visible: false }], null)).toEqual([]);
+  });
+});

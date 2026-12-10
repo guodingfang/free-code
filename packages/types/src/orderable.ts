@@ -158,6 +158,7 @@ export const ORDERABLE_LISTS: Record<string, OrderableListDef[]> = {
       label: '数据项排序',
       prop: 'dataList',
       name: (item, index) => textOf(item?.label) || `数据项 ${index + 1}`,
+      toggleHidden: true,
     },
   ],
   Descriptions: [
@@ -167,6 +168,7 @@ export const ORDERABLE_LISTS: Record<string, OrderableListDef[]> = {
       prop: 'items',
       name: (item, index) => textOf(item?.label) || `条目 ${index + 1}`,
       field: (item) => textOf(item?.field),
+      toggleHidden: true,
     },
   ],
   Steps: [
@@ -176,6 +178,7 @@ export const ORDERABLE_LISTS: Record<string, OrderableListDef[]> = {
       prop: 'items',
       name: (item, index) => textOf(item?.label) || `步骤 ${index + 1}`,
       field: (item) => textOf(item?.field),
+      toggleHidden: true,
     },
   ],
   List: [
@@ -185,6 +188,7 @@ export const ORDERABLE_LISTS: Record<string, OrderableListDef[]> = {
       prop: 'items',
       name: (item, index) => textOf(item?.label) || `列表项 ${index + 1}`,
       field: (item) => textOf(item?.field),
+      toggleHidden: true,
     },
   ],
 };

@@ -5,6 +5,12 @@ import { readField } from '../../Scene/shared/fieldAccess';
 const objectRows = (list: unknown): any[] =>
   Array.isArray(list) ? list.filter((item: any) => item && typeof item === 'object') : [];
 
+/**
+ * 静态条目按 `visible === false` 过滤（排序面板的隐藏）。
+ * 只用于**配置写入的条目**：接口返回的行也可能带 visible 字段，不能拿来当显隐开关。
+ */
+const configuredRows = (list: unknown): any[] => objectRows(list).filter((item: any) => item.visible !== false);
+
 /** 绑定数据源时按 dataField 取数据行；未绑定或数据未就绪返回空数组 */
 export function pickBoundRows(bound: boolean, apiData: any, dataField?: string): any[] {
   if (!bound) return [];
@@ -21,7 +27,7 @@ export interface ResolvedDescriptionItem {
  * 描述项：配了 field 从数据行取值，否则用静态 value；没配条目时用首行标量自动成项。
  */
 export function resolveDescriptionItems(items: unknown, row: any): ResolvedDescriptionItem[] {
-  const configured = objectRows(items);
+  const configured = configuredRows(items);
   if (configured.length) {
     return configured.map((item: any) => ({
       label: String(item.label ?? ''),
@@ -55,7 +61,7 @@ export function resolveListRows(options: {
 }): ResolvedListRow[] {
   const { bound, apiData, dataField, titleField, descriptionField, extraField, items } = options;
   if (!bound) {
-    return objectRows(items).map((item: any) => ({
+    return configuredRows(items).map((item: any) => ({
       title: item.title,
       description: item.description,
       extra: item.extra,

@@ -260,3 +260,18 @@ describe('listRows 的固定覆盖（TablePro 走注册表这条路）', () => {
     expect(rows.map((row) => row.fixed)).toEqual(['', '']);
   });
 });
+
+describe('隐藏能力声明', () => {
+  it('四个静态列表 + 表格列都声明了 toggleHidden（面板才给圆点）', () => {
+    const keys = Object.entries(ORDERABLE_LISTS).flatMap(([, defs]) =>
+      defs.filter((def) => def.toggleHidden).map((def) => def.key),
+    );
+    expect(keys.sort()).toEqual(['dataCardItems', 'descriptionsItems', 'listItems', 'stepsItems', 'table'].sort());
+  });
+
+  it('静态 visible=false 在行上体现为未显示', () => {
+    const def = findOrderableList('DataCard', 'dataCardItems')!;
+    const rows = listRows(def, { dataList: [{ label: 'A' }, { label: 'B', visible: false }] });
+    expect(rows.map((row) => row.visible)).toEqual([true, false]);
+  });
+});

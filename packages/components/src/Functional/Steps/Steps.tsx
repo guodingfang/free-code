@@ -15,7 +15,10 @@ export default defineComponent<ComponentType & { componentRef: any }>({
     return () => {
       const { id, type, componentRef, config } = props;
       const settings = (config?.props || {}) as Record<string, any>;
-      const items: StepsItem[] = Array.isArray(settings.items) ? settings.items : [];
+      // 静态步骤按 visible === false 过滤（排序面板的隐藏）
+      const items: StepsItem[] = Array.isArray(settings.items)
+        ? settings.items.filter((item: any) => item?.visible !== false)
+        : [];
       const active = Number(settings.active);
       return (
         <div ref={componentRef} style={config?.style} data-id={id} data-type={type}>
