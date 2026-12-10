@@ -29,6 +29,10 @@ const FormItemStyle = 'pl-4 pr-4 mb-2!';
 
 const hintClass = 'mt-1 text-[11px] leading-4 text-foreground-disabled';
 
+/** 整宽区块：不用 ElFormItem 的 84px 标签列，把宽度全留给控件 */
+const BlockStyle = 'px-4 mb-2';
+const blockTitleClass = 'mb-1 text-[12px] leading-4 text-foreground-secondary';
+
 const DragHandleStyle =
   'cursor-grab mr-2 text-foreground-secondary text-[14px] select-none shrink-0 active:cursor-grabbing';
 
@@ -196,32 +200,30 @@ const DraggableColumn = defineComponent({
 
                 {/* 按类型显示对应配置：不选的类型不出现，避免每列挂一堆用不上的字段 */}
                 {readColumnKind(props.column) === 'enum' || readColumnKind(props.column) === 'tag' ? (
-                  <ElFormItem class={FormItemStyle} label="值映射">
-                    <div class="w-full">
-                      <EnumOptionList
-                        withColor={readColumnKind(props.column) === 'tag'}
-                        modelValue={props.column.enumOptions || []}
-                        onUpdate:modelValue={(value: any[]) => props.onUpdate(props.index, 'enumOptions', value)}
-                      />
-                      <div class={hintClass}>
-                        {readColumnKind(props.column) === 'tag'
-                          ? '原始值 → 文案 + 颜色；未命中的值原样显示。'
-                          : '原始值 → 展示文案；未命中的值原样显示。'}
-                      </div>
+                  <div class={BlockStyle}>
+                    <div class={blockTitleClass}>值映射</div>
+                    <EnumOptionList
+                      withColor={readColumnKind(props.column) === 'tag'}
+                      modelValue={props.column.enumOptions || []}
+                      onUpdate:modelValue={(value: any[]) => props.onUpdate(props.index, 'enumOptions', value)}
+                    />
+                    <div class={hintClass}>
+                      {readColumnKind(props.column) === 'tag'
+                        ? '原始值 → 文案 + 颜色；未命中的值原样显示。'
+                        : '原始值 → 展示文案；未命中的值原样显示。'}
                     </div>
-                  </ElFormItem>
+                  </div>
                 ) : null}
 
                 {readColumnKind(props.column) === 'actions' ? (
-                  <ElFormItem class={FormItemStyle} label="操作按钮">
-                    <div class="w-full">
-                      <TableActionButtons
-                        modelValue={props.column.actionButtons || []}
-                        onUpdate:modelValue={(value: any[]) => props.onUpdate(props.index, 'actionButtons', value)}
-                      />
-                      <div class={hintClass}>字段名 / 对齐 / 列类型对操作列不再生效。</div>
-                    </div>
-                  </ElFormItem>
+                  <div class={BlockStyle}>
+                    <div class={blockTitleClass}>操作按钮</div>
+                    <TableActionButtons
+                      modelValue={props.column.actionButtons || []}
+                      onUpdate:modelValue={(value: any[]) => props.onUpdate(props.index, 'actionButtons', value)}
+                    />
+                    <div class={hintClass}>字段名 / 对齐 / 列类型对操作列不再生效。</div>
+                  </div>
                 ) : null}
 
                 {readColumnKind(props.column) === 'checkbox' ? (

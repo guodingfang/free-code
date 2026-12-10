@@ -1,5 +1,5 @@
 import { defineComponent, PropType } from 'vue';
-import { ElInput } from 'element-plus';
+import { ElColorPicker, ElInput } from 'element-plus';
 import { Button } from '@free-code/ui';
 import { SortableRow, DragHandle } from '@/components/SortableRow';
 
@@ -17,7 +17,15 @@ export interface EnumOptionRow {
   color?: string;
 }
 
-const rowClass = 'flex items-center gap-1.5 mb-1.5';
+/**
+ * 右栏只有约 355px：值 / 文案 / 颜色三个输入框并排会挤到看不见内容，
+ * 改成「值 + 删除」一行、文案一行、颜色一行，每行都够宽。
+ */
+const itemClass = 'mb-1.5 rounded-lg bg-background-subtle px-2 py-2';
+const lineClass = 'flex items-center gap-1.5';
+/** 第二行起没有拖拽把手，左边补出把手宽度，输入框才能对齐 */
+const indentClass = 'pl-5';
+const fieldLabelClass = 'shrink-0 w-8 text-[11px] leading-4 text-foreground-secondary';
 const hintClass = 'mt-1 text-[11px] leading-4 text-foreground-disabled';
 
 export default defineComponent({
@@ -56,31 +64,51 @@ export default defineComponent({
         {props.modelValue.map((option, index) => (
           <SortableRow key={index} type="TABLE_ENUM_OPTIONS" index={index} draggable onReorder={reorder}>
             {({ drag }: { drag: (element: any) => void }) => (
-              <div class={rowClass}>
-                <DragHandle drag={drag} />
-                <ElInput
-                  modelValue={option.value}
-                  placeholder="原始值，如 1"
-                  style={{ width: '96px', flex: 'none' }}
-                  onUpdate:modelValue={(value: string) => patch(index, 'value', value ?? '')}
-                />
-                <ElInput
-                  modelValue={option.label}
-                  placeholder="显示文案，如 已生效"
-                  style={{ flex: 1 }}
-                  onUpdate:modelValue={(value: string) => patch(index, 'label', value ?? '')}
-                />
-                {props.withColor ? (
+              <div class={itemClass}>
+                <div class={lineClass}>
+                  <DragHandle drag={drag} />
+                  <span class={fieldLabelClass}>值</span>
                   <ElInput
-                    modelValue={option.color ?? ''}
-                    placeholder="颜色，如 #67c23a"
-                    style={{ width: '120px', flex: 'none' }}
-                    onUpdate:modelValue={(value: string) => patch(index, 'color', value ?? '')}
+                    modelValue={option.value}
+                    placeholder="原始值，如 1"
+                    style={{ flex: 1 }}
+                    onUpdate:modelValue={(value: string) => patch(index, 'value', value ?? '')}
                   />
+                  <Button
+                    size="small"
+                    text
+                    type="danger"
+                    {...{ title: '删除这条映射', 'aria-label': '删除这条映射' }}
+                    onClick={() => removeOption(index)}
+                  >
+                    删除
+                  </Button>
+                </div>
+                <div class={[lineClass, indentClass, 'mt-1.5'].join(' ')}>
+                  <span class={fieldLabelClass}>文案</span>
+                  <ElInput
+                    modelValue={option.label}
+                    placeholder="显示文案"
+                    style={{ flex: 1 }}
+                    onUpdate:modelValue={(value: string) => patch(index, 'label', value ?? '')}
+                  />
+                </div>
+                {props.withColor ? (
+                  <div class={[lineClass, indentClass, 'mt-1.5'].join(' ')}>
+                    <span class={fieldLabelClass}>颜色</span>
+                    <ElColorPicker
+                      modelValue={option.color || ''}
+                      style={{ width: '28px', flex: 'none' }}
+                      onUpdate:modelValue={(value: string | null) => patch(index, 'color', value ?? '')}
+                    />
+                    <ElInput
+                      modelValue={option.color ?? ''}
+                      placeholder="#67c23a"
+                      style={{ flex: 1 }}
+                      onUpdate:modelValue={(value: string) => patch(index, 'color', value ?? '')}
+                    />
+                  </div>
                 ) : null}
-                <Button size="small" text type="danger" onClick={() => removeOption(index)}>
-                  删除
-                </Button>
               </div>
             )}
           </SortableRow>
