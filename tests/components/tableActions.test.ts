@@ -290,3 +290,17 @@ describe('projectColumns：七种类型端到端', () => {
     expect(projectColumns({ columns: 'nope' })).toEqual([]);
   });
 });
+
+describe('类型下拉反推：只配了按钮没写 renderKind 的旧列', () => {
+  it('认得出来是操作列（否则下拉显示默认、表格却渲染按钮）', () => {
+    expect(readColumnKind({ actionButtons: buttons })).toBe('actions');
+  });
+
+  it('写了 renderKind 时以它为准，不被按钮覆盖', () => {
+    expect(readColumnKind({ renderKind: 'enum', actionButtons: buttons, enumOptions: [{ value: 1, label: 'A' }] })).toBe('enum');
+  });
+
+  it('没有按钮也没有 renderKind 时仍是默认', () => {
+    expect(readColumnKind({ field: 'a' })).toBe('default');
+  });
+});

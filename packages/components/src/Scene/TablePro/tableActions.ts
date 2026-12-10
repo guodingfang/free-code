@@ -49,9 +49,15 @@ export const COLUMN_KIND_OPTIONS: ColumnKindOption[] = [
   { value: 'html', label: 'HTML', type: 'html', renderKind: '' },
 ];
 
-/** 由列配置反推下拉选中值：先认 renderKind，再认 vxe 原生 type */
+/**
+ * 由列配置反推下拉选中值：先认 renderKind，再认 vxe 原生 type。
+ *
+ * `actionButtons` 有值也算操作列：早期页面只配了按钮、没写 `renderKind`，
+ * 若不认它，下拉显示「默认」但表格渲染出按钮，两处对不上。
+ */
 export function readColumnKind(column: any): string {
   const renderKind = String(column?.renderKind ?? '');
+  if (!renderKind && readActionButtons(column).length) return 'actions';
   const byRender = COLUMN_KIND_OPTIONS.find((option) => option.renderKind && option.renderKind === renderKind);
   if (byRender) return byRender.value;
   const type = String(column?.type ?? '');
