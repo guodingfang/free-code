@@ -8,15 +8,15 @@ import { resolveExpressions } from '@free-code/utils';
 import { runActions } from '../../events/dispatcher';
 import { extractListStrict } from '../shared/apiData';
 import { resolveItemVisible } from '../../Charts/utils';
-import { makeEmptyCellFormatter, needsEmptyCellFormatter, resolveEmptyCellText } from './emptyCell';
+import { resolveEmptyCellText } from './emptyCell';
 import { resolveVirtualYConfig } from './virtualScroll';
 import {
   actionCellClass,
   hasSelectionColumn,
   pickSelectedIds,
   readActionButtons,
+  projectColumns,
   readSelectionVar,
-  resolveColumnCapabilities,
 } from './tableActions';
 import { useVariableStore } from '@free-code/store';
 
@@ -58,37 +58,17 @@ export default defineComponent<ComponentType & { componentRef: any }>({
     // 原始列配置：visible: false 映射为 hidden: true（VxeGridWrap 按 hidden 过滤）。
     // 显隐走与其他 Scene 组件同一个三态判定：列上的静态开关优先于接口 configField，
     // 否则用户在画布上手动打开的列会被接口数据压回去。
-    const rawColumns = computed(() => {
-      // 结构脚本理论上只会产出数组（非数组已在 resolveConfig 回落），这里再兜一层防止页面数据被手改；
-      // null / 标量项来自用户脚本，不能让它们进到投影里抛错
-      const columns = Array.isArray(tableProps.value.columns)
-        ? tableProps.value.columns.filter((column: any) => column && typeof column === 'object')
-        : [];
-      const config = configFieldData.value;
-      const placeholder = emptyCellText.value;
-      const projected = columns.map((column: any) => {
-        const columnConfig = config && typeof config === 'object' ? config[column.field] : undefined;
-        const needsPlaceholder = needsEmptyCellFormatter(column, placeholder);
-        return {
-          field: column.field,
-          title: column.title,
-          width: column.width || undefined,
-          // 列自己的最小列宽优先，没配才吃兜底值
-          minWidth: column.minWidth || fallbackMinWidth.value || undefined,
-          align: column.align || 'left',
-          sortable: column.sortable || false,
-          fixed: column.fixed || undefined,
-          type: column.type || undefined,
-          hidden: !resolveItemVisible(column, columnConfig),
-          ...(needsPlaceholder ? { formatter: makeEmptyCellFormatter(placeholder) } : {}),
-          // 这两个字段不是 vxe 原生列属性，得显式带过去：投影是白名单，漏了就等于没配
-          ...(column.actionButtons ? { actionButtons: column.actionButtons } : {}),
-          ...(column.enum === true ? { enum: true, enumOptions: column.enumOptions ?? column.dict } : {}),
-        };
-      });
-      // 操作列要在投影之后处理：它需要覆盖 field / slots / width，且不能被空值 formatter 抢走渲染
-      return resolveColumnCapabilities(projected);
-    });
+    const rawColumns = computed(() =>
+      projectColumns({
+        columns: tableProps.value.columns,
+        config: configFieldData.value,
+        emptyCellPlaceholder: emptyCellText.value,
+        fallbackMinWidth: fallbackMinWidth.value,
+        // 显隐走与其他 Scene 组件同一个三态判定：列上的静态开关优先于接口 configField，
+        // 否则用户在画布上手动打开的列会被接口数据压回去
+        isVisible: (column: any, columnConfig: any) => resolveItemVisible(column, columnConfig),
+      }),
+    );
 
     // 设了高度时必须告诉 vxe（height: 'auto'），否则表体按内容撑开、不出现滚动条。
     const containerHeight = computed(() => {

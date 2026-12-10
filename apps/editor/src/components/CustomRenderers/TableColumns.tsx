@@ -59,7 +59,10 @@ const DraggableColumn = defineComponent({
     column: { type: Object as PropType<any>, required: true },
     index: { type: Number, required: true },
     onReorder: { type: Function as PropType<(from: number, to: number) => void>, required: true },
-    onUpdate: { type: Function as PropType<(index: number, key: string, value: any) => void>, required: true },
+    onUpdate: {
+      type: Function as PropType<(index: number, key: string | Record<string, any>, value?: any) => void>,
+      required: true,
+    },
     onRemove: { type: Function as PropType<(index: number) => void>, required: true },
   },
   setup(props) {
@@ -180,10 +183,9 @@ const DraggableColumn = defineComponent({
                   <ElSelect
                     modelValue={readColumnKind(props.column)}
                     onUpdate:modelValue={(value: string) => {
-                      // 一个下拉落到两个字段：type 给 vxe，renderKind 给我们自己的渲染
-                      const kind = writeColumnKind(value);
-                      props.onUpdate(props.index, 'type', kind.type);
-                      props.onUpdate(props.index, 'renderKind', kind.renderKind);
+                      // 一个下拉落到两个字段：type 给 vxe，renderKind 给我们自己的渲染。
+                      // 必须一次写完，分两次会互相覆盖。
+                      props.onUpdate(props.index, writeColumnKind(value));
                     }}
                   >
                     {COLUMN_KIND_OPTIONS.map((option) => (
@@ -322,9 +324,17 @@ export default defineComponent({
       emit('update:modelValue', columns);
     };
 
-    const handleUpdate = (index: number, key: string, value: any) => {
+    /**
+     * 改一列。
+     *
+     * 支持一次改多个键：列类型要同时写 `type` 与 `renderKind`，
+     * 分两次调用时第二次读到的 props 还没更新（emit 是同步但 props 回流要等下一轮），
+     * 会把第一次写的值整个覆盖掉——表现就是序号列 / 多选列选完不生效。
+     */
+    const handleUpdate = (index: number, key: string | Record<string, any>, value?: any) => {
+      const patch = typeof key === 'string' ? { [key]: value } : key;
       const columns = (props.modelValue as any[]).map((column, itemIndex) =>
-        itemIndex === index ? { ...column, [key]: value } : column,
+        itemIndex === index ? { ...column, ...patch } : column,
       );
       emit('update:modelValue', columns);
     };

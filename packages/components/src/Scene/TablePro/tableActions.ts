@@ -1,5 +1,6 @@
 import { css } from '@emotion/css';
 import type { TableActionButton } from '@free-code/types';
+import { makeEmptyCellFormatter, needsEmptyCellFormatter } from './emptyCell';
 
 /**
  * 表格的列级能力：枚举 / 标签 / 操作列，以及表级的多选。
@@ -203,7 +204,8 @@ export function resolveColumnCapabilities<T extends Record<string, any>>(
 
     if (column.type === 'checkbox') {
       next.width = next.width || SELECTION_COLUMN_WIDTH;
-      next.align = next.align || 'center';
+      // 勾选列没有「左右对齐」的含义，对齐跟数据列默认值走会显得偏，固定居中
+      next.align = 'center';
       next.fixed = next.fixed === '' ? undefined : (next.fixed ?? 'left');
     }
 
@@ -256,3 +258,59 @@ export const actionCellClass = css({
   gap: '2px',
   '& .el-button + .el-button': { marginLeft: 0 },
 });
+
+/* ───────────────────────── 列投影（整条链） ───────────────────────── */
+
+export interface ProjectColumnsInput {
+  /** 页面配置里的列（可能被手改成标量，内部会过滤） */
+  columns: unknown;
+  /** 接口下发的列显隐（configField） */
+  config?: unknown;
+  /** 空单元格占位符，空串表示不处理 */
+  emptyCellPlaceholder?: string;
+  /** 兜底最小列宽 */
+  fallbackMinWidth?: number;
+  /** 列的静态显隐判定（与其它 Scene 组件同一套三态逻辑） */
+  isVisible?: (column: any, columnConfig: any) => boolean;
+}
+
+/**
+ * 列配置 → vxe 列定义，一次走完「投影 + 各类型渲染」。
+ *
+ * 之所以收成一个函数：投影是**白名单**式的，漏带一个字段就等于那个功能没配。
+ * 之前 `renderKind` 没被带过去，枚举 / 标签 / 操作列全都退回默认渲染；
+ * 单测覆盖不到组件内部的 computed，于是只能靠肉眼发现。放这里就能逐类型钉住。
+ */
+export function projectColumns(input: ProjectColumnsInput): any[] {
+  const { columns, config, emptyCellPlaceholder = '', fallbackMinWidth, isVisible } = input;
+  const list = Array.isArray(columns) ? columns.filter((column) => column && typeof column === 'object') : [];
+  const placeholder = emptyCellPlaceholder.trim();
+  const visible = isVisible ?? (() => true);
+
+  const projected = list.map((column: any) => {
+    const columnConfig = config && typeof config === 'object' ? (config as any)[column.field] : undefined;
+    const enumOptions = readEnumOptions(column);
+    return {
+      field: column.field,
+      title: column.title,
+      width: column.width || undefined,
+      // 列自己的最小列宽优先，没配才吃兜底值
+      minWidth: column.minWidth || fallbackMinWidth || undefined,
+      align: column.align || 'left',
+      sortable: column.sortable || false,
+      fixed: column.fixed || undefined,
+      type: column.type || undefined,
+      // 自定义渲染方式必须带：漏了它，枚举 / 标签 / 操作列全部退回默认
+      ...(column.renderKind ? { renderKind: column.renderKind } : {}),
+      hidden: !visible(column, columnConfig),
+      // 空单元格占位只对会走默认渲染的数据列有意义
+      ...(placeholder && needsEmptyCellFormatter(column, placeholder)
+        ? { formatter: makeEmptyCellFormatter(placeholder) }
+        : {}),
+      ...(column.actionButtons ? { actionButtons: column.actionButtons } : {}),
+      ...(enumOptions.length ? { enumOptions } : {}),
+    };
+  });
+
+  return resolveColumnCapabilities(projected);
+}

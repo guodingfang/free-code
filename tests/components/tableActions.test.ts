@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   COLUMN_KIND_OPTIONS,
+  projectColumns,
   hasSelectionColumn,
   isActionColumn,
   isEnumColumn,
@@ -95,15 +96,15 @@ describe('操作列', () => {
   });
 
   it('一个按钮都没配时也给最小宽度，列不会塌成 0', () => {
-    const [, action] = resolveColumnCapabilities<Column>([
-      { field: 'name' },
-      { title: '操作', renderKind: 'actions' },
-    ]);
+    const [, action] = resolveColumnCapabilities<Column>([{ field: 'name' }, { title: '操作', renderKind: 'actions' }]);
     expect(action.width).toBeGreaterThan(0);
   });
 
   it('fixed 为空串表示不固定，不回落到 right', () => {
-    const [, action] = resolveColumnCapabilities<Column>([{ field: 'a' }, { title: '操作', renderKind: 'actions', fixed: '' }]);
+    const [, action] = resolveColumnCapabilities<Column>([
+      { field: 'a' },
+      { title: '操作', renderKind: 'actions', fixed: '' },
+    ]);
     expect(action.fixed).toBeUndefined();
   });
 });
@@ -203,5 +204,89 @@ describe('不配任何类型时行为不变', () => {
   it('默认列不引入 slots / formatter', () => {
     const [projected] = resolveColumnCapabilities<Column>([{ field: 'name', title: '名称' }]);
     expect(projected).toEqual({ field: 'name', title: '名称' });
+  });
+});
+
+describe('projectColumns：七种类型端到端', () => {
+  /** 模拟编辑器的写入结果（一个下拉一次写 type + renderKind） */
+  const columnOf = (kind: string) => ({
+    field: kind === 'actions' ? '' : 'col',
+    title: kind,
+    ...writeColumnKind(kind),
+    ...(kind === 'actions' ? { actionButtons: buttons } : {}),
+    ...(kind === 'enum' || kind === 'tag' ? { enumOptions: [{ value: 1, label: 'A', color: '#f00' }] } : {}),
+  });
+
+  const project = (kind: string) => projectColumns({ columns: [columnOf(kind)] })[0];
+
+  it('默认：什么都不加', () => {
+    const out = project('default');
+    expect(out.type).toBeUndefined();
+    expect(out.renderKind).toBeUndefined();
+    expect(out.formatter).toBeUndefined();
+    expect(out.slots).toBeUndefined();
+  });
+
+  it('序号列：type=seq 传下去', () => {
+    const out = project('seq');
+    expect(out.type).toBe('seq');
+    expect(out.slots).toBeUndefined();
+  });
+
+  it('多选列：type=checkbox + 默认宽度 / 居中 / 左固定', () => {
+    const out = project('checkbox');
+    expect(out.type).toBe('checkbox');
+    expect(out.width).toBe(48);
+    expect(out.align).toBe('center');
+    expect(out.fixed).toBe('left');
+  });
+
+  it('HTML：type=html 传下去', () => {
+    expect(project('html').type).toBe('html');
+  });
+
+  it('枚举列：转 html + formatter', () => {
+    const out = project('enum');
+    expect(out.type).toBe('html');
+    expect(out.formatter({ cellValue: 1 })).toContain('A');
+  });
+
+  it('标签列：转 html + 带颜色的 formatter', () => {
+    const out = project('tag');
+    expect(out.formatter({ cellValue: 1 })).toContain('#f00');
+  });
+
+  it('操作列：补 field / slots / 宽度', () => {
+    const out = project('actions');
+    expect(out.field).toBe('__actions__');
+    expect(out.slots.default).toBe('table-actions-0');
+    expect(out.width).toBeGreaterThan(0);
+  });
+
+  it('renderKind 必须穿过投影（漏了它枚举/标签/操作列全退回默认）', () => {
+    COLUMN_KIND_OPTIONS.filter((option) => option.renderKind).forEach((option) => {
+      expect(project(option.value).renderKind, option.label).toBe(option.renderKind);
+    });
+  });
+
+  it('序号 / 多选列不吃空单元格占位（它们没有取值语义）', () => {
+    ['seq', 'checkbox'].forEach((kind) => {
+      const out = projectColumns({
+        columns: [columnOf(kind)],
+        emptyCellPlaceholder: '--',
+      })[0];
+      // 有占位时数据列会挂 formatter；功能列不该有
+      expect(typeof out.formatter, kind).not.toBe('function');
+    });
+  });
+
+  it('显隐仍然生效（投影没把 hidden 丢掉）', () => {
+    const out = projectColumns({ columns: [columnOf('default')], isVisible: () => false })[0];
+    expect(out.hidden).toBe(true);
+  });
+
+  it('非法列被过滤，不抛错', () => {
+    expect(projectColumns({ columns: [null, 1, 'x', columnOf('default')] as any })).toHaveLength(1);
+    expect(projectColumns({ columns: 'nope' })).toEqual([]);
   });
 });
