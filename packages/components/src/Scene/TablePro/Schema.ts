@@ -50,10 +50,41 @@ export default {
     },
     {
       type: 'Input',
+      label: '空单元格占位',
+      name: 'emptyCellText',
+      help: '接口返回的行里，某列取值为空（null / 空串）时显示什么；留空表示什么都不显示。只影响显示，排序仍按原始值。',
+      props: {
+        placeholder: '如 --，留空则不显示',
+      },
+    },
+    {
+      type: 'Input',
       label: '行键字段',
       name: 'rowKey',
       props: {
         placeholder: '默认使用 id',
+      },
+    },
+    {
+      type: 'Title',
+      label: '性能',
+      key: 'perfConfig',
+    },
+    {
+      type: 'Switch',
+      label: '虚拟滚动',
+      name: 'virtualScroll',
+      help: '数据量大时只渲染可见行。需要给表格设置高度或最大高度才生效（否则没有可视窗口可算）；含「展开」类型列时不启用（vxe 的展开与虚拟滚动冲突）。',
+    },
+    {
+      type: 'InputNumber',
+      label: '启用阈值',
+      name: 'virtualScrollThreshold',
+      help: '行数超过该值才启用虚拟滚动，避免小表格也走虚拟列表（反而更慢）。0 表示始终启用。',
+      props: {
+        min: 0,
+        step: 50,
+        controlsPosition: 'right',
       },
     },
     {
@@ -242,6 +273,8 @@ export default {
       size: 'medium',
       loading: false,
       emptyText: '暂无数据',
+      // 空单元格占位：留空 = 不显示（与历史行为一致）
+      emptyCellText: '',
       rowKey: 'id',
       rowHover: false,
       rowAnimation: false,
@@ -255,6 +288,8 @@ export default {
       columns: [{ field: 'id', title: 'ID', width: 80, align: 'center', visible: true, sortable: false }],
       columnsScript: '',
       columnsScriptEnabled: true,
+      virtualScroll: false,
+      virtualScrollThreshold: 100,
       showSlotHeader: false,
       showSlotFooter: false,
     },

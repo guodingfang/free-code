@@ -4,6 +4,8 @@ import { BaseComponent } from '../../Abstract';
 import { VxeGridWrap, TableGrid } from '@free-code/plugins/vxe-grid';
 import { extractListStrict } from '../shared/apiData';
 import { resolveItemVisible } from '../../Charts/utils';
+import { makeEmptyCellFormatter, needsEmptyCellFormatter, resolveEmptyCellText } from './emptyCell';
+import { resolveVirtualYConfig } from './virtualScroll';
 
 export default defineComponent<ComponentType & { componentRef: any }>({
   props: {
@@ -31,6 +33,9 @@ export default defineComponent<ComponentType & { componentRef: any }>({
       return undefined;
     });
 
+    /** 空单元格占位符：留空表示不显示，也就不挂 formatter */
+    const emptyCellText = computed(() => resolveEmptyCellText(tableProps.value.emptyCellText));
+
     // 兜底最小列宽：列里没配 minWidth 时套用；非正数 / 空值视为未配置
     const fallbackMinWidth = computed(() => {
       const value = Number(tableProps.value.fallbackMinWidth);
@@ -47,8 +52,10 @@ export default defineComponent<ComponentType & { componentRef: any }>({
         ? tableProps.value.columns.filter((column: any) => column && typeof column === 'object')
         : [];
       const config = configFieldData.value;
+      const placeholder = emptyCellText.value;
       return columns.map((column: any) => {
         const columnConfig = config && typeof config === 'object' ? config[column.field] : undefined;
+        const needsPlaceholder = needsEmptyCellFormatter(column, placeholder);
         return {
           field: column.field,
           title: column.title,
@@ -60,6 +67,7 @@ export default defineComponent<ComponentType & { componentRef: any }>({
           fixed: column.fixed || undefined,
           type: column.type || undefined,
           hidden: !resolveItemVisible(column, columnConfig),
+          ...(needsPlaceholder ? { formatter: makeEmptyCellFormatter(placeholder) } : {}),
         };
       });
     });
@@ -81,6 +89,21 @@ export default defineComponent<ComponentType & { componentRef: any }>({
       return undefined;
     });
 
+    /**
+     * 虚拟滚动：交给 vxe 的 `virtualYConfig`。
+     *
+     * `hasHeight` 与下面传给 vxe 的 height/maxHeight 同源；没有高度时 vxe 会报错且不虚拟化，
+     * 这里干脆不挂这个 prop。
+     */
+    const virtualYConfig = computed(() =>
+      resolveVirtualYConfig({
+        enabled: tableProps.value.virtualScroll,
+        threshold: tableProps.value.virtualScrollThreshold,
+        hasHeight: Boolean(containerHeight.value || containerMaxHeight.value || tableProps.value.height),
+        hasExpandColumn: rawColumns.value.some((column: any) => column.type === 'expand'),
+      }),
+    );
+
     const gridOptions = computed(() => ({
       border: tableProps.value.border !== false,
       stripe: tableProps.value.stripe !== false,
@@ -90,6 +113,7 @@ export default defineComponent<ComponentType & { componentRef: any }>({
       maxHeight:
         tableProps.value.maxHeight || (containerHeight.value ? undefined : containerMaxHeight.value) || undefined,
       emptyText: tableProps.value.emptyText ?? '暂无数据',
+      ...(virtualYConfig.value ? { virtualYConfig: virtualYConfig.value } : {}),
       rowConfig: {
         keyField: tableProps.value.rowKey ?? 'id',
         isHover: tableProps.value.rowHover === true,
