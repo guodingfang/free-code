@@ -1,10 +1,10 @@
 import { defineComponent, type PropType } from 'vue';
-import { ElCheckbox, ElFormItem, ElIcon, ElInput, ElOption, ElSelect } from 'element-plus';
+import { ElFormItem, ElIcon, ElInput, ElOption, ElSelect } from 'element-plus';
 import { ArrowDown, ArrowRight } from '@element-plus/icons-vue';
 import { cx } from '@emotion/css';
 import { ENV_KEYS, ENV_SHORT_LABELS, type EnvKey } from '@free-code/types';
 import type { StorageRef, ValueSource } from '../../ruleMeta';
-import { VALUE_SOURCE_LABEL } from '../constants';
+import { STORAGE_MODE_LABEL, STORAGE_MODE_OPTIONS, VALUE_SOURCE_LABEL } from '../constants';
 import type { RuleDraftApi } from '../composables/useRuleDraft';
 import type { EnvValuesApi } from '../composables/useEnvValues';
 import {
@@ -19,6 +19,7 @@ import {
   envSourceCss,
   envStorageCss,
   envStorageKindCss,
+  envStorageModeCss,
   envTagActiveCss,
   envTagCss,
   envToggleCss,
@@ -72,15 +73,26 @@ export default defineComponent({
                 disabled={readonly}
                 onUpdate:modelValue={(key: string) => envApi.patchEnvStorage(env, { key })}
               />
-              <ElCheckbox
-                modelValue={entry.storage.asJson}
+              <ElSelect
+                class={envStorageModeCss}
+                modelValue={entry.storage.mode}
                 disabled={readonly}
-                onUpdate:modelValue={(asJson: string | number | boolean) =>
-                  envApi.patchEnvStorage(env, { asJson: Boolean(asJson) })
-                }
+                onChange={(mode: string) => envApi.patchEnvStorage(env, { mode: mode as StorageRef['mode'] })}
               >
-                JSON
-              </ElCheckbox>
+                {STORAGE_MODE_OPTIONS.map((mode) => (
+                  <ElOption key={mode} value={mode} label={STORAGE_MODE_LABEL[mode]} />
+                ))}
+              </ElSelect>
+              {entry.storage.mode === 'list' ? (
+                <ElInput
+                  class={monoCss}
+                  style={{ width: '96px', flex: 'none' }}
+                  modelValue={entry.storage.join ?? ','}
+                  placeholder="分隔符"
+                  disabled={readonly}
+                  onUpdate:modelValue={(join: string) => envApi.patchEnvStorage(env, { join })}
+                />
+              ) : null}
             </div>
           ) : (
             <ElInput

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { ApiDefinition } from '../../packages/types/src';
 import { assembleRequest } from '../../packages/store/src/modules/data/requestPipeline';
 
@@ -20,12 +20,14 @@ function assemble(options: {
   definition?: ApiDefinition;
   requestConfig?: Parameters<typeof assembleRequest>[0]['requestConfig'];
   moduleEnvs?: Parameters<typeof assembleRequest>[0]['moduleEnvs'];
+  ruleContext?: Record<string, any>;
 }) {
   return assembleRequest({
     definition: options.definition ?? definition(),
     requestConfig: options.requestConfig ?? {},
     moduleEnvs: options.moduleEnvs ?? {},
     pageModuleId: moduleId,
+    ruleContext: options.ruleContext,
   });
 }
 
@@ -86,5 +88,156 @@ describe('assembleRequest url composition', () => {
 
     expect(request.url).toBe('/apiary/list');
     expect(request.baseURL).toBe('/api');
+  });
+});
+
+describe('assembleRequest module env headers', () => {
+  const moduleEnvsWith = (headers: Record<string, string>) => ({
+    [moduleId]: { dev: { baseUrl: 'http://gateway/api', apiPrefix: '/api', headers } },
+  });
+
+  it('keeps literal header values as they are', () => {
+    const request = assemble({
+      requestConfig: { env: 'dev' },
+      moduleEnvs: moduleEnvsWith({ 'X-Tenant': 'shaanxi' }),
+      ruleContext: { vars: { token: 't1' } },
+    });
+
+    expect(request.headers).toEqual({ 'X-Tenant': 'shaanxi' });
+  });
+
+  it('resolves {{ vars.x }} at request time', () => {
+    const request = assemble({
+      requestConfig: { env: 'dev' },
+      moduleEnvs: moduleEnvsWith({ Authorization: 'Bearer {{ vars.token }}' }),
+      ruleContext: { vars: { token: 'abc' } },
+    });
+
+    expect(request.headers.Authorization).toBe('Bearer abc');
+  });
+
+  it('reads storage through the same expression context', () => {
+    const request = assemble({
+      requestConfig: { env: 'dev' },
+      moduleEnvs: moduleEnvsWith({
+        'X-User': '{{ localStorage.getItem("userId") }}',
+        'X-Seq': '{{ sessionStorage.json("seq") }}',
+      }),
+      ruleContext: {
+        localStorage: { getItem: (key: string) => (key === 'userId' ? 'u-9' : undefined) },
+        sessionStorage: { json: (key: string) => (key === 'seq' ? 7 : undefined) },
+      },
+    });
+
+    expect(request.headers['X-User']).toBe('u-9');
+    expect(request.headers['X-Seq']).toBe('7');
+  });
+
+  it('sends an object read from storage as JSON text, not [object Object]', () => {
+    const request = assemble({
+      requestConfig: { env: 'dev' },
+      moduleEnvs: moduleEnvsWith({ 'X-Org': '{{ localStorage.value("org") }}' }),
+      ruleContext: { localStorage: { value: (key: string) => (key === 'org' ? { id: 7, name: 'a' } : undefined) } },
+    });
+
+    expect(request.headers['X-Org']).toBe('{"id":7,"name":"a"}');
+  });
+
+  it('sends an array read from storage as JSON text', () => {
+    const request = assemble({
+      requestConfig: { env: 'dev' },
+      moduleEnvs: moduleEnvsWith({ 'X-Roles': '{{ sessionStorage.value("roles") }}' }),
+      ruleContext: { sessionStorage: { value: () => ['admin', 'viewer'] } },
+    });
+
+    expect(request.headers['X-Roles']).toBe('["admin","viewer"]');
+  });
+
+  it('stringifies non-string results, so a numeric token keeps its digits', () => {
+    const request = assemble({
+      requestConfig: { env: 'dev' },
+      moduleEnvs: moduleEnvsWith({ 'X-Seq': '{{ vars.seq }}' }),
+      ruleContext: { vars: { seq: 0 } },
+    });
+
+    expect(request.headers['X-Seq']).toBe('0');
+  });
+
+  it('sends an empty value when the expression resolves to nothing (same as setHeader)', () => {
+    const request = assemble({
+      requestConfig: { env: 'dev' },
+      moduleEnvs: moduleEnvsWith({ 'X-Bad': '{{ vars.missing.deep }}' }),
+      ruleContext: { vars: {} },
+    });
+
+    expect(request.headers['X-Bad']).toBe('');
+  });
+
+  it('lets the interface header override the resolved env header on the same key', () => {
+    const request = assemble({
+      definition: definition({ headers: { Authorization: 'token-from-api' } }),
+      requestConfig: { env: 'dev' },
+      moduleEnvs: moduleEnvsWith({ Authorization: 'Bearer {{ vars.token }}' }),
+      ruleContext: { vars: { token: 'abc' } },
+    });
+
+    expect(request.headers.Authorization).toBe('token-from-api');
+  });
+
+  it('leaves headers untouched when no context is passed', () => {
+    const request = assemble({
+      requestConfig: { env: 'dev' },
+      moduleEnvs: moduleEnvsWith({ Authorization: 'Bearer {{ vars.token }}' }),
+    });
+
+    expect(request.headers.Authorization).toBe('Bearer {{ vars.token }}');
+  });
+});
+
+describe('环境请求头的数组拼接', () => {
+  it('list(k, sep) 发成逗号串，不是 JSON 数组', () => {
+    const request = assemble({
+      requestConfig: { env: 'dev' },
+      moduleEnvs: {
+        [moduleId]: {
+          dev: {
+            baseUrl: 'http://gateway/api',
+            apiPrefix: '/api',
+            headers: { tenantIdList: '{{ localStorage.list("ids", ",") }}' },
+          },
+        },
+      },
+      ruleContext: {
+        localStorage: {
+          list: (key: string, sep?: string) => (key === 'ids' ? ['1', '2'].join(sep ?? ',') : undefined),
+        },
+      },
+    });
+
+    expect(request.headers.tenantIdList).toBe('1,2');
+  });
+});
+
+describe('环境请求头求值为空时的可见性', () => {
+  it('读不到存储 key 的头按空串发送，并有一次性告警', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const request = assemble({
+      requestConfig: { env: 'dev' },
+      moduleEnvs: {
+        [moduleId]: {
+          dev: {
+            baseUrl: 'http://gateway/api',
+            apiPrefix: '/api',
+            headers: { token: '{{ localStorage.getItem("token") }}' },
+          },
+        },
+      },
+      // 存储里没有 token：getItem 返回 undefined
+      ruleContext: { localStorage: { getItem: () => undefined } },
+    });
+
+    expect(request.headers.token).toBe('');
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('请求头 token 求值为空'));
+    warn.mockRestore();
   });
 });

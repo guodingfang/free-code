@@ -16,4 +16,13 @@ export {
   countEnabled,
 } from './ruleMeta';
 export type { StorageRef, ValueSource } from './ruleMeta';
+export {
+  VALUE_SOURCE_LABEL,
+  VALUE_SOURCE_TIP,
+  VALUE_SOURCE_PLACEHOLDER,
+  STORAGE_MODE_LABEL,
+  STORAGE_MODE_OPTIONS,
+  STORAGE_MODE_TIP,
+  freshStorage,
+} from './ruleForm/constants';
 export { varExpr, buildStaticCandidates, type ContextCandidate } from './contextCandidates';

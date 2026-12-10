@@ -7,7 +7,7 @@ import type {
   RequestInterceptors,
 } from '@free-code/types';
 import type { PendingRequest } from '../interceptors';
-import { pageApiClient } from '@free-code/utils';
+import { headerText, pageApiClient, resolveExpressions } from '@free-code/utils';
 import { get } from 'lodash-es';
 import { applyBefore } from '../interceptors';
 import { applyModuleEnvUrl, resolveEnvUrl, resolveModuleEnv, resolveRequestModuleId } from './env';
@@ -61,6 +61,36 @@ export interface AssembleRequestInput {
   pageModuleId?: string;
   /** 失败时不弹全局提示（运行时自检），透传给 pageApiClient 的响应拦截器 */
   silentError?: boolean;
+  /** 表达式上下文（apis / vars / localStorage / sessionStorage / env），环境请求头里的 `{{ }}` 用它求值 */
+  ruleContext?: Record<string, any>;
+}
+
+/**
+ * 环境请求头三种来源：字面量、`{{ }}` 表达式、`{{ localStorage.xxx }}` / `{{ sessionStorage.xxx }}` 读存储。
+ * 取不到值按空串发送（与拦截器 setHeader 的 `?? ''` 同口径）；调用方没给上下文时原样透传。
+ */
+/**
+ * 求值为空的头只告警一次：`{{ localStorage.getItem("token") }}` 读不到 key 时会变成空串，
+ * 请求里看不到这个头（或看到空值），表象是「配了却没带上」，靠人猜 key 名/作用域很难查。
+ */
+const warnedEmptyHeaders = new Set<string>();
+
+function resolveHeaderValues(
+  headers: Record<string, string> | undefined,
+  context: Record<string, any>,
+): Record<string, string> {
+  if (!headers) return {};
+  const resolved: Record<string, string> = {};
+  Object.entries(headers).forEach(([key, value]) => {
+    // 存储里放的是对象 / 数组时先还原再序列化回 JSON 文本，直接 String 会发成 [object Object]
+    const text = headerText(resolveExpressions(value, context));
+    if (!text && typeof value === 'string' && value.includes('{{') && !warnedEmptyHeaders.has(key)) {
+      warnedEmptyHeaders.add(key);
+      console.warn(`[module-env] 请求头 ${key} 求值为空，已按空串发送，请检查表达式或存储：${value}`);
+    }
+    resolved[key] = text;
+  });
+  return resolved;
 }
 
 /**
@@ -74,6 +104,7 @@ export function assembleRequest({
   moduleEnvs,
   pageModuleId,
   silentError,
+  ruleContext,
 }: AssembleRequestInput): PendingRequest {
   const method = (definition.method || 'GET').toUpperCase();
   const isBodyMethod = ['POST', 'PUT', 'DELETE'].includes(method);
@@ -112,7 +143,10 @@ export function assembleRequest({
     timeout: moduleEnv?.timeout || requestConfig.timeout || undefined,
     method,
     // 模块环境请求头在前、接口自定义头在后：接口层写的同键覆盖模块默认值
-    headers: { ...(moduleEnv?.headers || {}), ...(definition.headers || {}) },
+    headers: {
+      ...(ruleContext ? resolveHeaderValues(moduleEnv?.headers, ruleContext) : moduleEnv?.headers || {}),
+      ...(definition.headers || {}),
+    },
     params: query,
     data: isBodyMethod ? body : definition.body,
     // 响应包络映射随请求带到 pageApiClient：成功码校验 + 失败提示都在它的响应拦截器里做

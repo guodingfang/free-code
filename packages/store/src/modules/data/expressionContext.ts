@@ -1,5 +1,5 @@
 import type { ApiState } from '@free-code/types';
-import { localStorageReader, sessionStorageReader } from '@free-code/utils';
+import { dateHelpers, localStorageReader, sessionStorageReader } from '@free-code/utils';
 import { useVariableStore } from '../variable';
 import { resolveActiveEnv } from './env';
 
@@ -21,6 +21,8 @@ export function buildExpressionContext(states: Record<string, ApiState>): Record
   return {
     apis,
     vars: useVariableStore().values,
+    // 日期函数：`{{ date.range(-7, 0, { cross: 'month' }) }}`。只按本机时区算，不读页面状态
+    date: dateHelpers,
     sessionStorage: sessionStorageReader,
     localStorage: localStorageReader,
   };

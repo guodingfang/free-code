@@ -215,6 +215,8 @@ RendererRoot (packages/renderer)
 
 - 业务失败判定（响应体 `code`）在 `packages/request` 的 preset-interceptors，**这块由用户自己维护，不要改**
 - 环境解析：`resolveActiveEnv` / `setModuleEnvs`，`{{ env.xxx }}` 在组装阶段替换
+- 模块环境 `headers` 与拦截器「值类型」同一套：常量、`{{ }}` 表达式、存储读取。存储只能放字符串，**写法决定读取方法**：`.value("k")`（自动，默认）内容能解析成对象 / 数组就还原、其余原样返回字符串；`.getItem("k")` 强制取字符串；`.json("k")` 强制按 JSON 解析。属性访问（`localStorage.x`）不支持
+- 值最终要进请求头，一律过 `headerText`（`packages/utils/src/storage.ts`）：对象 / 数组转 JSON 文本，空值发空串——直接 `String()` 会发成 `[object Object]`。环境头在 `assembleRequest` 组包时求值，拦截器在 `setHeader` 时求值；接口自身的 `headers` 原样透传，同键覆盖环境头。
 
 ### 表达式与上下文
 

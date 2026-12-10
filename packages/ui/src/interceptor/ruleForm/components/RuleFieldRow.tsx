@@ -1,17 +1,8 @@
 import { defineComponent, type PropType } from 'vue';
-import {
-  ElCheckbox,
-  ElDropdown,
-  ElDropdownItem,
-  ElDropdownMenu,
-  ElFormItem,
-  ElInput,
-  ElOption,
-  ElSelect,
-} from 'element-plus';
+import { ElDropdown, ElDropdownItem, ElDropdownMenu, ElFormItem, ElInput, ElOption, ElSelect } from 'element-plus';
 import { Button } from '../../../General/Button';
 import { fieldLabel, fieldPlaceholder, isFieldRequired, type RuleField, type StorageRef } from '../../ruleMeta';
-import { VALUE_SOURCE_PLACEHOLDER } from '../constants';
+import { STORAGE_MODE_LABEL, STORAGE_MODE_OPTIONS, VALUE_SOURCE_PLACEHOLDER } from '../constants';
 import { LazyCodeEditor } from '../codeEditor';
 import type { ContextCandidate } from '../../contextCandidates';
 import type { RuleDraftApi } from '../composables/useRuleDraft';
@@ -23,6 +14,7 @@ import {
   insertBarCss,
   monoCss,
   storageKindCss,
+  storageModeCss,
   storageRowCss,
 } from '../styles';
 
@@ -76,16 +68,19 @@ export default defineComponent({
               props.draft.syncStorageValue();
             }}
           />
-          <ElCheckbox
-            modelValue={props.draft.storageRef.value.asJson}
+          <ElSelect
+            class={storageModeCss}
+            modelValue={props.draft.storageRef.value.mode}
             disabled={props.readonly}
-            onUpdate:modelValue={(asJson: string | number | boolean) => {
-              props.draft.storageRef.value.asJson = Boolean(asJson);
+            onChange={(mode: string) => {
+              props.draft.storageRef.value.mode = mode as StorageRef['mode'];
               props.draft.syncStorageValue();
             }}
           >
-            按 JSON 解析
-          </ElCheckbox>
+            {STORAGE_MODE_OPTIONS.map((mode) => (
+              <ElOption key={mode} value={mode} label={STORAGE_MODE_LABEL[mode]} />
+            ))}
+          </ElSelect>
         </div>
         {props.draft.draft.value.value ? (
           <div class={generatedCss}>实际写入：{props.draft.draft.value.value}</div>

@@ -5,6 +5,7 @@ import type { EnvKey, ModuleItem, RequestInterceptors } from '@free-code/types';
 import { ENV_KEYS } from '@free-code/types';
 import { updateModuleApi } from '@/api';
 import type { BasicForm, EnvForm } from '../types';
+import { headerValueOf } from '../headerRow';
 
 export interface ModuleSavesOptions {
   moduleId: string;
@@ -66,7 +67,7 @@ export function useModuleSaves(options: ModuleSavesOptions) {
         const env = options.envForm[envKey];
         const headers: Record<string, string> = {};
         env.headerRows.forEach((headerRow) => {
-          if (headerRow.key.trim()) headers[headerRow.key.trim()] = headerRow.value;
+          if (headerRow.key.trim()) headers[headerRow.key.trim()] = headerValueOf(headerRow);
         });
         const block: ModuleItem['envs'][EnvKey] = {
           apiPrefix: env.apiPrefix.trim(),

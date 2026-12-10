@@ -1,6 +1,6 @@
 import type { AfterRequestRule, BeforeRequestRule, EnvValueMap, RequestInterceptors } from '@free-code/types';
 import type { ApiResultMapping } from '@free-code/utils';
-import { evaluateCondition, resolveExpressions } from '@free-code/utils';
+import { evaluateCondition, headerText, resolveExpressions } from '@free-code/utils';
 import { get, set as lodashSet } from 'lodash-es';
 
 /**
@@ -77,7 +77,7 @@ export function applyBefore(
     // 按当前环境选载荷（未配置该环境时回落主值）
     const payload = pickEnvPayload('value' in rule ? rule.value : undefined, rule.valueByEnv, context.env);
     if (op === 'setHeader') {
-      request.headers[rule.key] = String(resolveValue(payload, context) ?? '');
+      request.headers[rule.key] = headerText(resolveValue(payload, context));
     } else if (op === 'delHeader') {
       delete request.headers[rule.key];
     } else if (op === 'setParam') {

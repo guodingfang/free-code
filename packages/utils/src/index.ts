@@ -48,5 +48,40 @@ export type { ApiMethod, HeaderRow, ApiResultMapping, ApiResultMappingModel } fr
 export { hasExpression, evaluateExpression, evaluateCondition, resolveExpressions } from './expression';
 export { compileStructureScript, runStructureScript, clearStructureScriptCache } from './structureScript';
 export type { StructureScriptContext, StructureScriptResult } from './structureScript';
-export { localStorageReader, sessionStorageReader } from './storage';
+export { headerText, localStorageReader, sessionStorageReader } from './storage';
+export {
+  addDays,
+  daysBetween,
+  formatDate,
+  localMidnight,
+  parseCivilDate,
+  parseYearStart,
+  resolveDay,
+} from './dateExpr';
+export type { DateOutputFormat, DateRangeOptions } from './dateExpr';
+export {
+  applyRangeLimit,
+  businessYearStart,
+  isDayDisabled,
+  normalizeRangeValue,
+  rangeNeedsRewrite,
+  resolveRangeLimit,
+} from './dateRangeLimit';
+export type { DateRange, NormalizeRangeOptions, ResolvedRangeLimit } from './dateRangeLimit';
+export { createDateHelpers, dateHelpers } from './dateHelpers';
+export {
+  applyChartView,
+  applyColumnView,
+  columnKeyOf,
+  columnKeysOf,
+  columnsHiddenIndexes,
+  gridKeyOf,
+  gridKeysOf,
+  gridsHiddenIndexes,
+  migrateChartOverride,
+  migrateColumnOverride,
+  seriesKeyOf,
+  seriesKeysOf,
+} from './collectionView';
+export type { DateHelpers } from './dateHelpers';
 export type { StorageReader } from './storage';

@@ -109,24 +109,51 @@ export function envOverrideKeys(source?: Partial<Record<EnvKey, unknown>> | null
   return ENV_KEYS.filter((env) => Object.prototype.hasOwnProperty.call(source, env) && source[env] !== undefined);
 }
 
+/** 读取方式 → 读取器方法名；auto 用 `.value()`（对象 / 数组自动还原），list 另带分隔符 */
+const STORAGE_METHOD: Record<StorageRef['mode'], string> = {
+  auto: 'value',
+  text: 'getItem',
+  json: 'json',
+  list: 'list',
+};
+export const DEFAULT_LIST_SEPARATOR = ',';
+
 /** 生成存储读取表达式；key 用 JSON.stringify 转义，含引号 / 反斜杠也不会写坏表达式 */
 export function storageExpr(ref: StorageRef): string {
-  const method = ref.asJson ? 'json' : 'getItem';
-  return `{{ ${ref.kind}.${method}(${JSON.stringify(ref.key)}) }}`;
+  if (ref.mode === 'list') {
+    const separator = ref.join ?? DEFAULT_LIST_SEPARATOR;
+    return `{{ ${ref.kind}.list(${JSON.stringify(ref.key)}, ${JSON.stringify(separator)}) }}`;
+  }
+  return `{{ ${ref.kind}.${STORAGE_METHOD[ref.mode] ?? 'value'}(${JSON.stringify(ref.key)}) }}`;
 }
 
 /**
  * 存储读取表达式反向解析：只认 storageExpr 生成的形状，手写等价写法会落回「表达式」且原文保留。
  */
-const STORAGE_EXPR_RE = /^\{\{\s*(sessionStorage|localStorage)\.(getItem|json)\(\s*("(?:[^"\\]|\\.)*")\s*\)\s*\}\}$/;
+const STORAGE_EXPR_RE =
+  /^\{\{\s*(sessionStorage|localStorage)\.(getItem|json|value)\(\s*("(?:[^"\\]|\\.)*")\s*\)\s*\}\}$/;
+/** `.list(k)` / `.list(k, ",")`：拼接读取，等价于「auto + 拼接符」 */
+const STORAGE_LIST_EXPR_RE =
+  /^\{\{\s*(sessionStorage|localStorage)\.list\(\s*("(?:[^"\\]|\\.)*")\s*(?:,\s*("(?:[^"\\]|\\.)*")\s*)?\)\s*\}\}$/;
+const METHOD_MODE: Record<string, StorageRef['mode']> = { getItem: 'text', json: 'json', value: 'auto' };
 
 export function parseStorageExpr(text: string): StorageRef | null {
-  const hit = STORAGE_EXPR_RE.exec((text ?? '').trim());
-  if (!hit) return null;
+  const trimmed = (text ?? '').trim();
   try {
+    const listHit = STORAGE_LIST_EXPR_RE.exec(trimmed);
+    if (listHit) {
+      return {
+        kind: listHit[1] as StorageRef['kind'],
+        mode: 'list',
+        key: JSON.parse(listHit[2]),
+        join: listHit[3] ? JSON.parse(listHit[3]) : DEFAULT_LIST_SEPARATOR,
+      };
+    }
+    const hit = STORAGE_EXPR_RE.exec(trimmed);
+    if (!hit) return null;
     return {
       kind: hit[1] as StorageRef['kind'],
-      asJson: hit[2] === 'json',
+      mode: METHOD_MODE[hit[2]] ?? 'auto',
       key: JSON.parse(hit[3]),
     };
   } catch {

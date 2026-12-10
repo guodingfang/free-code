@@ -10,6 +10,7 @@ import type {
   StyleSet,
 } from '@free-code/types';
 import { ENV_KEYS, readModuleEnv } from '@free-code/types';
+import { headerRowOf } from '../headerRow';
 import {
   getDataSourceListApi,
   getDictListApi,
@@ -84,7 +85,7 @@ export function useModuleDetail(moduleId: string) {
         envForm[envKey].timeout = env?.timeout;
         // 显式标成 Record<string, string>：`env?.headers || {}` 的联合类型会把 Object.entries 推成 unknown
         const headers: Record<string, string> = env?.headers || {};
-        envForm[envKey].headerRows = Object.entries(headers).map(([key, value]) => ({ key, value }));
+        envForm[envKey].headerRows = Object.entries(headers).map(([key, value]) => headerRowOf(key, value));
       });
       // L1 只在模块顶层，不存在 envs[env].interceptors 的写法
       interceptorDraft.value = module.interceptors ? clone(module.interceptors) : null;

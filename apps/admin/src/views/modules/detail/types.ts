@@ -1,10 +1,11 @@
 import type { ModuleStatus, RequestInterceptors } from '@free-code/types';
+import type { EnvHeaderRow } from './headerRow';
 
 export interface EnvForm {
   apiPrefix: string;
   baseUrl: string;
   timeout: number | undefined;
-  headerRows: { key: string; value: string }[];
+  headerRows: EnvHeaderRow[];
 }
 
 /** 基本信息表单草稿 */

@@ -37,6 +37,7 @@ export const editorBoxCss = css({
 export const insertBarCss = css({ marginTop: '4px' });
 export const storageRowCss = css({ display: 'flex', alignItems: 'center', gap: '6px', width: '100%' });
 export const storageKindCss = css({ width: '136px', flexShrink: 0 });
+export const storageModeCss = css({ width: '84px', flexShrink: 0 });
 export const footerCss = css({ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' });
 export const footerActionsCss = css({ display: 'flex', alignItems: 'center', gap: '8px' });
 export const generatedCss = css({
@@ -124,3 +125,4 @@ export const envStorageCss = css({
   gap: '6px',
 });
 export const envStorageKindCss = css({ width: '118px', flexShrink: 0 });
+export const envStorageModeCss = css({ width: '78px', flexShrink: 0 });
