@@ -15,6 +15,7 @@ import ActionEditorButton from './ActionEditorButton';
 const rowClass = 'flex flex-col gap-1.5 rounded-lg bg-background-subtle px-2 py-2';
 const lineClass = 'flex items-center gap-1.5';
 const hintClass = 'text-[11px] leading-4 text-foreground-disabled';
+const indentClass = 'pl-8';
 
 const BUTTON_TYPE_OPTIONS = [
   { value: 'primary', label: '主要' },
@@ -64,9 +65,22 @@ export default defineComponent({
       commit(next);
     };
 
-    /** 单个按钮目前只存一个动作：删除 / 编辑 / 下载都只需一次动作；多动作等真实需求再加 */
-    const setAction = (index: number, action: Action | null) => {
-      patch(index, 'actions', action ? [action] : []);
+    /**
+     * 动作可以有多条，按顺序执行。
+     * 「编辑 / 查看」这类按钮必须先 setVariable 存入当前行、再 setVariable 打开弹框，
+     * 单动作表达不了；「删除」只要一条 callApi。
+     */
+    const setAction = (index: number, actionIndex: number, action: Action | null) => {
+      const current = props.modelValue[index]?.actions ?? [];
+      const next = action
+        ? current.map((item, i) => (i === actionIndex ? action : item))
+        : current.filter((_, i) => i !== actionIndex);
+      patch(index, 'actions', next);
+    };
+
+    const addAction = (index: number) => {
+      const current = props.modelValue[index]?.actions ?? [];
+      patch(index, 'actions', [...current, { type: 'message', params: { message: '请配置动作' } }]);
     };
 
     return () => (
@@ -104,12 +118,24 @@ export default defineComponent({
                     onUpdate:modelValue={(value: string) => patch(index, 'confirmText', value ?? '')}
                   />
                 </div>
-                <div class={lineClass}>
-                  <span class={hintClass}>动作</span>
-                  <ActionEditorButton
-                    action={button.actions?.[0] ?? null}
-                    onSaved={(action: Action | null) => setAction(index, action)}
-                  />
+                {(button.actions?.length ? button.actions : [null]).map((action, actionIndex) => (
+                  <div class={lineClass} key={actionIndex}>
+                    <span class={hintClass}>{actionIndex === 0 ? '动作' : `第 ${actionIndex + 1} 步`}</span>
+                    <ActionEditorButton
+                      action={action as Action | null}
+                      onSaved={(next: Action | null) => setAction(index, actionIndex, next)}
+                    />
+                    {button.actions && button.actions.length > 1 ? (
+                      <Button size="small" text type="danger" onClick={() => setAction(index, actionIndex, null)}>
+                        移除
+                      </Button>
+                    ) : null}
+                  </div>
+                ))}
+                <div class={[lineClass, indentClass].join(' ')}>
+                  <Button size="small" text type="primary" onClick={() => addAction(index)}>
+                    + 追加一步动作
+                  </Button>
                 </div>
               </div>
             )}

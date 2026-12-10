@@ -32,7 +32,7 @@ export default defineComponent({
   name: 'EnumOptionListEditor',
   props: {
     modelValue: { type: Array as PropType<EnumOptionRow[]>, default: () => [] },
-    /** 标签列额外给一个颜色输入（枚举列只是纯文本，不需要） */
+    /** 是否给颜色输入：标签列=底色色块，枚举列=文字色 */
     withColor: { type: Boolean, default: false },
   },
   emits: ['update:modelValue'],

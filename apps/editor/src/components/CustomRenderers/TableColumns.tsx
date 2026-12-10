@@ -203,7 +203,7 @@ const DraggableColumn = defineComponent({
                   <div class={BlockStyle}>
                     <div class={blockTitleClass}>值映射</div>
                     <EnumOptionList
-                      withColor={readColumnKind(props.column) === 'tag'}
+                      withColor={true}
                       modelValue={props.column.enumOptions || []}
                       onUpdate:modelValue={(value: any[]) => props.onUpdate(props.index, 'enumOptions', value)}
                     />

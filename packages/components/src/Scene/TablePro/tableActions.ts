@@ -220,7 +220,12 @@ export function resolveColumnCapabilities<T extends Record<string, any>>(
         // 接口数据必须转义，否则值里的标签会被当成 DOM 解析
         if (!hit) return cellValue === undefined || cellValue === null ? '' : escapeHtml(String(cellValue));
         const text = String(hit.label ?? '');
-        if (!isTag || !hit.color) return `<span>${escapeHtml(text)}</span>`;
+        // 枚举列：颜色只作用于文字（状态 ✓/✗ 这类不该带底色块）
+        if (!isTag) {
+          if (!hit.color) return `<span>${escapeHtml(text)}</span>`;
+          return `<span style="color:${escapeHtml(hit.color)}">${escapeHtml(text)}</span>`;
+        }
+        if (!hit.color) return `<span>${escapeHtml(text)}</span>`;
         return `<span style="display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:4px;font-size:12px;color:${escapeHtml(hit.color)};background:color-mix(in srgb, ${escapeHtml(hit.color)} 12%, transparent)">${escapeHtml(text)}</span>`;
       };
     }
