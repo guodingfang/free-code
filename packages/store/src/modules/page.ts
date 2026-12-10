@@ -31,6 +31,7 @@ import { normalizePageData } from './pageNormalize';
 import { useDataStore } from './data';
 import { useVariableStore } from './variable';
 import { useDictStore } from './dict';
+import { buildDefaultValueContext, resolveVariableDefault } from './variableDefaults';
 
 export interface PageState {
   pageId: string;
@@ -507,7 +508,11 @@ export const usePageStore = defineStore('page', {
                   variableItem.type = remote.valueType;
                   variableItem.description = remote.description || '';
                   // 引用变量以模块最新值为准，必须显式覆盖运行时值，否则 gate 落定后的 {{ vars.x }} 仍是旧快照。
-                  variableStore.setValue(variableItem.name, cloneDeep(remote.value));
+                  // 模块里写的是表达式（如近 7 天）时，运行时值求值一次，基准仍留原文，重置才能重算。
+                  variableStore.setValue(
+                    variableItem.name,
+                    resolveVariableDefault(remote.value, buildDefaultValueContext(variableStore.values)),
+                  );
                   variableStore.setDefault(variableItem.name, remote.value);
                 }
               });

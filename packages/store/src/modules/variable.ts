@@ -2,6 +2,7 @@ import { defineStore } from 'pinia';
 import type { PageVariable } from '@free-code/types';
 import { asArray } from '@free-code/utils/apiNormalize';
 import { isEqual, set, get, cloneDeep } from 'lodash-es';
+import { buildDefaultValueContext, resolveVariableDefault, resolveVariableDefaultAt } from './variableDefaults';
 
 interface VariableState {
   /** 全局变量定义（由 pageStore 同步） */
@@ -45,9 +46,13 @@ export const useVariableStore = defineStore('variable', {
       this.definitions = asArray<PageVariable>(definitions);
       this.definitions.forEach((definition) => {
         // 必须深拷贝：直接引用 defaultValue 会让运行时写值反向改掉页面变量定义（进而污染页面数据），
-        // 重置类动作也会因为「默认值已经被改过」而失效
+        // 重置类动作也会因为「默认值已经被改过」而失效。
+        // 求值只影响 values，defaults / 定义里始终是表达式原文（否则保存一次就被冻结成具体日期）。
         if (this.values[definition.name] === undefined)
-          this.values[definition.name] = cloneDeep(definition.defaultValue);
+          this.values[definition.name] = resolveVariableDefault(
+            definition.defaultValue,
+            buildDefaultValueContext(this.values),
+          );
       });
     },
 
@@ -76,11 +81,13 @@ export const useVariableStore = defineStore('variable', {
       const source = Object.prototype.hasOwnProperty.call(this.defaults, rootName)
         ? this.defaults[rootName]
         : definition.defaultValue;
+      // 重置时就地重算：表达式默认值（如近 7 天）按「当前」重新求值，而不是回到页面打开那一刻
+      const context = buildDefaultValueContext(this.values);
       if (!rest.length) {
-        this.values[rootName] = cloneDeep(source);
+        this.values[rootName] = resolveVariableDefault(source, context);
         return;
       }
-      set(this.values, segments, cloneDeep(get(source, rest)));
+      set(this.values, segments, resolveVariableDefaultAt(source, rest, context));
     },
 
     /** 批量重置：去重并丢掉被祖先覆盖的后代路径 */

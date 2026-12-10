@@ -609,3 +609,18 @@
 .editor-thin-scroll::-webkit-scrollbar-corner {
   background: transparent;
 }
+
+/* 日期工具箱浮层：弹框内空间有限，超高度时内部滚动，避免盖住备注与按钮 */
+.date-toolbox-popper {
+  max-height: min(60vh, 420px);
+  overflow: auto;
+}
+
+/*
+ * 分段单选（radio-button）左侧缺一条边：EP 把所有按钮的 border-left 置 0、
+ * 靠后一个按钮的左边框画出分隔，于是第一颗的左边缘是敞开的。
+ * 给首颗补回来，分段控件才有完整的框。
+ */
+.el-radio-group .el-radio-button:first-child .el-radio-button__inner {
+  border-left: 1px solid var(--el-border-color);
+}

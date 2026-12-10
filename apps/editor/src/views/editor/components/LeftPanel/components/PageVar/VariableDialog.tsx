@@ -1,6 +1,6 @@
 import { computed, defineAsyncComponent, defineComponent, nextTick, reactive, ref, watch } from 'vue';
 import type { PropType } from 'vue';
-import { ElInput, ElInputNumber, ElSwitch } from 'element-plus';
+import { ElInput, ElInputNumber, ElMessage, ElSwitch } from 'element-plus';
 import type { InputInstance } from 'element-plus';
 import { Button, Dialog } from '@free-code/ui';
 import { FormList } from '@free-code/ui/Form';
@@ -9,6 +9,7 @@ import { usePageStore } from '@free-code/store';
 import type { PageVariable } from '@free-code/types';
 import { PAGE_VARIABLE_TYPE_OPTIONS } from '@free-code/utils';
 import type { VariableValueType } from '@free-code/utils';
+import VariableToolbox from './VariableToolbox';
 import {
   emptyDraftValue,
   fromDraftValue,
@@ -71,17 +72,59 @@ export default defineComponent({
     const formRef = ref<{ validate: () => Promise<any> }>();
     const nameInputRef = ref<InputInstance>();
     const form = reactive<VariableDraft>(createEmpty());
+    /** JSON 类默认值的代码编辑器：工具箱靠它把表达式插到光标处 */
+    const valueEditorRef = ref<{ insertAtCursor: (text: string) => void }>();
+    /** 字符串类型的输入框：没有 Monaco 时退回 selectionStart 插入 */
+    const stringInputRef = ref<InputInstance>();
     const editingName = ref<string | null>(null); // 正在编辑的原变量名（新建为 null）
+    /**
+     * 各类型的默认值草稿：切到别的类型再切回来，要能看到刚才填的内容。
+     * 只是表单态，不进页面数据；关闭弹框后丢弃。
+     */
+    const typeDrafts = ref<Partial<Record<VariableValueType, VariableDraftValue>>>({});
 
     const typeHint = computed(
       () =>
         PAGE_VARIABLE_TYPE_OPTIONS.find((item: { value: VariableValueType }) => item.value === form.type)?.hint || '',
     );
 
-    /** 切类型：换一个与控件匹配的空值，别把上一种类型的值带过去 */
+    /**
+     * 切类型：先把当前内容存进该类型的草稿，再恢复目标类型上次的内容；
+     * 目标类型没填过才给空值 —— 不再直接清空（对象里写了一大段、切看一眼布尔就全没了）。
+     */
     const onTypeChange = (value: VariableValueType) => {
+      if (value === form.type) return;
+      typeDrafts.value[form.type] = form.defaultValue;
       form.type = value;
-      form.defaultValue = emptyDraftValue(value);
+      form.defaultValue = Object.prototype.hasOwnProperty.call(typeDrafts.value, value)
+        ? (typeDrafts.value[value] as VariableDraftValue)
+        : emptyDraftValue(value);
+    };
+
+    /** 工具箱只对能承载表达式的类型显示（数字 / 布尔没有意义） */
+    const supportsSnippet = computed(() => form.type === 'string' || isJsonValueType(form.type));
+
+    /** 编辑器工具条 / 输入框后缀里的图标按钮 */
+    const iconToolbox = () =>
+      supportsSnippet.value ? (
+        <VariableToolbox variant="icon" disabled={props.readonly} onInsert={insertSnippet} />
+      ) : null;
+
+    /** 把片段插到光标处；取不到光标就追加到末尾，不打断已写的内容 */
+    const insertSnippet = (text: string) => {
+      if (props.readonly) return;
+      if (isJsonValueType(form.type) && valueEditorRef.value) {
+        valueEditorRef.value.insertAtCursor(text);
+      } else {
+        const current = typeof form.defaultValue === 'string' ? form.defaultValue : '';
+        const input = stringInputRef.value?.input as HTMLInputElement | undefined;
+        const start = input?.selectionStart ?? current.length;
+        const end = input?.selectionEnd ?? current.length;
+        form.defaultValue = `${current.slice(0, start)}${text}${current.slice(end)}`;
+      }
+      // 插完立刻校验一次，别让人等到保存才知道格式不对；不阻止继续编辑
+      const error = validateDraftValue(form.defaultValue, form.type);
+      if (error) ElMessage.warning(error);
     };
 
     /** 默认值一栏的校验：JSON 形态、数字合法性都在这里拦，避免存进一个坏值 */
@@ -150,6 +193,9 @@ export default defineComponent({
         Object.assign(form, createEmpty());
         editingName.value = null;
       }
+      // 每次打开都重新攒草稿：草稿只服务本次编辑
+      typeDrafts.value = {};
+      if (source) typeDrafts.value[form.type] = form.defaultValue;
     };
 
     watch(
@@ -238,13 +284,15 @@ export default defineComponent({
         return (
           <div class={jsonEditorWrapClass}>
             <CodeEditor
+              ref={valueEditorRef}
               class="w-full"
-              height="168px"
+              height="min(320px, 45vh)"
               language="json"
               modelValue={typeof form.defaultValue === 'string' ? form.defaultValue : ''}
               readOnly={disabled}
               showFormat
               onUpdate:modelValue={(value: string) => (form.defaultValue = value)}
+              v-slots={{ toolbar: () => (props.readonly ? null : iconToolbox()) }}
             />
           </div>
         );
@@ -252,21 +300,26 @@ export default defineComponent({
 
       return (
         <ElInput
+          ref={stringInputRef}
           modelValue={typeof form.defaultValue === 'string' ? form.defaultValue : ''}
           onUpdate:modelValue={(value: string) => (form.defaultValue = value)}
           disabled={disabled}
           clearable
-          placeholder="默认值（字符串）"
+          placeholder="默认值（字符串，支持 {{ }} 表达式）"
+          v-slots={{ suffix: () => (props.readonly ? null : iconToolbox()) }}
         />
       );
     };
+
+    /** 默认值一栏就是控件本身：工具箱以图标形式嵌在编辑器工具条 / 输入框后缀里，不再单独占一行 */
+    const renderDefaultValueCell = () => renderValueEditor();
 
     return () => (
       <Dialog
         modelValue={props.modelValue}
         onUpdate:modelValue={(value: boolean) => emit('update:modelValue', value)}
         title={title.value}
-        width="480px"
+        width="min(760px, 94vw)"
         align-center
         v-slots={{
           footer: () =>
@@ -287,7 +340,7 @@ export default defineComponent({
             schema={schema.value}
             labelPosition="top"
             labelWidth="auto"
-            v-slots={{ name: renderName, defaultValue: renderValueEditor }}
+            v-slots={{ name: renderName, defaultValue: renderDefaultValueCell }}
           />
           {props.readonly ? (
             <p class={readonlyNoteClass}>该变量引用自模块，需到模块资产里修改，页面侧只能查看。</p>
