@@ -59,6 +59,13 @@ export interface FlatOverride {
   order?: number[];
   /** 被隐藏的原始下标 */
   hidden?: number[];
+  /**
+   * 按原始下标覆盖固定位置。
+   *
+   * 渲染端的固定只落在访客本机，不回写页面数据，所以没法读列自身的 `fixed`；
+   * 空串表示**显式取消固定**（与「从未设置」不是一回事，必须优先于列自带值）。
+   */
+  fixed?: Record<string, string>;
 }
 
 const toText = (value: unknown): string => (typeof value === 'string' ? value : value == null ? '' : String(value));
@@ -157,6 +164,12 @@ export function chartOrderSections(
 export function columnOrderRows(columns: unknown, override: FlatOverride = {}): OrderRow[] {
   if (!Array.isArray(columns)) return [];
   const hidden = new Set(override.hidden ?? []);
+  const fixedOverride = override.fixed ?? {};
+  /** 覆盖优先于列自带值：'' 也是有效覆盖（显式取消固定），所以用 hasOwnProperty 判存在 */
+  const readFixed = (index: number, column: any): string =>
+    Object.prototype.hasOwnProperty.call(fixedOverride, String(index))
+      ? toText(fixedOverride[String(index)])
+      : toText(column.fixed);
   const rows = columns.flatMap((column, index) => {
     if (!column || typeof column !== 'object') return [];
     const type = toText(column.type);
@@ -170,7 +183,7 @@ export function columnOrderRows(columns: unknown, override: FlatOverride = {}): 
         visible: !hidden.has(index) && column.visible !== false,
         explicitVisible: typeof column.visible === 'boolean',
         color: '',
-        fixed: toText(column.fixed),
+        fixed: readFixed(index, column),
       },
     ];
   });

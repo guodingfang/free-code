@@ -67,10 +67,16 @@ export function isListOrderable(def: OrderableListDef, props: Record<string, any
 export function listRows(
   def: OrderableListDef,
   props: Record<string, any> | null | undefined,
-  override?: { order?: number[]; hidden?: number[] },
+  override?: { order?: number[]; hidden?: number[]; fixed?: Record<string, string> },
 ): OrderableRow[] {
   const items = safeList(props?.[def.prop]);
   const hidden = new Set(override?.hidden ?? []);
+  const fixedOverride = override?.fixed ?? {};
+  /** 覆盖优先于项自带值：'' 是有效覆盖（显式取消固定），用 hasOwnProperty 判存在 */
+  const readFixed = (item: any, index: number): string =>
+    Object.prototype.hasOwnProperty.call(fixedOverride, String(index))
+      ? textOf(fixedOverride[String(index)])
+      : textOf(item?.fixed);
   const rows: OrderableRow[] = items.map((item, index) => ({
     index,
     name: def.name(item, index) || `第 ${index + 1} 项`,
@@ -80,7 +86,7 @@ export function listRows(
     visible: !hidden.has(index) && item?.visible !== false,
     explicitVisible: typeof item?.visible === 'boolean',
     color: '',
-    fixed: def.fixed ? textOf(item?.fixed) : '',
+    fixed: def.fixed ? readFixed(item, index) : '',
   }));
   const order = override?.order;
   if (!order?.length) return rows;

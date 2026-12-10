@@ -236,7 +236,9 @@ export default defineComponent({
     const toggleColumnFixed = (index: number, side: 'left' | 'right') => {
       const target = orderTarget.value;
       if (!target || target.kind !== 'table') return;
-      const current = orderRows().find((row) => row.index === index)?.fixed ?? '';
+      // 必须读面板上那份（含访客覆盖），读另一条路径会拿到列自带值，取消不掉
+      const rows = activeListDef.value ? orderListRows() : orderRows();
+      const current = rows.find((row) => row.index === index)?.fixed ?? '';
       props.onTableFixed(target.id, index, current === side ? '' : side);
     };
 
@@ -271,7 +273,13 @@ export default defineComponent({
       const current = orderProps.value;
       if (!target || !def || !current) return [];
       const override = props.propListOverrideOf(target.id, def.key);
-      return listRows(def, current, { order: override?.order, hidden: override?.hidden });
+      // TablePro 也走注册表这条路，固定同样要叠访客覆盖，否则图标状态不动
+      const fixedOverride = def.key === 'table' ? props.tableOverrideOf(target.id)?.fixed : undefined;
+      return listRows(def, current, {
+        order: override?.order,
+        hidden: override?.hidden,
+        ...(fixedOverride ? { fixed: fixedOverride } : {}),
+      });
     };
 
     /** 表格：扁平列 */
@@ -280,7 +288,12 @@ export default defineComponent({
       const current = orderProps.value;
       if (!target || !current || target.kind !== 'table') return [];
       const override = props.tableOverrideOf(target.id);
-      return columnOrderRows(current.columns, { order: override?.order, hidden: override?.hidden });
+      // 固定也走覆盖：访客的固定只落本机，列自带的 fixed 是编辑时写的，两者要叠在一起看
+      return columnOrderRows(current.columns, {
+        order: override?.order,
+        hidden: override?.hidden,
+        fixed: override?.fixed,
+      });
     };
 
     const statusText = computed(() => {

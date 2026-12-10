@@ -227,3 +227,36 @@ describe('标签长度兜底', () => {
     expect(rows[0].typeLabel).toBe('');
   });
 });
+
+describe('listRows 的固定覆盖（TablePro 走注册表这条路）', () => {
+  const def = findOrderableList('TablePro', 'table')!;
+  const props = {
+    columns: [
+      { title: 'A', field: 'a', fixed: 'left' },
+      { title: 'B', field: 'b' },
+      { title: 'C', field: 'c' },
+    ],
+  };
+
+  it('覆盖优先于列自带值', () => {
+    const rows = listRows(def, props, { fixed: { '1': 'left' } });
+    expect(rows.map((row) => row.fixed)).toEqual(['left', 'left', '']);
+  });
+
+  it('覆盖为空串 = 显式取消固定（不能回落列自带 left，否则取消不掉）', () => {
+    const rows = listRows(def, props, { fixed: { '0': '' } });
+    expect(rows[0].fixed).toBe('');
+  });
+
+  it('与 order 同存时仍按原始下标对应', () => {
+    const rows = listRows(def, props, { order: [2, 0, 1], fixed: { '2': 'right' } });
+    expect(rows.map((row) => row.index)).toEqual([2, 0, 1]);
+    expect(rows.map((row) => row.fixed)).toEqual(['right', 'left', '']);
+  });
+
+  it('不支持固定的列表忽略 fixed 覆盖', () => {
+    const cardDef = findOrderableList('DataCard', 'dataCardItems')!;
+    const rows = listRows(cardDef, { dataList: [{ label: 'x' }, { label: 'y' }] }, { fixed: { '0': 'left' } });
+    expect(rows.map((row) => row.fixed)).toEqual(['', '']);
+  });
+});

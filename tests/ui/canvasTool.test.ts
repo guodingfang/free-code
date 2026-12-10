@@ -206,6 +206,23 @@ describe('columnOrderRows', () => {
     expect(rows.map((row) => row.index)).toEqual([2, 0, 1]);
   });
 
+  it('fixed 覆盖优先于列自带值（渲染端固定只落本机，列自身没有这个值）', () => {
+    const rows = columnOrderRows(columns, { fixed: { '1': 'left' } });
+    expect(rows.map((row) => row.fixed)).toEqual(['left', 'left', '']);
+  });
+
+  it('fixed 覆盖为空串 = 显式取消固定，不能回落列自带值', () => {
+    // 列 0 自带 fixed: 'left'，访客点了取消 → 必须显示「未固定」，否则图标无法取消
+    const rows = columnOrderRows(columns, { fixed: { '0': '' } });
+    expect(rows[0].fixed).toBe('');
+  });
+
+  it('fixed 覆盖与 reorder 同时存在时仍按原始下标对应', () => {
+    const rows = columnOrderRows(columns, { order: [2, 0, 1], fixed: { '2': 'right' } });
+    expect(rows.map((row) => row.index)).toEqual([2, 0, 1]);
+    expect(rows.map((row) => row.fixed)).toEqual(['right', 'left', '']);
+  });
+
   it('中间非法项不导致下标左移', () => {
     const rows = columnOrderRows([null, { field: 'b', title: 'B' }]);
     expect(rows).toHaveLength(1);
