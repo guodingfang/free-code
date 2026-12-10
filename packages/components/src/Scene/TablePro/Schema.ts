@@ -66,6 +66,13 @@ export default {
       },
     },
     {
+      type: 'Input',
+      label: '多选结果变量',
+      name: 'selectionVar',
+      props: { placeholder: '如 selectedIds，留空则不往外传' },
+      help: '勾选列（列类型选「多选列」）的结果写到这里，存行 id 数组；动作里用 {{ vars.selectedIds }} 引用。需先在页面变量里建同名变量。',
+    },
+    {
       type: 'Title',
       label: '性能',
       key: 'perfConfig',
@@ -276,6 +283,7 @@ export default {
       // 空单元格占位：留空 = 不显示（与历史行为一致）
       emptyCellText: '',
       rowKey: 'id',
+      selectionVar: '',
       rowHover: false,
       rowAnimation: false,
       loadingSkeleton: false,

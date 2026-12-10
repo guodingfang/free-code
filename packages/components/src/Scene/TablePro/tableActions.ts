@@ -1,0 +1,258 @@
+import { css } from '@emotion/css';
+import type { TableActionButton } from '@free-code/types';
+
+/**
+ * 表格的列级能力：枚举 / 标签 / 操作列，以及表级的多选。
+ *
+ * 编辑器的「列类型」是一颗下拉，但落到配置里分成两份：
+ * - `column.type` 交给 vxe（seq / checkbox / html），这些是 vxe 自己能渲染的；
+ * - `column.renderKind` 是**我们自己的**渲染方式（enum / tag / actions），vxe 不认识。
+ *
+ * 分成两份是为了兼容存量数据：老页面的列已经有 `type: 'seq'`，
+ * 直接把它改成自定义枚举会让它们全部失效。
+ */
+
+/** 我们自己的列渲染方式；`''` = 交给 vxe 按 `type` 处理 */
+export type ColumnRenderKind = '' | 'enum' | 'tag' | 'actions';
+
+/** 操作列的字段名：不取业务字段，避免与数据里的同名列冲突 */
+export const ACTION_COLUMN_FIELD = '__actions__';
+
+/** 操作列插槽名前缀；TablePro 按列序号生成，useColumnSlots 会按 slots.default 转发 */
+export const ACTION_SLOT_PREFIX = 'table-actions-';
+
+export const actionSlotName = (index: number): string => `${ACTION_SLOT_PREFIX}${index}`;
+
+/**
+ * 「列类型」下拉的选项。
+ *
+ * 顺序按使用频次排：默认、序号、操作列、枚举、标签、多选、HTML。
+ * 每一项带 `type` / `renderKind` 两个落库值，UI 只暴露一个选中值。
+ */
+export interface ColumnKindOption {
+  value: string;
+  label: string;
+  /** 落库到 column.type（vxe 原生类型） */
+  type: string;
+  /** 落库到 column.renderKind */
+  renderKind: ColumnRenderKind;
+}
+
+export const COLUMN_KIND_OPTIONS: ColumnKindOption[] = [
+  { value: 'default', label: '默认', type: '', renderKind: '' },
+  { value: 'seq', label: '序号列', type: 'seq', renderKind: '' },
+  { value: 'actions', label: '操作列', type: '', renderKind: 'actions' },
+  { value: 'enum', label: '枚举列', type: '', renderKind: 'enum' },
+  { value: 'tag', label: '标签列', type: '', renderKind: 'tag' },
+  { value: 'checkbox', label: '多选列', type: 'checkbox', renderKind: '' },
+  { value: 'html', label: 'HTML', type: 'html', renderKind: '' },
+];
+
+/** 由列配置反推下拉选中值：先认 renderKind，再认 vxe 原生 type */
+export function readColumnKind(column: any): string {
+  const renderKind = String(column?.renderKind ?? '');
+  const byRender = COLUMN_KIND_OPTIONS.find((option) => option.renderKind && option.renderKind === renderKind);
+  if (byRender) return byRender.value;
+  const type = String(column?.type ?? '');
+  const byType = COLUMN_KIND_OPTIONS.find((option) => !option.renderKind && option.type === type);
+  return byType ? byType.value : 'default';
+}
+
+/** 下拉值 → 落库字段；未知值回落默认，避免手改 JSON 后列渲染不出来 */
+export function writeColumnKind(value: string): Pick<ColumnKindOption, 'type' | 'renderKind'> {
+  const hit = COLUMN_KIND_OPTIONS.find((option) => option.value === value);
+  return hit ? { type: hit.type, renderKind: hit.renderKind } : { type: '', renderKind: '' };
+}
+
+/* ───────────────────────── 操作列 ───────────────────────── */
+
+/** 空按钮列表等于「没配」，不生成操作列（否则表格右侧会多出一块空白） */
+export function readActionButtons(column: any): TableActionButton[] {
+  const buttons = column?.actionButtons;
+  if (!Array.isArray(buttons)) return [];
+  return buttons.filter((button) => button && typeof button === 'object' && String(button.label ?? '').trim());
+}
+
+/** 操作列：显式选了「操作列」或有按钮，都算（后者兼容只配按钮没改类型的老数据） */
+export function isActionColumn(column: any): boolean {
+  if (readColumnKind(column) === 'actions') return true;
+  return readActionButtons(column).length > 0;
+}
+
+const BUTTON_CHAR_WIDTH = 14;
+const BUTTON_PADDING = 16;
+const BUTTON_GAP = 8;
+const COLUMN_PADDING = 24;
+const MIN_ACTION_WIDTH = 72;
+
+/** 中文按 1 个字宽、西文按 0.6 估，避免「删除」与「Download」宽度差太多 */
+function textWidth(label: string): number {
+  let width = 0;
+  for (const char of label) {
+    width += /[\u4e00-\u9fa5]/.test(char) ? BUTTON_CHAR_WIDTH : BUTTON_CHAR_WIDTH * 0.6;
+  }
+  return width;
+}
+
+/**
+ * 操作列宽度估算。vxe 的列宽是固定像素，不给宽就按最长单元格反复测量、加载时跳动。
+ * 按钮一个都还没配时给一个最小宽度，否则列会塌成 0。
+ */
+export function estimateActionColumnWidth(buttons: TableActionButton[]): number {
+  if (!buttons.length) return MIN_ACTION_WIDTH;
+  const buttonsWidth = buttons.reduce((total, button) => {
+    // link / text 按钮没有左右内边距，只留文字与间距
+    const padding = button.link ? 0 : BUTTON_PADDING * 2;
+    return total + textWidth(String(button.label ?? '')) + padding;
+  }, 0);
+  return Math.max(MIN_ACTION_WIDTH, Math.ceil(buttonsWidth + BUTTON_GAP * (buttons.length - 1) + COLUMN_PADDING));
+}
+
+/* ───────────────────────── 枚举 / 标签列 ───────────────────────── */
+
+export interface EnumOption {
+  value: number | string;
+  label: string;
+  /** 标签列的文字色（如 #67c23a），留空用默认色；枚举列忽略 */
+  color?: string;
+}
+
+/** 映射归一：非数组、缺 value 的项丢掉，避免渲染出空标签 */
+export function readEnumOptions(column: any): EnumOption[] {
+  const options = column?.enumOptions ?? column?.dict;
+  if (!Array.isArray(options)) return [];
+  return options.filter(
+    (option: any) => option && typeof option === 'object' && option.value !== undefined && option.value !== null,
+  );
+}
+
+/** 枚举/标签列：选了类型且有映射才算（映射为空时不格式化，值原样显示） */
+export function isEnumColumn(column: any): boolean {
+  const kind = readColumnKind(column);
+  if (kind !== 'enum' && kind !== 'tag') return false;
+  return readEnumOptions(column).length > 0;
+}
+
+export function isTagColumn(column: any): boolean {
+  return readColumnKind(column) === 'tag' && readEnumOptions(column).length > 0;
+}
+
+/** 枚举值 → 展示文案；未命中返回 undefined（交给渲染回落原始值，不会变空白） */
+export function resolveEnumLabel(column: any, value: unknown): string | undefined {
+  const hit = readEnumOptions(column).find((option) => String(option.value) === String(value));
+  return hit ? String(hit.label ?? '') : undefined;
+}
+
+/* ───────────────────────── 多选列 ───────────────────────── */
+
+export const SELECTION_COLUMN_FIELD = '__selection__';
+
+/** 多选列：只在勾选列上标记，宽度不够时勾选框会被压扁 */
+export const SELECTION_COLUMN_WIDTH = 48;
+
+/** 勾选结果写到哪个页面变量；留空表示只显示勾选、不往外传 */
+export function readSelectionVar(tableProps: Record<string, any> | null | undefined): string {
+  const value = tableProps?.selectionVar;
+  return typeof value === 'string' ? value.trim() : '';
+}
+
+/** 取出勾选行的 id：优先用 rowKey 配置的字段，缺省 id；缺失时回落整行，避免写出一堆 undefined */
+export function pickSelectedIds(rows: any[], rowKey: string): any[] {
+  const key = rowKey || 'id';
+  return (Array.isArray(rows) ? rows : [])
+    .map((row) => {
+      if (row == null) return undefined;
+      const value = row[key];
+      return value === undefined ? row : value;
+    })
+    .filter((value) => value !== undefined);
+}
+
+/** 表格里有勾选列才需要订阅勾选事件 */
+export function hasSelectionColumn(columns: any[]): boolean {
+  return (Array.isArray(columns) ? columns : []).some((column) => column?.type === 'checkbox');
+}
+
+/* ───────────────────────── 列投影 ───────────────────────── */
+
+/** 标签列的样式：只给前景色，底色用同色 12% 透明，深浅主题都能压住 */
+export const tagCellClass = css({
+  display: 'inline-flex',
+  alignItems: 'center',
+  height: '20px',
+  padding: '0 8px',
+  borderRadius: '4px',
+  fontSize: '12px',
+  lineHeight: '20px',
+});
+
+/**
+ * 把列配置转成 vxe 列定义。
+ *
+ * - 编号列 / 多选列 / HTML：原样交给 vxe，只补默认宽度与对齐
+ * - 枚举列 / 标签列：转成 `type: 'html'` + formatter（与插件既有的枚举实现同一路数）
+ * - 操作列：补 field / slots / 默认宽度与右固定
+ */
+export function resolveColumnCapabilities<T extends Record<string, any>>(
+  columns: T[],
+  options: { defaultActionFixed?: 'left' | 'right' } = {},
+): T[] {
+  const defaultActionFixed = options.defaultActionFixed ?? 'right';
+  return columns.map((column, index) => {
+    const next: any = { ...column };
+
+    if (column.type === 'checkbox') {
+      next.width = next.width || SELECTION_COLUMN_WIDTH;
+      next.align = next.align || 'center';
+      next.fixed = next.fixed === '' ? undefined : (next.fixed ?? 'left');
+    }
+
+    if (isEnumColumn(column)) {
+      const optionsList = readEnumOptions(column);
+      const isTag = isTagColumn(column);
+      next.type = 'html';
+      next.dict = optionsList;
+      next.formatter = ({ cellValue }: { cellValue: unknown }) => {
+        const hit = optionsList.find((option) => String(option.value) === String(cellValue));
+        // 未命中显示原值（显示空了会让人以为数据丢了），但这一列是 type='html'，
+        // 接口数据必须转义，否则值里的标签会被当成 DOM 解析
+        if (!hit) return cellValue === undefined || cellValue === null ? '' : escapeHtml(String(cellValue));
+        const text = String(hit.label ?? '');
+        if (!isTag || !hit.color) return `<span>${escapeHtml(text)}</span>`;
+        return `<span style="display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:4px;font-size:12px;color:${escapeHtml(hit.color)};background:color-mix(in srgb, ${escapeHtml(hit.color)} 12%, transparent)">${escapeHtml(text)}</span>`;
+      };
+    }
+
+    if (!isActionColumn(column)) return next;
+
+    return {
+      ...next,
+      field: ACTION_COLUMN_FIELD,
+      // 操作列不参与 vxe 的类型渲染（seq / checkbox / html 会被底层接管）
+      type: undefined,
+      sortable: false,
+      slots: { ...(next.slots ?? {}), default: actionSlotName(index) },
+      width: next.width || estimateActionColumnWidth(readActionButtons(column)),
+      fixed: next.fixed === '' ? undefined : (next.fixed ?? defaultActionFixed),
+    } as T;
+  });
+}
+
+/** formatter 输出的是 HTML，值来自页面配置 / 接口数据，必须转义 */
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+/** 操作列按钮组：横向排列，行高内不换行；按钮间距交给 gap，压掉 EP 的相邻 margin */
+export const actionCellClass = css({
+  display: 'inline-flex',
+  alignItems: 'center',
+  flexWrap: 'nowrap',
+  gap: '2px',
+  '& .el-button + .el-button': { marginLeft: 0 },
+});

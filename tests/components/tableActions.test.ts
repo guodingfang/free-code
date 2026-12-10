@@ -1,0 +1,207 @@
+import { describe, expect, it } from 'vitest';
+import {
+  COLUMN_KIND_OPTIONS,
+  hasSelectionColumn,
+  isActionColumn,
+  isEnumColumn,
+  isTagColumn,
+  pickSelectedIds,
+  readActionButtons,
+  readColumnKind,
+  readEnumOptions,
+  readSelectionVar,
+  resolveColumnCapabilities,
+  resolveEnumLabel,
+  writeColumnKind,
+} from '../../packages/components/src/Scene/TablePro/tableActions';
+
+/**
+ * TablePro 的列类型：默认 / 序号 / 操作列 / 枚举 / 标签 / 多选 / HTML。
+ *
+ * 编辑器的「类型」是一颗下拉，落库分成 `column.type`（给 vxe）与 `column.renderKind`
+ * （我们自己的渲染），这里钉住两者的映射与渲染行为。
+ */
+
+type Column = Record<string, any>;
+
+const buttons = [
+  { label: '编辑', type: 'primary', link: true, actions: [] },
+  { label: '删除', type: 'danger', link: true, actions: [] },
+];
+
+describe('类型下拉 ↔ 落库字段', () => {
+  it('七个选项齐全，value 不重复', () => {
+    expect(COLUMN_KIND_OPTIONS.map((option) => option.label)).toEqual([
+      '默认',
+      '序号列',
+      '操作列',
+      '枚举列',
+      '标签列',
+      '多选列',
+      'HTML',
+    ]);
+    const values = COLUMN_KIND_OPTIONS.map((option) => option.value);
+    expect(new Set(values).size).toBe(values.length);
+  });
+
+  it('下拉值 → 落库字段：vxe 类型走 type，自定义渲染走 renderKind', () => {
+    expect(writeColumnKind('seq')).toEqual({ type: 'seq', renderKind: '' });
+    expect(writeColumnKind('checkbox')).toEqual({ type: 'checkbox', renderKind: '' });
+    expect(writeColumnKind('html')).toEqual({ type: 'html', renderKind: '' });
+    expect(writeColumnKind('actions')).toEqual({ type: '', renderKind: 'actions' });
+    expect(writeColumnKind('enum')).toEqual({ type: '', renderKind: 'enum' });
+    expect(writeColumnKind('tag')).toEqual({ type: '', renderKind: 'tag' });
+    expect(writeColumnKind('default')).toEqual({ type: '', renderKind: '' });
+  });
+
+  it('未知值回落默认（手改 JSON 后列仍能渲染）', () => {
+    expect(writeColumnKind('nope')).toEqual({ type: '', renderKind: '' });
+  });
+
+  it('反推下拉值：老数据只有 type 也能认出来', () => {
+    expect(readColumnKind({ type: 'seq' })).toBe('seq');
+    expect(readColumnKind({ type: 'checkbox' })).toBe('checkbox');
+    expect(readColumnKind({ renderKind: 'tag' })).toBe('tag');
+    expect(readColumnKind({})).toBe('default');
+  });
+
+  it('renderKind 优先于 type（两个字段同时有值时以自定义渲染为准）', () => {
+    expect(readColumnKind({ type: 'html', renderKind: 'enum' })).toBe('enum');
+  });
+});
+
+describe('操作列', () => {
+  it('选了操作列类型、或只配了按钮，都算操作列', () => {
+    expect(isActionColumn({ renderKind: 'actions' })).toBe(true);
+    expect(isActionColumn({ actionButtons: buttons })).toBe(true);
+    expect(isActionColumn({ type: 'seq' })).toBe(false);
+  });
+
+  it('缺 label 的按钮被丢弃', () => {
+    expect(readActionButtons({ actionButtons: [{ label: '  ' }, { label: '编辑' }] })).toHaveLength(1);
+    expect(readActionButtons({ actionButtons: 'nope' })).toEqual([]);
+  });
+
+  it('投影时补 field / slots / 右固定，且不吃 vxe 的 type', () => {
+    const [, action] = resolveColumnCapabilities<Column>([
+      { field: 'name', title: '名称' },
+      { title: '操作', renderKind: 'actions', type: 'html', actionButtons: buttons },
+    ]);
+    expect(action.field).toBe('__actions__');
+    expect(action.type).toBeUndefined();
+    expect(action.slots.default).toBe('table-actions-1');
+    expect(action.fixed).toBe('right');
+    expect(action.width).toBeGreaterThan(0);
+  });
+
+  it('一个按钮都没配时也给最小宽度，列不会塌成 0', () => {
+    const [, action] = resolveColumnCapabilities<Column>([
+      { field: 'name' },
+      { title: '操作', renderKind: 'actions' },
+    ]);
+    expect(action.width).toBeGreaterThan(0);
+  });
+
+  it('fixed 为空串表示不固定，不回落到 right', () => {
+    const [, action] = resolveColumnCapabilities<Column>([{ field: 'a' }, { title: '操作', renderKind: 'actions', fixed: '' }]);
+    expect(action.fixed).toBeUndefined();
+  });
+});
+
+describe('枚举列 / 标签列', () => {
+  const enumColumn = {
+    field: 'status',
+    renderKind: 'enum',
+    enumOptions: [
+      { value: 1, label: '已生效' },
+      { value: 0, label: '未生效' },
+    ],
+  };
+
+  it('选了枚举且配了映射才算', () => {
+    expect(isEnumColumn(enumColumn)).toBe(true);
+    expect(isEnumColumn({ renderKind: 'enum', enumOptions: [] })).toBe(false);
+    expect(isEnumColumn({ renderKind: 'enum' })).toBe(false);
+  });
+
+  it('值 → 文案；数字与字符串按同一值比对', () => {
+    expect(resolveEnumLabel(enumColumn, 1)).toBe('已生效');
+    expect(resolveEnumLabel(enumColumn, '1')).toBe('已生效');
+  });
+
+  it('未命中返回 undefined（渲染时回落原始值，不会变空白）', () => {
+    expect(resolveEnumLabel(enumColumn, 99)).toBeUndefined();
+  });
+
+  it('兼容插件既有的 dict 字段名', () => {
+    expect(readEnumOptions({ dict: [{ value: 1, label: 'A' }] })).toHaveLength(1);
+  });
+
+  it('缺 value 的项被丢弃', () => {
+    expect(readEnumOptions({ enumOptions: [{ label: '无值' }, { value: 2, label: '有值' }] })).toHaveLength(1);
+  });
+
+  it('投影：枚举/标签都转 html + formatter，标签带颜色', () => {
+    const [projected] = resolveColumnCapabilities<Column>([enumColumn]);
+    expect(projected.type).toBe('html');
+    expect(typeof projected.formatter).toBe('function');
+    expect(projected.formatter({ cellValue: 1 })).toContain('已生效');
+  });
+
+  it('标签列带 color 时输出带颜色的 span', () => {
+    const [projected] = resolveColumnCapabilities<Column>([
+      { field: 's', renderKind: 'tag', enumOptions: [{ value: 1, label: '成功', color: '#67c23a' }] },
+    ]);
+    const html = projected.formatter({ cellValue: 1 });
+    expect(html).toContain('#67c23a');
+    expect(html).toContain('成功');
+  });
+
+  it('未命中的值原样输出，且做 HTML 转义（接口数据不能直接拼进 DOM）', () => {
+    const [projected] = resolveColumnCapabilities<Column>([enumColumn]);
+    expect(projected.formatter({ cellValue: '<img src=x>' })).toBe('&lt;img src=x&gt;');
+  });
+
+  it('isTagColumn 只对标签类型成立', () => {
+    expect(isTagColumn({ renderKind: 'tag', enumOptions: [{ value: 1, label: 'A' }] })).toBe(true);
+    expect(isTagColumn(enumColumn)).toBe(false);
+  });
+});
+
+describe('多选列', () => {
+  it('按列类型识别，不需要表级开关', () => {
+    expect(hasSelectionColumn([{ field: 'a' }, { type: 'checkbox' }])).toBe(true);
+    expect(hasSelectionColumn([{ field: 'a' }])).toBe(false);
+    expect(hasSelectionColumn(null as any)).toBe(false);
+  });
+
+  it('投影：勾选列补默认宽度 / 居中 / 左固定', () => {
+    const [, projected] = resolveColumnCapabilities<Column>([{ field: 'a' }, { type: 'checkbox', title: '选择' }]);
+    expect(projected.width).toBe(48);
+    expect(projected.align).toBe('center');
+    expect(projected.fixed).toBe('left');
+  });
+
+  it('结果变量名去空白；空串表示不往外传', () => {
+    expect(readSelectionVar({ selectionVar: ' selectedIds ' })).toBe('selectedIds');
+    expect(readSelectionVar({ selectionVar: '   ' })).toBe('');
+    expect(readSelectionVar({})).toBe('');
+  });
+
+  it('按 rowKey 取 id；行缺该字段时回落整行', () => {
+    expect(pickSelectedIds([{ id: 'a' }, { id: 'b' }], 'id')).toEqual(['a', 'b']);
+    expect(pickSelectedIds([{ contractId: 7 }], 'contractId')).toEqual([7]);
+    expect(pickSelectedIds([{ name: 'x' }], 'id')).toEqual([{ name: 'x' }]);
+  });
+
+  it('非数组输入不抛错', () => {
+    expect(pickSelectedIds(null as any, 'id')).toEqual([]);
+  });
+});
+
+describe('不配任何类型时行为不变', () => {
+  it('默认列不引入 slots / formatter', () => {
+    const [projected] = resolveColumnCapabilities<Column>([{ field: 'name', title: '名称' }]);
+    expect(projected).toEqual({ field: 'name', title: '名称' });
+  });
+});

@@ -34,3 +34,20 @@ export { componentCatalog } from './catalog';
 export type { ComponentCatalogGroup, ComponentCatalogItem } from './catalog';
 
 export { default as PageConfig } from './Page/Schema';
+
+// 表格列能力的纯函数：编辑器列面板与 TablePro 共用同一份「类型 → 落库字段」映射，
+// 两边各写一份必然分叉（编辑器存的 type 与运行期认的值对不上）
+export {
+  COLUMN_KIND_OPTIONS,
+  readColumnKind,
+  writeColumnKind,
+  isActionColumn,
+  isEnumColumn,
+  isTagColumn,
+  readActionButtons,
+  readEnumOptions,
+  readSelectionVar,
+  pickSelectedIds,
+  hasSelectionColumn,
+} from './Scene/TablePro/tableActions';
+export type { ColumnKindOption, ColumnRenderKind, EnumOption } from './Scene/TablePro/tableActions';

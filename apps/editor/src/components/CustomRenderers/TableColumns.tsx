@@ -21,8 +21,13 @@ import { buildStructureContext, parseStructureDraft } from '@free-code/ai/drafts
 import type { StructureDraft } from '@free-code/ai/drafts';
 import { STRUCTURE_SCENE } from '@free-code/ai/scenes';
 import StructureScriptField from './StructureScriptField';
+import EnumOptionList from './EnumOptionList';
+import { COLUMN_KIND_OPTIONS, readColumnKind, writeColumnKind } from '@free-code/components/core';
+import TableActionButtons from './TableActionButtons';
 
 const FormItemStyle = 'pl-4 pr-4 mb-2!';
+
+const hintClass = 'mt-1 text-[11px] leading-4 text-foreground-disabled';
 
 const DragHandleStyle =
   'cursor-grab mr-2 text-foreground-secondary text-[14px] select-none shrink-0 active:cursor-grabbing';
@@ -37,6 +42,9 @@ const createColumn = () => ({
   visible: true,
   fixed: '',
   type: '',
+  enum: false,
+  enumOptions: [],
+  actionButtons: [],
 });
 
 const headerLabel = (column: any, index: number) => {
@@ -170,14 +178,55 @@ const DraggableColumn = defineComponent({
                 </ElFormItem>
                 <ElFormItem class={FormItemStyle} label="类型">
                   <ElSelect
-                    modelValue={props.column.type || ''}
-                    onUpdate:modelValue={(value: string) => props.onUpdate(props.index, 'type', value)}
+                    modelValue={readColumnKind(props.column)}
+                    onUpdate:modelValue={(value: string) => {
+                      // 一个下拉落到两个字段：type 给 vxe，renderKind 给我们自己的渲染
+                      const kind = writeColumnKind(value);
+                      props.onUpdate(props.index, 'type', kind.type);
+                      props.onUpdate(props.index, 'renderKind', kind.renderKind);
+                    }}
                   >
-                    <ElOption label="默认" value="" />
-                    <ElOption label="序号" value="seq" />
-                    <ElOption label="HTML" value="html" />
+                    {COLUMN_KIND_OPTIONS.map((option) => (
+                      <ElOption key={option.value} label={option.label} value={option.value} />
+                    ))}
                   </ElSelect>
                 </ElFormItem>
+
+                {/* 按类型显示对应配置：不选的类型不出现，避免每列挂一堆用不上的字段 */}
+                {readColumnKind(props.column) === 'enum' || readColumnKind(props.column) === 'tag' ? (
+                  <ElFormItem class={FormItemStyle} label="值映射">
+                    <div class="w-full">
+                      <EnumOptionList
+                        withColor={readColumnKind(props.column) === 'tag'}
+                        modelValue={props.column.enumOptions || []}
+                        onUpdate:modelValue={(value: any[]) => props.onUpdate(props.index, 'enumOptions', value)}
+                      />
+                      <div class={hintClass}>
+                        {readColumnKind(props.column) === 'tag'
+                          ? '原始值 → 文案 + 颜色；未命中的值原样显示。'
+                          : '原始值 → 展示文案；未命中的值原样显示。'}
+                      </div>
+                    </div>
+                  </ElFormItem>
+                ) : null}
+
+                {readColumnKind(props.column) === 'actions' ? (
+                  <ElFormItem class={FormItemStyle} label="操作按钮">
+                    <div class="w-full">
+                      <TableActionButtons
+                        modelValue={props.column.actionButtons || []}
+                        onUpdate:modelValue={(value: any[]) => props.onUpdate(props.index, 'actionButtons', value)}
+                      />
+                      <div class={hintClass}>字段名 / 对齐 / 列类型对操作列不再生效。</div>
+                    </div>
+                  </ElFormItem>
+                ) : null}
+
+                {readColumnKind(props.column) === 'checkbox' ? (
+                  <ElFormItem class={FormItemStyle} label="多选说明">
+                    <div class={hintClass}>勾选结果写入「属性 → 多选结果变量」配置的页面变量（存行 id 数组）。</div>
+                  </ElFormItem>
+                ) : null}
               </div>
             </div>
           ),

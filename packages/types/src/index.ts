@@ -200,6 +200,37 @@ export interface EventType<T = Action> {
   actions: T[];
 }
 
+/**
+ * 表格操作列的单个按钮。
+ *
+ * 只描述「这一行上的这一列」要做什么，动作复用事件系统的 `Action`：
+ * 调接口 / 刷新 / 提示 / 改变量，能力与组件事件一致，不额外发明动作类型。
+ */
+export interface TableActionButton {
+  /** 按钮文字，如「编辑」「删除」 */
+  label: string;
+  /** 按钮样式，透传 ElButton 的 type（primary / danger / success / warning / info）；空 = 默认 */
+  type?: string;
+  /** 是否无底文字按钮（对应 ElButton 的 link），shaanxi 的「编辑 / 下载 / 删除」多是这种 */
+  link?: boolean;
+  /** 二次确认文案；留空不确认 */
+  confirmText?: string;
+  /**
+   * 行级禁用条件表达式，运行期按 `{{ $event.row.x }}` 求值；留空恒可用。
+   * 求值失败按「可用」处理，避免表达式写错把操作整列锁死。
+   */
+  disabledWhen?: string;
+  /** 按顺序执行的动作 */
+  actions: Action[];
+}
+
+/**
+ * 操作列标记：`column.actionButtons` 有值即视为操作列。
+ *
+ * 不复用 `column.type`：后者是 vxe 原生列类型（seq / checkbox / expand / html），
+ * 两者语义不同，混用会互相覆盖。
+ */
+
 export interface ActionNode<T> {
   action: T;
   next: (ActionNode<T> & { success: ActionNode<T>; fail: ActionNode<T> }) | null;

@@ -18,6 +18,8 @@ export default defineComponent({
     rowAnimation: { type: Boolean, default: false },
     loadingSkeleton: { type: Boolean, default: false },
     error: { type: [Object, String], default: null },
+    /** vxe 事件（如勾选 checkbox-change）；TableGrid 会原样展开到 VxeGrid 上 */
+    gridEvents: { type: Object as () => Record<string, any>, default: () => ({}) },
   },
   setup(props, { slots }) {
     const layout = useGridLayout();
@@ -41,6 +43,7 @@ export default defineComponent({
               rowAnimation: props.rowAnimation,
               loadingSkeleton: props.loadingSkeleton,
               error: props.error,
+              gridEvents: props.gridEvents,
             })}
           </div>
 

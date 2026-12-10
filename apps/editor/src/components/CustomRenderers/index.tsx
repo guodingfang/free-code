@@ -12,6 +12,7 @@ import FieldNameSelect from './FieldNameSelect';
 import DataCardItems from './DataCardItems';
 import OptionsEditor from './OptionsEditor';
 import RowsEditor from './RowsEditor';
+import TableActionButtons from './TableActionButtons';
 
 /** 自定义渲染器：第二个参数是当前 schema item，需要按属性名读写的控件（如 FieldNameSelect）会用到 */
 export const customRenderers: Record<string, (formData: any, item: SchemaType) => VNode> = {
@@ -35,4 +36,10 @@ export const customRenderers: Record<string, (formData: any, item: SchemaType) =
   DataCardItems: (formData: any) => <DataCardItems formData={formData} />,
   OptionsEditor: (formData: any, item: SchemaType) => <OptionsEditor formData={formData} item={item} />,
   RowsEditor: (formData: any, item: SchemaType) => <RowsEditor formData={formData} item={item} />,
+  TableActionButtons: (formData: any) => (
+    <TableActionButtons
+      modelValue={formData.actionButtons}
+      onUpdate:modelValue={(value: any) => (formData.actionButtons = value)}
+    />
+  ),
 };
