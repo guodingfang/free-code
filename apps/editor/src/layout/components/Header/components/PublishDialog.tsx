@@ -21,18 +21,24 @@ import type { PublishEnvPointer } from '../usePageActions';
 
 type VersionMode = PageVersionBump | 'custom';
 
+/** 环境卡：把「当前部署 + 发布到」合成一份信息，省掉一次心算 */
+const envCardClass = 'relative block cursor-pointer';
 const envCardBodyClass =
-  'flex h-full min-h-[64px] flex-col justify-center gap-1 rounded-base border border-border-light bg-background-subtle/40 px-3 py-2.5 transition-colors peer-checked:border-primary peer-checked:bg-primary/10 peer-focus-visible:ring-2 peer-focus-visible:ring-primary/40';
+  'flex h-full flex-col gap-1 rounded-base border border-border-light bg-background-subtle/40 px-3 py-2.5 transition-colors peer-checked:border-primary peer-checked:bg-primary/10 peer-focus-visible:ring-2 peer-focus-visible:ring-primary/40';
 
 /**
- * 发布 = 生成新版本并把一个环境指针指过去；服务端不会同步其它环境，弹窗要写清楚。
+ * 发布弹窗：发布 = 生成新版本并把**一个**环境指针指过去，所以这里必须先选目标环境。
+ * 服务端 `publish(env=x)` 不会同步其它环境，弹窗要把「其它环境保持当前版本」写清楚。
  * 版本号按语义化规范走：修复升末位、功能升中间位、不兼容升首位，也允许手填（含回退）。
+ *
+ * 版式与 admin 的发布弹窗保持一致（两边是同一个流程，样式分叉会让人以为行为也不同）；
+ * 分段按钮的标记与 admin 的 `Segment` inline 一致，只是编辑器侧不引 admin 的组件。
  */
 export default defineComponent({
   name: 'EditorPublishDialog',
   props: {
     modelValue: { type: Boolean, default: false },
-    /** 最近一次发布的版本号，用于推荐下一版；发布后以服务端返回为准 */
+    /** 最近一次发布的版本号，用于推荐下一版；发布后以服务端返回为准（编辑器侧可能是 null） */
     version: { type: [Number, String] as PropType<PageVersionValue | null>, default: null },
     envPointers: { type: Array as PropType<PublishEnvPointer[]>, default: () => [] },
     loading: { type: Boolean, default: false },
@@ -99,22 +105,22 @@ export default defineComponent({
       <Dialog
         modelValue={props.modelValue}
         title="发布页面"
-        width="600px"
+        width="560px"
         autoHeight
         contentHeight="70vh"
         onUpdate:modelValue={(value: boolean) => emit('update:modelValue', value)}
       >
         {{
           default: () => (
-            <div class="flex flex-col gap-6">
-              <section class="flex flex-col gap-2.5">
+            <div class="flex flex-col gap-5">
+              <section class="flex flex-col gap-2">
                 <span class="text-[13px] font-medium text-foreground-emphasis">发布到</span>
                 <div class="grid grid-cols-3 gap-2" role="radiogroup" aria-label="发布到">
                   {PAGE_ENVS.map((env) => {
                     const current = pointerVersion(env);
                     const active = targetEnv.value === env;
                     return (
-                      <label key={env} class="relative block cursor-pointer">
+                      <label key={env} class={envCardClass}>
                         <input
                           type="radio"
                           class="peer sr-only"
@@ -137,10 +143,13 @@ export default defineComponent({
                     );
                   })}
                 </div>
+                <span class="text-[11px] leading-4 text-foreground-secondary">
+                  只移动所选环境的指针，其它环境保持当前版本。
+                </span>
               </section>
 
-              <section class="flex flex-col gap-2.5">
-                <div class="flex items-baseline justify-between gap-3">
+              <section class="flex flex-col gap-2">
+                <div class="flex items-baseline gap-1.5">
                   <span class="text-[13px] font-medium text-foreground-emphasis">版本号</span>
                   <span class="text-[11px] tabular-nums text-foreground-secondary">当前 {currentVersion.value}</span>
                 </div>
@@ -166,6 +175,7 @@ export default defineComponent({
                         <button
                           key={item.value}
                           type="button"
+                          // 选中态走 data 变体：同属性 utility 的胜负由生成顺序决定，不能只叠 class
                           data-active={active}
                           class={cn(
                             'inline-flex cursor-pointer items-center gap-1 whitespace-nowrap rounded-[7px] border-0 bg-transparent px-3 py-1 font-[inherit] text-[12px] leading-5',
@@ -196,7 +206,7 @@ export default defineComponent({
                 </span>
               </section>
 
-              <div class="flex flex-col gap-1.5 rounded-lg bg-background-subtle px-3.5 py-3 text-xs leading-5 text-foreground-secondary">
+              <div class="flex flex-col gap-1 rounded-lg bg-background-subtle px-3.5 py-3 text-xs leading-5 text-foreground-secondary">
                 {rolledBack.value ? (
                   <span class="text-warning">
                     {`低于当前 ${currentVersion.value}，版本历史里会出现重复版本号，确认是有意回退再继续。`}
@@ -207,8 +217,7 @@ export default defineComponent({
                     ? '生产环境匿名可访问，发布后访客会立即看到新内容。'
                     : `${targetEnvLabel.value}环境需要登录后才能预览，不会影响生产环境。`}
                 </span>
-                <span>只移动所选环境的指针，其它环境保持当前版本。</span>
-                <span>画布上还没保存的改动不会进入快照，需要先保存再发布。</span>
+                <span>未保存的画布改动不会进入快照，需要先保存再发布。</span>
               </div>
             </div>
           ),
