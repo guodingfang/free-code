@@ -10,12 +10,7 @@ export default defineComponent({
   },
   setup(props) {
     return () => (
-      <button
-        type="button"
-        class={[toolBtnClass, 'code-editor-tool']}
-        title="格式化文档（Shift+Alt+F）"
-        onClick={() => props.onFormat()}
-      >
+      <button type="button" class={toolBtnClass} title="格式化文档（Shift+Alt+F）" onClick={() => props.onFormat()}>
         <AlignLeft size={14} />
       </button>
     );

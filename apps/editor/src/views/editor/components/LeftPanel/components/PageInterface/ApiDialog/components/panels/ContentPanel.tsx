@@ -23,15 +23,15 @@ export default defineComponent({
               labelWidth="120px"
               v-slots={{
                 data: () => (
-                  <LazyCodeEditor class="w-full" height="120px" v-model={api.form.data} readOnly={api.readonly} />
+                  <LazyCodeEditor class="w-full" height="180px" v-model={api.form.data} readOnly={api.readonly} />
                 ),
                 expression: () => (
-                  <LazyCodeEditor class="w-full" height="120px" v-model={api.form.expression} readOnly={api.readonly} />
+                  <LazyCodeEditor class="w-full" height="180px" v-model={api.form.expression} readOnly={api.readonly} />
                 ),
                 sql: () => (
                   <LazyCodeEditor
                     class="w-full"
-                    height="120px"
+                    height="180px"
                     language="sql"
                     v-model={api.form.sql}
                     readOnly={api.readonly}

@@ -46,7 +46,7 @@ export default defineComponent({
     },
   },
   emits: ['update:modelValue'],
-  setup: (props, { emit, expose }) => {
+  setup: (props, { emit, expose, slots }) => {
     const editorContainer = ref<HTMLElement>();
     const dialogRef = ref<{ openDialog: () => void }>();
     // 用共享的 isDark 而非 useDark()：后者只在初始化时读 localStorage，同标签页切换主题不触发 storage 事件。
@@ -77,8 +77,10 @@ export default defineComponent({
 
     return () => (
       <div ref={editorContainer} class={[wrapClass, editorSizeClass(props.width, props.height)]}>
-        {props.expandable || (!props.readOnly && props.showFormat) ? (
-          <div class={toolbarClass}>
+        {/* 宿主可通过 toolbar 插槽追加自己的悬浮按钮（如变量弹框的日期工具箱）；有插槽时也要渲染工具条 */}
+        {props.expandable || (!props.readOnly && props.showFormat) || slots.toolbar ? (
+          <div class={[toolbarClass, 'code-editor-toolbar'].join(' ')}>
+            {slots.toolbar?.()}
             {props.readOnly || !props.showFormat ? null : <FormatButton onFormat={handleFormat} />}
             {props.expandable ? <ExpandButton onOpen={openDialog} /> : null}
           </div>
@@ -86,7 +88,8 @@ export default defineComponent({
         {props.expandable ? (
           <CodeEditorDialog
             ref={dialogRef}
-            height="60vh"
+            height="70vh"
+            contentHeight="74vh"
             title={props.title}
             value={props.modelValue}
             language={props.language}

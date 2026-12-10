@@ -74,10 +74,10 @@ export default defineComponent({
                 labelWidth="120px"
                 v-slots={{
                   params: () => (
-                    <LazyCodeEditor class="w-full" height="120px" v-model={api.form.params} readOnly={api.readonly} />
+                    <LazyCodeEditor class="w-full" height="160px" v-model={api.form.params} readOnly={api.readonly} />
                   ),
                   body: () => (
-                    <LazyCodeEditor class="w-full" height="160px" v-model={api.form.body} readOnly={api.readonly} />
+                    <LazyCodeEditor class="w-full" height="220px" v-model={api.form.body} readOnly={api.readonly} />
                   ),
                 }}
               />

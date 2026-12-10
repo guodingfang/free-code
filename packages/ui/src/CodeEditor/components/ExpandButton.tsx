@@ -10,12 +10,7 @@ export default defineComponent({
   },
   setup(props) {
     return () => (
-      <button
-        type="button"
-        class={[toolBtnClass, 'code-editor-tool']}
-        title="编辑 / 查看"
-        onClick={() => props.onOpen()}
-      >
+      <button type="button" class={toolBtnClass} title="编辑 / 查看" onClick={() => props.onOpen()}>
         <Maximize2 size={14} />
       </button>
     );

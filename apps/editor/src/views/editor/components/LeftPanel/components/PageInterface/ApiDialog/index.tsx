@@ -49,7 +49,7 @@ export default defineComponent({
         modelValue={props.modelValue}
         onUpdate:modelValue={(value: boolean) => emit('update:modelValue', value)}
         title={api.title.value}
-        width="820px"
+        width="min(1080px, 94vw)"
         contentPadding="4px 10px 8px 0"
         // 固定弹窗高度：正文拿到确定高度后，左导航 / 右侧面板才能各自独立滚动
         //（不套 Dialog 自带的外层滚动区，避免整张卡片跟着滚，左导航被带着走）

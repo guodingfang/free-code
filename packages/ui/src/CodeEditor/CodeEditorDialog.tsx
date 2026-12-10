@@ -18,11 +18,15 @@ export default defineComponent({
     },
     width: {
       type: String,
-      default: '60%',
+      default: 'min(1080px, 88vw)',
     },
     height: {
       type: String,
-      default: '420px',
+      default: '70vh',
+    },
+    contentHeight: {
+      type: String,
+      default: '74vh',
     },
     readOnly: {
       type: Boolean,
@@ -51,7 +55,7 @@ export default defineComponent({
           onUpdate:modelValue={(value: boolean) => (visible.value = value)}
           appendToBody
           autoHeight
-          contentHeight="70vh"
+          contentHeight={props.contentHeight}
           contentPadding="4px 10px 8px 0"
         >
           <CodeEditor
