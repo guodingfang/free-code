@@ -195,7 +195,11 @@ export default defineComponent<ComponentType & { componentRef: any }>({
         const slotName = column.slots?.default;
         if (!slotName || !readActionButtons(column).length) return;
         slotsMap[slotName] = (params: any) =>
-          renderActionCell(column, params?.row, params?.$rowIndex ?? params?.rowIndex ?? 0);
+          renderActionCell(
+            column,
+            params?.row ?? params?.record ?? params?.$row ?? {},
+            params?.$rowIndex ?? params?.rowIndex ?? 0,
+          );
       });
       return slotsMap;
     });

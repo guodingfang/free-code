@@ -54,8 +54,35 @@ export function resolveConfig(mapItem: ComponentEntryType | undefined, dataStore
     ...propsWithoutScripts
   } = (config.props || {}) as Record<string, any>;
 
+  /**
+   * 动作定义不能参与组件级表达式求值。
+   *
+   * `setVariable` 的 `value` 写的是 `{{ $event.row.xxx }}`，`$event` 只在动作执行时才有；
+   * 组件渲染阶段求值会得到 undefined，而表达式引擎对「根变量不存在」是**静默返回 undefined**
+   * （不抛错、不回落原值），于是 `value` 被抹掉——表现就是「配了动作、跑起来参数没了」。
+   * 动作由 dispatcher 在执行时求值，这里整块摘出去、原样放回。
+   */
+  const { actionButtons, ...propsWithoutActions } = propsWithoutScripts as Record<string, any>;
+  const columnsWithActions = Array.isArray(propsWithoutActions.columns)
+    ? propsWithoutActions.columns.map((column: any) => {
+        if (!column || !column.actionButtons) return column;
+        const { actionButtons: _kept, ...rest } = column;
+        return rest;
+      })
+    : propsWithoutActions.columns;
+
   // 顺序不可换：表达式 → 绑定解析 → 结构脚本（绑定结果不再二次求值）
-  config.props = resolveExpressions(propsWithoutScripts, baseContext) as any;
+  config.props = resolveExpressions({ ...propsWithoutActions, columns: columnsWithActions }, baseContext) as any;
+
+  // 把动作定义原样贴回（按列顺序对齐；没有 actionButtons 的列不处理）
+  if (Array.isArray(config.props.columns)) {
+    (propsWithoutScripts as any).columns?.forEach((column: any, index: number) => {
+      if (!column?.actionButtons) return;
+      const target = (config.props.columns as any[])[index];
+      if (target) target.actionButtons = column.actionButtons;
+    });
+  }
+  if (actionButtons) (config.props as any).actionButtons = actionButtons;
 
   config.props = resolveBindingsDeep(config.props, baseContext, dictStore);
 
