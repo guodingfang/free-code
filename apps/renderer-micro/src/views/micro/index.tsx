@@ -3,14 +3,9 @@ import { useRoute } from 'vue-router';
 import { RendererRoot } from '@free-code/renderer';
 import { loadPageRuntime, type PageRuntime } from '@free-code/renderer/runtime';
 import { darkTokens, lightTokens } from '@free-code/ui/src/Themes/varConfig';
-import {
-  isMicroAppEnabled,
-  isPreviewEnv,
-  pickStyleSetIdForMode,
-  resolveMicroAppThemeMode,
-  type PageSchema,
-} from '@free-code/types';
+import { isMicroAppEnabled, pickStyleSetIdForMode, resolveMicroAppThemeMode, type PageSchema } from '@free-code/types';
 import { useMicroProps } from '@/composables/useMicroProps';
+import { resolveMicroEnv } from '@/composables/microEnv';
 
 type ViewState =
   | { status: 'loading' }
@@ -40,12 +35,8 @@ export default defineComponent({
     const state = ref<ViewState>({ status: 'loading' });
     let loadId = 0;
 
-    // 与 loadPageRuntime 同一口径：父应用传的 env 优先，其次路由查询
-    const pageEnv = computed(() => {
-      if (isPreviewEnv(micro.env)) return micro.env;
-      if (isPreviewEnv(route.query.env)) return route.query.env;
-      return undefined;
-    });
+    // 只认父应用注册时写的 `props.env`；缺失 / 非法按 dev（见 resolveMicroEnv）
+    const pageEnv = computed(() => resolveMicroEnv(micro.env));
 
     async function load(pageId: string | undefined): Promise<void> {
       const currentLoad = ++loadId;
@@ -80,6 +71,8 @@ export default defineComponent({
       state.value = { status: 'ready', runtime: { ...runtime, page } };
     }
 
+    // 只跟 pageId：props 不是响应式对象，父应用换 env 走 `update()` → 整体重挂（见 main.ts），
+    // 往依赖里塞 pageEnv 是死代码，会让人误以为它能在原地触发。
     watch(
       () => route.params.pageId,
       (routePageId) => {
@@ -120,7 +113,7 @@ export default defineComponent({
           applyThemeToRoot={false}
           effectsEnabled={micro.effectsEnabled !== false}
           pageId={page.pageId || readRoutePageId(route.params.pageId) || micro.pageId}
-          pageEnv={pageEnv.value ?? 'prod'}
+          pageEnv={pageEnv.value}
         />
       );
     };
