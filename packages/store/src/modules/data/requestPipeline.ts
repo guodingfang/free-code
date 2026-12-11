@@ -7,7 +7,7 @@ import type {
   RequestInterceptors,
 } from '@free-code/types';
 import type { PendingRequest } from '../interceptors';
-import { headerText, pageApiClient, resolveExpressions } from '@free-code/utils';
+import { headerText, pageApiClient, readDownloadFilename, resolveExpressions } from '@free-code/utils';
 import { get } from 'lodash-es';
 import { applyBefore } from '../interceptors';
 import { applyModuleEnvUrl, resolveEnvUrl, resolveModuleEnv, resolveRequestModuleId } from './env';
@@ -215,4 +215,26 @@ export async function executeApiRequest(input: ExecuteApiRequestInput): Promise<
   const response = await pageApiClient.request(pendingRequest);
   const raw = response?.data ?? response;
   return { data: parseResult(input.definition, raw), raw };
+}
+
+/**
+ * 导出：同一条请求管线（模块环境头 / 拦截器 / 参数求值全部复用），但按二进制取回。
+ *
+ * **不能带 `apiResult`**：那是按 JSON 信封判成功码的，拿 Blob 去 `get(raw, 'data')` 只会失败；
+ * 二进制接口要么 200 要么错误，交给 axios 状态码判断即可。
+ */
+export async function executeDownloadRequest(
+  input: ExecuteApiRequestInput,
+  fallbackFilename = 'download',
+): Promise<{ blob: Blob; filename: string }> {
+  const pendingRequest = assembleRequest(input);
+  const short = applyBefore(selectInterceptors(input).before, pendingRequest, input.ruleContext);
+  if (short) throw new Error(short.message || '导出被前置拦截器中止');
+  const response = await pageApiClient.request({
+    ...pendingRequest,
+    responseType: 'blob',
+    apiResult: undefined,
+  } as any);
+  const blob = (response?.data ?? response) as Blob;
+  return { blob, filename: readDownloadFilename(response?.headers as any, fallbackFilename) };
 }

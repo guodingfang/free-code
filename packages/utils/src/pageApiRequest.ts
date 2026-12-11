@@ -81,6 +81,42 @@ function reportFailure(text: string, config?: PageApiRequestConfig): Error {
   return new Error(text);
 }
 
+/**
+ * 把二进制响应存成文件（导出）。
+ *
+ * `objectUrl` 必须 revoke：不释放的话每次导出都会把整份文件留在内存里，多导几次页面就卡。
+ * 文件名优先用响应头（后端多数会带 `Content-Disposition` / `filename`）。
+ */
+export function saveBlobAsFile(blob: Blob, filename: string): void {
+  const objectUrl = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = objectUrl;
+  link.download = filename || 'download';
+  link.style.display = 'none';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  // 立刻 revoke 会让部分浏览器来不及取数据，挪到下一轮事件循环
+  setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+}
+
+/**
+ * 从响应头读文件名：后端有的用 `Content-Disposition`，有的直接甩 `filename`
+ * （目标项目的导出接口两种都有）。中文名一般是 `encodeURIComponent` 过的，需要解一次。
+ */
+export function readDownloadFilename(headers: Record<string, any> | undefined, fallback = 'download'): string {
+  if (!headers) return fallback;
+  const disposition = String(headers['content-disposition'] ?? headers['Content-Disposition'] ?? '');
+  const fromDisposition = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposition)?.[1];
+  const raw = fromDisposition || String(headers.filename ?? headers['file-name'] ?? '');
+  if (!raw) return fallback;
+  try {
+    return decodeURI(String(raw));
+  } catch {
+    return String(raw);
+  }
+}
+
 const defaultBaseURL = typeof import.meta !== 'undefined' ? (import.meta as any).env?.VITE_BASE_URL || '/api' : '/api';
 
 /**

@@ -1,5 +1,5 @@
 import { useDataStore, useVariableStore, buildExpressionContext, mergeSpreadArgs } from '@free-code/store';
-import { resolveExpressions } from '@free-code/utils';
+import { resolveExpressions, saveBlobAsFile } from '@free-code/utils';
 import { ElMessage } from 'element-plus';
 import type { Action, EventType } from '@free-code/types';
 
@@ -42,6 +42,26 @@ const executors: Record<string, (payload: any, context: EventContext) => void | 
   // callApi 简写（无参刷新）
   refresh: (payload) => {
     useDataStore().load(payload.apiId);
+  },
+  /**
+   * 导出文件：按接口定义发二进制请求再存盘。
+   *
+   * 文件名优先取响应头，其次动作里配的 `filename`。自检演练时不真的下载（会往磁盘丢文件）。
+   */
+  download: async (payload, context) => {
+    if (context.silent) return;
+    if (!payload?.apiId) {
+      ElMessage.warning('导出动作没有选择数据源');
+      return;
+    }
+    const { args, argModes } = mergeSpreadArgs(payload);
+    const { blob, filename } = await useDataStore().download(
+      payload.apiId,
+      args,
+      argModes,
+      String(payload.filename || '').trim() || undefined,
+    );
+    saveBlobAsFile(blob, String(payload.filename || '').trim() || filename);
   },
   // 消息提示（自检演练时静默）
   message: (payload, context) => {

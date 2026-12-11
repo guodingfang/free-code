@@ -1,5 +1,5 @@
 export { default as pageApiClient } from './pageApiRequest';
-export { configurePageApiBaseURL } from './pageApiRequest';
+export { configurePageApiBaseURL, readDownloadFilename, saveBlobAsFile } from './pageApiRequest';
 export { createPlatformRequestClient, configurePlatformBaseURL } from './platformRequest';
 export type { PlatformRequestClientOptions } from './platformRequest';
 export { API_ERROR_MESSAGES, NON_ENVELOPE_CODE, ApiError, isApiResponse, unwrap, messageOf } from './apiEnvelope';

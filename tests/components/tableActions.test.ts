@@ -297,7 +297,9 @@ describe('类型下拉反推：只配了按钮没写 renderKind 的旧列', () =
   });
 
   it('写了 renderKind 时以它为准，不被按钮覆盖', () => {
-    expect(readColumnKind({ renderKind: 'enum', actionButtons: buttons, enumOptions: [{ value: 1, label: 'A' }] })).toBe('enum');
+    expect(
+      readColumnKind({ renderKind: 'enum', actionButtons: buttons, enumOptions: [{ value: 1, label: 'A' }] }),
+    ).toBe('enum');
   });
 
   it('没有按钮也没有 renderKind 时仍是默认', () => {

@@ -4,6 +4,7 @@ export const ACTION_TYPES = [
   { value: 'message', label: '消息提示' },
   { value: 'resetVariable', label: '重置变量' },
   { value: 'setVariable', label: '设置变量' },
+  { value: 'download', label: '导出文件' },
 ];
 
 export const MSG_TYPES = ['success', 'info', 'error', 'warning'];

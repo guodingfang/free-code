@@ -15,6 +15,7 @@ import { evaluateRequestArgs } from './data/requestArgs';
 import { applyVariableWrites } from './data/variableWrites';
 import {
   executeApiRequest,
+  executeDownloadRequest,
   selectInterceptors,
   type ModuleInterceptors,
   type ModuleEnvs,
@@ -265,6 +266,30 @@ export const useDataStore = defineStore('data', {
         default:
           throw new Error(`未知数据源类型: ${(definition as any).sourceType}`);
       }
+    },
+
+    /**
+     * 导出：按接口定义发一次二进制请求，返回 `{ blob, filename }`。
+     *
+     * 与 `load` 的区别只有两点：不写 `states`（导出不该把表格数据顶掉），
+     * 以及按 Blob 取回。参数合并规则与 `load` 完全一致，动作里只要给覆盖项。
+     */
+    async download(
+      apiId: string,
+      params?: Record<string, any>,
+      argModes?: Record<string, 'query' | 'body'>,
+      fallbackFilename?: string,
+    ): Promise<{ blob: Blob; filename: string }> {
+      const definition = this.definitions[apiId];
+      if (!definition) throw new Error(`未找到数据源: ${apiId}`);
+      if (definition.sourceType !== 'api') throw new Error(`数据源 ${definition.name || apiId} 不是接口，无法导出`);
+      const requestArgs = this.resolveRequestArgs(definition);
+      const mergedParams = requestArgs ? { ...(requestArgs.args || {}), ...(params || {}) } : params;
+      const mergedArgModes = requestArgs ? { ...(requestArgs.argModes || {}), ...(argModes || {}) } : argModes;
+      return executeDownloadRequest(
+        this.requestPipelineInput(definition, mergedParams, mergedArgModes),
+        fallbackFilename,
+      );
     },
 
     /** 收当前 store 状态为管线入参；管线本身是纯函数（requestPipeline.ts） */

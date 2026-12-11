@@ -51,6 +51,7 @@ export function useActionDraft(options: ActionDraftOptions): ActionDraftApi {
     variablePaths: string[];
     variablePath: string;
     variableValue: string;
+    filename: string;
   }>({
     type: 'callApi',
     apiId: '',
@@ -59,6 +60,7 @@ export function useActionDraft(options: ActionDraftOptions): ActionDraftApi {
     variablePaths: [],
     variablePath: '',
     variableValue: '',
+    filename: '',
   });
   const argsRows = ref<ApiArgRow[]>([]);
 
@@ -81,6 +83,7 @@ export function useActionDraft(options: ActionDraftOptions): ActionDraftApi {
         : typeof params.value === 'string'
           ? params.value
           : JSON.stringify(params.value);
+    form.filename = String(params.filename || '');
     argsRows.value = apiArgsToRows(
       { args: params.args, argModes: params.argModes, spreadArgs: params.spreadArgs },
       apiArgDefaultMode(apis.value[params.apiId]?.method),
@@ -105,7 +108,7 @@ export function useActionDraft(options: ActionDraftOptions): ActionDraftApi {
   /** 按动作类型动态生成表单 Schema（args 字段只声明 label，用具名插槽覆盖） */
   const schema = computed<FormSchemaItem[]>(() => {
     const list: FormSchemaItem[] = [{ value: 'type', label: '动作类型', type: 'select', options: ACTION_TYPES }];
-    if (form.type === 'callApi' || form.type === 'refresh') {
+    if (form.type === 'callApi' || form.type === 'refresh' || form.type === 'download') {
       list.push({
         value: 'apiId',
         label: '数据源',
@@ -114,7 +117,17 @@ export function useActionDraft(options: ActionDraftOptions): ActionDraftApi {
         props: { clearable: true },
       });
     }
-    if (form.type === 'callApi') list.push({ value: 'args', label: '请求参数覆盖' });
+    if (form.type === 'callApi' || form.type === 'download') {
+      list.push({ value: 'args', label: '请求参数覆盖' });
+    }
+    if (form.type === 'download') {
+      list.push({
+        value: 'filename',
+        label: '文件名',
+        type: 'input',
+        props: { placeholder: '留空则用响应头里的文件名' },
+      });
+    }
     if (form.type === 'message') {
       list.push(
         {
@@ -197,6 +210,16 @@ export function useActionDraft(options: ActionDraftOptions): ActionDraftApi {
       params = { content: form.content, type: form.msgType || 'success' };
     } else {
       params = { apiId: form.apiId };
+      if (form.type === 'download') {
+        const filename = form.filename.trim();
+        if (filename) params.filename = filename;
+        const overrides = rowsToApiArgs(argsRows.value, apiArgDefaultMode(currentMethod.value));
+        if (hasApiArgs(overrides)) {
+          params.args = overrides.args;
+          params.argModes = overrides.argModes;
+          if (overrides.spreadArgs) params.spreadArgs = overrides.spreadArgs;
+        }
+      }
       if (form.type === 'callApi') {
         // 只存覆盖项：没配就整段不写，运行时由接口级 requestArgs 兜底
         const overrides = rowsToApiArgs(argsRows.value, apiArgDefaultMode(currentMethod.value));

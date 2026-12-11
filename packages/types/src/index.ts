@@ -155,7 +155,7 @@ export interface ApiConfig {
   };
 }
 
-export type ActionType = 'callApi' | 'refresh' | 'message' | 'resetVariable' | 'setVariable';
+export type ActionType = 'callApi' | 'refresh' | 'message' | 'resetVariable' | 'setVariable' | 'download';
 
 /** 按顺序执行；continueOnError 控制异常是否中断 */
 export interface Action {

@@ -48,7 +48,7 @@ export default defineComponent({
                 ))}
               </ElSelect>
             </ElFormItem>
-            {props.config.type === 'callApi' && (
+            {(props.config.type === 'callApi' || props.config.type === 'download') && (
               <ElFormItem label="数据源 ID">
                 <ElInput
                   modelValue={props.config.params?.apiId}
