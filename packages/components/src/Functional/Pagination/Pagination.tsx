@@ -1,4 +1,4 @@
-import { computed, defineComponent } from 'vue';
+import { computed, defineComponent, ref, watch } from 'vue';
 import type { ComponentType } from '@free-code/types';
 import { isPropBinding } from '@free-code/types';
 import { usePageStore, useVariableStore } from '@free-code/store';
@@ -51,6 +51,23 @@ export default defineComponent<
     const pageStore = usePageStore();
     const varStore = useVariableStore();
 
+    /**
+     * 上次有效的总条数。
+     *
+     * 接口重新加载时数据源会被换成 loading 态（`data` 变 undefined），绑 `apis.x.data.total`
+     * 的 total 会瞬间变成 undefined → EP 当成 0 → 把 currentPage 钳回第 1 页，
+     * 于是「点第 2 页又跳回第 1 页」。这里在拿到 undefined 时沿用上一次的值。
+     */
+    const lastTotal = ref<number | undefined>(undefined);
+    watch(
+      () => props.config?.props?.total,
+      (value: unknown) => {
+        const numeric = toNumber(value);
+        if (numeric !== undefined) lastTotal.value = numeric;
+      },
+      { immediate: true },
+    );
+
     // 当前页 / 每页条数变化时写回绑定源；没绑变量才写 config.props，组件不留内部副本。
     const writeBack = (propName: 'currentPage' | 'pageSize', value: number | undefined) => {
       // 解析后的 config 是 cloneDeep 出来的副本，写回它不会留下痕迹；必须写原始 elementsMap 里的配置
@@ -81,7 +98,7 @@ export default defineComponent<
         <div ref={componentRef} style={config?.style} data-id={id} data-type={type}>
           <ElPagination
             {...rest}
-            total={toNumber(total)}
+            total={lastTotal.value}
             // EP 的 change 在 flush: post 合并一次，页码 / 每页条数变化后只触发一次；
             // 改每页条数导致的页码回退也只会带出最终值，不会先发一次旧页码。
             onChange={(currentPage: number, pageSize: number) => props.onChange?.({ currentPage, pageSize })}

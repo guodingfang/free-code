@@ -23,7 +23,13 @@ import type { StructureDraft } from '@free-code/ai/drafts';
 import { STRUCTURE_SCENE } from '@free-code/ai/scenes';
 import StructureScriptField from './StructureScriptField';
 import EnumOptionList from './EnumOptionList';
-import { COLUMN_KIND_OPTIONS, readColumnKind, writeColumnKind } from '@free-code/components/core';
+import {
+  COLUMN_KIND_OPTIONS,
+  formatValuePath,
+  parseValuePath,
+  readColumnKind,
+  writeColumnKind,
+} from '@free-code/components/core';
 import {
   appendChildColumn,
   columnAtPath,
@@ -169,6 +175,15 @@ const DraggableColumn = defineComponent({
                       modelValue={props.column.field}
                       placeholder="field"
                       onUpdate:modelValue={(value: string) => field('field', value)}
+                    />
+                  </ElFormItem>
+                )}
+                {isGroup() ? null : (
+                  <ElFormItem class={FormItemStyle} label="取值路径">
+                    <ElInput
+                      modelValue={formatValuePath(props.column.valuePath)}
+                      placeholder="留空 = 用字段名；如 list.0.v"
+                      onUpdate:modelValue={(value: string) => field('valuePath', parseValuePath(value))}
                     />
                   </ElFormItem>
                 )}

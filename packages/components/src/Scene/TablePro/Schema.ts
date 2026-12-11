@@ -74,6 +74,24 @@ export default {
     },
     {
       type: 'Title',
+      label: '行数据脚本',
+      key: 'rowsScriptConfig',
+    },
+    {
+      type: 'Switch',
+      label: '启用行脚本',
+      name: 'rowsScriptEnabled',
+      help: '关闭时脚本源码保留、不执行。',
+    },
+    {
+      type: 'CodeEditor',
+      label: '脚本',
+      name: 'rowsScript',
+      props: { language: 'javascript', height: 180 },
+      help: '入参 rows（当前行数组）/ apis / vars；返回新数组。用于把接口的嵌套结构拍平成普通字段，列就能用普通 field 取值。',
+    },
+    {
+      type: 'Title',
       label: '前端分页',
       key: 'pagingConfig',
     },
@@ -315,6 +333,8 @@ export default {
       columns: [{ field: 'id', title: 'ID', width: 80, align: 'center', visible: true, sortable: false }],
       columnsScript: '',
       columnsScriptEnabled: true,
+      rowsScript: '',
+      rowsScriptEnabled: true,
       virtualScroll: false,
       virtualScrollThreshold: 100,
       showSlotHeader: false,

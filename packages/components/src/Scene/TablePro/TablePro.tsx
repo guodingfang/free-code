@@ -4,7 +4,7 @@ import { BaseComponent } from '../../Abstract';
 import { VxeGridWrap, TableGrid } from '@free-code/plugins/vxe-grid';
 import { ElButton, ElMessageBox } from 'element-plus';
 import { buildExpressionContext, useDataStore } from '@free-code/store';
-import { resolveExpressions } from '@free-code/utils';
+import { resolveExpressions, runStructureScript } from '@free-code/utils';
 import { runActions } from '../../events/dispatcher';
 import { extractListStrict } from '../shared/apiData';
 import { resolveItemVisible } from '../../Charts/utils';
@@ -36,8 +36,34 @@ export default defineComponent<ComponentType & { componentRef: any }>({
     const tableData = computed(() => {
       const source = tableProps.value.data;
       const dataField = (tableProps.value.dataField || '') as string;
-      return extractListStrict(source, dataField || undefined) ?? [];
+      const rows = extractListStrict(source, dataField || undefined) ?? [];
+      return applyRowsScript(rows);
     });
+
+    /**
+     * 行数据脚本：把接口返回的嵌套结构拍平成普通字段。
+     *
+     * 动态表（结算报表的月结算单）的值放在 `chargeMap["01_xxx"][0]` 这类嵌套里，
+     * 列只能靠 formatter / 取值路径去取，而 vxe 对「脚本重算后的列」不一定重新应用这些钩子。
+     * 先把行拍平成扁平字段，列就退化成普通的 `field` —— 不依赖任何渲染钩子。
+     */
+    const applyRowsScript = (rows: any[]): any[] => {
+      const source = String(tableProps.value.rowsScript ?? '').trim();
+      if (!source || tableProps.value.rowsScriptEnabled === false) return rows;
+      const { value, error } = runStructureScript(source, {
+        vars: variableStore.values,
+        apis: buildExpressionContext(dataStore.states).apis,
+        data: tableProps.value.data,
+        rows: [...rows],
+        base: rows,
+        props: tableProps.value,
+      });
+      if (error) {
+        console.warn('[TablePro] 行数据脚本执行失败，按原始数据渲染', error);
+        return rows;
+      }
+      return Array.isArray(value) ? value : rows;
+    };
 
     /**
      * 前端分页：接口一次返回全量、由「分页」组件切页时用（目标项目的 fx-table 就是这么做的）。
@@ -248,12 +274,32 @@ export default defineComponent<ComponentType & { componentRef: any }>({
       },
     }));
 
+    /**
+     * 列结构签名。
+     *
+     * vxe 只在列定义「看起来变了」时重建；脚本重算出来的列（结构脚本按接口数据生成）
+     * 与上一次的长相相同、只是多带/换了 formatter / 取值路径时，vxe 不会重新应用，
+     * 表现就是「表头更新了、单元格还按旧规则渲染」。签名变化时换 key 强制重建。
+     */
+    const columnsSignature = computed(() => {
+      const parts: string[] = [];
+      const walk = (list: any, depth: number) => {
+        (Array.isArray(list) ? list : []).forEach((column: any) => {
+          parts.push(`${depth}:${column?.field ?? ''}/${column?.title ?? ''}`);
+          if (Array.isArray(column?.children)) walk(column.children, depth + 1);
+        });
+      };
+      walk(rawColumns.value, 0);
+      return parts.join('|');
+    });
+
     const loading = computed(() => tableProps.value.loading || false);
     const tableError = computed(() => props.config?.props?.error ?? null);
 
     return () => (
       <div ref={componentRef} data-id={id} data-type={type} style={props.config?.style}>
         <VxeGridWrap
+          key={columnsSignature.value}
           columns={rawColumns.value}
           data={pagedData.value}
           options={gridOptions.value}

@@ -1,6 +1,7 @@
 import { css } from '@emotion/css';
 import type { TableActionButton } from '@free-code/types';
 import { makeEmptyCellFormatter, needsEmptyCellFormatter } from './emptyCell';
+import { isValuePath, readPathValue } from './pathValue';
 
 /**
  * 表格的列级能力：枚举 / 标签 / 操作列，以及表级的多选。
@@ -291,12 +292,21 @@ export function resolveColumnCapabilities<T extends Record<string, any>>(
       next.fixed = next.fixed === '' ? undefined : (next.fixed ?? 'left');
     }
 
+    /**
+     * 取值路径：动态表（结算报表的月结算单）的列指不到顶层字段，
+     * 值藏在 `chargeMap["01_电量清分(小计)"][0]` 这种嵌套结构里。
+     * 有 path 时统一从 row 里取，后续枚举 / 空值占位都基于取到的值。
+     */
+    const cellPath = isValuePath(column.valuePath) ? column.valuePath : null;
+    const pickValue = (params: any) => (cellPath ? readPathValue(params?.row, cellPath) : params?.cellValue);
+
     if (isEnumColumn(column)) {
       const optionsList = readEnumOptions(column);
       const isTag = isTagColumn(column);
       next.type = 'html';
       next.dict = optionsList;
-      next.formatter = ({ cellValue }: { cellValue: unknown }) => {
+      next.formatter = (params: any) => {
+        const cellValue = pickValue(params);
         const hit = optionsList.find((option) => String(option.value) === String(cellValue));
         // 未命中显示原值（显示空了会让人以为数据丢了），但这一列是 type='html'，
         // 接口数据必须转义，否则值里的标签会被当成 DOM 解析
@@ -312,7 +322,20 @@ export function resolveColumnCapabilities<T extends Record<string, any>>(
       };
     }
 
-    if (!isActionColumn(column)) return next;
+    if (!isActionColumn(column)) {
+      // 普通列配了取值路径：走 formatter 从 row 里取（vxe 的 field 只认顶层属性）。
+      // 已有 formatter（空单元格占位就是）时必须**包一层**而不是跳过 ——
+      // 否则 path 永远不生效，整列显示占位符。
+      if (cellPath) {
+        const inner = next.formatter as ((params: any) => any) | undefined;
+        next.formatter = (params: any) => {
+          const value = pickValue(params);
+          if (inner) return inner({ ...params, cellValue: value });
+          return value === undefined || value === null ? '' : value;
+        };
+      }
+      return next;
+    }
 
     return {
       ...next,
@@ -408,8 +431,13 @@ export function projectColumns(input: ProjectColumnsInput): any[] {
       ...(placeholder && needsEmptyCellFormatter(column, placeholder)
         ? { formatter: makeEmptyCellFormatter(placeholder) }
         : {}),
+      // 列自带 formatter（结构脚本生成的列会给）必须转发并覆盖占位：
+      // 白名单漏了它，脚本里写的取值函数整段失效，列只能显示占位符
+      ...(typeof column.formatter === 'function' ? { formatter: column.formatter } : {}),
       ...(column.actionButtons ? { actionButtons: column.actionButtons } : {}),
       ...(enumOptions.length ? { enumOptions } : {}),
+      // 取值路径：动态表的列靠它取嵌套值，漏带就等于整列空白
+      ...(isValuePath(column.valuePath) ? { valuePath: column.valuePath } : {}),
       // 合并单元格：漏带这两个字段等于这个功能没配
       ...(column.mergeSame ? { mergeSame: true } : {}),
       ...(column.mergeSame && column.mergeBy ? { mergeBy: column.mergeBy } : {}),

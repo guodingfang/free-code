@@ -67,3 +67,7 @@ export {
   updateColumnAt,
 } from './Scene/TablePro/columnTree';
 export type { ColumnPath } from './Scene/TablePro/columnTree';
+
+// 列按路径取值（动态表的嵌套字段，如 chargeMap['01_xxx'][0]）
+export { formatValuePath, isValuePath, parseValuePath, readPathValue } from './Scene/TablePro/pathValue';
+export type { ValuePath } from './Scene/TablePro/pathValue';
