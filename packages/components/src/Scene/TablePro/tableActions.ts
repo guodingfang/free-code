@@ -410,6 +410,9 @@ export function projectColumns(input: ProjectColumnsInput): any[] {
         : {}),
       ...(column.actionButtons ? { actionButtons: column.actionButtons } : {}),
       ...(enumOptions.length ? { enumOptions } : {}),
+      // 合并单元格：漏带这两个字段等于这个功能没配
+      ...(column.mergeSame ? { mergeSame: true } : {}),
+      ...(column.mergeSame && column.mergeBy ? { mergeBy: column.mergeBy } : {}),
     };
   };
 

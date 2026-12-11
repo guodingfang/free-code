@@ -91,6 +91,13 @@ const DraggableColumn = defineComponent({
   },
   setup(props) {
     const isGroup = () => Array.isArray(props.column.children);
+    /** 只有真正绑字段的数据列才谈得上「按值合并」 */
+    const mergeable = () => {
+      if (isGroup()) return false;
+      const kind = readColumnKind(props.column);
+      if (kind === 'actions' || kind === 'seq' || kind === 'checkbox') return false;
+      return Boolean(String(props.column.field ?? '').trim());
+    };
     const field = (key: string, value?: any) => props.onUpdate(props.path, key, value);
 
     const [collect, drag] = useDrag(() => ({
@@ -210,6 +217,17 @@ const DraggableColumn = defineComponent({
                     />
                   </ElFormItem>
                 )}
+                {mergeable() ? (
+                  <ElFormItem class={FormItemStyle} label="合并同值">
+                    <ElSwitch
+                      modelValue={props.column.mergeSame === true}
+                      onUpdate:modelValue={(value: any) => field('mergeSame', value)}
+                    />
+                    <div class={cn(hintClass, 'w-full')}>
+                      相邻且该字段值相同的行合并成一格（用于按单元 / 期间归组的报表）。
+                    </div>
+                  </ElFormItem>
+                ) : null}
                 <ElFormItem class={FormItemStyle} label="可见">
                   {/* 未配 visible 视为可见（渲染端就是这么兜的），否则开关显示关闭、表里却有列 */}
                   <ElSwitch

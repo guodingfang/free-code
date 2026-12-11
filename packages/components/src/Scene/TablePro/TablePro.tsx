@@ -9,6 +9,7 @@ import { runActions } from '../../events/dispatcher';
 import { extractListStrict } from '../shared/apiData';
 import { resolveItemVisible } from '../../Charts/utils';
 import { resolveEmptyCellText } from './emptyCell';
+import { buildSpanMethod } from './mergeCells';
 import { sliceByPage } from './paging';
 import { resolveVirtualYConfig } from './virtualScroll';
 import {
@@ -221,6 +222,9 @@ export default defineComponent<ComponentType & { componentRef: any }>({
       return slotsMap;
     });
 
+    /** 合并单元格：按当前页数据算跨度（跨页合并会让分页后的表格对不上） */
+    const spanMethod = computed(() => buildSpanMethod(rawColumns.value, () => pagedData.value));
+
     const gridOptions = computed(() => ({
       border: tableProps.value.border !== false,
       stripe: tableProps.value.stripe !== false,
@@ -231,6 +235,8 @@ export default defineComponent<ComponentType & { componentRef: any }>({
         tableProps.value.maxHeight || (containerHeight.value ? undefined : containerMaxHeight.value) || undefined,
       emptyText: tableProps.value.emptyText ?? '暂无数据',
       ...(virtualYConfig.value ? { virtualYConfig: virtualYConfig.value } : {}),
+      // 合并单元格：只在有列配了 mergeSame 时才挂，没配就完全不参与 vxe 的渲染分支
+      ...(spanMethod.value ? { spanMethod: spanMethod.value } : {}),
       // 勾选行高亮：不给底色时勾了看不出选了哪几行（功能反馈，不是装饰）
       ...(showSelection.value ? { checkboxConfig: { highlight: true } } : {}),
       rowConfig: {
