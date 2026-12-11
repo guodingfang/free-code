@@ -1,4 +1,5 @@
 import { computed, defineComponent, ref, type PropType } from 'vue';
+import { css } from '@emotion/css';
 import { ElButton, ElDialog, ElDrawer } from 'element-plus';
 import { get, set } from 'lodash-es';
 import { FreeRender, buildEventHandlers } from '@free-code/components/core';
@@ -6,12 +7,72 @@ import type { ComponentLoader, ComponentConfig } from '@free-code/components/cor
 import { useDataStore, useVariableStore } from '@free-code/store';
 import type { PageOverlay } from '@free-code/types';
 
-const footerCss = {
+const footerCss = css({
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'flex-end',
   gap: '8px',
-} as const;
+  borderTop: '1px solid var(--border-color-light)',
+  paddingTop: '20px',
+});
+
+/**
+ * 弹框外观：与 `@free-code/ui` 的 Dialog（源自 sichuan 项目的 common/Dialog）保持同一套视觉，
+ * 但颜色全部走主题 token —— 渲染器要同时支持深浅色，照抄那套浅色渐变会在深色下变成白底。
+ */
+const dialogCss = css({
+  /**
+   * 所有规则都挂在 `&.el-dialog` 下：EP 的 `.el-dialog` 与本组件类名权重相同，
+   * 而 EP 样式表在 Emotion 之后加载，平权重会输给它（圆角被打回 4px）。
+   * 加一层元素类把权重提到 0,2,0 才稳定。
+   */
+  '&.el-dialog': {
+    background: 'var(--background-color)',
+    // 圆角与内边距走 EP 自己的变量，和上面的权重问题一起解决
+    '--el-dialog-border-radius': '10px',
+    '--el-dialog-padding-primary': '20px',
+    borderRadius: '10px',
+    border: '1px solid var(--border-color)',
+    boxShadow: 'var(--shadow-lg)',
+    padding: '20px !important',
+    // 长表格不能把弹框顶出视口：超出由正文滚动
+    display: 'flex',
+    flexDirection: 'column',
+    maxHeight: '85dvh',
+  },
+  '&.el-dialog .el-dialog__header': {
+    flexShrink: '0',
+    padding: '0',
+    marginRight: '0',
+  },
+  '&.el-dialog .el-dialog__title': {
+    fontSize: '18px',
+    color: 'var(--foreground-color-emphasis)',
+    fontWeight: 600,
+  },
+  '&.el-dialog .el-dialog__headerbtn': {
+    top: '16px',
+    right: '16px',
+  },
+  '&.el-dialog .el-dialog__headerbtn .el-dialog__close': {
+    fontSize: '24px',
+    color: 'var(--foreground-color-secondary)',
+  },
+  '&.el-dialog .el-dialog__headerbtn:hover .el-dialog__close': {
+    color: 'var(--primary-color)',
+  },
+  '&.el-dialog .el-dialog__body': {
+    flex: '1 1 auto',
+    minHeight: '0',
+    overflow: 'auto',
+    padding: '16px 0 0 0',
+    color: 'var(--foreground-color)',
+  },
+  '&.el-dialog .el-dialog__footer': {
+    flexShrink: '0',
+    padding: '0',
+  },
+});
 
 const OverlayItem = defineComponent({
   name: 'OverlayItem',
@@ -106,10 +167,11 @@ const OverlayItem = defineComponent({
 
       return (
         <ElDialog
+          class={dialogCss}
           modelValue={visible.value}
           title={overlay.title}
           width={overlay.width || '640px'}
-          top="15vh"
+          top="10vh"
           zIndex={overlay.zIndex}
           modal
           closeOnClickModal={config.value.closeOnClickModal === true}
