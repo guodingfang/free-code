@@ -46,6 +46,14 @@ export default defineComponent({
         query={pageList.query}
         filters={[
           { key: 'keyword', placeholder: '搜索页面名称' },
+          {
+            key: 'moduleId',
+            type: 'select',
+            placeholder: '全部模块',
+            width: 180,
+            filterable: true,
+            options: pageList.moduleOptions?.value ?? [],
+          },
           { key: 'status', type: 'select', placeholder: '全部状态', width: 144, options: STATUS_OPTIONS },
         ]}
         search={pageList.search}

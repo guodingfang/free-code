@@ -144,15 +144,15 @@ export default defineComponent({
     });
 
     /** 访问路径草稿：输入过程中不写 store，失焦才提交，避免每敲一个字就进历史栈 */
-    const pathDraft = ref(pageStore.path ?? '');
+    const pathDraft = ref(pageStore.pagePath());
     const pathError = ref('');
-    /** 模块 slug：后端还没加字段，先用 module.code（详情里有）；拿不到就退回 moduleId，仅作预览 */
-    const moduleSlug = computed(() => pageStore.moduleCode || '');
+    /** 模块 slug：后端按 code 自动生成（newEnergyShaanxi → new-energy-shaanxi），详情里带回 */
+    const moduleSlug = computed(() => pageStore.moduleSlug || '');
 
     watch(
-      () => pageStore.path,
+      () => pageStore.pagePath(),
       (value) => {
-        if ((value ?? '') !== pathDraft.value.trim()) pathDraft.value = value ?? '';
+        if (value !== pathDraft.value.trim()) pathDraft.value = value;
         pathError.value = '';
       },
     );
@@ -178,7 +178,8 @@ export default defineComponent({
         return;
       }
       pathError.value = '';
-      pageStore.setPagePath(checked.normalized);
+      // 存原文（保留大小写）；规范化值只用于比较与预览。唯一性由后端在保存时校验（1407）
+      pageStore.setPagePath(raw.replace(/\/{2,}/g, '/').replace(/^\/+|\/+$/g, ''));
     };
 
     const envOptions = [

@@ -37,17 +37,12 @@ import { buildDefaultValueContext, resolveVariableDefault } from './variableDefa
 export interface PageState {
   pageId: string;
   pageName: string;
-  /**
-   * 访问路径（模块内唯一），如 `private-data-management/unit-electricity`。
-   * `null` = 未配置，只能用 `/<pageId>` 访问；配了路径必须有模块。
-   */
-  path: string | null;
   /** 归属模块，供「从模块数据源导入」默认筛选 */
   moduleId?: string | null;
   /** 取自 `GET /modules/detail`；只读展示，不写回页面 JSON */
   moduleName?: string | null;
-  /** 模块 code（如 `newEnergyShaanxi`），拼访问路径的模块段用；后端加 slug 后改读 slug */
-  moduleCode?: string | null;
+  /** 模块 URL 段（kebab，如 `new-energy-shaanxi`）；后端按 code 自动生成，拼访问地址用 */
+  moduleSlug?: string | null;
   preview_img: string;
   config: PageConfig;
   events: Array<{ name: string; value: string }>;
@@ -84,7 +79,8 @@ const moduleContextRequests = new Map<string, Promise<ModuleContext | null>>();
 
 export interface ModuleContext {
   name?: string | null;
-  /** 模块 code（URL 模块段来源） */
+  /** 模块 URL 段（kebab），由后端按 code 自动生成；缺省时前端退回 code 自己 kebab 化 */
+  slug?: string | null;
   code?: string | null;
   envs?: Partial<Record<EnvKey, ModuleEnvConfig>>;
   interceptors?: RequestInterceptors;
@@ -97,8 +93,6 @@ export const usePageStore = defineStore('page', {
     return {
       pageId: '',
       pageName: '',
-      // 访问路径（模块内唯一）；null = 未配置，只能用 /<pageId> 访问
-      path: null as string | null,
       preview_img: '',
       config: createDefaultPageConfig(),
       events: [],
@@ -247,7 +241,7 @@ export const usePageStore = defineStore('page', {
     buildPageSnapshot(): Record<string, any> {
       this.syncActiveLayer();
       const state = this.$state as unknown as Record<string, any>;
-      // moduleCode 是从 modules/detail 读来的派生值，不该写进页面 JSON
+      // moduleSlug / moduleCode 是从 modules/detail 读来的派生值，不该写进页面 JSON
       const {
         mainElements,
         mainElementsMap,
@@ -255,6 +249,7 @@ export const usePageStore = defineStore('page', {
         elements,
         elementsMap,
         moduleCode: _moduleCode,
+        moduleSlug: _moduleSlug,
         ...rest
       } = state;
       return {
@@ -274,7 +269,6 @@ export const usePageStore = defineStore('page', {
       const normalized = normalizePageData(data);
       this.pageId = data.pageId;
       this.pageName = data.pageName;
-      this.path = typeof data.path === 'string' && data.path.trim() ? data.path.trim() : null;
       // 页面详情只提供 moduleId；名称 / 拦截器 / 环境一律走 modules/detail（见 refreshModuleContext）。
       const nextModuleId = data.moduleId ? String(data.moduleId) : null;
       this.moduleName = nextModuleId ? (moduleNames.get(nextModuleId) ?? null) : null;
@@ -441,7 +435,7 @@ export const usePageStore = defineStore('page', {
         };
       }
       moduleContextLoaded.add(id);
-      if (detail.code) this.moduleCode = detail.code;
+      if (detail.slug || detail.code) this.moduleSlug = detail.slug || detail.code || null;
       if (!this.moduleId) {
         this.moduleId = id;
         this.moduleName = detail.name ?? null;
@@ -661,12 +655,20 @@ export const usePageStore = defineStore('page', {
     },
 
     /** 子应用服务开关 / 集成默认值；随页面 schema 落库，不影响运行中的请求 */
-    /** 设置访问路径；`null` = 取消路径配置，回到只能用 /<pageId> 访问 */
+    /**
+     * 设置访问路径：写 `config.props.path`，随页面保存一起提交（后端保存时校验并落库）。
+     * 空串 = 取消路径配置，回到只能用 `/<pageId>` 访问。
+     */
     setPagePath(next: string | null) {
-      const normalized = next && next.trim() ? next.trim() : null;
-      if (normalized === this.path) return;
-      useEditorStore()._captureHistory('修改访问路径');
-      this.path = normalized;
+      const normalized = next && next.trim() ? next.trim() : '';
+      if (normalized === (this.config?.props?.path ?? '')) return;
+      this.setConfigProps({ path: normalized });
+    },
+
+    /** 当前访问路径（元信息在 config.props 里；`/pages/detail` 不回读它，用列表接口） */
+    pagePath(): string {
+      const value = this.config?.props?.path;
+      return typeof value === 'string' ? value.trim() : '';
     },
 
     setMicroAppConfig(partial: Partial<PageMicroAppConfig>) {

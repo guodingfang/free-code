@@ -1,3 +1,4 @@
+import { normalizePageData } from '@free-code/store';
 import type {
   ApiDefinition,
   ApiSourceType,
@@ -47,6 +48,28 @@ function toPageSchema(snapshot: PublishedPageApi.PageSnapshot): PageSchema {
         : {},
     apis: normalizeApiDefinitions(apis),
   };
+}
+
+/**
+ * 渲染器也要过一次页面归一（与编辑器 `setPageData` 同一个函数）。
+ *
+ * 不归一时结构节点可能只有 `id` + `elements`（编辑器靠 elementsMap 补 type 所以看不出问题），
+ * 而 FreeRender 直接读 `element.type`，整棵子树会被静默跳过 —— 日志只有一条
+ * 「未注册的组件类型: undefined」。归一是幂等的，对已经完整的快照无副作用。
+ */
+function normalizeSnapshot(page: PageSchema): PageSchema {
+  try {
+    const normalized = normalizePageData(page) as unknown as PageSchema;
+    return {
+      ...page,
+      elements: normalized.elements,
+      elementsMap: normalized.elementsMap,
+    };
+  } catch (error) {
+    // 归一失败不能让整个页面白屏：退回原快照，行为与归一前一致
+    console.warn('[renderer] 页面归一失败，按原快照渲染', error);
+    return page;
+  }
 }
 
 function toPublishedModule(module: PublishedPageApi.PublicModuleVO): ModuleItem {
@@ -186,13 +209,15 @@ export function toPublishedPageRuntime(data: PublishedPageApi.PublishedPageVO): 
   if (!data?.page || typeof data.page !== 'object' || Array.isArray(data.page)) return null;
 
   const page = toPageSchema(data.page);
+  // 与编辑器同一套归一：补齐结构节点的 type / name，之后再把运行时资产合并进来
+  const normalized = normalizeSnapshot(page);
   const dataSources = Array.isArray(data.dataSources) ? data.dataSources : [];
-  page.dicts = mergeDicts(page.dicts, toDictRefs(data.dicts));
-  page.variables = mergeVariables(page.variables, Array.isArray(data.variables) ? data.variables : []);
-  page.apis = mergeReferenceApis(page.apis, dataSources);
+  normalized.dicts = mergeDicts(page.dicts, toDictRefs(data.dicts));
+  normalized.variables = mergeVariables(page.variables, Array.isArray(data.variables) ? data.variables : []);
+  normalized.apis = mergeReferenceApis(page.apis, dataSources);
 
   return {
-    page,
+    page: normalized,
     module: data.module ? toPublishedModule(data.module) : null,
     styleSets: Array.isArray(data.styleSets) ? data.styleSets.map(toStyleSetItem) : [],
   };

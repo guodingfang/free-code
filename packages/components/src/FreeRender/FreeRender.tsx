@@ -90,16 +90,24 @@ export default defineComponent({
     );
 
     const renderElement = (element: ComItemType): VNode | null => {
+      /**
+       * 组件类型优先取结构节点上的 `type`，缺失时回落 `elementsMap`。
+       *
+       * 结构节点本可以只存 `id` + 子节点（数据全在 map 里），编辑器一直这么用；
+       * 但早先由脚本产出的页面可能只写了 id，若这里只认 `element.type`，
+       * 渲染端会静默跳过整棵子树（日志只有一条「未注册的组件类型: undefined」）。
+       */
+      const elementType = element.type ?? props.elementsMap?.[element.id]?.type;
       // JSX 需要 call signature，Vue Component 联合类型在 TSX 下需放宽
-      const Component: any = resolveComponent(element.type);
+      const Component: any = resolveComponent(elementType);
       if (!Component) {
-        if (!warnedTypes.has(element.type)) {
-          warnedTypes.add(element.type);
-          console.warn(`[FreeRender] 未注册的组件类型: ${element.type}`);
+        if (!warnedTypes.has(elementType)) {
+          warnedTypes.add(elementType);
+          console.warn(`[FreeRender] 未注册的组件类型: ${elementType}`);
         }
         return null;
       }
-      const ComponentConfig = resolveComponentConfig(element.type);
+      const ComponentConfig = resolveComponentConfig(elementType);
 
       const supportedSlots: ComponentSlotDef[] = [
         { name: 'default', label: '内容', required: true },

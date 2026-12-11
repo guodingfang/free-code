@@ -607,6 +607,14 @@ export interface PageConfigProps {
   interceptors?: RequestInterceptors;
   /** 渲染端访客布局调整；缺省 = 关闭。随 schema 存 Mongo，不需要后端加列 */
   runtimeSort?: PageRuntimeSortConfig;
+  /**
+   * 访问路径（模块内唯一），如 `private-data-management/unit-electricity`。
+   *
+   * 地址形如 `/<模块 slug>/<path>`；空/缺省 = 未配置，只能用 `/<pageId>` 访问。
+   * 后端保存页面时读这个字段并落库到页面元信息（与 `POST /pages/path` 同一套校验）；
+   * 回读时它**不出现**在 `/pages/detail`，要取当前值走 `/pages/list`。
+   */
+  path?: string;
   /** 透传的任意 props（如 showSlotHeader），向后兼容 */
   [key: string]: any;
 }
@@ -742,7 +750,11 @@ export interface PageMeta {
   id: string;
   name: string;
   description?: string;
-  /** 访问路径（模块内唯一）；缺省 = 未配置，只能用 pageId 访问 */
+  /**
+   * 访问路径（模块内唯一）；缺省 = 未配置，只能用 pageId 访问。
+   * 注意：它是**页面元信息**，不在 schema 里（`/pages/detail` 不返回），只有 `/pages/list` 有。
+   * schema 侧通过 `config.props.path` 提交，后端保存时走同一套校验。
+   */
   path?: string | null;
   /** 必归属模块；历史数据可能为空 */
   moduleId?: string | null;
@@ -864,14 +876,6 @@ export interface PageOverlay {
 export interface PageSchema {
   pageId: string;
   pageName: string;
-  /**
-   * 访问路径（模块内唯一），如 `private-data-management/unit-electricity`。
-   *
-   * 地址形如 `/<模块 slug>/<path>`；`null`/缺省 = 未配置，只能用 `/<pageId>` 访问。
-   * **配了路径就必须有模块**：URL 形态要求模块段，未归属模块时后端拒绝保存。
-   * 契约见 `docs/后端配合清单-页面路径访问.md`。
-   */
-  path?: string | null;
   /** 关联后渲染时应用该模块的样式集主题 */
   moduleId?: string | null;
   /** @deprecated 运行时从 `GET /modules/detail` 取。 */

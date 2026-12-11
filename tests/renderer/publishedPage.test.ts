@@ -9,6 +9,7 @@ vi.mock('../../packages/renderer/src/runtime/api/request', () => ({
 }));
 
 import { getPublishedPageApi } from '../../packages/renderer/src/runtime/api/modules/publishedPage';
+import { toPublishedPageRuntime } from '../../packages/renderer/src/runtime/api/modules/publishedPageSnapshot';
 
 function respond(data: unknown): void {
   getMock.mockResolvedValueOnce(data);
@@ -263,5 +264,42 @@ describe('getPublishedPageApi', () => {
       contract: { fields: [] },
       source: { mode: 'reference', moduleId: 'm' },
     });
+  });
+});
+
+describe('快照归一：结构节点缺 type 时补齐', () => {
+  it('只有 id 的节点，归一后带上 type / name', () => {
+    // 真实故障：脚本产出的页面 elements 只有 id + elements。编辑器靠 elementsMap 补 type
+    // 所以看不出问题，渲染端直接读 element.type 就把整棵子树静默跳过了。
+    const data: any = {
+      page: {
+        pageId: '1',
+        pageName: 'x',
+        elements: [{ id: 'root', elements: [{ id: 'child', elements: [] }] }],
+        elementsMap: {
+          root: { id: 'root', type: 'PageContainer', name: '单页容器', config: { props: {}, style: {} } },
+          child: { id: 'child', type: 'Div', name: '容器', config: { props: {}, style: {} } },
+        },
+      },
+    };
+    const runtime = toPublishedPageRuntime(data)!;
+    expect(runtime.page.elements[0]).toMatchObject({ id: 'root', type: 'PageContainer', name: '单页容器' });
+    expect((runtime.page.elements[0].elements || [])[0]).toMatchObject({ id: 'child', type: 'Div' });
+  });
+
+  it('归一幂等：已经完整的快照结果不变', () => {
+    const data: any = {
+      page: {
+        pageId: '1',
+        pageName: 'x',
+        elements: [{ id: 'root', type: 'PageContainer', name: '单页容器', elements: [] }],
+        elementsMap: {
+          root: { id: 'root', type: 'PageContainer', name: '单页容器', config: { props: {}, style: {} } },
+        },
+      },
+    };
+    const once = toPublishedPageRuntime(data)!.page;
+    const twice = toPublishedPageRuntime({ page: once } as any)!.page;
+    expect(twice.elements[0]).toMatchObject({ id: 'root', type: 'PageContainer', name: '单页容器' });
   });
 });

@@ -8,8 +8,10 @@ export default (elements: ComItemType[]) => {
 
   const RenderElement = (elements: ComItemType[]) => {
     return elements.map((element) => {
-      const Component: any = Components[element.type as keyof typeof Components];
       const elementMap = pageStore.elementsMap[element.id];
+      // 与 FreeRender 同口径：结构节点可能只存 id，类型回落 elementsMap
+      const elementType = element.type ?? elementMap?.type;
+      const Component: any = Components[elementType as keyof typeof Components];
 
       return (
         <Component

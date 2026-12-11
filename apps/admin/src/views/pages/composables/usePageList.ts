@@ -16,12 +16,13 @@ import type { PageEnvPointerRow } from '../envPointers';
 export const usePageList = () => {
   const router = useRouter();
 
-  const pageQuery = useListQuery<PageMeta, { keyword: string; status: PageStatus | '' }>({
+  const pageQuery = useListQuery<PageMeta, { keyword: string; status: PageStatus | ''; moduleId: string }>({
     fetcher: (params) => getPageListApi(params),
-    initialQuery: () => ({ keyword: '', status: '' }),
+    // moduleId 是后端 PageListDTO 的模块维度；空串 = 全部模块
+    initialQuery: () => ({ keyword: '', status: '', moduleId: '' }),
   });
 
-  const { modules } = useModuleOptions();
+  const { modules, options: moduleOptions } = useModuleOptions();
 
   const newDialogVisible = ref(false);
 
@@ -112,6 +113,7 @@ export const usePageList = () => {
   onUnmounted(stopWatchingVisibility);
 
   return {
+    moduleOptions,
     ...pageQuery,
     modules,
     newDialogVisible,
