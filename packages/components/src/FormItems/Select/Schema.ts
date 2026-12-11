@@ -61,6 +61,24 @@ export default {
       name: ['formWrap', 'multiple'],
     },
     {
+      type: 'Switch',
+      label: '全选表头',
+      name: 'selectAll',
+      help: '多选时在下拉顶部显示「全选」勾选框与搜索框；单选无效。',
+    },
+    {
+      type: 'Input',
+      label: '全选文案',
+      name: 'selectAllLabel',
+      props: { placeholder: '全选' },
+    },
+    {
+      type: 'Switch',
+      label: '表头搜索框',
+      name: 'selectAllSearchable',
+      help: '关闭后只留全选勾选，不显示下拉内搜索框。',
+    },
+    {
       type: 'InputNumber',
       label: '最多选几项',
       name: ['formWrap', 'multipleLimit'],

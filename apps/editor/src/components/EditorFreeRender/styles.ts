@@ -13,7 +13,19 @@ export function dropZoneStyle(configSlots: ComponentSlotDef[], hasChildren: bool
 
   return {
     display: isInline ? 'inline-flex' : 'block',
-    flex: 1,
+    /**
+     * 只有**空插槽**才撑满（空容器要整块都能接拖拽）。
+     * 已有内容时再 `flex: 1` 会把同位的前序节点挤到一边 —— flex 行容器里
+     * 「导出按钮 + 追加占位」中的占位会吃掉整行，按钮就贴不到右边，
+     * 用户在画布里看就是「右对齐没生效」。
+     */
+    flex: hasChildren ? '0 0 auto' : 1,
+    /**
+     * 有内容时把追加区排在**内容之前**（flex 的 order 只影响视觉顺序）。
+     * DOM 里它仍在末尾（追加语义不变），但视觉上不再占住行尾，
+     * 兄弟姐妹的「右对齐」才能真正贴到边上。
+     */
+    order: hasChildren ? -1 : 0,
     minWidth: 0,
     height: 'auto',
     minHeight: hasChildren ? FILLED_MIN_HEIGHT : declaredMinHeight,

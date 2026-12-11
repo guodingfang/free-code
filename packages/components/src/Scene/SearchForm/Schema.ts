@@ -28,6 +28,19 @@ export default {
       },
     },
     { type: 'Input', label: '标签宽度', name: 'labelWidth', props: { placeholder: '如 80px' } },
+    { type: 'Title', label: '折叠', key: 'fold' },
+    {
+      type: 'Switch',
+      label: '可折叠',
+      name: 'foldable',
+      help: '查询条件超出一行时，自动出现「展开 / 收起」；查询按钮始终可见。',
+    },
+    {
+      type: 'Switch',
+      label: '默认收起',
+      name: 'defaultFolded',
+      help: '关闭时默认展开，用户仍可手动收起。',
+    },
   ],
   config: {
     props: {
@@ -37,6 +50,8 @@ export default {
       labelPosition: 'right',
       labelWidth: '',
       inline: true,
+      foldable: false,
+      defaultFolded: false,
     },
     style: {
       boxSizing: 'border-box',
