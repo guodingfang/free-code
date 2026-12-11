@@ -8,6 +8,10 @@ export interface EventContext {
   $event: any;
   apis: Record<string, any>;
   vars: Record<string, any>;
+  /** 表达式里的 date 命名空间；漏了它 `{{ date.xxx() }}` 会求值失败并把原文发出去 */
+  date?: Record<string, any>;
+  sessionStorage?: any;
+  localStorage?: any;
   /** 静默模式：自检演练事件时不弹提示（避免一次自检刷出一屏 toast） */
   silent?: boolean;
 }
@@ -103,8 +107,9 @@ export function buildEventHandlers(
   const handlers: Record<string, (payload?: any) => Promise<void>> = {};
   (events || []).forEach((event) => {
     handlers[event.eventName] = (payload?: any) => {
-      const { apis, vars } = buildExpressionContext(dataStore.states);
-      const context: EventContext = { $event: payload, apis, vars };
+      // 展开整个上下文，别只挑 apis/vars：漏掉 date 会让 `{{ date.startOfMonth(...) }}`
+      // 在动作里求值失败，表达式原文直接进请求体
+      const context = { ...buildExpressionContext(dataStore.states), $event: payload } as EventContext;
       return runActions(event.actions, context);
     };
   });

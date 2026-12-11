@@ -9,6 +9,7 @@ import { runActions } from '../../events/dispatcher';
 import { extractListStrict } from '../shared/apiData';
 import { resolveItemVisible } from '../../Charts/utils';
 import { resolveEmptyCellText } from './emptyCell';
+import { sliceByPage } from './paging';
 import { resolveVirtualYConfig } from './virtualScroll';
 import {
   actionCellClass,
@@ -34,6 +35,20 @@ export default defineComponent<ComponentType & { componentRef: any }>({
       const source = tableProps.value.data;
       const dataField = (tableProps.value.dataField || '') as string;
       return extractListStrict(source, dataField || undefined) ?? [];
+    });
+
+    /**
+     * 前端分页：接口一次返回全量、由「分页」组件切页时用（目标项目的 fx-table 就是这么做的）。
+     *
+     * `pagingVar` 指向分页组件写的当前页变量；没配它或 `pageSize` 非法就不切，行为与之前一致。
+     */
+    const pagedData = computed(() => {
+      const rows = tableData.value;
+      const pageSize = Number(tableProps.value.pageSize) || 0;
+      const pagingVar = String(tableProps.value.pagingVar || '').trim();
+      if (!pageSize || !pagingVar) return rows;
+      const current = (variableStore.values as Record<string, any>)[pagingVar];
+      return sliceByPage(rows, pageSize, current);
     });
 
     // configField：从 API 响应对象中提取列配置/显隐控制（可选）
@@ -110,8 +125,8 @@ export default defineComponent<ComponentType & { componentRef: any }>({
      */
     const runRowActions = (actions: TableActionButton['actions'], row: any, index: number) => {
       if (!actions?.length) return;
-      const { apis, vars } = buildExpressionContext(dataStore.states);
-      void runActions(actions, { apis, vars, $event: { row, index } });
+      // 与 dispatcher 同口径：整个上下文 + $event
+      void runActions(actions, { ...buildExpressionContext(dataStore.states), $event: { row, index } } as any);
     };
 
     /** 行级禁用：表达式求值失败按「可用」处理，避免写错一个表达式把整列锁死 */
@@ -232,7 +247,7 @@ export default defineComponent<ComponentType & { componentRef: any }>({
       <div ref={componentRef} data-id={id} data-type={type} style={props.config?.style}>
         <VxeGridWrap
           columns={rawColumns.value}
-          data={tableData.value}
+          data={pagedData.value}
           options={gridOptions.value}
           loading={loading.value}
           autoHeight={tableProps.value.autoHeight === true}

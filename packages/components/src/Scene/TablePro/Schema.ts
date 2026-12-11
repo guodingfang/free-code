@@ -74,6 +74,25 @@ export default {
     },
     {
       type: 'Title',
+      label: '前端分页',
+      key: 'pagingConfig',
+    },
+    {
+      type: 'InputNumber',
+      label: '每页条数',
+      name: 'pageSize',
+      props: { min: 0, step: 5, placeholder: '0 = 不分页' },
+      help: '接口一次返回全量、由「分页」组件切页时填这个。留 0 表示表格展示全部数据。',
+    },
+    {
+      type: 'Input',
+      label: '当前页变量',
+      name: 'pagingVar',
+      props: { placeholder: '如 searchParams.pageNum' },
+      help: '分页组件的「当前页」绑定到同一个变量；配了每页条数后表格按它切片。',
+    },
+    {
+      type: 'Title',
       label: '性能',
       key: 'perfConfig',
     },
