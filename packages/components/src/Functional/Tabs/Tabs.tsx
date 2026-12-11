@@ -46,6 +46,10 @@ const TabsCss = (indicatorStyle: IndicatorStyle) =>
     '.el-tabs__item': {
       margin: '0 20px',
       padding: '0',
+      // 与原系统 fx-page-tabs 一致：页签 56px 高、16px 字号
+      height: '56px',
+      lineHeight: '56px',
+      fontSize: 'var(--font-size-lg)',
     },
     '.el-tabs__header.is-left': {
       marginRight: 0,

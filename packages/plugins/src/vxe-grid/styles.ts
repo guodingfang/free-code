@@ -222,7 +222,16 @@ export const containerCss = css({
     height: '100%',
     '.vxe-header--row': {
       '.vxe-cell': {
-        minHeight: '36px !important',
+        // 原系统表头：15px 纵向内边距 + 16px 字号（取 --font-size-lg，随样式集变）
+        minHeight: '50px !important',
+        display: 'flex',
+        alignItems: 'center',
+        fontSize: 'var(--font-size-lg)',
+      },
+    },
+    '.vxe-header--column': {
+      '.vxe-cell': {
+        color: 'var(--vxe-ui-table-header-font-color)',
       },
     },
     /* 悬浮高亮与首列光带都从主题色派生，不写死颜色 */

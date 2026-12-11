@@ -20,11 +20,49 @@ function flattenVNodes(nodes: VNode[]): VNode[] {
   return out;
 }
 
+// 字段与按钮同一行：原系统 fx-search-card 就是一个 flex-wrap 容器，
+// 按钮作为最后一个 flex item 自然跟在末行字段之后，不单独占一行。
+const FIELD_GAP = 16;
+const ROW_GAP = 10;
+
+const rowCss = css({
+  display: 'flex',
+  flexWrap: 'wrap',
+  alignItems: 'center',
+  columnGap: `${FIELD_GAP}px`,
+  rowGap: `${ROW_GAP}px`,
+  '.el-form-item': {
+    margin: '0 !important',
+    display: 'flex',
+    alignItems: 'center',
+  },
+});
+
+/** 未折叠时整块「消失」：字段直接参与外层 flex，排布与无包裹时完全一致 */
+const fieldsFlowingCss = css({
+  display: 'contents',
+});
+
+/** 折叠时收成一个可裁剪的行容器，按钮排在它右侧而不是被一起裁掉 */
+const fieldsClippedCss = css({
+  display: 'flex',
+  flexWrap: 'wrap',
+  alignItems: 'center',
+  columnGap: `${FIELD_GAP}px`,
+  rowGap: `${ROW_GAP}px`,
+  // basis 必须是 0：auto 会按内容宽度撑满整行，把按钮挤到下一行，
+  // 折叠就失去了「一行装下」的意义
+  flex: '1 1 0',
+  minWidth: 0,
+  // 必须裁掉：max-height 单独用不做裁剪，后面的字段会照常溢出显示
+  overflow: 'hidden',
+});
+
 const actionsCss = css({
   display: 'flex',
   alignItems: 'center',
-  gap: '12px',
-  marginTop: '12px',
+  gap: '10px',
+  flexShrink: 0,
 });
 
 export default defineComponent<
@@ -49,21 +87,27 @@ export default defineComponent<
     const folded = computed(() =>
       userFolded.value === null ? props.config?.props?.defaultFolded === true : userFolded.value,
     );
-    const formRef = ref<HTMLElement | null>(null);
+    const fieldsRef = ref<HTMLElement | null>(null);
     const rowHeight = ref(0);
     const overflowing = ref(false);
 
+    /**
+     * 按**子元素位置**判溢出，而不是 `scrollHeight`：
+     * 展开态字段容器是 `display: contents`（没有盒子，scrollHeight 恒为 0），
+     * 折叠态才有 max-height。用「最底边 vs 首行底边」两种状态都能量。
+     */
     const measure = () => {
-      const el = formRef.value;
-      if (!el || !foldable.value) {
+      const wrapper = fieldsRef.value;
+      const items = wrapper ? (Array.from(wrapper.children) as HTMLElement[]) : [];
+      if (!foldable.value || !items.length) {
         overflowing.value = false;
         return;
       }
-      const firstItem = el.querySelector('.el-form-item') as HTMLElement | null;
-      const height = firstItem?.offsetHeight ?? 32;
+      const firstTop = items[0].getBoundingClientRect().top;
+      const height = items[0].offsetHeight || 32;
       rowHeight.value = height;
-      // 收起态下 clientHeight 被限制、scrollHeight 仍是全高，两种状态都能判断
-      overflowing.value = el.scrollHeight > height + 8;
+      const maxBottom = Math.max(...items.map((item) => item.getBoundingClientRect().bottom));
+      overflowing.value = maxBottom > firstTop + height + 8;
     };
 
     onMounted(() => {
@@ -95,44 +139,28 @@ export default defineComponent<
       const { searchText = '查询', resetText = '重置', labelWidth, ...formProps } = config.props || {};
       // 全部字段都渲染，靠高度裁剪实现「一行」；不切片，避免 Fragment 展平带来的错位
       const fields = flattenVNodes(slots?.default?.() ?? []);
-      const collapsedStyle =
-        foldable.value && folded.value && rowHeight.value
-          ? { maxHeight: `${rowHeight.value}px`, overflow: 'hidden' }
-          : undefined;
+      const clipped = foldable.value && folded.value;
+      const clipStyle = clipped && rowHeight.value ? { maxHeight: `${rowHeight.value}px` } : undefined;
 
       return (
         <div ref={componentRef} style={config?.style} data-id={id} data-type={type}>
-          <ElForm
-            ref={(el: any) => (formRef.value = el?.$el ?? el)}
-            inline
-            labelWidth={labelWidth}
-            {...formProps}
-            style={collapsedStyle}
-            class={css({
-              display: 'flex',
-              gap: '12px',
-              flexWrap: 'wrap',
-              '.el-form-item': {
-                margin: '0 !important',
-                display: 'flex',
-                alignItems: 'center',
-              },
-            })}
-          >
-            {fields}
-          </ElForm>
-          {/* 操作区放在裁剪区之外：收起时字段被裁掉，查询/重置不能跟着消失 */}
-          <div class={actionsCss}>
-            <ElButton type="primary" loading={loading.value} onClick={handleSearch}>
-              {searchText}
-            </ElButton>
-            {resetText ? <ElButton onClick={() => props.onReset?.()}>{resetText}</ElButton> : null}
-            {foldable.value && overflowing.value ? (
-              <ElButton link type="primary" onClick={toggleFold}>
-                {folded.value ? '展开' : '收起'}
+          <ElForm inline labelWidth={labelWidth} {...formProps} class={rowCss}>
+            {/* 折叠时只裁字段，按钮作为兄弟节点留在外面 */}
+            <div ref={fieldsRef} class={clipped ? fieldsClippedCss : fieldsFlowingCss} style={clipStyle}>
+              {fields}
+            </div>
+            <div class={actionsCss}>
+              <ElButton type="primary" loading={loading.value} onClick={handleSearch}>
+                {searchText}
               </ElButton>
-            ) : null}
-          </div>
+              {resetText ? <ElButton onClick={() => props.onReset?.()}>{resetText}</ElButton> : null}
+              {foldable.value && overflowing.value ? (
+                <ElButton link type="primary" onClick={toggleFold}>
+                  {folded.value ? '展开' : '收起'}
+                </ElButton>
+              ) : null}
+            </div>
+          </ElForm>
         </div>
       );
     };

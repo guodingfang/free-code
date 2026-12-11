@@ -10,7 +10,11 @@ export const cardCss = () =>
   });
 
 export const headerCss = css({
-  minHeight: '56px',
+  // 与原系统 fx-card 头部同高（64px），标题区才有纵向呼吸感
+  minHeight: '64px',
+  padding: '0 20px',
+  borderBottom: '1px solid var(--border-color-light)',
+  boxSizing: 'border-box',
   overflow: 'hidden',
   display: 'flex',
   flexDirection: 'column',
@@ -30,7 +34,10 @@ export const titleCss = css({
   fontSize: '18px',
   fontWeight: 500,
   lineHeight: 1.4,
-  color: 'var(--el-text-color-primary)',
+  color: 'var(--foreground-color-emphasis)',
+  // 左侧主色竖条：原系统卡片标题的视觉锚点，换主色时跟着变
+  borderLeft: '3px solid var(--primary-color)',
+  paddingLeft: '8px',
 });
 
 /** 副标题：跟在标题后面，弱化一级；右侧留出间距，避免贴上头部插槽内容 */
@@ -40,7 +47,7 @@ export const subtitleCss = css({
   marginRight: '8px',
   fontSize: '14px',
   lineHeight: 1.4,
-  color: 'var(--el-text-color-secondary)',
+  color: 'var(--foreground-color-secondary)',
 });
 
 export const splitLineCss = css({
