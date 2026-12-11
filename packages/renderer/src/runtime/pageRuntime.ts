@@ -6,6 +6,9 @@ import { getDemoPageApi, getModuleApi, getPublishedPageApi, getStyleSetsApi, tra
 
 export interface LoadPageRuntimeOptions {
   pageId?: string;
+  /** 按「模块 slug + 页面路径」定位（与 pageId 二选一）；见 docs/后端配合清单-页面路径访问.md */
+  moduleSlug?: string;
+  pagePath?: string;
   pageEnv?: PreviewEnv;
   themeModuleId?: string;
   page?: PageSchema | null;
@@ -37,9 +40,12 @@ export async function loadPageRuntime(options: LoadPageRuntimeOptions = {}): Pro
   let publishedStyleSets: StyleSet[] | null = null;
   let publishedErrorCode: number | undefined;
 
-  if (!page && options.pageId) {
+  const locator =
+    options.moduleSlug && options.pagePath ? { moduleSlug: options.moduleSlug, path: options.pagePath } : undefined;
+
+  if (!page && (options.pageId || locator)) {
     try {
-      const published = await getPublishedPageApi(options.pageId, options.pageEnv);
+      const published = await getPublishedPageApi(options.pageId, options.pageEnv, locator);
       if (published) {
         page = published.page;
         loadedFromPublished = true;
@@ -48,6 +54,10 @@ export async function loadPageRuntime(options: LoadPageRuntimeOptions = {}): Pro
       }
     } catch (error) {
       publishedErrorCode = readBusinessCode(error);
+    }
+    if (!page && locator) {
+      // 路径定位不到时不能回落演示页：那是「地址写错」，回落到 demo 会掩盖问题
+      return { page: null, module: null, styleSets: [], pageStyleSetIds: [], publishedErrorCode };
     }
     if (page && options.trackVisit) trackVisitApi().catch(() => undefined);
   }

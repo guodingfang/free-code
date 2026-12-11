@@ -49,6 +49,8 @@ export { hasExpression, evaluateExpression, evaluateCondition, resolveExpression
 export { compileStructureScript, runStructureScript, clearStructureScriptCache } from './structureScript';
 export type { StructureScriptContext, StructureScriptResult } from './structureScript';
 export { headerText, localStorageReader, sessionStorageReader } from './storage';
+export { normalizePagePath, checkPagePath, buildPagePathUrl } from './pagePath';
+export type { PagePathCheck } from './pagePath';
 export {
   addDays,
   daysBetween,

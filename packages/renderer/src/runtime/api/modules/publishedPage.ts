@@ -70,11 +70,28 @@ export namespace PublishedPageApi {
 
 export type { PublishedPageRuntime };
 
-export async function getPublishedPageApi(pageId: string, env?: PreviewEnv): Promise<PublishedPageRuntime | null> {
+/** 按「模块 slug + 页面路径」定位页面；后端未上线该能力前会返回业务失败码，由调用方降级 */
+export interface PublishedPageLocator {
+  moduleSlug: string;
+  /** 页面路径原文（可含多段）；后端按 `path_norm`（小写规范化）匹配 */
+  path: string;
+}
+
+/**
+ * 取已发布页面。两种定位方式互斥：`pageId` 或 `locator`。
+ *
+ * `locator` 分支的后端契约见 `docs/后端配合清单-页面路径访问.md`；
+ * 后端上线前调用会拿到业务失败码（1404 / 1405），调用方要能给出可读提示而不是白屏。
+ */
+export async function getPublishedPageApi(
+  pageId: string | undefined,
+  env?: PreviewEnv,
+  locator?: PublishedPageLocator,
+): Promise<PublishedPageRuntime | null> {
   const requiresAuth = env !== undefined && env !== 'prod';
   const client = requiresAuth ? authorizedPublicRendererRequestClient : publicRendererRequestClient;
-  const data = await client.get<PublishedPageApi.PublishedPageVO | null>('/pages/published', {
-    params: requiresAuth ? { id: pageId, env } : { id: pageId },
-  });
+  const base = requiresAuth ? { env } : {};
+  const params = locator ? { ...base, moduleSlug: locator.moduleSlug, path: locator.path } : { ...base, id: pageId };
+  const data = await client.get<PublishedPageApi.PublishedPageVO | null>('/pages/published', { params });
   return data ? toPublishedPageRuntime(data) : null;
 }

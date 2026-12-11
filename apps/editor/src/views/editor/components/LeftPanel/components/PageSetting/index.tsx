@@ -1,8 +1,9 @@
-import { defineComponent, computed, h } from 'vue';
+import { defineComponent, computed, h, ref, watch } from 'vue';
 import {
   ElButton,
   ElDescriptions,
   ElDescriptionsItem,
+  ElInput,
   ElMessage,
   ElMessageBox,
   ElOption,
@@ -26,6 +27,7 @@ import {
   type RequestInterceptors,
   type RuntimeSortScope,
 } from '@free-code/types';
+import { buildPagePathUrl, checkPagePath } from '@free-code/utils';
 import { InterceptorConfigEntry, SectionTitle, copyText } from '@free-code/ui';
 import PageStyleSetConfig from '@/components/PageStyleSetConfig';
 
@@ -44,6 +46,7 @@ const fieldLabelClass = 'text-[12px] leading-4 text-foreground-secondary';
 const monoClass = 'font-mono text-[12px] break-all';
 
 const hintClass = 'text-[12px] leading-[1.6] text-foreground-secondary';
+const errorClass = 'text-[12px] leading-4 text-danger';
 
 export default defineComponent({
   name: 'PageSetting',
@@ -140,6 +143,44 @@ export default defineComponent({
       return headers && Object.keys(headers).length ? JSON.stringify(headers) : '';
     });
 
+    /** 访问路径草稿：输入过程中不写 store，失焦才提交，避免每敲一个字就进历史栈 */
+    const pathDraft = ref(pageStore.path ?? '');
+    const pathError = ref('');
+    /** 模块 slug：后端还没加字段，先用 module.code（详情里有）；拿不到就退回 moduleId，仅作预览 */
+    const moduleSlug = computed(() => pageStore.moduleCode || '');
+
+    watch(
+      () => pageStore.path,
+      (value) => {
+        if ((value ?? '') !== pathDraft.value.trim()) pathDraft.value = value ?? '';
+        pathError.value = '';
+      },
+    );
+
+    /** 最终对外地址（含模块 slug）；缺 slug 时给不出完整地址，提示用户 */
+    const pathPreview = computed(() => {
+      const checked = checkPagePath(pathDraft.value);
+      if (!checked.ok || !moduleSlug.value) return '';
+      return buildPagePathUrl(moduleSlug.value, checked.normalized);
+    });
+
+    const commitPath = () => {
+      const raw = pathDraft.value.trim();
+      // 清空 = 取消路径配置，回到只能用 /<pageId> 访问
+      if (!raw) {
+        pathError.value = '';
+        pageStore.setPagePath(null);
+        return;
+      }
+      const checked = checkPagePath(raw);
+      if (!checked.ok) {
+        pathError.value = checked.error;
+        return;
+      }
+      pathError.value = '';
+      pageStore.setPagePath(checked.normalized);
+    };
+
     const envOptions = [
       { label: '默认（跟随构建环境）', value: '' },
       ...ENV_KEYS.map((env) => ({ label: `${ENV_LABELS[env]} (${env})`, value: env })),
@@ -166,6 +207,35 @@ export default defineComponent({
                   <span class={monoClass}>{pageStore.moduleId || '—'}</span>
                 </ElDescriptionsItem>
               </ElDescriptions>
+            </div>
+
+            <div class={sectionClass}>
+              <SectionTitle>访问路径</SectionTitle>
+              <div class="flex flex-col gap-2">
+                <ElInput
+                  modelValue={pathDraft.value}
+                  placeholder="如 long-term-trade/Positon-overview"
+                  clearable
+                  disabled={!pageStore.moduleId}
+                  onUpdate:modelValue={(value: string) => (pathDraft.value = value ?? '')}
+                  onBlur={commitPath}
+                />
+                <span class={hintClass}>
+                  {pageStore.moduleId
+                    ? '模块内唯一；允许字母、数字、- _ . / 与多段路径。改了旧链接会失效。'
+                    : '请先把页面归属到模块，才能配置访问路径（URL 形如 /<模块>/<路径>）。'}
+                </span>
+                {pathError.value ? <span class={errorClass}>{pathError.value}</span> : null}
+                {pathPreview.value ? (
+                  <span class="flex items-center gap-1.5">
+                    <span class={hintClass}>最终地址</span>
+                    <span class={monoClass}>{pathPreview.value}</span>
+                    <ElButton size="small" link type="primary" onClick={() => copyText(pathPreview.value)}>
+                      复制
+                    </ElButton>
+                  </span>
+                ) : null}
+              </div>
             </div>
 
             <div class={sectionClass}>
@@ -200,7 +270,9 @@ export default defineComponent({
                       <ElOption label="浅色" value="light" />
                       <ElOption label="深色" value="dark" />
                     </ElSelect>
-                    <span class={hintClass}>「跟随父应用」读父应用广播的主题（乾坤全局状态的 state.theme）；父应用没广播时按浅色。</span>
+                    <span class={hintClass}>
+                      「跟随父应用」读父应用广播的主题（乾坤全局状态的 state.theme）；父应用没广播时按浅色。
+                    </span>
                   </div>
                   <ElDescriptions column={1} border size="small">
                     <ElDescriptionsItem label="入口地址">

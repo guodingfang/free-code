@@ -742,6 +742,8 @@ export interface PageMeta {
   id: string;
   name: string;
   description?: string;
+  /** 访问路径（模块内唯一）；缺省 = 未配置，只能用 pageId 访问 */
+  path?: string | null;
   /** 必归属模块；历史数据可能为空 */
   moduleId?: string | null;
   /** 后端按 moduleId 派生，只读；未归属为 null */
@@ -862,6 +864,14 @@ export interface PageOverlay {
 export interface PageSchema {
   pageId: string;
   pageName: string;
+  /**
+   * 访问路径（模块内唯一），如 `private-data-management/unit-electricity`。
+   *
+   * 地址形如 `/<模块 slug>/<path>`；`null`/缺省 = 未配置，只能用 `/<pageId>` 访问。
+   * **配了路径就必须有模块**：URL 形态要求模块段，未归属模块时后端拒绝保存。
+   * 契约见 `docs/后端配合清单-页面路径访问.md`。
+   */
+  path?: string | null;
   /** 关联后渲染时应用该模块的样式集主题 */
   moduleId?: string | null;
   /** @deprecated 运行时从 `GET /modules/detail` 取。 */
