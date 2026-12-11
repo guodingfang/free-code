@@ -37,8 +37,11 @@ document.documentElement.setAttribute('data-vxe-ui-theme', 'dark');
   if (!window.location.pathname.startsWith('/home')) {
     const params = new URLSearchParams(window.location.search);
     const envParam = params.get('env');
+    // 与视图同口径：`id` 是后端参数名，`moduleSlug + path` 是按路径调试
     void prefetchPageRuntime({
-      pageId: params.get('pageId') ?? undefined,
+      pageId: params.get('pageId') ?? params.get('id') ?? undefined,
+      moduleSlug: params.get('moduleSlug') ?? undefined,
+      pagePath: params.get('path') ?? undefined,
       pageEnv: isPreviewEnv(envParam) ? envParam : undefined,
       themeModuleId: params.get('moduleId') ?? undefined,
       fallbackToDemo: true,

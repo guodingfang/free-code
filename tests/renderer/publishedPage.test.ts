@@ -303,3 +303,24 @@ describe('快照归一：结构节点缺 type 时补齐', () => {
     expect(twice.elements[0]).toMatchObject({ id: 'root', type: 'PageContainer', name: '单页容器' });
   });
 });
+
+describe('预取缓存键', () => {
+  it('按路径与按 pageId 不共用同一个槽（否则视图会命中那次无 pageId 的预取）', async () => {
+    // 真实故障：main.ts 在挂载前预取一次（只带 pageId），
+    // 视图里按 moduleSlug+path 取数时若键相同，就会命中那次空结果 → 「接口有数据、页面说不存在」。
+    const { __runtimeKeyForTest } = await import('../../packages/renderer/src/runtime/pageRuntime');
+    const byPath = __runtimeKeyForTest({ moduleSlug: 'm', pagePath: 'a/b', pageEnv: 'dev' });
+    const byId = __runtimeKeyForTest({ pageId: '1', pageEnv: 'dev' });
+    const empty = __runtimeKeyForTest({ pageEnv: 'dev' });
+    expect(byPath).not.toBe(byId);
+    expect(byPath).not.toBe(empty);
+    expect(byId).not.toBe(empty);
+  });
+
+  it('同一定位方式、不同环境仍是两个槽', async () => {
+    const { __runtimeKeyForTest } = await import('../../packages/renderer/src/runtime/pageRuntime');
+    expect(__runtimeKeyForTest({ moduleSlug: 'm', pagePath: 'a', pageEnv: 'dev' })).not.toBe(
+      __runtimeKeyForTest({ moduleSlug: 'm', pagePath: 'a', pageEnv: 'test' }),
+    );
+  });
+});

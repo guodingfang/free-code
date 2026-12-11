@@ -120,14 +120,26 @@ export async function loadPageRuntime(options: LoadPageRuntimeOptions = {}): Pro
 const runtimeCache = new Map<string, Promise<PageRuntime>>();
 const RUNTIME_CACHE_TTL_MS = 60_000;
 
+/**
+ * 预取缓存的键。
+ *
+ * 必须包含 `moduleSlug` / `pagePath`：只按 pageId 拼键时，按路径访问的请求会与
+ * `main.ts` 里那次「无 pageId 的预取」撞同一个槽，视图挂载后命中的是空结果
+ * （表现就是「接口有数据、页面却说页面不存在」）。
+ */
 function runtimeKey(options: LoadPageRuntimeOptions): string {
   return [
     options.pageId ?? '',
+    options.moduleSlug ?? '',
+    options.pagePath ?? '',
     options.pageEnv ?? '',
     options.themeModuleId ?? '',
     options.fallbackToDemo ? '1' : '0',
   ].join('|');
 }
+
+/** 仅供测试：缓存键必须区分定位方式，见 runtimeKey 注释 */
+export const __runtimeKeyForTest = runtimeKey;
 
 export function prefetchPageRuntime(options: LoadPageRuntimeOptions = {}): Promise<PageRuntime> {
   const key = runtimeKey(options);
