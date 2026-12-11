@@ -65,7 +65,13 @@ export default defineComponent({
         case 'basic':
           return <BasicPanel detail={moduleDetail.detail.value} form={moduleDetail.basicForm} />;
         case 'pages':
-          return <PagesPanel list={moduleDetail.pages.value} loading={moduleDetail.pageLoading.value} />;
+          return (
+            <PagesPanel
+              list={moduleDetail.pages.value}
+              loading={moduleDetail.pageLoading.value}
+              onRefresh={() => void moduleDetail.loadPages()}
+            />
+          );
         case 'env':
           return <EnvPanel envForm={moduleDetail.envForm} activeEnv={moduleDetail.activeEnv.value} />;
         case 'interceptors':

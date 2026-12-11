@@ -24,8 +24,11 @@ export function dropZoneStyle(configSlots: ComponentSlotDef[], hasChildren: bool
      * 有内容时把追加区排在**内容之前**（flex 的 order 只影响视觉顺序）。
      * DOM 里它仍在末尾（追加语义不变），但视觉上不再占住行尾，
      * 兄弟姐妹的「右对齐」才能真正贴到边上。
+     *
+     * **只对 block 插槽生效**：`inline` 是网格 / 行内布局（Grid、SearchForm 的格子），
+     * 那些位置的追加区本身就是一格，提前会跑到第一个格子去。
      */
-    order: hasChildren ? -1 : 0,
+    order: hasChildren && !isInline ? -1 : 0,
     minWidth: 0,
     height: 'auto',
     minHeight: hasChildren ? FILLED_MIN_HEIGHT : declaredMinHeight,
