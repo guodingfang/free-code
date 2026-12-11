@@ -14,6 +14,7 @@ import { defineComponent, h, PropType, ref } from 'vue';
 import { useDrag, useDrop } from 'vue3-dnd';
 import { Button } from '@free-code/ui';
 import { RenderIcon } from '@free-code/icons';
+import { cn } from '@/utils/cn';
 import { confirmDelete } from '@/utils/confirm';
 import { useApiResponseFields } from '@/composables/useApiResponseFields';
 import { AiInlineAssistant } from '@free-code/ai/assistant';
@@ -210,8 +211,9 @@ const DraggableColumn = defineComponent({
                   </ElFormItem>
                 )}
                 <ElFormItem class={FormItemStyle} label="可见">
+                  {/* 未配 visible 视为可见（渲染端就是这么兜的），否则开关显示关闭、表里却有列 */}
                   <ElSwitch
-                    modelValue={props.column.visible}
+                    modelValue={props.column.visible !== false}
                     onUpdate:modelValue={(value: any) => field('visible', value)}
                   />
                 </ElFormItem>
@@ -278,8 +280,11 @@ const DraggableColumn = defineComponent({
                   <div class={BlockStyle}>
                     <div class={blockTitleClass}>子列（多级表头）</div>
                     <div
-                      class="rounded border border-border pl-2 pr-1 py-1"
-                      style={{ borderColor: 'var(--border-color)' }}
+                      class="rounded-md px-2 py-1.5"
+                      style={{
+                        backgroundColor: 'var(--background-color-subtle)',
+                        border: '1px solid var(--border-color-light)',
+                      }}
                     >
                       {props.column.children?.length ? (
                         h(ColumnTree, {
@@ -294,13 +299,13 @@ const DraggableColumn = defineComponent({
                         <div class={hintClass + ' px-2 py-1'}>还没有子列，点下方按钮添加。</div>
                       )}
                     </div>
-                    <div class="mt-1">
+                    <div class="mt-2 flex">
                       <Button size="small" plain type="primary" onClick={() => props.onAddChild(props.path)}>
                         + 添加子列
                       </Button>
                     </div>
-                    <div class={hintClass}>
-                      分组列只是表头的上层壳：不绑字段、宽度由子列汇总。上面的「类型」下拉可以改回普通列（会丢弃子列）。
+                    <div class={cn(hintClass, 'mt-2')}>
+                      分组列只是表头上层壳：不绑字段，宽度由子列汇总。改回普通列会丢弃子列。
                     </div>
                   </div>
                 ) : null}
@@ -328,7 +333,8 @@ ColumnTree = defineComponent({
   },
   setup(props) {
     return () => (
-      <ElCollapse class="w-full">
+      // 嵌套层用紧凑样式（见 element-plus-skin.css 的 .column-tree--nested）
+      <ElCollapse class={props.parentPath.length ? 'w-full column-tree--nested' : 'w-full'}>
         {props.columns.map((column: any, index: number) => (
           <DraggableColumn
             key={[...props.parentPath, index].join('-')}

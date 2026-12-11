@@ -391,8 +391,12 @@
   border-bottom: none;
 }
 
+/* EP 的 header 有 `min-height: var(--el-collapse-header-height)`（48px），
+   只写 height 会被它顶住——必须同时压 min-height / line-height。 */
 .editor-surface .el-collapse-item__header {
   height: 36px;
+  min-height: 36px;
+  line-height: 36px;
   padding: 0 12px;
   border-bottom: 1px solid var(--border-color-light);
   background: transparent;
@@ -623,4 +627,32 @@
  */
 .el-radio-group .el-radio-button:first-child .el-radio-button__inner {
   border-left: 1px solid var(--el-border-color);
+}
+
+/*
+ * 多级表头的子列树：嵌在外层折叠面板里。
+ * 外层那套 36px 行高 + 每项下边框是为顶层列表调的，套进内层会变成
+ * 「行高过松、分隔线与外框重复画两遍」，所以这里压紧、只留项间一条细线。
+ */
+.editor-surface .column-tree--nested .el-collapse-item__header {
+  height: 30px;
+  min-height: 30px;
+  line-height: 30px;
+  padding: 0 8px;
+  border-bottom: none;
+  font-weight: 500;
+  color: var(--foreground-color);
+}
+
+.editor-surface .column-tree--nested .el-collapse-item + .el-collapse-item {
+  border-top: 1px solid var(--border-color-light);
+}
+
+.editor-surface .column-tree--nested .el-collapse-item__header:hover {
+  background: var(--background-color-emphasis);
+  border-radius: 4px;
+}
+
+.editor-surface .column-tree--nested .el-collapse-item__content {
+  padding: 4px 0 10px;
 }
