@@ -56,10 +56,23 @@ export const useVariableStore = defineStore('variable', {
       });
     },
 
-    /** 写变量值；name 为数组时按路径写入（如 ['searchParams', 'size']） */
+    /**
+     * 写变量值；name 可以是数组路径（`['searchParams', 'size']`）或点号路径（`'searchParams.size'`）。
+     *
+     * 点号路径必须按路径写入：当成字面键会生成 `values['searchParams.size']` 这个幽灵键，
+     * 真正的嵌套值一点没变 —— 动作面板里的 setVariable 传的就是字符串点号路径，
+     * 所以「清空下拉已选值」「改表单字段」这类嵌套写入以前全部静默失效。
+     */
     setValue(name: string | string[], value: any) {
-      if (Array.isArray(name)) set(this.values, name, value);
-      else this.values[name] = value;
+      if (Array.isArray(name)) {
+        set(this.values, name, value);
+        return;
+      }
+      const path = String(name ?? '').trim();
+      if (!path) return;
+      const segments = path.split('.').filter(Boolean);
+      if (segments.length > 1) set(this.values, segments, value);
+      else this.values[path] = value;
     },
 
     /** 重置为默认值（不传 name 则全部）；默认值一律深拷贝，避免污染定义 */
