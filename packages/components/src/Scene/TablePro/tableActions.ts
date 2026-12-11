@@ -22,7 +22,66 @@ export const ACTION_COLUMN_FIELD = '__actions__';
 /** 操作列插槽名前缀；TablePro 按列序号生成，useColumnSlots 会按 slots.default 转发 */
 export const ACTION_SLOT_PREFIX = 'table-actions-';
 
-export const actionSlotName = (index: number): string => `${ACTION_SLOT_PREFIX}${index}`;
+/**
+ * 操作列的插槽名。多级表头下必须用**索引路径**（`[0,2]` → `table-actions-0-2`）：
+ * 只看扁平下标时父列与子列会算出同一个名字，插槽互相覆盖。
+ */
+export const actionSlotName = (path: number | number[]): string => {
+  const parts = Array.isArray(path) ? path : [path];
+  return `${ACTION_SLOT_PREFIX}${parts.join('-')}`;
+};
+
+/* ───────────────────────── 列树 ───────────────────────── */
+
+/**
+ * 分组列：有 `children` 数组的列。
+ *
+ * vxe 的分组列是**纯壳**——没有 field、不渲染单元格，宽度由子列汇总。
+ * 所以枚举 / 操作 / 空值占位这些「绑字段」的能力一律不作用于它。
+ */
+export function isGroupColumn(column: any): boolean {
+  return Array.isArray(column?.children);
+}
+
+/** 深度优先遍历列树；`path` 是索引路径，与 `actionSlotName` 同一套口径 */
+export function walkColumns(
+  columns: unknown,
+  visit: (column: any, path: number[], parentPath: number[]) => void,
+  parentPath: number[] = [],
+): void {
+  if (!Array.isArray(columns)) return;
+  columns.forEach((column, index) => {
+    if (!column || typeof column !== 'object') return;
+    const path = [...parentPath, index];
+    visit(column, path, parentPath);
+    if (isGroupColumn(column)) walkColumns(column.children, visit, path);
+  });
+}
+
+/** 叶子列（真正绑字段的列），带索引路径 */
+export function collectLeafColumns<T = any>(columns: unknown): Array<{ column: T; path: number[] }> {
+  const leaves: Array<{ column: T; path: number[] }> = [];
+  walkColumns(columns, (column, path) => {
+    if (!isGroupColumn(column)) leaves.push({ column, path });
+  });
+  return leaves;
+}
+
+/**
+ * 按索引路径取列。路径非法时返回 null —— 调用方据此跳过而不是抛错，
+ * 因为列配置可能在拖拽 / 删除期间被改，路径引用会短暂失效。
+ */
+export function columnAtPath(columns: unknown, path: number[]): any | null {
+  let current: any = columns;
+  let node: any = null;
+  for (const index of path) {
+    if (!Array.isArray(current)) return null;
+    node = current[index];
+    if (!node || typeof node !== 'object') return null;
+    current = node.children;
+  }
+  return node;
+}
 
 /**
  * 「列类型」下拉的选项。
@@ -47,6 +106,8 @@ export const COLUMN_KIND_OPTIONS: ColumnKindOption[] = [
   { value: 'tag', label: '标签列', type: '', renderKind: 'tag' },
   { value: 'checkbox', label: '多选列', type: 'checkbox', renderKind: '' },
   { value: 'html', label: 'HTML', type: 'html', renderKind: '' },
+  // 分组列是「多级表头的父列」：没有 field，只用来归组子列
+  { value: 'group', label: '分组列', type: '', renderKind: '' },
 ];
 
 /**
@@ -56,6 +117,8 @@ export const COLUMN_KIND_OPTIONS: ColumnKindOption[] = [
  * 若不认它，下拉显示「默认」但表格渲染出按钮，两处对不上。
  */
 export function readColumnKind(column: any): string {
+  // 有 children 就是分组列：它可能还残留着从普通列改过来的 type / renderKind
+  if (isGroupColumn(column)) return 'group';
   const renderKind = String(column?.renderKind ?? '');
   if (!renderKind && readActionButtons(column).length) return 'actions';
   const byRender = COLUMN_KIND_OPTIONS.find((option) => option.renderKind && option.renderKind === renderKind);
@@ -176,8 +239,13 @@ export function pickSelectedIds(rows: any[], rowKey: string): any[] {
 }
 
 /** 表格里有勾选列才需要订阅勾选事件 */
-export function hasSelectionColumn(columns: any[]): boolean {
-  return (Array.isArray(columns) ? columns : []).some((column) => column?.type === 'checkbox');
+/** 多选列可能在子列里（多级表头），所以要遍历整棵树 */
+export function hasSelectionColumn(columns: unknown): boolean {
+  let found = false;
+  walkColumns(columns, (column) => {
+    if (column?.type === 'checkbox') found = true;
+  });
+  return found;
 }
 
 /* ───────────────────────── 列投影 ───────────────────────── */
@@ -203,10 +271,18 @@ export const tagCellClass = css({
 export function resolveColumnCapabilities<T extends Record<string, any>>(
   columns: T[],
   options: { defaultActionFixed?: 'left' | 'right' } = {},
+  parentPath: number[] = [],
 ): T[] {
   const defaultActionFixed = options.defaultActionFixed ?? 'right';
   return columns.map((column, index) => {
     const next: any = { ...column };
+    const path = [...parentPath, index];
+
+    // 分组列是纯壳：只递归子列，不套枚举 / 操作列这些绑字段的能力
+    if (isGroupColumn(column)) {
+      next.children = resolveColumnCapabilities(column.children as T[], options, path);
+      return next;
+    }
 
     if (column.type === 'checkbox') {
       next.width = next.width || SELECTION_COLUMN_WIDTH;
@@ -244,7 +320,7 @@ export function resolveColumnCapabilities<T extends Record<string, any>>(
       // 操作列不参与 vxe 的类型渲染（seq / checkbox / html 会被底层接管）
       type: undefined,
       sortable: false,
-      slots: { ...(next.slots ?? {}), default: actionSlotName(index) },
+      slots: { ...(next.slots ?? {}), default: actionSlotName(path) },
       width: next.width || estimateActionColumnWidth(readActionButtons(column)),
       fixed: next.fixed === '' ? undefined : (next.fixed ?? defaultActionFixed),
     } as T;
@@ -298,7 +374,21 @@ export function projectColumns(input: ProjectColumnsInput): any[] {
   const placeholder = emptyCellPlaceholder.trim();
   const visible = isVisible ?? (() => true);
 
-  const projected = list.map((column: any) => {
+  const projectOne = (column: any): any => {
+    // 分组列：只带标题 / 对齐 / 固定 + 递归子列，宽度由子列汇总，字段类配置一律不带
+    if (isGroupColumn(column)) {
+      const children = (Array.isArray(column.children) ? column.children : [])
+        .filter((child: any) => child && typeof child === 'object')
+        .map(projectOne);
+      return {
+        title: column.title,
+        align: column.align || 'center',
+        ...(column.fixed ? { fixed: column.fixed } : {}),
+        // 分组列没有 field，显隐只能按列本身判断
+        hidden: !visible(column, undefined),
+        children,
+      };
+    }
     const columnConfig = config && typeof config === 'object' ? (config as any)[column.field] : undefined;
     const enumOptions = readEnumOptions(column);
     return {
@@ -321,7 +411,7 @@ export function projectColumns(input: ProjectColumnsInput): any[] {
       ...(column.actionButtons ? { actionButtons: column.actionButtons } : {}),
       ...(enumOptions.length ? { enumOptions } : {}),
     };
-  });
+  };
 
-  return resolveColumnCapabilities(projected);
+  return resolveColumnCapabilities(list.map(projectOne));
 }

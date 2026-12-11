@@ -18,6 +18,7 @@ import {
   readActionButtons,
   projectColumns,
   readSelectionVar,
+  walkColumns,
 } from './tableActions';
 import { useVariableStore } from '@free-code/store';
 
@@ -206,7 +207,8 @@ export default defineComponent<ComponentType & { componentRef: any }>({
      */
     const actionSlots = computed(() => {
       const slotsMap: Record<string, (params: any) => any> = {};
-      rawColumns.value.forEach((column: any) => {
+      // 遍历整棵树：多级表头下操作列可能挂在子列里
+      walkColumns(rawColumns.value, (column: any) => {
         const slotName = column.slots?.default;
         if (!slotName || !readActionButtons(column).length) return;
         slotsMap[slotName] = (params: any) =>

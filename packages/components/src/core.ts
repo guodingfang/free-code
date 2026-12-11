@@ -49,5 +49,21 @@ export {
   readSelectionVar,
   pickSelectedIds,
   hasSelectionColumn,
+  isGroupColumn,
+  walkColumns,
+  collectLeafColumns,
+  columnAtPath,
 } from './Scene/TablePro/tableActions';
 export type { ColumnKindOption, ColumnRenderKind, EnumOption } from './Scene/TablePro/tableActions';
+
+// 多级表头的列树增删改（编辑器列面板用；按索引路径操作，与 actionSlotName 同一口径）
+export {
+  appendChildColumn,
+  columnLabel,
+  hasColumnAt,
+  insertColumnAt,
+  removeColumnAt,
+  reorderColumnAt,
+  updateColumnAt,
+} from './Scene/TablePro/columnTree';
+export type { ColumnPath } from './Scene/TablePro/columnTree';

@@ -31,7 +31,7 @@ const buttons = [
 ];
 
 describe('类型下拉 ↔ 落库字段', () => {
-  it('七个选项齐全，value 不重复', () => {
+  it('八个选项齐全，value 不重复', () => {
     expect(COLUMN_KIND_OPTIONS.map((option) => option.label)).toEqual([
       '默认',
       '序号列',
@@ -40,6 +40,7 @@ describe('类型下拉 ↔ 落库字段', () => {
       '标签列',
       '多选列',
       'HTML',
+      '分组列',
     ]);
     const values = COLUMN_KIND_OPTIONS.map((option) => option.value);
     expect(new Set(values).size).toBe(values.length);
@@ -304,5 +305,87 @@ describe('类型下拉反推：只配了按钮没写 renderKind 的旧列', () =
 
   it('没有按钮也没有 renderKind 时仍是默认', () => {
     expect(readColumnKind({ field: 'a' })).toBe('default');
+  });
+});
+
+describe('多级表头：projectColumns 递归', () => {
+  const groupColumns = () => [
+    { field: 'unitName', title: '交易单元', minWidth: 140 },
+    {
+      title: '电量',
+      children: [
+        { field: 'volume', title: '持仓电量', minWidth: 120 },
+        { field: 'actual', title: '实际发电量', minWidth: 120 },
+      ],
+    },
+    { field: 'price', title: '价格', align: 'right' },
+  ];
+
+  it('分组列保留 children，子列照常投影', () => {
+    const out = projectColumns({ columns: groupColumns() });
+    expect(out).toHaveLength(3);
+    expect(out[1].title).toBe('电量');
+    expect(out[1].children).toHaveLength(2);
+    expect(out[1].children[0].field).toBe('volume');
+    expect(out[1].children[1].title).toBe('实际发电量');
+  });
+
+  it('分组列本身不带 field / type / 排序（纯壳）', () => {
+    const out = projectColumns({ columns: groupColumns() });
+    expect(out[1].field).toBeUndefined();
+    expect(out[1].type).toBeUndefined();
+    expect(out[1].sortable).toBeUndefined();
+  });
+
+  it('子列的能力（枚举 / 操作列）仍然生效', () => {
+    const out = projectColumns({
+      columns: [
+        {
+          title: '状态',
+          children: [
+            {
+              field: 'state',
+              title: '状态',
+              renderKind: 'enum',
+              enumOptions: [{ value: 1, label: '正常' }],
+            },
+          ],
+        },
+      ],
+    });
+    expect(out[0].children[0].renderKind).toBe('enum');
+    expect(out[0].children[0].enumOptions).toHaveLength(1);
+  });
+
+  it('子列里的操作列也拿到插槽，且槽名与父列不冲突', () => {
+    const out = projectColumns({
+      columns: [
+        { title: '组', children: [{ title: '操作', actionButtons: [{ label: '编辑', actions: [] }] }] },
+        { title: '操作', actionButtons: [{ label: '删除', actions: [] }] },
+      ],
+    });
+    const slots = [out[0].children[0].slots.default, out[1].slots.default];
+    expect(slots[0]).toBeTruthy();
+    expect(slots[1]).toBeTruthy();
+    expect(slots[0]).not.toBe(slots[1]);
+  });
+
+  it('分组列也走可见性判定、空 children 不炸', () => {
+    const out = projectColumns({
+      columns: [
+        { title: '空组', children: [] },
+        { title: '隐藏组', children: [{ field: 'a', title: 'A' }] },
+      ],
+      // 可见性由调用方注入（列上的 visible 键不参与投影判定）
+      isVisible: (column: any) => column.title !== '隐藏组',
+    });
+    expect(out[0].children).toEqual([]);
+    expect(out[1].hidden).toBe(true);
+  });
+
+  it('多选列藏在子列里也能被识别（否则勾选逻辑不生效）', () => {
+    const columns = [{ title: '组', children: [{ type: 'checkbox', title: '' }] }];
+    expect(hasSelectionColumn(columns)).toBe(true);
+    expect(hasSelectionColumn([{ field: 'a' }])).toBe(false);
   });
 });

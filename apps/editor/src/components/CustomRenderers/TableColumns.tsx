@@ -10,7 +10,7 @@ import {
   ElSelect,
   ElSwitch,
 } from 'element-plus';
-import { defineComponent, PropType, ref } from 'vue';
+import { defineComponent, h, PropType, ref } from 'vue';
 import { useDrag, useDrop } from 'vue3-dnd';
 import { Button } from '@free-code/ui';
 import { RenderIcon } from '@free-code/icons';
@@ -23,6 +23,14 @@ import { STRUCTURE_SCENE } from '@free-code/ai/scenes';
 import StructureScriptField from './StructureScriptField';
 import EnumOptionList from './EnumOptionList';
 import { COLUMN_KIND_OPTIONS, readColumnKind, writeColumnKind } from '@free-code/components/core';
+import {
+  appendChildColumn,
+  columnAtPath,
+  columnLabel,
+  removeColumnAt,
+  reorderColumnAt,
+  updateColumnAt,
+} from '@free-code/components/core';
 import TableActionButtons from './TableActionButtons';
 
 const FormItemStyle = 'pl-4 pr-4 mb-2!';
@@ -51,38 +59,56 @@ const createColumn = () => ({
   actionButtons: [],
 });
 
-const headerLabel = (column: any, index: number) => {
-  const field = column.field || '(空)';
-  const title = column.title || '(空)';
-  return `列${index + 1} · ${field} · ${title}`;
+/** 列在树里的展示名：分组列没有 field，只能靠标题 */
+const headerLabel = (column: any, path: number[]) => {
+  const position = path.map((index) => index + 1).join('.');
+  const isGroup = Array.isArray(column.children);
+  const name = String(column.title || '').trim() || String(column.field || '').trim() || '(空)';
+  return `${isGroup ? '分组' : '列'}${position} · ${name}`;
 };
 
-/** 可拖拽排序的列项组件 —— useDrag/useDrop 在本组件 setup 中调用 */
+/**
+ * 列树：渲染同一层级的列。
+ *
+ * 与 `DraggableColumn` 互相引用（列里要渲染子列、层里要渲染列），
+ * 用 `let` 先声明再赋值——render 是延迟执行的，赋值完成后才真正调用。
+ */
+let ColumnTree: any = null;
+
+/** 可拖拽排序的列项；分组列内部再渲染一层 ColumnTree */
 const DraggableColumn = defineComponent({
   props: {
     column: { type: Object as PropType<any>, required: true },
-    index: { type: Number, required: true },
-    onReorder: { type: Function as PropType<(from: number, to: number) => void>, required: true },
+    path: { type: Array as PropType<number[]>, required: true },
+    onReorder: { type: Function as PropType<(path: number[], from: number, to: number) => void>, required: true },
     onUpdate: {
-      type: Function as PropType<(index: number, key: string | Record<string, any>, value?: any) => void>,
+      type: Function as PropType<(path: number[], key: string | Record<string, any>, value?: any) => void>,
       required: true,
     },
-    onRemove: { type: Function as PropType<(index: number) => void>, required: true },
+    onRemove: { type: Function as PropType<(path: number[]) => void>, required: true },
+    onAddChild: { type: Function as PropType<(path: number[]) => void>, required: true },
   },
   setup(props) {
+    const isGroup = () => Array.isArray(props.column.children);
+    const field = (key: string, value?: any) => props.onUpdate(props.path, key, value);
+
     const [collect, drag] = useDrag(() => ({
       type: 'TABLE_COLUMN',
-      item: () => ({ index: props.index }),
+      item: () => ({ path: [...props.path] }),
       collect: (monitor) => ({ isDragging: monitor.isDragging() }),
     }));
 
     const [, drop] = useDrop(() => ({
       accept: 'TABLE_COLUMN',
-      hover: (item: { index: number }) => {
-        if (item.index !== props.index) {
-          props.onReorder(item.index, props.index);
-          item.index = props.index; // 交换后更新拖拽源索引
-        }
+      hover: (item: { path: number[] }) => {
+        const from = item.path;
+        const to = props.path;
+        // 只接受同层交换：跨层拖动语义不明确（会把整棵子树搬到别处）
+        if (from.length !== to.length) return;
+        if (from.slice(0, -1).join('.') !== to.slice(0, -1).join('.')) return;
+        if (from[from.length - 1] === to[to.length - 1]) return;
+        props.onReorder(to, from[from.length - 1], to[to.length - 1]);
+        item.path = [...to];
       },
     }));
 
@@ -90,30 +116,37 @@ const DraggableColumn = defineComponent({
       drag(drop(element));
     };
 
+    /**
+     * 切列类型：分组列的 `children` 一并处理。
+     *
+     * 切到分组列时保留 field（切回来时字段还在）；切离分组时把 children 置空，
+     * 主组件会先确认再落库（丢子列是不可逆的）。
+     */
+    const changeKind = (value: string) => {
+      const patch =
+        value === 'group'
+          ? { ...writeColumnKind(value), children: Array.isArray(props.column.children) ? props.column.children : [] }
+          : { ...writeColumnKind(value), children: undefined };
+      props.onUpdate(props.path, patch);
+    };
+
     return () => (
       <ElCollapseItem
-        key={props.index}
-        title={headerLabel(props.column, props.index)}
-        name={String(props.index)}
+        key={props.path.join('-')}
+        title={headerLabel(props.column, props.path)}
+        name={props.path.join('-')}
         style={{ opacity: collect.value.isDragging ? 0.4 : 1 }}
       >
         {{
           title: () => (
-            // 列标题单行 truncate（需 min-w-0），删除按钮不收缩，完整标题放 native title。
             <div class="flex justify-between items-center gap-1 w-full min-w-0">
               <div ref={attachRef} class="flex items-center min-w-0 flex-1">
                 <span class={DragHandleStyle}>⠿</span>
-                <span class="truncate" title={headerLabel(props.column, props.index)}>
-                  {headerLabel(props.column, props.index)}
+                <span class="truncate" title={headerLabel(props.column, props.path)}>
+                  {headerLabel(props.column, props.path)}
                 </span>
               </div>
-              <Button
-                class="mr-2 shrink-0"
-                type="danger"
-                plain
-                size="small"
-                onClick={() => props.onRemove(props.index)}
-              >
+              <Button class="mr-2 shrink-0" type="danger" plain size="small" onClick={() => props.onRemove(props.path)}>
                 删除
               </Button>
             </div>
@@ -121,62 +154,71 @@ const DraggableColumn = defineComponent({
           default: () => (
             <div>
               <div class="flex flex-col">
-                <ElFormItem class={FormItemStyle} label="字段名">
-                  <ElInput
-                    modelValue={props.column.field}
-                    placeholder="field"
-                    onUpdate:modelValue={(value: string) => props.onUpdate(props.index, 'field', value)}
-                  />
-                </ElFormItem>
+                {/* 分组列不绑字段：字段名 / 宽度 / 排序都不生效，隐藏以免配了没反应 */}
+                {isGroup() ? null : (
+                  <ElFormItem class={FormItemStyle} label="字段名">
+                    <ElInput
+                      modelValue={props.column.field}
+                      placeholder="field"
+                      onUpdate:modelValue={(value: string) => field('field', value)}
+                    />
+                  </ElFormItem>
+                )}
                 <ElFormItem class={FormItemStyle} label="标题">
                   <ElInput
                     modelValue={props.column.title}
-                    placeholder="标题"
-                    onUpdate:modelValue={(value: string) => props.onUpdate(props.index, 'title', value)}
+                    placeholder={isGroup() ? '分组标题（多级表头的上层）' : '标题'}
+                    onUpdate:modelValue={(value: string) => field('title', value)}
                   />
                 </ElFormItem>
-                <ElFormItem class={FormItemStyle} label="宽度">
-                  <ElInputNumber
-                    modelValue={props.column.width}
-                    controls-position="right"
-                    placeholder="auto"
-                    onUpdate:modelValue={(value: number | undefined) => props.onUpdate(props.index, 'width', value)}
-                  />
-                </ElFormItem>
-                <ElFormItem class={FormItemStyle} label="最小宽">
-                  <ElInputNumber
-                    modelValue={props.column.minWidth}
-                    controls-position="right"
-                    placeholder="auto"
-                    onUpdate:modelValue={(value: number | undefined) => props.onUpdate(props.index, 'minWidth', value)}
-                  />
-                </ElFormItem>
+                {isGroup() ? null : (
+                  <>
+                    <ElFormItem class={FormItemStyle} label="宽度">
+                      <ElInputNumber
+                        modelValue={props.column.width}
+                        controls-position="right"
+                        placeholder="auto"
+                        onUpdate:modelValue={(value: number | undefined) => field('width', value)}
+                      />
+                    </ElFormItem>
+                    <ElFormItem class={FormItemStyle} label="最小宽">
+                      <ElInputNumber
+                        modelValue={props.column.minWidth}
+                        controls-position="right"
+                        placeholder="auto"
+                        onUpdate:modelValue={(value: number | undefined) => field('minWidth', value)}
+                      />
+                    </ElFormItem>
+                  </>
+                )}
                 <ElFormItem class={FormItemStyle} label="对齐">
                   <ElSelect
                     modelValue={props.column.align || 'left'}
-                    onUpdate:modelValue={(value: string) => props.onUpdate(props.index, 'align', value)}
+                    onUpdate:modelValue={(value: string) => field('align', value)}
                   >
                     <ElOption label="左对齐" value="left" />
                     <ElOption label="居中" value="center" />
                     <ElOption label="右对齐" value="right" />
                   </ElSelect>
                 </ElFormItem>
-                <ElFormItem class={FormItemStyle} label="可排序">
-                  <ElSwitch
-                    modelValue={props.column.sortable}
-                    onUpdate:modelValue={(value: any) => props.onUpdate(props.index, 'sortable', value)}
-                  />
-                </ElFormItem>
+                {isGroup() ? null : (
+                  <ElFormItem class={FormItemStyle} label="可排序">
+                    <ElSwitch
+                      modelValue={props.column.sortable}
+                      onUpdate:modelValue={(value: any) => field('sortable', value)}
+                    />
+                  </ElFormItem>
+                )}
                 <ElFormItem class={FormItemStyle} label="可见">
                   <ElSwitch
                     modelValue={props.column.visible}
-                    onUpdate:modelValue={(value: any) => props.onUpdate(props.index, 'visible', value)}
+                    onUpdate:modelValue={(value: any) => field('visible', value)}
                   />
                 </ElFormItem>
                 <ElFormItem class={FormItemStyle} label="固定">
                   <ElSelect
                     modelValue={props.column.fixed || ''}
-                    onUpdate:modelValue={(value: string) => props.onUpdate(props.index, 'fixed', value)}
+                    onUpdate:modelValue={(value: string) => field('fixed', value)}
                   >
                     <ElOption label="不固定" value="" />
                     <ElOption label="左侧" value="left" />
@@ -189,7 +231,7 @@ const DraggableColumn = defineComponent({
                     onUpdate:modelValue={(value: string) => {
                       // 一个下拉落到两个字段：type 给 vxe，renderKind 给我们自己的渲染。
                       // 必须一次写完，分两次会互相覆盖。
-                      props.onUpdate(props.index, writeColumnKind(value));
+                      changeKind(value);
                     }}
                   >
                     {COLUMN_KIND_OPTIONS.map((option) => (
@@ -205,7 +247,7 @@ const DraggableColumn = defineComponent({
                     <EnumOptionList
                       withColor={true}
                       modelValue={props.column.enumOptions || []}
-                      onUpdate:modelValue={(value: any[]) => props.onUpdate(props.index, 'enumOptions', value)}
+                      onUpdate:modelValue={(value: any[]) => field('enumOptions', value)}
                     />
                     <div class={hintClass}>
                       {readColumnKind(props.column) === 'tag'
@@ -220,7 +262,7 @@ const DraggableColumn = defineComponent({
                     <div class={blockTitleClass}>操作按钮</div>
                     <TableActionButtons
                       modelValue={props.column.actionButtons || []}
-                      onUpdate:modelValue={(value: any[]) => props.onUpdate(props.index, 'actionButtons', value)}
+                      onUpdate:modelValue={(value: any[]) => field('actionButtons', value)}
                     />
                     <div class={hintClass}>字段名 / 对齐 / 列类型对操作列不再生效。</div>
                   </div>
@@ -231,11 +273,74 @@ const DraggableColumn = defineComponent({
                     <div class={hintClass}>勾选结果写入「属性 → 多选结果变量」配置的页面变量（存行 id 数组）。</div>
                   </ElFormItem>
                 ) : null}
+
+                {isGroup() ? (
+                  <div class={BlockStyle}>
+                    <div class={blockTitleClass}>子列（多级表头）</div>
+                    <div
+                      class="rounded border border-border pl-2 pr-1 py-1"
+                      style={{ borderColor: 'var(--border-color)' }}
+                    >
+                      {props.column.children?.length ? (
+                        h(ColumnTree, {
+                          columns: props.column.children,
+                          parentPath: props.path,
+                          onReorder: props.onReorder,
+                          onUpdate: props.onUpdate,
+                          onRemove: props.onRemove,
+                          onAddChild: props.onAddChild,
+                        })
+                      ) : (
+                        <div class={hintClass + ' px-2 py-1'}>还没有子列，点下方按钮添加。</div>
+                      )}
+                    </div>
+                    <div class="mt-1">
+                      <Button size="small" plain type="primary" onClick={() => props.onAddChild(props.path)}>
+                        + 添加子列
+                      </Button>
+                    </div>
+                    <div class={hintClass}>
+                      分组列只是表头的上层壳：不绑字段、宽度由子列汇总。上面的「类型」下拉可以改回普通列（会丢弃子列）。
+                    </div>
+                  </div>
+                ) : null}
               </div>
             </div>
           ),
         }}
       </ElCollapseItem>
+    );
+  },
+});
+
+/** 一层列列表；分组列的 children 也走这里，所以能无限层嵌套 */
+ColumnTree = defineComponent({
+  props: {
+    columns: { type: Array as PropType<any[]>, required: true },
+    parentPath: { type: Array as PropType<number[]>, default: () => [] },
+    onReorder: { type: Function as PropType<(path: number[], from: number, to: number) => void>, required: true },
+    onUpdate: {
+      type: Function as PropType<(path: number[], key: string | Record<string, any>, value?: any) => void>,
+      required: true,
+    },
+    onRemove: { type: Function as PropType<(path: number[]) => void>, required: true },
+    onAddChild: { type: Function as PropType<(path: number[]) => void>, required: true },
+  },
+  setup(props) {
+    return () => (
+      <ElCollapse class="w-full">
+        {props.columns.map((column: any, index: number) => (
+          <DraggableColumn
+            key={[...props.parentPath, index].join('-')}
+            column={column}
+            path={[...props.parentPath, index]}
+            onReorder={props.onReorder}
+            onUpdate={props.onUpdate}
+            onRemove={props.onRemove}
+            onAddChild={props.onAddChild}
+          />
+        ))}
+      </ElCollapse>
     );
   },
 });
@@ -301,29 +406,35 @@ export default defineComponent({
       ElMessage.success('已替换表格列配置');
     };
 
-    const handleReorder = (fromIndex: number, toIndex: number) => {
-      const columns = [...(props.modelValue as any[])];
-      const [moved] = columns.splice(fromIndex, 1);
-      columns.splice(toIndex, 0, moved);
-      emit('update:modelValue', columns);
+    /**
+     * 列树一律按**索引路径**操作（`[0,2]` = 第 0 列的第 2 个子列）。
+     *
+     * 扁平下标在父子混排时会错位——父列与它的子列算出同一个下标，
+     * 改子列会把父列改掉。这里的路径口径与 `actionSlotName` 一致。
+     */
+    const commit = (next: any[]) => emit('update:modelValue', next);
+
+    const handleReorder = (path: number[], from: number, to: number) => {
+      commit(reorderColumnAt(props.modelValue as any[], path, from, to));
     };
 
     const handleAdd = () => {
-      emit('update:modelValue', [...(props.modelValue as any[]), createColumn()]);
+      commit([...(props.modelValue as any[]), createColumn()]);
     };
 
-    const handleRemove = async (columnIndex: number) => {
-      const currentColumns = props.modelValue as any[];
-      const targetColumn = currentColumns[columnIndex];
+    const handleAddChild = (path: number[]) => {
+      commit(appendChildColumn(props.modelValue as any[], path, createColumn()));
+    };
+
+    const handleRemove = async (path: number[]) => {
+      const targetColumn = columnAtPath(props.modelValue, path);
       if (!targetColumn) return;
-      const ok = await confirmDelete(
-        `确定删除「${targetColumn.title || targetColumn.field || `列${columnIndex + 1}`}」列吗？`,
-      );
+      const isGroup = Array.isArray(targetColumn.children);
+      const extra = isGroup && targetColumn.children.length ? `（连同 ${targetColumn.children.length} 个子列）` : '';
+      const ok = await confirmDelete(`确定删除「${columnLabel(targetColumn)}」列${extra}吗？`);
       if (!ok) return;
-      // 弹窗期间列表可能已被改动，按当前列表重新定位再删
-      const columns = [...(props.modelValue as any[])];
-      columns.splice(columnIndex, 1);
-      emit('update:modelValue', columns);
+      // 弹窗期间配置可能已被改动，按当前树重新定位再删
+      commit(removeColumnAt(props.modelValue as any[], path));
     };
 
     /**
@@ -333,28 +444,40 @@ export default defineComponent({
      * 分两次调用时第二次读到的 props 还没更新（emit 是同步但 props 回流要等下一轮），
      * 会把第一次写的值整个覆盖掉——表现就是序号列 / 多选列选完不生效。
      */
-    const handleUpdate = (index: number, key: string | Record<string, any>, value?: any) => {
+    const handleUpdate = (path: number[], key: string | Record<string, any>, value?: any) => {
       const patch = typeof key === 'string' ? { [key]: value } : key;
-      const columns = (props.modelValue as any[]).map((column, itemIndex) =>
-        itemIndex === index ? { ...column, ...patch } : column,
-      );
-      emit('update:modelValue', columns);
+      // 分组列被切成普通列（children 变 undefined）时，子列会丢，先确认
+      const willUngroup = Object.prototype.hasOwnProperty.call(patch, 'children') && patch.children === undefined;
+      if (willUngroup) {
+        const current = columnAtPath(props.modelValue, path);
+        if (Array.isArray(current?.children) && current.children.length) {
+          ElMessageBox.confirm(
+            `改回普通列会丢弃「${columnLabel(current)}」下的 ${current.children.length} 个子列，继续吗？`,
+            '取消分组',
+            { type: 'warning', confirmButtonText: '继续', cancelButtonText: '取消' },
+          )
+            .then(() => commit(updateColumnAt(props.modelValue as any[], path, patch)))
+            .catch(() => undefined);
+          return;
+        }
+      }
+      commit(updateColumnAt(props.modelValue as any[], path, patch));
     };
 
     return () => (
       <div class="px-4 pb-2 flex flex-col items-center gap-2">
-        <ElCollapse class="w-full">
-          {(props.modelValue as any[]).map((column, index) => (
-            <DraggableColumn
-              key={index}
-              column={column}
-              index={index}
-              onReorder={handleReorder}
-              onUpdate={handleUpdate}
-              onRemove={handleRemove}
-            />
-          ))}
-        </ElCollapse>
+        {(props.modelValue as any[]).length ? (
+          h(ColumnTree, {
+            columns: props.modelValue as any[],
+            parentPath: [],
+            onReorder: handleReorder,
+            onUpdate: handleUpdate,
+            onRemove: handleRemove,
+            onAddChild: handleAddChild,
+          })
+        ) : (
+          <div class="w-full py-3 text-center text-[12px] text-foreground-secondary">还没有列，点下方按钮添加。</div>
+        )}
         <div class="flex w-4/5 gap-2">
           <Button class="flex-1" type="primary" plain onClick={handleAdd}>
             + 添加列
