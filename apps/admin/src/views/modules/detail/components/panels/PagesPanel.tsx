@@ -2,7 +2,8 @@ import { defineComponent } from 'vue';
 import type { PropType } from 'vue';
 import { ElTag } from 'element-plus';
 import type { PageMeta } from '@free-code/types';
-import { RowActions } from '@/components/list';
+import FileText from '~icons/lucide/file-text';
+import { RowActions, RowTitle } from '@/components/list';
 import PageVersionCell from '@/views/pages/components/PageVersionCell';
 import { STATUS_LABEL, STATUS_TAG } from '@/views/pages/constants';
 import { openEditor, openPreview } from '@/utils/open';
@@ -24,6 +25,7 @@ export default defineComponent({
         loading={props.loading}
         hint={PAGE_EMPTY_HINT}
         v-slots={{
+          name: ({ row }: any) => <RowTitle icon={FileText} title={row.name} subtitle={String(row.path || row.id)} />,
           description: ({ row }: any) => (
             <span class="block truncate text-left text-foreground-secondary" title={row.description}>
               {row.description || '—'}

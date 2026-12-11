@@ -29,6 +29,7 @@ import {
 } from '@free-code/types';
 import { buildPagePathUrl, checkPagePath } from '@free-code/utils';
 import { InterceptorConfigEntry, SectionTitle, copyText } from '@free-code/ui';
+import { cn } from '@/utils/cn';
 import PageStyleSetConfig from '@/components/PageStyleSetConfig';
 
 /**
@@ -228,13 +229,16 @@ export default defineComponent({
                 </span>
                 {pathError.value ? <span class={errorClass}>{pathError.value}</span> : null}
                 {pathPreview.value ? (
-                  <span class="flex items-center gap-1.5">
+                  // 地址必须占满整行：和「最终地址」并排时会被压成竖排单字
+                  <div class="flex flex-col gap-1">
                     <span class={hintClass}>最终地址</span>
-                    <span class={monoClass}>{pathPreview.value}</span>
-                    <ElButton size="small" link type="primary" onClick={() => copyText(pathPreview.value)}>
-                      复制
-                    </ElButton>
-                  </span>
+                    <div class="flex items-start gap-1.5">
+                      <span class={cn(monoClass, 'flex-1')}>{pathPreview.value}</span>
+                      <ElButton size="small" link type="primary" onClick={() => copyText(pathPreview.value)}>
+                        复制
+                      </ElButton>
+                    </div>
+                  </div>
                 ) : null}
               </div>
             </div>

@@ -205,6 +205,9 @@ export function usePageDetail(pageId: string) {
   const author = computed(() => meta.value?.author || versions.value[0]?.operator || '—');
   const updatedAt = computed(() => meta.value?.updatedAt || versions.value[0]?.createdAt || '—');
 
+  /** 访问路径：列表元信息是最新的；直连打开时 schema 里也留了一份（随页面保存写入） */
+  const pagePath = computed(() => meta.value?.path || (schema.value?.config?.props as any)?.path || '');
+
   /** 环境指针以 versions[].envs 为准（页面 meta.version 只是最近一次发布的汇总值） */
   const envPointers = computed<PageEnvPointerRow[]>(() => resolveEnvPointers(versions.value));
 
@@ -526,6 +529,7 @@ export function usePageDetail(pageId: string) {
     version,
     author,
     updatedAt,
+    pagePath,
     envPointers,
     moduleName,
     moduleOptions,

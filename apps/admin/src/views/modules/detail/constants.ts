@@ -57,7 +57,7 @@ export const SECTION_META: SectionDef[] = [
 ];
 
 export const modulePageColumns: ITableColumn[] = [
-  { field: 'name', title: '页面名称', minWidth: 150, align: 'left' },
+  { field: 'name', title: '页面名称', minWidth: 350, align: 'left', slots: { default: 'name' } },
   { field: 'description', title: '描述', minWidth: 140, align: 'left', slots: { default: 'description' } },
   { field: 'status', title: '状态', width: 84, slots: { default: 'status' } },
   // 工作副本版本 + 各环境指针合成一格（PageMeta.envs 已在列表接口返回）

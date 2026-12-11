@@ -3,8 +3,9 @@ import type { PropType } from 'vue';
 import { ElDropdown, ElDropdownItem, ElDropdownMenu, ElTag } from 'element-plus';
 import ArrowLeft from '~icons/lucide/arrow-left';
 import ChevronDown from '~icons/lucide/chevron-down';
+import Copy from '~icons/lucide/copy';
 import FileText from '~icons/lucide/file-text';
-import { Button, Card } from '@free-code/ui';
+import { Button, Card, copyText } from '@free-code/ui';
 import type { PageEnv, PageStatus, PageVersionValue, PreviewEnv } from '@free-code/types';
 import { PAGE_ENVS, PAGE_ENV_LABELS, PREVIEW_ENV_LABELS, PREVIEW_ENVS } from '@free-code/types';
 import { formatPageVersion } from '@free-code/utils';
@@ -30,6 +31,8 @@ export default defineComponent({
     name: { type: String, required: true },
     status: { type: String as PropType<PageStatus | null>, default: null },
     moduleName: { type: String, default: '' },
+    /** 访问路径（模块内唯一）；空 = 未配置，只能用 pageId 访问 */
+    pagePath: { type: String, default: '' },
     version: { type: [Number, String] as PropType<PageVersionValue | null>, default: null },
     author: { type: String, default: '—' },
     updatedAt: { type: String, default: '—' },
@@ -122,6 +125,15 @@ export default defineComponent({
                 </ElTag>
               )}
             </div>
+            {props.pagePath ? (
+              <div class="flex items-center gap-1.5">
+                <span class="text-[12px] text-foreground-secondary">访问路径</span>
+                <span class="font-mono text-[12px] break-all text-foreground">{`/${props.pagePath}`}</span>
+                <Button text size="small" icon={Copy} onClick={() => copyText(props.pagePath)}>
+                  复制
+                </Button>
+              </div>
+            ) : null}
             <div class={detailMetaClass}>
               {props.version !== null && <span>版本 {formatPageVersion(props.version)}</span>}
               <span>作者：{props.author}</span>

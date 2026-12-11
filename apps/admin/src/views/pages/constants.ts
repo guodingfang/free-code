@@ -15,7 +15,8 @@ export const STATUS_OPTIONS = [
 ];
 
 export const pageColumns: ITableColumn[] = [
-  { field: 'name', title: '页面名称', minWidth: 170, align: 'left', slots: { default: 'name' } },
+  // 名称下挂访问路径：一行的宽度要放得下 path（约 42 字符），否则会被截成「private-data-management/」
+  { field: 'name', title: '页面名称', minWidth: 350, align: 'left', slots: { default: 'name' } },
   // 归属模块名称由后端随列表行一并返回（moduleName），直接按列渲染，不用再查模块表
   { field: 'moduleName', title: '归属模块', width: 116, slots: { default: 'moduleName' } },
   { field: 'description', title: '描述', minWidth: 150, align: 'left', slots: { default: 'description' } },

@@ -132,6 +132,7 @@ export default defineComponent({
                 name={detail.pageName.value}
                 status={detail.status.value}
                 moduleName={detail.moduleName.value}
+                pagePath={detail.pagePath.value}
                 version={detail.version.value}
                 author={detail.author.value}
                 updatedAt={detail.updatedAt.value}

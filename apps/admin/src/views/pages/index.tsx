@@ -10,7 +10,7 @@ import Rocket from '~icons/lucide/rocket';
 import Settings2 from '~icons/lucide/settings-2';
 import Trash2 from '~icons/lucide/trash-2';
 import type { PageEnv } from '@free-code/types';
-import { Button } from '@free-code/ui';
+import { Button, copyText } from '@free-code/ui';
 import { ListPage, DateTimeText, MutedText, RowActions, RowTitle, StatusTag } from '@/components/list';
 import EmptyState from '@/components/EmptyState';
 import { hasAuth } from '@/router/utils/auth';
@@ -23,6 +23,13 @@ import PublishDialog from './components/PublishDialog';
 import { useExamPages } from './composables/useExamPages';
 import { usePageList } from './composables/usePageList';
 import { STATUS_LABEL, STATUS_OPTIONS, STATUS_TAG, pageColumns } from './constants';
+
+/** 只在 `/` 处允许断行：路径很长时折成两行，但不会从词中间切开 */
+function renderPathWithBreaks(path?: string | null) {
+  if (!path) return null;
+  const segments = path.split('/');
+  return segments.flatMap((segment, index) => (index < segments.length - 1 ? [segment, <wbr />, '/'] : [segment]));
+}
 
 export default defineComponent({
   name: 'PageManage',
@@ -63,7 +70,21 @@ export default defineComponent({
         pagination={pageList.pagination}
         onPageChange={pageList.changePage}
         cellSlots={{
-          name: ({ row }: any) => <RowTitle icon={FileText} title={row.name} subtitle={String(row.id)} />,
+          // 名称下挂访问路径：pageId 记不住，路径是「这个页面对外挂在哪」的唯一线索。
+          // 用 <wbr> 只允许在 `/` 处断行，避免从词中间切开。
+          name: ({ row }: any) => (
+            <span class="flex items-start gap-2">
+              <FileText class="mt-0.5 size-3.5 shrink-0 text-foreground-secondary" />
+              <span class="flex min-w-0 flex-col gap-0.5">
+                <span class="text-[13px] leading-4.5 text-foreground-emphasis" title={row.name}>
+                  {row.name}
+                </span>
+                <span class="font-mono text-[11px] leading-4 text-foreground-secondary" title={row.path || undefined}>
+                  {renderPathWithBreaks(row.path) ?? String(row.id)}
+                </span>
+              </span>
+            </span>
+          ),
           description: ({ row }: any) =>
             row.description ? (
               <span class="block truncate text-left text-[12px] text-foreground-secondary" title={row.description}>

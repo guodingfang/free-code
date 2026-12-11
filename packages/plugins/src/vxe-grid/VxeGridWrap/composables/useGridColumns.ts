@@ -21,7 +21,8 @@ export const useGridColumns = (props: GridColumnsOptions, gridContentHeight: () 
         .map((item) => {
           const column = { ...item } as any;
           column.align = column.align || 'center';
-          column.showOverflow = true;
+          // 只补默认值：无条件赋值会让列上显式写的 showOverflow: false 失效（多行单元格就永远做不到）
+          column.showOverflow = item.showOverflow ?? true;
 
           if (item.enum) {
             return {
