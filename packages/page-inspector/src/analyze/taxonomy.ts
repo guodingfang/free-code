@@ -8,6 +8,7 @@ export const COMPONENT_TYPE_LABELS: Record<string, string> = {
   // 场景组件
   SearchForm: '搜索表单',
   TablePro: '业务表格',
+  MatrixPro: '数据矩阵',
   ChartPro: '业务图表',
   PageContainer: '单页容器',
   TabPanelPage: '标签页窗格',
@@ -20,6 +21,10 @@ export const COMPONENT_TYPE_LABELS: Record<string, string> = {
   Modal: '弹框',
   FileUpload: '文件上传',
   List: '列表',
+  AutoScroll: '自动滚动',
+  FullscreenButton: '全屏按钮',
+  StatValue: '指标数值',
+  Calendar: '日历',
   Descriptions: '描述列表',
   Empty: '空状态',
   Steps: '步骤条',
@@ -37,6 +42,7 @@ export const COMPONENT_TYPE_LABELS: Record<string, string> = {
   Flex: '弹性容器',
   Grid: '栅格容器',
   Div: '普通容器',
+  Condition: '条件容器',
   // 表单组件
   Input: '文本框',
   InputNumber: '数字框',
@@ -63,6 +69,7 @@ export const COMPONENT_TYPE_LABELS: Record<string, string> = {
   TinyColumn: '迷你柱形图',
   Progress: '进度条',
   RingProgress: '进度环图',
+  MapChart: '地图',
   // 布局组件
   Space: '间距',
   Divider: '分割线',
@@ -118,6 +125,7 @@ export const CHART_TYPES = createTypeSet([
   'TinyColumn',
   'Progress',
   'RingProgress',
+  'MapChart',
   'ChartPro',
 ]);
 

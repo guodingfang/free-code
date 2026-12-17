@@ -9,6 +9,7 @@ export default defineComponent({
     state: { type: Object as PropType<{ loading: boolean; error: any } | null>, default: null },
     empty: { type: Boolean, default: false },
     emptyText: { type: String, default: '暂无数据' },
+    loadingText: { type: String, default: '图表数据加载中…' },
   },
   setup(props) {
     return () => {
@@ -16,7 +17,7 @@ export default defineComponent({
       if (state?.loading) {
         return (
           <div style={overlayStyle}>
-            <span>图表数据加载中…</span>
+            <span>{props.loadingText}</span>
           </div>
         );
       }

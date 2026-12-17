@@ -40,7 +40,7 @@ function renderRichOption(value: string, label: string, desc: string) {
 }
 
 /**
- * 新增 / 编辑一条自成长项。
+ * 新增 / 编辑一条记忆。
  *
  * 手动新增**直接生效**（没有待处理这一步），所以提交按钮旁边的说明必须讲清楚，
  * 否则人会以为还能先存草稿。想先存草稿只有一条路：建完立刻停用。
@@ -92,7 +92,7 @@ export default defineComponent({
     return () => (
       <Dialog
         modelValue={props.modelValue}
-        title={editing.value ? '编辑自成长项' : '新增自成长项'}
+        title={editing.value ? '编辑记忆' : '新增记忆'}
         width="680px"
         autoHeight
         appendToBody

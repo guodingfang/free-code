@@ -5,6 +5,7 @@ export const componentIconMap: Record<string, string> = {
   // 场景组件
   SearchForm: 'lucide:search',
   TablePro: 'lucide:table',
+  MatrixPro: 'lucide:grid-3x3',
   ChartPro: 'lucide:chart-no-axes-combined',
   CardPro: 'lucide:square-activity',
   DataCard: 'lucide:id-card',
@@ -16,6 +17,7 @@ export const componentIconMap: Record<string, string> = {
   Flex: 'lucide:columns-2',
   Grid: 'lucide:layout-grid',
   Div: 'lucide:square-dashed',
+  Condition: 'lucide:git-branch',
 
   // 表单组件
   Input: 'lucide:pencil-line',
@@ -50,6 +52,7 @@ export const componentIconMap: Record<string, string> = {
   TinyColumn: 'lucide:chart-column',
   Progress: 'lucide:loader',
   RingProgress: 'lucide:donut',
+  MapChart: 'lucide:map',
 
   // 功能组件
   Tabs: 'lucide:files',
@@ -57,6 +60,11 @@ export const componentIconMap: Record<string, string> = {
   Modal: 'lucide:square-mouse-pointer',
   FileUpload: 'lucide:file-up',
   List: 'lucide:list',
+  SideList: 'lucide:panel-left',
+  AutoScroll: 'lucide:list-ordered',
+  FullscreenButton: 'lucide:maximize',
+  StatValue: 'lucide:trending-up',
+  Calendar: 'lucide:calendar',
   Descriptions: 'lucide:book-open-text',
   Empty: 'lucide:circle-off',
   Steps: 'lucide:footprints',

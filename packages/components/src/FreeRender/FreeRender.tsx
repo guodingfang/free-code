@@ -2,8 +2,9 @@ import { defineComponent, PropType, watch, watchEffect, withDirectives } from 'v
 import type { VNode } from 'vue';
 import type { ComItemType, ComponentEntryType, ComponentSlotDef, DisplayOverride } from '@free-code/types';
 import { omit } from 'lodash-es';
-import { useDataStore, useDictStore } from '@free-code/store';
+import { useDataStore, useDictStore, usePageStore } from '@free-code/store';
 import { resolveConfig, collectApiIds, collectDictTypes } from './resolveConfig';
+import { resolveElementLoadingPlaceholder, vLoadingPlaceholder } from './loadingPlaceholder';
 import { createConfigCache } from './configCache';
 import { buildEventHandlers } from '../events/dispatcher';
 import { vEffect } from '../Effects';
@@ -51,6 +52,7 @@ export default defineComponent({
   setup(props) {
     const dataStore = useDataStore();
     const dictStore = useDictStore();
+    const pageStore = usePageStore();
 
     const { resolveComponent, resolveConfig: resolveComponentConfig } = createRegistryResolver(
       { ...componentRegistry, ...(props.registry?.components || {}) },
@@ -128,6 +130,20 @@ export default defineComponent({
       };
 
       const config = configCache.get(element.id);
+      const entry = props.elementsMap?.[element.id];
+      const placeholder = resolveElementLoadingPlaceholder(
+        entry ? { ...entry, type: entry.type || elementType } : undefined,
+        pageStore.config?.props,
+        {
+          states: dataStore.states,
+          definitions: dataStore.definitions,
+          dicts: dictStore.dicts,
+        },
+      );
+      // 通用占位接管 / 占位被关闭时关掉组件自己的 loading，避免两套提示叠在一起
+      const displayConfig = placeholder.suppressInternalLoading
+        ? { ...config, props: { ...(config.props || {}), loading: false } }
+        : config;
       // 挂载型自动加载：用 vnode 钩子而非指令，Fragment/异步组件也生效且不透传 attrs/DOM
       const content = (
         <Component
@@ -136,15 +152,17 @@ export default defineComponent({
           {...buildEventHandlers(config?.events, dataStore)}
           onVnodeMounted={() => dataStore.markElementMounted(element.id)}
           onVnodeUnmounted={() => dataStore.markElementUnmounted(element.id)}
-          config={config}
+          config={displayConfig}
           v-slots={buildSlots()}
         />
       );
 
-      // 条件式挂载指令不会补跑 mounted，故用 enabled 开关
-      const withEffects = config?.effects?.length
-        ? withDirectives(content, [[vEffect, { effects: config.effects, enabled: props.effectsEnabled !== false }]])
-        : content;
+      // 指令列表必须始终是同一组：Vue 在更新时按位置比对 oldBindings，动态增删会取到 undefined 而抛错
+      const visualDirectives: any[] = [
+        [vLoadingPlaceholder, { loading: placeholder.visible, mode: placeholder.mode }],
+        [vEffect, { effects: config?.effects ?? [], enabled: props.effectsEnabled !== false }],
+      ];
+      const withEffects = withDirectives(content, visualDirectives);
 
       return config?.styleSetId && props.renderThemeScope
         ? props.renderThemeScope(config.styleSetId, withEffects, element.id)

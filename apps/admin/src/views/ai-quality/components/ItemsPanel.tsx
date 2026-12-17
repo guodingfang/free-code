@@ -57,14 +57,16 @@ import { panelFooterTipClass } from '../styles';
 import ItemFormDialog from './ItemFormDialog';
 import ItemsFunnel from './ItemsFunnel';
 import ItemsPreviewDialog from './ItemsPreviewDialog';
+import MemoryUsagesPanel from './MemoryUsagesPanel';
 
 const MANAGE_PERMISSION = 'ai:eval:manage';
 
-const SOURCE_OPTIONS: ItemSource[] = ['auto-metric', 'auto-eval', 'auto-suggestion', 'manual'];
+const SOURCE_OPTIONS: ItemSource[] = ['auto-metric', 'auto-eval', 'auto-sample', 'auto-suggestion', 'manual'];
 
 const sourceBadgeClass: Record<ItemSource, string> = {
   'auto-metric': 'bg-success/10 text-success',
   'auto-eval': 'bg-warning/10 text-warning',
+  'auto-sample': 'bg-primary/10 text-primary',
   'auto-suggestion': 'bg-primary/10 text-primary',
   manual: 'bg-background-active text-foreground-secondary',
 };
@@ -72,6 +74,7 @@ const sourceBadgeClass: Record<ItemSource, string> = {
 const sourceBarClass: Record<ItemSource, string> = {
   'auto-metric': 'bg-success',
   'auto-eval': 'bg-warning',
+  'auto-sample': 'bg-primary',
   'auto-suggestion': 'bg-primary',
   manual: 'bg-foreground-disabled',
 };
@@ -107,7 +110,7 @@ const HISTORY_EVENT_CLASS: Record<string, string> = {
 };
 
 /**
- * 自成长台账（items）：**所有能改生成行为的东西只有这一个来源**。
+ * 记忆台账（items）：**所有能改生成行为的东西只有这一个来源**。
  *
  * 布局是「左观测、右处理」：左侧常驻漏斗与来源分布（回答「有多少落到了生效」），
  * 右侧三段式清单（待处理 / 生效中 / 已停用）按状态分组、同组内用分隔线而不是一张张卡片 ——
@@ -134,6 +137,9 @@ export default defineComponent({
     const refreshing = ref(false);
     const applying = ref(false);
     const batchBusy = ref(false);
+    /** 台账刷新时让「最近命中」一起重拉（记忆删除/恢复后列表里的标题与状态会变） */
+    const usagesRevision = ref(0);
+    let itemsLoadedOnce = false;
 
     /** 语义筛选在本地做：类型档是内部概念，筛它没意义（接口只按 kind 分组，不改接口） */
     const intentFilter = ref<'' | 'defect' | 'requirement'>('');
@@ -197,6 +203,8 @@ export default defineComponent({
         activeSelected.value = new Set();
       } finally {
         loading.value = false;
+        if (itemsLoadedOnce) usagesRevision.value += 1;
+        itemsLoadedOnce = true;
       }
     };
 
@@ -816,8 +824,8 @@ export default defineComponent({
     return () => (
       <TabPanelPage>
         <ListPanel
-          title="自成长"
-          description="我采纳了什么、它在不在生效：所有能改生成行为的内容只有这一个来源"
+          title="记忆"
+          description="记住了什么、最近有没有用上：所有能改生成行为的内容只有这一个来源"
           icon={Bot}
         >
           {{
@@ -833,6 +841,17 @@ export default defineComponent({
                 <span class="inline-flex items-center gap-1 rounded-full bg-background-active px-2 py-0.5 text-[11px] leading-4 text-foreground-secondary">
                   已停用 <span class="font-semibold tabular-nums">{stats.value?.counts.retired ?? 0}</span>
                 </span>
+                {stats.value ? (
+                  <span
+                    class={cn(
+                      'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] leading-4',
+                      stats.value.enabled ? 'bg-primary/10 text-primary' : 'bg-danger/10 text-danger',
+                    )}
+                  >
+                    注入：
+                    <span class="font-semibold">{stats.value.enabled ? '开' : '关'}</span>
+                  </span>
+                ) : null}
               </span>
             ),
             actions: () => (
@@ -866,10 +885,10 @@ export default defineComponent({
             default: () => (
               <>
                 {injectionOff.value ? (
-                  <div class="flex shrink-0 items-start gap-1.5 border-b border-border-light bg-warning/[0.06] px-5 py-2.5 text-[11.5px] leading-4.5 text-warning">
+                  <div class="flex shrink-0 items-start gap-1.5 border-b border-danger/30 bg-danger/[0.05] px-5 py-2.5 text-[11.5px] leading-4.5 text-danger">
                     <TriangleAlert class="mt-0.5 size-3.5 shrink-0" />
                     <span class="min-w-0 flex-1">
-                      注入已全局关闭（配置项）：即使这里有「生效中」的项，也不会进入生成上下文。
+                      记忆注入已全局关闭 —— 以下记忆不会进入生成（配置项 `ai.lessons.enabled`）。
                     </span>
                   </div>
                 ) : null}
@@ -998,6 +1017,7 @@ export default defineComponent({
                     </div>
 
                     <div class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-5 py-3.5 editor-thin-scroll">
+                      <MemoryUsagesPanel revision={usagesRevision.value} />
                       {loadFailed.value ? (
                         <div class="flex shrink-0 flex-col items-center justify-center gap-2 rounded-xl border border-danger/30 bg-danger/[0.04] py-10">
                           <EmptyState
@@ -1019,7 +1039,7 @@ export default defineComponent({
 
                     <div class={panelFooterTipClass}>
                       <span>自动项由挖掘器维护正文，只有人工项与待处理项能编辑。</span>
-                      <span>「汇入」不是复制数据：挖掘器把质量/评测的失败聚成这里的一条。</span>
+                      <span>「收入」不是复制数据：挖掘器把质量/评测的失败聚成这里的一条。</span>
                     </div>
                   </div>
                 </div>

@@ -5,6 +5,20 @@
 
 export { default as FreeRender } from './FreeRender/FreeRender';
 export { resolveConfig, collectApiIds, collectDictTypes, collectDictTypesFromProps } from './FreeRender/resolveConfig';
+export {
+  vLoadingPlaceholder,
+  resolveElementLoadingPlaceholder,
+  collectBoundApiIds,
+  collectBoundDictTypes,
+  isElementDataLoading,
+  isFormFieldComponentType,
+  FORM_FIELD_COMPONENT_TYPES,
+} from './FreeRender/loadingPlaceholder';
+export type {
+  LoadingPlaceholderDirectiveValue,
+  LoadingPlaceholderStores,
+  ResolvedElementLoadingPlaceholder,
+} from './FreeRender/loadingPlaceholder';
 export { extractRows } from './FreeRender/structure';
 export { applyTransforms } from './FreeRender/transform';
 
@@ -27,6 +41,7 @@ export {
   createRegistryResolver,
   resolveComponent,
   resolveComponentConfig,
+  preloadComponentTypes,
 } from './FreeRender/registry';
 export type { ComponentLoader, ComponentConfig } from './FreeRender/registry';
 

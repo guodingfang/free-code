@@ -19,8 +19,12 @@ import {
   ENV_KEYS,
   ENV_LABELS,
   isEnvKey,
+  resolveLoadingPlaceholderConfig,
   resolveMicroAppConfig,
+  resolveRuntimeMockConfig,
   resolveRuntimeSortConfig,
+  type LoadingPlaceholderConfig,
+  type LoadingPlaceholderMode,
   type MicroAppThemeMode,
   type PageMicroAppConfig,
   type PageRuntimeSortConfig,
@@ -28,17 +32,18 @@ import {
   type RuntimeSortScope,
 } from '@free-code/types';
 import { buildPagePathUrl, checkPagePath } from '@free-code/utils';
-import { InterceptorConfigEntry, SectionTitle, copyText } from '@free-code/ui';
+import { InterceptorConfigEntry, JsonViewer, copyText } from '@free-code/ui';
 import { cn } from '@/utils/cn';
 import PageStyleSetConfig from '@/components/PageStyleSetConfig';
+import { CollapsibleSection } from '../../../RightPanel/components/common';
 
 /**
  * 左栏设置面板：只读信息用 ElDescriptions，可编辑字段标签在上竖排。
  */
-const rootClass =
-  'flex flex-col pb-5 [&>div+div]:mt-4 [&>div+div]:pt-4 [&>div+div]:border-t [&>div+div]:border-border-light';
+const rootClass = 'flex flex-col pb-5';
 
-const sectionClass = 'flex flex-col gap-2.5 min-w-0 py-3';
+const sectionClass = 'flex flex-col gap-2.5 min-w-0 px-3 py-3';
+const sectionOwnerKey = 'pageSetting';
 
 const fieldClass = 'flex flex-col gap-1 min-w-0';
 
@@ -90,6 +95,14 @@ export default defineComponent({
     const updateRuntimeSort = (partial: Partial<PageRuntimeSortConfig>) => {
       updateConfig('runtimeSort', { ...runtimeSort.value, ...partial });
     };
+    const runtimeMock = computed(() => resolveRuntimeMockConfig(config.value));
+    const updateRuntimeMock = (partial: Partial<{ enabled: boolean }>) => {
+      updateConfig('runtimeMock', { ...runtimeMock.value, ...partial });
+    };
+    const loadingPlaceholder = computed(() => resolveLoadingPlaceholderConfig(config.value));
+    const updateLoadingPlaceholder = (partial: Partial<LoadingPlaceholderConfig>) => {
+      updateConfig('loadingPlaceholder', { ...(config.value.loadingPlaceholder || {}), ...partial });
+    };
 
     const copyRegistration = async () => {
       if (await copyText(registrationSnippet.value)) {
@@ -139,9 +152,9 @@ export default defineComponent({
       return dataStore.moduleEnvs[moduleId]?.[env];
     });
 
-    const headerText = computed(() => {
+    const headerValue = computed<Record<string, string> | null>(() => {
       const headers = moduleEnv.value?.headers;
-      return headers && Object.keys(headers).length ? JSON.stringify(headers) : '';
+      return headers && Object.keys(headers).length ? headers : null;
     });
 
     /** 访问路径草稿：输入过程中不写 store，失焦才提交，避免每敲一个字就进历史栈 */
@@ -194,11 +207,10 @@ export default defineComponent({
 
     return () => (
       <ElScrollbar class="flex flex-col h-full">
-        <div class="px-3">
-          <div class={rootClass}>
-            {/* 页面信息（只读，样式与右侧面板「页面信息」一致） */}
+        <div class={rootClass}>
+          {/* 页面信息（只读，样式与右侧面板「页面信息」一致） */}
+          <CollapsibleSection title="页面信息" ownerKey={sectionOwnerKey} padded={false}>
             <div class={sectionClass}>
-              <SectionTitle>页面信息</SectionTitle>
               <ElDescriptions column={1} border size="small">
                 <ElDescriptionsItem label="页面ID">
                   <span class={monoClass}>{pageStore.pageId || '—'}</span>
@@ -210,9 +222,10 @@ export default defineComponent({
                 </ElDescriptionsItem>
               </ElDescriptions>
             </div>
+          </CollapsibleSection>
 
+          <CollapsibleSection title="访问路径" ownerKey={sectionOwnerKey} padded={false}>
             <div class={sectionClass}>
-              <SectionTitle>访问路径</SectionTitle>
               <div class="flex flex-col gap-2">
                 <ElInput
                   modelValue={pathDraft.value}
@@ -242,14 +255,49 @@ export default defineComponent({
                 ) : null}
               </div>
             </div>
+          </CollapsibleSection>
 
+          <CollapsibleSection title="页面样式" ownerKey={sectionOwnerKey} padded={false}>
             <div class={sectionClass}>
-              <SectionTitle>页面样式</SectionTitle>
               <PageStyleSetConfig compact showHeader={false} />
             </div>
+          </CollapsibleSection>
 
+          <CollapsibleSection title="组件加载占位" ownerKey={sectionOwnerKey} padded={false}>
             <div class={sectionClass}>
-              <SectionTitle>子应用服务</SectionTitle>
+              <div class="flex items-center justify-between gap-2">
+                <span class={fieldLabelClass}>数据加载时显示占位</span>
+                <ElSwitch
+                  modelValue={loadingPlaceholder.value.enabled}
+                  onChange={(value: string | number | boolean) => updateLoadingPlaceholder({ enabled: value === true })}
+                  size="small"
+                />
+              </div>
+              <div class={hintClass}>
+                组件绑定的接口或字典首次加载、重新请求时，组件区域显示占位；没有绑定数据源的组件不受影响。可在组件右侧「属性」面板单独覆盖。
+              </div>
+              {loadingPlaceholder.value.enabled ? (
+                <div class={fieldClass}>
+                  <span class={fieldLabelClass}>占位样式</span>
+                  <ElRadioGroup
+                    modelValue={loadingPlaceholder.value.mode}
+                    onChange={(value: string | number | boolean | undefined) =>
+                      updateLoadingPlaceholder({
+                        mode: (value === 'loading' ? 'loading' : 'skeleton') as LoadingPlaceholderMode,
+                      })
+                    }
+                    size="small"
+                  >
+                    <ElRadioButton value="skeleton">骨架屏</ElRadioButton>
+                    <ElRadioButton value="loading">loading</ElRadioButton>
+                  </ElRadioGroup>
+                </div>
+              ) : null}
+            </div>
+          </CollapsibleSection>
+
+          <CollapsibleSection title="子应用服务" ownerKey={sectionOwnerKey} padded={false}>
+            <div class={sectionClass}>
               <div class="flex items-center justify-between gap-2">
                 <span class={fieldLabelClass}>允许作为子应用被集成</span>
                 <ElSwitch
@@ -300,10 +348,11 @@ export default defineComponent({
                 </div>
               ) : null}
             </div>
+          </CollapsibleSection>
 
-            {/* 渲染端操作：开启后访客才能改布局；结果只落访客浏览器，不进页面数据 */}
+          {/* 渲染端操作：开启后访客才能改布局 / 使用接口 Mock；结果只落访客浏览器，不进页面数据 */}
+          <CollapsibleSection title="渲染端操作" ownerKey={sectionOwnerKey} padded={false}>
             <div class={sectionClass}>
-              <SectionTitle>渲染端操作</SectionTitle>
               <div class="flex items-center justify-between gap-2">
                 <span class={fieldLabelClass}>允许访客调整布局</span>
                 <ElSwitch
@@ -336,11 +385,25 @@ export default defineComponent({
                   <span class={hintClass}>在预览或发布后的渲染端生效；切换范围会让访客此前的本地调整失效。</span>
                 </div>
               ) : null}
+              <div class="flex items-center justify-between gap-2">
+                <span class={fieldLabelClass}>允许访客使用接口 Mock</span>
+                <ElSwitch
+                  modelValue={runtimeMock.value.enabled}
+                  onChange={(value: string | number | boolean) => updateRuntimeMock({ enabled: value === true })}
+                  size="small"
+                />
+              </div>
+              <div class={hintClass}>
+                开启后渲染端「页面定制」面板出现接口
+                Mock：接口返回没有数据时，访客可把接口切到合理的模拟数据查看。模拟数据按接口契约 /
+                组件字段自动生成，只保存在访客浏览器，不改页面内容，也不随发布下发。
+              </div>
             </div>
+          </CollapsibleSection>
 
+          <CollapsibleSection title="环境配置" ownerKey={sectionOwnerKey} padded={false}>
             {/* 环境配置：只有环境可切换，其余参数是模块侧配置的只读展示 */}
             <div class={sectionClass}>
-              <SectionTitle>环境配置</SectionTitle>
               <div class={fieldClass}>
                 <span class={fieldLabelClass}>当前环境</span>
                 <ElSelect
@@ -369,10 +432,13 @@ export default defineComponent({
                 <ElDescriptionsItem label="请求超时">
                   {moduleEnv.value?.timeout ? `${moduleEnv.value.timeout} ms` : '—'}
                 </ElDescriptionsItem>
-                <ElDescriptionsItem label="请求头">
-                  {headerText.value ? <span class={monoClass}>{headerText.value}</span> : '—'}
-                </ElDescriptionsItem>
               </ElDescriptions>
+              {headerValue.value ? (
+                <div class={fieldClass}>
+                  <span class={fieldLabelClass}>请求头</span>
+                  <JsonViewer value={headerValue.value} height="180px" expandDepth={2} boxed copyable />
+                </div>
+              ) : null}
               {moduleEnv.value?.apiPrefix && moduleEnv.value?.baseUrl ? (
                 <div class={hintClass}>
                   接口地址以 <span class={monoClass}>{moduleEnv.value.apiPrefix}</span> 开头时，将映射到{' '}
@@ -380,9 +446,10 @@ export default defineComponent({
                 </div>
               ) : null}
             </div>
+          </CollapsibleSection>
 
+          <CollapsibleSection title="页面级请求拦截器" ownerKey={sectionOwnerKey} padded={false}>
             <div class={sectionClass}>
-              <SectionTitle>页面级请求拦截器</SectionTitle>
               <div class={hintClass}>对本页全部接口生效，整体生效链见接口弹窗的「拦截器」Tab。</div>
               <InterceptorConfigEntry
                 compact
@@ -390,7 +457,7 @@ export default defineComponent({
                 onUpdate:modelValue={(value: RequestInterceptors | null) => updateConfig('interceptors', value)}
               />
             </div>
-          </div>
+          </CollapsibleSection>
         </div>
       </ElScrollbar>
     );

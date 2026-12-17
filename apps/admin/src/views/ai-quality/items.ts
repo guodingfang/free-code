@@ -1,7 +1,7 @@
 import type { Item, ItemLayer, ItemSource, ItemStatus, ItemType, ItemVerdict } from '../../api/modules/aiItems';
 
 /**
- * 自成长台账的展示口径：枚举文案、效果判定、表单校验。
+ * 记忆台账的展示口径：枚举文案、效果判定、表单校验。
  *
  * 纯模块（不 import `@/api`），单测可以直接引。
  * 三条必须按这里的口径渲染的规则（见后端对接文档 §3.1）：
@@ -64,6 +64,7 @@ export const ITEM_STATUS_DESC: Record<ItemStatus, string> = {
 export const ITEM_SOURCE_LABEL: Record<ItemSource, string> = {
   'auto-metric': '自动挖掘',
   'auto-eval': '评测挖掘',
+  'auto-sample': '页面差异',
   'auto-suggestion': '建议采纳',
   manual: '人工',
 };
@@ -71,6 +72,7 @@ export const ITEM_SOURCE_LABEL: Record<ItemSource, string> = {
 export const ITEM_SOURCE_HINT: Record<ItemSource, string> = {
   'auto-metric': '线上失败签名挖的：证据够会自动启用，效果变差会自动停用',
   'auto-eval': '评测失败断言挖的：一律待处理，需要人确认',
+  'auto-sample': '人改 AI 初稿产生的页面差异挖的：一律待处理，需要人确认',
   'auto-suggestion': '历史遗留：从已下线的「改进建议」采纳转来的，采纳时即生效',
   manual: '人工写的：永不被机器改动',
 };
@@ -161,6 +163,8 @@ export const ITEM_KIND_LABEL: Record<string, string> = {
   UNKNOWN_DICT: '未声明字典',
   CHILD_TYPE: '子组件类型',
   DATA_BINDING: '数据绑定',
+  SCHEMA_SHAPE: '结构形状',
+  ELEMENT_ID: '元素引用',
   REQUIREMENT: '需求',
   EVAL_CHECK: '评测断言',
   ACTION: '动作',

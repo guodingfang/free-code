@@ -24,6 +24,12 @@ function parseVariableValue(value: any): any {
   if (text === 'true') return true;
   if (text === 'false') return false;
   if (text === 'null') return null;
+  // 19 位雪花 ID 超出 Number.MAX_SAFE_INTEGER：转数字会丢精度（...530 → ...500），
+  // 后端按错误 tenantId 查不到数据，表现为「当前租户未配置场站」。
+  if (/^-?\d+$/.test(text)) {
+    const numeric = Number(text);
+    return Number.isSafeInteger(numeric) ? numeric : value;
+  }
   if (/^-?\d+(\.\d+)?$/.test(text)) return Number(text);
   try {
     return JSON.parse(text);

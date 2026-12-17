@@ -2,6 +2,8 @@ import { defineComponent, PropType } from 'vue';
 import type { SchemaType } from '@free-code/types';
 import { ElColorPicker, ElInput, ElInputNumber, ElSelect, ElSwitch } from 'element-plus';
 import { getValue, setValue } from '@/utils/nestedModel';
+import { materialFieldKind } from '@/utils/materialField';
+import MaterialUrlControl from './MaterialUrlControl';
 
 /**
  * 标量 prop 的静态值控件；直绑 formData，画布即时更新。
@@ -20,6 +22,9 @@ export default defineComponent({
       const currentValue = () => getValue(props.formData, name);
 
       if (item.type === 'Input') {
+        if (materialFieldKind(item)) {
+          return <MaterialUrlControl item={item} formData={props.formData} />;
+        }
         return <ElInput modelValue={currentValue()} onUpdate:modelValue={bind} {...item.props} />;
       }
       if (item.type === 'TextArea') {

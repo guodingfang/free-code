@@ -28,6 +28,10 @@ export interface DateHelpers {
   yearToDate: (options?: DateRangeOptions) => [string, string];
   /** 判断某个日期在某约束下是否可选（日期选择器外侧复用同一份规则） */
   isDisabled: (day: unknown, start?: unknown, end?: unknown, options?: DateRangeOptions) => boolean;
+  /** 指定日期加减天数；value 可为日期串、Date 或相对今天的天数 */
+  addDays: (value: unknown, days?: number, format?: DateOutputFormat) => string;
+  /** 当前小时（HH，两位） */
+  hour: () => string;
 }
 
 /** `now` 可注入，便于单测固定「今天」 */
@@ -81,6 +85,12 @@ export function createDateHelpers(now: () => Date = () => new Date()): DateHelpe
       const endDate = end === undefined || end === null ? null : resolveDay(end, base);
       return isDayDisabled(dayDate, startDate, endDate, options);
     },
+    addDays: (value, days = 1, format = 'iso') => {
+      const base = resolveDay(value, todayDate());
+      const step = Number.isFinite(Number(days)) ? Math.trunc(Number(days)) : 0;
+      return formatDate(addDays(base, step), format);
+    },
+    hour: () => String(now().getHours()).padStart(2, '0'),
   };
 }
 

@@ -207,7 +207,7 @@ export default [
     component: () => import('@/views/ai-quality'),
     // 暂不写 menuCode：后端菜单表还没有生成质量的权限码，写上会让整条菜单被过滤掉。
     meta: {
-      title: '生成质量',
+      title: 'Agent 记忆',
       icon: 'lucide:activity',
       rank: 6,
       keepAlive: true,
@@ -266,6 +266,17 @@ export default [
           title: '变量管理',
           menuCode: 'variables',
           icon: 'lucide:variable',
+          keepAlive: true,
+        },
+      },
+      {
+        // 暂不写 menuCode：后端菜单表还没有 materials 权限码，写上会让这条菜单被过滤掉。
+        path: '/admin/assets/materials',
+        name: 'MaterialManage',
+        component: () => import('@/views/materials'),
+        meta: {
+          title: '物料管理',
+          icon: 'lucide:images',
           keepAlive: true,
         },
       },

@@ -8,6 +8,8 @@ import { rowClass } from '../../../common/panelUi';
 import ThemeColorInput from '../../ThemeColorInput';
 import { BORDER_STYLE_OPTIONS } from '../../constants';
 import { COLOR_TOKEN_OPTIONS } from '../constants';
+import { BACKGROUND_FILL_OPTIONS } from '@/utils/backgroundImage';
+import BackgroundImageControl from './BackgroundImageControl';
 
 /** 外观分区：背景、圆角、边框、透明度与阴影 */
 export default defineComponent({
@@ -30,6 +32,22 @@ export default defineComponent({
               />
             </Field>
           </div>
+          <div class={rowClass}>
+            <Field label="背景图片" inline>
+              <BackgroundImageControl formData={formData} />
+            </Field>
+          </div>
+          {formData['backgroundImage'] ? (
+            <div class={rowClass}>
+              <Field label="填充方式" inline>
+                <ElSelect
+                  modelValue={(formData['backgroundSize'] as string) || 'cover'}
+                  onUpdate:modelValue={(value: any) => (formData['backgroundSize'] = value)}
+                  options={BACKGROUND_FILL_OPTIONS}
+                />
+              </Field>
+            </div>
+          ) : null}
           <div class={rowClass}>
             <Field label="圆角" inline>
               <InputUnit v-model={formData['borderRadius']} />

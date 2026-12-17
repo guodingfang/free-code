@@ -1,9 +1,9 @@
-import { defineComponent, computed } from 'vue';
+import { defineComponent, computed, reactive } from 'vue';
 import type { ComponentType, TableActionButton } from '@free-code/types';
 import { BaseComponent } from '../../Abstract';
 import { VxeGridWrap, TableGrid } from '@free-code/plugins/vxe-grid';
-import { ElButton, ElMessageBox } from 'element-plus';
-import { buildExpressionContext, useDataStore } from '@free-code/store';
+import { ElButton, ElInput, ElInputNumber, ElMessageBox, ElSelect, ElSwitch } from 'element-plus';
+import { buildExpressionContext, mergeSpreadArgs, useDataStore } from '@free-code/store';
 import { resolveExpressions, runStructureScript } from '@free-code/utils';
 import { runActions } from '../../events/dispatcher';
 import { extractListStrict } from '../shared/apiData';
@@ -12,20 +12,32 @@ import { resolveEmptyCellText } from './emptyCell';
 import { buildSpanMethod } from './mergeCells';
 import { sliceByPage } from './paging';
 import { resolveVirtualYConfig } from './virtualScroll';
+import { isValuePath, readPathValue } from './pathValue';
 import {
   actionCellClass,
   hasSelectionColumn,
   pickSelectedIds,
   readActionButtons,
+  readEditableKind,
+  readEnumOptions,
+  isSwitchColumn,
   projectColumns,
   readSelectionVar,
   walkColumns,
 } from './tableActions';
 import { useVariableStore } from '@free-code/store';
 
-export default defineComponent<ComponentType & { componentRef: any }>({
+export default defineComponent<
+  ComponentType & {
+    componentRef: any;
+    onRowClick?: (...args: any[]) => any;
+    onCellClick?: (...args: any[]) => any;
+  }
+>({
   props: {
     ...BaseComponent.props,
+    onRowClick: Function,
+    onCellClick: Function,
   },
   setup(props, { slots }) {
     const { id, type, componentRef } = props;
@@ -248,6 +260,218 @@ export default defineComponent<ComponentType & { componentRef: any }>({
       return slotsMap;
     });
 
+    /** 表格级可编辑开关：属性配 true / 表达式（如 `{{ vars.isEdit }}`，配置阶段已求值） */
+    const editable = computed(() => {
+      const value = tableProps.value.editable;
+      return value === true || value === 1 || value === 'true' || value === '1';
+    });
+
+    const switchLoading = reactive<Record<string, boolean>>({});
+    /**
+     * 本地编辑值：key = 行键:字段。
+     * API 数据在 resolveConfig 里会被深拷贝，直接改 props 行不会触发重渲染；
+     * 显示以这里为准，失焦 / 变更时再同步回数据源 state（保存动作才能读到新值）。
+     */
+    const edits = reactive<Record<string, any>>({});
+    const rowKeyField = computed(() => String(tableProps.value.rowKey || 'id'));
+
+    const cellKeyOf = (column: any, row: any, index: number) =>
+      `${String(row?.[rowKeyField.value] ?? index)}:${String(column?.field ?? '')}`;
+
+    const writeFieldOnRow = (target: any, column: any, value: any) => {
+      if (!target || !column?.field) return;
+      if (isValuePath(column.valuePath)) {
+        let cursor = target;
+        column.valuePath.slice(0, -1).forEach((segment: any) => {
+          if (cursor[segment] === undefined || cursor[segment] === null) cursor[segment] = {};
+          cursor = cursor[segment];
+        });
+        cursor[column.valuePath[column.valuePath.length - 1]] = value;
+        return;
+      }
+      target[column.field] = value;
+    };
+
+    /** 把编辑值同步回数据源 state 的对应行（按 rowKey 匹配，匹配不到退回同下标） */
+    const syncEditToSource = (column: any, row: any, index: number, value: any) => {
+      const apiId = props.config?.api?.apiId;
+      if (!apiId) return;
+      const list = extractListStrict(dataStore.states[apiId]?.data, tableProps.value.dataField || undefined);
+      if (!Array.isArray(list)) return;
+      const keyField = rowKeyField.value;
+      let target =
+        row && keyField && row[keyField] !== undefined
+          ? list.find((item: any) => String(item?.[keyField]) === String(row[keyField]))
+          : undefined;
+      if (!target && index >= 0 && index < list.length) target = list[index];
+      if (!target) return;
+      writeFieldOnRow(target, column, value);
+    };
+
+    const readCellValue = (column: any, row: any, index: number) => {
+      const key = cellKeyOf(column, row, index);
+      if (Object.prototype.hasOwnProperty.call(edits, key)) return edits[key];
+      return isValuePath(column.valuePath) ? readPathValue(row, column.valuePath) : row?.[column.field];
+    };
+
+    const commitEdit = (column: any, row: any, index: number, value: any, syncSource = false) => {
+      edits[cellKeyOf(column, row, index)] = value;
+      writeFieldOnRow(row, column, value);
+      if (syncSource) syncEditToSource(column, row, index, value);
+    };
+
+    /**
+     * 开关列变更：配了 switchApiId 时先等接口成功再落值，失败不更新（开关停在原位）；
+     * 成功后可继续执行 switchActions（如刷新列表），$event 带 { row, index, value, oldValue }。
+     */
+    const runSwitchChange = async (column: any, row: any, index: number, nextValue: any) => {
+      const key = cellKeyOf(column, row, index);
+      const oldValue = readCellValue(column, row, index);
+      const context = {
+        ...buildExpressionContext(dataStore.states),
+        $event: { row, index, value: nextValue, oldValue },
+      };
+      const apiId = column.switchApiId;
+      if (apiId) {
+        try {
+          switchLoading[key] = true;
+          // switchArgs 支持两种写法：普通键值对象（直接当 request args）；ApiArgs 形状（args/argModes/spreadArgs）走展开合并
+          const rawArgs = column.switchArgs;
+          const resolvedArgs = rawArgs ? resolveExpressions(rawArgs, context) : undefined;
+          const isApiArgs = rawArgs && typeof rawArgs === 'object' && ('args' in rawArgs || 'spreadArgs' in rawArgs);
+          const merged = isApiArgs && resolvedArgs ? mergeSpreadArgs(resolvedArgs as any) : null;
+          await dataStore.load(
+            apiId,
+            merged ? merged.args : (resolvedArgs as Record<string, any> | undefined),
+            merged?.argModes,
+          );
+          if (dataStore.states[apiId]?.error) return;
+        } catch {
+          return;
+        } finally {
+          switchLoading[key] = false;
+        }
+      }
+      commitEdit(column, row, index, nextValue, true);
+      if (Array.isArray(column.switchActions) && column.switchActions.length) {
+        void runActions(column.switchActions, context as any);
+      }
+    };
+
+    const renderSwitchCell = (column: any, row: any, index: number) => {
+      const activeValue = column.switchActiveValue ?? true;
+      const inactiveValue = column.switchInactiveValue ?? false;
+      const value = readCellValue(column, row, index);
+      const modelValue = value === undefined || value === null ? inactiveValue : value;
+      const key = cellKeyOf(column, row, index);
+      return (
+        <span style={{ display: 'contents' }} onClick={(event: any) => event?.stopPropagation?.()}>
+          <ElSwitch
+            modelValue={modelValue}
+            activeValue={activeValue}
+            inactiveValue={inactiveValue}
+            loading={!!switchLoading[key]}
+            onChange={(next: any) => void runSwitchChange(column, row, index, next)}
+          />
+        </span>
+      );
+    };
+
+    const renderEditableCell = (column: any, row: any, index: number) => {
+      const kind = readEditableKind(column);
+      if (!kind) return null;
+      const value = readCellValue(column, row, index);
+      if (!editable.value) {
+        if (kind === 'select') {
+          const hit = readEnumOptions(column).find((option) => String(option.value) === String(value));
+          return <span>{hit ? hit.label : value === undefined || value === null ? '' : String(value)}</span>;
+        }
+        return <span>{value === undefined || value === null ? '' : String(value)}</span>;
+      }
+      const stop = (event: any) => event?.stopPropagation?.();
+      const change = (next: any) => commitEdit(column, row, index, next);
+      const sync = (next: any) => commitEdit(column, row, index, next, true);
+      const control = (() => {
+        if (kind === 'select') {
+          return (
+            <ElSelect
+              modelValue={value}
+              options={readEnumOptions(column).map((option) => ({ label: option.label, value: option.value }))}
+              placeholder={column.placeholder || '请选择'}
+              clearable
+              onUpdate:modelValue={(next: any) => sync(next)}
+            />
+          );
+        }
+        if (kind === 'number') {
+          const numeric =
+            typeof value === 'number'
+              ? value
+              : value === '' || value === null || value === undefined
+                ? undefined
+                : Number.isFinite(Number(value))
+                  ? Number(value)
+                  : undefined;
+          return (
+            <ElInputNumber
+              modelValue={numeric}
+              controls={false}
+              placeholder={column.placeholder || ''}
+              onUpdate:modelValue={(next: any) => change(next)}
+              onChange={(next: any) => sync(next)}
+            />
+          );
+        }
+        return (
+          <ElInput
+            modelValue={value === undefined || value === null ? '' : value}
+            placeholder={column.placeholder || ''}
+            onUpdate:modelValue={(next: any) => change(next)}
+            onChange={(next: any) => sync(next)}
+          />
+        );
+      })();
+      return (
+        <span style={{ display: 'contents' }} onClick={stop}>
+          {control}
+        </span>
+      );
+    };
+
+    const cellSlots = computed(() => {
+      const slotsMap: Record<string, (params: any) => any> = {};
+      walkColumns(rawColumns.value, (column: any) => {
+        const slotName = column.slots?.default;
+        if (!slotName || readActionButtons(column).length) return;
+        if (!isSwitchColumn(column) && !readEditableKind(column)) return;
+        slotsMap[slotName] = (params: any) => {
+          const row = params?.row ?? params?.record ?? params?.$row ?? {};
+          const index = params?.$rowIndex ?? params?.rowIndex ?? 0;
+          return isSwitchColumn(column) ? renderSwitchCell(column, row, index) : renderEditableCell(column, row, index);
+        };
+      });
+      return slotsMap;
+    });
+
+    /** 行 / 单元格点击事件：透传整个行与列信息，事件动作里可用 {{ $event.row.xxx }} */
+    const interactionEvents = computed(() => {
+      const events: Record<string, any> = { ...selectionEvents.value };
+      if (props.onRowClick) {
+        events.onRowClick = (params: any) => props.onRowClick?.({ row: params?.row, index: params?.rowIndex });
+      }
+      if (props.onCellClick) {
+        events.onCellClick = (params: any) =>
+          props.onCellClick?.({
+            row: params?.row,
+            index: params?.rowIndex,
+            column: params?.column,
+            field: params?.column?.field,
+            value: params?.row?.[params?.column?.field],
+          });
+      }
+      return events;
+    });
+
     /** 合并单元格：按当前页数据算跨度（跨页合并会让分页后的表格对不上） */
     const spanMethod = computed(() => buildSpanMethod(rawColumns.value, () => pagedData.value));
 
@@ -309,7 +533,7 @@ export default defineComponent<ComponentType & { componentRef: any }>({
           rowAnimation={tableProps.value.rowAnimation === true}
           loadingSkeleton={tableProps.value.loadingSkeleton === true}
           error={tableError.value}
-          gridEvents={selectionEvents.value}
+          gridEvents={interactionEvents.value}
           v-slots={{
             'grid-header': tableProps.value.showSlotHeader ? slots.header : undefined,
             'grid-footer': tableProps.value.showSlotFooter ? slots.footer : undefined,
@@ -332,7 +556,7 @@ export default defineComponent<ComponentType & { componentRef: any }>({
                 loadingSkeleton={loadingSkeleton}
                 error={error}
                 gridEvents={gridEvents}
-                v-slots={actionSlots.value}
+                v-slots={{ ...cellSlots.value, ...actionSlots.value }}
               />
             ),
           }}

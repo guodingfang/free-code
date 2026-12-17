@@ -16,6 +16,7 @@ import type { ComponentLoader, ComponentConfig } from '@free-code/components/cor
 import { ThemeProvider } from '@free-code/ui/src/Themes/ThemeProvider';
 import { usePageStore, useDictStore } from '@free-code/store';
 import { useRuntimeSort } from './runtime-sort/useRuntimeSort';
+import { useRuntimeMock } from './runtime-mock/useRuntimeMock';
 import { collectLayoutIds } from './runtime-sort/layout';
 import OverlayHost from './OverlayHost';
 
@@ -80,6 +81,23 @@ export default defineComponent({
     if (props.dicts.length) {
       void useDictStore().resolveReferences(props.dicts);
     }
+    const runtimeMock = useRuntimeMock({
+      get config() {
+        return props.config;
+      },
+      get pageId() {
+        return props.pageId;
+      },
+      get pageEnv() {
+        return props.pageEnv;
+      },
+      get apis() {
+        return pageStore.apis || {};
+      },
+      get elementsMap() {
+        return props.elementsMap;
+      },
+    });
     watchEffect(() => {
       pageStore.setElements(runtimeSort.layoutElements.value, runtimeSort.layoutElementsMap.value);
     });
@@ -139,9 +157,16 @@ export default defineComponent({
           effectsEnabled={props.effectsEnabled}
           renderThemeScope={renderThemeScope}
         />
-        {runtimeSort.enabled.value ? (
+        {runtimeSort.enabled.value || runtimeMock.allowed.value ? (
           <RuntimeSortDock
             key={`${props.pageId ?? ''}:${props.pageEnv ?? ''}`}
+            layoutEnabled={runtimeSort.enabled.value}
+            mockEnabled={runtimeMock.allowed.value}
+            mockApis={runtimeMock.apiOptions.value}
+            mockStatus={runtimeMock.status.value}
+            onToggleMockApi={(apiId: string) => runtimeMock.toggleApi(apiId)}
+            allMocked={runtimeMock.allMocked.value}
+            onToggleAllMock={() => runtimeMock.toggleAll()}
             status={runtimeSort.status.value}
             canUndo={runtimeSort.canUndo.value}
             hasOverride={runtimeSort.hasOverride.value}

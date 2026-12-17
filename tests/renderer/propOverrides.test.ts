@@ -10,6 +10,7 @@ import {
   setTableHidden,
   setTableOrder,
   tableOrderRows,
+  moveByOriginalIndex,
 } from '../../packages/renderer/src/runtime-sort/propOverrides';
 
 const chartProps = {
@@ -118,11 +119,32 @@ describe('setter 返回新对象（watch 才能识别变化）', () => {
     expect(next.hidden[0]).toEqual([2]);
   });
 
+  it('setChartOrder / setChartHidden 不丢掉图表之间的顺序', () => {
+    const base = { gridOrder: [[0]], hidden: [], chartGroupOrder: [1, 0] };
+    expect(setChartOrder(base, 0, [1, 0]).chartGroupOrder).toEqual([1, 0]);
+    expect(setChartHidden(base, 0, [1]).chartGroupOrder).toEqual([1, 0]);
+  });
+
   it('setTableOrder / setTableHidden 互不覆盖', () => {
     const withOrder = setTableOrder(undefined, [1, 0]);
     const withHidden = setTableHidden(withOrder, [1]);
     expect(withHidden.order).toEqual([1, 0]);
     expect(withHidden.hidden).toEqual([1]);
+  });
+});
+
+describe('面板拖动 · 原始下标换成展示位置', () => {
+  it('重排后再拖动按展示位置挪动，而不是拿原始下标当位置', () => {
+    // 展示顺序 [0,4,1,2,3]：把原始下标 1 拖到 4 的位置 → [0,1,4,2,3]
+    expect(moveByOriginalIndex([0, 4, 1, 2, 3], 1, 4)).toEqual([0, 1, 4, 2, 3]);
+    expect(moveByOriginalIndex([0, 4, 1, 2, 3], 4, 2)).toEqual([0, 1, 2, 4, 3]);
+  });
+
+  it('下标不存在或起止相同不改动（返回原数组，调用方据此跳过写入）', () => {
+    const order = [0, 1, 2];
+    expect(moveByOriginalIndex(order, 9, 1)).toBe(order);
+    expect(moveByOriginalIndex(order, 0, 9)).toBe(order);
+    expect(moveByOriginalIndex(order, 1, 1)).toBe(order);
   });
 });
 

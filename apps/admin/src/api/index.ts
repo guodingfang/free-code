@@ -11,6 +11,7 @@ export * from './modules/dataSource';
 export * from './modules/dict';
 export * from './modules/knowledge';
 export * from './modules/log';
+export * from './modules/material';
 export * from './modules/menu';
 export * from './modules/module';
 export * from './modules/page';

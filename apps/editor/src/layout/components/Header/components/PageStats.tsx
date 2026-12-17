@@ -10,12 +10,15 @@ import { countElements } from '../countElements';
 const statsClass = 'flex items-center gap-0.5 p-0.75 rounded-lg bg-background-subtle border border-border-light';
 
 const statClass =
-  'inline-flex items-center gap-1.5 h-6.5 px-2.5 border-none rounded-md bg-transparent text-foreground-secondary font-[inherit] text-[12px] whitespace-nowrap cursor-pointer transition-[background-color,color] duration-150 hover:bg-background-white hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus';
+  'inline-flex items-center gap-1.5 h-6.5 px-2.5 border-none rounded-md font-[inherit] text-[12px] whitespace-nowrap cursor-pointer transition-[background-color,color,box-shadow] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus';
+
+/** 未选中态显式透明：去掉按钮 UA 默认底色（深色 color-scheme 下会变成灰色块） */
+const statIdleClass = 'bg-transparent text-foreground-secondary hover:bg-background-white hover:text-primary';
 
 /** 数值定宽：计数变化（主页面 ⇄ 空弹框层）不能改变统计条宽度 */
 const statValueClass = 'inline-block min-w-3.5 text-left font-semibold text-foreground-emphasis tabular-nums';
 
-/** 当前处于「页面」态（未选中任何组件）时的选中样式 */
+/** 选中态只用表面色：浅色是白底，深色比统计条更沉一档；不要主色底，会变成紫色标签 */
 const statActiveClass = 'bg-background-white text-primary shadow-token-sm hover:text-primary';
 
 /** 顶栏中部：页面资产计数（页面 / 组件 / 接口 / 变量 / 字典） */
@@ -94,7 +97,8 @@ export default defineComponent({
             <ElTooltip key={item.key} content={item.tip} placement="bottom" show-after={200}>
               <button
                 type="button"
-                class={cn(statClass, item.active && statActiveClass)}
+                class={cn(statClass, item.active ? statActiveClass : statIdleClass)}
+                aria-pressed={item.active}
                 onClick={() => (item.tab ? editorStore.openLeftPanel(item.tab) : item.onClick?.())}
               >
                 <Icon size={14} />

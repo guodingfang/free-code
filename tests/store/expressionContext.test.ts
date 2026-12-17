@@ -53,13 +53,43 @@ describe('buildExpressionContext 依赖粒度', () => {
     stop();
   });
 
-  it('接口增删仍然让全部依赖失效（键集合是依赖的一部分）', () => {
+  it('新增别的接口不应让只读某个接口的依赖失效', () => {
     const states: Record<string, any> = makeStates();
     let runs = 0;
     const stop = effect(() => {
       runs += 1;
       return buildExpressionContext(states).apis.a.data;
     });
+
+    states.c = { data: [3], loading: false, error: null, rawData: [3] };
+    expect(runs).toBe(1);
+    delete states.c;
+    expect(runs).toBe(1);
+    stop();
+  });
+
+  it('表达式引用了尚未出现的接口时，该接口落地仍触发重算', () => {
+    const states = reactive({} as Record<string, any>);
+    let runs = 0;
+    const stop = effect(() => {
+      runs += 1;
+      return buildExpressionContext(states).apis.a?.data;
+    });
+    expect(runs).toBe(1);
+
+    states.a = { data: [1], loading: false, error: null, rawData: [1] };
+    expect(runs).toBe(2);
+    stop();
+  });
+
+  it('枚举 / 展开 apis 时才订阅键集合，接口增删会重算', () => {
+    const states: Record<string, any> = makeStates();
+    let runs = 0;
+    const stop = effect(() => {
+      runs += 1;
+      return Object.keys(buildExpressionContext(states).apis).length;
+    });
+    expect(runs).toBe(1);
 
     states.c = { data: [3], loading: false, error: null, rawData: [3] };
     expect(runs).toBe(2);

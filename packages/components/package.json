@@ -29,10 +29,12 @@
     "clean": "rm -rf dist"
   },
   "dependencies": {
+    "@element-plus/icons-vue": "catalog:",
     "@free-code/types": "workspace:*",
     "@free-code/utils": "workspace:*",
     "@free-code/store": "workspace:*",
     "@free-code/plugins": "workspace:*",
+    "@vueuse/core": "catalog:",
     "lodash-es": "catalog:",
     "qiankun": "catalog:",
     "vxe-table": "catalog:",

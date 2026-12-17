@@ -136,7 +136,8 @@ export default defineComponent({
         'top:0',
         'width:' + rect.width + 'px',
         'pointer-events:none',
-        'z-index:9999',
+        // 必须压过浮动条 / 排序面板（10030）与页面定制面板（10040），否则拖动鬼影会掉到面板下面
+        'z-index:10060',
         'opacity:0.9',
         'transform-origin:top left',
         'box-shadow:0 8px 24px rgba(0,0,0,0.18)',

@@ -1,11 +1,11 @@
-import { computed, defineComponent, ref, type PropType } from 'vue';
+import { computed, defineComponent, inject, ref, type PropType } from 'vue';
 import { css } from '@emotion/css';
 import { ElButton, ElDialog, ElDrawer } from 'element-plus';
 import { get, set } from 'lodash-es';
 import { FreeRender, buildEventHandlers } from '@free-code/components/core';
 import type { ComponentLoader, ComponentConfig } from '@free-code/components/core';
 import { useDataStore, useVariableStore } from '@free-code/store';
-import type { PageOverlay } from '@free-code/types';
+import { THEME_POPPER_CLASS_KEY, type PageOverlay } from '@free-code/types';
 
 const footerCss = css({
   display: 'flex',
@@ -90,6 +90,11 @@ const OverlayItem = defineComponent({
   setup(props) {
     const variableStore = useVariableStore();
     const dataStore = useDataStore();
+    /**
+     * 弹框 / 抽屉是 appendToBody：脱离 `[data-theme-scope]` 后读不到主题变量，
+     * 背景、边框与内部表格颜色会丢（面板直接透明）。挂上 Provider 下发的弹层作用域 class 补回变量。
+     */
+    const themePopperClass = inject(THEME_POPPER_CLASS_KEY, '');
     const closeReason = ref('close');
     const visible = computed({
       get: () => (props.overlay.visibleVar ? Boolean(get(variableStore.values, props.overlay.visibleVar)) : false),
@@ -144,6 +149,7 @@ const OverlayItem = defineComponent({
       if (overlay.kind === 'drawer') {
         return (
           <ElDrawer
+            class={themePopperClass || undefined}
             modelValue={visible.value}
             title={overlay.title}
             direction={overlay.direction || 'rtl'}
@@ -167,7 +173,7 @@ const OverlayItem = defineComponent({
 
       return (
         <ElDialog
-          class={dialogCss}
+          class={themePopperClass ? `${dialogCss} ${themePopperClass}` : dialogCss}
           modelValue={visible.value}
           title={overlay.title}
           width={overlay.width || '640px'}

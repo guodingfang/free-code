@@ -2,6 +2,7 @@ import type { ChartOptions, OptionsItem, SeriesItem, MultipleEChartsOption } fro
 import { GridEnum, AdapterYAxisEnum } from './enums';
 import { roundByMagnitude } from './utils';
 import { formatter as defaultFormatter } from './utils';
+import { resolveTooltipAppendTarget } from './tooltip';
 import type { YAXisOption } from 'echarts/types/dist/shared';
 
 const omit = (source: Record<string, any>, keys: string[]) => {
@@ -88,15 +89,24 @@ export function useOptions() {
   };
 
   const getSeriesItem = (items: SeriesItem[], index: number) => {
-    return items.map((item) => ({
-      name: item.name,
-      type: item.type,
-      xAxisIndex: index,
-      yAxisIndex: item.yAxis === 'right' ? index * 2 + 1 : index * 2,
-      data: item.data,
-      ...getMark({ markPoint: item.markPoint, markLine: item.markLine }),
-      ...omit(item, ['name', 'type', 'data', 'yAxis', 'markPoint', 'markLine']),
-    }));
+    return items.map((item: any) => {
+      // 数组写法是面板预设（min/max/average），对象写法是原样透传的 ECharts 配置（自定义 markLine/markArea）
+      const presetPoint = Array.isArray(item.markPoint) ? item.markPoint : undefined;
+      const presetLine = Array.isArray(item.markLine) ? item.markLine : undefined;
+      const customPoint = item.markPoint !== undefined && !Array.isArray(item.markPoint) ? item.markPoint : undefined;
+      const customLine = item.markLine !== undefined && !Array.isArray(item.markLine) ? item.markLine : undefined;
+      return {
+        name: item.name,
+        type: item.type,
+        xAxisIndex: index,
+        yAxisIndex: item.yAxis === 'right' ? index * 2 + 1 : index * 2,
+        data: item.data,
+        ...(presetPoint || presetLine ? getMark({ markPoint: presetPoint, markLine: presetLine }) : {}),
+        ...omit(item, ['name', 'type', 'data', 'yAxis', 'markPoint', 'markLine']),
+        ...(customPoint !== undefined ? { markPoint: customPoint } : {}),
+        ...(customLine !== undefined ? { markLine: customLine } : {}),
+      };
+    });
   };
 
   const renderOptions = (chartOptions: ChartOptions): MultipleEChartsOption => {
@@ -118,7 +128,8 @@ export function useOptions() {
       title: [],
       legend: [],
       tooltip: {
-        appendToBody: true,
+        // 不全屏时仍挂 body（避免被卡片 overflow 裁剪）；全屏时挂进全屏元素，否则浏览器不渲染
+        appendTo: (dom: HTMLElement) => resolveTooltipAppendTarget(dom),
         show: showTooltip,
         trigger: 'axis',
         axisPointer,

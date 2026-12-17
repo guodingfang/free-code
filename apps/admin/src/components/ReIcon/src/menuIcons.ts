@@ -67,6 +67,7 @@ import TriangleAlert from '~icons/lucide/triangle-alert';
 import Info from '~icons/lucide/info';
 import Maximize from '~icons/lucide/maximize';
 import Minimize from '~icons/lucide/minimize';
+import Images from '~icons/lucide/images';
 
 /** 可直接在菜单里书写的图标名（`lucide:<key>` 或裸 key）。 */
 export const menuIcons: Record<string, Component> = {
@@ -134,6 +135,7 @@ export const menuIcons: Record<string, Component> = {
   info: Info,
   maximize: Maximize,
   minimize: Minimize,
+  images: Images,
 };
 
 /**
@@ -175,6 +177,8 @@ export const legacyMenuIcons: Record<string, string> = {
   clock: 'history',
   folder: 'folder-open',
   picture: 'chart-pie',
+  materials: 'images',
+  material: 'images',
   // Remix 图标名（ri/xxx 去掉前缀）
   'search-line': 'search',
   'notification-3-line': 'bell',

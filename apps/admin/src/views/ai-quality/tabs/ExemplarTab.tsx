@@ -199,6 +199,19 @@ export default defineComponent({
                   ))}
                 </section>
 
+                {stats.value ? (
+                  <div class="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-b border-border-light px-5 py-2 text-[11.5px] leading-4 text-foreground-secondary">
+                    <span>
+                      {stats.value.exemplarCount} 条 / {stats.value.distinctPrompts} 个需求 · 用户{' '}
+                      {stats.value.bySource.user} / 评测 {stats.value.bySource.eval} / 未知{' '}
+                      {stats.value.bySource.unknown}
+                    </span>
+                    {stats.value.exemplarCount > stats.value.distinctPrompts ? (
+                      <span class="text-foreground-disabled">同一需求有多份样本，检索时按需求去重</span>
+                    ) : null}
+                  </div>
+                ) : null}
+
                 {neverHit.value ? (
                   <p class="flex shrink-0 items-start gap-1.5 border-b border-border-light bg-warning/[0.06] px-5 py-2.5 text-[11.5px] leading-4.5 text-warning">
                     <TriangleAlert class="mt-0.5 size-3.5 shrink-0" />

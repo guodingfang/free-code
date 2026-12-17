@@ -10,7 +10,8 @@ import {
   ElSelect,
   ElSwitch,
 } from 'element-plus';
-import { defineComponent, h, PropType, ref } from 'vue';
+import { computed, defineComponent, h, PropType, ref } from 'vue';
+import { usePageStore } from '@free-code/store';
 import { useDrag, useDrop } from 'vue3-dnd';
 import { Button } from '@free-code/ui';
 import { RenderIcon } from '@free-code/icons';
@@ -39,6 +40,8 @@ import {
   updateColumnAt,
 } from '@free-code/components/core';
 import TableActionButtons from './TableActionButtons';
+import ActionEditorButton from './ActionEditorButton';
+import ApiArgsEditor, { apiArgsToRows, rowsToApiArgs } from '@/components/ApiArgsEditor';
 
 const FormItemStyle = 'pl-4 pr-4 mb-2!';
 
@@ -97,6 +100,10 @@ const DraggableColumn = defineComponent({
   },
   setup(props) {
     const isGroup = () => Array.isArray(props.column.children);
+    const pageStore = usePageStore();
+    const apiOptions = computed(() =>
+      Object.values(pageStore.apis || {}).map((api: any) => ({ value: api.id, label: api.name || api.id })),
+    );
     /** 只有真正绑字段的数据列才谈得上「按值合并」 */
     const mergeable = () => {
       if (isGroup()) return false;
@@ -290,6 +297,115 @@ const DraggableColumn = defineComponent({
                         : '原始值 → 展示文案；未命中的值原样显示。'}
                     </div>
                   </div>
+                ) : null}
+
+                {readColumnKind(props.column) === 'icon' ? (
+                  <div class={BlockStyle}>
+                    <div class={blockTitleClass}>图标映射</div>
+                    <EnumOptionList
+                      withIcon={true}
+                      modelValue={props.column.enumOptions || []}
+                      onUpdate:modelValue={(value: any[]) => field('enumOptions', value)}
+                    />
+                    <div class={hintClass}>
+                      原始值 → 图标地址 + 文案；未命中的值原样显示。尺寸可按需在 JSON 里补 width / height。
+                    </div>
+                  </div>
+                ) : null}
+
+                {readColumnKind(props.column) === 'select' ? (
+                  <div class={BlockStyle}>
+                    <div class={blockTitleClass}>选项</div>
+                    <EnumOptionList
+                      modelValue={props.column.enumOptions || []}
+                      onUpdate:modelValue={(value: any[]) => field('enumOptions', value)}
+                    />
+                    <div class={hintClass}>表格开启「可编辑」时显示下拉；未开启时只显示选项文案。</div>
+                  </div>
+                ) : null}
+
+                {readColumnKind(props.column) === 'switch' ? (
+                  <div class={BlockStyle}>
+                    <div class={blockTitleClass}>开关变更</div>
+                    <ElFormItem class={FormItemStyle} label="变更接口">
+                      <ElSelect
+                        modelValue={props.column.switchApiId || ''}
+                        clearable
+                        placeholder="可选：变更时先调接口"
+                        onUpdate:modelValue={(value: string) => field('switchApiId', value || undefined)}
+                      >
+                        {apiOptions.value.map((item: any) => (
+                          <ElOption key={item.value} label={item.label} value={item.value} />
+                        ))}
+                      </ElSelect>
+                    </ElFormItem>
+                    {props.column.switchApiId ? (
+                      <ApiArgsEditor
+                        modelValue={apiArgsToRows(props.column.switchArgs || {}, 'body')}
+                        method="POST"
+                        onUpdate:modelValue={(rows: any[]) => field('switchArgs', rowsToApiArgs(rows, 'body'))}
+                      />
+                    ) : null}
+                    <div class={hintClass}>
+                      接口成功才写回行字段，失败保持原值；参数里可用 $event.row / $event.value / $event.oldValue。
+                    </div>
+                    <div class={cn(blockTitleClass, 'mt-2')}>成功后动作</div>
+                    {(props.column.switchActions?.length ? props.column.switchActions : [null]).map(
+                      (action: any, actionIndex: number) => (
+                        <div class="mb-1.5 flex items-center gap-1.5" key={actionIndex}>
+                          <ActionEditorButton
+                            action={action}
+                            onSaved={(next: any) => {
+                              const current = props.column.switchActions || [];
+                              const nextActions = next
+                                ? current.map((item: any, i: number) => (i === actionIndex ? next : item))
+                                : current.filter((_: any, i: number) => i !== actionIndex);
+                              field('switchActions', nextActions.length ? nextActions : undefined);
+                            }}
+                          />
+                          {props.column.switchActions?.length > 1 ? (
+                            <Button
+                              size="small"
+                              text
+                              type="danger"
+                              onClick={() =>
+                                field(
+                                  'switchActions',
+                                  props.column.switchActions.filter((_: any, i: number) => i !== actionIndex) ||
+                                    undefined,
+                                )
+                              }
+                            >
+                              移除
+                            </Button>
+                          ) : null}
+                        </div>
+                      ),
+                    )}
+                    <Button
+                      size="small"
+                      text
+                      type="primary"
+                      onClick={() =>
+                        field('switchActions', [
+                          ...(props.column.switchActions || []),
+                          { type: 'refresh', params: { apiId: '' } },
+                        ])
+                      }
+                    >
+                      + 添加动作
+                    </Button>
+                  </div>
+                ) : null}
+
+                {readColumnKind(props.column) === 'input' || readColumnKind(props.column) === 'number' ? (
+                  <ElFormItem class={FormItemStyle} label="编辑说明">
+                    <div class={hintClass}>
+                      表格开启「可编辑」后该列显示
+                      {readColumnKind(props.column) === 'input' ? '输入框' : '数字框'}
+                      ，值直接写回行字段；未开启时显示文本。
+                    </div>
+                  </ElFormItem>
                 ) : null}
 
                 {readColumnKind(props.column) === 'actions' ? (

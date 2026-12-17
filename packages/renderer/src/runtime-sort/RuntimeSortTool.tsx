@@ -7,7 +7,7 @@ import type { AnchorRect } from '@free-code/ui/src/CanvasTool';
 
 const boxClass = css({
   position: 'fixed',
-  zIndex: 1400,
+  zIndex: 10020,
   pointerEvents: 'none',
   boxSizing: 'border-box',
   borderRadius: '4px',

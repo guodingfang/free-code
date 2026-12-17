@@ -13,6 +13,7 @@ export default {
       type: 'Input',
       label: '图片地址',
       name: 'image',
+      material: 'image',
       props: { placeholder: '留空使用内置插图' },
       help: '填图片 URL 会替换内置插图。',
     },

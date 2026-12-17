@@ -50,6 +50,13 @@ export function useECharts(getOption: () => EChartsOption) {
   let observer: MutationObserver | null = null;
   /** 容器脱离文档期间被推迟的渲染（见 renderChart 里的说明） */
   let renderPending = false;
+  /** 建实例时容器是否在全屏元素内：决定 tooltip 的挂载容器，变化后必须重建 */
+  let chartInFullscreen = false;
+
+  const isInFullscreen = (container: HTMLElement): boolean => {
+    const fullscreen = typeof document === 'undefined' ? null : document.fullscreenElement;
+    return !!fullscreen && fullscreen.contains(container);
+  };
 
   const buildOption = (option: EChartsOption): EChartsOption => {
     const container = containerRef.value;
@@ -95,7 +102,9 @@ export function useECharts(getOption: () => EChartsOption) {
     }
     renderPending = false;
     const { theme, key } = resolveChartTheme(containerRef.value);
-    if (!chartRef.value || key !== currentThemeKey) {
+    const inFullscreen = isInFullscreen(containerRef.value);
+    if (!chartRef.value || key !== currentThemeKey || inFullscreen !== chartInFullscreen) {
+      chartInFullscreen = inFullscreen;
       createChart(theme, key);
       return;
     }
@@ -130,6 +139,12 @@ export function useECharts(getOption: () => EChartsOption) {
     { deep: true },
   );
 
+  /** 全屏元素变化：tooltip 挂载容器只在实例初始化时决定，状态不符的图表需要重建 */
+  const handleFullscreenChange = () => {
+    if (!containerRef.value || !chartRef.value) return;
+    renderChart(rawOption);
+  };
+
   // 自适应尺寸；顺带兜底：脱离文档 / 零尺寸期间被推迟的渲染，等容器可绘制后补上
   useResizeObserver(containerRef, () => {
     const container = containerRef.value;
@@ -141,6 +156,7 @@ export function useECharts(getOption: () => EChartsOption) {
   onMounted(() => {
     renderChart(getOption());
     observeScope();
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
   });
 
   // KeepAlive 重新挂回文档：补画被推迟的那一次
@@ -151,8 +167,9 @@ export function useECharts(getOption: () => EChartsOption) {
   onUnmounted(() => {
     observer?.disconnect();
     observer = null;
+    document.removeEventListener('fullscreenchange', handleFullscreenChange);
     chartRef.value?.dispose();
   });
 
-  return { containerRef, getChart: () => chartRef.value };
+  return { containerRef, chartRef, getChart: () => chartRef.value };
 }

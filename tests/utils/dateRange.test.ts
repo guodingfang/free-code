@@ -348,3 +348,35 @@ describe('normalizeRangeValue（组件读入值时收敛）', () => {
     expect(rangeNeedsRewrite(value, next)).toBe(false);
   });
 });
+
+describe('date.addDays / date.hour（交易日历用）', () => {
+  const fixedNow = () => new Date(2026, 11, 17, 10, 5, 0);
+
+  it('按传入的日期串加减天数，返回 date 格式', () => {
+    const helpers = createDateHelpers(fixedNow);
+    expect(helpers.addDays('2026-12-17', -1, 'date')).toBe('2026-12-16');
+    expect(helpers.addDays('2026-12-31', 1, 'date')).toBe('2027-01-01');
+    expect(helpers.addDays('2026-02-28', 1, 'date')).toBe('2026-03-01');
+    expect(helpers.addDays('2024-02-28', 1, 'date')).toBe('2024-02-29');
+  });
+
+  it('数字参数仍按相对今天解释，缺省格式输出 iso 本地零点', () => {
+    const helpers = createDateHelpers(fixedNow);
+    expect(helpers.addDays(0, 6, 'date')).toBe('2026-12-23');
+    expect(helpers.addDays('2026-12-17', 1)).toBe(new Date(2026, 11, 18).toISOString());
+  });
+
+  it('hour 取当前小时并补零', () => {
+    expect(createDateHelpers(fixedNow).hour()).toBe('10');
+    expect(createDateHelpers(() => new Date(2026, 11, 17, 7, 59)).hour()).toBe('07');
+  });
+
+  it('表达式内可直接调用 date.addDays(vars.xxx)', () => {
+    const helpers = createDateHelpers(fixedNow);
+    const resolved = resolveExpressions("{{ date.addDays(vars.weatherDate, 6, 'date') }}", {
+      date: helpers,
+      vars: { weatherDate: '2026-12-17' },
+    });
+    expect(resolved).toBe('2026-12-23');
+  });
+});

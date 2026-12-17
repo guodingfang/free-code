@@ -1,4 +1,4 @@
-import { computed, defineComponent } from 'vue';
+import { computed, defineComponent, watch } from 'vue';
 import type { ComponentType } from '@free-code/types';
 import { BaseComponent } from '../../Abstract';
 import { useECharts, useOptions } from '@free-code/plugins/echarts';
@@ -19,10 +19,39 @@ import { resolveChartRootStyle } from '../../Charts/chartStyle';
 const safeArray = (value: unknown): any[] =>
   Array.isArray(value) ? value.filter((item: any) => item && typeof item === 'object') : [];
 
-export default defineComponent<ComponentType & { componentRef: any }>({
-  props: { ...BaseComponent.props },
+export default defineComponent<ComponentType & { componentRef: any; onClick?: (...args: any[]) => any }>({
+  props: { ...BaseComponent.props, onClick: Function },
   setup(props) {
     const { renderOptions } = useOptions();
+
+    /** 系列额外样式：`options` 原样透传给 ECharts（markLine/markArea/itemStyle 等），与面板字段合并 */
+    const seriesExtras = (series: any) => {
+      const extra: Record<string, any> = {};
+      const {
+        type: _type,
+        name: _name,
+        data: _data,
+        yAxis: _yAxis,
+        stack: _stack,
+        field: _field,
+        visible: _visible,
+        color: _color,
+        lineType: _lineType,
+        options: _options,
+        ...rest
+      } = series || {};
+      // 结构脚本直接写在系列顶层的标记线 / 样式同样要进 ECharts（field 仅是取数字段，不能透传）
+      Object.assign(extra, rest);
+      if (series?.options && typeof series.options === 'object' && !Array.isArray(series.options)) {
+        Object.assign(extra, series.options);
+      }
+      if (series?.lineType) extra.lineStyle = { ...(extra.lineStyle || {}), type: series.lineType };
+      if (series?.color) {
+        extra.itemStyle = { ...(extra.itemStyle || {}), color: series.color };
+        extra.lineStyle = { ...(extra.lineStyle || {}), color: series.color };
+      }
+      return extra;
+    };
 
     const buildOptions = () => {
       const configProps = props.config?.props || {};
@@ -63,6 +92,10 @@ export default defineComponent<ComponentType & { componentRef: any }>({
       const chartData = (grids || []).map((grid: any) => ({
         title: grid.title || undefined,
         unit: grid.unit?.filter(Boolean).length ? grid.unit : undefined,
+        ...(grid.grid ? { grid: grid.grid } : {}),
+        ...(grid.legend ? { legend: grid.legend } : {}),
+        ...(grid.adapterYAxis ? { adapterYAxis: grid.adapterYAxis } : {}),
+        ...(grid.formatterUnit ? { formatterUnit: grid.formatterUnit } : {}),
         series: safeArray(grid.series).map((series: any, index: number) => ({
           type: series.type || 'bar',
           name: series.name,
@@ -74,7 +107,7 @@ export default defineComponent<ComponentType & { componentRef: any }>({
           ...(configProps.showMark
             ? { markPoint: ['min', 'max'] as ('min' | 'max')[], markLine: ['average'] as 'average'[] }
             : {}),
-          ...(series.color ? { itemStyle: { color: series.color }, lineStyle: { color: series.color } } : {}),
+          ...seriesExtras(series),
         })),
       }));
 
@@ -94,7 +127,29 @@ export default defineComponent<ComponentType & { componentRef: any }>({
       };
     };
 
-    const { containerRef: chartRef } = useECharts(buildOptions);
+    const { containerRef: chartRef, chartRef: chartInstance } = useECharts(buildOptions);
+
+    const handleChartClick = (params: any) => {
+      props.onClick?.({
+        componentType: params?.componentType,
+        seriesType: params?.seriesType,
+        seriesIndex: params?.seriesIndex,
+        seriesName: params?.seriesName,
+        dataIndex: params?.dataIndex,
+        name: params?.name,
+        value: params?.value,
+        data: params?.data,
+      });
+    };
+
+    watch(
+      chartInstance,
+      (chart, previous) => {
+        previous?.off?.('click', handleChartClick);
+        chart?.on?.('click', handleChartClick);
+      },
+      { immediate: true },
+    );
 
     // 绑定 API 时的加载 / 错误态（未绑定数据源返回 null）
     const apiState = computed(() => resolveApiOverlay(props.config));

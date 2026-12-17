@@ -63,23 +63,32 @@ export function resolveConfig(mapItem: ComponentEntryType | undefined, dataStore
    * 动作由 dispatcher 在执行时求值，这里整块摘出去、原样放回。
    */
   const { actionButtons, ...propsWithoutActions } = propsWithoutScripts as Record<string, any>;
+  /** 这些列字段里含运行时才有的 $event，配置阶段求值会把参数抹掉，原样摘出后再贴回 */
+  const protectedColumnKeys = ['actionButtons', 'switchArgs', 'switchActions'];
+  const stripColumnRuntimeFields = (column: any) => {
+    if (!column || typeof column !== 'object') return column;
+    const rest = { ...column };
+    protectedColumnKeys.forEach((key) => {
+      if (rest[key] !== undefined) delete rest[key];
+    });
+    return rest;
+  };
   const columnsWithActions = Array.isArray(propsWithoutActions.columns)
-    ? propsWithoutActions.columns.map((column: any) => {
-        if (!column || !column.actionButtons) return column;
-        const { actionButtons: _kept, ...rest } = column;
-        return rest;
-      })
+    ? propsWithoutActions.columns.map(stripColumnRuntimeFields)
     : propsWithoutActions.columns;
 
   // 顺序不可换：表达式 → 绑定解析 → 结构脚本（绑定结果不再二次求值）
   config.props = resolveExpressions({ ...propsWithoutActions, columns: columnsWithActions }, baseContext) as any;
 
-  // 把动作定义原样贴回（按列顺序对齐；没有 actionButtons 的列不处理）
+  // 把动作 / 运行时列字段原样贴回（按列顺序对齐）
   if (Array.isArray(config.props.columns)) {
     (propsWithoutScripts as any).columns?.forEach((column: any, index: number) => {
-      if (!column?.actionButtons) return;
+      if (!column || typeof column !== 'object') return;
       const target = (config.props.columns as any[])[index];
-      if (target) target.actionButtons = column.actionButtons;
+      if (!target) return;
+      protectedColumnKeys.forEach((key) => {
+        if (column[key] !== undefined) target[key] = column[key];
+      });
     });
   }
   if (actionButtons) (config.props as any).actionButtons = actionButtons;

@@ -74,6 +74,26 @@ export function resetRouter() {
 
 const whiteList = ['/login'];
 
+/**
+ * 反查用户信息失败后的冷却窗口。
+ *
+ * 服务端没起来时 `fetchUserInfo` 会一直抛错，而这时 token 还在、userInfo 仍为空，
+ * 守卫每次导航都会再拉一次；再加上「失败就 next 到 /login」会把 redirect 一层层套进
+ * query（/login?redirect=/login?redirect=…），形成每次都发一次 /auth/user 的死循环，
+ * 而且是微任务驱动的，定时器都轮不到执行，页面直接卡死。冷却窗口掐掉这条放大链路。
+ */
+const USER_INFO_RETRY_COOLDOWN_MS = 30_000;
+let userInfoFailedAt = 0;
+
+function canRetryUserInfo(): boolean {
+  return Date.now() - userInfoFailedAt > USER_INFO_RETRY_COOLDOWN_MS;
+}
+
+/** 回登录页只带一层原始路径；目标本身是 /login 时不带 query，避免 redirect 层层嵌套 */
+function loginRedirectOf(to: ToRouteType) {
+  return to.path === '/login' ? { path: '/login' } : { path: '/login', query: { redirect: to.fullPath } };
+}
+
 router.beforeEach(async (to: ToRouteType, _from, next) => {
   to.meta.loaded = loadedPaths.has(to.path);
 
@@ -103,16 +123,17 @@ router.beforeEach(async (to: ToRouteType, _from, next) => {
   if (userStore.isLogin) {
     // 刷新后 token 存在但 userInfo 为空 → 反查用户信息（permissions 供菜单/按钮权限过滤），
     // 并重建菜单（静态路由 + 菜单管理记录），否则权限过滤结果停留在空权限的旧值
-    if (!userStore.userInfo) {
+    if (!userStore.userInfo && canRetryUserInfo()) {
       try {
         await userStore.fetchUserInfo();
         markUserInfoFetched();
+        userInfoFailedAt = 0;
         await usePermissionStoreHook().refreshMenus();
       } catch {
-        next({ path: '/login', query: { redirect: to.fullPath } });
-        return;
+        // 反查失败一律进冷却：服务端不可用时，每次导航都重试会把 /auth/user 刷成风暴
+        userInfoFailedAt = Date.now();
       }
-    } else if (isUserInfoStale()) {
+    } else if (userStore.userInfo && isUserInfoStale() && canRetryUserInfo()) {
       // 后端权限缓存 2h、只在登录 / `/auth/user` 时刷新：挂机久了按钮会误报 1003，
       // 这里按 30min 静默重拉一次，失败不拦导航（真正的失效由 1002 / 1003 收尾）
       try {
@@ -120,8 +141,23 @@ router.beforeEach(async (to: ToRouteType, _from, next) => {
         markUserInfoFetched();
         await usePermissionStoreHook().refreshMenus();
       } catch {
-        /* 传输层错误已提示；继续导航，后续请求命中 1002 / 1003 时再收尾 */
+        userInfoFailedAt = Date.now();
       }
+    }
+
+    /**
+     * 身份没确认下来（反查失败 / 冷却窗口内）：停在登录页。
+     * 这里绝不能再用 `next({ path: '/login', query: { redirect: to.fullPath } })` 兜——
+     * 目标本身是 /login 时会把 redirect 一层层套进 query，守卫自己重定向自己，
+     * 每轮再发一次 /auth/user，而且是微任务驱动，定时器都轮不到执行，页面直接卡死。
+     */
+    if (!userStore.userInfo) {
+      if (to.path === '/login') {
+        next();
+        return;
+      }
+      next(loginRedirectOf(to));
+      return;
     }
     // 菜单权限校验：meta.menuCode 无权限 → 403
     const menuCode = to.meta?.menuCode as string | undefined;

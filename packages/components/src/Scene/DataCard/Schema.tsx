@@ -14,6 +14,7 @@ export default {
       type: 'Input',
       label: '图标地址',
       name: 'icon',
+      material: 'icon',
       props: { placeholder: '图片 URL，留空则不显示图标' },
     },
     {
@@ -21,6 +22,14 @@ export default {
       label: '图标尺寸',
       name: 'iconSize',
       props: { placeholder: '如 98px' },
+    },
+    {
+      type: 'Input',
+      label: '暗色图标',
+      name: 'darkIcon',
+      material: 'icon',
+      props: { placeholder: '可选，切到暗色主题时使用' },
+      help: '留空沿用「图标地址」；在暗色主题下自动切换为这张图标。',
     },
     {
       type: 'Title',
@@ -62,6 +71,7 @@ export default {
     props: {
       showIcon: true,
       icon: '',
+      darkIcon: '',
       iconSize: '98px',
       dataList: [
         { label: '访问量', value: '--' },

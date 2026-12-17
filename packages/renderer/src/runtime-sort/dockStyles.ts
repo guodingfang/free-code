@@ -24,6 +24,11 @@ const success = 'var(--success-color, #67c23a)';
 const boxSizing = { boxSizing: 'border-box' } as const;
 export const safeRight = 'calc(24px + env(safe-area-inset-right, 0px))';
 export const safeBottom = 'calc(24px + env(safe-area-inset-bottom, 0px))';
+/**
+ * 页面容器 / ElScrollbar 滚动条是 10000，调整模式的元素范围框是 10020、浮动条是 10030；
+ * 面板与悬浮入口必须压过范围框，否则会被选中高亮盖住。
+ */
+const dockZIndex = 10040;
 
 /* ───────────────────── 悬浮入口 ───────────────────── */
 
@@ -35,7 +40,7 @@ export const safeBottom = 'calc(24px + env(safe-area-inset-bottom, 0px))';
  */
 export const fabClass = css({
   position: 'fixed',
-  zIndex: 1300,
+  zIndex: dockZIndex,
   display: 'inline-flex',
   alignItems: 'center',
   justifyContent: 'center',
@@ -114,7 +119,7 @@ export const panelClass = css({
   position: 'fixed',
   right: safeRight,
   bottom: safeBottom,
-  zIndex: 1300,
+  zIndex: dockZIndex,
   display: 'flex',
   flexDirection: 'column',
   width: 'min(380px, calc(100vw - 32px))',
@@ -477,6 +482,66 @@ export const switchKnobClass = css({
 });
 
 export const switchKnobOnClass = css({ transform: 'translateX(18px)' });
+
+/** 接口 Mock 列表工具行（全选 + 已选计数） */
+export const mockToolbarClass = css({
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  gap: '8px',
+  padding: '0 2px',
+});
+
+export const mockCheckboxLabelClass = css({
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: '6px',
+  padding: 0,
+  border: 0,
+  background: 'transparent',
+  fontFamily: 'inherit',
+  fontSize: '12px',
+  lineHeight: '18px',
+  color: textSecondary,
+  cursor: 'pointer',
+  userSelect: 'none',
+  transition: 'color 0.14s ease',
+  '&:hover': { color: textStrong },
+  '&:focus-visible': { outline: `2px solid ${primary}`, outlineOffset: '2px', borderRadius: '4px' },
+  '&:disabled': { cursor: 'not-allowed', opacity: 0.5 },
+});
+
+export const mockCheckboxBoxClass = css({
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  width: '16px',
+  height: '16px',
+  flexShrink: 0,
+  borderRadius: '5px',
+  border: `1px solid var(--border-color-strong, #d4d4d8)`,
+  background: surface,
+  color: primaryForeground,
+  boxSizing: 'border-box',
+  transition: 'background-color 0.14s ease, border-color 0.14s ease',
+});
+
+export const mockCheckboxBoxCheckedClass = css({
+  borderColor: primary,
+  background: primary,
+});
+
+export const mockCheckboxBoxPartialClass = css({
+  borderColor: `color-mix(in srgb, ${primary} 55%, ${border})`,
+  background: `color-mix(in srgb, ${primary} 14%, ${surface})`,
+  color: primary,
+});
+
+export const mockCountClass = css({
+  fontSize: '11px',
+  lineHeight: '16px',
+  color: textDisabled,
+});
 
 /** 调整布局已开启时才出现的操作行 */
 export const inlineActionsClass = css({

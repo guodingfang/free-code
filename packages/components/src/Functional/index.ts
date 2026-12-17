@@ -7,3 +7,8 @@ export { List, ListConfig } from './List';
 export { Descriptions, DescriptionsConfig } from './Descriptions';
 export { Empty, EmptyConfig } from './Empty';
 export { Steps, StepsConfig } from './Steps';
+export { SideList, SideListConfig } from './SideList';
+export { AutoScroll, AutoScrollConfig } from './AutoScroll';
+export { FullscreenButton, FullscreenButtonConfig } from './FullscreenButton';
+export { StatValue, StatValueConfig } from './StatValue';
+export { Calendar, CalendarConfig } from './Calendar';

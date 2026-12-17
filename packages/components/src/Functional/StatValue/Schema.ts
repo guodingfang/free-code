@@ -1,0 +1,91 @@
+export default {
+  attrs: [
+    { type: 'Title', label: '基础配置', key: 'basic' },
+    { type: 'Input', label: '标题', name: 'label', props: { placeholder: '如 年度累计收益（万元）' } },
+    {
+      type: 'Input',
+      label: '数值',
+      name: 'value',
+      props: { placeholder: '数值或表达式，如 {{ apis.xx.data.value }}' },
+      help: '支持表达式；留空显示 --。',
+    },
+    { type: 'Input', label: '单位', name: 'unit', props: { placeholder: '如 万元 / MWh' } },
+    { type: 'ColorPicker', label: '标题颜色', name: 'labelColor' },
+    { type: 'ColorPicker', label: '数值颜色', name: 'valueColor' },
+    { type: 'Title', label: '布局与图标', key: 'layout' },
+    {
+      type: 'Select',
+      label: '对齐',
+      name: 'align',
+      props: {
+        options: [
+          { value: 'left', label: '左对齐' },
+          { value: 'center', label: '居中' },
+        ],
+      },
+    },
+    {
+      type: 'Select',
+      label: '标签位置',
+      name: 'labelPosition',
+      props: {
+        options: [
+          { value: 'top', label: '数值上方' },
+          { value: 'bottom', label: '数值下方' },
+        ],
+      },
+    },
+    {
+      type: 'Select',
+      label: '图标位置',
+      name: 'iconPosition',
+      props: {
+        options: [
+          { value: 'left', label: '左侧' },
+          { value: 'top', label: '上方' },
+        ],
+      },
+    },
+    { type: 'Input', label: '图标', name: 'icon', material: 'icon', props: { placeholder: '留空不显示图标' } },
+    {
+      type: 'Input',
+      label: '暗色图标',
+      name: 'iconDark',
+      material: 'icon',
+      props: { placeholder: '可选，切到暗色主题时使用' },
+      help: '留空沿用「图标」；在暗色主题下自动切换。',
+    },
+    { type: 'Input', label: '图标尺寸', name: 'iconSize', props: { placeholder: '如 40px' } },
+    { type: 'Title', label: '趋势对比', key: 'trend' },
+    {
+      type: 'Input',
+      label: '对比数值',
+      name: 'compare',
+      props: { placeholder: '如 {{ apis.xx.data.yearSub }}' },
+      help: '正数涨（红）、负数跌（绿），自动补 +/-；非数字不画箭头。',
+    },
+    { type: 'Input', label: '对比说明', name: 'compareText', props: { placeholder: '如 年同比 / 月环比' } },
+    { type: 'Input', label: '对比后缀', name: 'compareSuffix', props: { placeholder: '%' } },
+  ],
+  config: {
+    props: {
+      label: '指标名称',
+      value: '--',
+      unit: '',
+      labelColor: '',
+      valueColor: '',
+      align: 'left',
+      labelPosition: 'top',
+      iconPosition: 'left',
+      icon: '',
+      iconDark: '',
+      iconSize: '40px',
+      compare: '',
+      compareText: '',
+      compareSuffix: '%',
+    },
+    style: { width: '100%', boxSizing: 'border-box' },
+    events: [],
+    api: {},
+  },
+};

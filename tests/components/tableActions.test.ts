@@ -5,14 +5,17 @@ import {
   hasSelectionColumn,
   isActionColumn,
   isEnumColumn,
+  isIconColumn,
   isTagColumn,
   pickSelectedIds,
   readActionButtons,
   readColumnKind,
+  readEditableKind,
   readEnumOptions,
   readSelectionVar,
   resolveColumnCapabilities,
   resolveEnumLabel,
+  isSwitchColumn,
   writeColumnKind,
 } from '../../packages/components/src/Scene/TablePro/tableActions';
 
@@ -31,13 +34,18 @@ const buttons = [
 ];
 
 describe('类型下拉 ↔ 落库字段', () => {
-  it('八个选项齐全，value 不重复', () => {
+  it('十三个选项齐全，value 不重复', () => {
     expect(COLUMN_KIND_OPTIONS.map((option) => option.label)).toEqual([
       '默认',
       '序号列',
       '操作列',
       '枚举列',
       '标签列',
+      '图标列',
+      '开关列',
+      '输入框列',
+      '数字框列',
+      '下拉编辑列',
       '多选列',
       'HTML',
       '分组列',
@@ -53,6 +61,11 @@ describe('类型下拉 ↔ 落库字段', () => {
     expect(writeColumnKind('actions')).toEqual({ type: '', renderKind: 'actions' });
     expect(writeColumnKind('enum')).toEqual({ type: '', renderKind: 'enum' });
     expect(writeColumnKind('tag')).toEqual({ type: '', renderKind: 'tag' });
+    expect(writeColumnKind('icon')).toEqual({ type: '', renderKind: 'icon' });
+    expect(writeColumnKind('switch')).toEqual({ type: '', renderKind: 'switch' });
+    expect(writeColumnKind('input')).toEqual({ type: '', renderKind: 'input' });
+    expect(writeColumnKind('number')).toEqual({ type: '', renderKind: 'number' });
+    expect(writeColumnKind('select')).toEqual({ type: '', renderKind: 'select' });
     expect(writeColumnKind('default')).toEqual({ type: '', renderKind: '' });
   });
 
@@ -69,6 +82,16 @@ describe('类型下拉 ↔ 落库字段', () => {
 
   it('renderKind 优先于 type（两个字段同时有值时以自定义渲染为准）', () => {
     expect(readColumnKind({ type: 'html', renderKind: 'enum' })).toBe('enum');
+  });
+
+  it('开关列 / 可编辑列识别', () => {
+    expect(isSwitchColumn({ renderKind: 'switch' })).toBe(true);
+    expect(isSwitchColumn({ renderKind: 'input' })).toBe(false);
+    expect(readEditableKind({ renderKind: 'input' })).toBe('input');
+    expect(readEditableKind({ renderKind: 'number' })).toBe('number');
+    expect(readEditableKind({ renderKind: 'select' })).toBe('select');
+    expect(readEditableKind({ renderKind: 'switch' })).toBe('');
+    expect(readEditableKind({ renderKind: 'enum' })).toBe('');
   });
 });
 
@@ -107,6 +130,49 @@ describe('操作列', () => {
       { title: '操作', renderKind: 'actions', fixed: '' },
     ]);
     expect(action.fixed).toBeUndefined();
+  });
+});
+
+describe('图标列', () => {
+  const iconColumn = {
+    field: 'wtype',
+    renderKind: 'icon',
+    enumOptions: [
+      { value: 'cloudy', label: '多云', icon: '/api/materials/asset?key=abc', width: 15, height: 12 },
+      { value: 'sunny', label: '晴天', icon: '/api/materials/asset?key=sun' },
+    ],
+  };
+
+  it('选了图标且配了映射才算', () => {
+    expect(isIconColumn(iconColumn)).toBe(true);
+    expect(isIconColumn({ renderKind: 'icon', enumOptions: [] })).toBe(false);
+    expect(isIconColumn({ renderKind: 'icon' })).toBe(false);
+  });
+
+  it('投影后转 html，formatter 输出图标 + 文案，尺寸按映射取', () => {
+    const [projected] = projectColumns({ columns: [iconColumn] });
+    expect(projected.type).toBe('html');
+    const html = projected.formatter({ cellValue: 'cloudy' });
+    expect(html).toContain('<img src="/api/materials/asset?key=abc"');
+    expect(html).toContain('width:15px;height:12px');
+    expect(html).toContain('多云');
+    expect(projected.formatter({ cellValue: 'sunny' })).toContain('width:16px;height:16px');
+  });
+
+  it('未命中回落原始值并转义，图标地址与文案同样转义', () => {
+    const [projected] = projectColumns({
+      columns: [
+        {
+          field: 'wtype',
+          renderKind: 'icon',
+          enumOptions: [{ value: 'x', label: '<b>晴</b>', icon: '"><script>' }],
+        },
+      ],
+    });
+    expect(projected.formatter({ cellValue: '<img src=x>' })).toBe('&lt;img src=x&gt;');
+    const html = projected.formatter({ cellValue: 'x' });
+    expect(html).toContain('&lt;b&gt;晴&lt;/b&gt;');
+    expect(html).toContain('&quot;&gt;&lt;script&gt;');
   });
 });
 
@@ -262,6 +328,38 @@ describe('projectColumns：七种类型端到端', () => {
     expect(out.field).toBe('__actions__');
     expect(out.slots.default).toBe('table-actions-0');
     expect(out.width).toBeGreaterThan(0);
+  });
+
+  it('开关列 / 编辑列：补单元格插槽并保留字段', () => {
+    ['switch', 'input', 'number', 'select'].forEach((kind) => {
+      const out = project(kind);
+      expect(out.slots.default, kind).toBe('table-cell-0');
+      expect(out.field, kind).toBe('col');
+      expect(out.formatter, kind).toBeUndefined();
+    });
+  });
+
+  it('开关列 / 编辑列的运行时字段穿过投影（漏带 switchArgs 等于整列不生效）', () => {
+    const out = projectColumns({
+      columns: [
+        {
+          field: 'participation',
+          renderKind: 'switch',
+          switchApiId: 'api_edit',
+          switchArgs: { participation: '{{ $event.value }}' },
+          switchActions: [{ type: 'refresh', params: { apiId: 'api_list' } }],
+          switchActiveValue: 1,
+          switchInactiveValue: 0,
+        },
+      ],
+    })[0];
+    expect(out).toMatchObject({
+      switchApiId: 'api_edit',
+      switchArgs: { participation: '{{ $event.value }}' },
+      switchActiveValue: 1,
+      switchInactiveValue: 0,
+    });
+    expect(out.switchActions).toHaveLength(1);
   });
 
   it('renderKind 必须穿过投影（漏了它枚举/标签/操作列全退回默认）', () => {

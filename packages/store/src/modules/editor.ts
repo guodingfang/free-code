@@ -13,6 +13,7 @@ import {
   type ChartGridView,
   type DisplayOverride,
   type TableColumnView,
+  type ComponentLoadingPlaceholderOverride,
 } from '@free-code/types';
 import { usePageStore } from './page';
 import { useDataStore } from './data';
@@ -626,6 +627,21 @@ export const useEditorStore = defineStore('editor', {
       if (item) {
         if (effects && effects.length) item.config.effects = effects;
         else delete item.config.effects;
+      }
+      this.isUpdateToolbar = !this.isUpdateToolbar;
+    },
+
+    /** 组件级加载占位覆盖；空值 = 恢复跟随页面设置 */
+    setElementLoadingPlaceholder(elementId: string, placeholder?: ComponentLoadingPlaceholderOverride) {
+      this._captureHistory('operation');
+      const pageStore = usePageStore();
+      const item = pageStore.elementsMap?.[elementId];
+      if (item) {
+        if (placeholder && (placeholder.enabled !== undefined || placeholder.mode !== undefined)) {
+          item.config.loadingPlaceholder = placeholder;
+        } else {
+          delete item.config.loadingPlaceholder;
+        }
       }
       this.isUpdateToolbar = !this.isUpdateToolbar;
     },

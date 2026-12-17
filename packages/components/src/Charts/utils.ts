@@ -62,6 +62,18 @@ export function mapPieRows(rows: unknown, nameField: string, valueField: string)
   });
 }
 
+/** 地图区域行 → { name, value }；区域名要能对上 GeoJSON 的 feature name，空名行不参与着色。 */
+export function mapRegionRows(rows: unknown, nameField: string, valueField: string): any[] | undefined {
+  if (!Array.isArray(rows)) return undefined;
+  return objectItems(rows)
+    .map((row: any) => {
+      const name = nameField ? row[nameField] : row.name;
+      const rawValue = valueField ? row[valueField] : row.value;
+      return { name: name == null ? '' : String(name), value: toNumber(rawValue) };
+    })
+    .filter((item: any) => item.name !== '');
+}
+
 /**
  * 迷你图表行 → number[]；行是数字直接取，是对象按 valueField 取。
  */
@@ -148,6 +160,10 @@ export interface ChartSeriesBuildOptions {
  * 三态是必要的：只做「任一为 false 就隐藏」的话，用户手动打开开关会被接口数据压回去。
  */
 export function resolveItemVisible(item: any, configEntry?: any): boolean {
+  // visibleWhen：表达式在 resolveConfig 里已求值成布尔（列/系列通用）
+  if (item && item.visibleWhen !== undefined && item.visibleWhen !== null && item.visibleWhen !== '') {
+    return Boolean(item.visibleWhen);
+  }
   if (item?.visible === false) return false;
   if (item?.visible === true) return true;
   return !configEntry || configEntry.visible !== false;

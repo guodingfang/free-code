@@ -98,6 +98,7 @@ export default defineComponent({
     const casesLoading = ref(false);
     /** 生效用例集条数：用来判断「本次是不是只跑了一个子集」 */
     const activeCaseCount = ref(0);
+    const caseSetLoaded = ref(false);
     const loading = ref(true);
     const updatedAt = ref<Date | null>(null);
     const detailVisible = ref(false);
@@ -127,6 +128,7 @@ export default defineComponent({
           getActiveCaseSetApi(),
         ]);
         activeCaseCount.value = caseSetResult.status === 'fulfilled' ? (caseSetResult.value?.sampleCount ?? 0) : 0;
+        caseSetLoaded.value = caseSetResult.status === 'fulfilled';
         data.value = regressionResult.status === 'fulfilled' ? regressionResult.value : null;
         updatedAt.value = new Date();
         await loadCases(data.value?.latest?.runId ?? '');
@@ -160,6 +162,16 @@ export default defineComponent({
       const total = latest.value?.totalCases ?? 0;
       if (!total || !activeCaseCount.value) return false;
       return total < activeCaseCount.value;
+    });
+
+    /**
+     * 用例没有区分度：题库不足 3 道题，或可用率恒为 100%。
+     * 这时评测结论无法区分「能力提升」与「题目太简单」。
+     */
+    const noDiscrimination = computed(() => {
+      if (!latest.value) return false;
+      if (caseSetLoaded.value && activeCaseCount.value < 3) return true;
+      return usableRate.value != null && usableRate.value >= 1;
     });
 
     const statCards = computed(() => {
@@ -262,6 +274,18 @@ export default defineComponent({
                     <span class="min-w-0 flex-1">
                       本次只跑了 {latest.value?.totalCases ?? 0} / {activeCaseCount.value} 条用例， 可用率只覆盖这{' '}
                       {latest.value?.totalCases ?? 0} 条，不代表整集。
+                    </span>
+                  </div>
+                ) : null}
+
+                {noDiscrimination.value ? (
+                  <div class="flex shrink-0 items-start gap-1.5 border-b border-border-light bg-warning/[0.06] px-5 py-2.5 text-[11.5px] leading-4.5 text-warning">
+                    <TriangleAlert class="mt-0.5 size-3.5 shrink-0" />
+                    <span class="min-w-0 flex-1">
+                      用例无区分度
+                      {caseSetLoaded.value ? `（生效题库仅 ${activeCaseCount.value} 道题，少于 3 条）` : ''}
+                      {usableRate.value === 1 ? '：当前可用率恒为 100%，说明题目偏简单' : ''}
+                      ，评测结论仅供参考。建议补充有难度的用例或查看题库健康度。
                     </span>
                   </div>
                 ) : null}

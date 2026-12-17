@@ -1,5 +1,6 @@
 import { defineComponent, PropType } from 'vue';
 import { ElColorPicker, ElInput } from 'element-plus';
+import MaterialInput from '@/components/MaterialInput';
 import { Button } from '@free-code/ui';
 import { SortableRow, DragHandle } from '@/components/SortableRow';
 
@@ -15,6 +16,8 @@ export interface EnumOptionRow {
   label: string;
   /** 标签列的文字色；枚举列不用 */
   color?: string;
+  /** 图标列的图片地址 */
+  icon?: string;
 }
 
 /**
@@ -34,6 +37,8 @@ export default defineComponent({
     modelValue: { type: Array as PropType<EnumOptionRow[]>, default: () => [] },
     /** 是否给颜色输入：标签列=底色色块，枚举列=文字色 */
     withColor: { type: Boolean, default: false },
+    /** 是否给图标输入：图标列 = 图标地址 + 文案 */
+    withIcon: { type: Boolean, default: false },
   },
   emits: ['update:modelValue'],
   setup(props, { emit }) {
@@ -47,7 +52,10 @@ export default defineComponent({
 
     const addOption = () => {
       const nextValue = String(props.modelValue.length + 1);
-      commit([...props.modelValue, { value: nextValue, label: `选项${nextValue}` }]);
+      commit([
+        ...props.modelValue,
+        { value: nextValue, label: `选项${nextValue}`, ...(props.withIcon ? { icon: '' } : {}) },
+      ]);
     };
 
     const removeOption = (index: number) => commit(props.modelValue.filter((_, optionIndex) => optionIndex !== index));
@@ -93,6 +101,20 @@ export default defineComponent({
                     onUpdate:modelValue={(value: string) => patch(index, 'label', value ?? '')}
                   />
                 </div>
+                {props.withIcon ? (
+                  <div class={[lineClass, indentClass, 'mt-1.5'].join(' ')}>
+                    <span class={fieldLabelClass}>图标</span>
+                    <div class="flex-1 min-w-0">
+                      <MaterialInput
+                        type="icon"
+                        allowElementIcons={false}
+                        placeholder="物料图标地址"
+                        modelValue={option.icon ?? ''}
+                        onUpdate:modelValue={(value: string) => patch(index, 'icon', value ?? '')}
+                      />
+                    </div>
+                  </div>
+                ) : null}
                 {props.withColor ? (
                   <div class={[lineClass, indentClass, 'mt-1.5'].join(' ')}>
                     <span class={fieldLabelClass}>颜色</span>

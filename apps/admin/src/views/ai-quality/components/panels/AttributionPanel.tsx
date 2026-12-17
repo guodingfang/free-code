@@ -87,7 +87,7 @@ const AttributionPanel = defineComponent({
             ))
           )}
         </div>
-        <p class={cn(tinyClass, 'mt-2')}>资源 / 超时两类不是改提示词能解决的；改契约与提变体在「自成长」里。</p>
+        <p class={cn(tinyClass, 'mt-2')}>资源 / 超时两类不是改提示词能解决的；改契约与提变体在「记忆」里。</p>
       </section>
     );
   },

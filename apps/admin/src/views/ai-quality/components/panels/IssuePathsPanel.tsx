@@ -17,10 +17,10 @@ export interface IssueRow {
 /** 覆盖状态 → 灰字文案。没覆盖时返回 null（按钮保持可点） */
 function coveredText(row: IssueRow): string | null {
   if (!row.covered) return null;
-  if (row.itemStatus === 'active') return '已在自成长 · 生效中';
-  if (row.itemStatus === 'pending') return '已在待处理';
-  if (row.itemStatus === 'retired') return '已停用（可复活）';
-  return '已有规则覆盖';
+  if (row.itemStatus === 'active') return '已在记忆中 · 生效中';
+  if (row.itemStatus === 'pending') return '已在记忆中 · 待确认';
+  if (row.itemStatus === 'retired') return '已在记忆中 · 已停用（可复活）';
+  return '已有记忆覆盖';
 }
 
 /**
@@ -67,7 +67,7 @@ const IssuePathsPanel = defineComponent({
               class="shrink-0 cursor-pointer border-0 bg-transparent p-0 text-[11.5px] text-primary"
               onClick={() => props.onJump?.('evolve')}
             >
-              去自成长 →
+              去记忆 →
             </button>
           ) : null}
         </header>
@@ -88,7 +88,7 @@ const IssuePathsPanel = defineComponent({
                   {covered ? (
                     <span
                       class="inline-flex shrink-0 items-center gap-1 rounded-full bg-background-subtle px-2 py-[1px] text-[10.5px] leading-4 text-foreground-disabled"
-                      title="已有规则覆盖这一类问题；再点汇入只会归正证据，不会新建"
+                      title="已有记忆覆盖这一类问题；再点收入只会归正证据，不会新建"
                     >
                       <Check class="size-3" />
                       {covered}
@@ -104,11 +104,11 @@ const IssuePathsPanel = defineComponent({
           <div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border-light pt-2.5">
             <span class={cn(tinyClass, 'min-w-0 flex-1')}>
               {coveredCount.value > 0
-                ? `前 ${source.value.length} 条里有 ${coveredCount.value} 条已被规则覆盖；汇入只归正证据、不重复新建。未覆盖的才会变成待处理规则（进规则、不进候选题）。`
-                : '汇入不是复制数据：挖掘器把失败聚成台账里的一条待处理规则（进规则、不进候选题）。同一签名已有规则时只归正证据，不会重复新建。'}
+                ? `前 ${source.value.length} 条里有 ${coveredCount.value} 条已被记忆覆盖；收入只归正证据、不重复新建。未覆盖的才会变成待处理记忆（进记忆、不进候选题）。`
+                : '收入不是复制数据：挖掘器把失败聚成台账里的一条待处理记忆（进记忆、不进候选题）。同一签名已有记忆时只归正证据，不会重复新建。'}
             </span>
             <Button class="h-7! px-2.5! text-[11.5px]!" disabled={props.importing} onClick={props.onImport}>
-              {props.importing ? '汇入中…' : '汇入自成长'}
+              {props.importing ? '收入中…' : '收入记忆'}
               <ArrowRight class="size-3" />
             </Button>
           </div>

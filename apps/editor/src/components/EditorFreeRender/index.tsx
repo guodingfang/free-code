@@ -3,6 +3,7 @@ import type { PropType } from 'vue';
 import type { ComItemType } from '@free-code/types';
 import { useEditorStore } from '@free-code/store';
 import DropElement from './components/DropElement';
+import { useSyncCanvasDragging } from './composables/useCanvasDragState';
 import RootDropZone from './components/RootDropZone';
 
 /** 画布根渲染：遍历根级 elements，空页面给根级拖放区 */
@@ -15,6 +16,7 @@ export default defineComponent({
   },
   setup(props) {
     const editorStore = useEditorStore();
+    useSyncCanvasDragging();
     return () => {
       if (props.elements.length) {
         return [

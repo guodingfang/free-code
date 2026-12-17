@@ -34,6 +34,7 @@
     "./StructureScript": "./src/StructureScript/index.ts",
     "./interceptor": "./src/interceptor/index.ts",
     "./InterceptorOnion": "./src/InterceptorOnion/index.ts",
+    "./Materials": "./src/Materials/index.ts",
     "./src/styles/*": "./src/styles/*"
   },
   "scripts": {

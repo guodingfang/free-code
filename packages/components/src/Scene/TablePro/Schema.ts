@@ -295,6 +295,20 @@ export default {
     },
     {
       type: 'Title',
+      label: '编辑与交互',
+      key: 'editConfig',
+    },
+    {
+      type: 'Input',
+      label: '可编辑',
+      name: 'editable',
+      help: '填 true 或表达式（如 {{ vars.isEdit }}）；为真时「输入框列 / 数字框列 / 下拉编辑列」显示编辑控件，否则显示文本。',
+      props: {
+        placeholder: '如 {{ vars.isEdit }}',
+      },
+    },
+    {
+      type: 'Title',
       label: '插槽配置',
       key: 'slotConfig',
     },
@@ -321,6 +335,7 @@ export default {
       emptyCellText: '',
       rowKey: 'id',
       selectionVar: '',
+      editable: false,
       rowHover: false,
       rowAnimation: false,
       loadingSkeleton: false,
@@ -360,5 +375,9 @@ export default {
       label: '底部',
       placeholder: '拖入组件到底部',
     },
+  ],
+  events: [
+    { value: 'onRowClick', name: '行点击事件' },
+    { value: 'onCellClick', name: '单元格点击事件' },
   ],
 };

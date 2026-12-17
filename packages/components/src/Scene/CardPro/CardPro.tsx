@@ -1,11 +1,13 @@
 import { computed, defineComponent, ref } from 'vue';
+import { css, cx } from '@emotion/css';
 import type { ComponentType } from '@free-code/types';
-import { BaseComponent } from '../../Abstract';
+import { BaseComponent, useThemeMode, ValueIcon } from '../../Abstract';
 import {
   bodyCss,
   cardCss,
   collapseButtonCss,
   collapseIconCss,
+  cornerAccentCss,
   footerCss,
   headerCss,
   headerMainCss,
@@ -13,6 +15,8 @@ import {
   splitLineCss,
   subtitleCss,
   titleCss,
+  titleIconCss,
+  titlePlainCss,
 } from './styles';
 import { readFieldText } from '../shared/fieldAccess';
 
@@ -27,8 +31,16 @@ export default defineComponent<ComponentType & { componentRef: any }>({
   setup(props, { slots }) {
     const collapsed = ref(false);
     const hideSplitLine = ref(false);
+    const rootRef = ref<HTMLElement | null>(null);
+    const mode = useThemeMode(rootRef);
 
     const cardProps = computed(() => (props.config?.props || {}) as Record<string, any>);
+    const activeTitleIcon = computed(() => {
+      const current = cardProps.value;
+      const darkIcon = String(current.titleIconDark || '').trim();
+      if (mode.value === 'dark' && darkIcon) return darkIcon;
+      return String(current.titleIcon || '').trim();
+    });
 
     /** 是否绑定了数据源 */
     const boundToApi = computed(() => !!props.config?.api?.apiId);
@@ -70,8 +82,9 @@ export default defineComponent<ComponentType & { componentRef: any }>({
       // 头部：标题 / 副标题跟着「显示头部」走；头部插槽再额外受「显示头部插槽」控制
       const hasTitle = !!titleText.value;
       const hasSubtitle = !!subtitleText.value;
+      const hasTitleIcon = !!activeTitleIcon.value;
       const showHeaderSlot = settings.showSlotHeader !== false;
-      const showHeader = settings.showHeader !== false && (hasTitle || hasSubtitle || showHeaderSlot);
+      const showHeader = settings.showHeader !== false && (hasTitle || hasSubtitle || hasTitleIcon || showHeaderSlot);
       const showSplitLine = settings.showHeaderSplitLine && !hideSplitLine.value;
       const bodyContent = slots?.default?.();
       const hasBodyContent = Array.isArray(bodyContent) ? bodyContent.length > 0 : !!bodyContent;
@@ -80,16 +93,34 @@ export default defineComponent<ComponentType & { componentRef: any }>({
 
       return (
         <div
-          ref={componentRef}
+          ref={(element: any) => {
+            rootRef.value = element instanceof HTMLElement ? element : null;
+            if (typeof componentRef === 'function') componentRef(element);
+          }}
           class={cardCss()}
           style={{ position: 'relative', ...config?.style }}
           data-id={id}
           data-type={type}
         >
           {showHeader && (
-            <div class={headerCss}>
+            <div
+              class={headerCss}
+              style={{
+                minHeight: settings.headerHeight || undefined,
+                borderBottom: settings.headerBorder === false ? 'none' : undefined,
+              }}
+            >
               <div class={headerMainCss}>
-                {hasTitle && <span class={titleCss}>{titleText.value}</span>}
+                {hasTitleIcon ? (
+                  <span class={titleIconCss}>
+                    <ValueIcon value={activeTitleIcon.value} alt="" />
+                  </span>
+                ) : null}
+                {hasTitle && (
+                  <span class={cx(titleCss, settings.titleBar === false ? titlePlainCss : undefined)}>
+                    {titleText.value}
+                  </span>
+                )}
                 {hasSubtitle && <span class={subtitleCss}>{subtitleText.value}</span>}
                 {showHeaderSlot && slots.header?.()}
                 {settings.allowCollapse && (
@@ -115,6 +146,7 @@ export default defineComponent<ComponentType & { componentRef: any }>({
             </div>
           )}
           <div class={bodyCss(collapsed.value, settings.maxContentHeight ?? '1000px')}>
+            {settings.cornerAccent === true ? <div class={cornerAccentCss} /> : null}
             {hasBodyContent ? bodyContent : contentText.value ? <span>{contentText.value}</span> : null}
           </div>
           {settings.showSlotFooter && slots.footer && <div class={footerCss}>{slots.footer()}</div>}

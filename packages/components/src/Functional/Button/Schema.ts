@@ -3,6 +3,20 @@ export default {
     { type: 'Title', label: '基础配置', key: 'basic' },
     { type: 'Input', label: '按钮文本', name: 'label', props: { placeholder: '按钮' } },
     {
+      type: 'Input',
+      label: '图标',
+      name: 'icon',
+      material: 'icon',
+      props: { placeholder: '如 el-icon:ArrowLeft 或物料图标地址' },
+      help: '留空不显示；文本也留空时只渲染图标。',
+    },
+    {
+      type: 'InputNumber',
+      label: '图标尺寸',
+      name: 'iconSize',
+      props: { min: 8, max: 64, step: 1, placeholder: '默认 18' },
+    },
+    {
       type: 'Select',
       label: '类型',
       name: 'type',
@@ -51,6 +65,8 @@ export default {
   config: {
     props: {
       label: '按钮',
+      icon: '',
+      iconSize: '',
       type: '',
       size: '',
       nativeType: 'button',

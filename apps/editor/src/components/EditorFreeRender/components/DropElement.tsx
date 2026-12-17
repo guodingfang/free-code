@@ -8,11 +8,14 @@ import {
   resolveComponentConfig,
   resolveConfig,
   vEffect,
+  vLoadingPlaceholder,
+  resolveElementLoadingPlaceholder,
 } from '@free-code/components/core';
 import { ThemeProvider } from '@free-code/ui/src/Themes/ThemeProvider';
 import { usePageStore, useEditorStore, useDataStore, useDictStore } from '@free-code/store';
 import { omit } from 'lodash-es';
 import { useDropTargets } from '../composables/useDropTargets';
+import { canvasDragging } from '../composables/useCanvasDragState';
 import { dropZoneStyle } from '../styles';
 import SlotDropZone from './SlotDropZone';
 
@@ -63,6 +66,13 @@ const DropElement = defineComponent({
 
     const getDropStyle = (isCompact: boolean = false) => dropZoneStyle(ComponentConfig?.slots || [], isCompact);
 
+    /** 该组件声明的追加区是否是 inline（Grid / SearchForm 格子），这类追加区不隐藏 */
+    const dropZoneInline = Boolean(
+      (ComponentConfig?.slots || []).some(
+        (slot: ComponentSlotDef) => slot.virtual && slot.name === '__dropZone__' && slot.props?.display === 'inline',
+      ),
+    );
+
     /** 获取某个插槽的子组件数组 */
     const getSlotElements = (slotName: string): ComItemType[] => {
       if (slotName === 'default') {
@@ -101,6 +111,8 @@ const DropElement = defineComponent({
               parentLabel={defaultLabel}
               hasChildren={defaultElements.length > 0}
               dragging={Boolean(trailingState.value?.dragItem)}
+              dragActive={canvasDragging.value}
+              inline={dropZoneInline}
               slotKind="content"
               depth={props.depth}
             />
@@ -134,6 +146,8 @@ const DropElement = defineComponent({
                   parentLabel={slotLabel}
                   hasChildren={slotElements.length > 0}
                   dragging={Boolean(dropStates[slotName]?.value?.dragItem)}
+                  dragActive={canvasDragging.value}
+                  inline={dropZoneInline}
                   slotKind={slotName === 'header' ? 'header' : slotName === 'footer' ? 'footer' : 'other'}
                   depth={props.depth}
                 />
@@ -147,6 +161,19 @@ const DropElement = defineComponent({
 
     return () => {
       const config = resolvedConfig.value;
+      const entry = elementMap.value;
+      const placeholder = resolveElementLoadingPlaceholder(
+        entry ? { ...entry, type: entry.type || props.element.type } : undefined,
+        pageStore.config?.props,
+        {
+          states: dataStore.states,
+          definitions: dataStore.definitions,
+          dicts: dictStore.dicts,
+        },
+      );
+      const displayConfig = placeholder.suppressInternalLoading
+        ? { ...config, props: { ...(config.props || {}), loading: false } }
+        : config;
       // 挂载型自动加载：画布里的元素挂载 / 卸载同样通知数据引擎（与 FreeRender 同一套语义）
       const content = (
         <Component
@@ -155,16 +182,18 @@ const DropElement = defineComponent({
           {...buildEventHandlers(config?.events, dataStore)}
           onVnodeMounted={() => dataStore.markElementMounted(props.element.id)}
           onVnodeUnmounted={() => dataStore.markElementUnmounted(props.element.id)}
-          config={config}
+          config={displayConfig}
           v-slots={buildSlots()}
         />
       );
 
-      // 有配置就始终挂指令；画布编辑态也播放效果（纯视觉，不影响拖拽/选中），
-      // 让用户在右侧面板配置后立刻看到反馈。
-      const withEffects = config?.effects?.length
-        ? withDirectives(content, [[vEffect, { effects: config.effects, enabled: true }]])
-        : content;
+      // 指令列表必须始终是同一组：Vue 更新时按位置比对 oldBindings，动态增删会取到 undefined 而抛错。
+      // 画布编辑态也播放效果（纯视觉，不影响拖拽/选中），让用户在右侧面板配置后立刻看到反馈。
+      const visualDirectives: any[] = [
+        [vLoadingPlaceholder, { loading: placeholder.visible, mode: placeholder.mode }],
+        [vEffect, { effects: config?.effects ?? [], enabled: true }],
+      ];
+      const withEffects = withDirectives(content, visualDirectives);
 
       return config?.styleSetId ? (
         <ThemeProvider styleSetIds={[config.styleSetId]}>{withEffects}</ThemeProvider>

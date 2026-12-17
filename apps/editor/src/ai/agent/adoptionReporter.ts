@@ -9,11 +9,16 @@
  * 只报首次的话那条记录永远是 `asIs`，会高估原样采用率。
  */
 
-import { reportAdoptionApi } from '@/api/modules/adoption';
+import { reportAdoptionApi, type AdoptionMemory } from '@/api/modules/adoption';
 import { serializePageSnapshot } from '@/composables/pageDirty';
 import { planAdoptionOnSave, planAgentApplied, type AdoptionAction, type PendingAdoption } from './adoptionPlan';
 
 let pending: PendingAdoption | null = null;
+
+export interface AdoptionSaveReport {
+  action: AdoptionAction;
+  memories: AdoptionMemory[];
+}
 
 /** 记录一次「应用到画布」；换了一版重新应用时把上一版按 discarded 报掉 */
 export function markAgentApplied(runId: string, pageId: string): void {
@@ -41,9 +46,9 @@ export function resetAdoptionTracking(): void {
  * 不清空 `pending`：后续再保存会重新比较并上报，让 `asIs` → `edited` 的改动能被记录。
  * 上报是幂等的（后端以最后一次为准），重复上报同一结果没有副作用。
  *
- * 返回上报的 action，便于单测断言；没有待上报记录或不属于当前页面时返回 null。
+ * 返回上报的 action 与本次生成注入的记忆；没有待上报记录或不属于当前页面时返回 null。
  */
-export async function reportAdoptionOnSave(pageId: string): Promise<AdoptionAction | null> {
+export async function reportAdoptionOnSave(pageId: string): Promise<AdoptionSaveReport | null> {
   const current = pending;
   if (!current) return null;
 
@@ -61,10 +66,11 @@ export async function reportAdoptionOnSave(pageId: string): Promise<AdoptionActi
       pageId: report.pageId,
     });
     warnCaptureOnce(result?.captureReason ?? null);
+    return { action: report.action, memories: result?.memories ?? [] };
   } catch {
     // 埋点是旁路，失败不影响保存
+    return { action: report.action, memories: [] };
   }
-  return report.action;
 }
 
 /** `no_pageId` 只提示一次：每次都弹会变成噪音，而用户只需要知道「这样采不到」 */

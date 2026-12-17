@@ -1,4 +1,4 @@
-import { computed, onMounted, ref, toRaw } from 'vue';
+import { computed, h, onMounted, ref, toRaw } from 'vue';
 import { useRoute } from 'vue-router';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { openWithTicket } from '@free-code/utils/authTicket';
@@ -9,6 +9,7 @@ import { usePageStore, useUserStore } from '@free-code/store';
 import { getPageVersionsApi, publishPageApi, savePageSchemaApi } from '@/api';
 import { isPageDirty, markPageClean } from '@/composables/pageDirty';
 import { reportAdoptionOnSave } from '@/ai/agent/adoptionReporter';
+import type { AdoptionMemory } from '@/api/modules/adoption';
 import {
   currentComposite,
   isCompositeEditing,
@@ -24,6 +25,23 @@ import {
 
 /** 预览跳转 renderer（管理端同源路径经 vite proxy；独立启动走环境变量配置的绝对地址） */
 const rendererBase = (import.meta.env.VITE_RENDERER_URL as string) || 'http://192.168.9.123:9540';
+
+function showAdoptionMemories(memories: AdoptionMemory[]): void {
+  if (!memories.length) return;
+  ElMessage({
+    type: 'success',
+    duration: 6000,
+    showClose: true,
+    message: h('div', { class: 'flex flex-col gap-1' }, [
+      h('div', `本次生成参考了 ${memories.length} 条记忆`),
+      h(
+        'div',
+        { class: 'text-[11px] leading-4 text-foreground-secondary' },
+        memories.map((memory) => memory.title || memory.id).join('；'),
+      ),
+    ]),
+  });
+}
 
 /** 发布弹窗展示的「环境 → 当前版本」，由 versions[].envs 反推 */
 export interface PublishEnvPointer {
@@ -117,7 +135,9 @@ export const usePageActions = () => {
       const meta = await savePageSchemaApi({ pageId, schema });
       if (meta) {
         // 采用率埋点：必须在 markPageClean 之前读快照，否则基线被刷新后判不出有没有改过
-        void reportAdoptionOnSave(pageId);
+        void reportAdoptionOnSave(pageId)
+          .then((reported) => showAdoptionMemories(reported?.memories ?? []))
+          .catch(() => undefined);
         // 保存成功即刷新脏基线：Agent 写当前页前的「有未保存修改」提示依赖它
         markPageClean();
         ElMessage.success('已保存');

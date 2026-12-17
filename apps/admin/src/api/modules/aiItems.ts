@@ -13,14 +13,14 @@ import { requestClient } from '@/api/request';
  */
 
 export type ItemStatus = 'pending' | 'active' | 'retired';
-export type ItemSource = 'auto-metric' | 'auto-eval' | 'auto-suggestion' | 'manual';
+export type ItemSource = 'auto-metric' | 'auto-eval' | 'auto-sample' | 'auto-suggestion' | 'manual';
 export type ItemType = 'RULE' | 'VARIANT' | 'EXEMPLAR';
 export type ItemLayer = 'plan' | 'act' | 'reason';
 export type ItemVerdict = 'pending' | 'effective' | 'no_effect' | 'worse' | 'unmeasurable' | 'unknown';
 export type ItemDecideAction = 'activate' | 'retire' | 'ignore';
 
 export const ITEM_STATUSES: ItemStatus[] = ['pending', 'active', 'retired'];
-export const ITEM_SOURCES: ItemSource[] = ['auto-metric', 'auto-eval', 'auto-suggestion', 'manual'];
+export const ITEM_SOURCES: ItemSource[] = ['auto-metric', 'auto-eval', 'auto-sample', 'auto-suggestion', 'manual'];
 export const ITEM_TYPES: ItemType[] = ['RULE', 'VARIANT', 'EXEMPLAR'];
 export const ITEM_LAYERS: ItemLayer[] = ['plan', 'act', 'reason'];
 export const ITEM_VERDICTS: ItemVerdict[] = ['pending', 'effective', 'no_effect', 'worse', 'unmeasurable', 'unknown'];
@@ -202,6 +202,105 @@ export interface ItemEffectsResult {
   worse: number;
   pending: number;
   retired: number;
+}
+
+/** 最近命中里的一条记忆：`missing=true` 表示生成埋点里引用的记忆已被删除，行仍要保留 */
+export interface MemoryUsageItemRef {
+  id: string;
+  title: string;
+  kind: string;
+  status: ItemStatus | null;
+  missing: boolean;
+}
+
+export interface MemoryUsageRecord {
+  messageId: string;
+  traceId: string | null;
+  scene: string;
+  /** user / eval / unknown（后端原始值可能为 null） */
+  source: string;
+  createdAt: string;
+  items: MemoryUsageItemRef[];
+}
+
+export interface MemoryUsages {
+  days: number;
+  limit: number;
+  /** null = 取不到（unavailable），不能显示成 0 */
+  total: number | null;
+  hitTotal: number | null;
+  bySource: Record<string, number>;
+  usages: MemoryUsageRecord[];
+  /** 整体取不到：前端显示「取不到」，绝不显示 0 */
+  unavailable: boolean;
+}
+
+function toUsageItemRef(raw: unknown): MemoryUsageItemRef | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const source = raw as Record<string, unknown>;
+  const id = toText(source.id);
+  const title = toText(source.title);
+  if (!id && !title) return null;
+  const statusText = toText(source.status);
+  return {
+    id,
+    title,
+    kind: toText(source.kind),
+    status: (ITEM_STATUSES as string[]).includes(statusText) ? (statusText as ItemStatus) : null,
+    missing: source.missing === true,
+  };
+}
+
+/** 最近命中归一化：total / hitTotal 允许为 null（unavailable 时后端整体不可读） */
+export function toMemoryUsages(raw: unknown, fallbackDays = 30, fallbackLimit = 20): MemoryUsages {
+  if (!raw || typeof raw !== 'object') {
+    return {
+      days: fallbackDays,
+      limit: fallbackLimit,
+      total: null,
+      hitTotal: null,
+      bySource: {},
+      usages: [],
+      unavailable: true,
+    };
+  }
+  const source = raw as Record<string, unknown>;
+  const unavailable = source.unavailable === true;
+  const bySource: Record<string, number> = {};
+  const bySourceRaw = (source.bySource ?? {}) as Record<string, unknown>;
+  Object.entries(bySourceRaw).forEach(([key, value]) => {
+    bySource[key] = toNumber(value);
+  });
+  const usages = Array.isArray(source.usages) ? source.usages : [];
+  return {
+    days: toNumber(source.days) || fallbackDays,
+    limit: toNumber(source.limit) || fallbackLimit,
+    total: unavailable ? null : toNumberOrNull(source.total),
+    hitTotal: unavailable ? null : toNumberOrNull(source.hitTotal),
+    bySource,
+    usages: usages.map((item) => {
+      const entry = (item ?? {}) as Record<string, unknown>;
+      const items = Array.isArray(entry.items) ? entry.items : [];
+      return {
+        messageId: toText(entry.messageId),
+        traceId: toText(entry.traceId) || null,
+        scene: toText(entry.scene),
+        // null 记 unknown：不把无来源的记录丢出统计
+        source: toText(entry.source) || 'unknown',
+        createdAt: toText(entry.createdAt),
+        items: items.map(toUsageItemRef).filter((item): item is MemoryUsageItemRef => item !== null),
+      };
+    }),
+    unavailable,
+  };
+}
+
+/** 最近哪些生成用到了哪些记忆（只读，不返回 prompt/schema） */
+export async function getMemoryUsagesApi(days = 30, limit = 20): Promise<MemoryUsages> {
+  const raw = await requestClient.get<Record<string, unknown> | null>('/ai/quality/items/usages', {
+    params: { days, limit },
+  });
+  return toMemoryUsages(raw, days, limit);
 }
 
 export interface ItemBatchResultItem {
@@ -391,6 +490,7 @@ export async function getItemStatsApi(): Promise<ItemStats> {
     activeBySource: {
       'auto-metric': activeBySource['auto-metric'] ?? 0,
       'auto-eval': activeBySource['auto-eval'] ?? 0,
+      'auto-sample': activeBySource['auto-sample'] ?? 0,
       'auto-suggestion': activeBySource['auto-suggestion'] ?? 0,
       manual: activeBySource.manual ?? 0,
     },

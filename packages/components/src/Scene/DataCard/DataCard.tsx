@@ -1,7 +1,7 @@
-import { computed, defineComponent } from 'vue';
+import { computed, defineComponent, ref } from 'vue';
 import type { ComponentType } from '@free-code/types';
-import { cardCss, contentCss, emptyCss, iconCss, itemCss, labelCss, overlayCss, valueCss } from './styles';
-import { BaseComponent } from '../../Abstract';
+import { cardCss, contentCss, emptyCss, itemCss, labelCss, overlayCss, valueCss } from './styles';
+import { BaseComponent, useThemeMode, ValueIcon } from '../../Abstract';
 import { readField } from '../shared/fieldAccess';
 
 /**
@@ -18,6 +18,8 @@ export default defineComponent<ComponentType & { componentRef: any }>({
   },
   setup(props) {
     const settings = computed(() => (props.config?.props || {}) as Record<string, any>);
+    const rootRef = ref<HTMLElement | null>(null);
+    const mode = useThemeMode(rootRef);
 
     /** 是否绑定了数据源 */
     const boundToApi = computed(() => !!props.config?.api?.apiId);
@@ -49,14 +51,27 @@ export default defineComponent<ComponentType & { componentRef: any }>({
       const { id, type, componentRef, config } = props;
       const currentSettings = settings.value;
       const iconSize = currentSettings.iconSize || '98px';
-      const showIcon = currentSettings.showIcon !== false && !!currentSettings.icon;
+      const darkIcon = String(currentSettings.darkIcon || '').trim();
+      const activeIcon = mode.value === 'dark' && darkIcon ? darkIcon : currentSettings.icon;
+      const showIcon = currentSettings.showIcon !== false && !!activeIcon;
       const loading = boundToApi.value && !!currentSettings.loading;
       const error = boundToApi.value ? currentSettings.error : undefined;
 
       return (
-        <div ref={componentRef} class={cardCss} style={config?.style} data-id={id} data-type={type}>
+        <div
+          ref={(element: any) => {
+            rootRef.value = element instanceof HTMLElement ? element : null;
+            if (typeof componentRef === 'function') componentRef(element);
+          }}
+          class={cardCss}
+          style={config?.style}
+          data-id={id}
+          data-type={type}
+        >
           {showIcon ? (
-            <img class={iconCss} src={currentSettings.icon} style={{ width: iconSize, height: iconSize }} alt="" />
+            <span style={{ display: 'inline-flex', flex: '0 0 auto', width: iconSize, height: iconSize }}>
+              <ValueIcon value={String(activeIcon)} width={iconSize} height={iconSize} />
+            </span>
           ) : null}
           <div class={contentCss}>
             {rows.value.length ? (

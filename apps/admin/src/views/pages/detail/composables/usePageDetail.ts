@@ -39,8 +39,9 @@ import { confirmAction, confirmDanger } from '@/utils/confirm';
 import { recallPageMeta, rememberPageMeta } from '../../pageMetaCache';
 import { resolveEnvPointers } from '../../envPointers';
 import { STYLE_SET_FOLLOW_MODULE_HINT, STYLE_SET_NONE_HINT } from '../constants';
+import { flattenStructureRows } from '../structureRows';
 import { sourceOriginLabel } from '../types';
-import type { PageApiRow, PageEnvPointerRow, PageSectionKey, PageStructureRow } from '../types';
+import type { PageApiRow, PageEnvPointerRow, PageSectionKey } from '../types';
 
 function formatValue(value: unknown): string {
   if (value === undefined || value === null || value === '') return '—';
@@ -52,21 +53,6 @@ function formatValue(value: unknown): string {
     }
   }
   return String(value);
-}
-
-function flattenElements(elements: ComItemType[] | undefined, depth: number, rows: PageStructureRow[]): void {
-  (elements || []).forEach((element) => {
-    const slotChildren = (element.slots || []).flatMap((slot) => slot.elements || []);
-    const children = [...(element.elements || []), ...slotChildren];
-    rows.push({
-      id: element.id,
-      name: element.name === undefined || element.name === null ? element.type : String(element.name),
-      type: element.type,
-      depth,
-      childCount: children.length,
-    });
-    flattenElements(children, depth + 1, rows);
-  });
 }
 
 function cloneInterceptors(value?: RequestInterceptors | null): RequestInterceptors | null {
@@ -304,11 +290,7 @@ export function usePageDetail(pageId: string) {
     return ids.length ? '' : STYLE_SET_NONE_HINT;
   });
 
-  const structureRows = computed(() => {
-    const rows: PageStructureRow[] = [];
-    flattenElements(schema.value?.elements, 0, rows);
-    return rows;
-  });
+  const structureRows = computed(() => flattenStructureRows(schema.value?.elements, schema.value?.elementsMap));
 
   const edit = () => openEditor(pageId);
   /** 默认看开发环境：未发布的页面只有它可预览，已发布时也最接近当前工作副本 */

@@ -4,6 +4,9 @@ import type { EnvKey } from './env';
 import type { PageEnv } from './pageEnv';
 import { resolveMicroAppConfig, type PageMicroAppConfig } from './microApp';
 import type { PageRuntimeSortConfig } from './runtimeSort';
+import type { LoadingPlaceholderConfig, ComponentLoadingPlaceholderOverride } from './loadingPlaceholder';
+import type { PageRuntimeMockConfig } from './runtimeMock';
+import type { MaterialType } from './material';
 
 export * from './styleSet';
 export * from './effect';
@@ -13,7 +16,10 @@ export * from './microApp';
 export * from './orderable';
 export * from './pageEnv';
 export * from './runtimeSort';
+export * from './runtimeMock';
+export * from './loadingPlaceholder';
 export * from './knowledge';
+export * from './material';
 export interface IDragTarget {
   icon?: string;
   name: string;
@@ -137,6 +143,8 @@ export interface ConfigType<T = any> {
   effects?: EffectConfig[];
   /** 列/系列的顺序与显隐；在结构脚本之后应用，脚本启用时同样生效 */
   displayOverride?: DisplayOverride;
+  /** 组件级加载占位覆盖；缺省跟随页面设置 */
+  loadingPlaceholder?: ComponentLoadingPlaceholderOverride;
 }
 
 export interface ApiConfig {
@@ -607,6 +615,10 @@ export interface PageConfigProps {
   interceptors?: RequestInterceptors;
   /** 渲染端访客布局调整；缺省 = 关闭。随 schema 存 Mongo，不需要后端加列 */
   runtimeSort?: PageRuntimeSortConfig;
+  /** 渲染端访客接口 Mock；缺省 = 不允许 */
+  runtimeMock?: PageRuntimeMockConfig;
+  /** 组件数据加载占位；缺省 = 开启（骨架屏） */
+  loadingPlaceholder?: Partial<LoadingPlaceholderConfig>;
   /**
    * 访问路径（模块内唯一），如 `private-data-management/unit-electricity`。
    *
@@ -646,6 +658,8 @@ export enum FormType {
 export interface SchemaType {
   type: FormType;
   key: string;
+  /** URL 语义字段的物料选择：类型提示；false 关闭选择入口，缺省按字段名自动识别 */
+  material?: MaterialType | 'any' | false;
   // 渲染器名称（DI，替代内联 render）
   rendererName?: string;
   style?: CSSProperties;

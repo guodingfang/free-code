@@ -35,6 +35,32 @@ export interface AdoptionResult {
   sampleId: string | null;
   /** captured=false 时的原因：no_pageId / page_not_found / error:* */
   captureReason: string | null;
+  /** 本次生成实际注入的记忆（最多几条）；updated=false 时通常为空 */
+  memories: AdoptionMemory[];
+}
+
+export interface AdoptionMemory {
+  id: string;
+  title: string;
+  kind: string;
+  status: string | null;
+}
+
+export function toAdoptionMemories(raw: unknown): AdoptionMemory[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .map((item) => {
+      const entry = (item ?? {}) as Record<string, unknown>;
+      const id = typeof entry.id === 'string' ? entry.id : '';
+      if (!id) return null;
+      return {
+        id,
+        title: typeof entry.title === 'string' ? entry.title : '',
+        kind: typeof entry.kind === 'string' ? entry.kind : '',
+        status: typeof entry.status === 'string' ? entry.status : null,
+      };
+    })
+    .filter((item): item is AdoptionMemory => item !== null);
 }
 
 export async function reportAdoptionApi(payload: AdoptionPayload): Promise<AdoptionResult | null> {
@@ -48,6 +74,7 @@ export async function reportAdoptionApi(payload: AdoptionPayload): Promise<Adopt
     captured: raw.captured === true,
     sampleId: typeof raw.sampleId === 'string' ? raw.sampleId : null,
     captureReason: typeof raw.captureReason === 'string' ? raw.captureReason : null,
+    memories: toAdoptionMemories(raw.memories),
   };
 }
 

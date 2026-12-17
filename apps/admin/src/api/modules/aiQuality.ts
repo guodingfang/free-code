@@ -109,6 +109,11 @@ export interface GrowthKnowledge {
   noCitationGroupSize: number;
   exemplarGroupSize: number;
   noExemplarGroupSize: number;
+  /** 参考页（相似历史页面）命中率与提升；老接口没有这一段时为 null */
+  referencePageHitRate: number | null;
+  referencePageUplift: number | null;
+  referencePageGroupSize: number;
+  noReferencePageGroupSize: number;
 }
 
 /**
@@ -274,6 +279,10 @@ function toKnowledge(raw: unknown): GrowthKnowledge {
     noCitationGroupSize: toNumber(source.noCitationGroupSize),
     exemplarGroupSize: toNumber(source.exemplarGroupSize),
     noExemplarGroupSize: toNumber(source.noExemplarGroupSize),
+    referencePageHitRate: toNumberOrNull(source.referencePageHitRate),
+    referencePageUplift: toNumberOrNull(source.referencePageUplift),
+    referencePageGroupSize: toNumber(source.referencePageGroupSize),
+    noReferencePageGroupSize: toNumber(source.noReferencePageGroupSize),
   };
 }
 
@@ -348,14 +357,14 @@ function toAiEditMagnitude(raw: unknown): AiEditMagnitude | null {
 }
 
 export async function getGrowthSummaryApi(
-  days = 7,
+  days = 30,
   options: { scene?: string; includeEval?: boolean } = {},
 ): Promise<GrowthSummary> {
   const data = await requestClient.get<Record<string, unknown> | null>('/ai/eval/growth/summary', {
     params: {
       days,
       scene: options.scene ?? 'page_',
-      ...(options.includeEval ? { includeEval: true } : {}),
+      includeEval: options.includeEval === true,
     },
   });
   return toGrowthSummaryFrom(data);
@@ -387,7 +396,7 @@ export async function getGrowthTrendApi(
     params: {
       days,
       scene: options.scene ?? 'page_',
-      ...(options.includeEval ? { includeEval: true } : {}),
+      includeEval: options.includeEval === true,
     },
   });
   const raw = data ?? {};
@@ -405,6 +414,10 @@ export async function getGrowthTrendApi(
 export interface ExemplarStats {
   /** 池子大小 */
   exemplarCount: number;
+  /** 清洗注入段后的去重需求数；与 exemplarCount 的差距是重复率 */
+  distinctPrompts: number;
+  /** 样例来源分布 */
+  bySource: { user: number; eval: number; unknown: number };
   moduleCount: number;
   /** 累计被检索命中次数（后端返回字符串）；长期 0 说明池子没被用上 */
   hitTotal: number;
@@ -422,13 +435,25 @@ export interface ExemplarItem {
   lastHitAt: string | null;
 }
 
-export async function getExemplarStatsApi(): Promise<ExemplarStats> {
-  const raw = (await requestClient.get<Record<string, unknown> | null>('/knowledge/exemplars/stats')) ?? {};
+export function toExemplarStats(raw: Record<string, unknown> | null): ExemplarStats {
+  const source = raw ?? {};
+  const bySource = (source.bySource ?? {}) as Record<string, unknown>;
   return {
-    exemplarCount: toNumber(raw.exemplarCount),
-    moduleCount: toNumber(raw.moduleCount),
-    hitTotal: toNumber(raw.hitTotal),
+    exemplarCount: toNumber(source.exemplarCount),
+    distinctPrompts: toNumber(source.distinctPrompts),
+    bySource: {
+      user: toNumber(bySource.user),
+      eval: toNumber(bySource.eval),
+      unknown: toNumber(bySource.unknown),
+    },
+    moduleCount: toNumber(source.moduleCount),
+    hitTotal: toNumber(source.hitTotal),
   };
+}
+
+export async function getExemplarStatsApi(): Promise<ExemplarStats> {
+  const raw = await requestClient.get<Record<string, unknown> | null>('/knowledge/exemplars/stats');
+  return toExemplarStats(raw);
 }
 
 /**
@@ -589,7 +614,7 @@ function toEvalSummary(raw: unknown): QualityEvalSummary {
 }
 
 /** 总览聚合：一屏给结论。`growth` 与 summary 同构，直接复用同一套归一化 */
-export async function getQualityOverviewApi(days = 7): Promise<QualityOverview | null> {
+export async function getQualityOverviewApi(days = 30): Promise<QualityOverview | null> {
   const data = await requestClient.get<Record<string, unknown> | null>('/ai/quality/overview', {
     params: { days },
   });
@@ -652,6 +677,36 @@ export interface AdoptionResult {
   adoption: AdoptionAction | null;
   messageId?: string | null;
   traceId?: string | null;
+  captured: boolean;
+  sampleId: string | null;
+  captureReason: string | null;
+  /** 本次生成实际注入的记忆（最多几条）；updated=false 时通常为空 */
+  memories: AdoptionMemory[];
+}
+
+export interface AdoptionMemory {
+  id: string;
+  title: string;
+  kind: string;
+  status: ItemStatus | null;
+}
+
+export function toAdoptionMemories(raw: unknown): AdoptionMemory[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .map((item) => {
+      const entry = (item ?? {}) as Record<string, unknown>;
+      const id = toText(entry.id);
+      if (!id) return null;
+      const statusText = toText(entry.status);
+      return {
+        id,
+        title: toText(entry.title),
+        kind: toText(entry.kind),
+        status: (ITEM_STATUSES as string[]).includes(statusText) ? (statusText as ItemStatus) : null,
+      };
+    })
+    .filter((item): item is AdoptionMemory => item !== null);
 }
 
 /**
@@ -669,6 +724,10 @@ export async function reportAdoptionApi(payload: AdoptionPayload): Promise<Adopt
     adoption: (toText(raw.adoption) || null) as AdoptionAction | null,
     messageId: toText(raw.messageId) || null,
     traceId: toText(raw.traceId) || null,
+    captured: raw.captured === true,
+    sampleId: toText(raw.sampleId) || null,
+    captureReason: toText(raw.captureReason) || null,
+    memories: toAdoptionMemories(raw.memories),
   };
 }
 

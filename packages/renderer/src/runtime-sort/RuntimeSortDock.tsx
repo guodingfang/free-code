@@ -2,7 +2,9 @@ import { computed, defineComponent, onBeforeUnmount, onMounted, ref, watch, type
 import { cx } from '@emotion/css';
 import {
   CheckCircle2,
+  Check,
   ChevronDown,
+  Database,
   EyeOff,
   Minus,
   MousePointer2,
@@ -12,6 +14,8 @@ import {
   X,
 } from '@free-code/icons';
 import type { RuntimeSortSaveStatus } from './useRuntimeSort';
+import type { RuntimeMockSaveStatus } from '../runtime-mock/useRuntimeMock';
+import type { RuntimeMockApiOption } from '../runtime-mock/mockData';
 import RuntimeSortTool from './RuntimeSortTool';
 import {
   CanvasOrderPanel,
@@ -19,9 +23,8 @@ import {
   columnOrderRows,
   findOrderableList,
   listRows,
-  moveIndex,
 } from '@free-code/ui/src/CanvasTool';
-import type { ChartSeriesOverride, TableColumnOverride } from './propOverrides';
+import { moveByOriginalIndex, type ChartSeriesOverride, type TableColumnOverride } from './propOverrides';
 import {
   adjustingBarClass,
   adjustingBarTextClass,
@@ -44,8 +47,7 @@ import {
   closeButtonClass,
   bodyClass,
   moduleCardClass,
-  moduleHeaderClass,
-  moduleTitleClass,
+  moduleHintClass,
   sectionTitleClass,
   countChipClass,
   hiddenRowClass,
@@ -68,6 +70,16 @@ import {
   statusWarningDotClass,
   footerHintClass,
   kbdClass,
+  switchClass,
+  switchKnobClass,
+  switchKnobOnClass,
+  switchOnClass,
+  mockToolbarClass,
+  mockCheckboxLabelClass,
+  mockCheckboxBoxClass,
+  mockCheckboxBoxCheckedClass,
+  mockCheckboxBoxPartialClass,
+  mockCountClass,
   safeBottom,
   safeRight,
 } from './dockStyles';
@@ -151,12 +163,22 @@ export default defineComponent({
     onShowAll: { type: Function as PropType<() => void>, required: true },
     undo: { type: Function as PropType<() => void>, required: true },
     reset: { type: Function as PropType<() => void>, required: true },
+    /** 是否允许访客调整布局（runtimeSort.enabled）；关闭时面板只保留接口 Mock */
+    layoutEnabled: { type: Boolean, default: true },
+    /** 是否允许访客使用接口 Mock */
+    mockEnabled: { type: Boolean, default: false },
+    mockApis: { type: Array as PropType<RuntimeMockApiOption[]>, default: () => [] },
+    mockStatus: { type: String as PropType<RuntimeMockSaveStatus>, default: 'idle' },
+    onToggleMockApi: { type: Function as PropType<(apiId: string) => void>, default: undefined },
+    allMocked: { type: Boolean, default: false },
+    onToggleAllMock: { type: Function as PropType<() => void>, default: undefined },
   },
   setup(props) {
     const open = ref(false);
     const adjusting = ref(false);
     /** 「已隐藏组件」默认收起：多数时候是 0 条，展开只为恢复 */
     const hiddenExpanded = ref(false);
+    const mockExpanded = ref(false);
     /** 当前打开内部排序面板的组件：同一次会话内只可能有一个 */
     /**
      * 当前打开内部排序面板的组件 + 列表 key。
@@ -197,7 +219,9 @@ export default defineComponent({
     const currentOrder = (sectionIndex: number): number[] =>
       isFlat()
         ? (activeListDef.value ? orderListRows() : orderRows()).map((row) => row.index)
-        : (orderSections()[sectionIndex]?.rows.map((row) => row.index) ?? []);
+        : (orderSections()
+            .find((section) => section.gridIndex === sectionIndex)
+            ?.rows.map((row) => row.index) ?? []);
 
     const currentHidden = (sectionIndex: number): number[] => {
       const target = orderTarget.value;
@@ -226,7 +250,9 @@ export default defineComponent({
     const reorderOrdered = (sectionIndex: number, from: number, to: number) => {
       const target = orderTarget.value;
       if (!target) return;
-      const next = moveIndex(currentOrder(sectionIndex), from, to);
+      const current = currentOrder(sectionIndex);
+      const next = moveByOriginalIndex(current, from, to);
+      if (next === current) return;
       if (activeListDef.value) props.onPropListOrder(target.id, activeListDef.value.key, next);
       else if (target.kind === 'table') props.onTableOrder(target.id, next);
       else props.onChartOrder(target.id, sectionIndex, next);
@@ -301,6 +327,17 @@ export default defineComponent({
       if (props.status === 'saved') return '已保存到本机';
       return props.hasOverride ? '已恢复为页面原始布局' : '当前为页面原始布局';
     });
+    const mockStatusText = computed(() => {
+      if (props.mockStatus === 'memory') return '存储不可用，接口 Mock 仅本次有效';
+      if (props.mockStatus === 'saved') return '接口 Mock 已保存到本机';
+      return '当前未启用接口 Mock';
+    });
+    const footerStatusText = computed(() => (props.layoutEnabled ? statusText.value : mockStatusText.value));
+    const footerStatusMemory = computed(() =>
+      props.layoutEnabled ? props.status === 'memory' : props.mockStatus === 'memory',
+    );
+    const mockedCount = computed(() => props.mockApis.filter((api) => api.mocked).length);
+    const partiallyMocked = computed(() => mockedCount.value > 0 && !props.allMocked);
 
     /* ── 悬浮球位置：可拖动，位置存本地 ── */
     const fabPoint = ref<FabPoint | null>(null);
@@ -399,6 +436,10 @@ export default defineComponent({
     const onFabClick = () => {
       if (moved) return;
       if (open.value) return;
+      if (!props.layoutEnabled) {
+        openPanel();
+        return;
+      }
       // 已在调整中只是把面板收起来过：点一下收回面板，不必重新开始
       if (adjusting.value) openPanel();
       else startAdjusting();
@@ -409,6 +450,10 @@ export default defineComponent({
     };
 
     const startAdjusting = () => {
+      if (!props.layoutEnabled) {
+        openPanel();
+        return;
+      }
       open.value = true;
       adjusting.value = true;
     };
@@ -467,10 +512,16 @@ export default defineComponent({
 
     onMounted(() => window.addEventListener('keydown', onKeydown));
     onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
+    watch(
+      () => props.layoutEnabled,
+      (enabled) => {
+        if (!enabled) adjusting.value = false;
+      },
+    );
 
     return () => (
       <div data-runtime-sort-ui="">
-        {adjusting.value ? (
+        {adjusting.value && props.layoutEnabled ? (
           <RuntimeSortTool
             selectableIds={props.selectableIds}
             nameOf={props.nameOf}
@@ -549,125 +600,225 @@ export default defineComponent({
             </header>
 
             <div class={bodyClass}>
-              {/* 状态条：调整中一眼可见，且「完成」就在旁边（原来要靠开关反向关闭） */}
-              {adjusting.value ? (
+              {props.layoutEnabled ? (
                 <>
-                  <div class={adjustingBarClass}>
-                    <MousePointer2 size={14} />
-                    <span class={adjustingBarTextClass}>调整中 · 点页面上的组件</span>
-                    <button type="button" class={finishButtonClass} title="结束调整（Esc）" onClick={finishAdjusting}>
-                      <CheckCircle2 size={12} />
-                      完成
-                    </button>
-                  </div>
-                  <div class={inlineActionsClass}>
-                    <button
-                      type="button"
-                      class={smallButtonClass}
-                      title="撤销上一步"
-                      disabled={!props.canUndo}
-                      onClick={props.undo}
-                    >
-                      <Undo2 size={13} />
-                      撤销
-                    </button>
-                    <button
-                      type="button"
-                      class={smallButtonClass}
-                      title="恢复页面原始布局"
-                      disabled={!props.hasOverride}
-                      onClick={props.reset}
-                    >
-                      <RotateCcw size={13} />
-                      恢复原始
-                    </button>
-                  </div>
-                </>
-              ) : (
-                <button type="button" class={primaryButtonClass} onClick={startAdjusting}>
-                  <MousePointer2 size={14} />
-                  开始调整布局
-                </button>
-              )}
-
-              {/* 已隐藏组件：默认收起，只在需要恢复时才展开（面板不再被一个空列表占半屏） */}
-              <section class={moduleCardClass}>
-                <button
-                  type="button"
-                  class={collapseRowClass}
-                  aria-expanded={hiddenExpanded.value}
-                  onClick={() => (hiddenExpanded.value = !hiddenExpanded.value)}
-                >
-                  <span class={featureIconClass}>
-                    <EyeOff size={15} />
-                  </span>
-                  <span class={featureMainClass}>
-                    <span class={featureTitleClass}>
-                      已隐藏组件
-                      <span class={countChipClass}>{props.hiddenItems.length}</span>
-                    </span>
-                  </span>
-                  {props.hiddenItems.length > 1 ? (
-                    <span
-                      class={restoreButtonClass}
-                      role="button"
-                      tabindex={0}
-                      title="全部恢复显示"
-                      onClick={(event: MouseEvent) => {
-                        event.stopPropagation();
-                        props.onShowAll();
-                      }}
-                      onKeydown={(event: KeyboardEvent) => {
-                        if (event.key !== 'Enter' && event.key !== ' ') return;
-                        event.preventDefault();
-                        event.stopPropagation();
-                        props.onShowAll();
-                      }}
-                    >
-                      全部恢复
-                    </span>
-                  ) : null}
-                  <span
-                    class={collapseChevronClass}
-                    style={{ transform: hiddenExpanded.value ? 'rotate(180deg)' : 'none' }}
-                  >
-                    <ChevronDown size={14} />
-                  </span>
-                </button>
-
-                {hiddenExpanded.value ? (
-                  props.hiddenItems.length ? (
-                    <div class={hiddenListClass}>
-                      {props.hiddenItems.map((item) => (
-                        <div key={item.id} class={hiddenRowClass}>
-                          <span class={hiddenNameClass} title={item.name}>
-                            {item.name}
-                          </span>
-                          <span class={hiddenTypeClass}>{item.typeLabel}</span>
-                          <button
-                            type="button"
-                            class={restoreButtonClass}
-                            title="恢复显示"
-                            onClick={() => props.onShow(item.id)}
-                          >
-                            恢复
-                          </button>
-                        </div>
-                      ))}
-                    </div>
+                  {/* 状态条：调整中一眼可见，且「完成」就在旁边（原来要靠开关反向关闭） */}
+                  {adjusting.value ? (
+                    <>
+                      <div class={adjustingBarClass}>
+                        <MousePointer2 size={14} />
+                        <span class={adjustingBarTextClass}>调整中 · 点页面上的组件</span>
+                        <button
+                          type="button"
+                          class={finishButtonClass}
+                          title="结束调整（Esc）"
+                          onClick={finishAdjusting}
+                        >
+                          <CheckCircle2 size={12} />
+                          完成
+                        </button>
+                      </div>
+                      <div class={inlineActionsClass}>
+                        <button
+                          type="button"
+                          class={smallButtonClass}
+                          title="撤销上一步"
+                          disabled={!props.canUndo}
+                          onClick={props.undo}
+                        >
+                          <Undo2 size={13} />
+                          撤销
+                        </button>
+                        <button
+                          type="button"
+                          class={smallButtonClass}
+                          title="恢复页面原始布局"
+                          disabled={!props.hasOverride}
+                          onClick={props.reset}
+                        >
+                          <RotateCcw size={13} />
+                          恢复原始
+                        </button>
+                      </div>
+                    </>
                   ) : (
-                    <p class={emptyClass}>
-                      <EyeOff size={13} style={{ marginTop: '2px', flexShrink: 0 }} />
-                      还没有隐藏的组件。调整时选中组件，用浮动条里的隐藏即可。
-                    </p>
-                  )
-                ) : null}
-              </section>
+                    <button type="button" class={primaryButtonClass} onClick={startAdjusting}>
+                      <MousePointer2 size={14} />
+                      开始调整布局
+                    </button>
+                  )}
+
+                  {/* 已隐藏组件：默认收起，只在需要恢复时才展开（面板不再被一个空列表占半屏） */}
+                  <section class={moduleCardClass}>
+                    <button
+                      type="button"
+                      class={collapseRowClass}
+                      aria-expanded={hiddenExpanded.value}
+                      onClick={() => (hiddenExpanded.value = !hiddenExpanded.value)}
+                    >
+                      <span class={featureIconClass}>
+                        <EyeOff size={15} />
+                      </span>
+                      <span class={featureMainClass}>
+                        <span class={featureTitleClass}>
+                          已隐藏组件
+                          <span class={countChipClass}>{props.hiddenItems.length}</span>
+                        </span>
+                      </span>
+                      {props.hiddenItems.length > 1 ? (
+                        <span
+                          class={restoreButtonClass}
+                          role="button"
+                          tabindex={0}
+                          title="全部恢复显示"
+                          onClick={(event: MouseEvent) => {
+                            event.stopPropagation();
+                            props.onShowAll();
+                          }}
+                          onKeydown={(event: KeyboardEvent) => {
+                            if (event.key !== 'Enter' && event.key !== ' ') return;
+                            event.preventDefault();
+                            event.stopPropagation();
+                            props.onShowAll();
+                          }}
+                        >
+                          全部恢复
+                        </span>
+                      ) : null}
+                      <span
+                        class={collapseChevronClass}
+                        style={{ transform: hiddenExpanded.value ? 'rotate(180deg)' : 'none' }}
+                      >
+                        <ChevronDown size={14} />
+                      </span>
+                    </button>
+
+                    {hiddenExpanded.value ? (
+                      props.hiddenItems.length ? (
+                        <div class={hiddenListClass}>
+                          {props.hiddenItems.map((item) => (
+                            <div key={item.id} class={hiddenRowClass}>
+                              <span class={hiddenNameClass} title={item.name}>
+                                {item.name}
+                              </span>
+                              <span class={hiddenTypeClass}>{item.typeLabel}</span>
+                              <button
+                                type="button"
+                                class={restoreButtonClass}
+                                title="恢复显示"
+                                onClick={() => props.onShow(item.id)}
+                              >
+                                恢复
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <p class={emptyClass}>
+                          <EyeOff size={13} style={{ marginTop: '2px', flexShrink: 0 }} />
+                          还没有隐藏的组件。调整时选中组件，用浮动条里的隐藏即可。
+                        </p>
+                      )
+                    ) : null}
+                  </section>
+                </>
+              ) : null}
+
+              {props.mockEnabled ? (
+                <section class={moduleCardClass}>
+                  <button
+                    type="button"
+                    class={collapseRowClass}
+                    aria-expanded={mockExpanded.value}
+                    onClick={() => (mockExpanded.value = !mockExpanded.value)}
+                  >
+                    <span class={featureIconClass}>
+                      <Database size={15} />
+                    </span>
+                    <span class={featureMainClass}>
+                      <span class={featureTitleClass}>接口 Mock</span>
+                    </span>
+                    {mockedCount.value > 0 ? <span class={mockCountClass}>已选 {mockedCount.value}</span> : null}
+                    <span
+                      class={collapseChevronClass}
+                      style={{ transform: mockExpanded.value ? 'rotate(180deg)' : 'none' }}
+                    >
+                      <ChevronDown size={14} />
+                    </span>
+                  </button>
+                  {mockExpanded.value ? (
+                    <>
+                      <p class={moduleHintClass}>
+                        接口没有返回数据时，可打开对应接口的 Mock 用模拟数据查看；会按当前查询条件生成日期范围 /
+                        分页条数 / 同名字段。只影响你自己的浏览器，不改页面内容。
+                      </p>
+                      {props.mockApis.length ? (
+                        <>
+                          <div class={mockToolbarClass}>
+                            <button
+                              type="button"
+                              role="checkbox"
+                              aria-label="全选接口 Mock"
+                              aria-checked={props.allMocked ? 'true' : partiallyMocked.value ? 'mixed' : 'false'}
+                              class={mockCheckboxLabelClass}
+                              onClick={() => props.onToggleAllMock?.()}
+                            >
+                              <span
+                                class={cx(
+                                  mockCheckboxBoxClass,
+                                  props.allMocked ? mockCheckboxBoxCheckedClass : '',
+                                  partiallyMocked.value ? mockCheckboxBoxPartialClass : '',
+                                )}
+                              >
+                                {props.allMocked ? (
+                                  <Check size={11} strokeWidth={3} />
+                                ) : partiallyMocked.value ? (
+                                  <Minus size={11} strokeWidth={3} />
+                                ) : null}
+                              </span>
+                              全选
+                            </button>
+                            <span class={mockCountClass}>
+                              已选 {mockedCount.value} / {props.mockApis.length}
+                            </span>
+                          </div>
+                          <div class={hiddenListClass}>
+                            {props.mockApis.map((api) => (
+                              <div key={api.id} class={hiddenRowClass}>
+                                <span class={hiddenNameClass} title={`${api.method} ${api.url}`}>
+                                  {api.name}
+                                </span>
+                                <span class={hiddenTypeClass}>{api.mocked ? 'Mock 中' : api.method}</span>
+                                <button
+                                  type="button"
+                                  role="switch"
+                                  aria-checked={api.mocked}
+                                  aria-label={`${api.name} 接口 Mock`}
+                                  title={api.mocked ? '关闭接口 Mock，恢复真实请求' : '开启接口 Mock，使用模拟数据'}
+                                  class={cx(switchClass, api.mocked ? switchOnClass : '')}
+                                  onClick={() => props.onToggleMockApi?.(api.id)}
+                                >
+                                  <span class={cx(switchKnobClass, api.mocked ? switchKnobOnClass : '')} />
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        </>
+                      ) : (
+                        <p class={emptyClass}>
+                          <Database size={13} style={{ marginTop: '2px', flexShrink: 0 }} />
+                          页面没有可 Mock 的接口。
+                        </p>
+                      )}
+                    </>
+                  ) : null}
+                </section>
+              ) : null}
             </div>
 
             <footer class={footerClass}>
-              <span class={cx(statusDotClass, props.status === 'memory' ? statusWarningDotClass : '')} />
-              {statusText.value}
+              <span class={cx(statusDotClass, footerStatusMemory.value ? statusWarningDotClass : '')} />
+              {footerStatusText.value}
               <span class={footerHintClass}>
                 <span class={kbdClass}>Esc</span> 结束
               </span>

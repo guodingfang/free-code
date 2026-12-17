@@ -6,6 +6,7 @@ import { useEditorStore, usePageStore } from '@free-code/store';
 import { configRegistry, PageConfig } from '@free-code/components/core';
 import { PanelEmpty } from '@free-code/ui';
 import PropsRender from './Render';
+import LoadingPlaceholderCard from './LoadingPlaceholderCard';
 import { pick } from 'lodash-es';
 
 export default defineComponent({
@@ -65,6 +66,7 @@ export default defineComponent({
               hint="当前对象没有可在属性面板编辑的字段"
             />
           )}
+          {editorStore.selectedElement ? <LoadingPlaceholderCard /> : null}
         </ElScrollbar>
       </div>
     );

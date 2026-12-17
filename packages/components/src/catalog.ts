@@ -21,6 +21,7 @@ export const componentCatalog: ComponentCatalogGroup[] = [
     items: [
       { type: 'SearchForm', name: '搜索表单' },
       { type: 'TablePro', name: '业务表格' },
+      { type: 'MatrixPro', name: '数据矩阵' },
       { type: 'ChartPro', name: '业务图表' },
       { type: 'PageContainer', name: '单页容器' },
       { type: 'TabPanelPage', name: '标签页窗格' },
@@ -40,6 +41,11 @@ export const componentCatalog: ComponentCatalogGroup[] = [
       { type: 'Empty', name: '空状态' },
       { type: 'Steps', name: '步骤条' },
       { type: 'Pagination', name: '分页' },
+      { type: 'SideList', name: '侧边列表' },
+      { type: 'AutoScroll', name: '自动滚动' },
+      { type: 'FullscreenButton', name: '全屏按钮' },
+      { type: 'StatValue', name: '指标数值' },
+      { type: 'Calendar', name: '日历' },
     ],
   },
   {
@@ -61,6 +67,7 @@ export const componentCatalog: ComponentCatalogGroup[] = [
       { type: 'Flex', name: 'Flex容器' },
       { type: 'Grid', name: 'Grid容器' },
       { type: 'Div', name: 'Div容器' },
+      { type: 'Condition', name: '条件容器' },
     ],
   },
   {
@@ -97,6 +104,7 @@ export const componentCatalog: ComponentCatalogGroup[] = [
       { type: 'TinyColumn', name: '迷你柱形图' },
       { type: 'Progress', name: '进度条' },
       { type: 'RingProgress', name: '进度环图' },
+      { type: 'MapChart', name: '地图' },
     ],
   },
   {

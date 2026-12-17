@@ -6,6 +6,7 @@ import {
   isDataEmpty,
   isSeriesDataEmpty,
   mapPieRows,
+  mapRegionRows,
   mapTinyValues,
   pickAxisFromRows,
   resolveAnimationProps,
@@ -70,6 +71,24 @@ describe('mapPieRows', () => {
   it('returns undefined when data is not an array', () => {
     expect(mapPieRows(undefined, 'label', 'total')).toBeUndefined();
     expect(mapPieRows({ list: [] }, 'label', 'total')).toBeUndefined();
+  });
+});
+
+describe('mapRegionRows', () => {
+  it('maps custom name / value fields for map regions', () => {
+    expect(mapRegionRows([{ city: '西安市', total: '40' }], 'city', 'total')).toEqual([{ name: '西安市', value: 40 }]);
+  });
+
+  it('falls back to row.name / row.value and filters rows without a region name', () => {
+    expect(mapRegionRows([{ name: '铜川市', value: 3 }, { name: '' }, {}, { name: '宝鸡市' }], '', '')).toEqual([
+      { name: '铜川市', value: 3 },
+      { name: '宝鸡市', value: 0 },
+    ]);
+  });
+
+  it('returns undefined when data is not an array', () => {
+    expect(mapRegionRows(undefined, 'city', 'total')).toBeUndefined();
+    expect(mapRegionRows({ list: [] }, 'city', 'total')).toBeUndefined();
   });
 });
 

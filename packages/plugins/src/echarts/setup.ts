@@ -1,5 +1,5 @@
 import * as echarts from 'echarts/core';
-import { PieChart, LineChart, BarChart, FunnelChart } from 'echarts/charts';
+import { PieChart, LineChart, BarChart, FunnelChart, MapChart, ScatterChart } from 'echarts/charts';
 import {
   TitleComponent,
   TooltipComponent,
@@ -8,6 +8,8 @@ import {
   DataZoomComponent,
   MarkPointComponent,
   MarkLineComponent,
+  GeoComponent,
+  VisualMapComponent,
 } from 'echarts/components';
 import { CanvasRenderer } from 'echarts/renderers';
 import darkTheme from './themes/dark.json';
@@ -18,6 +20,8 @@ echarts.use([
   LineChart,
   BarChart,
   FunnelChart,
+  MapChart,
+  ScatterChart,
   TitleComponent,
   TooltipComponent,
   LegendComponent,
@@ -25,6 +29,8 @@ echarts.use([
   DataZoomComponent,
   MarkPointComponent,
   MarkLineComponent,
+  GeoComponent,
+  VisualMapComponent,
   CanvasRenderer,
 ]);
 

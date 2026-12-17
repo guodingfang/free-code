@@ -1,14 +1,20 @@
-import { ElInput, ElInputNumber } from 'element-plus';
-import type { SchemaType } from '@free-code/types';
+import { ElColorPicker, ElInput, ElInputNumber } from 'element-plus';
+import type { MaterialType, SchemaType } from '@free-code/types';
 import { SortableRow, DragHandle } from '@/components/SortableRow';
 import { Button } from '@free-code/ui';
 import { confirmDelete } from '@/utils/confirm';
 import { getValue, setValue } from '@/utils/nestedModel';
+import MaterialInput from '@/components/MaterialInput';
 
 interface RowField {
   key: string;
+  /** 字段上方的小标题；留空不显示，沿用占位符提示的老用法不受影响 */
+  label?: string;
   placeholder?: string;
-  type?: 'input' | 'number';
+  type?: 'input' | 'number' | 'material' | 'color';
+  /** type === 'material' 时的初始物料类型与是否允许 Element Plus 图标 */
+  materialType?: MaterialType | 'any';
+  allowElementIcons?: boolean;
   /** 2 列网格里占几列：默认 2（整行），1 表示与下一个字段并排 */
   span?: 1 | 2;
   /** 数字字段的下限 */
@@ -17,6 +23,7 @@ interface RowField {
 
 const gridClass = 'grid grid-cols-2 gap-1.5 flex-1 min-w-0';
 const hintClass = 'mb-1 text-[11px] leading-4 text-foreground-secondary';
+const fieldLabelClass = 'mb-0.5 text-[11px] leading-4 text-foreground-secondary';
 
 /**
  * 通用行列表编辑；字段由 `item.props.fields` 声明，新行取 `newRow` 默认值。
@@ -56,6 +63,36 @@ export default ({ formData, item }: { formData: any; item: SchemaType }) => {
   };
 
   const renderField = (row: any, rowIndex: number, field: RowField) => {
+    if (field.type === 'color') {
+      // 颜色选择器给可视化取色，旁边保留文本框能直接贴 rgba / var(--token)
+      return (
+        <div class="flex items-center gap-1.5">
+          <ElColorPicker
+            showAlpha
+            modelValue={row[field.key] ?? ''}
+            style={{ width: '28px', flex: 'none' }}
+            onUpdate:modelValue={(value: string | null) => updateRow(rowIndex, field.key, value ?? '')}
+          />
+          <ElInput
+            modelValue={row[field.key] ?? ''}
+            placeholder={field.placeholder}
+            style={{ flex: 1 }}
+            onUpdate:modelValue={(value: string) => updateRow(rowIndex, field.key, value ?? '')}
+          />
+        </div>
+      );
+    }
+    if (field.type === 'material') {
+      return (
+        <MaterialInput
+          modelValue={row[field.key] ?? ''}
+          type={field.materialType ?? 'image'}
+          allowElementIcons={field.allowElementIcons !== false}
+          placeholder={field.placeholder}
+          onUpdate:modelValue={(value: string) => updateRow(rowIndex, field.key, value)}
+        />
+      );
+    }
     if (field.type === 'number') {
       return (
         <ElInputNumber
@@ -94,6 +131,7 @@ export default ({ formData, item }: { formData: any; item: SchemaType }) => {
               <div class={gridClass}>
                 {fields.map((field) => (
                   <div class={field.span === 1 ? 'col-span-1' : 'col-span-2'} key={field.key}>
+                    {field.label ? <div class={fieldLabelClass}>{field.label}</div> : null}
                     {renderField(row, index, field)}
                   </div>
                 ))}

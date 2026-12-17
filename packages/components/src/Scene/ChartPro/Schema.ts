@@ -48,6 +48,7 @@ export default {
     { type: 'Title', label: '图表数据', key: 'grids' },
     { type: 'function', key: 'gridEditor', rendererName: 'ChartGridEditor' },
   ],
+  events: [{ value: 'onClick', name: '图表点击事件' }],
   config: {
     props: {
       showZoom: true,

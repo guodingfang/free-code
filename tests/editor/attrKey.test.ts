@@ -8,6 +8,13 @@ import ProgressSchema from '../../packages/components/src/Charts/Progress/Schema
 import RingProgressSchema from '../../packages/components/src/Charts/RingProgress/Schema';
 import TinyColumnSchema from '../../packages/components/src/Charts/TinyColumn/Schema';
 import TinyLineSchema from '../../packages/components/src/Charts/TinyLine/Schema';
+import MapChartSchema from '../../packages/components/src/Charts/MapChart/Schema';
+import AutoScrollSchema from '../../packages/components/src/Functional/AutoScroll/Schema';
+import FullscreenButtonSchema from '../../packages/components/src/Functional/FullscreenButton/Schema';
+import StatValueSchema from '../../packages/components/src/Functional/StatValue/Schema';
+import CalendarSchema from '../../packages/components/src/Functional/Calendar/Schema';
+import MatrixProSchema from '../../packages/components/src/Scene/MatrixPro/Schema';
+import ConditionSchema from '../../packages/components/src/Container/Condition/Schema';
 
 interface Attr {
   type?: string;
@@ -29,6 +36,13 @@ const chartSchemas: Array<[string, unknown]> = [
   ['RingProgress', RingProgressSchema],
   ['TinyColumn', TinyColumnSchema],
   ['TinyLine', TinyLineSchema],
+  ['MapChart', MapChartSchema],
+  ['AutoScroll', AutoScrollSchema],
+  ['FullscreenButton', FullscreenButtonSchema],
+  ['StatValue', StatValueSchema],
+  ['Calendar', CalendarSchema],
+  ['MatrixPro', MatrixProSchema],
+  ['Condition', ConditionSchema],
 ];
 
 describe('buildAttrKey', () => {

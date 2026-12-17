@@ -6,3 +6,4 @@ export { TinyLine, TinyLineConfig } from './TinyLine';
 export { TinyColumn, TinyColumnConfig } from './TinyColumn';
 export { Progress, ProgressConfig } from './Progress';
 export { RingProgress, RingProgressConfig } from './RingProgress';
+export { MapChart, MapChartConfig } from './MapChart';

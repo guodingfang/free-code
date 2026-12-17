@@ -18,7 +18,8 @@ const boxSizing = { boxSizing: 'border-box' } as const;
 
 export const barClass = css({
   position: 'fixed',
-  zIndex: 1401,
+  // 页面容器 / ElScrollbar 滚动条是 10000；浮动条与排序面板必须压过它才不会被滚动条挡住
+  zIndex: 10030,
   display: 'inline-flex',
   alignItems: 'center',
   gap: '2px',

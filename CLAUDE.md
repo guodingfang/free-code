@@ -467,7 +467,7 @@ Agent（后端 `free-agent`）是编辑器的页面生成 / 修改引擎：「�
 全部文档的索引、权威性标注与阅读路径集中在 [`docs/README.md`](docs/README.md)，此处只留入口：
 
 - 改代码前：`docs/quality-and-testing.md`（门禁与注释规范）、`docs/项目全景梳理.md`（全景与风险）
-- 当前权威契约：`docs/Agent前端对接-完整版.md`、`docs/前端对接-生成质量-items.md`、`docs/前端对接-评测模块重构-第八轮.md`、`docs/前端对接-图片识别.md`、`docs/前端对接-知识库语雀导入.md`
+- 当前权威契约：`docs/Agent前端对接-完整版.md`、`docs/前端对接-生成质量-完整版.md`、`docs/前端对接-图片识别.md`、`docs/前端对接-知识库语雀导入.md`
 - 新人导读：`docs/learning-guide.md`
 
 新增或取代文档时先更新 `docs/README.md` 的状态列，不要把索引堆回本文件（本文件已接近上下文预算，超出会被整段截断）。

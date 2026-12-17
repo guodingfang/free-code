@@ -1,7 +1,7 @@
 import { computed, defineComponent, onMounted, ref } from 'vue';
 import { css } from '@emotion/css';
 import { useRoute } from 'vue-router';
-import { RendererRoot } from '@free-code/renderer';
+import { PageLoadingState, RendererRoot } from '@free-code/renderer';
 import { darkTokens, lightTokens } from '@free-code/ui/src/Themes/tokenCatalog';
 import { useTheme } from '@free-code/ui/src/Themes/themeState';
 import {
@@ -93,7 +93,10 @@ export default defineComponent({
     return () => {
       const currentPage = page.value;
       if (!currentPage) {
-        const emptyText = loadNotice.value || (loading.value ? '页面加载中…' : '');
+        if (loading.value) {
+          return <PageLoadingState mode={mode.value} tokens={baseTokens.value} />;
+        }
+        const emptyText = loadNotice.value;
         return (
           <div class={css({ width: '100%', height: '100%' })}>
             {emptyText ? (

@@ -1,5 +1,5 @@
 export { default as pageApiClient } from './pageApiRequest';
-export { configurePageApiBaseURL, readDownloadFilename, saveBlobAsFile } from './pageApiRequest';
+export { configurePageApiBaseURL, getPageApiBaseURL, readDownloadFilename, saveBlobAsFile } from './pageApiRequest';
 export { createPlatformRequestClient, configurePlatformBaseURL } from './platformRequest';
 export type { PlatformRequestClientOptions } from './platformRequest';
 export { API_ERROR_MESSAGES, NON_ENVELOPE_CODE, ApiError, isApiResponse, unwrap, messageOf } from './apiEnvelope';
@@ -25,6 +25,27 @@ export { BlobFetchError, fetchAuthenticatedBlob, resolveApiUrl, revokeBlobUrl } 
 export type { AuthenticatedBlobResult } from './authenticatedBlob';
 export { hexToRgb, rgbToHex, getDarkColor, getLightColor, mixColor } from './color';
 export { createId } from './createId';
+export {
+  MATERIAL_TYPES,
+  MATERIAL_TYPE_LABELS,
+  compatibleMaterialTypes,
+  createMaterialApi,
+  formatMaterialSize,
+  inferMaterialType,
+  isBitmapFile,
+  isMaterialType,
+  materialExtension,
+  normalizeMaterialConfig,
+  normalizeMaterialSpaceVO,
+  normalizeMaterialTagVO,
+  normalizeMaterialTags,
+  normalizeMaterialVO,
+  readImageDimensions,
+  resolveMaterialAssetUrls,
+  validateMaterialFile,
+  validateMaterialFileDeep,
+  validateMaterialTags,
+} from './material';
 export { parseStyle } from './parseStyle';
 export { cloneJson, parseJsonLoose, stringifyJson } from './json';
 export {
@@ -49,6 +70,7 @@ export { hasExpression, evaluateExpression, evaluateCondition, resolveExpression
 export { compileStructureScript, runStructureScript, clearStructureScriptCache } from './structureScript';
 export type { StructureScriptContext, StructureScriptResult } from './structureScript';
 export { headerText, localStorageReader, sessionStorageReader } from './storage';
+export { ELEMENT_ICON_PREFIX, elementIconName, elementIconValue, isElementIconValue } from './elementIcon';
 export { normalizePagePath, checkPagePath, buildPagePathUrl } from './pagePath';
 export type { PagePathCheck } from './pagePath';
 export {

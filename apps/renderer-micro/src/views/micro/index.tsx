@@ -1,6 +1,6 @@
 import { computed, defineComponent, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
-import { RendererRoot } from '@free-code/renderer';
+import { PageLoadingState, RendererRoot } from '@free-code/renderer';
 import { loadPageRuntime, type PageRuntime } from '@free-code/renderer/runtime';
 import { darkTokens, lightTokens } from '@free-code/ui/src/Themes/varConfig';
 import { isMicroAppEnabled, pickStyleSetIdForMode, resolveMicroAppThemeMode, type PageSchema } from '@free-code/types';
@@ -126,7 +126,9 @@ export default defineComponent({
 
     return () => {
       const current = state.value;
-      if (current.status === 'loading') return <div style={noticeStyle}>加载中…</div>;
+      if (current.status === 'loading') {
+        return <PageLoadingState mode={parentTheme.value ?? micro.mode} tokens={micro.baseTokens} />;
+      }
       if (current.status === 'notice') return <div style={noticeStyle}>{current.text}</div>;
 
       const { page, module, styleSets, pageStyleSetIds } = current.runtime;

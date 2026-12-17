@@ -20,15 +20,11 @@ export function dropZoneStyle(configSlots: ComponentSlotDef[], hasChildren: bool
      * 用户在画布里看就是「右对齐没生效」。
      */
     flex: hasChildren ? '0 0 auto' : 1,
-    /**
-     * 有内容时把追加区排在**内容之前**（flex 的 order 只影响视觉顺序）。
-     * DOM 里它仍在末尾（追加语义不变），但视觉上不再占住行尾，
-     * 兄弟姐妹的「右对齐」才能真正贴到边上。
-     *
-     * **只对 block 插槽生效**：`inline` 是网格 / 行内布局（Grid、SearchForm 的格子），
-     * 那些位置的追加区本身就是一格，提前会跑到第一个格子去。
+    /*
+     * 不写 order：追加区必须留在内容之后，排到前面会让人以为「追加」是插到最前，
+     * 也不再跟 flex 布局的右对齐抢位置。flex / grid 容器里追加区会撑开布局，
+     * 这类已填充插槽的追加条改由 SlotDropZone 在拖拽时才显示（见其中隐藏逻辑）。
      */
-    order: hasChildren && !isInline ? -1 : 0,
     minWidth: 0,
     height: 'auto',
     minHeight: hasChildren ? FILLED_MIN_HEIGHT : declaredMinHeight,

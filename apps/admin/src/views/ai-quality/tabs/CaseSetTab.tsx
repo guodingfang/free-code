@@ -502,7 +502,7 @@ export default defineComponent({
                 ) : null}
                 <span class="flex-1" />
                 <span class="text-[10.5px] leading-4 text-foreground-disabled">
-                  新题来自「自成长 → 候选」的审核结果
+                  新题来自「评测 → 待审候选」的审核结果
                 </span>
               </div>
             ),
@@ -870,7 +870,7 @@ export default defineComponent({
                   />
                 </div>
                 <span class="text-[11px] leading-4 text-foreground-disabled">
-                  建完是空题库；题从「自成长 → 候选」审核后收进来。设为生效会立刻改变后续所有评测的基线。
+                  建完是空题库；题从「评测 → 待审候选」审核后收进来。设为生效会立刻改变后续所有评测的基线。
                 </span>
               </div>
             ),

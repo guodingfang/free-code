@@ -131,4 +131,9 @@ export function configurePageApiBaseURL(baseURL?: string | null): void {
   pageApiClient.defaults.baseURL = baseURL || defaultBaseURL;
 }
 
+/** 当前页面接口基址；子应用挂载时会由 configurePageApiBaseURL 改成平台地址 */
+export function getPageApiBaseURL(): string {
+  return String(pageApiClient.defaults.baseURL || defaultBaseURL);
+}
+
 export default pageApiClient;

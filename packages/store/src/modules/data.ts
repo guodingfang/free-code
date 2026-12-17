@@ -37,6 +37,8 @@ interface DataState {
   pageModuleId?: string;
   /** 运行时自检探针：非空时记录每次加载与变量写入；平时为 null，不影响正常加载路径 */
   runtimeSelfCheck: RuntimeSelfCheckProbe | null;
+  /** 渲染端访客接口 Mock：apiId → 模拟数据体；只在本机生效，不进页面配置 */
+  runtimeMocks: Record<string, any>;
 }
 
 /** autoLoad 队列封在 data/autoLoadQueue.ts；宿主每次调度现读最新 definitions / states */
@@ -53,8 +55,14 @@ export const useDataStore = defineStore('data', {
     moduleInterceptors: {},
     moduleEnvs: {},
     runtimeSelfCheck: null,
+    runtimeMocks: {},
   }),
   actions: {
+    /** 整体替换访客接口 Mock 覆盖；不传 = 清空 */
+    setRuntimeMocks(mocks?: Record<string, any>) {
+      this.runtimeMocks = mocks ? { ...mocks } : {};
+    },
+
     /** syncApis 不直接发请求：登记定义后由 autoLoadQueue 串行触发，保证首屏上下文同一份。 */
     syncApis(apis: Record<string, ApiDefinition> | undefined) {
       this.definitions = apis || {};
@@ -180,6 +188,7 @@ export const useDataStore = defineStore('data', {
       const requestArgs = this.resolveRequestArgs(definition);
       const mergedParams = requestArgs ? { ...(requestArgs.args || {}), ...(params || {}) } : params;
       const mergedArgModes = requestArgs ? { ...(requestArgs.argModes || {}), ...(argModes || {}) } : argModes;
+      const previousData = this.states[apiId]?.data;
 
       // 必须是 reactive 代理：存原始对象时直接改 data 不触发响应式，数据就绪组件不会重渲染。
       const apiState: ApiState = reactive({ loading: true, data: undefined, rawData: undefined, error: undefined });
@@ -192,7 +201,15 @@ export const useDataStore = defineStore('data', {
       try {
         let finalData: any;
         let finalRaw: any;
-        if (definition.sourceType === 'api' && definition.useMock === true) {
+        const hasRuntimeMock = Object.prototype.hasOwnProperty.call(this.runtimeMocks, apiId);
+        if (hasRuntimeMock) {
+          const runtimeMock = this.runtimeMocks[apiId];
+          finalData =
+            typeof runtimeMock === 'function'
+              ? runtimeMock({ definition, params: mergedParams, argModes: mergedArgModes, liveData: previousData })
+              : runtimeMock;
+          finalRaw = finalData;
+        } else if (definition.sourceType === 'api' && definition.useMock === true) {
           // useMock：不请求，mock 即数据体；未配 mock 视为配置错误，不回落真实请求
           if (definition.mockData === undefined) {
             throw new Error(`数据源 ${definition.name || apiId} 已开启 Mock 数据，但未配置 Mock 内容`);

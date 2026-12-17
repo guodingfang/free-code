@@ -1,15 +1,15 @@
 import { ref } from 'vue';
 
 /**
- * 当前页签。
+ * 当前页签：3 个（记忆 / 质量 / 评测），记忆是默认。
  *
  * 刻意**不同步到路由**：页签是纯前端视图状态，写进 `?tab=` 会让地址栏变脏，
- * 也让人误以为可以深链。跨页签跳转（总览的「去评测 →」这类）用这个共享 ref，
+ * 也让人误以为可以深链。跨页签跳转（「去评测 →」这类）用这个共享 ref，
  * 子页签直接调 `switchQualityTab`，不需要经过路由。
  */
-export type QualityTabKey = 'overview' | 'quality' | 'eval' | 'evolve';
+export type QualityTabKey = 'evolve' | 'quality' | 'eval';
 
-export const activeQualityTab = ref<QualityTabKey>('overview');
+export const activeQualityTab = ref<QualityTabKey>('evolve');
 
 /** 评测页内的分段（可用率回归 / 评测用例） */
 export type EvalSegmentKey = 'regression' | 'cases';

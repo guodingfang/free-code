@@ -6,6 +6,7 @@ export * from './modules/ai';
 export * from './modules/component';
 export * from './modules/dataSource';
 export * from './modules/dict';
+export * from './modules/material';
 export * from './modules/page';
 export * from './modules/styleSet';
 export * from './modules/template';

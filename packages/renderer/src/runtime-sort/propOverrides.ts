@@ -260,7 +260,7 @@ export function setChartOrder(
   const gridOrder = base.gridOrder.map((item) => [...item]);
   while (gridOrder.length <= gridIndex) gridOrder.push([]);
   gridOrder[gridIndex] = order;
-  return { gridOrder, hidden: base.hidden.map((item) => [...item]) };
+  return { gridOrder, hidden: base.hidden.map((item) => [...item]), ...chartGroupOrderOf(base) };
 }
 
 export function setChartHidden(
@@ -272,8 +272,16 @@ export function setChartHidden(
   const nextHidden = base.hidden.map((item) => [...item]);
   while (nextHidden.length <= gridIndex) nextHidden.push([]);
   nextHidden[gridIndex] = hidden;
-  return { gridOrder: base.gridOrder.map((item) => [...item]), hidden: nextHidden };
+  return {
+    gridOrder: base.gridOrder.map((item) => [...item]),
+    hidden: nextHidden,
+    ...chartGroupOrderOf(base),
+  };
 }
+
+/** 系列的排序 / 显隐必须保住图表之间的顺序，否则拖完系列分组顺序就丢了 */
+const chartGroupOrderOf = (base: ChartSeriesOverride): Pick<ChartSeriesOverride, 'chartGroupOrder'> =>
+  base.chartGroupOrder ? { chartGroupOrder: [...base.chartGroupOrder] } : {};
 
 export function setTableOrder(override: TableColumnOverride | undefined, order: number[]): TableColumnOverride {
   return { order, hidden: [...(override?.hidden ?? [])] };
@@ -305,6 +313,20 @@ export function setChartGroupOrder(override: ChartSeriesOverride | undefined, or
     hidden: base.hidden.map((item) => [...item]),
     ...(order.length ? { chartGroupOrder: [...order] } : {}),
   };
+}
+
+/**
+ * 面板给出的 from / to 是**原始下标**，而重排要按**当前展示位置**挪。
+ * 直接拿原始下标当位置时，第一次拖动碰巧正确，之后的每次都会挪错行。
+ */
+export function moveByOriginalIndex(order: number[], from: number, to: number): number[] {
+  const fromPosition = order.indexOf(from);
+  const toPosition = order.indexOf(to);
+  if (fromPosition < 0 || toPosition < 0 || fromPosition === toPosition) return order;
+  const next = [...order];
+  const [moved] = next.splice(fromPosition, 1);
+  next.splice(toPosition, 0, moved);
+  return next;
 }
 
 /** 是否存在任何「组件内部」覆盖（列 / 系列 / 通用列表）；判断「有没有调整」的唯一口径 */

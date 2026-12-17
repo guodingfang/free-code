@@ -15,7 +15,8 @@
     "./bootTicket": "./src/bootTicket.ts",
     "./expression": "./src/expression.ts",
     "./structureScript": "./src/structureScript.ts",
-    "./storage": "./src/storage.ts"
+    "./storage": "./src/storage.ts",
+    "./material": "./src/material.ts"
   },
   "scripts": {
     "build": "tsc --declaration --emitDeclarationOnly",

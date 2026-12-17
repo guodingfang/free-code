@@ -14,10 +14,17 @@ type StatusTone = 'ok' | 'warn' | 'muted';
 
 const FIELD_LABELS: Record<string, string> = {
   dataField: '数据字段',
+  xGroupField: '分组字段',
+  xLabelField: '标签字段',
   xField: 'X轴字段',
   yField: 'Y轴字段',
   nameField: '名称字段',
   valueField: '数值字段',
+  percentField: '占比字段',
+  pointNameField: '点位名称字段',
+  pointLngField: '经度字段',
+  pointLatField: '纬度字段',
+  pointTypeField: '分组字段',
 };
 
 const toneClass = (tone: StatusTone): string => {
@@ -34,19 +41,30 @@ export default defineComponent({
     field: { type: String, default: 'dataField' },
     /** 字段说明：来自 Schema attrs.help，展示在 label 右侧的提示图标里 */
     help: { type: String, default: '' },
+    /** 数据字段期望的形状：array 默认取数据数组；object 取对象本身（如日历的日期→类型映射） */
+    expect: { type: String as PropType<'array' | 'object'>, default: 'array' },
   },
   setup(props) {
     const { apiId, payload, payloadObject, dataField, dataRows, rowKeys, candidateKeys, optionKeysOf } =
       useApiResponseFields(props.formData);
 
     const isDataField = computed(() => props.field === 'dataField');
+    const expectObject = computed(() => props.expect === 'object');
     const isAxisField = computed(() => props.field === 'xField' || props.field === 'yField');
     const label = computed(() => FIELD_LABELS[props.field] || props.field);
     const axisName = computed(() => (props.field === 'yField' ? 'Y 轴' : 'X 轴'));
     const currentValue = computed(() => String(props.formData?.[props.field] || '').trim());
-    const optionKeys = computed(() =>
-      optionKeysOf(currentValue.value, isDataField.value ? candidateKeys.value : rowKeys.value),
-    );
+    const optionKeys = computed(() => {
+      // 对象字段只列「值是对象」的键：对象本身的日期键（2026-12-01 这类）不应出现在下拉里
+      if (isDataField.value && expectObject.value && payloadObject.value) {
+        const objectKeys = Object.keys(payloadObject.value).filter((key) => {
+          const value = payloadObject.value?.[key];
+          return !!value && typeof value === 'object' && !Array.isArray(value);
+        });
+        return optionKeysOf(currentValue.value, objectKeys);
+      }
+      return optionKeysOf(currentValue.value, isDataField.value ? candidateKeys.value : rowKeys.value);
+    });
 
     const rows = computed<any[]>(() => dataRows.value || []);
 
@@ -72,6 +90,20 @@ export default defineComponent({
       }
 
       if (isDataField.value) {
+        if (expectObject.value) {
+          if (!payloadObject.value) {
+            return { tone: 'warn', text: '接口返回不是对象，无法按字段取对象数据。' };
+          }
+          if (!dataField.value) return { tone: 'ok', text: '接口返回本身就是对象，此处留空即可。' };
+          if (!Object.prototype.hasOwnProperty.call(payloadObject.value, dataField.value)) {
+            return { tone: 'warn', text: `接口返回里没有「${dataField.value}」，组件取不到数据。` };
+          }
+          const objectValue = payloadObject.value[dataField.value];
+          if (!objectValue || typeof objectValue !== 'object' || Array.isArray(objectValue)) {
+            return { tone: 'warn', text: `「${dataField.value}」不是对象，组件取不到数据。` };
+          }
+          return { tone: 'ok', text: `已按「${dataField.value}」读取对象。` };
+        }
         if (Array.isArray(payload.value)) return { tone: 'ok', text: '接口返回本身就是数组，此处留空即可。' };
         if (!payloadObject.value) return { tone: 'warn', text: '接口返回既不是数组也不是对象，无法按字段取数据。' };
         if (!dataField.value) {
@@ -116,7 +148,9 @@ export default defineComponent({
     });
 
     const placeholder = computed(() => {
-      if (isDataField.value) return '留空表示接口返回本身就是数组';
+      if (isDataField.value) {
+        return expectObject.value ? '留空表示接口返回本身就是对象' : '留空表示接口返回本身就是数组';
+      }
       if (isAxisField.value) return `留空使用配置里的固定${axisName.value}类目`;
       return '留空按行内同名字段取值';
     });

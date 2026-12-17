@@ -15,7 +15,10 @@ import { isValuePath, readPathValue } from './pathValue';
  */
 
 /** 我们自己的列渲染方式；`''` = 交给 vxe 按 `type` 处理 */
-export type ColumnRenderKind = '' | 'enum' | 'tag' | 'actions';
+export type ColumnRenderKind = '' | 'enum' | 'tag' | 'icon' | 'actions' | 'switch' | 'input' | 'number' | 'select';
+
+/** 单元格内可编辑列：表格可编辑时渲染输入控件，否则显示文本 */
+export type EditableColumnKind = 'input' | 'number' | 'select';
 
 /** 操作列的字段名：不取业务字段，避免与数据里的同名列冲突 */
 export const ACTION_COLUMN_FIELD = '__actions__';
@@ -30,6 +33,14 @@ export const ACTION_SLOT_PREFIX = 'table-actions-';
 export const actionSlotName = (path: number | number[]): string => {
   const parts = Array.isArray(path) ? path : [path];
   return `${ACTION_SLOT_PREFIX}${parts.join('-')}`;
+};
+
+/** 开关 / 可编辑单元格的插槽名前缀，多级表头同 actionSlotName 一样按索引路径命名 */
+export const CELL_SLOT_PREFIX = 'table-cell-';
+
+export const cellSlotName = (path: number | number[]): string => {
+  const parts = Array.isArray(path) ? path : [path];
+  return `${CELL_SLOT_PREFIX}${parts.join('-')}`;
 };
 
 /* ───────────────────────── 列树 ───────────────────────── */
@@ -105,6 +116,11 @@ export const COLUMN_KIND_OPTIONS: ColumnKindOption[] = [
   { value: 'actions', label: '操作列', type: '', renderKind: 'actions' },
   { value: 'enum', label: '枚举列', type: '', renderKind: 'enum' },
   { value: 'tag', label: '标签列', type: '', renderKind: 'tag' },
+  { value: 'icon', label: '图标列', type: '', renderKind: 'icon' },
+  { value: 'switch', label: '开关列', type: '', renderKind: 'switch' },
+  { value: 'input', label: '输入框列', type: '', renderKind: 'input' },
+  { value: 'number', label: '数字框列', type: '', renderKind: 'number' },
+  { value: 'select', label: '下拉编辑列', type: '', renderKind: 'select' },
   { value: 'checkbox', label: '多选列', type: 'checkbox', renderKind: '' },
   { value: 'html', label: 'HTML', type: 'html', renderKind: '' },
   // 分组列是「多级表头的父列」：没有 field，只用来归组子列
@@ -133,6 +149,18 @@ export function readColumnKind(column: any): string {
 export function writeColumnKind(value: string): Pick<ColumnKindOption, 'type' | 'renderKind'> {
   const hit = COLUMN_KIND_OPTIONS.find((option) => option.value === value);
   return hit ? { type: hit.type, renderKind: hit.renderKind } : { type: '', renderKind: '' };
+}
+
+/** 开关列：值直接读写 row[field]，可选在变更前先调接口（失败不落值） */
+export function isSwitchColumn(column: any): boolean {
+  return readColumnKind(column) === 'switch';
+}
+
+/** 可编辑列类型；非可编辑列返回空串 */
+export function readEditableKind(column: any): EditableColumnKind | '' {
+  const kind = readColumnKind(column);
+  if (kind === 'input' || kind === 'number' || kind === 'select') return kind;
+  return '';
 }
 
 /* ───────────────────────── 操作列 ───────────────────────── */
@@ -186,6 +214,11 @@ export interface EnumOption {
   label: string;
   /** 标签列的文字色（如 #67c23a），留空用默认色；枚举列忽略 */
   color?: string;
+  /** 图标列的图片地址（物料地址 / 绝对地址） */
+  icon?: string;
+  /** 图标列的尺寸；留空按 16px */
+  width?: number;
+  height?: number;
 }
 
 /** 映射归一：非数组、缺 value 的项丢掉，避免渲染出空标签 */
@@ -206,6 +239,10 @@ export function isEnumColumn(column: any): boolean {
 
 export function isTagColumn(column: any): boolean {
   return readColumnKind(column) === 'tag' && readEnumOptions(column).length > 0;
+}
+
+export function isIconColumn(column: any): boolean {
+  return readColumnKind(column) === 'icon' && readEnumOptions(column).length > 0;
 }
 
 /** 枚举值 → 展示文案；未命中返回 undefined（交给渲染回落原始值，不会变空白） */
@@ -292,6 +329,13 @@ export function resolveColumnCapabilities<T extends Record<string, any>>(
       next.fixed = next.fixed === '' ? undefined : (next.fixed ?? 'left');
     }
 
+    // 开关列 / 可编辑列由 TablePro 渲染插槽，列配置里的回调参数（switchArgs）保留到运行时求值
+    if (isSwitchColumn(column) || readEditableKind(column)) {
+      next.slots = { ...(next.slots ?? {}), default: cellSlotName(path) };
+      if (isSwitchColumn(column)) next.align = next.align || 'center';
+      return next;
+    }
+
     /**
      * 取值路径：动态表（结算报表的月结算单）的列指不到顶层字段，
      * 值藏在 `chargeMap["01_电量清分(小计)"][0]` 这种嵌套结构里。
@@ -319,6 +363,23 @@ export function resolveColumnCapabilities<T extends Record<string, any>>(
         }
         if (!hit.color) return `<span>${escapeHtml(text)}</span>`;
         return `<span style="display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:4px;font-size:12px;color:${escapeHtml(hit.color)};background:color-mix(in srgb, ${escapeHtml(hit.color)} 12%, transparent)">${escapeHtml(text)}</span>`;
+      };
+    }
+
+    if (isIconColumn(column)) {
+      const optionsList = readEnumOptions(column);
+      next.type = 'html';
+      next.dict = optionsList;
+      next.formatter = (params: any) => {
+        const cellValue = pickValue(params);
+        const hit = optionsList.find((option) => String(option.value) === String(cellValue));
+        if (!hit) return cellValue === undefined || cellValue === null ? '' : escapeHtml(String(cellValue));
+        const text = escapeHtml(String(hit.label ?? ''));
+        const icon = String(hit.icon ?? '').trim();
+        if (!icon) return text ? `<span>${text}</span>` : '';
+        const width = Number(hit.width) > 0 ? Number(hit.width) : 16;
+        const height = Number(hit.height) > 0 ? Number(hit.height) : 16;
+        return `<span style="display:inline-flex;align-items:center;gap:6px"><img src="${escapeHtml(icon)}" alt="" style="width:${width}px;height:${height}px;flex:none;object-fit:contain" />${text ? `<span>${text}</span>` : ''}</span>`;
       };
     }
 
@@ -436,6 +497,12 @@ export function projectColumns(input: ProjectColumnsInput): any[] {
       ...(typeof column.formatter === 'function' ? { formatter: column.formatter } : {}),
       ...(column.actionButtons ? { actionButtons: column.actionButtons } : {}),
       ...(enumOptions.length ? { enumOptions } : {}),
+      ...(column.placeholder !== undefined ? { placeholder: column.placeholder } : {}),
+      ...(column.switchActiveValue !== undefined ? { switchActiveValue: column.switchActiveValue } : {}),
+      ...(column.switchInactiveValue !== undefined ? { switchInactiveValue: column.switchInactiveValue } : {}),
+      ...(column.switchApiId ? { switchApiId: column.switchApiId } : {}),
+      ...(column.switchArgs ? { switchArgs: column.switchArgs } : {}),
+      ...(column.switchActions ? { switchActions: column.switchActions } : {}),
       // 取值路径：动态表的列靠它取嵌套值，漏带就等于整列空白
       ...(isValuePath(column.valuePath) ? { valuePath: column.valuePath } : {}),
       // 合并单元格：漏带这两个字段等于这个功能没配

@@ -26,6 +26,21 @@ export const headerMainCss = css({
   alignItems: 'center',
 });
 
+export const titleIconCss = css({
+  display: 'inline-flex',
+  alignItems: 'center',
+  flexShrink: 0,
+  marginRight: '8px',
+  fontSize: '18px',
+  lineHeight: 0,
+  color: 'var(--foreground-color-emphasis)',
+});
+
+export const titlePlainCss = css({
+  borderLeft: 'none',
+  paddingLeft: 0,
+});
+
 /** 标题：占满剩余宽度，给右侧的副标题 / 插槽内容让位 */
 export const titleCss = css({
   flex: 1,
@@ -97,11 +112,36 @@ export const collapseIconCss = (collapsed: boolean) =>
 
 export const bodyCss = (collapsed: boolean, maxHeight: string) =>
   css({
+    position: 'relative',
     flex: 1,
     transition: 'max-height 0.3s ease-in-out',
     overflow: 'hidden',
     maxHeight: collapsed ? '0px' : maxHeight,
   });
+
+export const cornerAccentCss = css({
+  position: 'absolute',
+  inset: 0,
+  pointerEvents: 'none',
+  '&::before, &::after': {
+    content: '""',
+    position: 'absolute',
+    width: '12px',
+    height: '12px',
+  },
+  '&::before': {
+    top: 0,
+    right: 0,
+    borderTop: '2px solid var(--primary-color)',
+    borderRight: '2px solid var(--primary-color)',
+  },
+  '&::after': {
+    left: 0,
+    bottom: 0,
+    borderBottom: '2px solid var(--primary-color)',
+    borderLeft: '2px solid var(--primary-color)',
+  },
+});
 
 export const footerCss = css({
   minHeight: '56px',

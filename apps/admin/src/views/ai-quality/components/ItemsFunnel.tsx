@@ -6,7 +6,7 @@ import { chartOverlayClass } from '../styles';
 import { cn } from '@/utils/cn';
 
 /**
- * 自成长漏斗：只放**包含关系**的四段 —— 全部 → 生效中 → 已注入过 → 判定有效。
+ * 记忆漏斗：只放**包含关系**的四段 —— 全部 → 生效中 → 已注入过 → 判定有效。
  *
  * 「已停用」不是漏斗的一段：它是分支出口（人工停用 / 忽略 / 效果回退），
  * 画进漏斗会让人读成「退到下一层」。它的数量单独写在底部说明里。
@@ -128,7 +128,7 @@ export default defineComponent({
     return () => (
       <section class="flex flex-col gap-2">
         <div class="flex items-baseline gap-2">
-          <span class="text-[12px] font-semibold leading-5 text-foreground-emphasis">自成长漏斗</span>
+          <span class="text-[12px] font-semibold leading-5 text-foreground-emphasis">记忆漏斗</span>
           <span class="flex-1" />
           <span class="text-[10px] leading-4 text-foreground-disabled">含包含关系</span>
         </div>
@@ -137,7 +137,7 @@ export default defineComponent({
           <div ref={containerRef} class="size-full" />
           {drawable.value || props.loading ? null : (
             <div class={chartOverlayClass}>
-              <EmptyState description="还没有自成长条目" />
+              <EmptyState description="还没有记忆条目" />
             </div>
           )}
         </div>
